@@ -12,13 +12,14 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { getAiStatus } from '../../api/aiApi';
 import { recordPageOutcome } from '../../api/aiPageApi';
-import { getPartnerMatches, obstacleHelp } from '../../api/obstacleHelpApi';
+import { obstacleHelp } from '../../api/obstacleHelpApi';
+import { createHelper, getHelperMatches } from '../../api/helperApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import type {
-  ObstacleHelpAnswer, ObstacleHelpMode, ObstacleType, PageChange, PartnerMatches, Priority, TaskProposal, WhyAnswer,
+  Helper, HelperMatches, ObstacleHelpAnswer, ObstacleHelpMode, ObstacleType, PageChange, Priority, TaskProposal, WhyAnswer,
 } from '../../types/vision';
-import { suggestPartnerFor } from '../../utils/partnerSuggestion';
+import { HELPER_KIND_LABELS, helperCategoryFor, whoCouldHelp } from '../../utils/helperCategories';
 import { localDateIso } from '../../utils/localDate';
 import { Button } from '../common/Button';
 import { SuggestionRating } from '../ai/SuggestionRating';
@@ -33,17 +34,18 @@ type Props = {
   /** The saved obstacle being edited, or null for a new one. */
   obstacleId: number | null;
   obstacleType: ObstacleType;
-  title: string;
-  description: string;
-  solution: string;
-  requiredPartnerId: string;
   /** The unsaved form, as the page assistant reads it. */
   read: () => Record<string, string>;
   /** Fills one form field; the page's own Save stores it. */
   apply: (field: string, value: string) => void;
-  onSetRequiredPartner: (partnerId: string) => void;
-  /** The partner's name, for the Ask for help button. */
-  partnerName?: string | null;
+  /** V38: the helpers already chosen in the form, left out of the matches. */
+  chosenHelperIds: number[];
+  /** V38 (D-38-10): puts a matched helper on the obstacle in the form; Save stores it. */
+  onAddHelper: (helper: Helper | HelperMatches['helpers'][number]) => void;
+  /** A partner added as a helper here, so the page's helper list knows it too. */
+  onHelperCreated: (helper: Helper) => void;
+  /** BR-38-1: no more helpers can be added. */
+  helpersFull: boolean;
 };
 
 /**
@@ -54,7 +56,7 @@ type Props = {
  * saved here, and no helper marks the obstacle Resolved.
  */
 export function ObstacleHelpers({
-  token, obstacleId, obstacleType, title, description, solution, requiredPartnerId, read, apply, onSetRequiredPartner, partnerName,
+  token, obstacleId, obstacleType, read, apply, chosenHelperIds, onAddHelper, onHelperCreated, helpersFull,
 }: Readonly<Props>) {
   const { language } = useI18n();
   const navigate = useNavigate();
@@ -67,15 +69,14 @@ export function ObstacleHelpers({
   const [whyAnswers, setWhyAnswers] = useState<WhyAnswer[]>([]);
   const [whyText, setWhyText] = useState('');
   const [task, setTask] = useState<TaskProposal | null>(null);
-  const [matches, setMatches] = useState<PartnerMatches | null>(null);
+  const [matches, setMatches] = useState<HelperMatches | null>(null);
   const [matchError, setMatchError] = useState('');
-  const suggestion = suggestPartnerFor(obstacleType);
 
   useEffect(() => {
     getAiStatus(token).then((status) => setAiOn(aiOnFor(status, 'OBSTACLES'))).catch(() => setAiOn(false));
   }, [token]);
 
-  // A new type means a different kind of partner.
+  // A new type means a different kind of helper.
   useEffect(() => {
     setMatches(null);
   }, [obstacleType]);
@@ -135,9 +136,22 @@ export function ObstacleHelpers({
   async function findMatches() {
     setMatchError('');
     try {
-      setMatches(await getPartnerMatches(token, obstacleType));
+      setMatches(await getHelperMatches(token, obstacleType, obstacleId));
     } catch (loadError) {
-      setMatchError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load your partners.'));
+      setMatchError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load your helpers.'));
+    }
+  }
+
+  // D-38-10: a partner who fits but stands for no helper yet becomes one, in this obstacle's category.
+  async function addPartnerAsHelper(partner: HelperMatches['partners'][number]) {
+    setMatchError('');
+    try {
+      const helper = await createHelper(token, { category: obstacleType, kind: 'PERSON', name: partner.name, partnerId: partner.id });
+      onHelperCreated(helper);
+      onAddHelper(helper);
+      setMatches((current) => current && { ...current, partners: current.partners.filter((item) => item.id !== partner.id) });
+    } catch (saveError) {
+      setMatchError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the helper.'));
     }
   }
 
@@ -162,68 +176,58 @@ export function ObstacleHelpers({
     navigate(`/tasks?${params.toString()}`);
   }
 
-  function draftMessage() {
-    // AH-FR-36: opens the Communication page with a new message filled from the obstacle.
-    const params = new URLSearchParams({
-      create: 'message',
-      partnerId: requiredPartnerId,
-      purpose: tr('Help with: {title}', { title }),
-      problem: description,
-      request: solution,
-    });
-    if (partnerName) {
-      params.set('audience', partnerName);
-    }
-    navigate(`/communication?${params.toString()}`);
-  }
-
-  function addPartner() {
-    const params = new URLSearchParams({ create: 'partner', supportType: matches?.suggestedSupportType ?? 'OTHER', status: 'TO_CONTACT' });
-    navigate(`/partners?${params.toString()}`);
-  }
-
   return (
     <Box className="field-full coaching-panel" component="section" aria-label={tr('Obstacle helpers')}>
       <Typography variant="subtitle2" component="h3">{tr('Obstacle helpers')}</Typography>
 
       <Box sx={{ mt: 1 }}>
         <Typography variant="body2">
-          {suggestion
-            ? tr('Who could help: {partner}', { partner: suggestion.label })
-            : tr('Who could help: think of someone who has faced this kind of problem before.')}
+          {tr('Who could help: {partner}', { partner: whoCouldHelp(obstacleType) })}
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-          <Button variant="secondary" onClick={() => void findMatches()}>{tr('Match my partners')}</Button>
-          {requiredPartnerId && (
-            <Button variant="secondary" onClick={draftMessage}>{tr('Draft a message to them')}</Button>
-          )}
+          <Button variant="secondary" onClick={() => void findMatches()}>{tr('Match my helpers')}</Button>
         </Box>
-        {requiredPartnerId && (
-          <Typography variant="caption" color="text.secondary">{tr('Save the obstacle first if you changed it, then draft the message.')}</Typography>
-        )}
         {matchError && <Alert severity="error" sx={{ mt: 1 }}>{matchError}</Alert>}
-        {matches && matches.partners.length > 0 && (
-          <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5 }}>
-            {matches.partners.map((partner) => (
-              <li key={partner.id}>
-                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Typography variant="body2">{partner.name}{partner.role ? ` – ${partner.role}` : ''}</Typography>
-                  {String(partner.id) === requiredPartnerId ? (
-                    <Chip size="small" label={tr('Required partner')} />
-                  ) : (
-                    <Button variant="secondary" onClick={() => onSetRequiredPartner(String(partner.id))}>{tr('Set as required partner')}</Button>
-                  )}
+        {matches && (() => {
+          const helpers = matches.helpers.filter((helper) => !chosenHelperIds.includes(helper.id));
+          return (
+            <>
+              {helpers.length > 0 && (
+                <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5 }} aria-label={tr('Matching helpers')}>
+                  {helpers.map((helper) => (
+                    <li key={helper.id}>
+                      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Typography variant="body2">
+                          {helper.name} – {HELPER_KIND_LABELS[helper.kind]}
+                          {helper.sameCategory ? '' : ` · ${helperCategoryFor(helper.category).label}`}
+                          {helper.openObstacles > 0 ? ` · ${tr('helping {count} open', { count: helper.openObstacles })}` : ''}
+                        </Typography>
+                        <Button variant="secondary" disabled={helpersFull} onClick={() => onAddHelper(helper)}>{tr('Add to this obstacle')}</Button>
+                      </Box>
+                    </li>
+                  ))}
                 </Box>
-              </li>
-            ))}
-          </Box>
-        )}
-        {matches && matches.partners.length === 0 && (
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
-            <Typography variant="body2" color="text.secondary">{tr('None of your partners fits this yet.')}</Typography>
-            <Button variant="secondary" onClick={addPartner}>{tr('Add a partner')}</Button>
-          </Box>
-        )}
+              )}
+              {matches.partners.length > 0 && (
+                <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5 }} aria-label={tr('Partners who are not helpers yet')}>
+                  {matches.partners.map((partner) => (
+                    <li key={partner.id}>
+                      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Typography variant="body2">{partner.name}{partner.role ? ` – ${partner.role}` : ''} · {tr('partner')}</Typography>
+                        <Button variant="secondary" disabled={helpersFull} onClick={() => void addPartnerAsHelper(partner)}>{tr('Add as helper')}</Button>
+                      </Box>
+                    </li>
+                  ))}
+                </Box>
+              )}
+              {helpers.length === 0 && matches.partners.length === 0 && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  {tr('None of your helpers fits this yet. Use Add a new helper below.')}
+                </Typography>
+              )}
+            </>
+          );
+        })()}
       </Box>
 
       {aiOn && (

@@ -5,17 +5,19 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../../api/aiApi';
 import { recordPageOutcome } from '../../api/aiPageApi';
-import { getBlockedWithoutObstacle, getObstaclePriority, getPartnerMatches, obstacleHelp } from '../../api/obstacleHelpApi';
-import type { AiStatus, ObstacleType } from '../../types/vision';
+import { createHelper, getHelperMatches } from '../../api/helperApi';
+import { getBlockedWithoutObstacle, getObstaclePriority, obstacleHelp } from '../../api/obstacleHelpApi';
+import type { AiStatus, Helper, ObstacleHelperLink, ObstacleType } from '../../types/vision';
+import { ObstacleHelperPicker, linkFor } from './ObstacleHelperPicker';
 import { ObstacleHelpers } from './ObstacleHelpers';
 import { BlockedTasksCard, ObstaclePriorityCard } from './ObstacleListHelpers';
 
 vi.mock('../../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../../api/aiPageApi', () => ({ recordPageOutcome: vi.fn() }));
 vi.mock('../../api/aiPlanApi', () => ({ ratePlanAnswer: vi.fn() }));
+vi.mock('../../api/helperApi', () => ({ getHelperMatches: vi.fn(), createHelper: vi.fn() }));
 vi.mock('../../api/obstacleHelpApi', () => ({
   obstacleHelp: vi.fn(),
-  getPartnerMatches: vi.fn(),
   getObstaclePriority: vi.fn(),
   getBlockedWithoutObstacle: vi.fn(),
 }));
@@ -23,29 +25,36 @@ vi.mock('../../api/obstacleHelpApi', () => ({
 const ready: AiStatus = { available: true, reason: 'OK', consentGiven: true, dailyLimit: 20, messagesLeftToday: 5 };
 const off: AiStatus = { ...ready, available: false, reason: 'OFF' };
 
+function helper(overrides: Partial<Helper> = {}): Helper {
+  return {
+    id: 3, code: 'H-003', category: 'KNOWLEDGE', kind: 'PERSON', name: 'Dr Lina', partnerId: null, partnerArchived: false,
+    archived: false, openObstacles: 0, toAsk: 0, asked: 0, helping: 0, done: 0, ...overrides,
+  };
+}
+
 function Where() {
   const location = useLocation();
   return <p data-testid="where">{location.pathname}{location.search}</p>;
 }
 
 /** An obstacle form with the fields the helpers fill, like the Obstacles page. */
-function Form({ type = 'KNOWLEDGE', partner = '' }: { type?: ObstacleType; partner?: string }) {
+function Form({ type = 'KNOWLEDGE' }: { type?: ObstacleType }) {
   const [obstacleType, setObstacleType] = useState<ObstacleType>(type);
   const [rootCause, setRootCause] = useState('');
-  const [requiredPartnerId, setRequiredPartnerId] = useState(partner);
+  const [chosen, setChosen] = useState<number[]>([]);
   return (
     <MemoryRouter initialEntries={['/obstacles']}>
       <Routes>
         <Route path="*" element={(
           <>
-            <ObstacleHelpers token="token" obstacleId={7} obstacleType={obstacleType} title="No library access"
-              description="My access expired" solution="Renew it" requiredPartnerId={requiredPartnerId}
+            <ObstacleHelpers token="token" obstacleId={7} obstacleType={obstacleType}
               read={() => ({ title: 'No library access', obstacleType, rootCause })}
               apply={(field, value) => (field === 'obstacleType' ? setObstacleType(value as ObstacleType) : setRootCause(value))}
-              onSetRequiredPartner={setRequiredPartnerId} partnerName="Dr Lina" />
+              chosenHelperIds={chosen} helpersFull={false} onHelperCreated={vi.fn()}
+              onAddHelper={(added) => setChosen((current) => [...current, added.id])} />
             <p>Type: {obstacleType}</p>
             <p>Root cause: {rootCause}</p>
-            <p>Required: {requiredPartnerId}</p>
+            <p>Chosen: {chosen.join(',')}</p>
             <Where />
           </>
         )} />
@@ -54,46 +63,57 @@ function Form({ type = 'KNOWLEDGE', partner = '' }: { type?: ObstacleType; partn
   );
 }
 
-describe('Obstacle helpers (V15 Phase 2)', () => {
+describe('Obstacle helpers (V15 Phase 2, V38)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(recordPageOutcome).mockResolvedValue(undefined);
   });
 
-  it('shows who could help and matches the participant\'s own partners without AI (AH-FR-34, AH-FR-35)', async () => {
+  it('shows who could help and matches the participant\'s own helpers without AI (D-38-6, D-38-10)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
-    vi.mocked(getPartnerMatches).mockResolvedValue({
-      obstacleType: 'KNOWLEDGE', suggestedSupportType: 'MENTOR',
-      partners: [{ id: 3, name: 'Dr Lina', role: 'Research lead', supportType: 'MENTOR', status: 'ACTIVE' }],
+    vi.mocked(getHelperMatches).mockResolvedValue({
+      obstacleType: 'KNOWLEDGE',
+      helpers: [{ id: 3, code: 'H-003', name: 'Dr Lina', kind: 'PERSON', category: 'KNOWLEDGE', sameCategory: true, openObstacles: 2 }],
+      partners: [],
     });
     render(<Form />);
-    expect(screen.getByText('Who could help: Mentor or expert')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Match my partners' }));
-    expect(getPartnerMatches).toHaveBeenCalledWith('token', 'KNOWLEDGE');
-    await userEvent.click(await screen.findByRole('button', { name: 'Set as required partner' }));
-    expect(screen.getByText('Required: 3')).toBeInTheDocument();
+    expect(screen.getByText('Who could help: Mentor / Expert / Book / Course')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Match my helpers' }));
+    expect(getHelperMatches).toHaveBeenCalledWith('token', 'KNOWLEDGE', 7);
+    expect(await screen.findByText(/helping 2 open/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add to this obstacle' }));
+    expect(screen.getByText('Chosen: 3')).toBeInTheDocument();
     // AI helpers are hidden while AI is off.
     expect(screen.queryByRole('button', { name: 'Suggest type and severity' })).not.toBeInTheDocument();
     expect(obstacleHelp).not.toHaveBeenCalled();
   });
 
-  it('offers to add a partner with the suggested support type when none fits', async () => {
+  it('gives Partner, System and Other a who could help label too (D-38-6)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
-    vi.mocked(getPartnerMatches).mockResolvedValue({ obstacleType: 'MONEY', suggestedSupportType: 'FINANCIAL', partners: [] });
-    render(<Form type="MONEY" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Match my partners' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add a partner' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/partners?create=partner&supportType=FINANCIAL&status=TO_CONTACT');
+    render(<Form type="SYSTEM" />);
+    expect(screen.getByText('Who could help: Tool / Process / Rule / Access')).toBeInTheDocument();
   });
 
-  it('drafts a message to the required partner on the Communication page (AH-FR-36)', async () => {
+  it('adds a fitting partner who is not a helper yet as one, in the obstacle\'s category (D-38-10)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
-    render(<Form partner="3" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Draft a message to them' }));
-    const where = screen.getByTestId('where').textContent ?? '';
-    expect(where).toContain('/communication?create=message&partnerId=3');
-    expect(decodeURIComponent(where.replace(/\+/g, ' '))).toContain('problem=My access expired');
-    expect(decodeURIComponent(where.replace(/\+/g, ' '))).toContain('audience=Dr Lina');
+    vi.mocked(getHelperMatches).mockResolvedValue({
+      obstacleType: 'MONEY', helpers: [],
+      partners: [{ id: 9, name: 'Mr Vanna', role: 'Sponsor', supportType: 'FINANCIAL', status: 'ACTIVE' }],
+    });
+    vi.mocked(createHelper).mockResolvedValue(helper({ id: 21, name: 'Mr Vanna', category: 'MONEY', partnerId: 9 }));
+    render(<Form type="MONEY" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Match my helpers' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add as helper' }));
+    expect(createHelper).toHaveBeenCalledWith('token', { category: 'MONEY', kind: 'PERSON', name: 'Mr Vanna', partnerId: 9 });
+    expect(screen.getByText('Chosen: 21')).toBeInTheDocument();
+  });
+
+  it('says so when no helper fits yet', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue(off);
+    vi.mocked(getHelperMatches).mockResolvedValue({ obstacleType: 'TIME', helpers: [], partners: [] });
+    render(<Form type="TIME" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Match my helpers' }));
+    expect(await screen.findByText('None of your helpers fits this yet. Use Add a new helper below.')).toBeInTheDocument();
   });
 
   it('classify cards fill the form and are counted (AH-FR-31)', async () => {
@@ -196,5 +216,77 @@ describe('Obstacle list helpers (V15 Phase 2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Which obstacle should I tackle first?' }));
     expect(await screen.findByText('Nothing else can start.')).toBeInTheDocument();
     expect(getObstaclePriority).not.toHaveBeenCalled();
+  });
+});
+
+/** The picker inside a form that keeps its value, like the Obstacles page. */
+function Picker({ start = [], helpers }: { start?: ObstacleHelperLink[]; helpers: Helper[] }) {
+  const [value, setValue] = useState<ObstacleHelperLink[]>(start);
+  const [list, setList] = useState(helpers);
+  return (
+    <MemoryRouter initialEntries={['/obstacles']}>
+      <Routes>
+        <Route path="*" element={(
+          <>
+            <ObstacleHelperPicker token="token" obstacleType="KNOWLEDGE" value={value} onChange={setValue} helpers={list}
+              onHelperCreated={(created) => setList((current) => [...current, created])}
+              title="No library access" description="My access expired" solution="Renew it" />
+            <p data-testid="value">{value.map((link) => `${link.helperId}:${link.helpStatus}`).join(',')}</p>
+            <Where />
+          </>
+        )} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+describe('Obstacle helper picker (V38)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('lists the obstacle\'s own category first, still offers the others, and keeps a status per helper (D-38-3, D-38-4)', async () => {
+    render(<Picker helpers={[helper({ id: 1, name: 'Stats book', kind: 'BOOK' }), helper({ id: 2, name: 'Lab login', kind: 'ACCESS', category: 'SYSTEM' })]} />);
+    expect(screen.getByText('0 of 10')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add a helper' }));
+    const list = screen.getByRole('listbox');
+    expect(within(list).getByText('Suggested for Mentor / Expert / Book / Course')).toBeInTheDocument();
+    expect(within(list).getByText('Other helpers')).toBeInTheDocument();
+    await userEvent.click(within(list).getByRole('option', { name: /Lab login/ }));
+    expect(screen.getByTestId('value')).toHaveTextContent('2:TO_ASK');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Help status for Lab login' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Helping' }));
+    expect(screen.getByTestId('value')).toHaveTextContent('2:HELPING');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Lab login' }));
+    expect(screen.getByTestId('value')).toHaveTextContent('');
+  });
+
+  it('adds a new helper without leaving the form, in the obstacle\'s category (OHC-03)', async () => {
+    vi.mocked(createHelper).mockResolvedValue(helper({ id: 30, name: 'Statistics course', kind: 'COURSE' }));
+    render(<Picker helpers={[]} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add a new helper' }));
+    expect(screen.getByText('Category: Mentor / Expert / Book / Course')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Helper name' }), 'Statistics course');
+    await userEvent.click(screen.getByRole('button', { name: 'Save helper' }));
+    expect(createHelper).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', kind: 'PERSON', name: 'Statistics course' });
+    expect(await screen.findByTestId('value')).toHaveTextContent('30:TO_ASK');
+  });
+
+  it('marks an archived helper and writes a message to a helper who is a partner (BR-38-4, D-38-2)', async () => {
+    const mentor = { ...linkFor(helper({ id: 5, name: 'Dr Lina', partnerId: 3 })), helpStatus: 'ASKED' as const };
+    const old = linkFor(helper({ id: 6, name: 'Old guide', kind: 'BOOK', archived: true }));
+    render(<Picker start={[mentor, old]} helpers={[]} />);
+    expect(screen.getByText('Old guide (archived)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Write a message' }));
+    const where = decodeURIComponent((screen.getByTestId('where').textContent ?? '').replace(/\+/g, ' '));
+    expect(where).toContain('/communication?create=message&partnerId=3');
+    expect(where).toContain('audience=Dr Lina');
+    expect(where).toContain('problem=My access expired');
+  });
+
+  it('stops at ten helpers (BR-38-1)', () => {
+    const ten = Array.from({ length: 10 }, (_, index) => linkFor(helper({ id: 100 + index, name: `Helper ${index}` })));
+    render(<Picker start={ten} helpers={[helper({ id: 1, name: 'One more' })]} />);
+    expect(screen.getByText('An obstacle can have at most 10 helpers.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a new helper' })).toBeDisabled();
   });
 });

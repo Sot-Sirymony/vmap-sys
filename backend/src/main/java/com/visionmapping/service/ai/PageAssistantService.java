@@ -133,7 +133,7 @@ public class PageAssistantService {
             "title", "description", "obstacleType", "severity", "status", "solution", "rootCause", "creativeAlternatives",
             "conflictIncident", "conflictCost", "conflictOtherPerspective", "conflictLesson", "conflictNextAction",
             "conflictExpectation", "criticismOverstated", "criticismDelivery", "criticismSubstance",
-            "relatedDreamId", "relatedGoalId", "relatedStepId", "relatedTaskId");
+            "relatedDreamId", "relatedGoalId", "relatedStepId", "relatedTaskId", "helperCount");
     private static final Set<String> OBSTACLE_WRITE = Set.of(
             "title", "description", "obstacleType", "severity", "solution", "rootCause", "creativeAlternatives");
 
@@ -425,9 +425,10 @@ public class PageAssistantService {
             appendValue(out, "Conflict: the other person's view", form, "conflictOtherPerspective",
                     saved == null ? null : saved.getConflictOtherPerspective());
             appendValue(out, "Criticism: the useful point", form, "criticismSubstance", saved == null ? null : saved.getCriticismSubstance());
-            if ((saved != null && saved.getRequiredPartner() != null) || !isBlank(request.formValues().get("requiredPartnerId"))) {
-                // Section B: never the partner's name or contact details.
-                out.append("- A required partner is set (name not shared).\n");
+            // V38 (D-38-3): how many helpers, never their names or contact details (Section B).
+            int helpers = helperCount(form.get("helperCount"), saved == null ? 0 : saved.getHelperLinks().size());
+            if (helpers > 0) {
+                out.append("- Helpers on this obstacle: ").append(helpers).append(" (names not shared).\n");
             }
             if (appendLinked(out, linkedId(form, "relatedDreamId", saved == null || saved.getRelatedDream() == null ? null : saved.getRelatedDream().getId()),
                     linkedId(form, "relatedGoalId", saved == null || saved.getRelatedGoal() == null ? null : saved.getRelatedGoal().getId()),
@@ -847,5 +848,17 @@ public class PageAssistantService {
 
     private static long number(@Nullable Object value) {
         return value == null ? 0 : ((Number) value).longValue();
+    }
+
+    /** V38: the form's helper count when it sends one, else the saved count. */
+    private static int helperCount(@Nullable String fromForm, int saved) {
+        if (isBlank(fromForm)) {
+            return saved;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(fromForm.trim()));
+        } catch (NumberFormatException ignored) {
+            return saved;
+        }
     }
 }

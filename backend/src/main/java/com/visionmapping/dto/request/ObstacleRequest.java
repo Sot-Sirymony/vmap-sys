@@ -4,10 +4,13 @@ import com.visionmapping.entity.enums.ExpectationAgreement;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.Severity;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import com.visionmapping.util.Copies;
+import java.util.List;
 
 public record ObstacleRequest(
         Long relatedDreamId,
@@ -41,7 +44,14 @@ public record ObstacleRequest(
         @Size(max = 2000) String criticismOverstated,
         @Size(max = 2000) String criticismDelivery,
         @Size(max = 2000) String criticismSubstance,
-        Long requiredPartnerId,
+        // V38 (D-38-3): the helpers on this obstacle, 0 to 10 (BR-38-1). Null
+        // keeps the links as they are, so callers that don't know about helpers
+        // (the Excel hierarchy import, block marking) never clear them.
+        @Valid @Size(max = 10, message = "An obstacle can have at most 10 helpers.") List<ObstacleHelperLinkRequest> helpers,
         @NotNull ObstacleStatus status
 ) {
+
+    public ObstacleRequest {
+        helpers = Copies.list(helpers);
+    }
 }

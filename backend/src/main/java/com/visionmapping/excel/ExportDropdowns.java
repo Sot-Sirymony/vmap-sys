@@ -2,6 +2,8 @@ package com.visionmapping.excel;
 
 import static com.visionmapping.excel.WorkbookSchema.DREAMS;
 import static com.visionmapping.excel.WorkbookSchema.GOALS;
+import static com.visionmapping.excel.WorkbookSchema.HELPERS;
+import static com.visionmapping.excel.WorkbookSchema.OBSTACLE_HELPERS;
 import static com.visionmapping.excel.WorkbookSchema.OBSTACLES;
 import static com.visionmapping.excel.WorkbookSchema.PRIORITY;
 import static com.visionmapping.excel.WorkbookSchema.STATUS;
@@ -14,6 +16,8 @@ import com.visionmapping.entity.enums.CommunicationStatus;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.DreamType;
 import com.visionmapping.entity.enums.EnergyDemand;
+import com.visionmapping.entity.enums.HelpStatus;
+import com.visionmapping.entity.enums.HelperKind;
 import com.visionmapping.entity.enums.LifecycleStatus;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
@@ -77,7 +81,10 @@ final class ExportDropdowns {
             rule("Reviews", TYPE, ReviewType.class),
             rule(OBSTACLES, TYPE, ObstacleType.class),
             rule(OBSTACLES, "Severity", Severity.class),
-            rule(OBSTACLES, STATUS, ObstacleStatus.class));
+            rule(OBSTACLES, STATUS, ObstacleStatus.class),
+            rule(HELPERS, "Category", ObstacleType.class),
+            rule(HELPERS, "Kind", HelperKind.class),
+            rule(OBSTACLE_HELPERS, "Help Status", HelpStatus.class));
 
     private ExportDropdowns() {
     }

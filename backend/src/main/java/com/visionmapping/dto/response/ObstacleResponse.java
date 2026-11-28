@@ -6,6 +6,8 @@ import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.Severity;
 import java.time.Instant;
+import java.util.List;
+import com.visionmapping.util.Copies;
 import lombok.Builder;
 
 @Builder
@@ -44,7 +46,8 @@ public record ObstacleResponse(
         String criticismOverstated,
         String criticismDelivery,
         String criticismSubstance,
-        Long requiredPartnerId,
+        // V38 (D-38-3): the helpers on this obstacle, in the order they were added.
+        List<ObstacleHelperLinkResponse> helpers,
         ObstacleStatus status,
         // V17 BL-FR-01, BL-FR-04, BL-FR-09: where it sits, whether it may stay
         // unplaced, and whether its step or task was archived.
@@ -55,4 +58,8 @@ public record ObstacleResponse(
         Instant createdAt,
         Instant updatedAt
 ) {
+
+    public ObstacleResponse {
+        helpers = Copies.list(helpers);
+    }
 }

@@ -107,7 +107,7 @@ describe('Build my plan, V31 accuracy check', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Kind of gap' }));
     await userEvent.click(screen.getByRole('option', { name: 'Knowledge' }));
     expect(current().goals[0].steps[0].gapKind).toBe('KNOWLEDGE');
-    expect(screen.getByText('Who usually helps: Mentor or expert')).toBeInTheDocument();
+    expect(screen.getByText('Who usually helps: Mentor / Expert / Book / Course')).toBeInTheDocument();
   });
 
   it('blocks saving on a MUST fail and needs "I understand" for each SHOULD rule (DC-FR-52, DC-FR-53)', async () => {

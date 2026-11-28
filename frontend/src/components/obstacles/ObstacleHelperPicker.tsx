@@ -1,0 +1,209 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
+import FormControl from '@mui/material/FormControl';
+import IconButton from '@mui/material/IconButton';
+import ListSubheader from '@mui/material/ListSubheader';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { X } from 'lucide-react';
+import { createHelper } from '../../api/helperApi';
+import { tr } from '../../i18n/translate';
+import type { Helper, HelperKind, HelpStatus, ObstacleHelperLink, ObstacleType } from '../../types/vision';
+import {
+  DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, HELP_STATUSES, HELP_STATUS_LABELS, helperCategoryFor,
+} from '../../utils/helperCategories';
+import { Button } from '../common/Button';
+
+/** BR-38-1: the most helpers one obstacle can have. */
+export const MAX_HELPERS = 10;
+
+type Props = {
+  token: string;
+  obstacleType: ObstacleType;
+  /** The helpers chosen for this obstacle, in order. */
+  value: ObstacleHelperLink[];
+  onChange: (next: ObstacleHelperLink[]) => void;
+  /** The user's active helpers to choose from. */
+  helpers: Helper[];
+  /** A helper made here, so the page's list knows it too. */
+  onHelperCreated: (helper: Helper) => void;
+  /** For "Write a message": the obstacle as typed. */
+  title: string;
+  description: string;
+  solution: string;
+};
+
+/** A helper chosen from the list, as the obstacle shows it. */
+export function linkFor(helper: Pick<Helper, 'id' | 'code' | 'name' | 'kind' | 'category' | 'partnerId' | 'archived'>,
+  helpStatus: HelpStatus = 'TO_ASK'): ObstacleHelperLink {
+  return {
+    helperId: helper.id, code: helper.code, name: helper.name, kind: helper.kind, category: helper.category,
+    partnerId: helper.partnerId ?? null, helpStatus, note: null, archived: helper.archived,
+  };
+}
+
+/**
+ * V38 (D-38-3, D-38-4): the obstacle's helpers. Helpers of the obstacle's own
+ * category are listed first; any other helper may still be chosen. Each has
+ * its own help status and note. A new helper can be added without leaving the
+ * form, its category set to the obstacle's type. Nothing is saved until the
+ * obstacle is saved, except a new helper, which is created right away.
+ */
+export function ObstacleHelperPicker({
+  token, obstacleType, value, onChange, helpers, onHelperCreated, title, description, solution,
+}: Readonly<Props>) {
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newKind, setNewKind] = useState<HelperKind>(DEFAULT_KIND[obstacleType]);
+  const [error, setError] = useState('');
+  const category = helperCategoryFor(obstacleType);
+  const chosen = new Set(value.map((link) => link.helperId));
+  const available = helpers.filter((helper) => !helper.archived && !chosen.has(helper.id));
+  const suggested = available.filter((helper) => helper.category === obstacleType);
+  const others = available.filter((helper) => helper.category !== obstacleType);
+  const full = value.length >= MAX_HELPERS;
+
+  function add(helperId: string) {
+    const helper = helpers.find((item) => String(item.id) === helperId);
+    if (helper && !full) {
+      onChange([...value, linkFor(helper)]);
+    }
+  }
+
+  function update(helperId: number, change: Partial<ObstacleHelperLink>) {
+    onChange(value.map((link) => (link.helperId === helperId ? { ...link, ...change } : link)));
+  }
+
+  function openNew() {
+    setNewName('');
+    setNewKind(DEFAULT_KIND[obstacleType]);
+    setError('');
+    setAdding(true);
+  }
+
+  async function saveNew() {
+    if (!newName.trim()) {
+      return;
+    }
+    setError('');
+    try {
+      const created = await createHelper(token, { category: obstacleType, kind: newKind, name: newName.trim() });
+      onHelperCreated(created);
+      onChange([...value, linkFor(created)]);
+      setAdding(false);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the helper.'));
+    }
+  }
+
+  function writeMessage(link: ObstacleHelperLink) {
+    // D-38-2: messages still go to the partner the helper stands for.
+    const params = new URLSearchParams({
+      create: 'message',
+      partnerId: String(link.partnerId),
+      audience: link.name,
+      purpose: tr('Help with: {title}', { title }),
+      problem: description,
+      request: solution,
+    });
+    navigate(`/communication?${params.toString()}`);
+  }
+
+  return (
+    <Box className="field-full" component="section" aria-label={tr('Helpers')}>
+      <Typography variant="subtitle2" component="h3">
+        {tr('Helpers')} <Typography component="span" variant="caption" color="text.secondary">
+          {tr('{count} of {max}', { count: value.length, max: MAX_HELPERS })}
+        </Typography>
+      </Typography>
+      <Typography variant="caption" color="text.secondary" component="p">
+        {tr('Who could help: {partner}', { partner: category.label })}
+      </Typography>
+
+      {value.length > 0 && (
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1, mt: 1 }}>
+          {value.map((link) => (
+            <Box component="li" key={link.helperId}
+              sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', p: 1 }}>
+              <Box sx={{ flex: '1 1 12rem', minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {link.name}{link.archived ? ` ${tr('(archived)')}` : ''}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {HELPER_KIND_LABELS[link.kind]}
+                  {link.category !== obstacleType ? ` · ${helperCategoryFor(link.category).label}` : ''}
+                </Typography>
+              </Box>
+              <FormControl size="small" sx={{ minWidth: '8rem' }}>
+                <Select SelectDisplayProps={{ 'aria-label': tr('Help status for {name}', { name: link.name }) }} value={link.helpStatus}
+                  onChange={(event) => update(link.helperId, { helpStatus: event.target.value as HelpStatus })}>
+                  {HELP_STATUSES.map((status) => <MenuItem key={status} value={status}>{HELP_STATUS_LABELS[status]}</MenuItem>)}
+                </Select>
+              </FormControl>
+              <TextField size="small" label={tr('Note')} value={link.note ?? ''} sx={{ flex: '1 1 10rem' }}
+                onChange={(event) => update(link.helperId, { note: event.target.value })}
+                slotProps={{ htmlInput: { maxLength: 500, style: { fontSize: 16 } } }} />
+              {link.partnerId && (
+                <Button variant="secondary" onClick={() => writeMessage(link)}>{tr('Write a message')}</Button>
+              )}
+              <IconButton aria-label={tr('Remove {name}', { name: link.name })} size="small"
+                onClick={() => onChange(value.filter((item) => item.helperId !== link.helperId))}>
+                <X size={16} aria-hidden />
+              </IconButton>
+            </Box>
+          ))}
+        </Box>
+      )}
+
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
+        <FormControl size="small" sx={{ minWidth: '14rem', flex: '1 1 14rem' }} disabled={full || available.length === 0}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Add a helper') }} displayEmpty value=""
+            onChange={(event) => add(String(event.target.value))}>
+            <MenuItem value="" disabled>{available.length === 0 ? tr('No other helpers yet') : tr('Add a helper')}</MenuItem>
+            {suggested.length > 0 && (
+              <ListSubheader>{tr('Suggested for {type}', { type: category.label })}</ListSubheader>
+            )}
+            {suggested.map((helper) => (
+              <MenuItem key={helper.id} value={String(helper.id)}>{helper.name} · {HELPER_KIND_LABELS[helper.kind]}</MenuItem>
+            ))}
+            {others.length > 0 && <ListSubheader>{tr('Other helpers')}</ListSubheader>}
+            {others.map((helper) => (
+              <MenuItem key={helper.id} value={String(helper.id)}>
+                {helper.name} · {helperCategoryFor(helper.category).label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        {!adding && <Button variant="secondary" disabled={full} onClick={openNew}>{tr('Add a new helper')}</Button>}
+      </Box>
+      {full && <Typography variant="caption" color="text.secondary">{tr('An obstacle can have at most 10 helpers.')}</Typography>}
+
+      {adding && (
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap', mt: 1 }} role="group" aria-label={tr('New helper')}>
+          <TextField size="small" label={tr('Helper name')} value={newName} required sx={{ flex: '1 1 12rem' }}
+            onChange={(event) => setNewName(event.target.value)} slotProps={{ htmlInput: { maxLength: 220, style: { fontSize: 16 } } }}
+            helperText={tr('Category: {category}', { category: category.label })} />
+          <FormControl size="small" sx={{ minWidth: '9rem' }}>
+            <Select SelectDisplayProps={{ 'aria-label': tr('Kind') }} value={newKind} onChange={(event) => setNewKind(event.target.value as HelperKind)}>
+              {HELPER_KINDS.map((kind) => <MenuItem key={kind} value={kind}>{HELPER_KIND_LABELS[kind]}</MenuItem>)}
+            </Select>
+          </FormControl>
+          <Button disabled={!newName.trim()} onClick={() => void saveNew()}>{tr('Save helper')}</Button>
+          <Button variant="secondary" onClick={() => setAdding(false)}>{tr('Cancel')}</Button>
+        </Box>
+      )}
+      {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+      {value.some((link) => link.partnerId) && (
+        <Typography variant="caption" color="text.secondary" component="p">
+          {tr('Save the obstacle first if you changed it, then write the message.')}
+        </Typography>
+      )}
+    </Box>
+  );
+}

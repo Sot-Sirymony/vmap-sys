@@ -197,6 +197,8 @@ class AccessControlSweepTests {
                 "firstTest", "Ask once"));
         // V34: an inner blocker; its weekly answers hang off the weekly review above.
         create("inner-blockers", Map.of("blocker", "Inconsistency", "practice", "Never miss twice"));
+        // V38: a helper; another user may neither read, change, archive nor delete it.
+        create("helpers", Map.of("category", "TIME", "kind", "PERSON", "name", "Research assistant"));
         Map<String, Object> habit = Map.of("name", "Read daily");
         ownerIds.put("habits", postAndId("/api/habits?date=" + DATE, ownerToken, habit));
         createBodies.put("habits", habit);
@@ -733,7 +735,7 @@ class AccessControlSweepTests {
         Map<String, String> snapshot = new LinkedHashMap<>();
         for (String resource : List.of("vision-areas", "dreams", "goals", "steps", "tasks", "partners",
                 "communication-messages", "reviews", "obstacles", "progress-logs", "gratitude-entries",
-                "ideal-partner-profiles", "issue-reports", "ai/conversations")) {
+                "ideal-partner-profiles", "issue-reports", "helpers", "ai/conversations")) {
             MockHttpServletResponse response = perform(new Route(HttpMethod.GET, "/api/" + resource + "/{id}"),
                     "/api/" + resource + "/" + ownerIds.get(resource), ownerToken, "{}");
             assertThat(response.getStatus()).as("owner reads own " + resource).isEqualTo(200);

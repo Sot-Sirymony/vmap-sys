@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import com.visionmapping.util.HelperCategories;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 
 import com.visionmapping.dto.request.PlanHelpersRequest;
@@ -61,10 +62,12 @@ public class AiHelpersService {
             ObstacleType.DECISION, PartnerSupportType.ADVISOR,
             ObstacleType.PARTNER, PartnerSupportType.ADVISOR,
             ObstacleType.SYSTEM, PartnerSupportType.TECHNICAL);
+    // V38 (D-38-6): the shared labels. Partner and System keep a person's label,
+    // because the suggestion here becomes a partner.
     static final Map<ObstacleType, String> HELPER_LABEL = Map.of(
-            ObstacleType.KNOWLEDGE, "Mentor or expert",
+            ObstacleType.KNOWLEDGE, HelperCategories.label(ObstacleType.KNOWLEDGE),
             ObstacleType.SKILL, "Technical expert or trainer",
-            ObstacleType.TIME, "Someone to delegate to, or an assistant",
+            ObstacleType.TIME, HelperCategories.label(ObstacleType.TIME),
             ObstacleType.MONEY, "Financial partner or sponsor",
             ObstacleType.MOTIVATION, "Accountability partner",
             ObstacleType.DECISION, "Advisor",

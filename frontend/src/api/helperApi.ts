@@ -1,0 +1,56 @@
+import { apiClient } from './apiClient';
+import type { Helper, HelperMatches, HelperRequest, ObstacleType, Page } from '../types/vision';
+
+/** V38 (D-38-8): one page of helpers, optionally one category. */
+export function listHelpers(token: string, options: { category?: ObstacleType; includeArchived?: boolean; page?: number; size?: number; search?: string } = {}) {
+  const params = new URLSearchParams({
+    page: String(options.page ?? 0),
+    size: String(options.size ?? 200),
+    includeArchived: String(options.includeArchived ?? false),
+  });
+  if (options.category) {
+    params.set('category', options.category);
+  }
+  if (options.search) {
+    params.set('search', options.search);
+  }
+  return apiClient<Page<Helper>>(`/helpers?${params.toString()}`, { token });
+}
+
+/** D-38-8: active helpers per category. */
+export function getHelperSummary(token: string) {
+  return apiClient<Record<ObstacleType, number>>('/helpers/summary', { token });
+}
+
+export function getHelper(token: string, id: number) {
+  return apiClient<Helper>(`/helpers/${id}`, { token });
+}
+
+export function createHelper(token: string, request: HelperRequest) {
+  return apiClient<Helper>('/helpers', { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+export function updateHelper(token: string, id: number, request: HelperRequest) {
+  return apiClient<Helper>(`/helpers/${id}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function archiveHelper(token: string, id: number) {
+  return apiClient<void>(`/helpers/${id}`, { method: 'DELETE', token });
+}
+
+export function restoreHelper(token: string, id: number) {
+  return apiClient<void>(`/helpers/${id}/restore`, { method: 'POST', token });
+}
+
+export function permanentlyDeleteHelper(token: string, id: number) {
+  return apiClient<void>(`/helpers/${id}/permanent`, { method: 'DELETE', token });
+}
+
+/** D-38-10: Match my helpers for an obstacle type; helpers already on the obstacle are left out. */
+export function getHelperMatches(token: string, obstacleType: ObstacleType, obstacleId?: number | null) {
+  const params = new URLSearchParams({ obstacleType });
+  if (obstacleId) {
+    params.set('obstacleId', String(obstacleId));
+  }
+  return apiClient<HelperMatches>(`/obstacles/helper-matches?${params.toString()}`, { token });
+}

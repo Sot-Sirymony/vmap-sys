@@ -114,13 +114,13 @@ class PageAssistantFlowTests {
         JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Help me understand this obstacle",
                 "assistantPage", "OBSTACLES", "area", "item", "itemId", obstacleId,
                 "form", Map.of("rootCause", "Unsaved idea: the search feels endless", "conflictPrivateNote", "Typed secret reaction",
-                        "requiredPartnerId", String.valueOf(partnerId))))
+                        "helperCount", "1")))
                 .andExpect(status().isOk()));
         assertThat(sources(turn)).contains("page", "obstacle");
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).send(anyString(), anyString(), system.capture(), anyList());
         assertThat(system.getValue()).contains("I keep putting off the literature search", "Unsaved idea: the search feels endless",
-                        "A required partner is set (name not shared)", "Never mark an obstacle resolved")
+                        "Helpers on this obstacle: 1 (names not shared)", "Never mark an obstacle resolved")
                 .doesNotContain("Dr Secret Mentor", "secret@example.com", "+855 12 345", "Saved private reaction", "Typed secret reaction");
         assertThat(lastFeature("page-obstacle-chat")).isEqualTo("PAGE_ASSISTANT_CHAT");
 
@@ -376,8 +376,11 @@ class PageAssistantFlowTests {
     }
 
     private long obstacle(String token, long partnerId, String title) throws Exception {
+        // V38 (D-38-2): the partner sits on the obstacle as a helper standing for them.
+        long helperId = read(send(post("/api/v1/helpers"), token, Map.of("category", "MOTIVATION", "kind", "PERSON",
+                "name", "Dr Secret Mentor", "partnerId", partnerId)).andExpect(status().isCreated())).get("id").asLong();
         Map<String, Object> body = new HashMap<>(Map.of("title", title, "obstacleType", "MOTIVATION", "severity", "HIGH",
-                "status", "OPEN", "requiredPartnerId", partnerId, "conflictPrivateNote", "Saved private reaction"));
+                "status", "OPEN", "helpers", List.of(Map.of("helperId", helperId)), "conflictPrivateNote", "Saved private reaction"));
         // V17 BL-FR-01: a plan obstacle sits on a step or task.
         body.put("relatedStepId", com.visionmapping.support.PlanFixture.step(mockMvc, objectMapper, token));
         return read(send(post("/api/obstacles"), token, body).andExpect(status().isCreated())).get("id").asLong();

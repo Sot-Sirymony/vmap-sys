@@ -1,0 +1,47 @@
+package com.visionmapping.dto.response;
+
+import com.visionmapping.entity.enums.HelpStatus;
+import com.visionmapping.entity.enums.HelperKind;
+import com.visionmapping.entity.enums.ObstacleStatus;
+import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.util.Copies;
+import java.time.Instant;
+import java.util.List;
+import lombok.Builder;
+
+/**
+ * V38 (D-38-8): a helper with how many open obstacles it is on and its help
+ * status counts. {@code obstacles} is filled only when one helper is read.
+ */
+@Builder
+public record HelperResponse(
+        Long id,
+        String code,
+        ObstacleType category,
+        HelperKind kind,
+        String name,
+        String details,
+        String linkUrl,
+        Long partnerId,
+        String partnerName,
+        boolean partnerArchived,
+        boolean archived,
+        int openObstacles,
+        int toAsk,
+        int asked,
+        int helping,
+        int done,
+        List<LinkedObstacle> obstacles,
+        Instant createdAt,
+        Instant updatedAt
+) {
+
+    /** One obstacle this helper is on. */
+    public record LinkedObstacle(Long obstacleId, String title, ObstacleType obstacleType, ObstacleStatus status,
+                                 HelpStatus helpStatus, String note) {
+    }
+
+    public HelperResponse {
+        obstacles = Copies.list(obstacles);
+    }
+}

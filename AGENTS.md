@@ -595,8 +595,26 @@ Fields:
 - obstacleType: Knowledge, Skill, Time, Money, Motivation, Partner, System, Decision, Other
 - severity: Low, Medium, High, Critical
 - solution
-- requiredPartnerId
+- helpers: 0 to 10 Helpers, each with a help status (To ask, Asked, Helping, Done) and a note (V38, D-38-3 in `docs/VMS_BRD_V38.0.0.md`; replaces requiredPartnerId, whose column is kept unused)
 - status: Open, In Progress, Resolved, Accepted
+- createdAt
+- updatedAt
+
+### 10a. Helper (V38)
+
+A person or resource that can help remove an obstacle (`docs/VMS_BRD_V38.0.0.md`).
+
+Fields:
+- id
+- code, example `H-001`
+- userId
+- category: one of the nine obstacle types
+- kind: Person, Organization, Book, Course, Tool, Process, Rule, Access, Funding, Other
+- name
+- details
+- linkUrl
+- partnerId: only for a Person or Organization (D-38-2)
+- archived
 - createdAt
 - updatedAt
 
@@ -634,6 +652,7 @@ CommunicationMessage belongs to Partner when partner exists.
 Review may link to VisionArea or Dream.
 Obstacle may link to Dream, Goal, VisionStep, or TaskItem.
 ProgressLog belongs to TaskItem.
+Obstacle many ↔ many Helper, through ObstacleHelper (help status and note per link; at most 10 per obstacle). A Helper may stand for one Partner (V38).
 ```
 
 ---

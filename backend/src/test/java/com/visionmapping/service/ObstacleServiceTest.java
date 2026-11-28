@@ -59,6 +59,7 @@ class ObstacleServiceTest {
     @Mock private ReviewRepository reviewRepository;
     @Mock private ProgressLogRepository progressLogRepository;
     @Mock private ObstacleRepository obstacleRepository;
+    @Mock private com.visionmapping.repository.HelperRepository helperRepository;
 
     private ObstacleService service;
     private AppUser testUser;
@@ -68,7 +69,7 @@ class ObstacleServiceTest {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
                 reviewRepository, obstacleRepository, progressLogRepository);
-        service = new ObstacleService(lookup, new VisionMappingMapper(), obstacleRepository, java.time.Clock.systemDefaultZone());
+        service = new ObstacleService(lookup, new VisionMappingMapper(), obstacleRepository, helperRepository, java.time.Clock.systemDefaultZone());
 
         testUser = AppUser.builder()
                 .id(1L)

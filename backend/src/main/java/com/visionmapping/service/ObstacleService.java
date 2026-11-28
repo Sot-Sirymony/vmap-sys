@@ -10,6 +10,13 @@ import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
+import com.visionmapping.entity.Helper;
+import com.visionmapping.entity.ObstacleHelper;
+import com.visionmapping.entity.enums.HelpStatus;
+import com.visionmapping.dto.request.ObstacleHelperLinkRequest;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.stream.Collectors;
 import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
@@ -18,6 +25,7 @@ import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
+import com.visionmapping.repository.HelperRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
@@ -37,8 +45,8 @@ import org.springframework.data.domain.Pageable;
 import java.util.function.Function;
 
 /**
- * Obstacles blocking a step or task, optionally linked to the partner whose
- * help would clear them. FR-32 "creative persistence": closing one out
+ * Obstacles blocking a step or task, with the helpers whose help would clear
+ * them (V38). FR-32 "creative persistence": closing one out
  * requires either a root cause (Resolved) or at least three brainstormed
  * alternatives (Accepted) — see BR-25/BR-26.
  *
@@ -56,6 +64,10 @@ public class ObstacleService {
     private static final int MIN_CREATIVE_ALTERNATIVES = 3;
     static final String ANCHOR_REQUIRED = "Put this blocker on a step or a task.";
     static final String TASK_NOT_IN_STEP = "That task is not part of the chosen step.";
+    static final int MAX_HELPERS = 10;
+    static final String TOO_MANY_HELPERS = "An obstacle can have at most " + MAX_HELPERS + " helpers.";
+    static final String HELPER_TWICE = "A helper can be on an obstacle only once.";
+    static final String HELPER_ARCHIVED = "That helper is archived. Restore it before adding it to an obstacle.";
 
     /** Whether an obstacle without a step or task may be saved. */
     private enum AnchorPolicy { REQUIRED, OPTIONAL }
@@ -63,6 +75,7 @@ public class ObstacleService {
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
     private final ObstacleRepository obstacleRepository;
+    private final HelperRepository helperRepository;
     private final Clock clock;
 
     @Cacheable(CacheConfig.OBSTACLE_LIST_CACHE)
@@ -157,10 +170,10 @@ public class ObstacleService {
                 .criticismOverstated(request.criticismOverstated())
                 .criticismDelivery(request.criticismDelivery())
                 .criticismSubstance(request.criticismSubstance())
-                .requiredPartner(lookup.optionalPartner(request.requiredPartnerId()))
                 .status(request.status())
                 .build();
         applyNewLinks(entity, request, policy);
+        applyHelpers(entity, request.helpers());
         prepareObstacle(entity);
         return mapper.toResponse(obstacleRepository.save(entity));
     }
@@ -215,10 +228,25 @@ public class ObstacleService {
         entity.setCriticismOverstated(request.criticismOverstated());
         entity.setCriticismDelivery(request.criticismDelivery());
         entity.setCriticismSubstance(request.criticismSubstance());
-        entity.setRequiredPartner(lookup.optionalPartner(request.requiredPartnerId()));
         entity.setStatus(request.status());
         applyUpdatedLinks(entity, request);
+        applyHelpers(entity, request.helpers());
         prepareObstacle(entity);
+        return mapper.toResponse(entity);
+    }
+
+    /**
+     * V38 (OH-FR-12): puts one more helper on an obstacle, keeping the ones it
+     * has. Used by the Excel import, one Obstacle Helpers row at a time; the
+     * same rules apply (BR-38-1, BR-38-2, BR-38-4).
+     */
+    public ObstacleResponse addHelper(Long obstacleId, ObstacleHelperLinkRequest link) {
+        Obstacle entity = lookup.obstacle(obstacleId);
+        List<ObstacleHelperLinkRequest> links = new java.util.ArrayList<>(entity.getHelperLinks().stream()
+                .map(existing -> new ObstacleHelperLinkRequest(existing.getHelper().getId(), existing.getHelpStatus(), existing.getNote()))
+                .toList());
+        links.add(link);
+        applyHelpers(entity, links);
         return mapper.toResponse(entity);
     }
 
@@ -286,6 +314,50 @@ public class ObstacleService {
                 && Objects.equals(idOf(entity.getRelatedGoal()), request.relatedGoalId());
         if (!unchangedUnplaced) {
             throw new BusinessRuleException(ANCHOR_REQUIRED);
+        }
+    }
+
+    /**
+     * V38 (D-38-3, BR-38-1, BR-38-2, BR-38-4): the obstacle's helpers become
+     * exactly the list sent. A null list keeps them as they are. An existing
+     * link keeps its row and takes the new status and note; an archived helper
+     * may stay on but can't be newly added.
+     */
+    private void applyHelpers(Obstacle entity, @Nullable List<ObstacleHelperLinkRequest> requested) {
+        if (requested == null) {
+            return;
+        }
+        if (requested.size() > MAX_HELPERS) {
+            throw new BusinessRuleException(TOO_MANY_HELPERS);
+        }
+        Set<Long> seen = new HashSet<>();
+        for (ObstacleHelperLinkRequest link : requested) {
+            if (!seen.add(link.helperId())) {
+                throw new BusinessRuleException(HELPER_TWICE);
+            }
+        }
+        Map<Long, ObstacleHelper> current = entity.getHelperLinks().stream()
+                .collect(Collectors.toMap(link -> link.getHelper().getId(), Function.identity()));
+        entity.getHelperLinks().removeIf(link -> !seen.contains(link.getHelper().getId()));
+        for (ObstacleHelperLinkRequest link : requested) {
+            HelpStatus helpStatus = link.helpStatus() == null ? HelpStatus.TO_ASK : link.helpStatus();
+            String note = isBlank(link.note()) ? null : link.note().trim();
+            ObstacleHelper existing = current.get(link.helperId());
+            if (existing != null) {
+                existing.setHelpStatus(helpStatus);
+                existing.setNote(note);
+                continue;
+            }
+            Helper helper = lookup.ownedBy(helperRepository::findById, found -> found.getUser().getId(), "Helper", link.helperId());
+            if (helper.isArchived()) {
+                throw new BusinessRuleException(HELPER_ARCHIVED);
+            }
+            entity.getHelperLinks().add(ObstacleHelper.builder()
+                    .obstacle(entity)
+                    .helper(helper)
+                    .helpStatus(helpStatus)
+                    .note(note)
+                    .build());
         }
     }
 

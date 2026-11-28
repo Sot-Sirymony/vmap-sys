@@ -131,8 +131,10 @@ class ObstacleHelpFlowTests {
     void classifyAndSolutionsReturnCheckedCardsAndNeverSendPartnerNames() throws Exception {
         String user = consented(email("obstacle-classify"));
         long partnerId = partner(user, "Dr Secret Mentor", "Research lead", "MENTOR", "ACTIVE");
+        long helperId = read(send(post("/api/v1/helpers"), user, Map.of("category", "KNOWLEDGE", "kind", "PERSON",
+                "name", "Dr Secret Mentor", "partnerId", partnerId)).andExpect(status().isCreated())).get("id").asLong();
         long obstacleId = obstacle(user, Map.of("title", "I cannot afford the survey", "obstacleType", "OTHER", "severity", "LOW",
-                "status", "OPEN", "requiredPartnerId", partnerId));
+                "status", "OPEN", "helpers", List.of(Map.of("helperId", helperId))));
         obstacle(user, Map.of("title", "Paid for printing", "obstacleType", "MONEY", "severity", "LOW", "status", "RESOLVED",
                 "rootCause", "No budget line", "solution", "Asked the faculty fund"));
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.ObstacleClassifyDraft.class)))

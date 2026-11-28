@@ -51,7 +51,7 @@ describe('BlockerAnalysisResult', () => {
     expect(within(card).getByText('Holds up 2 later step(s)')).toBeInTheDocument();
     expect(within(card).getByText('Goal date at risk')).toBeInTheDocument();
     expect(within(card).getByText('No reply from the data office')).toBeInTheDocument();
-    expect(within(card).getByText(/Mentor or expert/)).toBeInTheDocument();
+    expect(within(card).getByText(/Mentor \/ Expert \/ Book \/ Course/)).toBeInTheDocument();
     expect(screen.getByText(/Showing the built-in analysis only/)).toBeInTheDocument();
 
     const record = within(card).getByRole('link', { name: 'Record as an obstacle' }).getAttribute('href') ?? '';

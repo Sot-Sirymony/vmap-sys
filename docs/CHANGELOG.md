@@ -17,6 +17,38 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 38.0.0 — Obstacle helpers (built; awaiting deploy, UAT and the Khmer review)
+
+Implements [BRD 38.0.0](VMS_BRD_V38.0.0.md), all five phases. An obstacle connects to up to ten helpers, people or
+resources, each in one of nine categories that match the obstacle types. The single Required Partner is replaced.
+
+**Backend.**
+- Migration `V105__obstacle_helpers.sql`: `helpers` and `obstacle_helpers` tables. Every existing required partner becomes
+  a person helper linked to that partner, and every obstacle–partner pairing becomes a link (Asked if the partner was
+  already contacted). `obstacles.required_partner_id` is kept, unused, until a later BRD drops it.
+- `/api/v1/helpers`: list (by category, paged), summary per category, get with linked obstacles, create (optionally also
+  as a new partner), update, archive, restore, delete permanently.
+- Obstacle requests and responses carry `helpers` (help status and note per helper) instead of `requiredPartnerId`.
+  Leaving `helpers` out keeps the links; at most 10; a helper once; an archived helper can't be newly added.
+- `/api/v1/obstacles/helper-matches` (Match my helpers). The AI Plan Builder puts a risk's partner on the obstacle as a
+  helper. The page assistant is told how many helpers an obstacle has, never their names.
+- One list of "Who could help" labels (`HelperCategories`) for reports and AI help; Partner and System now have labels.
+- Coaches see a participant's helpers with counts, read-only. Helpers are in the account export and deleted with the
+  account. Excel export and import have Helpers and Obstacle Helpers sheets, with dropdowns.
+
+**Frontend.**
+- The obstacle form's Required Partner becomes a **Helpers** picker (`ObstacleHelperPicker`): the obstacle's own category
+  first, other helpers still allowed, a status and note per helper, **Add a new helper** inline, **Write a message** for a
+  helper who is a partner.
+- **Match my helpers** replaces Match my partners, and offers fitting partners who are not helpers yet.
+- A **Helpers** sidebar group after Do with nine category pages (`HelpersPage` at `/helpers/{category}`).
+- The obstacle list has a Helpers column and "Who could help" for every type; the board cards show both.
+- The coach's participant page has a Helpers card. 63 Khmer drafts.
+
+**Docs.** `UAT_V38.md`, `km-review-v38.csv`, user guide section "Getting help with obstacles (V38)", CLAUDE.md data model.
+
+---
+
 ## 37.0.0 — A shorter sidebar (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 37.0.0](VMS_BRD_V37.0.0.md), all three phases. Navigation only: no route, API, permission or data

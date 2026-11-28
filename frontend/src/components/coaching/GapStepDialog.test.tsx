@@ -59,7 +59,7 @@ describe('Turn this gap into a step (V17 BL-FR-19, BL-FR-20)', () => {
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Kind of gap' }));
     await userEvent.click(screen.getByRole('option', { name: 'Knowledge' }));
-    expect(screen.getByDisplayValue('Find a mentor or expert for no statistics skills')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Find a mentor / expert / book / course for no statistics skills')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Also add a partner to contact' })).toBeChecked();
 
     const title = screen.getByRole('textbox', { name: 'New step' });

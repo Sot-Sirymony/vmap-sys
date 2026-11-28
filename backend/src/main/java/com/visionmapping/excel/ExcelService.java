@@ -14,6 +14,8 @@ import jakarta.validation.Validator;
 import static com.visionmapping.excel.WorkbookSchema.CODE;
 import static com.visionmapping.excel.WorkbookSchema.DREAMS;
 import static com.visionmapping.excel.WorkbookSchema.GOALS;
+import static com.visionmapping.excel.WorkbookSchema.HELPERS;
+import static com.visionmapping.excel.WorkbookSchema.OBSTACLE_HELPERS;
 import static com.visionmapping.excel.WorkbookSchema.NOT_PLACED;
 import static com.visionmapping.excel.WorkbookSchema.OBSTACLES;
 import static com.visionmapping.excel.WorkbookSchema.PLACED_ON;
@@ -142,6 +144,7 @@ public class ExcelService {
     private final DreamService dreamService;
     private final VisionAreaService visionAreaService;
     private final com.visionmapping.service.StreamlineReviewService streamlineReviewService;
+    private final com.visionmapping.service.HelperService helperService;
     private final Validator validator;
 
     @SecurityAudit(value = SecurityEventType.EXCEL_EXPORTED)
@@ -213,11 +216,23 @@ public class ExcelService {
 
             // V17 BL-FR-40: "Placed on" is added last, so older workbooks keep their
             // column positions and still import. Import ignores it.
+            List<ObstacleResponse> obstacles = obstacleService.listObstacles(ArchiveFilter.ACTIVE_ONLY);
             writeRows(workbook, OBSTACLES, List.of("ID", "Dream ID", "Goal ID", "Step ID", "Task ID", TITLE, TYPE, "Severity", STATUS, "Solution", PLACED_ON),
-                    obstacleService.listObstacles(ArchiveFilter.ACTIVE_ONLY).stream()
+                    obstacles.stream()
                             .map(item -> List.of(item.id(), value(item.relatedDreamId()), value(item.relatedGoalId()), value(item.relatedStepId()), value(item.relatedTaskId()), item.title(), item.obstacleType(), item.severity(), item.status(), value(item.solution()), placedOn(item.placement())))
                             .toList(), headerStyle);
             highlightText(workbook.getSheet(OBSTACLES), PLACED_ON_COLUMN, NOT_PLACED, IndexedColors.LIGHT_ORANGE);
+
+            // V38 (OH-FR-12): the helpers, and which obstacle each one helps.
+            writeRows(workbook, HELPERS, List.of("ID", CODE, "Category", "Kind", "Name", "Details", "Link", "Partner ID"),
+                    helperService.listActiveHelpers().stream()
+                            .map(item -> List.of(item.id(), item.code(), item.category(), item.kind(), item.name(), value(item.details()), value(item.linkUrl()), value(item.partnerId())))
+                            .toList(), headerStyle);
+            writeRows(workbook, OBSTACLE_HELPERS, List.of("Obstacle ID", "Helper ID", "Help Status", "Note"),
+                    obstacles.stream()
+                            .flatMap(obstacle -> obstacle.helpers().stream()
+                                    .map(link -> List.<Object>of(obstacle.id(), link.helperId(), link.helpStatus(), value(link.note()))))
+                            .toList(), headerStyle);
 
             writeRows(workbook, "Progress Logs", List.of("ID", "Task ID", "Before", "After", "Note", "Logged At"),
                     progressLogService.listProgressLogs().stream()
@@ -236,6 +251,8 @@ public class ExcelService {
                     List.of(PRIORITY, "Use LOW, MEDIUM, HIGH, or CRITICAL."),
                     List.of("Dropdowns", "Priority, Status, Type, Severity, Complex, Energy, Support Type and Offer Type cells have a list to choose from, for the first " + ExportDropdowns.ROWS + " rows."),
                     List.of(OBSTACLES, "Put each blocker on a step (Step ID) or a task (Task ID). Its goal and dream are worked out from that. A row with only a Dream ID or Goal ID is imported as \"Not placed\" so you can choose its step in the app. \"Placed on\" is filled by the export and ignored by import."),
+                    List.of(HELPERS, "The people and resources that help with obstacles. Category is the obstacle type the helper fits. Partner ID is filled by the export and ignored by import, because partners are not imported."),
+                    List.of(OBSTACLE_HELPERS, "One row per helper on an obstacle. Name the obstacle by its ID on the Obstacles sheet, and the helper by its ID or Code on the Helpers sheet. An obstacle can have at most 10 helpers."),
                     List.of("Streamline", "A read-only record of your Streamline reviews: what you questioned, cut, simplified, sped up and automated. Import ignores this sheet."),
                     List.of(TimelineSheet.NAME, "A read-only picture of the plan by week. Shaded weeks follow the Start and End dates; the current week is marked. Import ignores this sheet.")
             ), headerStyle);
@@ -306,7 +323,7 @@ public class ExcelService {
         try (Workbook workbook = open(file)) {
             validateStructure(workbook, errors);
             return new HierarchyImport(visionAreaService, dreamService, goalService, visionStepService, taskItemService,
-                    obstacleService, validator)
+                    obstacleService, helperService, validator)
                     .run(workbook, errors)
                     .withBackupFile(backupFile);
         } catch (IOException exception) {

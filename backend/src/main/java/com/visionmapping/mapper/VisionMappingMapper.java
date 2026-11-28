@@ -17,6 +17,9 @@ import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.Helper;
+import com.visionmapping.entity.ObstacleHelper;
+import com.visionmapping.dto.response.ObstacleHelperLinkResponse;
 import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
@@ -332,7 +335,7 @@ public class VisionMappingMapper {
                 .criticismOverstated(entity.getCriticismOverstated())
                 .criticismDelivery(entity.getCriticismDelivery())
                 .criticismSubstance(entity.getCriticismSubstance())
-                .requiredPartnerId(id(entity.getRequiredPartner()))
+                .helpers(entity.getHelperLinks().stream().map(this::toLinkResponse).toList())
                 .status(entity.getStatus())
                 .placement(entity.placement())
                 .placementExempt(entity.isPlacementExempt())
@@ -341,6 +344,15 @@ public class VisionMappingMapper {
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();
+    }
+
+    /** V38 (D-38-3, BR-38-4): one helper as the obstacle shows it, marked when archived. */
+    public ObstacleHelperLinkResponse toLinkResponse(ObstacleHelper link) {
+        Helper helper = link.getHelper();
+        Partner partner = helper.getPartner();
+        return new ObstacleHelperLinkResponse(helper.getId(), helper.getCode(), helper.getName(), helper.getKind(),
+                helper.getCategory(), partner == null ? null : partner.getId(), link.getHelpStatus(), link.getNote(),
+                helper.isArchived());
     }
 
     public IssueReportResponse toResponse(IssueReport entity) {

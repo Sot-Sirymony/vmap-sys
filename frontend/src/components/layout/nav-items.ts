@@ -2,6 +2,7 @@ import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
 import { BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors } from 'lucide-react';
 import { tr } from '../../i18n/translate';
+import { HELPER_CATEGORIES } from '../../utils/helperCategories';
 
 export type NavItem = {
   to: string;
@@ -79,6 +80,12 @@ export const navGroups: NavGroup[] = [
       { to: '/partners', label: tr('Partners'), icon: Handshake },
       { to: '/communication', label: tr('Communication'), icon: Send },
     ],
+  },
+  {
+    // V38 (D-38-7): one page per helper category, in obstacle type order.
+    id: 'helpers',
+    label: tr('Helpers'),
+    items: HELPER_CATEGORIES.map((category) => ({ to: `/helpers/${category.slug}`, label: category.label, icon: category.icon })),
   },
   {
     id: 'review',

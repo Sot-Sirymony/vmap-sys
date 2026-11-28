@@ -76,6 +76,7 @@ public class CoachService {
     private final Clock clock;
     private final PermissionService permissions;
     private final InnerBlockerService innerBlockerService;
+    private final HelperService helperService;
 
     public List<CoachParticipantResponse> participants() {
         AppUser coach = requireCoach();
@@ -106,7 +107,8 @@ public class CoachService {
                         .map(this::pitch)
                         .orElse(null),
                 guidePlans(id),
-                shared ? innerBlockerService.forParticipant(id) : null);
+                shared ? innerBlockerService.forParticipant(id) : null,
+                helperService.forParticipant(id));
     }
 
     /** V31 v2 (DC-FR-67): the latest guided plan per dream, for dreams still in the plan. Never the draft or the chat. */

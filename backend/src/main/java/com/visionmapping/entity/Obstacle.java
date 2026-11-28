@@ -15,13 +15,18 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.springframework.lang.Nullable;
 
 @Getter
@@ -167,9 +172,19 @@ public class Obstacle extends BaseAuditableEntity implements PlanLinked {
     @Column(name = "criticism_substance", length = 2000)
     private String criticismSubstance;
 
+    // V38 (D-38-5): replaced by helperLinks below. The column is kept, unused,
+    // so the change can be rolled back; only the permanent partner delete still
+    // clears it, for the foreign key.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "required_partner_id")
     private Partner requiredPartner;
+
+    /** V38 (D-38-3): the helpers on this obstacle, each with its own help status. */
+    @OneToMany(mappedBy = "obstacle", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    @BatchSize(size = 50)
+    @Builder.Default
+    private List<ObstacleHelper> helperLinks = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
@@ -177,6 +192,14 @@ public class Obstacle extends BaseAuditableEntity implements PlanLinked {
 
     @Column(nullable = false)
     private boolean archived;
+
+    /** V38: the helper links, never null (an obstacle made with {@code new} has none yet). */
+    public List<ObstacleHelper> getHelperLinks() {
+        if (helperLinks == null) {
+            helperLinks = new ArrayList<>();
+        }
+        return helperLinks;
+    }
 
     /** V17 BL-FR-01: the most specific place in the plan this obstacle sits. */
     public ObstaclePlacement placement() {

@@ -224,7 +224,10 @@ class PlanBuilderHelpersFlowTests {
         mockMvc.perform(get("/api/obstacles/" + obstacle).header("Authorization", "Bearer " + user))
                 .andExpect(jsonPath("$.status").value("OPEN"))
                 .andExpect(jsonPath("$.relatedStepId").value(stepId))
-                .andExpect(jsonPath("$.requiredPartnerId").value(created));
+                .andExpect(jsonPath("$.helpers.length()").value(1))
+                .andExpect(jsonPath("$.helpers[0].partnerId").value(created))
+                .andExpect(jsonPath("$.helpers[0].helpStatus").value("TO_ASK"))
+                .andExpect(jsonPath("$.helpers[0].category").value("KNOWLEDGE"));
 
         // Undo archives what was created.
         send(post("/api/ai/plan/undo"), user, Map.of("goalIds", List.of(added.get("goalIds").get(0).asLong()),

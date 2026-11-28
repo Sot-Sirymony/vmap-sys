@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
 import { ObstacleHelpers } from '../components/obstacles/ObstacleHelpers';
+import { MAX_HELPERS, ObstacleHelperPicker, linkFor } from '../components/obstacles/ObstacleHelperPicker';
 import { ConflictHelp } from '../components/obstacles/ConflictHelp';
 import { BlockedTasksCard, ObstaclePriorityCard } from '../components/obstacles/ObstacleListHelpers';
 import { listDreams } from '../api/dreamApi';
@@ -9,7 +10,7 @@ import {
   archiveObstacle, permanentlyDeleteObstacle, createObstacle, listObstacles, listRelatedObstacles, releaseExpectation,
   restoreObstacle, updateObstacle,
 } from '../api/obstacleApi';
-import { listPartners } from '../api/partnerApi';
+import { listHelpers } from '../api/helperApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import Card from '@mui/material/Card';
@@ -43,10 +44,11 @@ import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
 import { useUrlFilter } from '../hooks/useUrlFilter';
 import type {
-  BlockedTask, Dream, ExpectationAgreement, Goal, Obstacle, ObstacleRequest, ObstacleStatus, ObstacleType, Partner, Severity,
+  BlockedTask, Dream, ExpectationAgreement, Goal, Helper, Obstacle, ObstacleHelperLink, ObstacleRequest, ObstacleStatus, ObstacleType, Severity,
   TaskItem, VisionStep,
 } from '../types/vision';
 import { suggestPartnerFor } from '../utils/partnerSuggestion';
+import { whoCouldHelp } from '../utils/helperCategories';
 import {
   CONFLICT_CHECKLIST_QUESTIONS, EMPTY_CONFLICT_CHECKLIST_ANSWERS, isConflictChecklistComplete, obstacleStatusLabels,
   obstacleTypeLabels, priorityLabels, severityLabels, type ConflictChecklistKey,
@@ -83,12 +85,13 @@ export function ObstaclesPage() {
   // V17 BL-FR-20: the obstacle being turned into a "find help" step.
   const [convertObstacle, setConvertObstacle] = useState<Obstacle | null>(null);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
-  const [partners, setPartners] = useState<Partner[]>([]);
+  // V38 (D-38-3): the user's active helpers, and the ones chosen for the obstacle in the form.
+  const [helpers, setHelpers] = useState<Helper[]>([]);
+  const [helperLinks, setHelperLinks] = useState<ObstacleHelperLink[]>([]);
   const [relatedDreamId, setRelatedDreamId] = useState('');
   const [relatedGoalId, setRelatedGoalId] = useState('');
   const [relatedStepId, setRelatedStepId] = useState('');
   const [relatedTaskId, setRelatedTaskId] = useState('');
-  const [requiredPartnerId, setRequiredPartnerId] = useState('');
   // FR-36.2: the user's own already-resolved obstacles of the same type,
   // resurfaced so a prior root cause is at hand. On edit we ask the server
   // (the tested /related endpoint); on create there's no id yet, so we derive
@@ -119,6 +122,24 @@ export function ObstaclesPage() {
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  // V38 (D-38-8): a Helpers page opens an obstacle with ?edit={id}; the param is
+  // stripped once the obstacle is open, so a refresh doesn't reopen it.
+  const editParam = searchParams.get('edit');
+  useEffect(() => {
+    if (!editParam) {
+      return;
+    }
+    const target = crud.items.find((item) => String(item.id) === editParam);
+    if (!target) {
+      return;
+    }
+    startEdit(target);
+    const next = new URLSearchParams(searchParams);
+    next.delete('edit');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editParam, crud.items]);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -170,13 +191,13 @@ export function ObstaclesPage() {
       return;
     }
     void crud.reload();
-    void Promise.all([listDreams(token), listGoals(token), listSteps(token), listTasks(token), listPartners(token, 0, 500)]).then(
-      ([dreamData, goalData, stepData, taskData, partnerPage]) => {
+    void Promise.all([listDreams(token), listGoals(token), listSteps(token), listTasks(token), listHelpers(token, { size: 500 })]).then(
+      ([dreamData, goalData, stepData, taskData, helperPage]) => {
         setDreams(dreamData);
         setGoals(goalData);
         setSteps(stepData);
         setTasks(taskData);
-        setPartners(partnerPage.content);
+        setHelpers(helperPage.content);
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,10 +237,11 @@ export function ObstaclesPage() {
       criticismOverstated,
       criticismDelivery,
       criticismSubstance,
-      requiredPartnerId: optionalNumber(requiredPartnerId),
+      helpers: helperLinks.map((link) => ({ helperId: link.helperId, helpStatus: link.helpStatus, note: link.note?.trim() || null })),
       status,
     });
     if (success) {
+      setHelperLinks([]);
       setTitle('');
       setDescription('');
       setLetterRank('');
@@ -249,7 +271,7 @@ export function ObstaclesPage() {
     setRelatedGoalId(obstacle.relatedGoalId ? String(obstacle.relatedGoalId) : '');
     setRelatedStepId(obstacle.relatedStepId ? String(obstacle.relatedStepId) : '');
     setRelatedTaskId(obstacle.relatedTaskId ? String(obstacle.relatedTaskId) : '');
-    setRequiredPartnerId(obstacle.requiredPartnerId ? String(obstacle.requiredPartnerId) : '');
+    setHelperLinks(obstacle.helpers ?? []);
     setTitle(obstacle.title);
     setDescription(obstacle.description ?? '');
     setSolution(obstacle.solution ?? '');
@@ -285,7 +307,7 @@ export function ObstaclesPage() {
     setRelatedGoalId('');
     setRelatedStepId('');
     setRelatedTaskId('');
-    setRequiredPartnerId('');
+    setHelperLinks([]);
     setTitle('');
     setDescription('');
     setSolution('');
@@ -391,7 +413,6 @@ export function ObstaclesPage() {
         criticismOverstated: obstacle.criticismOverstated,
         criticismDelivery: obstacle.criticismDelivery,
         criticismSubstance: obstacle.criticismSubstance,
-        requiredPartnerId: obstacle.requiredPartnerId,
         status: nextStatus,
       });
       await crud.reload();
@@ -483,9 +504,16 @@ export function ObstaclesPage() {
     },
     {
       key: 'suggestedPartner',
-      label: tr('Suggested Partner'),
-      sortValue: (obstacle) => suggestPartnerFor(obstacle.obstacleType)?.label,
-      render: (obstacle) => suggestPartnerFor(obstacle.obstacleType)?.label ?? '-',
+      label: tr('Who could help'),
+      sortValue: (obstacle) => whoCouldHelp(obstacle.obstacleType),
+      render: (obstacle) => whoCouldHelp(obstacle.obstacleType),
+    },
+    {
+      // V38 (OH-FR-13): how many helpers, and how many are helping or done.
+      key: 'helpers',
+      label: tr('Helpers'),
+      sortValue: (obstacle) => obstacle.helpers?.length ?? 0,
+      render: (obstacle) => helperSummary(obstacle) || '-',
     },
     {
       key: 'severity',
@@ -529,7 +557,7 @@ export function ObstaclesPage() {
     title, description, obstacleType, severity, status, solution, rootCause, creativeAlternatives,
     conflictIncident, conflictCost, conflictOtherPerspective, conflictLesson, conflictNextAction, conflictExpectation,
     criticismOverstated, criticismDelivery, criticismSubstance,
-    relatedDreamId, relatedGoalId, relatedStepId, relatedTaskId, requiredPartnerId,
+    relatedDreamId, relatedGoalId, relatedStepId, relatedTaskId, helperCount: String(helperLinks.length),
   });
   const applyField = (field: string, value: string) => {
     const setters: Record<string, (next: string) => void> = {
@@ -589,10 +617,11 @@ export function ObstaclesPage() {
       </div>
       {token && (
         // V15 Phase 2 (AH-FR-31 to AH-FR-37): helpers that fill this form or open another normal form.
-        <ObstacleHelpers token={token} obstacleId={crud.editingId} obstacleType={obstacleType} title={title}
-          description={description} solution={solution} requiredPartnerId={requiredPartnerId} read={readForm} apply={applyField}
-          onSetRequiredPartner={setRequiredPartnerId}
-          partnerName={partners.find((partner) => String(partner.id) === requiredPartnerId)?.name ?? null} />
+        <ObstacleHelpers token={token} obstacleId={crud.editingId} obstacleType={obstacleType} read={readForm} apply={applyField}
+          chosenHelperIds={helperLinks.map((link) => link.helperId)} helpersFull={helperLinks.length >= MAX_HELPERS}
+          onAddHelper={(helper) => setHelperLinks((current) => (current.length >= MAX_HELPERS || current.some((link) => link.helperId === helper.id)
+            ? current : [...current, linkFor({ ...helper, partnerId: 'partnerId' in helper ? helper.partnerId : null, archived: false })]))}
+          onHelperCreated={(helper) => setHelpers((current) => [...current, helper])} />
       )}
       <label>
         {tr('Title')}
@@ -688,15 +717,11 @@ export function ObstaclesPage() {
           <span className="field-hint">{tr('A conflict with a person can stay off the steps once you fill in the conflict or criticism questions below.')}</span>
         </label>
       )}
-      <label>
-        {tr('Required Partner')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Required Partner" }} displayEmpty value={requiredPartnerId} onChange={(event) => setRequiredPartnerId(event.target.value)}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {partners.map((partner) => <MenuItem value={String(partner.id)} key={partner.id}>{partner.name}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </label>
+      {token && (
+        <ObstacleHelperPicker token={token} obstacleType={obstacleType} value={helperLinks} onChange={setHelperLinks} helpers={helpers}
+          onHelperCreated={(helper) => setHelpers((current) => [...current, helper])}
+          title={title} description={description} solution={solution} />
+      )}
       <label className="field-full">
         Description
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
@@ -975,7 +1000,8 @@ export function ObstaclesPage() {
           renderCard={(obstacle) => (
             <>
               <strong>{obstacle.title}</strong>
-              <p>{obstacleTypeLabels[obstacle.obstacleType]}{suggestPartnerFor(obstacle.obstacleType) ? ` · ${tr('Suggested: {partner}', { partner: suggestPartnerFor(obstacle.obstacleType)?.label ?? '' })}` : ''}</p>
+              <p>{obstacleTypeLabels[obstacle.obstacleType]} · {tr('Who could help: {partner}', { partner: whoCouldHelp(obstacle.obstacleType) })}</p>
+              {helperSummary(obstacle) && <p>{tr('Helpers')}: {helperSummary(obstacle)}</p>}
               <div className="inline-meta">
                 <StatusBadge status={obstacle.severity} />
               </div>
@@ -1048,4 +1074,16 @@ export function ObstaclesPage() {
 
 function optionalNumber(value: string) {
   return value ? Number(value) : undefined;
+}
+
+/** V38 (OH-FR-13): "3 · 1 helping · 1 done", or empty when the obstacle has no helpers. */
+export function helperSummary(obstacle: Obstacle): string {
+  const links = obstacle.helpers ?? [];
+  if (links.length === 0) {
+    return '';
+  }
+  const helping = links.filter((link) => link.helpStatus === 'HELPING').length;
+  const done = links.filter((link) => link.helpStatus === 'DONE').length;
+  return [String(links.length), helping > 0 ? tr('{count} helping', { count: helping }) : '', done > 0 ? tr('{count} done', { count: done }) : '']
+    .filter(Boolean).join(' · ');
 }

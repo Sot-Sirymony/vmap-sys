@@ -126,6 +126,8 @@ public class AccountService {
             "progress_logs",
             "communication_messages",
             "obstacles",
+            // V38: helpers reference partners (ON DELETE SET NULL); their obstacle links go with them.
+            "helpers",
             "ideal_partner_profiles",
             "goal_synergy_links",
             "partners",
@@ -139,6 +141,7 @@ public class AccountService {
     private final UserScope userScope;
     private final InnerBlockerService innerBlockerService;
     private final InnerBlockerCheckinService innerBlockerCheckinService;
+    private final HelperService helperService;
     private final CoachCommentService coachCommentService;
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbcTemplate;
@@ -254,6 +257,7 @@ public class AccountService {
                 .twoFactor(twoFactorService.exportFor(userId))
                 .innerBlockers(innerBlockerService.forExport(userId))
                 .innerBlockerCheckins(innerBlockerCheckinService.forExport(userId))
+                .helpers(helperService.forExport(userId))
                 .build();
     }
 

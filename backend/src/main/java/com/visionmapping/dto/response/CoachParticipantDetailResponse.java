@@ -22,7 +22,9 @@ public record CoachParticipantDetailResponse(
         // V31 v2 (DC-FR-67): dreams whose plan was built with the Dream Coach, and when; nothing else about the session.
         List<GuidePlan> guidePlans,
         // V34 (D-34-11): the participant's inner blockers, null unless journals are shared.
-        List<InnerBlockerResponse> innerBlockers) {
+        List<InnerBlockerResponse> innerBlockers,
+        // V38 (D-38-9): the participant's active helpers with counts, read-only; no obstacle titles.
+        List<HelperResponse> helpers) {
 
     /** A dream whose plan was saved from Build my plan, with the latest time. */
     public record GuidePlan(Long dreamId, java.time.Instant finishedAt) {
@@ -38,5 +40,6 @@ public record CoachParticipantDetailResponse(
         attitudeCheckIns = Copies.list(attitudeCheckIns);
         comments = Copies.list(comments);
         innerBlockers = Copies.list(innerBlockers);
+        helpers = Copies.list(helpers);
     }
 }

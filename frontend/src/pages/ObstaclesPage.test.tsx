@@ -4,19 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as obstacleApi from '../api/obstacleApi';
-import * as partnerApi from '../api/partnerApi';
+import * as helperApi from '../api/helperApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists, pageOf } from '../test/apiMocks';
-import { aDream, anObstacle, aPartner, aStep } from '../test/builders';
+import { aDream, anObstacle, aStep } from '../test/builders';
+import type { Helper } from '../types/vision';
 import { currentLocation, renderPage } from '../test/render';
 import { ObstaclesPage } from './ObstaclesPage';
 
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/obstacleApi');
-vi.mock('../api/partnerApi');
+vi.mock('../api/helperApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 
@@ -24,6 +25,12 @@ const noTime = anObstacle({ id: 1, title: 'No time on weekdays', obstacleType: '
 const noBudget = anObstacle({ id: 2, title: 'No budget for the survey', obstacleType: 'MONEY', severity: 'CRITICAL', status: 'IN_PROGRESS', solution: 'Apply for a grant' });
 const solvedTime = anObstacle({ id: 3, title: 'Evenings taken by meetings', obstacleType: 'TIME', severity: 'LOW', status: 'RESOLVED', rootCause: 'Said yes to every meeting' });
 const coauthor = anObstacle({ id: 4, title: 'Co-author missed the deadline', obstacleType: 'PARTNER', severity: 'MEDIUM', status: 'OPEN', relatedStepId: 7 });
+
+// V38: a helper of the Skill category, who stands for a partner.
+const mentor: Helper = {
+  id: 5, code: 'H-005', category: 'SKILL', kind: 'PERSON', name: 'Dr. Mentor', partnerId: 9, partnerName: 'Dr. Mentor',
+  partnerArchived: false, archived: false, openObstacles: 0, toAsk: 0, asked: 0, helping: 0, done: 0,
+};
 
 const row = (title: string) => screen.getByText(title, { selector: 'td, td *' }).closest('tr') as HTMLElement;
 
@@ -50,7 +57,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     localStorage.clear();
     answerEmptyLists([dreamApi, goalApi, obstacleApi, stepApi, taskApi]);
     vi.mocked(obstacleApi.listObstacles).mockResolvedValue([noTime, noBudget, solvedTime, coauthor]);
-    vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 5, name: 'Dr. Mentor' })]));
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([mentor]));
     vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 1, title: 'Become a researcher' })]);
     vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 7, title: 'Write the paper' })]);
     vi.mocked(obstacleApi.createObstacle).mockResolvedValue(noTime);
@@ -60,15 +67,15 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
   });
   afterEach(() => setCurrentLanguage('en'));
 
-  it('lists obstacles, most severe first, with the suggested partner for each', async () => {
+  it('lists obstacles, most severe first, with who could help for each', async () => {
     renderPage(<ObstaclesPage />);
     expect(await screen.findByText('No time on weekdays', { selector: 'td, td *' })).toBeInTheDocument();
     const titles = screen.getAllByRole('row').slice(1).map((tableRow) => within(tableRow).queryAllByRole('cell')[1]?.textContent);
     expect(titles).toEqual(['No budget for the survey', 'No time on weekdays', 'Co-author missed the deadline', 'Evenings taken by meetings']);
     expect(within(row('No budget for the survey')).getByText('Financial partner or sponsor')).toBeInTheDocument();
-    expect(within(row('No time on weekdays')).getByText('Delegate or assistant')).toBeInTheDocument();
-    // No partner type is suggested for a partner conflict.
-    expect(within(row('Co-author missed the deadline')).getAllByRole('cell')[4]).toHaveTextContent(/^-$/);
+    expect(within(row('No time on weekdays')).getByText('Delegate / Assistant')).toBeInTheDocument();
+    // V38 (D-38-6): a partner conflict gets a who could help label too.
+    expect(within(row('Co-author missed the deadline')).getAllByRole('cell')[4]).toHaveTextContent(/^Partner$/);
     // V17 BL-FR-05: where each blocker sits.
     expect(within(row('Co-author missed the deadline')).getByText('Step: Write the paper')).toBeInTheDocument();
     expect(within(row('No time on weekdays')).getByText('Not on a step yet')).toBeInTheDocument();
@@ -76,9 +83,9 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
   });
 
   it.each([
-    ['Knowledge', 'Mentor or expert'],
+    ['Knowledge', 'Mentor / Expert / Book / Course'],
     ['Skill', 'Technical expert or trainer'],
-    ['Time', 'Delegate or assistant'],
+    ['Time', 'Delegate / Assistant'],
     ['Money', 'Financial partner or sponsor'],
     ['Motivation', 'Accountability partner'],
     ['Decision', 'Advisor'],
@@ -98,7 +105,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     expect(within(dialog).queryByText(/^Suggested support:/)).not.toBeInTheDocument();
   });
 
-  it('creates an obstacle with its severity, rank, links and the partner it needs', async () => {
+  it('creates an obstacle with its severity, rank, links and the helpers it needs', async () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openCreate();
@@ -108,12 +115,14 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Rank/ }), 'b');
     // V17 BL-FR-03: one step picker; the server works out the goal and dream.
     await chooseOption(dialog, 'Where is this blocker?', 'Write the paper');
-    await chooseOption(dialog, 'Required Partner', 'Dr. Mentor');
+    // V38 (D-38-4): helpers of the obstacle's own category are offered first.
+    await chooseOption(dialog, 'Add a helper', 'Dr. Mentor · Person');
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create obstacle' }).at(-1)!);
 
     await waitFor(() => expect(obstacleApi.createObstacle).toHaveBeenCalledWith('token', expect.objectContaining({
       title: 'Cannot read Stata output', obstacleType: 'SKILL', severity: 'CRITICAL', letterRank: 'B', relatedStepId: 7,
-      relatedDreamId: undefined, relatedGoalId: undefined, requiredPartnerId: 5, status: 'OPEN',
+      relatedDreamId: undefined, relatedGoalId: undefined, status: 'OPEN',
+      helpers: [{ helperId: 5, helpStatus: 'TO_ASK', note: null }],
     })));
   });
 
@@ -213,7 +222,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
     const card = screen.getByText('No time on weekdays').closest('article') as HTMLElement;
-    expect(within(card).getByText('Time · Suggested: Delegate or assistant')).toBeInTheDocument();
+    expect(within(card).getByText('Time · Who could help: Delegate / Assistant')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'In Progress' }));
     await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 1, expect.objectContaining({
@@ -295,14 +304,16 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
 
   it('opens an obstacle with its links and checkup answers when editing', async () => {
     vi.mocked(obstacleApi.listObstacles).mockResolvedValue([{
-      ...coauthor, relatedDreamId: 1, requiredPartnerId: 5, letterRank: 'C', conflictNoCharacterAttacks: true, conflictStayedOnIncident: false,
+      ...coauthor, relatedDreamId: 1, letterRank: 'C',
+      helpers: [{ helperId: 5, code: 'H-005', name: 'Dr. Mentor', kind: 'PERSON', category: 'SKILL', partnerId: 9, helpStatus: 'ASKED', note: 'Emailed', archived: false }], conflictNoCharacterAttacks: true, conflictStayedOnIncident: false,
       conflictExpectationAgreed: 'YES', expectationReleasedAt: '2026-11-01T10:00:00Z', criticismSubstance: 'Agree dates in writing',
     }]);
     renderPage(<ObstaclesPage />);
     await screen.findByText('Co-author missed the deadline', { selector: 'td, td *' });
     const dialog = await openEdit('Co-author missed the deadline');
     expect(within(dialog).getByRole('combobox', { name: 'Where is this blocker?' })).toHaveTextContent('Write the paper');
-    expect(within(dialog).getByRole('combobox', { name: 'Required Partner' })).toHaveTextContent('Dr. Mentor');
+    expect(within(dialog).getByRole('combobox', { name: 'Help status for Dr. Mentor' })).toHaveTextContent('Asked');
+    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveValue('Emailed');
     expect(within(dialog).getByRole('textbox', { name: /^Rank/ })).toHaveValue('C');
     expect(within(dialog).getByText('2 of 4 answered.')).toBeInTheDocument();
     expect(within(dialog).getByText(/Expectation released/)).toBeInTheDocument();
@@ -371,6 +382,6 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     renderPage(<ObstaclesPage />);
     expect(await screen.findByText('No time on weekdays', { selector: 'td, td *' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'បង្កើតឧបសគ្គ' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /ដៃគូដែលបានណែនាំ/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /នរណាអាចជួយបាន/ })).toBeInTheDocument();
   });
 });

@@ -15,6 +15,7 @@ import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.CommunicationMessageRepository;
+import com.visionmapping.repository.HelperRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.service.support.ArchiveFilter;
@@ -48,6 +49,7 @@ public class PartnerService {
     private final PartnerRepository partnerRepository;
     private final ObstacleRepository obstacleRepository;
     private final CommunicationMessageRepository communicationMessageRepository;
+    private final HelperRepository helperRepository;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -231,12 +233,14 @@ public class PartnerService {
                 || Boolean.TRUE.equals(entity.getFlagDisregardBoundaries());
     }
 
-    /** Obstacles and messages that point at the partner survive the delete; only their link is cleared. */
+    /** Obstacles, helpers and messages that point at the partner survive the delete; only their link is cleared. */
     private void unlinkPartnerReferences(Long partnerId) {
         obstacleRepository.findByUser_Id(lookup.userId()).stream()
                 .filter(obstacle -> obstacle.getRequiredPartner() != null
                         && partnerId.equals(obstacle.getRequiredPartner().getId()))
                 .forEach(obstacle -> obstacle.setRequiredPartner(null));
+        // V38 (D-38-2): a helper that stood for the partner stays, without the link.
+        helperRepository.findByUser_IdAndPartner_Id(lookup.userId(), partnerId).forEach(helper -> helper.setPartner(null));
         communicationMessageRepository.findByUser_Id(lookup.userId()).stream()
                 .filter(message -> message.getPartner() != null
                         && partnerId.equals(message.getPartner().getId()))

@@ -82,6 +82,7 @@ public class PlanBuilderDraftService {
     private final AiPlanFeedbackService feedback;
     private final PartnerService partnerService;
     private final ObstacleService obstacleService;
+    private final com.visionmapping.service.HelperService helperService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
     private final Clock clock;
@@ -277,7 +278,7 @@ public class PlanBuilderDraftService {
                     risk.obstacleType() == null ? ObstacleType.OTHER : risk.obstacleType(),
                     risk.severity() == null ? Severity.MEDIUM : risk.severity(), null, trim(risk.solution()), null, null, null,
                     null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                    risk.helperKey() == null ? null : partnerByHelperKey.get(risk.helperKey()), ObstacleStatus.OPEN);
+                    helperLinks(partnerByHelperKey.get(risk.helperKey()), risk.obstacleType()), ObstacleStatus.OPEN);
             check(request, "Risk", risk.title());
             obstacleIds.add(obstacleService.createObstacle(request).id());
             count(outcomes, risk.requestId(), risk.edited());
@@ -459,5 +460,21 @@ public class PlanBuilderDraftService {
     @Nullable
     private static String blankToNull(@Nullable String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /**
+     * V38 (D-38-2, D-38-3): the risk's helper partner, as the obstacle's one
+     * helper (To ask), or no helpers. The helper standing for that partner is
+     * reused, or made in the risk's category.
+     */
+    private List<com.visionmapping.dto.request.ObstacleHelperLinkRequest> helperLinks(@org.springframework.lang.Nullable Long partnerId,
+                                                                                      @org.springframework.lang.Nullable ObstacleType type) {
+        if (partnerId == null) {
+            return List.of();
+        }
+        com.visionmapping.entity.Helper helper = helperService.helperForPartner(lookup.partner(partnerId),
+                type == null ? ObstacleType.OTHER : type);
+        return List.of(new com.visionmapping.dto.request.ObstacleHelperLinkRequest(helper.getId(),
+                com.visionmapping.entity.enums.HelpStatus.TO_ASK, null));
     }
 }

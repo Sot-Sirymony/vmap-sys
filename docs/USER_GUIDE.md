@@ -680,3 +680,43 @@ The sidebar groups pages by what you are doing:
   your name at the bottom of the sidebar.
 - **Ask the coach**, at the top of the sidebar, opens the Dream Coach.
 - Can't find a page? Press **Ctrl+K** (**⌘K** on a Mac) and type its name.
+
+## Getting help with obstacles (V38)
+
+An obstacle can have up to ten **helpers**: the people and resources that can help you get past it. A helper can be a
+person, an organization, a book, a course, a tool, a process, a rule, an access right or a funding source.
+
+Each helper sits in one of nine categories, one for each obstacle type:
+
+| Category | For obstacle type |
+| --- | --- |
+| Mentor / Expert / Book / Course | Knowledge |
+| Technical expert or trainer | Skill |
+| Delegate / Assistant | Time |
+| Financial partner or sponsor | Money |
+| Accountability partner | Motivation |
+| Partner | Partner |
+| Tool / Process / Rule / Access | System |
+| Advisor | Decision |
+| Other | Other |
+
+**On an obstacle**
+
+- Under **Helpers**, pick from **Add a helper**. Helpers of the obstacle's own category are listed first; you can still
+  pick any other helper.
+- No helper yet? Click **Add a new helper**, type a name and choose its kind. It is saved straight away, in the
+  obstacle's category.
+- Give each helper a help status (**To ask**, **Asked**, **Helping**, **Done**) and a short note, then save the obstacle.
+- **Match my helpers** ranks your helpers for this kind of obstacle. It also lists partners who fit but are not helpers
+  yet, so you can add them with **Add as helper**.
+- A helper who is also a partner has **Write a message**, which opens the Communication Builder.
+
+**The Helpers pages**
+
+Open a category from the **Helpers** group in the sidebar. Each page lists that category's helpers, how many open
+obstacles each one is on, and how far the help has got. From here you can add, edit or archive a helper, and click
+**Show obstacles** to open the obstacles a helper is on. A person or organization can be linked to a partner, or added as
+a new partner with **Also add as a partner**.
+
+The old **Required Partner** of an obstacle is now one of its helpers, with status Asked if you had already contacted the
+partner. Your coach can see your helpers and their counts, but not which obstacles they help with.

@@ -1,0 +1,50 @@
+package com.visionmapping.repository;
+
+import com.visionmapping.entity.Helper;
+import com.visionmapping.entity.enums.ObstacleType;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** V38: the user's obstacle helpers (D-38-1). */
+public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepository<Helper> {
+
+    /**
+     * D-38-8: one page of helpers, optionally one category and a search term.
+     * The caller passes an already lower-cased term wrapped in % wildcards, or null.
+     */
+    @Query("""
+            select h from Helper h
+            where h.user.id = :userId
+              and (:includeArchived = true or h.archived = false)
+              and (:category is null or h.category = :category)
+              and (:term is null
+                or lower(coalesce(h.code, '')) like :term
+                or lower(coalesce(h.name, '')) like :term
+                or lower(coalesce(h.details, '')) like :term)
+            """)
+    Page<Helper> findFiltered(
+            @Param("userId") Long userId,
+            @Param("includeArchived") boolean includeArchived,
+            @Param("category") ObstacleType category,
+            @Param("term") String term,
+            Pageable pageable);
+
+    /** D-38-2: the helper already standing for this partner, if any (the oldest one). */
+    Optional<Helper> findFirstByUser_IdAndPartner_IdOrderByIdAsc(Long userId, Long partnerId);
+
+    /** BR-38-6 and the permanent partner delete: every helper pointing at a partner. */
+    List<Helper> findByUser_IdAndPartner_Id(Long userId, Long partnerId);
+
+    /** D-38-8: active helpers per category, for the Helpers pages. */
+    @Query("""
+            select h.category, count(h) from Helper h
+            where h.user.id = :userId and h.archived = false
+            group by h.category
+            """)
+    List<Object[]> countActiveByCategory(@Param("userId") Long userId);
+}

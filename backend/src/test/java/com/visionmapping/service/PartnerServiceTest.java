@@ -47,6 +47,7 @@ class PartnerServiceTest {
     @Mock private CommunicationMessageRepository communicationMessageRepository;
     @Mock private ReviewRepository reviewRepository;
     @Mock private ObstacleRepository obstacleRepository;
+    @Mock private com.visionmapping.repository.HelperRepository helperRepository;
     @Mock private ProgressLogRepository progressLogRepository;
 
     private PartnerService service;
@@ -58,7 +59,7 @@ class PartnerServiceTest {
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
                 reviewRepository, obstacleRepository, progressLogRepository);
         service = new PartnerService(lookup, new VisionMappingMapper(), partnerRepository,
-                obstacleRepository, communicationMessageRepository, Clock.systemDefaultZone());
+                obstacleRepository, communicationMessageRepository, helperRepository, Clock.systemDefaultZone());
         testUser = AppUser.builder().id(1L).fullName("Test User").email("test@example.com")
                 .passwordHash("hash").role(UserRole.USER).status(UserStatus.ACTIVE).build();
         lenient().when(userScope.currentUser()).thenReturn(testUser);

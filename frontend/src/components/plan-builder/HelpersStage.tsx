@@ -27,13 +27,15 @@ import {
   riskFromSuggestion, updateHelper, updateRisk,
 } from './draftModel';
 import { ItemCard, Prompts, twoColumns } from './parts';
+import { whoCouldHelp } from '../../utils/helperCategories';
 import { useAiAction } from './useAiAction';
 
-// CLAUDE.md: which kind of helper fits which gap.
+// CLAUDE.md: which kind of helper fits which gap. V38 (D-38-6): Knowledge and
+// Time use the shared helper category labels; the others already matched.
 const GAPS: [string, string][] = [
-  ['Knowledge', 'Mentor or expert'],
+  ['Knowledge', whoCouldHelp('KNOWLEDGE')],
   ['Skill', 'Technical expert or trainer'],
-  ['Time', 'Someone to delegate to, or an assistant'],
+  ['Time', whoCouldHelp('TIME')],
   ['Money', 'Financial partner or sponsor'],
   ['Motivation', 'Accountability partner'],
   ['Decision', 'Advisor'],
@@ -41,9 +43,9 @@ const GAPS: [string, string][] = [
 
 // PB-FR-25: the kind of helper that fits each kind of gap (CLAUDE.md), as the server suggests it.
 const HELPER_FOR_GAP: Record<string, string> = {
-  KNOWLEDGE: 'Mentor or expert',
+  KNOWLEDGE: whoCouldHelp('KNOWLEDGE'),
   SKILL: 'Technical expert or trainer',
-  TIME: 'Someone to delegate to, or an assistant',
+  TIME: whoCouldHelp('TIME'),
   MONEY: 'Financial partner or sponsor',
   MOTIVATION: 'Accountability partner',
   DECISION: 'Advisor',

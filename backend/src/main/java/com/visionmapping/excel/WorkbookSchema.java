@@ -18,6 +18,9 @@ final class WorkbookSchema {
     static final String STEPS = "Steps";
     static final String TASKS = "Tasks";
     static final String OBSTACLES = "Obstacles";
+    // V38 (OH-FR-12): optional sheets, so workbooks from before V38 still import.
+    static final String HELPERS = "Helpers";
+    static final String OBSTACLE_HELPERS = "Obstacle Helpers";
 
     // V17 BL-FR-40: the Obstacles sheet's last column, written by export only.
     static final String PLACED_ON = "Placed on";

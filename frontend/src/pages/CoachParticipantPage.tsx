@@ -30,6 +30,7 @@ import { tr } from '../i18n/translate';
 import type { CoachCommentTarget, CoachParticipantDetail } from '../types/vision';
 import { fearLikelihoodLabels } from '../utils/enumLabels';
 import { PageSection } from './PageSection';
+import { HELPER_KIND_LABELS, helperCategoryFor } from '../utils/helperCategories';
 
 /** V9 (v0.1 FR-17; D-8): one participant, read-only, with the coach's comments. */
 export function CoachParticipantPage() {
@@ -86,6 +87,7 @@ export function CoachParticipantPage() {
           {token && <CoachStreamlineCard token={token} userId={userId} />}
           <PlanCard detail={detail} />
           <JournalsCard detail={detail} />
+          <HelpersCard detail={detail} />
           <PitchCard detail={detail} token={token} userId={userId} onRated={() => void load()} />
           <CommentsCard detail={detail} token={token} userId={userId} onAdded={() => void load()} />
         </Stack>
@@ -135,6 +137,37 @@ function PlanCard({ detail }: { detail: CoachParticipantDetail }) {
             </Box>
           ))}
         </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** V38 (D-38-9): the participant's helpers with counts, read-only; never which obstacles they help with. */
+function HelpersCard({ detail }: { detail: CoachParticipantDetail }) {
+  const helpers = detail.helpers ?? [];
+  return (
+    <Card>
+      <CardHeader title={tr('Helpers')} subheader={tr('Who and what the participant counts on to remove obstacles. Read-only.')} />
+      <CardContent>
+        {helpers.length === 0 ? (
+          <Typography variant="body2">{tr('No helpers yet.')}</Typography>
+        ) : (
+          <Stack spacing={1} component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {helpers.map((helper) => (
+              <Box component="li" key={helper.id}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {helper.name} <Chip size="small" label={HELPER_KIND_LABELS[helper.kind]} />
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {helperCategoryFor(helper.category).label}
+                  {' · '}{tr('{count} open obstacles', { count: helper.openObstacles })}
+                  {' · '}{tr('{count} helping', { count: helper.helping })}
+                  {' · '}{tr('{count} done', { count: helper.done })}
+                </Typography>
+              </Box>
+            ))}
+          </Stack>
+        )}
       </CardContent>
     </Card>
   );

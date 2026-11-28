@@ -1,5 +1,6 @@
 package com.visionmapping.service.report;
 
+import com.visionmapping.util.HelperCategories;
 import com.visionmapping.dto.response.ManagementReportResponse.HealthReason;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
@@ -272,7 +273,6 @@ public final class ReportText {
     private static final Map<ObstacleType, String[]> KIND = new EnumMap<>(ObstacleType.class);
 
     /** The helper type that could clear each kind of blocker (CLAUDE.md, Partner Management page). */
-    private static final Map<ObstacleType, String[]> HELPER = new EnumMap<>(ObstacleType.class);
 
     static {
         KIND.put(ObstacleType.KNOWLEDGE, new String[] {"Knowledge", "ចំណេះដឹង"});
@@ -284,12 +284,6 @@ public final class ReportText {
         KIND.put(ObstacleType.SYSTEM, new String[] {"System", "ប្រព័ន្ធ"});
         KIND.put(ObstacleType.DECISION, new String[] {"Decision", "ការសម្រេចចិត្ត"});
         KIND.put(ObstacleType.OTHER, new String[] {"Other", "ផ្សេងៗ"});
-        HELPER.put(ObstacleType.KNOWLEDGE, new String[] {"Mentor or expert", "អ្នកណែនាំ ឬអ្នកជំនាញ"});
-        HELPER.put(ObstacleType.SKILL, new String[] {"Technical expert or trainer", "អ្នកជំនាញបច្ចេកទេស ឬគ្រូបង្វឹក"});
-        HELPER.put(ObstacleType.TIME, new String[] {"Delegate or assistant", "អ្នកតំណាង ឬជំនួយការ"});
-        HELPER.put(ObstacleType.MONEY, new String[] {"Financial partner or sponsor", "ដៃគូហិរញ្ញវត្ថុ ឬអ្នកឧបត្ថម្ភ"});
-        HELPER.put(ObstacleType.MOTIVATION, new String[] {"Accountability partner", "ដៃគូទទួលខុសត្រូវ"});
-        HELPER.put(ObstacleType.DECISION, new String[] {"Advisor", "អ្នកប្រឹក្សា"});
     }
 
     private final boolean khmer;
@@ -337,8 +331,8 @@ public final class ReportText {
 
     /** The suggested helper for a kind of blocker, or empty when there is no clear match. */
     public String helper(@Nullable ObstacleType type) {
-        String[] pair = type == null ? null : HELPER.get(type);
-        return pair == null ? "" : pick(pair);
+        // V38 (D-38-6): the shared labels; Other has no clear match.
+        return type == null || type == ObstacleType.OTHER ? "" : HelperCategories.label(type, khmer);
     }
 
     public String health(ReportRules.Health health) {

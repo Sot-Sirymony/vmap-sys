@@ -53,7 +53,9 @@ public record AccountExportResponse(
         TwoFactor twoFactor,
         // V34 (IB-FR-12): inner blockers and their weekly answers.
         List<InnerBlockerResponse> innerBlockers,
-        List<InnerBlockerCheckinResponse> innerBlockerCheckins
+        List<InnerBlockerCheckinResponse> innerBlockerCheckins,
+        // V38: every helper, archived ones included; the links are on each obstacle.
+        List<HelperResponse> helpers
 ) {
 
     /** V21 (TF-FR-41). */
@@ -100,6 +102,7 @@ public record AccountExportResponse(
         linkedAccounts = Copies.list(linkedAccounts);
         innerBlockers = Copies.list(innerBlockers);
         innerBlockerCheckins = Copies.list(innerBlockerCheckins);
+        helpers = Copies.list(helpers);
     }
 
 

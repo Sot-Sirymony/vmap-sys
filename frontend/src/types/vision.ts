@@ -550,7 +550,9 @@ export type Obstacle = {
   criticismOverstated?: string;
   criticismDelivery?: string;
   criticismSubstance?: string;
-  requiredPartnerId?: number;
+  // V38 (D-38-3): the helpers on this obstacle. Leaving it out of a request
+  // keeps the links as they are; an empty list removes them all.
+  helpers?: ObstacleHelperLink[];
   status: ObstacleStatus;
   // V17, set by the server: where it sits (BL-FR-01), whether a partner
   // conflict may stay unplaced (BL-FR-04), and whether its step or task was
@@ -561,7 +563,72 @@ export type Obstacle = {
   archived: boolean;
 };
 
-export type ObstacleRequest = Omit<Obstacle, 'id' | 'archived' | 'expectationReleasedAt' | 'placement' | 'placementExempt' | 'anchorArchived'>;
+export type ObstacleRequest = Omit<Obstacle, 'id' | 'archived' | 'expectationReleasedAt' | 'placement' | 'placementExempt' | 'anchorArchived' | 'helpers'> & {
+  helpers?: ObstacleHelperLinkRequest[];
+};
+
+// V38 (BRD 38): obstacle helpers.
+export type HelperKind = 'PERSON' | 'ORGANIZATION' | 'BOOK' | 'COURSE' | 'TOOL' | 'PROCESS' | 'RULE' | 'ACCESS' | 'FUNDING' | 'OTHER';
+export type HelpStatus = 'TO_ASK' | 'ASKED' | 'HELPING' | 'DONE';
+
+/** D-38-3: one helper as the obstacle shows it; archived marks an archived helper (BR-38-4). */
+export type ObstacleHelperLink = {
+  helperId: number;
+  code: string;
+  name: string;
+  kind: HelperKind;
+  category: ObstacleType;
+  partnerId?: number | null;
+  helpStatus: HelpStatus;
+  note?: string | null;
+  archived: boolean;
+};
+
+export type ObstacleHelperLinkRequest = { helperId: number; helpStatus: HelpStatus; note?: string | null };
+
+/** D-38-8: a helper with its open obstacle count and help status counts; obstacles only when one is read. */
+export type Helper = {
+  id: number;
+  code: string;
+  category: ObstacleType;
+  kind: HelperKind;
+  name: string;
+  details?: string | null;
+  linkUrl?: string | null;
+  partnerId?: number | null;
+  partnerName?: string | null;
+  partnerArchived: boolean;
+  archived: boolean;
+  openObstacles: number;
+  toAsk: number;
+  asked: number;
+  helping: number;
+  done: number;
+  obstacles?: HelperLinkedObstacle[] | null;
+};
+
+export type HelperLinkedObstacle = {
+  obstacleId: number;
+  title: string;
+  obstacleType: ObstacleType;
+  status: ObstacleStatus;
+  helpStatus: HelpStatus;
+  note?: string | null;
+};
+
+export type HelperRequest = {
+  category: ObstacleType;
+  kind: HelperKind;
+  name: string;
+  details?: string;
+  linkUrl?: string;
+  partnerId?: number | null;
+  alsoAddAsPartner?: boolean;
+};
+
+/** D-38-10: Match my helpers. */
+export type HelperMatch = { id: number; code: string; name: string; kind: HelperKind; category: ObstacleType; sameCategory: boolean; openObstacles: number };
+export type HelperMatches = { obstacleType: ObstacleType; helpers: HelperMatch[]; partners: ObstaclePartnerMatch[] };
 
 export type DreamCommitmentRequest = {
   signedName: string;
@@ -760,6 +827,8 @@ export type CoachParticipantDetail = {
   guidePlans?: { dreamId: number; finishedAt: string }[];
   // V34 (D-34-11): null unless the participant shares journals.
   innerBlockers?: InnerBlocker[] | null;
+  // V38 (D-38-9): the participant's active helpers with counts, read-only.
+  helpers?: Helper[] | null;
 };
 
 // V9 (v0.1 FR-11): a participant's saved pitch (module 11) and the coach's rating.

@@ -11,6 +11,8 @@ import static com.visionmapping.excel.WorkbookSchema.TYPE;
 
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.GoalRequest;
+import com.visionmapping.dto.request.HelperRequest;
+import com.visionmapping.dto.request.ObstacleHelperLinkRequest;
 import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionAreaRequest;
@@ -20,6 +22,8 @@ import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.DreamType;
+import com.visionmapping.entity.enums.HelpStatus;
+import com.visionmapping.entity.enums.HelperKind;
 import com.visionmapping.entity.enums.LifecycleStatus;
 import com.visionmapping.entity.enums.ObstaclePlacement;
 import com.visionmapping.entity.enums.ObstacleStatus;
@@ -32,6 +36,7 @@ import com.visionmapping.service.DreamService;
 import com.visionmapping.service.VisionAreaService;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.service.GoalService;
+import com.visionmapping.service.HelperService;
 import com.visionmapping.service.ObstacleService;
 import com.visionmapping.service.TaskItemService;
 import com.visionmapping.service.VisionStepService;
@@ -70,12 +75,16 @@ class HierarchyImport {
     private final VisionStepService stepService;
     private final TaskItemService taskService;
     private final ObstacleService obstacleService;
+    private final HelperService helperService;
     private final Validator validator;
     private final Map<String, Long> newVisionAreaIds = new HashMap<>();
     private final Map<String, Long> newDreamIds = new HashMap<>();
     private final Map<String, Long> newGoalIds = new HashMap<>();
     private final Map<String, Long> newStepIds = new HashMap<>();
     private final Map<String, Long> newTaskIds = new HashMap<>();
+    // V38: workbook obstacle ids and helper ids or codes, for the Obstacle Helpers sheet.
+    private final Map<String, Long> newObstacleIds = new HashMap<>();
+    private final Map<String, Long> newHelperIds = new HashMap<>();
     // New task id → its new step id, to spot an obstacle row whose Step ID and Task ID disagree.
     private final Map<Long, Long> newTaskStepIds = new HashMap<>();
     private final List<String> warnings = new ArrayList<>();
@@ -87,13 +96,14 @@ class HierarchyImport {
     private int skipped;
 
     HierarchyImport(VisionAreaService visionAreaService, DreamService dreamService, GoalService goalService, VisionStepService stepService, TaskItemService taskService,
-                    ObstacleService obstacleService, Validator validator) {
+                    ObstacleService obstacleService, HelperService helperService, Validator validator) {
         this.visionAreaService = visionAreaService;
         this.dreamService = dreamService;
         this.goalService = goalService;
         this.stepService = stepService;
         this.taskService = taskService;
         this.obstacleService = obstacleService;
+        this.helperService = helperService;
         this.validator = validator;
     }
 
@@ -105,6 +115,15 @@ class HierarchyImport {
         importSteps(workbook.getSheet("Steps"));
         importTasks(workbook.getSheet("Tasks"));
         importObstacles(workbook.getSheet(WorkbookSchema.OBSTACLES));
+        // V38 (OH-FR-12): optional; a workbook from before V38 has neither sheet.
+        Sheet helpers = workbook.getSheet(WorkbookSchema.HELPERS);
+        if (helpers != null) {
+            importHelpers(helpers);
+        }
+        Sheet links = workbook.getSheet(WorkbookSchema.OBSTACLE_HELPERS);
+        if (links != null) {
+            importObstacleHelpers(links);
+        }
         if (unplacedObstacles > 0) {
             warnings.add(0, "Obstacles: imported, needs a step (" + unplacedObstacles + "). Choose a step for each on the Obstacles page.");
         }
@@ -264,6 +283,48 @@ class HierarchyImport {
             }
             if (response.placement() == ObstaclePlacement.NONE) {
                 unplacedObstacles++;
+            }
+            // Column 1 is the Dream ID here, not a code, so only the row's own ID is remembered.
+            String workbookId = reader.keyOrNull(0);
+            if (workbookId != null) {
+                newObstacleIds.put(workbookId, response.id());
+            }
+        });
+    }
+
+    /**
+     * V38 (OH-FR-12). Columns: ID, Code, Category, Kind, Name, Details, Link,
+     * Partner ID. Partner ID is ignored: partners are not imported, so the
+     * exporting user's partner ids mean nothing here.
+     */
+    private void importHelpers(Sheet sheet) {
+        eachRow(sheet, WorkbookSchema.HELPERS, reader -> {
+            HelperRequest request = new HelperRequest(
+                    reader.enumValue(ObstacleType.class, 2, "Category"),
+                    reader.enumValue(HelperKind.class, 3, "Kind"),
+                    reader.requiredText(4, "Name"),
+                    reader.textOrNull(5),
+                    reader.textOrNull(6),
+                    null,
+                    false);
+            long newId = helperService.createHelper(valid(request)).id();
+            mapWorkbookId(reader, newHelperIds, newId);
+        });
+    }
+
+    /** V38 (OH-FR-12). Columns: Obstacle ID, Helper ID or Code, Help Status, Note. */
+    private void importObstacleHelpers(Sheet sheet) {
+        eachRow(sheet, WorkbookSchema.OBSTACLE_HELPERS, reader -> {
+            long obstacleId = resolveParent(newObstacleIds, reader.requiredKey(0, "Obstacle ID"), "Obstacle");
+            long helperId = resolveParent(newHelperIds, reader.requiredKey(1, "Helper ID"), "Helper");
+            String status = reader.textOrNull(2);
+            ObstacleHelperLinkRequest link = new ObstacleHelperLinkRequest(helperId,
+                    status == null ? HelpStatus.TO_ASK : reader.enumValue(HelpStatus.class, 2, "Help Status"),
+                    reader.textOrNull(3));
+            try {
+                obstacleService.addHelper(obstacleId, valid(link));
+            } catch (BusinessRuleException exception) {
+                throw new RowParseException(exception.getMessage());
             }
         });
     }

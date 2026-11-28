@@ -21,13 +21,24 @@ describe('navGroupsFor', () => {
   });
 
   it('groups pages by activity and leaves out a group with nothing to show (V37 D-37-1)', () => {
-    expect(navGroupsFor(user('USER')).map((group) => group.id)).toEqual(['home', 'plan', 'do', 'review', 'know']);
+    expect(navGroupsFor(user('USER')).map((group) => group.id)).toEqual(['home', 'plan', 'do', 'helpers', 'review', 'know']);
     const usersOnly = navGroupsFor(user('COACH', ['USE_OWN_PLAN', 'VIEW_USERS']));
     expect(usersOnly.find((group) => group.id === 'admin')?.items.map((item) => item.to)).toEqual(['/settings/users']);
   });
 });
 
 describe('every destination (V37 D-37-6, BR-37-1)', () => {
+  it('has a Helpers group after Do with one page per obstacle type, in order (V38 D-38-7)', () => {
+    const helpers = navGroupsFor(user('USER')).find((group) => group.id === 'helpers');
+    expect(helpers?.label).toBe('Helpers');
+    expect(helpers?.items.map((item) => item.label)).toEqual([
+      'Mentor / Expert / Book / Course', 'Technical expert or trainer', 'Delegate / Assistant', 'Financial partner or sponsor',
+      'Accountability partner', 'Partner', 'Tool / Process / Rule / Access', 'Advisor', 'Other',
+    ]);
+    expect(helpers?.items[0].to).toBe('/helpers/knowledge');
+    expect(groupIdFor('/helpers/time', navGroupsFor(user('USER')))).toBe('helpers');
+  });
+
   it('lists the sidebar, the Vision Map tabs, the account menu and the coach once each', () => {
     const all = navItems.map((item) => item.to);
     for (const to of [...visionMapTabs, ...accountMenuItems, coachItem].map((item) => item.to)) {

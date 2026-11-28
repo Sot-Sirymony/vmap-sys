@@ -144,6 +144,14 @@ public class EntityLookup {
     }
 
     /**
+     * The same ownership check for a record whose repository this class does
+     * not hold (V38 helpers), so a new entity needs no new constructor argument.
+     */
+    public <T> T ownedBy(Function<Long, Optional<T>> finder, Function<T, Long> ownerId, String label, Long id) {
+        return owned(finder, ownerId, label, id);
+    }
+
+    /**
      * CLAUDE.md Core Business Rules 13 and 14: a record is returned only to its
      * owner; anyone else gets the same 404 as for a record that does not exist.
      * Takes the repository's finder, not an Optional parameter (Item 55).
