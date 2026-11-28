@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiDailyApi from '../api/aiDailyApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
+import * as helperApi from '../api/helperApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
 import * as obstacleApi from '../api/obstacleApi';
 import * as partnerApi from '../api/partnerApi';
@@ -25,6 +26,7 @@ import { VisionAreasPage } from './VisionAreasPage';
 vi.mock('../api/aiDailyApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
+vi.mock('../api/helperApi');
 vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/obstacleApi');
 vi.mock('../api/partnerApi');
@@ -33,7 +35,7 @@ vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 
-const modules: Record<string, unknown>[] = [aiDailyApi, dreamApi, goalApi, idealPartnerProfileApi, obstacleApi, partnerApi,
+const modules: Record<string, unknown>[] = [aiDailyApi, dreamApi, goalApi, helperApi, idealPartnerProfileApi, obstacleApi, partnerApi,
   reviewApi, stepApi, taskApi, visionAreaApi];
 
 /** Items ranked C, A, none, C and B. */
@@ -53,7 +55,7 @@ const cases: [string, ComponentType, () => void][] = [
 describe('letter rank filters', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    answerEmptyLists(modules, ['listPartners']);
+    answerEmptyLists(modules, ['listPartners', 'listHelpers']);
   });
 
   it.each(cases)('%s page offers each rank in use once, in order', async (_name, Page, withItems) => {
