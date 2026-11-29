@@ -245,6 +245,30 @@ class HelperFlowTests {
         assertThat(export.get("helpers").get(0).get("name").asText()).isEqualTo("Study buddy");
     }
 
+    /** V38.3: ?obstacleId= lists only that obstacle's helpers, archived ones included, and only for its owner. */
+    @Test
+    void theHelperListNarrowsToOneObstaclesHelpers() throws Exception {
+        String user = register(email("by-obstacle"));
+        long mentor = id(send(post(HELPERS), user, helper("KNOWLEDGE", "PERSON", "Dr Sok", null)));
+        long book = id(send(post(HELPERS), user, helper("KNOWLEDGE", "BOOK", "Statistics book", null)));
+        id(send(post(HELPERS), user, helper("SKILL", "COURSE", "Not on it", null)));
+        long stepId = PlanFixture.step(mockMvc, objectMapper, user);
+        long obstacleId = id(send(post(OBSTACLES), user, obstacle(stepId, List.of(link(mentor, null, null), link(book, null, null)))));
+        mockMvc.perform(delete(HELPERS + "/" + book).header("Authorization", bearer(user))).andExpect(status().isNoContent());
+
+        mockMvc.perform(get(HELPERS).param("obstacleId", String.valueOf(obstacleId)).param("sort", "name")
+                        .header("Authorization", bearer(user)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].name").value("Dr Sok"))
+                .andExpect(jsonPath("$.content[1].name").value("Statistics book"))
+                .andExpect(jsonPath("$.content[1].archived").value(true));
+
+        String other = register(email("by-obstacle-other"));
+        mockMvc.perform(get(HELPERS).param("obstacleId", String.valueOf(obstacleId)).header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+    }
+
     /** V38.2: an optional reference code, suggested from the provider's first letter and a running number. */
     @Test
     void aHelperMayHaveAnOptionalReferenceCodeSuggestedFromItsProvider() throws Exception {

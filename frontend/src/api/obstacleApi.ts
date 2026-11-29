@@ -5,6 +5,11 @@ export function listObstacles(token: string, includeArchived = false) {
   return fetchAllPages<Obstacle>(`/obstacles?includeArchived=${includeArchived}`, token);
 }
 
+/** V38.3: one obstacle, for the Helpers page's "Showing helpers for" line. */
+export function getObstacle(token: string, id: number) {
+  return apiClient<Obstacle>(`/obstacles/${id}`, { token });
+}
+
 // FR-36.2: the user's own already-resolved obstacles of the same type, for
 // contextual resurfacing on the obstacle form.
 export function listRelatedObstacles(token: string, id: number) {

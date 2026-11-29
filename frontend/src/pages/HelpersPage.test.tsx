@@ -2,14 +2,16 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as helperApi from '../api/helperApi';
+import * as obstacleApi from '../api/obstacleApi';
 import * as partnerApi from '../api/partnerApi';
 import { pageOf } from '../test/apiMocks';
-import { aPartner } from '../test/builders';
+import { anObstacle, aPartner } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { Helper } from '../types/vision';
 import { HelpersCategoryRedirect, HelpersPage } from './HelpersPage';
 
 vi.mock('../api/helperApi');
+vi.mock('../api/obstacleApi');
 vi.mock('../api/partnerApi');
 
 function helper(overrides: Partial<Helper> = {}): Helper {
@@ -63,6 +65,36 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add helper' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
     expect(within(dialog).getByRole('combobox', { name: 'Category' })).toHaveTextContent('Mentor / Expert / Book / Course');
+  });
+
+  it('lists only one obstacle\'s helpers from ?obstacleId= and clears back to all helpers (V38.3)', async () => {
+    vi.mocked(obstacleApi.getObstacle).mockResolvedValue(anObstacle({ id: 123, title: 'No time on weekdays' }));
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([helper(), helper({ id: 2, name: 'Old course', archived: true })]));
+    renderPage(<HelpersPage />, { route: '/helpers?obstacleId=123&category=decision', path: '/helpers' });
+    expect(await screen.findByText('Showing helpers for Obstacle: No time on weekdays')).toBeInTheDocument();
+    expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { obstacleId: 123, includeArchived: true, size: 500 });
+    expect(await screen.findByRole('heading', { name: 'Old course' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Category' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Show archived/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show all helpers' }));
+    await waitFor(() => expect(currentLocation()).toBe('/helpers'));
+    await waitFor(() => expect(helperApi.listHelpers).toHaveBeenLastCalledWith('token', { category: undefined, includeArchived: false, size: 500 }));
+    expect(screen.queryByText(/Showing helpers for Obstacle/)).not.toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Category' })).toBeInTheDocument();
+  });
+
+  it('names the obstacle by its number when it cannot be read, and ignores a bad obstacleId (V38.3)', async () => {
+    vi.mocked(obstacleApi.getObstacle).mockRejectedValue(new Error('Obstacle not found'));
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([]));
+    const { unmount } = renderPage(<HelpersPage />, { route: '/helpers?obstacleId=77', path: '/helpers' });
+    expect(await screen.findByText('Showing helpers for Obstacle: #77')).toBeInTheDocument();
+    expect(await screen.findByText('This obstacle has no helpers yet.')).toBeInTheDocument();
+    unmount();
+
+    renderPage(<HelpersPage />, { route: '/helpers?obstacleId=abc', path: '/helpers' });
+    expect(await screen.findByText('No helpers here yet. Add one, or add them from an obstacle.')).toBeInTheDocument();
+    expect(screen.queryByText(/Showing helpers for Obstacle/)).not.toBeInTheDocument();
   });
 
   it('reads an unknown category as All (D-38.1-5)', async () => {

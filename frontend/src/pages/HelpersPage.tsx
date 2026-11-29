@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { LifeBuoy } from 'lucide-react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -11,6 +12,7 @@ import Typography from '@mui/material/Typography';
 import {
   archiveHelper, createHelper, getHelper, getHelperSummary, listHelpers, permanentlyDeleteHelper, restoreHelper, suggestHelperReferenceCode, updateHelper,
 } from '../api/helperApi';
+import { getObstacle } from '../api/obstacleApi';
 import { listPartners } from '../api/partnerApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
@@ -37,12 +39,16 @@ type Editing = { kind: 'new' } | { kind: 'edit'; helper: Helper } | null;
  * narrows the list; the choice is kept in the address as ?category= so it can
  * be bookmarked and Back returns to it. Lists each helper with how many open
  * obstacles it is on and how far the help has got; add, edit, archive and open
- * the obstacles a helper is on.
+ * the obstacles a helper is on. V38.3: ?obstacleId= (from the helper count in
+ * the obstacle table) lists only that obstacle's helpers, archived ones
+ * included, says which obstacle, and offers a way back to every helper.
  */
 export function HelpersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  // D-38.1-5: an unknown category reads as All.
-  const category = helperCategoryBySlug(searchParams.get('category') ?? undefined);
+  const obstacleId = obstacleIdFrom(searchParams.get('obstacleId'));
+  // D-38.1-5: an unknown category reads as All. V38.3: one obstacle's helpers ignore the category.
+  const category = obstacleId ? undefined : helperCategoryBySlug(searchParams.get('category') ?? undefined);
+  const [obstacleTitle, setObstacleTitle] = useState<string | null>(null);
   const { token } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -63,18 +69,27 @@ export function HelpersPage() {
     // The counts are a help, not the page: a failure leaves the filter without them.
     getHelperSummary(token).then(setCounts).catch(() => setCounts(null));
     try {
-      const page = await listHelpers(token, { category: category?.type, includeArchived: showArchived, size: 500 });
+      const page = obstacleId
+        ? await listHelpers(token, { obstacleId, includeArchived: true, size: 500 })
+        : await listHelpers(token, { category: category?.type, includeArchived: showArchived, size: 500 });
       setHelpers(page.content);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : tr('Unable to load your helpers.'));
     }
-  }, [token, category, showArchived]);
+  }, [token, category, obstacleId, showArchived]);
 
   useEffect(() => {
     setHelpers(null);
     setOpen(null);
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setObstacleTitle(null);
+    if (token && obstacleId) {
+      getObstacle(token, obstacleId).then((obstacle) => setObstacleTitle(obstacle.title)).catch(() => setObstacleTitle(null));
+    }
+  }, [token, obstacleId]);
 
   useEffect(() => {
     if (token) {
@@ -142,8 +157,15 @@ export function HelpersPage() {
       actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
     >
       <Stack spacing={2}>
+        {obstacleId && (
+          <Alert severity="info" role="status" action={
+            <Button variant="secondary" onClick={() => setSearchParams({})}>{tr('Show all helpers')}</Button>
+          }>
+            {tr('Showing helpers for Obstacle: {title}', { title: obstacleTitle ?? `#${obstacleId}` })}
+          </Alert>
+        )}
         {/* D-38.1-3: All, then the nine categories; scrolls sideways on a phone. */}
-        <Box role="group" aria-label={tr('Category')} sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5 }}>
+        {!obstacleId && <Box role="group" aria-label={tr('Category')} sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5 }}>
           <Button variant={category ? 'secondary' : 'primary'} aria-pressed={!category} onClick={() => choose(null)}
             style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
             {withCount(tr('All'), total)}
@@ -154,17 +176,19 @@ export function HelpersPage() {
               {withCount(item.label, counts?.[item.type])}
             </Button>
           ))}
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
-        </Box>
+        </Box>}
+        {!obstacleId && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
+          </Box>
+        )}
         {error && <ErrorMessage message={error} onRetry={() => void load()} />}
         {!helpers && !error && <Loading />}
         {helpers && helpers.length === 0 && (
           <EmptyState>
             <Box sx={{ display: 'grid', gap: 1, justifyItems: 'center' }}>
               <Icon size={28} aria-hidden />
-              <span>{tr('No helpers here yet. Add one, or add them from an obstacle.')}</span>
+              <span>{obstacleId ? tr('This obstacle has no helpers yet.') : tr('No helpers here yet. Add one, or add them from an obstacle.')}</span>
             </Box>
           </EmptyState>
         )}
@@ -260,6 +284,15 @@ export function HelpersPage() {
       )}
     </PageSection>
   );
+}
+
+/** V38.3: a positive whole number from ?obstacleId=, else null (anything else reads as no filter). */
+function obstacleIdFrom(value: string | null): number | null {
+  if (!value || !/^\d{1,15}$/.test(value)) {
+    return null;
+  }
+  const id = Number(value);
+  return id > 0 ? id : null;
 }
 
 /** V38.1 (D-38.1-5): the V38.0 address /helpers/{category} opens the one page with that category chosen. */

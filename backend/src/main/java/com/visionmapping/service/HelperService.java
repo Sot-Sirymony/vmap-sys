@@ -72,11 +72,19 @@ public class HelperService {
     private final ObstacleHelperRepository linkRepository;
     private final PartnerRepository partnerRepository;
 
-    /** D-38-8: one page of the user's helpers, with their obstacle counts. */
+    /**
+     * D-38-8: one page of the user's helpers, with their obstacle counts.
+     * V38.3: with {@code obstacleId}, only the helpers on that obstacle (one of
+     * the user's own, else 404), archived helpers included so the list matches
+     * the count the obstacle table shows.
+     */
     @Transactional(readOnly = true)
     public PagedResponse<HelperResponse> pageHelpers(Pageable pageable, ArchiveFilter archiveFilter,
-                                                     @Nullable ObstacleType category, @Nullable String search) {
-        Page<Helper> page = helperRepository.findFiltered(lookup.userId(), archiveFilter.includesArchived(), category,
+                                                     @Nullable ObstacleType category, @Nullable Long obstacleId,
+                                                     @Nullable String search) {
+        Long ownObstacleId = obstacleId == null ? null : lookup.obstacle(obstacleId).getId();
+        boolean includeArchived = ownObstacleId != null || archiveFilter.includesArchived();
+        Page<Helper> page = helperRepository.findFiltered(lookup.userId(), includeArchived, category, ownObstacleId,
                 likeTerm(search).orElse(null), Pageables.whitelist(pageable, HELPER_SORTS));
         Map<Long, List<ObstacleHelper>> links = linksByHelper(page.getContent());
         return PagedResponse.from(page, helper -> toResponse(helper, links.getOrDefault(helper.getId(), List.of()), false));

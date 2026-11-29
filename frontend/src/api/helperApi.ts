@@ -1,8 +1,10 @@
 import { apiClient } from './apiClient';
 import type { Helper, HelperKind, HelperMatches, HelperRequest, ObstacleType, Page } from '../types/vision';
 
-/** V38 (D-38-8): one page of helpers, optionally one category. */
-export function listHelpers(token: string, options: { category?: ObstacleType; includeArchived?: boolean; page?: number; size?: number; search?: string } = {}) {
+/** V38 (D-38-8): one page of helpers, optionally one category. V38.3: or only one obstacle's helpers. */
+export function listHelpers(token: string, options: {
+  category?: ObstacleType; obstacleId?: number; includeArchived?: boolean; page?: number; size?: number; search?: string;
+} = {}) {
   const params = new URLSearchParams({
     page: String(options.page ?? 0),
     size: String(options.size ?? 200),
@@ -10,6 +12,9 @@ export function listHelpers(token: string, options: { category?: ObstacleType; i
   });
   if (options.category) {
     params.set('category', options.category);
+  }
+  if (options.obstacleId) {
+    params.set('obstacleId', String(options.obstacleId));
   }
   if (options.search) {
     params.set('search', options.search);

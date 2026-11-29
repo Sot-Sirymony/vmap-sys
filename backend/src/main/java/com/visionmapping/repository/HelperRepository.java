@@ -16,12 +16,15 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
     /**
      * D-38-8: one page of helpers, optionally one category and a search term.
      * The caller passes an already lower-cased term wrapped in % wildcards, or null.
+     * V38.3: {@code obstacleId}, when given, keeps only the helpers on that obstacle.
      */
     @Query("""
             select h from Helper h
             where h.user.id = :userId
               and (:includeArchived = true or h.archived = false)
               and (:category is null or h.category = :category)
+              and (:obstacleId is null or exists (
+                select 1 from ObstacleHelper l where l.helper = h and l.obstacle.id = :obstacleId))
               and (:term is null
                 or lower(coalesce(h.code, '')) like :term
                 or lower(coalesce(h.referenceCode, '')) like :term
@@ -32,6 +35,7 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
             @Param("userId") Long userId,
             @Param("includeArchived") boolean includeArchived,
             @Param("category") ObstacleType category,
+            @Param("obstacleId") Long obstacleId,
             @Param("term") String term,
             Pageable pageable);
 

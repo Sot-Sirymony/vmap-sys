@@ -510,10 +510,11 @@ export function ObstaclesPage() {
     },
     {
       // V38 (OH-FR-13): how many helpers, and how many are helping or done.
+      // V38.3: the count opens the Helpers page with just this obstacle's helpers; 0 stays plain.
       key: 'helpers',
       label: tr('Helpers'),
       sortValue: (obstacle) => obstacle.helpers?.length ?? 0,
-      render: (obstacle) => helperSummary(obstacle) || '-',
+      render: (obstacle) => <HelperCountLink obstacle={obstacle} />,
     },
     {
       key: 'severity',
@@ -1077,6 +1078,24 @@ function optionalNumber(value: string) {
 }
 
 /** V38 (OH-FR-13): "3 · 1 helping · 1 done", or empty when the obstacle has no helpers. */
+/** V38.3: the helper count as a link to /helpers?obstacleId=, with the helping and done counts after it. */
+export function HelperCountLink({ obstacle }: Readonly<{ obstacle: Obstacle }>) {
+  const count = obstacle.helpers?.length ?? 0;
+  if (count === 0) {
+    return <>0</>;
+  }
+  const rest = helperSummary(obstacle).split(' · ').slice(1);
+  return (
+    <>
+      <Link component={RouterLink} to={`/helpers?obstacleId=${obstacle.id}`} underline="always"
+        aria-label={tr('Show the {count} helpers of {title}', { count, title: obstacle.title })}>
+        {count}
+      </Link>
+      {rest.length > 0 && ` · ${rest.join(' · ')}`}
+    </>
+  );
+}
+
 export function helperSummary(obstacle: Obstacle): string {
   const links = obstacle.helpers ?? [];
   if (links.length === 0) {

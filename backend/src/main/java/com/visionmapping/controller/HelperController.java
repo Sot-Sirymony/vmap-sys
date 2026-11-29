@@ -47,8 +47,9 @@ public class HelperController {
             @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
             @RequestParam(defaultValue = "false") boolean includeArchived,
             @RequestParam(required = false) ObstacleType category,
+            @RequestParam(required = false) @Positive Long obstacleId,
             @RequestParam(required = false) String search) {
-        return ResponseEntity.ok(service.pageHelpers(pageable, ArchiveFilter.of(includeArchived), category, search));
+        return ResponseEntity.ok(service.pageHelpers(pageable, ArchiveFilter.of(includeArchived), category, obstacleId, search));
     }
 
     @Operation(summary = "Count active helpers in each category")

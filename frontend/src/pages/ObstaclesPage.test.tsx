@@ -67,6 +67,23 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
   });
   afterEach(() => setCurrentLanguage('en'));
 
+  it('links the helper count to the Helpers page for that obstacle and leaves 0 plain (V38.3)', async () => {
+    vi.mocked(obstacleApi.listObstacles).mockResolvedValue([
+      { ...noTime, helpers: [{ helperId: 1, code: 'H-001', name: 'Helper 1', kind: 'BOOK', category: 'TIME', partnerId: null, helpStatus: 'TO_ASK', note: null, archived: false }, { helperId: 2, code: 'H-002', name: 'Helper 2', kind: 'BOOK', category: 'TIME', partnerId: null, helpStatus: 'HELPING', note: null, archived: false }, { helperId: 3, code: 'H-003', name: 'Helper 3', kind: 'BOOK', category: 'TIME', partnerId: null, helpStatus: 'DONE', note: null, archived: false }] },
+      noBudget,
+    ]);
+    renderPage(<ObstaclesPage />);
+    const count = await within(await waitFor(() => row('No time on weekdays'))).findByRole('link', { name: 'Show the 3 helpers of No time on weekdays' });
+    expect(count).toHaveTextContent(/^3$/);
+    expect(count).toHaveAttribute('href', '/helpers?obstacleId=1');
+    expect(count.parentElement).toHaveTextContent('3 · 1 helping · 1 done');
+    const budgetHelpers = within(row('No budget for the survey')).getAllByRole('cell').find((cell) => cell.textContent === '0');
+    expect(budgetHelpers).toBeDefined();
+    expect(within(budgetHelpers as HTMLElement).queryByRole('link')).not.toBeInTheDocument();
+    await userEvent.click(count);
+    await waitFor(() => expect(currentLocation()).toBe('/helpers?obstacleId=1'));
+  });
+
   it('lists obstacles, most severe first, with who could help for each', async () => {
     renderPage(<ObstaclesPage />);
     expect(await screen.findByText('No time on weekdays', { selector: 'td, td *' })).toBeInTheDocument();
