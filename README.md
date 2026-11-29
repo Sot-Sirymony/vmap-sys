@@ -207,8 +207,9 @@ How the tests are written (BRD 12 COV-NFR-01 to COV-NFR-08):
 
 ### Java code quality (BRD 13)
 
-The backend follows *Effective Java*; the rules are listed in `docs/DATA_MODEL.md` under "Java coding
-rules". They are checked on every build:
+The backend follows *Effective Java*. The rules live as tests in
+`backend/src/test/java/com/visionmapping/architecture/` (`EffectiveJavaRulesTest`, `RecordCopiesTest`), and they are
+checked on every build:
 
 ```bash
 cd backend
@@ -242,11 +243,12 @@ English) and writes `backend/target/plan-builder-eval.md` with counts and cost.
 
 ### Khmer review (V11, PB-NFR-06)
 
-Export the Khmer drafts for a Khmer speaker to review:
+Export the Khmer drafts of one version for a Khmer speaker to review. The argument is the comment prefix of that
+version's section in `src/i18n/km.ts` (for example `V38`), and each version gets its own file:
 
 ```bash
 cd frontend
-node scripts/export-km-review.mjs > ../docs/km-review-v11.csv
+node scripts/export-km-review.mjs V38 > ../docs/km-review-v38.csv
 ```
 
 ## API Summary
