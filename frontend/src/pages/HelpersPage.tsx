@@ -9,7 +9,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {
-  archiveHelper, createHelper, getHelper, getHelperSummary, listHelpers, permanentlyDeleteHelper, restoreHelper, updateHelper,
+  archiveHelper, createHelper, getHelper, getHelperSummary, listHelpers, permanentlyDeleteHelper, restoreHelper, suggestHelperReferenceCode, updateHelper,
 } from '../api/helperApi';
 import { listPartners } from '../api/partnerApi';
 import { Button } from '../components/common/Button';
@@ -178,7 +178,8 @@ export function HelpersPage() {
                 {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} />}
               </Box>
               <Typography variant="caption" color="text.secondary">
-                {helper.code}
+                {tr('Helper ID')}: {helper.code}
+                {' · '}{tr('Code')}: {helper.referenceCode || '—'}
                 {helper.partnerName ? ` · ${tr('Partner: {name}', { name: helper.partnerName })}` : ''}
                 {helper.partnerArchived ? ` ${tr('(archived)')}` : ''}
               </Typography>
@@ -239,6 +240,7 @@ export function HelpersPage() {
       {editing && (
         <Modal title={editing.kind === 'edit' ? tr('Edit helper') : tr('Add helper')} onClose={() => setEditing(null)}>
           <HelperForm helper={editing.kind === 'edit' ? editing.helper : null} category={category?.type ?? HELPER_CATEGORIES[0].type} partners={partners}
+            onSuggestCode={token ? async (kind, details) => (await suggestHelperReferenceCode(token, kind, details)).referenceCode : undefined}
             onSave={save} onCancel={() => setEditing(null)} />
         </Modal>
       )}

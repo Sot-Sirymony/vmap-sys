@@ -40,6 +40,10 @@ public class Helper extends BaseAuditableEntity {
     @Column(nullable = false, length = 40)
     private String code;
 
+    /** V38.2: an optional reference the user chooses, such as U01; blank is allowed. */
+    @Column(name = "reference_code", length = 40)
+    private String referenceCode;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private AppUser user;

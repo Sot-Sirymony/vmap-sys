@@ -224,9 +224,9 @@ public class ExcelService {
             highlightText(workbook.getSheet(OBSTACLES), PLACED_ON_COLUMN, NOT_PLACED, IndexedColors.LIGHT_ORANGE);
 
             // V38 (OH-FR-12): the helpers, and which obstacle each one helps.
-            writeRows(workbook, HELPERS, List.of("ID", CODE, "Category", "Kind", "Name", "Details", "Link", "Partner ID"),
+            writeRows(workbook, HELPERS, List.of("ID", CODE, "Category", "Kind", "Name", "Details", "Link", "Partner ID", "Reference Code"),
                     helperService.listActiveHelpers().stream()
-                            .map(item -> List.of(item.id(), item.code(), item.category(), item.kind(), item.name(), value(item.details()), value(item.linkUrl()), value(item.partnerId())))
+                            .map(item -> List.of(item.id(), item.code(), item.category(), item.kind(), item.name(), value(item.details()), value(item.linkUrl()), value(item.partnerId()), value(item.referenceCode())))
                             .toList(), headerStyle);
             writeRows(workbook, OBSTACLE_HELPERS, List.of("Obstacle ID", "Helper ID", "Help Status", "Note"),
                     obstacles.stream()
@@ -252,7 +252,7 @@ public class ExcelService {
                     List.of("What is imported", "Import reads Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles, Helpers and Obstacle Helpers. Dashboard, Timeline, Partners, Communication, Reviews, Progress Logs and Streamline are exported for reading only."),
                     List.of("Dropdowns", "Priority, Status, Type, Severity, Complex, Energy, Support Type, Offer Type, Category, Kind and Help Status cells have a list to choose from, for the first " + ExportDropdowns.ROWS + " rows."),
                     List.of(OBSTACLES, "Put each blocker on a step (Step ID) or a task (Task ID). Its goal and dream are worked out from that. A row with only a Dream ID or Goal ID is imported as \"Not placed\" so you can choose its step in the app. \"Placed on\" is filled by the export and ignored by import."),
-                    List.of(HELPERS, "The people and resources that help with obstacles. Category is the obstacle type the helper fits. Partner ID is filled by the export and ignored by import, because partners are not imported."),
+                    List.of(HELPERS, "The people and resources that help with obstacles. Category is the obstacle type the helper fits. Partner ID is filled by the export and ignored by import, because partners are not imported. Reference Code is optional: your own short code for the helper, such as U01."),
                     List.of(OBSTACLE_HELPERS, "One row per helper on an obstacle. Name the obstacle by its ID on the Obstacles sheet, and the helper by its ID or Code on the Helpers sheet. An obstacle can have at most 10 helpers."),
                     List.of("Streamline", "A read-only record of your Streamline reviews: what you questioned, cut, simplified, sped up and automated. Import ignores this sheet."),
                     List.of(TimelineSheet.NAME, "A read-only picture of the plan by week. Shaded weeks follow the Start and End dates; the current week is marked. Import ignores this sheet.")

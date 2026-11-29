@@ -54,7 +54,7 @@ public class HelperService {
     static final String NOT_FOUND_LABEL = "Helper";
 
     /** D-38-8: the helper list's sortable columns. */
-    static final Set<String> HELPER_SORTS = Set.of("code", "name", "kind", "category", "createdAt", "updatedAt");
+    static final Set<String> HELPER_SORTS = Set.of("code", "referenceCode", "name", "kind", "category", "createdAt", "updatedAt");
 
     /** D-38-2: the partner support type a new partner gets from its helper's category (the CLAUDE.md partner rules). */
     private static final Map<ObstacleType, PartnerSupportType> SUPPORT_TYPE = new EnumMap<>(Map.of(
@@ -186,12 +186,26 @@ public class HelperService {
                 .toList();
     }
 
+    /**
+     * V38.2: a reference code to offer in the helper form. The letter is the
+     * first letter (A to Z) of the provider, the part of the details before the
+     * first "|" (Udemy | ... gives U); with no such letter it is the kind's first
+     * letter (Course gives C). The number is one more than the highest the user
+     * already has after that letter, archived helpers included: U01, U02 and so on.
+     */
+    @Transactional(readOnly = true)
+    public String suggestReferenceCode(@Nullable String details, HelperKind kind) {
+        String letter = HelperReferenceCodes.letter(details, kind);
+        return HelperReferenceCodes.next(letter, helperRepository.findReferenceCodesByUserId(lookup.userId()));
+    }
+
     /** The current user's helper, or the same 404 as a helper that does not exist. */
     public Helper helper(Long id) {
         return lookup.ownedBy(helperRepository::findById, helper -> helper.getUser().getId(), NOT_FOUND_LABEL, id);
     }
 
     private void apply(Helper helper, HelperRequest request) {
+        helper.setReferenceCode(blankToNull(request.referenceCode()));
         helper.setCategory(request.category());
         helper.setKind(request.kind());
         helper.setName(request.name().trim());
@@ -241,6 +255,7 @@ public class HelperService {
         return HelperResponse.builder()
                 .id(helper.getId())
                 .code(helper.getCode())
+                .referenceCode(helper.getReferenceCode())
                 .category(helper.getCategory())
                 .kind(helper.getKind())
                 .name(helper.getName())

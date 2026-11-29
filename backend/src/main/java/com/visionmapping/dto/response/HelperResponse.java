@@ -17,6 +17,7 @@ import lombok.Builder;
 public record HelperResponse(
         Long id,
         String code,
+        String referenceCode,
         ObstacleType category,
         HelperKind kind,
         String name,

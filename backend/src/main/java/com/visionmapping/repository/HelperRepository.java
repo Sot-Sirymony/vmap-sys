@@ -24,6 +24,7 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
               and (:category is null or h.category = :category)
               and (:term is null
                 or lower(coalesce(h.code, '')) like :term
+                or lower(coalesce(h.referenceCode, '')) like :term
                 or lower(coalesce(h.name, '')) like :term
                 or lower(coalesce(h.details, '')) like :term)
             """)
@@ -39,6 +40,10 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
 
     /** BR-38-6 and the permanent partner delete: every helper pointing at a partner. */
     List<Helper> findByUser_IdAndPartner_Id(Long userId, Long partnerId);
+
+    /** V38.2: every reference code the user has given a helper, archived ones included. */
+    @Query("select h.referenceCode from Helper h where h.user.id = :userId and h.referenceCode is not null")
+    List<String> findReferenceCodesByUserId(@Param("userId") Long userId);
 
     /** D-38-8: active helpers per category, for the Helpers pages. */
     @Query("""

@@ -3,6 +3,7 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.HelperRequest;
 import com.visionmapping.dto.response.HelperResponse;
 import com.visionmapping.dto.response.PagedResponse;
+import com.visionmapping.entity.enums.HelperKind;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.service.HelperService;
 import com.visionmapping.service.support.ArchiveFilter;
@@ -54,6 +55,14 @@ public class HelperController {
     @GetMapping("/summary")
     public ResponseEntity<Map<ObstacleType, Long>> summary() {
         return ResponseEntity.ok(service.summary());
+    }
+
+    @Operation(summary = "Suggest a reference code for a helper, such as U01")
+    @GetMapping("/reference-code-suggestion")
+    public ResponseEntity<Map<String, String>> suggestReferenceCode(
+            @RequestParam(required = false) String details,
+            @RequestParam HelperKind kind) {
+        return ResponseEntity.ok(Map.of("referenceCode", service.suggestReferenceCode(details, kind)));
     }
 
     @Operation(summary = "Create a helper")

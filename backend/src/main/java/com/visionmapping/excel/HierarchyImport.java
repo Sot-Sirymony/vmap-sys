@@ -294,8 +294,9 @@ class HierarchyImport {
 
     /**
      * V38 (OH-FR-12). Columns: ID, Code, Category, Kind, Name, Details, Link,
-     * Partner ID. Partner ID is ignored: partners are not imported, so the
-     * exporting user's partner ids mean nothing here.
+     * Partner ID, Reference Code. Partner ID is ignored: partners are not
+     * imported, so the exporting user's partner ids mean nothing here.
+     * Reference Code (V38.2) is last so workbooks from before it still import.
      */
     private void importHelpers(Sheet sheet) {
         eachRow(sheet, WorkbookSchema.HELPERS, reader -> {
@@ -306,7 +307,8 @@ class HierarchyImport {
                     reader.textOrNull(5),
                     reader.textOrNull(6),
                     null,
-                    false);
+                    false,
+                    reader.textOrNull(8));
             long newId = helperService.createHelper(valid(request)).id();
             mapWorkbookId(reader, newHelperIds, newId);
         });

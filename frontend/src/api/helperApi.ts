@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { Helper, HelperMatches, HelperRequest, ObstacleType, Page } from '../types/vision';
+import type { Helper, HelperKind, HelperMatches, HelperRequest, ObstacleType, Page } from '../types/vision';
 
 /** V38 (D-38-8): one page of helpers, optionally one category. */
 export function listHelpers(token: string, options: { category?: ObstacleType; includeArchived?: boolean; page?: number; size?: number; search?: string } = {}) {
@@ -20,6 +20,15 @@ export function listHelpers(token: string, options: { category?: ObstacleType; i
 /** D-38-8: active helpers per category. */
 export function getHelperSummary(token: string) {
   return apiClient<Record<ObstacleType, number>>('/helpers/summary', { token });
+}
+
+/** V38.2: a reference code to offer, from the provider's first letter (Udemy | ... gives U01). */
+export function suggestHelperReferenceCode(token: string, kind: HelperKind, details?: string) {
+  const params = new URLSearchParams({ kind });
+  if (details?.trim()) {
+    params.set('details', details.trim());
+  }
+  return apiClient<{ referenceCode: string }>(`/helpers/reference-code-suggestion?${params.toString()}`, { token });
 }
 
 export function getHelper(token: string, id: number) {

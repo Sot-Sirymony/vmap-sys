@@ -192,6 +192,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "helperApi.listHelpers(token, options) -> GET /helpers?page=0&size=200&includeArchived=false [auth]",
   "helperApi.permanentlyDeleteHelper(token, id) -> DELETE /helpers/11/permanent [auth]",
   "helperApi.restoreHelper(token, id) -> POST /helpers/11/restore [auth]",
+  "helperApi.suggestHelperReferenceCode(token, kind, details) -> GET /helpers/reference-code-suggestion?kind=text&details=text [auth]",
   "helperApi.updateHelper(token, id, request) -> PUT /helpers/11 [auth] {"sample":"value"}",
   "idealPartnerProfileApi.archiveIdealPartnerProfile(token, id) -> DELETE /ideal-partner-profiles/11 [auth]",
   "idealPartnerProfileApi.createIdealPartnerProfile(token, request) -> POST /ideal-partner-profiles [auth] {"sample":"value"}",

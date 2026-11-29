@@ -245,11 +245,49 @@ class HelperFlowTests {
         assertThat(export.get("helpers").get(0).get("name").asText()).isEqualTo("Study buddy");
     }
 
+    /** V38.2: an optional reference code, suggested from the provider's first letter and a running number. */
+    @Test
+    void aHelperMayHaveAnOptionalReferenceCodeSuggestedFromItsProvider() throws Exception {
+        String user = register(email("refcode"));
+        String suggestion = HELPERS + "/reference-code-suggestion";
+        mockMvc.perform(get(suggestion).param("kind", "COURSE").param("details", "Udemy | Udemy Instructor")
+                        .header("Authorization", bearer(user)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.referenceCode").value("U01"));
+
+        Map<String, Object> course = helper("KNOWLEDGE", "COURSE", "Agile Crash Course", null);
+        course.put("details", "Udemy | Udemy Instructor");
+        course.put("referenceCode", " U01 ");
+        long courseId = id(send(post(HELPERS), user, course));
+        mockMvc.perform(get(HELPERS + "/" + courseId).header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.code").value("H-001")).andExpect(jsonPath("$.referenceCode").value("U01"));
+        mockMvc.perform(delete(HELPERS + "/" + courseId).header("Authorization", bearer(user))).andExpect(status().isNoContent());
+
+        // An archived helper's code still counts, so the next suggestion never repeats it.
+        mockMvc.perform(get(suggestion).param("kind", "COURSE").param("details", "udemy").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.referenceCode").value("U02"));
+        mockMvc.perform(get(suggestion).param("kind", "BOOK").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.referenceCode").value("B01"));
+        mockMvc.perform(get(HELPERS).param("search", "u01").param("includeArchived", "true").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.content.length()").value(1));
+
+        Map<String, Object> blank = helper("KNOWLEDGE", "BOOK", "No code book", null);
+        blank.put("referenceCode", "   ");
+        long blankId = id(send(post(HELPERS), user, blank));
+        mockMvc.perform(get(HELPERS + "/" + blankId).header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.referenceCode").isEmpty());
+
+        Map<String, Object> tooLong = helper("KNOWLEDGE", "BOOK", "Long code", null);
+        tooLong.put("referenceCode", "X".repeat(41));
+        send(post(HELPERS), user, tooLong).andExpect(status().isBadRequest());
+    }
+
     /** OH-FR-12: the Helpers and Obstacle Helpers sheets go out with the export and come back in on import. */
     @Test
     void helpersAndTheirLinksSurviveAnExcelExportAndImport() throws Exception {
         String author = register(email("excel-author"));
-        long course = id(send(post(HELPERS), author, helper("SKILL", "COURSE", "SPSS course", null)));
+        Map<String, Object> spss = helper("SKILL", "COURSE", "SPSS course", null);
+        spss.put("referenceCode", "C01");
+        long course = id(send(post(HELPERS), author, spss));
         long access = id(send(post(HELPERS), author, helper("SYSTEM", "ACCESS", "Lab login", null)));
         long stepId = PlanFixture.step(mockMvc, objectMapper, author);
         send(post(OBSTACLES), author, obstacle(stepId, List.of(link(course, "HELPING", "Week 2 of 6"), link(access, null, null))))
@@ -259,6 +297,8 @@ class HelperFlowTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(workbook))) {
             assertThat(book.getSheet("Helpers").getRow(1).getCell(4).getStringCellValue()).isEqualTo("SPSS course");
+            assertThat(book.getSheet("Helpers").getRow(0).getCell(8).getStringCellValue()).isEqualTo("Reference Code");
+            assertThat(book.getSheet("Helpers").getRow(1).getCell(8).getStringCellValue()).isEqualTo("C01");
             assertThat(book.getSheet("Obstacle Helpers").getLastRowNum()).isEqualTo(2);
         }
 
@@ -278,6 +318,8 @@ class HelperFlowTests {
         assertThat(helpers.get(0).get("name").asText()).isEqualTo("SPSS course");
         assertThat(helpers.get(0).get("helpStatus").asText()).isEqualTo("HELPING");
         assertThat(helpers.get(0).get("note").asText()).isEqualTo("Week 2 of 6");
+        JsonNode imported = read(mockMvc.perform(get(HELPERS).param("search", "spss").header("Authorization", bearer(importer))));
+        assertThat(imported.get("content").get(0).get("referenceCode").asText()).isEqualTo("C01");
     }
 
     /** OH-NFR-06, D-38-5: the migration keeps every obstacle-partner pairing as a helper link. */

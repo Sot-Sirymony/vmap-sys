@@ -109,6 +109,41 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     })));
   });
 
+  it('shows the Code after the Helper ID and fills it in from the provider for a new helper (V38.2)', async () => {
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([helper({ code: 'H-052', referenceCode: 'U01' }), helper({ id: 2, name: 'Plain book' })]));
+    vi.mocked(helperApi.suggestHelperReferenceCode).mockResolvedValue({ referenceCode: 'U02' });
+    vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 3, name: 'Scrum course' }));
+    renderCategory('knowledge');
+    expect(await screen.findByText(/Helper ID: H-052 · Code: U01/)).toBeInTheDocument();
+    expect(screen.getByText(/Helper ID: H-001 · Code: —/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add helper' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Scrum course');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Details/ }), 'Udemy | Instructor');
+    const code = within(dialog).getByRole('textbox', { name: /^Code/ });
+    await waitFor(() => expect(helperApi.suggestHelperReferenceCode).toHaveBeenLastCalledWith('token', expect.any(String), 'Udemy | Instructor'));
+    await waitFor(() => expect(code).toHaveValue('U02'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
+    await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: 'U02' })));
+  });
+
+  it('keeps a Code the user cleared blank (V38.2)', async () => {
+    vi.mocked(helperApi.suggestHelperReferenceCode).mockResolvedValue({ referenceCode: 'B01' });
+    vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 3 }));
+    renderCategory('knowledge');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add helper' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    const code = within(dialog).getByRole('textbox', { name: /^Code/ });
+    await waitFor(() => expect(code).toHaveValue('B01'));
+    await userEvent.clear(code);
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'A book');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Details/ }), 'More');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
+    await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: undefined })));
+    expect(code).toHaveValue('');
+  });
+
   it('never offers a partner for a book, course or tool (D-38-2)', async () => {
     renderCategory('system');
     await screen.findByRole('heading', { name: 'Research Design' });

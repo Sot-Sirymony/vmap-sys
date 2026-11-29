@@ -10,7 +10,8 @@ import jakarta.validation.constraints.Size;
 /**
  * V38 (D-38-1, D-38-2): a helper to create or edit. {@code partnerId} links a
  * person or organization to an existing partner; {@code alsoAddAsPartner}
- * creates that partner in the same step when none is chosen.
+ * creates that partner in the same step when none is chosen. V38.2:
+ * {@code referenceCode} is an optional code of the user's own, such as U01.
  */
 public record HelperRequest(
         @NotNull ObstacleType category,
@@ -20,6 +21,7 @@ public record HelperRequest(
         @Size(max = 500) @Pattern(regexp = "^$|^https?://\\S+$", message = "Use a web link that starts with http:// or https://.")
         String linkUrl,
         Long partnerId,
-        Boolean alsoAddAsPartner
+        Boolean alsoAddAsPartner,
+        @Size(max = 40) String referenceCode
 ) {
 }

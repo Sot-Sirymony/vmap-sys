@@ -590,6 +590,8 @@ export type ObstacleHelperLinkRequest = { helperId: number; helpStatus: HelpStat
 export type Helper = {
   id: number;
   code: string;
+  /** V38.2: the user's own optional code, such as U01. */
+  referenceCode?: string | null;
   category: ObstacleType;
   kind: HelperKind;
   name: string;
@@ -624,6 +626,7 @@ export type HelperRequest = {
   linkUrl?: string;
   partnerId?: number | null;
   alsoAddAsPartner?: boolean;
+  referenceCode?: string;
 };
 
 /** D-38-10: Match my helpers. */
