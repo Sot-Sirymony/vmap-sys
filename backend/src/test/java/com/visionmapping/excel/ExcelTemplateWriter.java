@@ -108,10 +108,11 @@ class ExcelTemplateWriter {
         id(token, "/api/progress-logs", Map.of("relatedTaskId", pubmed, "progressPercentBefore", 0, "progressPercentAfter", 40,
                 "note", "Ran the first two searches"));
 
-        // V38: helpers, and the obstacle they help with.
+        // V38: helpers, and the obstacle they help with. V38.2: the first shows a
+        // Reference Code (provider "University library" gives U01); Dr Sok shows it can be blank.
         long library = id(token, "/api/v1/helpers", Map.of("category", "SYSTEM", "kind", "ACCESS",
-                "name", "University library login", "details", "Ask the library desk for a reader account",
-                "linkUrl", "https://example.org/library"));
+                "name", "University library login", "details", "University library | Ask the desk for a reader account",
+                "linkUrl", "https://example.org/library", "referenceCode", "U01"));
         long sok = id(token, "/api/v1/helpers", Map.of("category", "KNOWLEDGE", "kind", "PERSON", "name", "Dr Sok",
                 "partnerId", mentor));
         Map<String, Object> obstacle = new HashMap<>(Map.of("title", "No access to paid journals", "obstacleType", "SYSTEM",
