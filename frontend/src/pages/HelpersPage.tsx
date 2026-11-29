@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link as RouterLink, Navigate, useNavigate, useParams } from 'react-router';
+import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { LifeBuoy } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -8,7 +9,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {
-  archiveHelper, createHelper, getHelper, listHelpers, permanentlyDeleteHelper, restoreHelper, updateHelper,
+  archiveHelper, createHelper, getHelper, getHelperSummary, listHelpers, permanentlyDeleteHelper, restoreHelper, updateHelper,
 } from '../api/helperApi';
 import { listPartners } from '../api/partnerApi';
 import { Button } from '../components/common/Button';
@@ -22,27 +23,31 @@ import { HelperForm } from '../components/forms/HelperForm';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
-import type { Helper, HelperRequest, Partner } from '../types/vision';
+import type { Helper, HelperRequest, ObstacleType, Partner } from '../types/vision';
 import {
-  HELPER_CATEGORIES, HELPER_KIND_LABELS, HELP_STATUS_LABELS, helperCategoryBySlug,
+  HELPER_CATEGORIES, HELPER_KIND_LABELS, HELP_STATUS_LABELS, helperCategoryBySlug, helperCategoryFor, type HelperCategory,
 } from '../utils/helperCategories';
 import { PageSection } from './PageSection';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; helper: Helper } | null;
 
 /**
- * V38 (D-38-8): one page per helper category, all served by this component at
- * /helpers/{category}. Lists the category's helpers with how many open
- * obstacles each is on and how far the help has got; add, edit, archive and
- * open the obstacles a helper is on.
+ * V38.1 (D-38.1-2 to D-38.1-6): every helper on one page, reached from one
+ * sidebar link. A filter row (All, then the nine categories with their counts)
+ * narrows the list; the choice is kept in the address as ?category= so it can
+ * be bookmarked and Back returns to it. Lists each helper with how many open
+ * obstacles it is on and how far the help has got; add, edit, archive and open
+ * the obstacles a helper is on.
  */
 export function HelpersPage() {
-  const { category: slug } = useParams();
-  const category = helperCategoryBySlug(slug);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // D-38.1-5: an unknown category reads as All.
+  const category = helperCategoryBySlug(searchParams.get('category') ?? undefined);
   const { token } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [helpers, setHelpers] = useState<Helper[] | null>(null);
+  const [counts, setCounts] = useState<Record<ObstacleType, number> | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
@@ -51,12 +56,14 @@ export function HelpersPage() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    if (!token || !category) {
+    if (!token) {
       return;
     }
     setError('');
+    // The counts are a help, not the page: a failure leaves the filter without them.
+    getHelperSummary(token).then(setCounts).catch(() => setCounts(null));
     try {
-      const page = await listHelpers(token, { category: category.type, includeArchived: showArchived, size: 500 });
+      const page = await listHelpers(token, { category: category?.type, includeArchived: showArchived, size: 500 });
       setHelpers(page.content);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : tr('Unable to load your helpers.'));
@@ -75,8 +82,9 @@ export function HelpersPage() {
     }
   }, [token]);
 
-  if (!category) {
-    return <Navigate to={`/helpers/${HELPER_CATEGORIES[0].slug}`} replace />;
+  /** D-38.1-6: a new history entry, so Back returns to the last filter. */
+  function choose(next: HelperCategory | null) {
+    setSearchParams(next ? { category: next.slug } : {});
   }
 
   async function save(request: HelperRequest) {
@@ -88,13 +96,10 @@ export function HelpersPage() {
       : await createHelper(token, request);
     setEditing(null);
     showToast(tr('{name} was saved.', { name: saved.name }));
-    if (saved.category !== category?.type) {
-      // A helper moved to another category opens that category's page.
-      const target = HELPER_CATEGORIES.find((item) => item.type === saved.category);
-      if (target) {
-        navigate(`/helpers/${target.slug}`);
-        return;
-      }
+    if (category && saved.category !== category.type) {
+      // A helper saved in another category shows that category, so it doesn't seem to vanish.
+      choose(helperCategoryFor(saved.category));
+      return;
     }
     await load();
   }
@@ -125,15 +130,31 @@ export function HelpersPage() {
     }
   }
 
-  const Icon = category.icon;
+  const Icon = category?.icon ?? LifeBuoy;
+  const total = counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : null;
+  const withCount = (label: string, count: number | null | undefined) =>
+    (count === null || count === undefined ? label : tr('{label} ({count})', { label, count }));
 
   return (
     <PageSection
-      title={category.label}
-      subtitle={category.hint}
+      title={tr('Helpers')}
+      subtitle={category ? category.hint : tr('The people and resources that can help you get past your obstacles.')}
       actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
     >
       <Stack spacing={2}>
+        {/* D-38.1-3: All, then the nine categories; scrolls sideways on a phone. */}
+        <Box role="group" aria-label={tr('Category')} sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5 }}>
+          <Button variant={category ? 'secondary' : 'primary'} aria-pressed={!category} onClick={() => choose(null)}
+            style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+            {withCount(tr('All'), total)}
+          </Button>
+          {HELPER_CATEGORIES.map((item) => (
+            <Button key={item.type} variant={category?.type === item.type ? 'primary' : 'secondary'}
+              aria-pressed={category?.type === item.type} onClick={() => choose(item)} style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+              {withCount(item.label, counts?.[item.type])}
+            </Button>
+          ))}
+        </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
         </Box>
@@ -152,6 +173,7 @@ export function HelpersPage() {
             <CardContent sx={{ display: 'grid', gap: 1 }}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mr: 'auto' }}>{helper.name}</Typography>
+                {!category && <Chip size="small" variant="outlined" label={helperCategoryFor(helper.category).label} />}
                 <Chip size="small" label={HELPER_KIND_LABELS[helper.kind]} />
                 {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} />}
               </Box>
@@ -216,7 +238,7 @@ export function HelpersPage() {
 
       {editing && (
         <Modal title={editing.kind === 'edit' ? tr('Edit helper') : tr('Add helper')} onClose={() => setEditing(null)}>
-          <HelperForm helper={editing.kind === 'edit' ? editing.helper : null} category={category.type} partners={partners}
+          <HelperForm helper={editing.kind === 'edit' ? editing.helper : null} category={category?.type ?? HELPER_CATEGORIES[0].type} partners={partners}
             onSave={save} onCancel={() => setEditing(null)} />
         </Modal>
       )}
@@ -236,4 +258,10 @@ export function HelpersPage() {
       )}
     </PageSection>
   );
+}
+
+/** V38.1 (D-38.1-5): the V38.0 address /helpers/{category} opens the one page with that category chosen. */
+export function HelpersCategoryRedirect() {
+  const { category } = useParams();
+  return <Navigate to={category ? `/helpers?category=${encodeURIComponent(category)}` : '/helpers'} replace />;
 }

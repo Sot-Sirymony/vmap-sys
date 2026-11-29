@@ -226,7 +226,7 @@ Each phase is built in full, frontend and backend.
 
 | ID | Question | Proposed answer |
 | --- | --- | --- |
-| Q-38-1 | The sidebar goes from 20 links to 29 with nine Helpers pages, which BRD 37 had just cut. Should Helpers be one page with nine tabs instead? | Nine pages as requested; the group starts folded (D-38-7), so the visible list stays short. Revisit after SBM-01 of BRD 37 |
+| Q-38-1 | The sidebar goes from 20 links to 29 with nine Helpers pages, which BRD 37 had just cut. Should Helpers be one page with nine tabs instead? | Nine pages as requested; the group starts folded (D-38-7), so the visible list stays short. Revisit after SBM-01 of BRD 37. **Answered by BRD 38.1.0:** one Helpers link and one page with a category filter |
 | Q-38-2 | "Partner" as a helper category sits next to the **Partners** page under Do. Will people confuse them? | Keep "Partner" as asked; the page subtitle explains "help with an obstacle about a partner". The Khmer reviewer checks the wording |
 | Q-38-3 | Should the Partners page move into the Helpers group? | No in V38; partners are also used for Communication and reviews. Decide with Q-37-2 |
 | Q-38-4 | Should a helper be able to sit in more than one category (for example a mentor who is also an advisor)? | No; one category keeps the pages clear. Add the same person twice, or link one helper across categories (D-38-4) |

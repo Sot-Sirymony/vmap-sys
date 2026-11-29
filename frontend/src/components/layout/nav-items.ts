@@ -1,8 +1,7 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors } from 'lucide-react';
+import { BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors, LifeBuoy } from 'lucide-react';
 import { tr } from '../../i18n/translate';
-import { HELPER_CATEGORIES } from '../../utils/helperCategories';
 
 export type NavItem = {
   to: string;
@@ -77,15 +76,11 @@ export const navGroups: NavGroup[] = [
       { to: '/steps', label: tr('Steps'), icon: Footprints },
       { to: '/tasks', label: tr('Tasks'), icon: CheckSquare },
       { to: '/obstacles', label: tr('Obstacles'), icon: TrafficCone },
+      // V38.1 (D-38.1-1): one link; the page filters by category.
+      { to: '/helpers', label: tr('Helpers'), icon: LifeBuoy },
       { to: '/partners', label: tr('Partners'), icon: Handshake },
       { to: '/communication', label: tr('Communication'), icon: Send },
     ],
-  },
-  {
-    // V38 (D-38-7): one page per helper category, in obstacle type order.
-    id: 'helpers',
-    label: tr('Helpers'),
-    items: HELPER_CATEGORIES.map((category) => ({ to: `/helpers/${category.slug}`, label: category.label, icon: category.icon })),
   },
   {
     id: 'review',

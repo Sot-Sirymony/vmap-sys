@@ -56,11 +56,11 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     await openGroup('Plan');
     // V35 (D-35-1): the sidebar Plan page is the Plan checklist; the route is unchanged.
     expect(nav.getByRole('link', { name: 'Plan checklist' })).toHaveAttribute('href', '/plan');
-    // 20 links for a participant across the five groups (SBC-01).
+    // 21 links for a participant across the five groups (SBC-01; V38.1 adds Helpers to Do).
     for (const group of ['Home', 'Review', 'Know yourself']) {
       await openGroup(group);
     }
-    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(20);
+    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(21);
   });
 
   it('remembers folded groups on this device, but never hides the current page (V37 BR-37-3, BR-37-4)', async () => {

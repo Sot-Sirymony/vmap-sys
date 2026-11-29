@@ -43,6 +43,7 @@ const StepsPage = lazy(() => import('./pages/StepsPage').then((m) => ({ default:
 const TasksBoardPage = lazy(() => import('./pages/TasksBoardPage').then((m) => ({ default: m.TasksBoardPage })));
 const PartnersPage = lazy(() => import('./pages/PartnersPage').then((m) => ({ default: m.PartnersPage })));
 const HelpersPage = lazy(() => import('./pages/HelpersPage').then((m) => ({ default: m.HelpersPage })));
+const HelpersCategoryRedirect = lazy(() => import('./pages/HelpersPage').then((m) => ({ default: m.HelpersCategoryRedirect })));
 const PartnerDetailPage = lazy(() => import('./pages/PartnerDetailPage').then((m) => ({ default: m.PartnerDetailPage })));
 const WorkStylePage = lazy(() => import('./pages/WorkStylePage').then((m) => ({ default: m.WorkStylePage })));
 const ObstaclesPage = lazy(() => import('./pages/ObstaclesPage').then((m) => ({ default: m.ObstaclesPage })));
@@ -124,9 +125,9 @@ export function App() {
             <Route path="/partners/:partnerId" element={<PartnerDetailPage />} />
             <Route path="/work-style" element={<WorkStylePage />} />
             <Route path="/obstacles" element={<ObstaclesPage />} />
-            {/* V38 (D-38-8): the nine helper category pages share one page. */}
-            <Route path="/helpers" element={<Navigate to="/helpers/knowledge" replace />} />
-            <Route path="/helpers/:category" element={<HelpersPage />} />
+            {/* V38.1 (D-38.1-2, D-38.1-5): one Helpers page; the old category addresses open it filtered. */}
+            <Route path="/helpers" element={<HelpersPage />} />
+            <Route path="/helpers/:category" element={<HelpersCategoryRedirect />} />
             <Route path="/communication" element={<CommunicationBuilderPage />} />
             <Route path="/reviews" element={<ReviewsPage />} />
             {/* V27: the Streamline review (BRD 27). */}

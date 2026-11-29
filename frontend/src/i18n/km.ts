@@ -4408,4 +4408,7 @@ export const km: Record<string, string> = {
   '{count} helping': 'កំពុងជួយ {count}',
   '{count} done': 'រួចរាល់ {count}',
   'Who and what the participant counts on to remove obstacles. Read-only.': 'នរណា និងអ្វីដែលអ្នកចូលរួមពឹងផ្អែក ដើម្បីដកឧបសគ្គចេញ។ អានបានតែប៉ុណ្ណោះ។',
+  // V38.1 (BRD 38.1): one Helpers page. Drafts for the Khmer reviewer (km-review-v38.1.csv).
+  '{label} ({count})': '{label} ({count})',
+  'The people and resources that can help you get past your obstacles.': 'មនុស្ស និងធនធានដែលអាចជួយអ្នកឆ្លងកាត់ឧបសគ្គរបស់អ្នក។',
 };

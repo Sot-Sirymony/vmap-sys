@@ -17,6 +17,21 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 38.1.0 — One Helpers page (built; awaiting deploy and the Khmer review)
+
+Implements [BRD 38.1.0](VMS_BRD_V38.1.0.md), both phases. Frontend only: no migration, API or permission change.
+
+- The sidebar's Helpers group of nine category links is gone. One **Helpers** link sits in Do, after Obstacles; a
+  participant sees 21 links instead of 29.
+- `/helpers` shows every helper. A filter row, **All** and the nine categories with their counts (from
+  `/api/v1/helpers/summary`), narrows the list and is kept in the address as `?category=`. Under All each card shows its
+  category. **Add helper** starts in the chosen category.
+- The V38.0 addresses `/helpers/{category}` open the page with that category chosen.
+- Docs: `UAT_V38.md` rows OHC-05 and OHC-06, user guide "The Helpers page", BRD 38 Q-38-1 answered,
+  `km-review-v38.1.csv` (2 drafts).
+
+---
+
 ## 38.0.0 — Obstacle helpers (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 38.0.0](VMS_BRD_V38.0.0.md), all five phases. An obstacle connects to up to ten helpers, people or

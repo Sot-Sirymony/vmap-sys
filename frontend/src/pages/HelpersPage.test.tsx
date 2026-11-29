@@ -7,7 +7,7 @@ import { pageOf } from '../test/apiMocks';
 import { aPartner } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { Helper } from '../types/vision';
-import { HelpersPage } from './HelpersPage';
+import { HelpersCategoryRedirect, HelpersPage } from './HelpersPage';
 
 vi.mock('../api/helperApi');
 vi.mock('../api/partnerApi');
@@ -20,21 +20,62 @@ function helper(overrides: Partial<Helper> = {}): Helper {
   };
 }
 
-function renderCategory(slug: string) {
-  return renderPage(<HelpersPage />, { route: `/helpers/${slug}`, path: '/helpers/:category' });
+function renderCategory(slug?: string) {
+  return renderPage(<HelpersPage />, { route: slug ? `/helpers?category=${slug}` : '/helpers', path: '/helpers' });
 }
 
-describe('HelpersPage (V38, D-38-8)', { timeout: 30000 }, () => {
+const counts = { KNOWLEDGE: 3, SKILL: 0, TIME: 1, MONEY: 0, MOTIVATION: 0, PARTNER: 0, SYSTEM: 1, DECISION: 2, OTHER: 0 };
+
+describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([helper()]));
     vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 9, name: 'Dr Lina' })]));
+    vi.mocked(helperApi.getHelperSummary).mockResolvedValue(counts);
   });
 
-  it('lists the category\'s helpers with their open obstacles and help counts', async () => {
+  it('shows every helper under All, with a count on each filter and the category on each card (D-38.1-2, D-38.1-3)', async () => {
+    renderCategory();
+    expect(await screen.findByRole('heading', { name: 'Research Design' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Helpers' })).toBeInTheDocument();
+    expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { category: undefined, includeArchived: false, size: 500 });
+    const filter = screen.getByRole('group', { name: 'Category' });
+    expect(await within(filter).findByRole('button', { name: 'All (7)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(filter).getByRole('button', { name: 'Advisor (2)' })).toHaveAttribute('aria-pressed', 'false');
+    // Q-38.1-2: an empty category stays, showing what is missing.
+    expect(within(filter).getByRole('button', { name: 'Technical expert or trainer (0)' })).toBeInTheDocument();
+    expect(screen.getByText('Mentor / Expert / Book / Course', { selector: '.MuiChip-label' })).toBeInTheDocument();
+  });
+
+  it('narrows to one category from the filter and keeps it in the address (D-38.1-3, D-38.1-6)', async () => {
+    renderCategory();
+    await screen.findByRole('heading', { name: 'Research Design' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Advisor (2)' }));
+    await waitFor(() => expect(currentLocation()).toBe('/helpers?category=decision'));
+    await waitFor(() => expect(helperApi.listHelpers).toHaveBeenLastCalledWith('token', { category: 'DECISION', includeArchived: false, size: 500 }));
+    expect(screen.getByRole('button', { name: 'Advisor (2)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('For a decision obstacle: someone who can help you choose.')).toBeInTheDocument();
+  });
+
+  it('starts a new helper in the first category under All (D-38.1-4)', async () => {
+    renderCategory();
+    await screen.findByRole('heading', { name: 'Research Design' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add helper' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    expect(within(dialog).getByRole('combobox', { name: 'Category' })).toHaveTextContent('Mentor / Expert / Book / Course');
+  });
+
+  it('reads an unknown category as All (D-38.1-5)', async () => {
+    renderCategory('nonsense');
+    await screen.findByRole('heading', { name: 'Research Design' });
+    expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { category: undefined, includeArchived: false, size: 500 });
+    expect(await screen.findByRole('button', { name: 'All (7)' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('lists a category\'s helpers with their open obstacles and help counts', async () => {
     renderCategory('knowledge');
     expect(await screen.findByRole('heading', { name: 'Research Design' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Mentor / Expert / Book / Course' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mentor / Expert / Book / Course (3)' })).toHaveAttribute('aria-pressed', 'true');
     expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', includeArchived: false, size: 500 });
     expect(screen.getByLabelText('Help counts for Research Design')).toHaveTextContent('2 open obstacles · To ask: 1 · Asked: 0 · Helping: 1 · Done: 0');
     expect(screen.getByRole('link', { name: 'https://example.com/book' })).toHaveAttribute('rel', 'noopener noreferrer');
@@ -100,8 +141,8 @@ describe('HelpersPage (V38, D-38-8)', { timeout: 30000 }, () => {
     expect(currentLocation()).toContain('/communication?create=message&partnerId=9');
   });
 
-  it('sends an unknown category to the first one', async () => {
-    renderCategory('nonsense');
-    await waitFor(() => expect(currentLocation()).toBe('/helpers/knowledge'));
+  it('opens the old category address on the one page with that category chosen (D-38.1-5)', async () => {
+    renderPage(<HelpersCategoryRedirect />, { route: '/helpers/time', path: '/helpers/:category' });
+    await waitFor(() => expect(currentLocation()).toBe('/helpers?category=time'));
   });
 });

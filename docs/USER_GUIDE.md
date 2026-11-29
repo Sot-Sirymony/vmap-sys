@@ -711,11 +711,13 @@ Each helper sits in one of nine categories, one for each obstacle type:
   yet, so you can add them with **Add as helper**.
 - A helper who is also a partner has **Write a message**, which opens the Communication Builder.
 
-**The Helpers pages**
+**The Helpers page**
 
-Open a category from the **Helpers** group in the sidebar. Each page lists that category's helpers, how many open
-obstacles each one is on, and how far the help has got. From here you can add, edit or archive a helper, and click
-**Show obstacles** to open the obstacles a helper is on. A person or organization can be linked to a partner, or added as
+Open **Helpers** in the **Do** group of the sidebar, under Obstacles. The page lists all your helpers, how many open
+obstacles each one is on, and how far the help has got. The buttons along the top filter by category: **All**, or one of
+the nine, each with how many helpers it has. A category showing (0) is a kind of help you don't have yet. When you choose
+a category, **Add helper** starts in it. From here you can add, edit or archive a helper, and click **Show obstacles** to
+open the obstacles a helper is on. A person or organization can be linked to a partner, or added as
 a new partner with **Also add as a partner**.
 
 The old **Required Partner** of an obstacle is now one of its helpers, with status Asked if you had already contacted the
