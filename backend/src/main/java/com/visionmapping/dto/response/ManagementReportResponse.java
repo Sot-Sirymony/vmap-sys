@@ -26,6 +26,8 @@ public record ManagementReportResponse(
         Map<String, Long> blockersByKind,
         // V17 BL-FR-05: active obstacles in scope that are not on a step yet.
         long unplacedObstacles,
+        // V38.5: open blockers on a step or task in scope that have no active helper; 0 in a report saved before V38.5.
+        long blockersWithoutHelper,
         List<GoalHealthRow> goals,
         List<AttentionItem> attention,
         // MR-FR-14: weekly average task progress for the last 12 weeks, from the progress log; empty without history.
@@ -50,7 +52,7 @@ public record ManagementReportResponse(
     /** The same Summary, compared with an earlier report (or not, for null). */
     public ManagementReportResponse withComparison(Comparison value) {
         return new ManagementReportResponse(scope, asOf, period, periodFigures, headline, tasksByStatus, openTasksByPriority,
-                blockersByKind, unplacedObstacles, goals, attention, trend, filters, owners, value);
+                blockersByKind, unplacedObstacles, blockersWithoutHelper, goals, attention, trend, filters, owners, value);
     }
 
     /**

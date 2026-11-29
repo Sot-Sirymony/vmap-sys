@@ -332,7 +332,7 @@ public final class ManagementReportDeckWriter {
         List<Item> items = blockerItems();
         listItems(slide, items, MAX_BLOCKERS, 58, text.get(Key.NO_BLOCKERS));
         notes(slide, text.format(Key.NOTES_BLOCKERS, summary.headline().openBlockers(), summary.headline().blockedTasks(),
-                summary.unplacedObstacles()));
+                summary.unplacedObstacles()) + " " + text.format(Key.BLOCKERS_WITHOUT_HELPER, summary.blockersWithoutHelper()));
     }
 
     /** MR-FR-24 (5): open blockers most severe first, then Blocked tasks; where, why and who could help. */

@@ -36,7 +36,10 @@ final class ReportLists {
     private ReportLists() {
     }
 
-    /** MR-FR-24 (5): open blockers most severe first, then Blocked tasks; where, why and who could help. */
+    /**
+     * MR-FR-24 (5): open blockers most severe first, then Blocked tasks; where,
+     * why and who could help. V38.5: each blocker also names its helpers.
+     */
     static List<Item> blockers(ManagementReport report, ReportText text) {
         record Located(BlockerInfo obstacle, String where) {
         }
@@ -63,7 +66,8 @@ final class ReportLists {
             BlockerInfo obstacle = located.obstacle();
             String helper = text.helper(obstacle.type());
             items.add(new Item(obstacle.title(), located.where() + " · " + text.kind(obstacle.type()) + ", "
-                    + text.severity(obstacle.severity()) + (helper.isEmpty() ? "" : " · " + text.get(Key.SUGGESTED_HELPER) + ": " + helper)));
+                    + text.severity(obstacle.severity()) + (helper.isEmpty() ? "" : " · " + text.get(Key.SUGGESTED_HELPER) + ": " + helper)
+                    + " · " + text.get(Key.HELPERS) + ": " + text.helpers(obstacle.helpersOrNone())));
         }
         items.addAll(blockedTasks);
         return items;

@@ -102,6 +102,11 @@ export function unplacedLink(filter: ReportFilter) {
   return `/obstacles?placement=unplaced${filter.dreamId ? `&dreamId=${filter.dreamId}` : ''}`;
 }
 
+/** V38.5: the Obstacles page for the report's scope, to add helpers to blockers that have none. */
+export function obstaclesLink(filter: ReportFilter) {
+  return `/obstacles${filter.dreamId ? `?dreamId=${filter.dreamId}` : ''}`;
+}
+
 /** Where a "needs attention" item lives. */
 export function attentionLink(item: ManagementReport['attention'][number]) {
   if (item.itemType === 'OBSTACLE') return `/obstacles?goalId=${item.goalId}`;

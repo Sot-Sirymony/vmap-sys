@@ -1,5 +1,7 @@
 package com.visionmapping.service.report;
 
+import com.visionmapping.entity.enums.HelpStatus;
+import com.visionmapping.entity.enums.HelperKind;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.Priority;
@@ -68,9 +70,35 @@ public record ManagementReport(String scopeKind, @Nullable Long areaId, @Nullabl
     /**
      * An obstacle: title, kind, severity, status and solution only (MR-NFR-02).
      * context names the goal or dream an unplaced obstacle belongs to, else empty.
+     * V38.5: helpers are its active helpers in the order they were added; a
+     * report saved before V38.5 reads them as null, so callers use helpersOrNone().
      */
     public record BlockerInfo(Long id, String title, @Nullable ObstacleType type, @Nullable Severity severity,
-                              ObstacleStatus status, @Nullable String solution, @Nullable LocalDate createdOn, String context) {
+                              ObstacleStatus status, @Nullable String solution, @Nullable LocalDate createdOn, String context,
+                              List<HelperInfo> helpers) {
+
+        public BlockerInfo {
+            helpers = Copies.list(helpers);
+        }
+
+        /** The helpers, or an empty list for a report saved before V38.5. */
+        public List<HelperInfo> helpersOrNone() {
+            return helpers == null ? List.of() : helpers;
+        }
+
+        /** A blocker with no helpers. */
+        public BlockerInfo(Long id, String title, @Nullable ObstacleType type, @Nullable Severity severity,
+                           ObstacleStatus status, @Nullable String solution, @Nullable LocalDate createdOn, String context) {
+            this(id, title, type, severity, status, solution, createdOn, context, List.of());
+        }
+    }
+
+    /**
+     * V38.5: a helper on a blocker: its Helper ID, the user's own Code, name,
+     * kind and how far the help has got. Never its details, link, note or a
+     * partner's contact details (RM-NFR-02).
+     */
+    public record HelperInfo(String code, @Nullable String referenceCode, String name, HelperKind kind, HelpStatus helpStatus) {
     }
 
     /**

@@ -461,7 +461,8 @@ public final class ManagementReportExcelWriter {
             rows.add(obstacleRow(obstacle, where, today).values());
         }
         List<String> headers = List.of(text.get(Key.WHERE), text.get(Key.BLOCKERS_ISSUES), text.get(Key.KIND), text.get(Key.SEVERITY),
-                text.get(Key.STATUS), text.get(Key.DAYS_OPEN), text.get(Key.SUGGESTED_HELPER), text.get(Key.SOLUTION_SO_FAR));
+                text.get(Key.STATUS), text.get(Key.DAYS_OPEN), text.get(Key.SUGGESTED_HELPER), text.get(Key.HELPERS),
+                text.get(Key.SOLUTION_SO_FAR));
         if (rows.isEmpty()) {
             Row header = sheet.createRow(HEADER_ROW);
             for (int column = 0; column < headers.size(); column++) {
@@ -474,25 +475,25 @@ public final class ManagementReportExcelWriter {
         sheet.createFreezePane(0, HEADER_ROW + 1);
         for (int column = 0; column < headers.size(); column++) {
             SheetColumns.fit(sheet, column);
-            capWidth(sheet, column, column == 0 || column == 7 ? WIDE_TEXT_WIDTH : TEXT_WIDTH);
+            capWidth(sheet, column, column == 0 || column == 7 || column == 8 ? WIDE_TEXT_WIDTH : TEXT_WIDTH);
         }
         printSetup(sheet, HEADER_ROW);
     }
 
-    /** Title, kind, severity, status, days open, helper and solution only (MR-NFR-02). */
+    /** Title, kind, severity, status, days open, who could help, its helpers (V38.5) and solution only (MR-NFR-02). */
     private BlockerRow obstacleRow(BlockerInfo obstacle, String where, LocalDate today) {
         long days = obstacle.createdOn() == null ? 0 : Math.max(0, ChronoUnit.DAYS.between(obstacle.createdOn(), today));
         Severity severity = obstacle.severity();
         int rank = severity == null ? Severity.values().length : Severity.values().length - 1 - severity.ordinal();
         return new BlockerRow(rank, days, List.of(where, obstacle.title(), text.kind(obstacle.type()), text.severity(severity),
-                text.obstacleStatus(obstacle.status()), days, text.helper(obstacle.type()),
+                text.obstacleStatus(obstacle.status()), days, text.helper(obstacle.type()), text.helpers(obstacle.helpersOrNone()),
                 obstacle.solution() == null ? "" : obstacle.solution()));
     }
 
     private BlockerRow blockedTaskRow(TaskInfo task, String where, LocalDate today) {
         long days = task.lastUpdatedOn() == null ? 0 : Math.max(0, ChronoUnit.DAYS.between(task.lastUpdatedOn(), today));
         return new BlockerRow(0, days, List.of(where, task.blockerReason() == null ? "" : task.blockerReason(),
-                text.get(Key.BLOCKED_TASK), "", text.status(WorkStatus.BLOCKED), days, "", ""));
+                text.get(Key.BLOCKED_TASK), "", text.status(WorkStatus.BLOCKED), days, "", "", ""));
     }
 
     // ---------- shared ----------

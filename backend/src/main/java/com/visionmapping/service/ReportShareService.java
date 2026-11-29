@@ -215,6 +215,7 @@ public class ReportShareService {
     static ManagementReportResponse shared(ManagementReportResponse summary, Set<ReportSection> sections) {
         return new ManagementReportResponse(summary.scope(), summary.asOf(), summary.period(), summary.periodFigures(), summary.headline(),
                 summary.tasksByStatus(), summary.openTasksByPriority(), summary.blockersByKind(), summary.unplacedObstacles(),
+                summary.blockersWithoutHelper(),
                 sections.contains(ReportSection.GOAL_HEALTH) ? summary.goals() : List.of(), List.of(), summary.trend(), summary.filters(),
                 List.of(), sections.contains(ReportSection.CHANGES) ? summary.comparison() : null);
     }

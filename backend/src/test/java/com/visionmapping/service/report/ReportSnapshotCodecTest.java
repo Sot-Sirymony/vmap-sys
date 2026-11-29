@@ -55,6 +55,16 @@ class ReportSnapshotCodecTest {
         assertThat(decoded.snapshot()).isEqualTo(snapshot);
     }
 
+    /** V38.5: a report saved before blockers had helpers still reads, with no helpers and a zero count. */
+    @Test
+    void aSnapshotSavedBeforeHelpersReadsWithNone() throws Exception {
+        String json = codec.json(sample()).replace(",\"helpers\":[]", "").replace(",\"blockersWithoutHelper\":1", "");
+        assertThat(json).doesNotContain("\"helpers\"", "blockersWithoutHelper");
+        Snapshot old = MAPPER.readValue(json, Snapshot.class);
+        assertThat(old.report().blockers().toList()).isNotEmpty().allSatisfy(blocker -> assertThat(blocker.helpersOrNone()).isEmpty());
+        assertThat(old.summary().blockersWithoutHelper()).isZero();
+    }
+
     @Test
     void aChangedChecksumIsReportedAndAnUnknownVersionRefused() {
         Encoded encoded = codec.encode(sample());
@@ -107,7 +117,7 @@ class ReportSnapshotCodecTest {
                 new ManagementReportResponse.Period("THIS_MONTH", AS_OF.withDayOfMonth(1), AS_OF, false, false),
                 new ManagementReportResponse.PeriodFigures(2, new BigDecimal("12.5"), 1, 0, 1),
                 new ManagementReportResponse.Headline(new BigDecimal("40.0"), Map.of("RED", 1L), 1, 0, 1, 1, 1, 0),
-                Map.of("BLOCKED", 1L), List.of(), Map.of("MONEY", 1L), 0, List.of(), List.of(), List.of(),
+                Map.of("BLOCKED", 1L), List.of(), Map.of("MONEY", 1L), 0, 1, List.of(), List.of(), List.of(),
                 new ManagementReportResponse.Filters(List.of("HIGH"), null, List.of(), true), List.of("Dara"), null);
         return new Snapshot(report, summary);
     }

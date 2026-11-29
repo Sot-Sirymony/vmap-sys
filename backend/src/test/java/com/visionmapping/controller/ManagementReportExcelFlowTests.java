@@ -131,6 +131,44 @@ class ManagementReportExcelFlowTests {
         }
     }
 
+    /** V38.5: each open blocker names its active helpers; the Summary counts blockers with none. */
+    @Test
+    void blockersNameTheirHelpersAndTheSummaryCountsThoseWithNone() throws Exception {
+        String token = register("excel-helpers");
+        Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
+        Map<String, Object> courseBody = new HashMap<>(Map.of("category", "SKILL", "kind", "COURSE", "name", "Agile Crash Course",
+                "details", "Udemy | secret details", "linkUrl", "https://example.com/secret-link"));
+        courseBody.put("referenceCode", "U01");
+        long course = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/v1/helpers", courseBody);
+        long mentor = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/v1/helpers",
+                Map.of("category", "SKILL", "kind", "PERSON", "name", "Dr Sok"));
+        long gone = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/v1/helpers",
+                Map.of("category", "SKILL", "kind", "BOOK", "name", "Archived book"));
+        Map<String, Object> skill = new HashMap<>(Map.of("title", "Never ran a sprint", "obstacleType", "SKILL",
+                "severity", "HIGH", "status", "OPEN", "relatedStepId", plan.stepId()));
+        skill.put("helpers", List.of(Map.of("helperId", course, "helpStatus", "HELPING", "note", "Private link note"),
+                Map.of("helperId", mentor, "helpStatus", "ASKED"), Map.of("helperId", gone, "helpStatus", "TO_ASK")));
+        PlanFixture.createdId(mockMvc, objectMapper, token, "/api/v1/obstacles", skill);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/helpers/" + gone)
+                .header("Authorization", "Bearer " + token)).andExpect(status().isNoContent());
+        PlanFixture.createdId(mockMvc, objectMapper, token, "/api/obstacles", Map.of("title", "No budget", "obstacleType", "MONEY",
+                "severity", "CRITICAL", "status", "OPEN", "relatedStepId", plan.stepId()));
+
+        mockMvc.perform(get("/api/v1/reports/management?dreamId=" + plan.dreamId()).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.blockersWithoutHelper").value(1));
+
+        try (XSSFWorkbook workbook = download(token, "?dreamId=" + plan.dreamId())) {
+            XSSFSheet blockers = workbook.getSheet("Blockers");
+            assertThat(visibleHeaders(blockers)).containsExactly("Where", "Blockers / Management Issues", "Kind", "Severity",
+                    "Status", "Days open", "Who could help", "Helpers", "Solution so far");
+            assertThat(text(rowWhere(blockers, 1, "Never ran a sprint"), 7)).isEqualTo("U01 Agile Crash Course (Helping); Dr Sok (Asked)");
+            assertThat(text(rowWhere(blockers, 1, "No budget"), 7)).isEqualTo("No helper yet");
+            // Only the helper's code, name, kind and status go in the file (RM-NFR-02).
+            assertThat(allText(workbook)).doesNotContain("Archived book", "secret details", "secret-link", "Private link note");
+        }
+    }
+
     @Test
     void mrc05_aDreamColumnComesFirstWhenMoreThanOneDreamCanBeInScope() throws Exception {
         String token = register("excel-all");

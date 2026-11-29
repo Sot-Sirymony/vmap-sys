@@ -89,6 +89,20 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
     expect(screen.getByText('2 blocker(s) are not on a step yet, so they are not counted on any goal.')).toBeInTheDocument();
   });
 
+  it('says how many open blockers have no helper yet and links to the obstacles in scope (V38.5)', async () => {
+    vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ blockersWithoutHelper: 3 }));
+    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=1', path: '/vision-map/report' });
+    expect(await screen.findByText('3 open blocker(s) have no helper yet.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add helpers' })).toHaveAttribute('href', '/obstacles?dreamId=1');
+  });
+
+  it('says nothing about helpers when every open blocker has one (V38.5)', async () => {
+    vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ blockersWithoutHelper: 0 }));
+    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
+    await screen.findByText(/All dreams · This month · as of/);
+    expect(screen.queryByText(/have no helper yet/)).not.toBeInTheDocument();
+  });
+
   it('lays the Summary out as the prototype: header, six tiles, two charts, goal health beside needs attention', async () => {
     renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
     expect(await screen.findByRole('heading', { name: 'Summary', level: 2 })).toBeInTheDocument();

@@ -10,7 +10,9 @@ import com.visionmapping.dto.response.ManagementReportResponse.PriorityCount;
 import com.visionmapping.dto.response.ManagementReportResponse.Scope;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
+import com.visionmapping.entity.Helper;
 import com.visionmapping.entity.Obstacle;
+import com.visionmapping.entity.ObstacleHelper;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.ProgressLog;
 import com.visionmapping.entity.TaskItem;
@@ -23,6 +25,7 @@ import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.GoalRepository;
+import com.visionmapping.repository.ObstacleHelperRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.repository.ProgressLogRepository;
@@ -33,6 +36,7 @@ import com.visionmapping.service.report.ManagementReport.BlockerInfo;
 import com.visionmapping.service.report.ManagementReport.DreamInfo;
 import com.visionmapping.service.report.ManagementReport.GoalInfo;
 import com.visionmapping.service.report.ManagementReport.GoalNode;
+import com.visionmapping.service.report.ManagementReport.HelperInfo;
 import com.visionmapping.service.report.ManagementReport.PeriodFigures;
 import com.visionmapping.service.report.ManagementReport.StepInfo;
 import com.visionmapping.service.report.ManagementReport.StepNode;
@@ -103,6 +107,7 @@ public class ManagementReportService {
     private final VisionStepRepository visionStepRepository;
     private final TaskItemRepository taskItemRepository;
     private final ObstacleRepository obstacleRepository;
+    private final ObstacleHelperRepository obstacleHelperRepository;
     private final PartnerRepository partnerRepository;
     private final ProgressLogRepository progressLogRepository;
     private final Clock clock;
@@ -298,7 +303,8 @@ public class ManagementReportService {
 
     /** The plan's entities in scope, before they are copied into the report model. */
     private record Loaded(List<Goal> goals, Map<Long, Dream> dreamById, Map<Long, List<VisionStep>> stepsByGoal,
-                          Map<Long, List<TaskItem>> tasksByStep, List<Obstacle> obstacles, Set<Long> stepIds) {
+                          Map<Long, List<TaskItem>> tasksByStep, List<Obstacle> obstacles, Set<Long> stepIds,
+                          Map<Long, List<HelperInfo>> helpersByObstacle) {
 
         Loaded {
             goals = Copies.list(goals);
@@ -307,6 +313,7 @@ public class ManagementReportService {
             tasksByStep = Copies.map(tasksByStep);
             obstacles = Copies.list(obstacles);
             stepIds = Copies.set(stepIds);
+            helpersByObstacle = Copies.map(helpersByObstacle);
         }
     }
 
@@ -409,7 +416,7 @@ public class ManagementReportService {
             Long stepId = placedStepId(obstacle, loaded.stepIds());
             if (stepId == null) {
                 if (ObstacleService.needsPlacing(obstacle) && inScope(obstacle, kind, loaded.dreamById())) {
-                    unplaced.add(blocker(obstacle));
+                    unplaced.add(blocker(obstacle, loaded));
                 }
                 continue;
             }
@@ -418,9 +425,9 @@ public class ManagementReportService {
                 continue;
             }
             if (obstacle.getRelatedTask() != null) {
-                openByTask.computeIfAbsent(obstacle.getRelatedTask().getId(), id -> new ArrayList<>()).add(blocker(obstacle));
+                openByTask.computeIfAbsent(obstacle.getRelatedTask().getId(), id -> new ArrayList<>()).add(blocker(obstacle, loaded));
             } else {
-                openByStep.computeIfAbsent(stepId, id -> new ArrayList<>()).add(blocker(obstacle));
+                openByStep.computeIfAbsent(stepId, id -> new ArrayList<>()).add(blocker(obstacle, loaded));
             }
         }
         return new Blockers(openByTask, openByStep, placed, unplaced);
@@ -447,7 +454,15 @@ public class ManagementReportService {
                 .sorted(Comparator.comparing(TaskItem::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(TaskItem::getId))
                 .collect(Collectors.groupingBy(task -> task.getStep().getId(), LinkedHashMap::new, Collectors.toList()));
-        return new Loaded(goals, dreamById, stepsByGoal, tasksByStep, obstacleRepository.findByUser_IdAndArchivedFalse(userId), stepIds);
+        // V38.5: every active helper on an active obstacle, in one query.
+        Map<Long, List<HelperInfo>> helpersByObstacle = new LinkedHashMap<>();
+        for (ObstacleHelper link : obstacleHelperRepository.findActiveWithHelperByUserId(userId)) {
+            Helper helper = link.getHelper();
+            helpersByObstacle.computeIfAbsent(link.getObstacle().getId(), id -> new ArrayList<>()).add(new HelperInfo(
+                    helper.getCode(), helper.getReferenceCode(), helper.getName(), helper.getKind(), link.getHelpStatus()));
+        }
+        return new Loaded(goals, dreamById, stepsByGoal, tasksByStep, obstacleRepository.findByUser_IdAndArchivedFalse(userId), stepIds,
+                helpersByObstacle);
     }
 
     /** The step an obstacle sits on (its task's step for a task), when that step is in scope; else null. */
@@ -527,8 +542,8 @@ public class ManagementReportService {
                 day(task.getCompletedAt()));
     }
 
-    /** Title, kind, severity, status and solution only (MR-NFR-02); never conflict or criticism notes. */
-    private BlockerInfo blocker(Obstacle obstacle) {
+    /** Title, kind, severity, status, solution and helpers only (MR-NFR-02); never conflict or criticism notes. */
+    private BlockerInfo blocker(Obstacle obstacle, Loaded loaded) {
         String context = "";
         if (obstacle.getRelatedGoal() != null) {
             context = obstacle.getRelatedGoal().getTitle();
@@ -536,7 +551,8 @@ public class ManagementReportService {
             context = obstacle.getRelatedDream().getTitle();
         }
         return new BlockerInfo(obstacle.getId(), obstacle.getTitle(), obstacle.getObstacleType(), obstacle.getSeverity(),
-                obstacle.getStatus(), obstacle.getSolution(), day(obstacle.getCreatedAt()), context);
+                obstacle.getStatus(), obstacle.getSolution(), day(obstacle.getCreatedAt()), context,
+                loaded.helpersByObstacle().getOrDefault(obstacle.getId(), List.of()));
     }
 
     private static BigDecimal orZero(@Nullable BigDecimal value) {
@@ -643,7 +659,8 @@ public class ManagementReportService {
                         period.from().isBefore(ReportPeriod.RESOLVED_AT_RECORDED_FROM)),
                 new ManagementReportResponse.PeriodFigures(figures.tasksCompleted(), figures.progressGained(), figures.blockersOpened(),
                         figures.blockersClosed(), figures.tasksBecameOverdue()),
-                headline, tasksByStatus, byPriority, blockersByKind, report.unplaced().size(), rows, attention(report), trend,
+                headline, tasksByStatus, byPriority, blockersByKind, report.unplaced().size(),
+                blockers.stream().filter(blocker -> blocker.helpersOrNone().isEmpty()).count(), rows, attention(report), trend,
                 filters(report.filters()), report.owners(), null);
     }
 

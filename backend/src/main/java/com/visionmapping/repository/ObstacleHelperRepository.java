@@ -28,6 +28,16 @@ public interface ObstacleHelperRepository extends JpaRepository<ObstacleHelper, 
             """)
     List<ObstacleHelper> findActiveByHelperIds(@Param("helperIds") Collection<Long> helperIds);
 
+    /** V38.5: the active helpers on a user's active obstacles, helper loaded, for the Management Report. */
+    @Query("""
+            select l from ObstacleHelper l
+            join fetch l.helper h
+            join l.obstacle o
+            where o.user.id = :userId and o.archived = false and h.archived = false
+            order by l.id
+            """)
+    List<ObstacleHelper> findActiveWithHelperByUserId(@Param("userId") Long userId);
+
     /** D-38-9: every link of a participant, for the coach's read-only view. */
     @Query("""
             select l from ObstacleHelper l

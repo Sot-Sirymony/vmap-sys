@@ -2277,6 +2277,8 @@ export type ManagementReport = {
   openTasksByPriority: { priority: Priority; onTrack: number; overdue: number }[];
   blockersByKind: Partial<Record<ObstacleType, number>>;
   unplacedObstacles: number;
+  // V38.5: open blockers on a step or task in scope with no active helper; 0 in a report saved before V38.5.
+  blockersWithoutHelper?: number;
   goals: {
     goalId: number;
     goalCode: string;

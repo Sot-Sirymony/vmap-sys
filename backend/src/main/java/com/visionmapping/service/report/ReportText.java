@@ -2,6 +2,7 @@ package com.visionmapping.service.report;
 
 import com.visionmapping.util.HelperCategories;
 import com.visionmapping.dto.response.ManagementReportResponse.HealthReason;
+import com.visionmapping.entity.enums.HelpStatus;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.Priority;
@@ -58,7 +59,9 @@ public final class ReportText {
         CHANGE_GOAL_WORSE, CHANGE_DUE_LATER, CHANGE_NEW_BLOCKER, CHANGE_BLOCKER_CLOSED, CHANGE_GOAL_BETTER, CHANGE_TASK_COMPLETED,
         GOAL_CHANGES, WHAT_CHANGED, NOTES_HIGHLIGHTS, NOTES_CHANGES, NOTES_GOAL_NOTES, YOUR_WORDS, POINTS,
         // V19 phase 4
-        PDF_STATUS_FINAL, PDF_STATUS_DRAFT, PDF_STATUS_LIVE, PDF_PAGE, PDF_NO_LONGER_SHARED
+        PDF_STATUS_FINAL, PDF_STATUS_DRAFT, PDF_STATUS_LIVE, PDF_PAGE, PDF_NO_LONGER_SHARED,
+        // V38.5: the helpers on each blocker
+        HELPERS, NO_HELPER_YET, BLOCKERS_WITHOUT_HELPER
     }
 
     private static final Map<Key, String[]> TEXT = new EnumMap<>(Key.class);
@@ -242,6 +245,9 @@ public final class ReportText {
         put(Key.PDF_PAGE, "Page %d", "ទំព័រ %d");
         put(Key.PDF_NO_LONGER_SHARED, "This report is no longer shared.", "របាយការណ៍នេះលែងបានចែករំលែកទៀតហើយ។");
         put(Key.YOUR_WORDS, "In the participant's words", "តាមពាក្យរបស់អ្នកចូលរួម");
+        put(Key.HELPERS, "Helpers", "អ្នកជួយ");
+        put(Key.NO_HELPER_YET, "No helper yet", "មិនទាន់មានអ្នកជួយ");
+        put(Key.BLOCKERS_WITHOUT_HELPER, "Open blockers with no helper yet: %d.", "ឧបសគ្គនៅបើកដែលមិនទាន់មានអ្នកជួយ៖ %d។");
     }
 
     private static final Map<WorkStatus, String[]> STATUS = new EnumMap<>(Map.of(
@@ -263,6 +269,12 @@ public final class ReportText {
             Severity.MEDIUM, new String[] {"Medium", "មធ្យម"},
             Severity.HIGH, new String[] {"High", "ខ្ពស់"},
             Severity.CRITICAL, new String[] {"Critical", "ធ្ងន់ធ្ងរ"}));
+
+    private static final Map<HelpStatus, String[]> HELP_STATUS = new EnumMap<>(Map.of(
+            HelpStatus.TO_ASK, new String[] {"To ask", "ត្រូវសួរ"},
+            HelpStatus.ASKED, new String[] {"Asked", "បានសួររួច"},
+            HelpStatus.HELPING, new String[] {"Helping", "កំពុងជួយ"},
+            HelpStatus.DONE, new String[] {"Done", "រួចរាល់"}));
 
     private static final Map<ObstacleStatus, String[]> OBSTACLE_STATUS = new EnumMap<>(Map.of(
             ObstacleStatus.OPEN, new String[] {"Open", "បើក"},
@@ -327,6 +339,25 @@ public final class ReportText {
 
     public String kind(@Nullable ObstacleType type) {
         return type == null ? "" : pick(KIND.get(type));
+    }
+
+    public String helpStatus(HelpStatus status) {
+        return pick(HELP_STATUS.get(status));
+    }
+
+    /**
+     * V38.5: a blocker's helpers on one line, each as its Code (when it has
+     * one), name and help status: "U01 Agile Crash Course (Helping); Dr Sok
+     * (Asked)". With none, "No helper yet".
+     */
+    public String helpers(List<ManagementReport.HelperInfo> helpers) {
+        if (helpers.isEmpty()) {
+            return get(Key.NO_HELPER_YET);
+        }
+        return helpers.stream()
+                .map(helper -> (ReportRules.blank(helper.referenceCode()) ? "" : helper.referenceCode().strip() + " ")
+                        + helper.name() + " (" + helpStatus(helper.helpStatus()) + ")")
+                .collect(java.util.stream.Collectors.joining("; "));
     }
 
     /** The suggested helper for a kind of blocker, or empty when there is no clear match. */

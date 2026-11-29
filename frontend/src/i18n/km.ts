@@ -4392,6 +4392,8 @@ export const km: Record<string, string> = {
   'Add helper': 'បន្ថែមអ្នកជួយ',
   'Helper ID': 'លេខសម្គាល់អ្នកជួយ',
   'Show all helpers': 'បង្ហាញអ្នកជួយទាំងអស់',
+  'Add helpers': 'បន្ថែមអ្នកជួយ',
+  '{count} open blocker(s) have no helper yet.': 'ឧបសគ្គនៅបើក {count} មិនទាន់មានអ្នកជួយ។',
   'Helper view': 'ទិដ្ឋភាពអ្នកជួយ',
   'Open obstacles': 'ឧបសគ្គនៅបើក',
   'Actions for {name}': 'សកម្មភាពសម្រាប់ {name}',

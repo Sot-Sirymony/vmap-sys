@@ -52,7 +52,7 @@ class ReportExtrasWritersTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 31);
     private static final DataFormatter FORMAT = new DataFormatter();
-    private final ManagementReportService service = new ManagementReportService(null, null, null, null, null, null, null, null, null, null);
+    private final ManagementReportService service = new ManagementReportService(null, null, null, null, null, null, null, null, null, null, null);
 
     @Test
     void anEmptyComparisonSaysNothingChangedAndListsGoalsThatLeft() throws IOException {

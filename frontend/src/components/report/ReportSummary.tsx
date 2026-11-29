@@ -16,7 +16,7 @@ import { statusColors } from '../../theme';
 import type { ManagementReport, ObstacleType, Priority, ReportHealth, ReportHealthReason } from '../../types/vision';
 import {
   ATTENTION_LABELS, CHANGE_LABELS, HEALTH_LABELS, REMOVED_REASON_LABELS, attentionLink, blockedTasksLink, changeValue, changeWords,
-  goalChangeText, healthReasonText, overdueTasksLink, periodLabel, reportDate, signed, unplacedLink,
+  goalChangeText, healthReasonText, obstaclesLink, overdueTasksLink, periodLabel, reportDate, signed, unplacedLink,
 } from '../../utils/managementReport';
 import type { ReportComparison } from '../../types/vision';
 import { DataTable, type DataTableColumn } from '../common/DataTable';
@@ -486,6 +486,13 @@ export function ReportSummary({ report, filter, onShowDetails, comparisonHint, s
       {!shared && report.unplacedObstacles > 0 && (
         <Alert severity="warning" action={<Link to={unplacedLink(filter)}>{tr('Show them')}</Link>}>
           {tr('{count} blocker(s) are not on a step yet, so they are not counted on any goal.', { count: report.unplacedObstacles })}
+        </Alert>
+      )}
+
+      {/* V38.5: blockers nobody has been lined up to help with yet. */}
+      {!shared && (report.blockersWithoutHelper ?? 0) > 0 && (
+        <Alert severity="info" action={<Link to={obstaclesLink(filter)}>{tr('Add helpers')}</Link>}>
+          {tr('{count} open blocker(s) have no helper yet.', { count: report.blockersWithoutHelper ?? 0 })}
         </Alert>
       )}
 
