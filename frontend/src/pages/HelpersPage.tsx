@@ -8,6 +8,8 @@ import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import {
   archiveHelper, createHelper, getHelper, getHelperSummary, listHelpers, permanentlyDeleteHelper, restoreHelper, suggestHelperReferenceCode, updateHelper,
@@ -16,6 +18,8 @@ import { getObstacle } from '../api/obstacleApi';
 import { listPartners } from '../api/partnerApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -24,6 +28,7 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { HelperForm } from '../components/forms/HelperForm';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useStoredState } from '../hooks/useStoredState';
 import { tr } from '../i18n/translate';
 import type { Helper, HelperRequest, ObstacleType, Partner } from '../types/vision';
 import {
@@ -32,6 +37,9 @@ import {
 import { PageSection } from './PageSection';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; helper: Helper } | null;
+
+/** V38.4: how the helpers are shown; a table unless the viewer chose the list. */
+type HelperView = 'table' | 'list';
 
 /**
  * V38.1 (D-38.1-2 to D-38.1-6): every helper on one page, reached from one
@@ -42,6 +50,7 @@ type Editing = { kind: 'new' } | { kind: 'edit'; helper: Helper } | null;
  * the obstacles a helper is on. V38.3: ?obstacleId= (from the helper count in
  * the obstacle table) lists only that obstacle's helpers, archived ones
  * included, says which obstacle, and offers a way back to every helper.
+ * V38.4: a Table (the default) or List view; the choice is kept per browser.
  */
 export function HelpersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -60,6 +69,8 @@ export function HelpersPage() {
   const [open, setOpen] = useState<Helper | null>(null);
   const [deleting, setDeleting] = useState<Helper | null>(null);
   const [error, setError] = useState('');
+  const [storedView, setView] = useStoredState<HelperView>('vms.helpers.view', 'table');
+  const view: HelperView = storedView === 'list' ? 'list' : 'table';
 
   const load = useCallback(async () => {
     if (!token) {
@@ -145,6 +156,160 @@ export function HelpersPage() {
     }
   }
 
+  function writeMessage(helper: Helper) {
+    navigate(`/communication?${new URLSearchParams({
+      create: 'message', partnerId: String(helper.partnerId), audience: helper.name,
+    }).toString()}`);
+  }
+
+  function archive(helper: Helper) {
+    void run(() => archiveHelper(token ?? '', helper.id), tr('{name} was archived.', { name: helper.name }));
+  }
+
+  function restore(helper: Helper) {
+    void run(() => restoreHelper(token ?? '', helper.id), tr('{name} was restored.', { name: helper.name }));
+  }
+
+  function obstacleList(helper: Helper) {
+    if (!open || open.id !== helper.id) {
+      return null;
+    }
+    return (open.obstacles ?? []).length === 0
+      ? <Typography variant="body2" color="text.secondary">{tr('Not on any obstacle yet.')}</Typography>
+      : (
+        <Box component="ul" sx={{ m: 0, pl: 2.5 }} aria-label={tr('Obstacles {name} helps with', { name: helper.name })}>
+          {(open.obstacles ?? []).map((obstacle) => (
+            <li key={obstacle.obstacleId}>
+              <Link component={RouterLink} to={`/obstacles?edit=${obstacle.obstacleId}`}>{obstacle.title}</Link>
+              {' · '}{HELP_STATUS_LABELS[obstacle.helpStatus]}
+              {obstacle.note ? ` · ${obstacle.note}` : ''}
+            </li>
+          ))}
+        </Box>
+      );
+  }
+
+  /** The List view: one card per helper, with its obstacles opening underneath. */
+  function renderCard(helper: Helper) {
+    return (
+      <Card key={helper.id} variant="outlined">
+        <CardContent sx={{ display: 'grid', gap: 1 }}>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mr: 'auto' }}>{helper.name}</Typography>
+            {!category && <Chip size="small" variant="outlined" label={helperCategoryFor(helper.category).label} />}
+            <Chip size="small" label={HELPER_KIND_LABELS[helper.kind]} />
+            {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} />}
+          </Box>
+          <Typography variant="caption" color="text.secondary">
+            {tr('Helper ID')}: {helper.code}
+            {' · '}{tr('Code')}: {helper.referenceCode || '—'}
+            {helper.partnerName ? ` · ${tr('Partner: {name}', { name: helper.partnerName })}` : ''}
+            {helper.partnerArchived ? ` ${tr('(archived)')}` : ''}
+          </Typography>
+          {helper.details && <Typography variant="body2">{helper.details}</Typography>}
+          {helper.linkUrl && (
+            <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer" variant="body2">{helper.linkUrl}</Link>
+          )}
+          <Typography variant="body2" aria-label={tr('Help counts for {name}', { name: helper.name })}>
+            {tr('{count} open obstacles', { count: helper.openObstacles })}
+            {' · '}{HELP_STATUS_LABELS.TO_ASK}: {helper.toAsk}
+            {' · '}{HELP_STATUS_LABELS.ASKED}: {helper.asked}
+            {' · '}{HELP_STATUS_LABELS.HELPING}: {helper.helping}
+            {' · '}{HELP_STATUS_LABELS.DONE}: {helper.done}
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            <Button variant="secondary" onClick={() => void showObstacles(helper)} aria-expanded={open?.id === helper.id}>
+              {open?.id === helper.id ? tr('Hide obstacles') : tr('Show obstacles')}
+            </Button>
+            {!helper.archived && <Button variant="secondary" onClick={() => setEditing({ kind: 'edit', helper })}>{tr('Edit')}</Button>}
+            {helper.partnerId && !helper.archived && (
+              <Button variant="secondary" onClick={() => writeMessage(helper)}>{tr('Write a message')}</Button>
+            )}
+            {helper.archived ? (
+              <>
+                <Button variant="secondary" onClick={() => restore(helper)}>{tr('Restore')}</Button>
+                <Button variant="danger" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
+              </>
+            ) : (
+              <Button variant="secondary" onClick={() => archive(helper)}>{tr('Archive')}</Button>
+            )}
+          </Box>
+          {obstacleList(helper)}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const columns: DataTableColumn<Helper>[] = [
+    { key: 'code', label: tr('Helper ID'), sortValue: (helper) => helper.code, render: (helper) => helper.code },
+    { key: 'referenceCode', label: tr('Code'), sortValue: (helper) => helper.referenceCode ?? '', render: (helper) => helper.referenceCode || '—' },
+    {
+      key: 'name',
+      label: tr('Name'),
+      sortValue: (helper) => helper.name.toLowerCase(),
+      render: (helper) => (
+        <>
+          {helper.linkUrl
+            ? <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer">{helper.name}</Link>
+            : helper.name}
+          {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} sx={{ ml: 1 }} />}
+        </>
+      ),
+    },
+    ...(category ? [] : [{
+      key: 'category',
+      label: tr('Category'),
+      sortValue: (helper: Helper) => helperCategoryFor(helper.category).label,
+      render: (helper: Helper) => helperCategoryFor(helper.category).label,
+    }]),
+    { key: 'kind', label: tr('Kind'), sortValue: (helper) => HELPER_KIND_LABELS[helper.kind], render: (helper) => HELPER_KIND_LABELS[helper.kind] },
+    { key: 'details', label: tr('Details'), sortValue: (helper) => helper.details ?? '', render: (helper) => helper.details || '—' },
+    {
+      key: 'partner',
+      label: tr('Partner'),
+      sortValue: (helper) => helper.partnerName ?? '',
+      render: (helper) => (helper.partnerName ? `${helper.partnerName}${helper.partnerArchived ? ` ${tr('(archived)')}` : ''}` : '—'),
+    },
+    {
+      key: 'openObstacles',
+      label: tr('Open obstacles'),
+      align: 'right',
+      sortValue: (helper) => helper.openObstacles,
+      render: (helper) => helper.openObstacles,
+    },
+    {
+      key: 'help',
+      label: tr('Help'),
+      render: (helper) => (
+        <span aria-label={tr('Help counts for {name}', { name: helper.name })}>
+          {HELP_STATUS_LABELS.TO_ASK}: {helper.toAsk}
+          {' · '}{HELP_STATUS_LABELS.ASKED}: {helper.asked}
+          {' · '}{HELP_STATUS_LABELS.HELPING}: {helper.helping}
+          {' · '}{HELP_STATUS_LABELS.DONE}: {helper.done}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      label: tr('Actions'),
+      render: (helper) => (
+        <RowActionsMenu
+          label={tr('Actions for {name}', { name: helper.name })}
+          archived={helper.archived}
+          extraActions={[
+            { label: tr('Show obstacles'), onClick: () => void showObstacles(helper) },
+            ...(helper.partnerId ? [{ label: tr('Write a message'), onClick: () => writeMessage(helper) }] : []),
+          ]}
+          onEdit={() => setEditing({ kind: 'edit', helper })}
+          onArchive={() => archive(helper)}
+          onRestore={() => restore(helper)}
+          onDeletePermanently={() => void run(() => permanentlyDeleteHelper(token ?? '', helper.id), tr('{name} was deleted.', { name: helper.name }))}
+          confirmDelete={tr('The helper is removed from every obstacle. The obstacles stay. This cannot be undone.')}
+        />
+      ),
+    },
+  ];
+
   const Icon = category?.icon ?? LifeBuoy;
   const total = counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : null;
   const withCount = (label: string, count: number | null | undefined) =>
@@ -177,11 +342,14 @@ export function HelpersPage() {
             </Button>
           ))}
         </Box>}
-        {!obstacleId && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
-          </Box>
-        )}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          {!obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
+          <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
+            sx={{ ml: 'auto' }} onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
+            <ToggleButton value="table">{tr('Table')}</ToggleButton>
+            <ToggleButton value="list">{tr('List')}</ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
         {error && <ErrorMessage message={error} onRetry={() => void load()} />}
         {!helpers && !error && <Loading />}
         {helpers && helpers.length === 0 && (
@@ -192,75 +360,18 @@ export function HelpersPage() {
             </Box>
           </EmptyState>
         )}
-        {helpers?.map((helper) => (
-          <Card key={helper.id} variant="outlined">
-            <CardContent sx={{ display: 'grid', gap: 1 }}>
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mr: 'auto' }}>{helper.name}</Typography>
-                {!category && <Chip size="small" variant="outlined" label={helperCategoryFor(helper.category).label} />}
-                <Chip size="small" label={HELPER_KIND_LABELS[helper.kind]} />
-                {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} />}
-              </Box>
-              <Typography variant="caption" color="text.secondary">
-                {tr('Helper ID')}: {helper.code}
-                {' · '}{tr('Code')}: {helper.referenceCode || '—'}
-                {helper.partnerName ? ` · ${tr('Partner: {name}', { name: helper.partnerName })}` : ''}
-                {helper.partnerArchived ? ` ${tr('(archived)')}` : ''}
-              </Typography>
-              {helper.details && <Typography variant="body2">{helper.details}</Typography>}
-              {helper.linkUrl && (
-                <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer" variant="body2">{helper.linkUrl}</Link>
-              )}
-              <Typography variant="body2" aria-label={tr('Help counts for {name}', { name: helper.name })}>
-                {tr('{count} open obstacles', { count: helper.openObstacles })}
-                {' · '}{HELP_STATUS_LABELS.TO_ASK}: {helper.toAsk}
-                {' · '}{HELP_STATUS_LABELS.ASKED}: {helper.asked}
-                {' · '}{HELP_STATUS_LABELS.HELPING}: {helper.helping}
-                {' · '}{HELP_STATUS_LABELS.DONE}: {helper.done}
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button variant="secondary" onClick={() => void showObstacles(helper)} aria-expanded={open?.id === helper.id}>
-                  {open?.id === helper.id ? tr('Hide obstacles') : tr('Show obstacles')}
-                </Button>
-                {!helper.archived && <Button variant="secondary" onClick={() => setEditing({ kind: 'edit', helper })}>{tr('Edit')}</Button>}
-                {helper.partnerId && !helper.archived && (
-                  <Button variant="secondary" onClick={() => navigate(`/communication?${new URLSearchParams({
-                    create: 'message', partnerId: String(helper.partnerId), audience: helper.name,
-                  }).toString()}`)}>{tr('Write a message')}</Button>
-                )}
-                {helper.archived ? (
-                  <>
-                    <Button variant="secondary" onClick={() => void run(() => restoreHelper(token ?? '', helper.id), tr('{name} was restored.', { name: helper.name }))}>
-                      {tr('Restore')}
-                    </Button>
-                    <Button variant="danger" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
-                  </>
-                ) : (
-                  <Button variant="secondary" onClick={() => void run(() => archiveHelper(token ?? '', helper.id), tr('{name} was archived.', { name: helper.name }))}>
-                    {tr('Archive')}
-                  </Button>
-                )}
-              </Box>
-              {open?.id === helper.id && (
-                (open.obstacles ?? []).length === 0
-                  ? <Typography variant="body2" color="text.secondary">{tr('Not on any obstacle yet.')}</Typography>
-                  : (
-                    <Box component="ul" sx={{ m: 0, pl: 2.5 }} aria-label={tr('Obstacles {name} helps with', { name: helper.name })}>
-                      {(open.obstacles ?? []).map((obstacle) => (
-                        <li key={obstacle.obstacleId}>
-                          <Link component={RouterLink} to={`/obstacles?edit=${obstacle.obstacleId}`}>{obstacle.title}</Link>
-                          {' · '}{HELP_STATUS_LABELS[obstacle.helpStatus]}
-                          {obstacle.note ? ` · ${obstacle.note}` : ''}
-                        </li>
-                      ))}
-                    </Box>
-                  )
-              )}
-            </CardContent>
-          </Card>
-        ))}
+        {helpers && helpers.length > 0 && view === 'list' && helpers.map(renderCard)}
+        {helpers && helpers.length > 0 && view === 'table' && (
+          <DataTable rows={helpers} columns={columns} emptyMessage={tr('No helpers here yet. Add one, or add them from an obstacle.')}
+            defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}`} />
+        )}
       </Stack>
 
+      {view === 'table' && open && (
+        <Modal title={tr('Obstacles {name} helps with', { name: open.name })} onClose={() => setOpen(null)}>
+          {obstacleList(open)}
+        </Modal>
+      )}
       {editing && (
         <Modal title={editing.kind === 'edit' ? tr('Edit helper') : tr('Add helper')} onClose={() => setEditing(null)}>
           <HelperForm helper={editing.kind === 'edit' ? editing.helper : null} category={category?.type ?? HELPER_CATEGORIES[0].type} partners={partners}

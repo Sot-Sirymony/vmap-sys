@@ -31,6 +31,9 @@ const counts = { KNOWLEDGE: 3, SKILL: 0, TIME: 1, MONEY: 0, MOTIVATION: 0, PARTN
 describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // These tests read the cards of the List view; the Table view has its own tests below (V38.4).
+    localStorage.clear();
+    localStorage.setItem('vms.helpers.view', JSON.stringify('list'));
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([helper()]));
     vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 9, name: 'Dr Lina' })]));
     vi.mocked(helperApi.getHelperSummary).mockResolvedValue(counts);
@@ -211,5 +214,64 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
   it('opens the old category address on the one page with that category chosen (D-38.1-5)', async () => {
     renderPage(<HelpersCategoryRedirect />, { route: '/helpers/time', path: '/helpers/:category' });
     await waitFor(() => expect(currentLocation()).toBe('/helpers?category=time'));
+  });
+});
+
+describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([
+      helper({ code: 'H-052', referenceCode: 'U01', name: 'Agile Crash Course', kind: 'COURSE', partnerName: null }),
+      helper({ id: 2, code: 'H-053', name: 'Dr Lina', kind: 'PERSON', partnerId: 9, partnerName: 'Dr Lina', linkUrl: null, details: null }),
+    ]));
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 9, name: 'Dr Lina' })]));
+    vi.mocked(helperApi.getHelperSummary).mockResolvedValue(counts);
+  });
+
+  it('shows a table by default with the Helper ID, Code and counts in columns', async () => {
+    renderCategory();
+    const table = await screen.findByRole('table');
+    expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'false');
+    const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
+    expect(headers.slice(0, 3)).toEqual(['Helper ID', 'Code', 'Name']);
+    const course = within(table).getByRole('row', { name: /Agile Crash Course/ });
+    expect(within(course).getByText('H-052')).toBeInTheDocument();
+    expect(within(course).getByText('U01')).toBeInTheDocument();
+    expect(within(course).getByRole('link', { name: 'Agile Crash Course' })).toHaveAttribute('href', 'https://example.com/book');
+    expect(within(table).getByRole('row', { name: /Dr Lina/ })).toHaveTextContent('—');
+    expect(screen.queryByRole('heading', { name: 'Agile Crash Course' })).not.toBeInTheDocument();
+  });
+
+  it('switches to the list of cards, remembers it, and opens a helper\'s obstacles from the table menu', async () => {
+    vi.mocked(helperApi.getHelper).mockResolvedValue(helper({
+      code: 'H-052', name: 'Agile Crash Course',
+      obstacles: [{ obstacleId: 44, title: 'Cannot run a sprint', obstacleType: 'SKILL', status: 'OPEN', helpStatus: 'ASKED', note: null }],
+    }));
+    const { unmount } = renderCategory();
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Agile Crash Course' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Show obstacles' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Obstacles Agile Crash Course helps with' });
+    expect(within(dialog).getByRole('link', { name: 'Cannot run a sprint' })).toHaveAttribute('href', '/obstacles?edit=44');
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(await screen.findByRole('heading', { name: 'Agile Crash Course' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    unmount();
+
+    renderCategory();
+    expect(await screen.findByRole('heading', { name: 'Agile Crash Course' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('writes a message from the table row menu', async () => {
+    renderCategory();
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Dr Lina' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Write a message' }));
+    await waitFor(() => expect(currentLocation()).toContain('/communication?create=message&partnerId=9'));
   });
 });
