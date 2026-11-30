@@ -72,9 +72,13 @@ describe('ImportExportPage (CLAUDE.md page 11)', () => {
     expect(screen.queryByText('Import Summary')).not.toBeInTheDocument();
   });
 
-  it('downloads the export as a dated .xlsx file', async () => {
+  it('downloads the export as a dated .xlsx file, says so, and releases the file a minute later', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.mocked(excelApi.exportExcelWorkbook).mockResolvedValue(new Blob(['xlsx']));
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    let onPage = false;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      onPage = this.isConnected;
+    });
     renderPage(<ImportExportPage />);
     await userEvent.click(screen.getByRole('button', { name: 'Export workbook' }));
 
@@ -82,7 +86,28 @@ describe('ImportExportPage (CLAUDE.md page 11)', () => {
     const link = click.mock.contexts[0] as HTMLAnchorElement;
     expect(link.download).toMatch(/^vision-mapping-export-\d{4}-\d{2}-\d{2}\.xlsx$/);
     expect(link.href).toBe('blob:workbook');
+    // Safari and Firefox need the link on the page and the address kept a while.
+    expect(onPage).toBe(true);
+    expect(link.isConnected).toBe(false);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    expect(await screen.findByText(/vision-mapping-export-.*\.xlsx was downloaded\. Look in your Downloads folder\./)).toBeInTheDocument();
+    vi.advanceTimersByTime(60_000);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:workbook');
+    click.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('shows that it is working and stops a second click while the workbook is built', async () => {
+    let finish: (blob: Blob) => void = () => undefined;
+    vi.mocked(excelApi.exportExcelWorkbook).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    renderPage(<ImportExportPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Export workbook' }));
+    expect(screen.getByRole('button', { name: 'Exporting…' })).toBeDisabled();
+    expect(screen.getByText('Building your workbook. This can take a few seconds.')).toBeInTheDocument();
+    finish(new Blob(['xlsx']));
+    expect(await screen.findByRole('button', { name: 'Export workbook' })).toBeEnabled();
+    expect(excelApi.exportExcelWorkbook).toHaveBeenCalledTimes(1);
     click.mockRestore();
   });
 

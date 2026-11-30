@@ -156,7 +156,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "dreamApi.restoreDream(token, id) -> POST /dreams/11/restore [auth]",
   "dreamApi.setDreamProgress(token, id, progressPercent) -> PATCH /dreams/11/progress [auth] {"progressPercent":"text"}",
   "dreamApi.updateDream(token, id, request) -> PUT /dreams/11 [auth] {"sample":"value"}",
-  "excelApi.exportExcelWorkbook(token) -> POST /excel/export [auth]",
+  "excelApi.exportExcelWorkbook(token, timeoutMs) -> POST /excel/export [auth]",
   "excelApi.importExcelWorkbook(token, file) -> POST /excel/import [auth] [FormData]",
   "fearEntryApi.archiveFearEntry(token, id) -> DELETE /fear-entries/11 [auth]",
   "fearEntryApi.createFearEntry(token, request) -> POST /fear-entries [auth] {"sample":"value"}",

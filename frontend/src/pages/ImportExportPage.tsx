@@ -8,6 +8,7 @@ import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
+import { saveBlob } from '../utils/saveBlob';
 import type { ExcelImportSummary } from '../types/vision';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
@@ -17,26 +18,26 @@ export function ImportExportPage() {
   const [summary, setSummary] = useState<ExcelImportSummary | null>(null);
   const [fileName, setFileName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState('');
   const [error, setError] = useState('');
 
   async function handleExport() {
     if (!token) {
       return;
     }
-    setLoading(true);
+    setExporting(true);
+    setExported('');
+    setError('');
     try {
       const blob = await exportExcelWorkbook(token);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `vision-mapping-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
-      link.click();
-      URL.revokeObjectURL(url);
-      setError('');
+      const fileName = `vision-mapping-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      saveBlob(blob, fileName);
+      setExported(fileName);
     } catch (exportError) {
-      setError(exportError instanceof Error ? exportError.message : tr('Unable to export workbook.'));
+      setError(exportError instanceof Error ? tr(exportError.message) : tr('Unable to export workbook.'));
     } finally {
-      setLoading(false);
+      setExporting(false);
     }
   }
 
@@ -76,7 +77,15 @@ export function ImportExportPage() {
         <Card>
           <CardHeader title={tr('Export Excel')} subheader={tr('Download all current Vision Mapping data as a formatted workbook.')} />
           <CardContent className="card-action">
-            <Button type="button" onClick={() => void handleExport()}>{tr('Export workbook')}</Button>
+            <Button type="button" onClick={() => void handleExport()} disabled={exporting} aria-busy={exporting || undefined}>
+              {exporting ? tr('Exporting…') : tr('Export workbook')}
+            </Button>
+            {exporting && <p className="field-hint" role="status">{tr('Building your workbook. This can take a few seconds.')}</p>}
+            {exported && (
+              <p className="field-hint" role="status">
+                {tr('{file} was downloaded. Look in your Downloads folder.', { file: exported })}
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>
