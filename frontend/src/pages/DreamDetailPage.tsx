@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChartGantt, LayoutGrid, ListTree, MoonStar, Rocket, SlidersHorizontal } from 'lucide-react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
-import { listDreams } from '../api/dreamApi';
+import { archiveDream, getDreamArchiveImpact, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
@@ -24,12 +24,14 @@ import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
+import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PlanTimeline, VisionMapTimeline } from '../components/vision-map/VisionMapTimeline';
 import { VisionMapTree } from '../components/vision-map/VisionMapTree';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useStoredState } from '../hooks/useStoredState';
 import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
@@ -216,6 +218,35 @@ export function DreamDetailPage() {
   });
   const overviewMarkers = useTimelineMarkers(token, areaDreams, goals, steps, tasks, overviewMode && overviewView === 'timeline');
 
+  // V38.7: the actions on each dream card of the overview.
+  const { showToast } = useToast();
+  const [cardError, setCardError] = useState('');
+  const dreamTarget = (dream: Dream) => ({ kind: 'dream' as const, id: dream.id, dreamId: dream.id, title: dream.title });
+
+  async function dreamArchiveMessage(dream: Dream) {
+    if (!token) {
+      return tr('Archive "{title}"? You can bring it back later with "Show archived".', { title: dream.title });
+    }
+    const impact = await getDreamArchiveImpact(token, dream.id);
+    return tr('Archiving "{title}" also archives {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".',
+      { title: dream.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
+  }
+
+  async function runCardAction(action: () => Promise<unknown>, done: string, undo?: () => void) {
+    setCardError('');
+    try {
+      await action();
+      showToast(done, undo ? { action: { label: tr('Undo'), onClick: undo } } : undefined);
+      await load();
+    } catch (actionError) {
+      setCardError(actionError instanceof Error ? actionError.message : tr('Something went wrong. Please try again.'));
+    }
+  }
+
+  function newDreamLink() {
+    return filterVisionAreaId ? `/dreams?create=dream&parent=${filterVisionAreaId}` : '/dreams?create=dream';
+  }
+
   // Open the form named in ?edit= once the dream's records are loaded, then
   // drop it from the URL so a reload does not reopen it.
   useEffect(() => {
@@ -386,8 +417,10 @@ export function DreamDetailPage() {
           >
             {tr('View full timeline')}
           </Button>
+          <Button onClick={() => navigate(newDreamLink())}>{tr('New dream')}</Button>
         </Box>
       )}
+      {overviewMode && cardError && <ErrorMessage message={cardError} />}
       {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'timeline' && (
         <PlanTimeline
           areas={visionAreas}
@@ -410,16 +443,35 @@ export function DreamDetailPage() {
             const stats = dreamStats.get(dream.id) ?? { goals: 0, steps: 0, tasks: 0, progress: 0 };
             const areaName = visionAreas.find((area) => area.id === dream.visionAreaId)?.name ?? tr('Unassigned');
             return (
-              <Card key={dream.id} className="map-overview-card">
+              <Card key={dream.id} className="map-overview-card" sx={{ position: 'relative' }}>
+                {/* V38.7: open, edit, add a goal, archive, restore or delete, without opening the dream first. */}
+                <Box sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
+                  <RowActionsMenu
+                    label={tr('Actions for {title}', { title: dream.title })}
+                    archived={dream.archived}
+                    extraActions={[
+                      { label: tr('Open'), onClick: () => navigate(`/dreams/${dream.id}${location.search}`) },
+                      { label: tr('Add goal'), onClick: () => timelineActions.addChild(dreamTarget(dream)) },
+                    ]}
+                    onEdit={() => navigate(`/dreams/${dream.id}?edit=dream-${dream.id}`)}
+                    confirmArchive={() => dreamArchiveMessage(dream)}
+                    onArchive={() => void runCardAction(() => archiveDream(token ?? '', dream.id), tr('Archived "{title}".', { title: dream.title }),
+                      () => void timelineActions.restore(dreamTarget(dream)))}
+                    onRestore={() => void timelineActions.restore(dreamTarget(dream))}
+                    onDeletePermanently={() => void runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
+                      tr('Deleted "{title}".', { title: dream.title }))}
+                    confirmDelete={tr('Delete "{title}" and all its goals, steps and tasks for good? This cannot be undone.', { title: dream.title })}
+                  />
+                </Box>
                 <CardActionArea
                   onClick={() => navigate(`/dreams/${dream.id}${location.search}`)}
                   sx={{ height: '100%', alignItems: 'stretch' }}
                 >
                   <CardContent sx={{ display: 'grid', gap: 1, height: '100%', alignContent: 'start' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: '0.05em' }} noWrap>
+                    <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: '0.05em', pr: 4 }} noWrap>
                       {areaName}
                     </Typography>
-                    <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>
+                    <Typography sx={{ fontWeight: 600, lineHeight: 1.3, pr: 4 }}>
                       {dream.title}
                       {dream.archived ? ' (archived)' : ''}
                     </Typography>

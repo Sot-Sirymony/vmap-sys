@@ -62,6 +62,89 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(currentLocation()).toBe('/dreams/2');
   });
 
+  describe('dream card actions (V38.7)', () => {
+    it('opens, edits and creates dreams from the overview', async () => {
+      renderMap('/vision-map?visionAreaId=1');
+      await screen.findByText('Become a researcher');
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Become a researcher' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+      await waitFor(() => expect(currentLocation()).toBe('/dreams/1?edit=dream-1'));
+    });
+
+    it('offers a New dream button for the chosen vision area', async () => {
+      renderMap('/vision-map?visionAreaId=1');
+      await screen.findByText('Become a researcher');
+      await userEvent.click(screen.getByRole('button', { name: 'New dream' }));
+      await waitFor(() => expect(currentLocation()).toBe('/dreams?create=dream&parent=1'));
+    });
+
+    it('opens a dream from its menu', async () => {
+      renderMap('/vision-map');
+      await screen.findByText('Become a researcher');
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Run a marathon' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Open' }));
+      await waitFor(() => expect(currentLocation()).toBe('/dreams/2'));
+    });
+
+    it('adds a goal to a dream without leaving the overview', async () => {
+      vi.mocked(goalApi.createGoal).mockResolvedValue(aGoal({ id: 11, dreamId: 2, title: 'Run 10 km' }));
+      renderMap('/vision-map');
+      await screen.findByText('Run a marathon');
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Run a marathon' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Add goal' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('Run a marathon');
+      expect(currentLocation()).toBe('/vision-map');
+    });
+
+    it('archives a dream after saying what goes with it, then restores and deletes an archived one', async () => {
+      vi.mocked(dreamApi.getDreamArchiveImpact).mockResolvedValue({ goals: 1, steps: 1, tasks: 1 } as never);
+      vi.mocked(dreamApi.archiveDream).mockResolvedValue(undefined as never);
+      renderMap('/vision-map');
+      await screen.findByText('Become a researcher');
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Become a researcher' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+      const confirm = await screen.findByRole('dialog');
+      expect(await within(confirm).findByText(/also archives 1 goal\(s\), 1 step\(s\), and 1 task\(s\)/)).toBeInTheDocument();
+      await userEvent.click(within(confirm).getByRole('button', { name: 'Archive' }));
+      await waitFor(() => expect(dreamApi.archiveDream).toHaveBeenCalledWith('token', 1));
+      expect(dreamApi.listDreams).toHaveBeenCalledTimes(2);
+    });
+
+    it('restores or deletes an archived dream for good', async () => {
+      const archived = aDream({ id: 3, visionAreaId: 1, title: 'Old dream', archived: true, createdAt: '2026-10-01T00:00:00Z' });
+      vi.mocked(dreamApi.listDreams).mockResolvedValue([researcher, archived]);
+      vi.mocked(dreamApi.restoreDream).mockResolvedValue(undefined as never);
+      vi.mocked(dreamApi.permanentlyDeleteDream).mockResolvedValue(undefined as never);
+      renderMap('/vision-map');
+      await screen.findByText(/Old dream/);
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Old dream' }));
+      expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Restore' }));
+      await waitFor(() => expect(dreamApi.restoreDream).toHaveBeenCalledWith('token', 3));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Old dream' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete permanently' }));
+      const confirm = await screen.findByRole('dialog');
+      expect(confirm).toHaveTextContent('Delete "Old dream" and all its goals, steps and tasks for good? This cannot be undone.');
+      const confirmButton = within(confirm).getAllByRole('button').find((button) => /Delete/.test(button.textContent ?? '')) as HTMLElement;
+      await userEvent.click(confirmButton);
+      await waitFor(() => expect(dreamApi.permanentlyDeleteDream).toHaveBeenCalledWith('token', 3));
+    });
+
+    it('shows why a card action failed', async () => {
+      vi.mocked(dreamApi.getDreamArchiveImpact).mockResolvedValue({ goals: 0, steps: 0, tasks: 0 } as never);
+      vi.mocked(dreamApi.archiveDream).mockRejectedValue(new Error('Dream not found'));
+      renderMap('/vision-map');
+      await screen.findByText('Become a researcher');
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Become a researcher' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+      const confirm = await screen.findByRole('dialog');
+      await userEvent.click(within(confirm).getByRole('button', { name: 'Archive' }));
+      expect(await screen.findByText('Dream not found')).toBeInTheDocument();
+    });
+  });
+
   it('opens one dream as a tree from area to tasks, with the plan tools beside it', async () => {
     renderMap('/dreams/1');
     expect(await screen.findByRole('tree', { name: 'Vision map for Become a researcher' })).toBeInTheDocument();
