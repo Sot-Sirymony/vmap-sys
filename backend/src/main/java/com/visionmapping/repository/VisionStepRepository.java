@@ -14,6 +14,9 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     List<VisionStep> findByGoal_IdAndUser_IdAndArchivedFalse(Long goalId, Long userId);
 
+    /** V38.6: whether a goal's progress comes from its steps. */
+    long countByGoal_IdAndUser_IdAndArchivedFalse(Long goalId, Long userId);
+
     /** The goal-level counterpart of {@link TaskItemRepository#rollUpForStep}. */
     @Query("""
             select new com.visionmapping.repository.ProgressRollup(

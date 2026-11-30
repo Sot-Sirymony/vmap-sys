@@ -97,6 +97,8 @@ export type Dream = {
   // FR-57 / BR-46: optional intra-area label, a single uppercase letter.
   // A rank label, not a strict order — ties within a Vision Area are fine.
   letterRank?: string | null;
+  // V38.6: the typed progress; counts only while the dream has no active goals.
+  progressPercent?: number;
   targetDate?: string;
   status: DreamStatus;
   moonshot: boolean;

@@ -84,6 +84,15 @@ public class Dream extends BaseAuditableEntity {
     @Column(name = "target_date")
     private LocalDate targetDate;
 
+    /**
+     * V38.6: the progress the user typed. It counts only while the dream has no
+     * active goals; with goals, the dream's progress is the average of theirs.
+     */
+    @Column(name = "progress_percent", nullable = false, precision = 5, scale = 2)
+    @Builder.Default
+    @Setter(AccessLevel.NONE)
+    private java.math.BigDecimal progressPercent = java.math.BigDecimal.ZERO.setScale(2);
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     @Setter(AccessLevel.NONE)
@@ -171,6 +180,12 @@ public class Dream extends BaseAuditableEntity {
     private String archiveReason;
 
     /** A status the participant chose. The decision gate is checked by the service. */
+
+    /** V38.6: the progress the user typed, allowed only while the dream has no active goals (checked by the service). */
+    public void typeProgress(java.math.BigDecimal percent) {
+        progressPercent = Objects.requireNonNull(percent, "percent");
+    }
+
     public void changeStatus(DreamStatus newStatus) {
         status = Objects.requireNonNull(newStatus, "status");
     }

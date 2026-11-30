@@ -2,7 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { updateDream } from '../../api/dreamApi';
+import { setDreamProgress, updateDream } from '../../api/dreamApi';
+import { setGoalProgress } from '../../api/goalApi';
+import { createProgressLog } from '../../api/progressLogApi';
+import { setStepProgress } from '../../api/stepApi';
 import type { Dream } from '../../types/vision';
 import { VisionMapTree } from './VisionMapTree';
 
@@ -12,6 +15,7 @@ vi.mock('../../api/dreamApi');
 vi.mock('../../api/goalApi');
 vi.mock('../../api/stepApi');
 vi.mock('../../api/taskApi');
+vi.mock('../../api/progressLogApi');
 
 const dream = {
   id: 5, code: 'D-005', title: 'Own a home', visionAreaId: 1, status: 'ACTIVE', priority: 'HIGH', dreamType: 'LONG_TERM',
@@ -72,9 +76,11 @@ describe('VisionMapTree', () => {
     expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Just started 0–24%', 'In progress 25–74%', 'Nearly done 75–99%', 'Done 100%',
     ]);
-    // A dream with no goals yet is 0%: the red "just started" level.
+    // A dream with no goals yet is 0%: the red "just started" level. V38.6: its progress is typed in a box.
     expect(screen.getByLabelText('Progress 0%')).toHaveClass('progress-bar--low');
-    expect(screen.getByText('0%', { selector: '.map-rail-value' })).toHaveClass('progress-text--low');
+    const box = screen.getByRole('spinbutton', { name: 'Progress of Own a home (%)' });
+    expect(box).toHaveValue(0);
+    expect(box.closest('label')).toHaveClass('progress-text--low');
   });
 
   it('colours each status in the dropdown with the same hue as its status badge', async () => {
@@ -84,5 +90,100 @@ describe('VisionMapTree', () => {
     // theme.ts statusColors (BRD 25 tokens): Active is blue (#0F6CBD), Completed is green (#0E6B0E).
     expect(dot('Active').style.backgroundColor).toBe('rgb(15, 108, 189)');
     expect(dot('Completed').style.backgroundColor).toBe('rgb(14, 107, 14)');
+  });
+
+  describe('progress boxes (V38.6)', () => {
+    const goalWithStep = { id: 3, code: 'G-003', dreamId: 5, title: 'Save a deposit', status: 'IN_PROGRESS', priority: 'HIGH',
+      archived: false, progressPercent: 40 } as unknown as import('../../types/vision').Goal;
+    const emptyGoal = { id: 4, code: 'G-004', dreamId: 5, title: 'Pick a city', status: 'NOT_STARTED', priority: 'LOW',
+      archived: false, progressPercent: 20 } as unknown as import('../../types/vision').Goal;
+    const stepWithTask = { id: 8, code: 'S-008', goalId: 3, title: 'Compare loans', status: 'IN_PROGRESS', priority: 'HIGH',
+      archived: false, sequenceNumber: 1, complex: false, progressPercent: 40 } as unknown as import('../../types/vision').VisionStep;
+    const emptyStep = { id: 9, code: 'S-009', goalId: 3, title: 'Ask the bank', status: 'NOT_STARTED', priority: 'HIGH',
+      archived: false, sequenceNumber: 2, complex: false, progressPercent: 40 } as unknown as import('../../types/vision').VisionStep;
+    const task = { id: 12, code: 'T-012', stepId: 8, title: 'List three banks', status: 'IN_PROGRESS', priority: 'MEDIUM', owner: 'Me',
+      archived: false, progressPercent: 40 } as unknown as import('../../types/vision').TaskItem;
+
+    function renderPlan(onDataChange = vi.fn().mockResolvedValue(undefined)) {
+      render(
+        <MemoryRouter>
+          <VisionMapTree dream={dream} visionAreaName="Home" goals={[goalWithStep, emptyGoal]} steps={[stepWithTask, emptyStep]}
+            tasks={[task]} token="token" onDataChange={onDataChange} />
+        </MemoryRouter>,
+      );
+      return onDataChange;
+    }
+
+    it('works out a parent from its children and lets a row with none be typed', () => {
+      renderPlan();
+      // The dream has goals, the first goal has steps, the first step has a task: no boxes for them.
+      for (const title of ['Own a home', 'Save a deposit', 'Compare loans']) {
+        expect(screen.queryByRole('spinbutton', { name: `Progress of ${title} (%)` })).not.toBeInTheDocument();
+      }
+      // The dream is the average of its goals: (40 + 20) / 2.
+      expect(screen.getByText('30%', { selector: '.map-rail-value' })).toHaveAttribute('title', 'Worked out from its 2 goals');
+      expect(screen.getAllByText('40%', { selector: '.map-rail-value' }).map((item) => item.getAttribute('title')))
+        .toEqual(['Worked out from its 2 steps', 'Worked out from its 1 task']);
+      // A goal, a step and a task with nothing under them each get a box.
+      expect(screen.getByRole('spinbutton', { name: 'Progress of Pick a city (%)' })).toHaveValue(20);
+      expect(screen.getByRole('spinbutton', { name: 'Progress of Ask the bank (%)' })).toHaveValue(40);
+      expect(screen.getByRole('spinbutton', { name: 'Progress of List three banks (%)' })).toHaveValue(40);
+    });
+
+    it('saves a typed goal, step and task progress on Enter or leaving the box, then reloads', async () => {
+      vi.mocked(setGoalProgress).mockResolvedValue(emptyGoal);
+      vi.mocked(setStepProgress).mockResolvedValue(emptyStep);
+      vi.mocked(createProgressLog).mockResolvedValue({} as never);
+      const onDataChange = renderPlan();
+
+      const goalBox = screen.getByRole('spinbutton', { name: 'Progress of Pick a city (%)' });
+      await userEvent.clear(goalBox);
+      await userEvent.type(goalBox, '65{Enter}');
+      expect(setGoalProgress).toHaveBeenCalledWith('token', 4, 65);
+
+      const stepBox = screen.getByRole('spinbutton', { name: 'Progress of Ask the bank (%)' });
+      await userEvent.clear(stepBox);
+      await userEvent.type(stepBox, '10');
+      await userEvent.tab();
+      expect(setStepProgress).toHaveBeenCalledWith('token', 9, 10);
+
+      const taskBox = screen.getByRole('spinbutton', { name: 'Progress of List three banks (%)' });
+      await userEvent.clear(taskBox);
+      await userEvent.type(taskBox, '100{Enter}');
+      expect(createProgressLog).toHaveBeenCalledWith('token', { relatedTaskId: 12, progressPercentBefore: 40, progressPercentAfter: 100 });
+      expect(onDataChange).toHaveBeenCalledTimes(3);
+    });
+
+    it('saves a dream with no goals, ignores an unchanged value, refuses one outside 0 to 100, and Escape undoes', async () => {
+      vi.mocked(setDreamProgress).mockResolvedValue(dream);
+      renderTree();
+      const box = screen.getByRole('spinbutton', { name: 'Progress of Own a home (%)' });
+      await userEvent.click(box);
+      await userEvent.tab();
+      expect(setDreamProgress).not.toHaveBeenCalled();
+
+      await userEvent.clear(box);
+      await userEvent.type(box, '150{Enter}');
+      expect(box).toHaveAttribute('aria-invalid', 'true');
+      expect(setDreamProgress).not.toHaveBeenCalled();
+
+      await userEvent.clear(box);
+      await userEvent.type(box, '35{Escape}');
+      expect(box).toHaveValue(0);
+
+      await userEvent.clear(box);
+      await userEvent.type(box, '35{Enter}');
+      expect(setDreamProgress).toHaveBeenCalledWith('token', 5, 35);
+    });
+
+    it('shows the server\'s refusal and puts the box back', async () => {
+      vi.mocked(setDreamProgress).mockRejectedValue(new Error("This dream's progress is worked out from its goals."));
+      renderTree();
+      const box = screen.getByRole('spinbutton', { name: 'Progress of Own a home (%)' });
+      await userEvent.clear(box);
+      await userEvent.type(box, '50{Enter}');
+      expect(await screen.findByRole('alert')).toHaveTextContent("This dream's progress is worked out from its goals.");
+      expect(box).toHaveValue(0);
+    });
   });
 });

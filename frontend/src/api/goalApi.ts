@@ -73,3 +73,12 @@ export function permanentlyDeleteGoal(token: string, id: number) {
 export function goalHasLinkedPartner(token: string, id: number) {
   return apiClient<{ linked: boolean }>(`/goals/${id}/has-linked-partner`, { token }).then((answer) => answer.linked);
 }
+
+/** V38.6: the progress typed for a goal that has nothing under it. */
+export function setGoalProgress(token: string, id: number, progressPercent: number) {
+  return apiClient<Goal>(`/goals/${id}/progress`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ progressPercent }),
+  });
+}

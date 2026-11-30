@@ -70,6 +70,13 @@ public class VisionStepController {
         return ResponseEntity.ok(service.updateStep(id, request));
     }
 
+    @Operation(summary = "Set the progress of a step that has nothing under it")
+    @PatchMapping(value = "/{id}/progress", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<VisionStepResponse> updateProgress(@PathVariable @Positive Long id,
+                                                 @Valid @RequestBody com.visionmapping.dto.request.ProgressUpdateRequest request) {
+        return ResponseEntity.ok(service.updateStepProgress(id, request.progressPercent()));
+    }
+
     @Operation(summary = "Change a step's status")
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<VisionStepResponse> updateStatus(@PathVariable @Positive Long id, @Valid @RequestBody StatusUpdateRequest<WorkStatus> request) {

@@ -149,6 +149,16 @@ public class VisionStepService {
         return mapper.toResponse(entity);
     }
 
+    /** V38.6: the progress typed for a step with no active tasks; its goal is worked out again. */
+    public VisionStepResponse updateStepProgress(Long id, java.math.BigDecimal percent) {
+        VisionStep entity = lookup.step(id);
+        com.visionmapping.service.support.ProgressCalculator.requireNoChildren(
+                taskItemRepository.countByStep_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()), "step", "tasks");
+        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP));
+        progress.recalculateGoal(entity.getGoal());
+        return mapper.toResponse(entity);
+    }
+
     public VisionStepResponse updateStepStatus(Long id, WorkStatus status, ProgressOverride override) {
         VisionStep entity = lookup.step(id);
         entity.changeStatus(status);

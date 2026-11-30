@@ -81,3 +81,12 @@ export function createGapStep(token: string, id: number, request: GapStepRequest
     body: JSON.stringify(request),
   });
 }
+
+/** V38.6: the progress typed for a step that has nothing under it. */
+export function setStepProgress(token: string, id: number, progressPercent: number) {
+  return apiClient<VisionStep>(`/steps/${id}/progress`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ progressPercent }),
+  });
+}

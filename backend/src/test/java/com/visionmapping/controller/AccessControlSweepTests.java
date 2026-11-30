@@ -623,6 +623,10 @@ class AccessControlSweepTests {
                 default -> "IN_PROGRESS";
             }));
         }
+        // V38.6: typing another user's dream, goal or step progress.
+        if (pattern.endsWith("/progress")) {
+            return json(Map.of("progressPercent", 50));
+        }
         if (pattern.endsWith("/commitment")) {
             return json(Map.of("signedName", "Other", "startDate", LocalDate.now().toString(), "firstAction", "Start"));
         }

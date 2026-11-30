@@ -72,6 +72,7 @@ public class VisionMappingMapper {
                 .priority(entity.getPriority())
                 .letterRank(entity.getLetterRank())
                 .targetDate(entity.getTargetDate())
+                .progressPercent(entity.getProgressPercent())
                 .status(entity.getStatus())
                 .moonshot(entity.isMoonshot())
                 .moonshotVision(entity.getMoonshotVision())

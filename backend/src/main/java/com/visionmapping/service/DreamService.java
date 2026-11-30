@@ -184,6 +184,15 @@ public class DreamService {
         return toResponse(entity);
     }
 
+    /** V38.6: the progress typed for a dream with no active goals. */
+    public DreamResponse updateDreamProgress(Long id, java.math.BigDecimal percent) {
+        Dream entity = lookup.dream(id);
+        com.visionmapping.service.support.ProgressCalculator.requireNoChildren(
+                goalRepository.countByDream_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()), "dream", "goals");
+        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP));
+        return toResponse(entity);
+    }
+
     public DreamResponse updateDreamStatus(Long id, DreamStatus status) {
         Dream entity = lookup.dream(id);
         entity.changeStatus(status);

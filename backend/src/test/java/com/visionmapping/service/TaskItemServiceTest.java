@@ -167,19 +167,21 @@ class TaskItemServiceTest {
         assertThat(goal.getProgressPercent()).isEqualByComparingTo("100.00");
     }
 
+    /** V38.6: with tasks, a step's progress follows them even when its manual override is on. */
     @Test
-    void manualProgressOverrideOnStepSkipsAverageRecalculation() {
+    void aStepWithTasksFollowsThemEvenWithItsManualOverride() {
         Goal goal = goal(10L, dream(1L, visionArea(1L)), WorkStatus.NOT_STARTED, BigDecimal.ZERO, false);
         VisionStep step = step(20L, goal, WorkStatus.NOT_STARTED, BigDecimal.valueOf(42), false, true);
         TaskItem task = task(30L, step, WorkStatus.NOT_STARTED, BigDecimal.valueOf(10));
 
         when(taskItemRepository.findById(30L)).thenReturn(Optional.of(task));
+        when(taskItemRepository.rollUpForStep(20L, 1L)).thenAnswer(invocation -> Rollups.ofTasks(List.of(task)));
         when(visionStepRepository.rollUpForGoal(10L, 1L)).thenAnswer(invocation -> Rollups.ofSteps(List.of(step)));
 
         service.updateTaskStatus(30L, WorkStatus.IN_PROGRESS);
 
-        assertThat(step.getProgressPercent()).isEqualByComparingTo("42.00");
-        assertThat(goal.getProgressPercent()).isEqualByComparingTo("42.00");
+        assertThat(step.getProgressPercent()).isEqualByComparingTo("10.00");
+        assertThat(goal.getProgressPercent()).isEqualByComparingTo("10.00");
     }
 
     @Test

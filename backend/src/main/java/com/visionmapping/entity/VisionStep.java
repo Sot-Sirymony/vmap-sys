@@ -149,6 +149,11 @@ public class VisionStep extends BaseAuditableEntity {
      * CLAUDE.md Core Business Rules 10 and 11: progress is the average of the
      * unarchived children, and the step completes once every child is complete.
      */
+    /** V38.6: the progress the user typed, allowed only while there are no children (checked by the service). */
+    public void typeProgress(BigDecimal percent) {
+        progressPercent = Objects.requireNonNull(percent, "percent");
+    }
+
     public void applyRollup(BigDecimal averageProgress, boolean allChildrenComplete) {
         progressPercent = Objects.requireNonNull(averageProgress, "averageProgress");
         if (allChildrenComplete) {

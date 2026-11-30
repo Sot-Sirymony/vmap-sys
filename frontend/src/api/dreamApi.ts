@@ -74,3 +74,12 @@ export function permanentlyDeleteDream(token: string, id: number) {
 export function dreamHasLinkedPartner(token: string, id: number) {
   return apiClient<{ linked: boolean }>(`/dreams/${id}/has-linked-partner`, { token }).then((answer) => answer.linked);
 }
+
+/** V38.6: the progress typed for a dream that has nothing under it. */
+export function setDreamProgress(token: string, id: number, progressPercent: number) {
+  return apiClient<Dream>(`/dreams/${id}/progress`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ progressPercent }),
+  });
+}

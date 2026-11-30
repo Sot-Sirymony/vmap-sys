@@ -21,6 +21,12 @@ import org.springframework.stereotype.Component;
  * is the average of its unarchived children, and a parent auto-completes once
  * every child is complete. Recalculating a step rolls the change up into its
  * goal, so callers only need to nudge the level they changed.
+ *
+ * <p>V38.6: a step or goal with no unarchived children keeps the progress the
+ * user typed for it, instead of falling to 0. With children, progress always
+ * follows them: the manual override now only lets a goal or step be marked
+ * Completed before its children are (CLAUDE.md Rule 8), it no longer freezes
+ * the progress.
  */
 @Component
 @RequiredArgsConstructor
@@ -34,22 +40,19 @@ public class ProgressCalculator {
 
     public void recalculateStep(VisionStep step) {
         Objects.requireNonNull(step, "step");
-        if (step.isManualProgressOverride()) {
-            recalculateGoal(step.getGoal());
-            return;
-        }
         ProgressRollup tasks = taskItemRepository.rollUpForStep(step.getId(), step.getUser().getId());
-        step.applyRollup(average(tasks), tasks.allComplete());
+        if (!tasks.isEmpty()) {
+            step.applyRollup(average(tasks), tasks.allComplete());
+        }
         recalculateGoal(step.getGoal());
     }
 
     public void recalculateGoal(Goal goal) {
         Objects.requireNonNull(goal, "goal");
-        if (goal.isManualProgressOverride()) {
-            return;
-        }
         ProgressRollup steps = visionStepRepository.rollUpForGoal(goal.getId(), goal.getUser().getId());
-        goal.applyRollup(average(steps), steps.allComplete());
+        if (!steps.isEmpty()) {
+            goal.applyRollup(average(steps), steps.allComplete());
+        }
     }
 
     /** Same rounding the per-row version used: one division at scale 2, HALF_UP. */
@@ -71,6 +74,14 @@ public class ProgressCalculator {
         return task.getDueDate() != null
                 && task.getDueDate().isBefore(today)
                 && task.getStatus() != WorkStatus.COMPLETED;
+    }
+
+    /** V38.6: refuses a typed progress for an item whose progress comes from its children. */
+    public static void requireNoChildren(long childCount, String item, String children) {
+        if (childCount > 0) {
+            throw new BusinessRuleException("This " + item + "'s progress is worked out from its " + children
+                    + ". Change the progress of its " + children + " instead.");
+        }
     }
 
     public BigDecimal normalizeProgress(@Nullable BigDecimal value) {

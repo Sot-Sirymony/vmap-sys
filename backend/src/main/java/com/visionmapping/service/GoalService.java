@@ -128,6 +128,15 @@ public class GoalService {
         return toResponse(entity);
     }
 
+    /** V38.6: the progress typed for a goal with no active steps. */
+    public GoalResponse updateGoalProgress(Long id, java.math.BigDecimal percent) {
+        Goal entity = lookup.goal(id);
+        com.visionmapping.service.support.ProgressCalculator.requireNoChildren(
+                visionStepRepository.countByGoal_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()), "goal", "steps");
+        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP));
+        return toResponse(entity);
+    }
+
     public GoalResponse updateGoalStatus(Long id, WorkStatus status, ProgressOverride override) {
         Goal entity = lookup.goal(id);
         entity.changeStatus(status);

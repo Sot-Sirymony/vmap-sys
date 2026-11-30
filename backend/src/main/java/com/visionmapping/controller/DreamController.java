@@ -70,6 +70,13 @@ public class DreamController {
         return ResponseEntity.ok(service.updateDream(id, request));
     }
 
+    @Operation(summary = "Set the progress of a dream that has nothing under it")
+    @PatchMapping(value = "/{id}/progress", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<DreamResponse> updateProgress(@PathVariable @Positive Long id,
+                                                 @Valid @RequestBody com.visionmapping.dto.request.ProgressUpdateRequest request) {
+        return ResponseEntity.ok(service.updateDreamProgress(id, request.progressPercent()));
+    }
+
     @Operation(summary = "Change a dream's status")
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<DreamResponse> updateStatus(@PathVariable @Positive Long id, @Valid @RequestBody StatusUpdateRequest<DreamStatus> request) {
