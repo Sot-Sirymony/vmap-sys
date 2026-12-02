@@ -21,8 +21,8 @@ type DreamWizardProps = {
   /** Pre-selected area when arriving from a vision area's "Add dream" shortcut. */
   initialVisionAreaId?: string;
   onClose: () => void;
-  /** "Skip the guide" — the page opens its flat create form instead. */
-  onSkip: () => void;
+  /** "Skip the guide" — the page opens its flat create form instead. Without it (the Vision Map), the button is hidden. */
+  onSkip?: () => void;
   /** Fired after the dream (and any first goals) are saved, so the page reloads. */
   onCreated: (dream: Dream) => void;
   /** V17 BL-FR-33: no dreams yet, so the chain check is offered first (never required). */
@@ -168,7 +168,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
           </label>
           <div className="field-full row-actions">
             <Button type="submit" disabled={!title.trim() || !visionAreaId}>{tr('Continue')}</Button>
-            <Button type="button" variant="secondary" onClick={onSkip}>{tr('Skip the guide')}</Button>
+            {onSkip && <Button type="button" variant="secondary" onClick={onSkip}>{tr('Skip the guide')}</Button>}
           </div>
         </form>
       )}

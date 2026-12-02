@@ -4392,6 +4392,7 @@ export const km: Record<string, string> = {
   'Add helper': 'បន្ថែមអ្នកជួយ',
   'Helper ID': 'លេខសម្គាល់អ្នកជួយ',
   'Show all helpers': 'បង្ហាញអ្នកជួយទាំងអស់',
+  '"{title}" is on the map.': '"{title}" មាននៅលើផែនទីហើយ។',
   'Deleted "{title}".': 'បានលុប "{title}"។',
   'Delete "{title}" and all its goals, steps and tasks for good? This cannot be undone.': 'លុប "{title}" និងគោលដៅ ជំហាន និងកិច្ចការទាំងអស់របស់វាជាអចិន្ត្រៃយ៍? មិនអាចត្រឡប់វិញបានទេ។',
   'Exporting…': 'កំពុងនាំចេញ…',

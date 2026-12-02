@@ -71,11 +71,29 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       await waitFor(() => expect(currentLocation()).toBe('/dreams/1?edit=dream-1'));
     });
 
-    it('offers a New dream button for the chosen vision area', async () => {
+    it('creates a new dream in the chosen vision area without leaving the Vision Map (V38.8)', async () => {
+      const created = aDream({ id: 7, visionAreaId: 1, title: 'Write a book', createdAt: '2026-12-01T00:00:00Z' });
+      vi.mocked(dreamApi.createDream).mockResolvedValue(created);
       renderMap('/vision-map?visionAreaId=1');
       await screen.findByText('Become a researcher');
       await userEvent.click(screen.getByRole('button', { name: 'New dream' }));
-      await waitFor(() => expect(currentLocation()).toBe('/dreams?create=dream&parent=1'));
+      const dialog = await screen.findByRole('dialog', { name: 'New dream — the what' });
+      expect(currentLocation()).toBe('/vision-map?visionAreaId=1');
+      // Only the Dreams page has the flat form, so the guide offers no skip here.
+      expect(within(dialog).queryByRole('button', { name: 'Skip the guide' })).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('combobox', { name: 'Which area of life or work does this belong to?' })).toHaveTextContent('Career');
+
+      await userEvent.type(within(dialog).getByRole('textbox', { name: /What exactly do you want to achieve/ }), 'Write a book');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Continue' }));
+      vi.mocked(dreamApi.listDreams).mockResolvedValue([researcher, marathon, created]);
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Create dream' }));
+      await waitFor(() => expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Write a book', visionAreaId: 1 })));
+
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Break it into goals' })).getByRole('button', { name: 'Done' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(currentLocation()).toBe('/vision-map?visionAreaId=1');
+      expect(await screen.findByText('Write a book')).toBeInTheDocument();
     });
 
     it('opens a dream from its menu', async () => {
@@ -187,7 +205,9 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     renderMap('/vision-map');
     expect(await screen.findByText('No dreams on the map yet')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Create your first dream' }));
-    expect(currentLocation()).toBe('/dreams?create=dream');
+    // V38.8: the guide opens here, with its pre-dream check for a first dream.
+    expect(await screen.findByRole('dialog', { name: 'New dream — the what' })).toBeInTheDocument();
+    expect(currentLocation()).toBe('/vision-map');
   });
 
   it('shows why the map could not load', async () => {

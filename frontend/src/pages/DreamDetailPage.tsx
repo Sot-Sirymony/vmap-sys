@@ -25,6 +25,7 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
+import { DreamWizard } from '../components/forms/DreamWizard';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -243,8 +244,10 @@ export function DreamDetailPage() {
     }
   }
 
-  function newDreamLink() {
-    return filterVisionAreaId ? `/dreams?create=dream&parent=${filterVisionAreaId}` : '/dreams?create=dream';
+  // V38.8: a new dream is made here, in the guide, so the Vision Map stays open.
+  const [newDreamAreaId, setNewDreamAreaId] = useState<string | null>(null);
+  function openNewDream(areaId?: number | string | null) {
+    setNewDreamAreaId(areaId ? String(areaId) : '');
   }
 
   // Open the form named in ?edit= once the dream's records are loaded, then
@@ -393,7 +396,7 @@ export function DreamDetailPage() {
         <EmptyState
           headline={tr('No dreams on the map yet')}
           icon={MoonStar}
-          action={<Button type="button" onClick={() => navigate('/dreams?create=dream')}>{tr('Create your first dream')}</Button>}
+          action={<Button type="button" onClick={() => openNewDream(filterVisionAreaId)}>{tr('Create your first dream')}</Button>}
         >
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}
         </EmptyState>
@@ -417,7 +420,7 @@ export function DreamDetailPage() {
           >
             {tr('View full timeline')}
           </Button>
-          <Button onClick={() => navigate(newDreamLink())}>{tr('New dream')}</Button>
+          <Button onClick={() => openNewDream(filterVisionAreaId)}>{tr('New dream')}</Button>
         </Box>
       )}
       {overviewMode && cardError && <ErrorMessage message={cardError} />}
@@ -434,7 +437,7 @@ export function DreamDetailPage() {
           onQuickAdd={timelineActions.addChild}
           onArchive={timelineActions.archive}
           onRestore={timelineActions.restore}
-          onAddDream={() => navigate(filterVisionAreaId ? `/dreams?create=dream&parent=${filterVisionAreaId}` : '/dreams?create=dream')}
+          onAddDream={() => openNewDream(filterVisionAreaId)}
         />
       )}
       {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'cards' && (
@@ -539,7 +542,7 @@ export function DreamDetailPage() {
             onQuickAdd={timelineActions.addChild}
             onArchive={timelineActions.archive}
             onRestore={timelineActions.restore}
-            onAddDream={() => navigate(`/dreams?create=dream&parent=${selectedDream.visionAreaId}`)}
+            onAddDream={() => openNewDream(selectedDream.visionAreaId)}
             priorityFilter={filterPriority}
             statusFilter={filterStatus}
             onOpen={(kind, id) => setEditRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }))}
@@ -567,6 +570,19 @@ export function DreamDetailPage() {
         </>
       )}
       {timelineActions.dialogs}
+      {newDreamAreaId !== null && token && (
+        <DreamWizard
+          token={token}
+          visionAreas={visionAreas.filter((area) => area.status !== 'ARCHIVED')}
+          initialVisionAreaId={newDreamAreaId || undefined}
+          firstDream={dreams.length === 0}
+          onClose={() => setNewDreamAreaId(null)}
+          onCreated={(created) => {
+            showToast(tr('"{title}" is on the map.', { title: created.title }));
+            void load();
+          }}
+        />
+      )}
     </PageSection>
   );
 }
