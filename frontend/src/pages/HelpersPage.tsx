@@ -26,6 +26,7 @@ import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { HelperForm } from '../components/forms/HelperForm';
+import { HelperActionDialog, HelperActionSummary } from '../components/obstacles/HelperAction';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useStoredState } from '../hooks/useStoredState';
@@ -37,6 +38,9 @@ import {
 import { PageSection } from './PageSection';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; helper: Helper } | null;
+
+/** V38.9: the helper and obstacle a new task or step is being made for. */
+type Acting = { helper: Helper; obstacleId: number; kind: 'TASK' | 'STEP' } | null;
 
 /** V38.4: how the helpers are shown; a table unless the viewer chose the list. */
 type HelperView = 'table' | 'list';
@@ -58,7 +62,7 @@ export function HelpersPage() {
   // D-38.1-5: an unknown category reads as All. V38.3: one obstacle's helpers ignore the category.
   const category = obstacleId ? undefined : helperCategoryBySlug(searchParams.get('category') ?? undefined);
   const [obstacleTitle, setObstacleTitle] = useState<string | null>(null);
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [helpers, setHelpers] = useState<Helper[] | null>(null);
@@ -68,6 +72,7 @@ export function HelpersPage() {
   const [editing, setEditing] = useState<Editing>(null);
   const [open, setOpen] = useState<Helper | null>(null);
   const [deleting, setDeleting] = useState<Helper | null>(null);
+  const [acting, setActing] = useState<Acting>(null);
   const [error, setError] = useState('');
   const [storedView, setView] = useStoredState<HelperView>('vms.helpers.view', 'table');
   const view: HelperView = storedView === 'list' ? 'list' : 'table';
@@ -183,6 +188,18 @@ export function HelpersPage() {
               <Link component={RouterLink} to={`/obstacles?edit=${obstacle.obstacleId}`}>{obstacle.title}</Link>
               {' · '}{HELP_STATUS_LABELS[obstacle.helpStatus]}
               {obstacle.note ? ` · ${obstacle.note}` : ''}
+              {obstacle.action ? (
+                <div><HelperActionSummary action={obstacle.action} /></div>
+              ) : !helper.archived && (obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS') && (
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+                  <Button variant="secondary" onClick={() => setActing({ helper, obstacleId: obstacle.obstacleId, kind: 'TASK' })}>
+                    {tr('Add task')}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setActing({ helper, obstacleId: obstacle.obstacleId, kind: 'STEP' })}>
+                    {tr('Add step')}
+                  </Button>
+                </Box>
+              )}
             </li>
           ))}
         </Box>
@@ -367,6 +384,18 @@ export function HelpersPage() {
         )}
       </Stack>
 
+      {acting && token && (
+        <HelperActionDialog token={token} obstacleId={acting.obstacleId}
+          helper={{ helperId: acting.helper.id, name: acting.helper.name, kind: acting.helper.kind }} kind={acting.kind}
+          defaultOwner={user?.fullName ?? ''} onClose={() => setActing(null)}
+          onCreated={() => {
+            const helperId = acting.helper.id;
+            setActing(null);
+            showToast(tr('The action was added.'));
+            void getHelper(token, helperId).then(setOpen).catch(() => undefined);
+            void load();
+          }} />
+      )}
       {view === 'table' && open && (
         <Modal title={tr('Obstacles {name} helps with', { name: open.name })} onClose={() => setOpen(null)}>
           {obstacleList(open)}

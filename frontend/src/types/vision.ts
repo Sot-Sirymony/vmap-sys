@@ -584,7 +584,24 @@ export type ObstacleHelperLink = {
   helpStatus: HelpStatus;
   note?: string | null;
   archived: boolean;
+  /** V38.9: the task or step made to act on this help. */
+  action?: HelperAction | null;
 };
+
+/** V38.9: a task or step that acts on one helper of an obstacle; the help status follows its status. */
+export type HelperAction = {
+  kind: 'TASK' | 'STEP';
+  id: number;
+  title: string;
+  status: WorkStatus;
+  progressPercent: number;
+  archived: boolean;
+  stepId: number;
+  goalId: number;
+  dreamId: number;
+};
+
+export type HelperActionRequest = { kind: 'TASK' | 'STEP'; title: string; owner: string; priority: Priority; date: string };
 
 export type ObstacleHelperLinkRequest = { helperId: number; helpStatus: HelpStatus; note?: string | null };
 
@@ -618,6 +635,7 @@ export type HelperLinkedObstacle = {
   status: ObstacleStatus;
   helpStatus: HelpStatus;
   note?: string | null;
+  action?: HelperAction | null;
 };
 
 export type HelperRequest = {

@@ -39,7 +39,7 @@ public record HelperResponse(
 
     /** One obstacle this helper is on. */
     public record LinkedObstacle(Long obstacleId, String title, ObstacleType obstacleType, ObstacleStatus status,
-                                 HelpStatus helpStatus, String note) {
+                                 HelpStatus helpStatus, String note, ObstacleHelperLinkResponse.Action action) {
     }
 
     public HelperResponse {

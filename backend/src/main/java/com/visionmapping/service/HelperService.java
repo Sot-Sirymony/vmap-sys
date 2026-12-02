@@ -287,7 +287,8 @@ public class HelperService {
     private static HelperResponse.LinkedObstacle toLinked(ObstacleHelper link) {
         Obstacle obstacle = link.getObstacle();
         return new HelperResponse.LinkedObstacle(obstacle.getId(), obstacle.getTitle(), obstacle.getObstacleType(),
-                obstacle.getStatus(), link.getHelpStatus(), link.getNote());
+                obstacle.getStatus(), link.getHelpStatus(), link.getNote(),
+                com.visionmapping.mapper.VisionMappingMapper.actionOf(link));
     }
 
     @Nullable

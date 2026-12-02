@@ -721,7 +721,10 @@ export function ObstaclesPage() {
       {token && (
         <ObstacleHelperPicker token={token} obstacleType={obstacleType} value={helperLinks} onChange={setHelperLinks} helpers={helpers}
           onHelperCreated={(helper) => setHelpers((current) => [...current, helper])}
-          title={title} description={description} solution={solution} />
+          title={title} description={description} solution={solution}
+          savedObstacle={crud.editingId === null ? null : crud.items.find((item) => item.id === crud.editingId) ?? null}
+          defaultOwner={user?.fullName ?? ''} severity={severity}
+          onActionCreated={() => void crud.reload()} />
       )}
       <label className="field-full">
         Description

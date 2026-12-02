@@ -127,6 +127,16 @@ public class GapStepService {
     }
 
     /**
+     * V38.9: a step that acts on a helper of an obstacle, made the same way as
+     * a gap step (BL-FR-23): just before {@code before} when given, else last.
+     */
+    public VisionStep createHelperStep(Goal goal, @Nullable VisionStep before, String title, @Nullable String description,
+                                       String owner, Priority priority, LocalDate targetDate) {
+        return createStep(goal, before, new GapStepRequest(goal.getId(), title, description, owner, priority, targetDate,
+                null, false, null, null), null);
+    }
+
+    /**
      * FR-82's learning step, made the same way as a gap step (BL-FR-23).
      * Public, so a call through the Spring proxy reaches the real bean.
      */

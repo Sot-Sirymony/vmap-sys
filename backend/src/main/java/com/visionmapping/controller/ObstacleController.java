@@ -44,6 +44,7 @@ public class ObstacleController {
 
     private final ObstacleService service;
     private final GapStepService gapStepService;
+    private final com.visionmapping.service.HelperActionService helperActionService;
 
     /** V17 BL-FR-05: {@code ?placement=UNPLACED} lists the active obstacles that still need a step. */
     @Operation(summary = "List obstacles, one page at a time; placement=UNPLACED lists those that still need a step")
@@ -92,6 +93,14 @@ public class ObstacleController {
     public ResponseEntity<GapStepResponse> convertToStep(@PathVariable @Positive Long id, @Valid @RequestBody GapStepRequest request) {
         GapStepResponse created = gapStepService.createFromObstacle(id, request);
         return ApiResponses.createdAt("/steps", created.step().id(), created);
+    }
+
+    /** V38.9: a task or step that acts on one helper of this obstacle; the help status then follows it. */
+    @Operation(summary = "Add a task or step for a helper of an obstacle")
+    @PostMapping(value = "/{id}/helpers/{helperId}/action", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ObstacleResponse> createHelperAction(@PathVariable @Positive Long id, @PathVariable @Positive Long helperId,
+                                                               @Valid @RequestBody com.visionmapping.dto.request.HelperActionRequest request) {
+        return ResponseEntity.ok(helperActionService.createAction(id, helperId, request));
     }
 
     @Operation(summary = "Release the expectation behind an obstacle")

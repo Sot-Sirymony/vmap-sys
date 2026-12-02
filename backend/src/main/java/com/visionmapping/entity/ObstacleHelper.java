@@ -46,4 +46,24 @@ public class ObstacleHelper extends BaseAuditableEntity {
 
     @Column(length = 500)
     private String note;
+
+    /** V38.9: the task made to act on this help, if any. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "action_task_id")
+    private TaskItem actionTask;
+
+    /** V38.9: the step made to act on this help, if any (a link has a task or a step, not both). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "action_step_id")
+    private VisionStep actionStep;
+
+    /** V38.9: the action status last applied to the help status, so a status set by hand stays until the action moves. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "action_status_seen", length = 20)
+    private com.visionmapping.entity.enums.WorkStatus actionStatusSeen;
+
+    /** V38.9: whether a live (unarchived) task or step is acting on this help. */
+    public boolean hasLiveAction() {
+        return (actionTask != null && !actionTask.isArchived()) || (actionStep != null && !actionStep.isArchived());
+    }
 }

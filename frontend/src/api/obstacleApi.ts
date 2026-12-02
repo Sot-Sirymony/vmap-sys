@@ -1,5 +1,5 @@
 import { apiClient, fetchAllPages } from './apiClient';
-import type { GapStepRequest, GapStepResult, Obstacle, ObstacleRequest } from '../types/vision';
+import type { GapStepRequest, GapStepResult, HelperActionRequest, Obstacle, ObstacleRequest } from '../types/vision';
 
 export function listObstacles(token: string, includeArchived = false) {
   return fetchAllPages<Obstacle>(`/obstacles?includeArchived=${includeArchived}`, token);
@@ -65,6 +65,15 @@ export function releaseExpectation(token: string, id: number) {
 // V17 BL-FR-20: turns this obstacle into a "find help" step and anchors it there.
 export function convertObstacleToStep(token: string, id: number, request: GapStepRequest) {
   return apiClient<GapStepResult>(`/obstacles/${id}/convert-to-step`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify(request),
+  });
+}
+
+/** V38.9: a task or step that acts on one helper of an obstacle; returns the obstacle with the action on that helper. */
+export function createHelperAction(token: string, obstacleId: number, helperId: number, request: HelperActionRequest) {
+  return apiClient<Obstacle>(`/obstacles/${obstacleId}/helpers/${helperId}/action`, {
     method: 'POST',
     token,
     body: JSON.stringify(request),

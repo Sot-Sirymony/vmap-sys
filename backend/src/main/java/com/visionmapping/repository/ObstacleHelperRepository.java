@@ -38,6 +38,19 @@ public interface ObstacleHelperRepository extends JpaRepository<ObstacleHelper, 
             """)
     List<ObstacleHelper> findActiveWithHelperByUserId(@Param("userId") Long userId);
 
+    /** V38.9: the links acted on by a task of this step, or by this step itself. */
+    @Query("""
+            select l from ObstacleHelper l
+            left join l.actionTask t
+            left join l.actionStep s
+            where t.step.id = :stepId or s.id = :stepId
+            """)
+    List<ObstacleHelper> findActedOnFromStep(@Param("stepId") Long stepId);
+
+    /** V38.9: the links acted on by a step of this goal. */
+    @Query("select l from ObstacleHelper l join l.actionStep s where s.goal.id = :goalId")
+    List<ObstacleHelper> findActedOnByStepsOfGoal(@Param("goalId") Long goalId);
+
     /** D-38-9: every link of a participant, for the coach's read-only view. */
     @Query("""
             select l from ObstacleHelper l

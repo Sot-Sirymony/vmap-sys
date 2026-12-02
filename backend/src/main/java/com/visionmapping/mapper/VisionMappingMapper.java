@@ -353,7 +353,26 @@ public class VisionMappingMapper {
         Partner partner = helper.getPartner();
         return new ObstacleHelperLinkResponse(helper.getId(), helper.getCode(), helper.getName(), helper.getKind(),
                 helper.getCategory(), partner == null ? null : partner.getId(), link.getHelpStatus(), link.getNote(),
-                helper.isArchived());
+                helper.isArchived(), actionOf(link));
+    }
+
+    /** V38.9: the task or step acting on a helper link, or null. */
+    @Nullable
+    public static ObstacleHelperLinkResponse.Action actionOf(ObstacleHelper link) {
+        TaskItem task = link.getActionTask();
+        if (task != null) {
+            VisionStep step = task.getStep();
+            return new ObstacleHelperLinkResponse.Action("TASK", task.getId(), task.getTitle(), task.getStatus(),
+                    task.getProgressPercent(), task.isArchived(), step.getId(), step.getGoal().getId(),
+                    step.getGoal().getDream().getId());
+        }
+        VisionStep step = link.getActionStep();
+        if (step != null) {
+            return new ObstacleHelperLinkResponse.Action("STEP", step.getId(), step.getTitle(), step.getStatus(),
+                    step.getProgressPercent(), step.isArchived(), step.getId(), step.getGoal().getId(),
+                    step.getGoal().getDream().getId());
+        }
+        return null;
     }
 
     public IssueReportResponse toResponse(IssueReport entity) {

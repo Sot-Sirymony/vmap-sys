@@ -127,6 +127,27 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     expect(within(list).getByText(/Helping · Reading ch. 4/)).toBeInTheDocument();
   });
 
+  it('adds a task for a helper from its obstacle list, then shows the task (V38.9)', async () => {
+    const opened = helper({
+      obstacles: [{ obstacleId: 44, title: 'Cannot define the gap', obstacleType: 'KNOWLEDGE', status: 'OPEN', helpStatus: 'TO_ASK', note: null }],
+    });
+    vi.mocked(helperApi.getHelper).mockResolvedValueOnce(opened).mockResolvedValueOnce(helper({
+      obstacles: [{ obstacleId: 44, title: 'Cannot define the gap', obstacleType: 'KNOWLEDGE', status: 'OPEN', helpStatus: 'ASKED', note: null,
+        action: { kind: 'TASK', id: 90, title: 'Read Research Design', status: 'NOT_STARTED', progressPercent: 0, archived: false,
+          stepId: 7, goalId: 3, dreamId: 1 } }],
+    }));
+    vi.mocked(obstacleApi.createHelperAction).mockResolvedValue(anObstacle({ id: 44 }));
+    renderCategory('knowledge');
+    await userEvent.click(await screen.findByRole('button', { name: 'Show obstacles' }));
+    const list = await screen.findByRole('list', { name: 'Obstacles Research Design helps with' });
+    await userEvent.click(within(list).getByRole('button', { name: 'Add task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take action with Research Design' });
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Read Research Design');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add task' }));
+    await waitFor(() => expect(obstacleApi.createHelperAction).toHaveBeenCalledWith('token', 44, 1, expect.objectContaining({ kind: 'TASK' })));
+    expect(await screen.findByRole('link', { name: 'Read Research Design' })).toHaveAttribute('href', '/dreams/1?edit=task-90');
+  });
+
   it('adds a person helper in this category and links them to a partner (D-38-2)', async () => {
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([]));
     vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 2, name: 'Dr Lina', kind: 'PERSON', category: 'DECISION' }));

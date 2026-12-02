@@ -230,6 +230,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "oauthApi.linkGoogleAccount(request) -> POST /auth/oauth/google/link {"sample":"value"}",
   "obstacleApi.archiveObstacle(token, id) -> DELETE /obstacles/11 [auth]",
   "obstacleApi.convertObstacleToStep(token, id, request) -> POST /obstacles/11/convert-to-step [auth] {"sample":"value"}",
+  "obstacleApi.createHelperAction(token, obstacleId, helperId, request) -> POST /obstacles/11/helpers/12/action [auth] {"sample":"value"}",
   "obstacleApi.createObstacle(token, request) -> POST /obstacles [auth] {"sample":"value"}",
   "obstacleApi.getObstacle(token, id) -> GET /obstacles/11 [auth]",
   "obstacleApi.listObstacles(token, includeArchived) -> GET /obstacles?includeArchived=true&page=0&size=200 [auth]",

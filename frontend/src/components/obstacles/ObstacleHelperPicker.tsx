@@ -13,11 +13,12 @@ import Typography from '@mui/material/Typography';
 import { X } from 'lucide-react';
 import { createHelper } from '../../api/helperApi';
 import { tr } from '../../i18n/translate';
-import type { Helper, HelperKind, HelpStatus, ObstacleHelperLink, ObstacleType } from '../../types/vision';
+import type { Helper, HelperKind, HelpStatus, Obstacle, ObstacleHelperLink, ObstacleType, Severity } from '../../types/vision';
 import {
   DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, HELP_STATUSES, HELP_STATUS_LABELS, helperCategoryFor,
 } from '../../utils/helperCategories';
 import { Button } from '../common/Button';
+import { HelperActionDialog, HelperActionSummary } from './HelperAction';
 
 /** BR-38-1: the most helpers one obstacle can have. */
 export const MAX_HELPERS = 10;
@@ -36,6 +37,15 @@ type Props = {
   title: string;
   description: string;
   solution: string;
+  /**
+   * V38.9: the saved obstacle, so a saved helper can get a task or step. With
+   * none (a new obstacle), the buttons wait until it is saved.
+   */
+  savedObstacle?: Obstacle | null;
+  defaultOwner?: string;
+  severity?: Severity | null;
+  /** V38.9: the obstacle after an action was added, so the page can show it. */
+  onActionCreated?: (obstacle: Obstacle) => void;
 };
 
 /** A helper chosen from the list, as the obstacle shows it. */
@@ -56,12 +66,17 @@ export function linkFor(helper: Pick<Helper, 'id' | 'code' | 'name' | 'kind' | '
  */
 export function ObstacleHelperPicker({
   token, obstacleType, value, onChange, helpers, onHelperCreated, title, description, solution,
+  savedObstacle = null, defaultOwner = '', severity = null, onActionCreated,
 }: Readonly<Props>) {
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newKind, setNewKind] = useState<HelperKind>(DEFAULT_KIND[obstacleType]);
   const [error, setError] = useState('');
+  const [acting, setActing] = useState<{ link: ObstacleHelperLink; kind: 'TASK' | 'STEP' } | null>(null);
+  // V38.9: only a helper already saved on the obstacle can get an action.
+  const savedIds = new Set((savedObstacle?.helpers ?? []).map((link) => link.helperId));
+  const closed = savedObstacle?.status === 'RESOLVED' || savedObstacle?.status === 'ACCEPTED';
   const category = helperCategoryFor(obstacleType);
   const chosen = new Set(value.map((link) => link.helperId));
   const available = helpers.filter((helper) => !helper.archived && !chosen.has(helper.id));
@@ -100,6 +115,16 @@ export function ObstacleHelperPicker({
     } catch (saveError) {
       setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the helper.'));
     }
+  }
+
+  /** V38.9: the new action and the status it set, kept in the form without losing unsaved edits. */
+  function actionCreated(obstacle: Obstacle, helperId: number) {
+    const saved = obstacle.helpers?.find((link) => link.helperId === helperId);
+    if (saved) {
+      update(helperId, { action: saved.action ?? null, helpStatus: saved.helpStatus });
+    }
+    setActing(null);
+    onActionCreated?.(obstacle);
   }
 
   function writeMessage(link: ObstacleHelperLink) {
@@ -152,10 +177,19 @@ export function ObstacleHelperPicker({
               {link.partnerId && (
                 <Button variant="secondary" onClick={() => writeMessage(link)}>{tr('Write a message')}</Button>
               )}
+              {savedObstacle && savedIds.has(link.helperId) && !closed && !link.archived && !(link.action && !link.action.archived) && (
+                <>
+                  <Button variant="secondary" onClick={() => setActing({ link, kind: 'TASK' })}>{tr('Add task')}</Button>
+                  <Button variant="secondary" onClick={() => setActing({ link, kind: 'STEP' })}>{tr('Add step')}</Button>
+                </>
+              )}
               <IconButton aria-label={tr('Remove {name}', { name: link.name })} size="small"
                 onClick={() => onChange(value.filter((item) => item.helperId !== link.helperId))}>
                 <X size={16} aria-hidden />
               </IconButton>
+              {link.action && (
+                <Box sx={{ flexBasis: '100%' }}><HelperActionSummary action={link.action} /></Box>
+              )}
             </Box>
           ))}
         </Box>
@@ -199,6 +233,17 @@ export function ObstacleHelperPicker({
         </Box>
       )}
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+      {!savedObstacle && value.length > 0 && (
+        <Typography variant="caption" color="text.secondary" component="p">
+          {tr('Save the obstacle to add a task or step for a helper.')}
+        </Typography>
+      )}
+      {acting && savedObstacle && (
+        <HelperActionDialog token={token} obstacleId={savedObstacle.id} obstacleSeverity={severity}
+          helper={{ helperId: acting.link.helperId, name: acting.link.name, kind: acting.link.kind }} kind={acting.kind}
+          defaultOwner={defaultOwner} onClose={() => setActing(null)}
+          onCreated={(obstacle) => actionCreated(obstacle, acting.link.helperId)} />
+      )}
       {value.some((link) => link.partnerId) && (
         <Typography variant="caption" color="text.secondary" component="p">
           {tr('Save the obstacle first if you changed it, then write the message.')}

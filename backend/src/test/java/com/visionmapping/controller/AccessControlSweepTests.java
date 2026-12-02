@@ -585,6 +585,7 @@ class AccessControlSweepTests {
             case "itemId" -> ownerIds.get("streamline-items");
             case "batchId" -> ownerIds.get("streamline-batches");
             case "reviewId" -> ownerIds.get("reviews");
+            case "helperId" -> ownerIds.get("helpers");
             case "id" -> ownerIds.get(pattern.substring("/api/".length(), pattern.indexOf("/{id}")));
             default -> null;
         };
@@ -622,6 +623,11 @@ class AccessControlSweepTests {
                 case "issue-reports", "inner-blockers" -> "RESOLVED";
                 default -> "IN_PROGRESS";
             }));
+        }
+        // V38.9: a task for a helper on another user's obstacle.
+        if (pattern.endsWith("/action")) {
+            return json(Map.of("kind", "TASK", "title", "Someone else's task", "owner", "Other", "priority", "LOW",
+                    "date", LocalDate.now().plusDays(7).toString()));
         }
         // V38.6: typing another user's dream, goal or step progress.
         if (pattern.endsWith("/progress")) {

@@ -12,7 +12,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.Objects;
-import lombok.RequiredArgsConstructor;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +28,6 @@ import org.springframework.stereotype.Component;
  * the progress.
  */
 @Component
-@RequiredArgsConstructor
 public class ProgressCalculator {
 
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -37,12 +35,30 @@ public class ProgressCalculator {
 
     private final VisionStepRepository visionStepRepository;
     private final TaskItemRepository taskItemRepository;
+    /** V38.9: helper actions follow the tasks and steps; null in unit tests that do not need it. */
+    @Nullable
+    private final HelperActionSync helperActionSync;
+
+    public ProgressCalculator(VisionStepRepository visionStepRepository, TaskItemRepository taskItemRepository) {
+        this(visionStepRepository, taskItemRepository, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ProgressCalculator(VisionStepRepository visionStepRepository, TaskItemRepository taskItemRepository,
+                              @Nullable HelperActionSync helperActionSync) {
+        this.visionStepRepository = visionStepRepository;
+        this.taskItemRepository = taskItemRepository;
+        this.helperActionSync = helperActionSync;
+    }
 
     public void recalculateStep(VisionStep step) {
         Objects.requireNonNull(step, "step");
         ProgressRollup tasks = taskItemRepository.rollUpForStep(step.getId(), step.getUser().getId());
         if (!tasks.isEmpty()) {
             step.applyRollup(average(tasks), tasks.allComplete());
+        }
+        if (helperActionSync != null) {
+            helperActionSync.afterStepChanged(step.getId());
         }
         recalculateGoal(step.getGoal());
     }
@@ -52,6 +68,9 @@ public class ProgressCalculator {
         ProgressRollup steps = visionStepRepository.rollUpForGoal(goal.getId(), goal.getUser().getId());
         if (!steps.isEmpty()) {
             goal.applyRollup(average(steps), steps.allComplete());
+        }
+        if (helperActionSync != null) {
+            helperActionSync.afterGoalChanged(goal.getId());
         }
     }
 
