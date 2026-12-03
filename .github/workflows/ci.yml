@@ -208,8 +208,21 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE" image --cache-dir /work/.trivy-cache --download-db-only
           docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE" image --cache-dir /work/.trivy-cache --download-java-db-only
 
+      # The Maven build stage is cached between runs, so its libraries are not
+      # downloaded from Maven Central every time (Central answers repeated CI
+      # downloads with 429 Too Many Requests); it rebuilds when pom.xml or the
+      # source changes. The runtime stage is never taken from the cache: its
+      # apk upgrade must pull the newest Alpine fixes before the scan below.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the backend image
-        run: docker build -t vmap-backend:ci backend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          tags: vmap-backend:ci
+          load: true
+          cache-from: type=gha,scope=backend-image
+          cache-to: type=gha,scope=backend-image,mode=max
+          no-cache-filters: runtime
 
       # Fails on any High or Critical issue that has a fix, in the image's
       # operating system packages or in the Java libraries inside the app.
