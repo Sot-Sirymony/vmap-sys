@@ -199,6 +199,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # One download of the vulnerability databases per run, shared by every
+      # scan below: each scan is a fresh container and would otherwise download
+      # them again (and the download server limits repeat downloads). Nothing is
+      # kept between runs, so every run still scans with the newest data.
+      - name: Download the vulnerability databases
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE" image --cache-dir /work/.trivy-cache --download-db-only
+          docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE" image --cache-dir /work/.trivy-cache --download-java-db-only
+
       - name: Build the backend image
         run: docker build -t vmap-backend:ci backend
 
@@ -207,14 +216,14 @@ jobs:
       - name: Scan the backend image
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$TRIVY_IMAGE"
-          image --timeout 15m --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          image --cache-dir /work/.trivy-cache --skip-db-update --skip-java-db-update --timeout 15m --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
           --ignorefile .trivyignore.yaml vmap-backend:ci
 
       # Development packages are included: they run during the build.
       - name: Scan the frontend dependencies
         run: >-
           docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE"
-          fs --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          fs --cache-dir /work/.trivy-cache --skip-db-update --skip-java-db-update --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
           --ignorefile .trivyignore.yaml frontend/package-lock.json
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -231,9 +240,9 @@ jobs:
         run: |
           mkdir -p sbom
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work "$TRIVY_IMAGE" \
-            image --timeout 15m --format cyclonedx --output sbom/backend-image.cdx.json vmap-backend:ci
+            image --cache-dir /work/.trivy-cache --skip-db-update --skip-java-db-update --timeout 15m --format cyclonedx --output sbom/backend-image.cdx.json vmap-backend:ci
           docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE" \
-            fs --format cyclonedx --include-dev-deps --output sbom/frontend.cdx.json frontend/package-lock.json
+            fs --cache-dir /work/.trivy-cache --skip-db-update --skip-java-db-update --format cyclonedx --include-dev-deps --output sbom/frontend.cdx.json frontend/package-lock.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref == 'refs/heads/main'
         with:

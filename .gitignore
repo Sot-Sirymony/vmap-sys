@@ -68,6 +68,7 @@ production_env.md
 frontend/test-results/
 frontend/coverage/
 frontend/.vitest/
+.trivy-cache/
 frontend/playwright-report/
 
 # Local production login details: never commit
