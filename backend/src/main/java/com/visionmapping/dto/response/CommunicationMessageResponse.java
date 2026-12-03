@@ -12,6 +12,9 @@ public record CommunicationMessageResponse(
         Long relatedDreamId,
         Long relatedGoalId,
         Long relatedTaskId,
+        // V38.12: the obstacle and helper it was written for, or null.
+        Long relatedObstacleId,
+        Long relatedHelperId,
         String audience,
         String purpose,
         String subject,

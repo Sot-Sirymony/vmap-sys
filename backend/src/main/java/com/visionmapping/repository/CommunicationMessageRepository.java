@@ -33,6 +33,7 @@ public interface CommunicationMessageRepository extends JpaRepository<Communicat
               and (:includeArchived = true or m.archived = false)
               and (:partnerId is null or m.partner.id = :partnerId)
               and (:status is null or m.status = :status)
+              and (:obstacleId is null or m.relatedObstacle.id = :obstacleId)
               and (:term is null
                 or lower(coalesce(m.subject, '')) like :term
                 or lower(coalesce(m.audience, '')) like :term
@@ -49,6 +50,7 @@ public interface CommunicationMessageRepository extends JpaRepository<Communicat
             @Param("includeArchived") boolean includeArchived,
             @Param("partnerId") Long partnerId,
             @Param("status") CommunicationStatus status,
+            @Param("obstacleId") Long obstacleId,
             @Param("term") String term,
             Pageable pageable);
 

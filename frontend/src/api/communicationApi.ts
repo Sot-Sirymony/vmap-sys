@@ -5,6 +5,8 @@ import type { CommunicationMessage, CommunicationMessageRequest, Page, PlanActio
 export type CommunicationFilters = {
   partnerId?: string;
   status?: string;
+  /** V38.12: only the messages written for this obstacle. */
+  obstacleId?: number;
 };
 
 /**
@@ -35,7 +37,7 @@ export function listCommunicationMessages(
   }
   for (const [key, value] of Object.entries(filters)) {
     if (value) {
-      params.set(key, value);
+      params.set(key, String(value));
     }
   }
 

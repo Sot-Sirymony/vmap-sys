@@ -103,6 +103,16 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
     @Column(name = "follow_up_date")
     private LocalDate followUpDate;
 
+    /** V38.12: the obstacle this message was written for, from one of its helpers. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "related_obstacle_id")
+    private Obstacle relatedObstacle;
+
+    /** V38.12: the helper of that obstacle the message asks for help. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "related_helper_id")
+    private Helper relatedHelper;
+
     @Column(nullable = false)
     private boolean archived;
 

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
 import { MESSAGE_FIELD_LABELS } from '../components/ai/page-assistant/pageHelp';
 import { CommunicationHelpers } from '../components/communication/CommunicationHelpers';
@@ -52,6 +52,11 @@ export function CommunicationBuilderPage() {
   // V38.10: the message a new task or step is being made for.
   const [acting, setActing] = useState<{ message: CommunicationMessage; kind: 'TASK' | 'STEP' } | null>(null);
   const [steps, setSteps] = useState<VisionStep[]>([]);
+  // V38.12: a message from an obstacle's helper remembers both, and saving it goes back to that obstacle.
+  const [relatedObstacleId, setRelatedObstacleId] = useState('');
+  const [relatedHelperId, setRelatedHelperId] = useState('');
+  const [returnToObstacle, setReturnToObstacle] = useState<number | null>(null);
+  const navigate = useNavigate();
   // Messages are paged and sorted by the server, so the table only renders what
   // the current request returned.
   const [page, setPage] = useState(0);
@@ -128,7 +133,10 @@ export function CommunicationBuilderPage() {
     }
     const fill: [string, (value: string) => void][] = [
       ['partnerId', setPartnerId], ['audience', setAudience], ['purpose', setPurpose], ['problem', setProblem], ['request', setRequest],
+      ['obstacleId', setRelatedObstacleId], ['helperId', setRelatedHelperId],
     ];
+    const fromObstacle = Number(searchParams.get('obstacleId'));
+    setReturnToObstacle(Number.isInteger(fromObstacle) && fromObstacle > 0 ? fromObstacle : null);
     for (const [key, setter] of fill) {
       const value = searchParams.get(key);
       if (value) {
@@ -222,7 +230,18 @@ export function CommunicationBuilderPage() {
       messageBody,
       status,
       followUpDate: followUpDate || undefined,
+      relatedObstacleId: optionalNumber(relatedObstacleId) ?? null,
+      relatedHelperId: optionalNumber(relatedHelperId) ?? null,
     });
+    if (success && returnToObstacle) {
+      // V38.12: back to the obstacle, where the helper now shows the message and can get a follow-up task.
+      const obstacleId = returnToObstacle;
+      setReturnToObstacle(null);
+      setRelatedObstacleId('');
+      setRelatedHelperId('');
+      navigate(`/obstacles?edit=${obstacleId}`);
+      return success;
+    }
     if (success) {
       setSubject('');
       setPurpose('');
@@ -247,6 +266,9 @@ export function CommunicationBuilderPage() {
     setRelatedDreamId(message.relatedDreamId ? String(message.relatedDreamId) : '');
     setRelatedGoalId(message.relatedGoalId ? String(message.relatedGoalId) : '');
     setRelatedTaskId(message.relatedTaskId ? String(message.relatedTaskId) : '');
+    setRelatedObstacleId(message.relatedObstacleId ? String(message.relatedObstacleId) : '');
+    setRelatedHelperId(message.relatedHelperId ? String(message.relatedHelperId) : '');
+    setReturnToObstacle(null);
     setAudience(message.audience ?? '');
     setPurpose(message.purpose ?? '');
     setSubject(message.subject ?? '');
@@ -267,6 +289,9 @@ export function CommunicationBuilderPage() {
 
   function cancelEdit() {
     crud.cancelEdit();
+    setRelatedObstacleId('');
+    setRelatedHelperId('');
+    setReturnToObstacle(null);
     setPartnerId('');
     setRelatedDreamId('');
     setRelatedGoalId('');

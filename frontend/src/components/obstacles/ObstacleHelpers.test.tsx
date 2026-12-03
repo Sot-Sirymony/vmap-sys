@@ -267,7 +267,10 @@ describe('Obstacle helper picker (V38)', () => {
     expect(screen.getByText('Category: Mentor / Expert / Book / Course')).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: 'Helper name' }), 'Statistics course');
     await userEvent.click(screen.getByRole('button', { name: 'Save helper' }));
-    expect(createHelper).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', kind: 'PERSON', name: 'Statistics course' });
+    // V38.12: a new person is added as a partner too unless the box is cleared.
+    expect(createHelper).toHaveBeenCalledWith('token', {
+      category: 'KNOWLEDGE', kind: 'PERSON', name: 'Statistics course', partnerId: null, alsoAddAsPartner: true,
+    });
     expect(await screen.findByTestId('value')).toHaveTextContent('30:TO_ASK');
   });
 

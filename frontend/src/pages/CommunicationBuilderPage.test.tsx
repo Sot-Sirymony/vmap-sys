@@ -12,7 +12,7 @@ import * as taskApi from '../api/taskApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists, emptyPage, pageOf } from '../test/apiMocks';
 import { aDream, aGoal, aPartner, aStep } from '../test/builders';
-import { renderPage } from '../test/render';
+import { currentLocation, renderPage } from '../test/render';
 import type { CommunicationMessage } from '../types/vision';
 import { CommunicationBuilderPage } from './CommunicationBuilderPage';
 
@@ -124,6 +124,32 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     expect(field(dialog, /^Problem/)).toHaveValue('My access expired');
     expect(field(dialog, /^Request/)).toHaveValue('Renew it');
     expect(communicationApi.createCommunicationMessage).not.toHaveBeenCalled();
+  });
+
+  it('saves a message for an obstacle\'s helper with both links, then goes back to that obstacle (V38.12)', async () => {
+    renderPage(<CommunicationBuilderPage />, {
+      route: '/communication?create=message&partnerId=5&audience=Dr%20Sok&purpose=Help%20with%3A%20Sprint&obstacleId=44&helperId=61',
+      path: '/communication',
+    });
+    const dialog = await screen.findByRole('dialog');
+    await fill(dialog, /^Subject/, 'Review request');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
+    await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
+      partnerId: 5, subject: 'Review request', relatedObstacleId: 44, relatedHelperId: 61,
+    })));
+    await waitFor(() => expect(currentLocation()).toBe('/obstacles?edit=44'));
+  });
+
+  it('keeps a plain new message on the Communication page, with no obstacle links (V38.12)', async () => {
+    renderPage(<CommunicationBuilderPage />, { route: '/communication', path: '/communication' });
+    await screen.findByText('Request for guidance', { selector: 'td, td *' });
+    const dialog = await openNewMessage();
+    await fill(dialog, /^Subject/, 'Hello');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
+    await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
+      subject: 'Hello', relatedObstacleId: null, relatedHelperId: null,
+    })));
+    expect(currentLocation()).toBe('/communication');
   });
 
   it('builds the message from audience, purpose, request, outcome and benefit in the agreed format', async () => {

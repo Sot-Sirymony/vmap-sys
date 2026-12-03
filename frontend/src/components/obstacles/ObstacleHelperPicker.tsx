@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
@@ -11,12 +13,14 @@ import Select from '@mui/material/Select';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { X } from 'lucide-react';
+import { listCommunicationMessages } from '../../api/communicationApi';
 import { createHelper } from '../../api/helperApi';
 import { tr } from '../../i18n/translate';
-import type { Helper, HelperKind, HelpStatus, Obstacle, ObstacleHelperLink, ObstacleType, Severity } from '../../types/vision';
+import type { CommunicationMessage, Helper, HelperKind, HelpStatus, Obstacle, ObstacleHelperLink, ObstacleType, Partner, Severity } from '../../types/vision';
 import {
-  DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, HELP_STATUSES, HELP_STATUS_LABELS, helperCategoryFor,
+  DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, HELP_STATUSES, HELP_STATUS_LABELS, helperCategoryFor, kindCanBePartner,
 } from '../../utils/helperCategories';
+import { communicationStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { HelperActionDialog, HelperActionSummary } from './HelperAction';
 
@@ -46,6 +50,8 @@ type Props = {
   severity?: Severity | null;
   /** V38.9: the obstacle after an action was added, so the page can show it. */
   onActionCreated?: (obstacle: Obstacle) => void;
+  /** V38.12: the user's partners, so a new person or organization helper can stand for one. */
+  partners?: Partner[];
 };
 
 /** A helper chosen from the list, as the obstacle shows it. */
@@ -66,17 +72,37 @@ export function linkFor(helper: Pick<Helper, 'id' | 'code' | 'name' | 'kind' | '
  */
 export function ObstacleHelperPicker({
   token, obstacleType, value, onChange, helpers, onHelperCreated, title, description, solution,
-  savedObstacle = null, defaultOwner = '', severity = null, onActionCreated,
+  savedObstacle = null, defaultOwner = '', severity = null, onActionCreated, partners = [],
 }: Readonly<Props>) {
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newKind, setNewKind] = useState<HelperKind>(DEFAULT_KIND[obstacleType]);
+  // V38.12: a new person or organization can stand for a partner, chosen or added in the same step.
+  const [newPartnerId, setNewPartnerId] = useState('');
+  const [newAlsoPartner, setNewAlsoPartner] = useState(true);
+  const [messages, setMessages] = useState<CommunicationMessage[]>([]);
   const [error, setError] = useState('');
   const [acting, setActing] = useState<{ link: ObstacleHelperLink; kind: 'TASK' | 'STEP' } | null>(null);
   // V38.9: only a helper already saved on the obstacle can get an action.
   const savedIds = new Set((savedObstacle?.helpers ?? []).map((link) => link.helperId));
   const closed = savedObstacle?.status === 'RESOLVED' || savedObstacle?.status === 'ACCEPTED';
+  const savedObstacleId = savedObstacle?.id ?? null;
+
+  // V38.12: the messages written for this obstacle, so each helper shows its latest one.
+  useEffect(() => {
+    if (!savedObstacleId) {
+      setMessages([]);
+      return;
+    }
+    listCommunicationMessages(token, 0, 100, false, 'id,desc', undefined, { obstacleId: savedObstacleId })
+      .then((page) => setMessages(page.content))
+      .catch(() => setMessages([]));
+  }, [token, savedObstacleId]);
+
+  function latestMessage(helperId: number): CommunicationMessage | undefined {
+    return messages.filter((message) => message.relatedHelperId === helperId).sort((a, b) => b.id - a.id)[0];
+  }
   const category = helperCategoryFor(obstacleType);
   const chosen = new Set(value.map((link) => link.helperId));
   const available = helpers.filter((helper) => !helper.archived && !chosen.has(helper.id));
@@ -98,6 +124,8 @@ export function ObstacleHelperPicker({
   function openNew() {
     setNewName('');
     setNewKind(DEFAULT_KIND[obstacleType]);
+    setNewPartnerId('');
+    setNewAlsoPartner(true);
     setError('');
     setAdding(true);
   }
@@ -108,7 +136,12 @@ export function ObstacleHelperPicker({
     }
     setError('');
     try {
-      const created = await createHelper(token, { category: obstacleType, kind: newKind, name: newName.trim() });
+      const person = kindCanBePartner(newKind);
+      const created = await createHelper(token, {
+        category: obstacleType, kind: newKind, name: newName.trim(),
+        partnerId: person && newPartnerId ? Number(newPartnerId) : null,
+        alsoAddAsPartner: person && !newPartnerId && newAlsoPartner,
+      });
       onHelperCreated(created);
       onChange([...value, linkFor(created)]);
       setAdding(false);
@@ -137,6 +170,11 @@ export function ObstacleHelperPicker({
       problem: description,
       request: solution,
     });
+    // V38.12: the message remembers the obstacle and helper, and saving it comes back here.
+    if (savedObstacle && savedIds.has(link.helperId)) {
+      params.set('obstacleId', String(savedObstacle.id));
+      params.set('helperId', String(link.helperId));
+    }
     navigate(`/communication?${params.toString()}`);
   }
 
@@ -187,6 +225,14 @@ export function ObstacleHelperPicker({
                 onClick={() => onChange(value.filter((item) => item.helperId !== link.helperId))}>
                 <X size={16} aria-hidden />
               </IconButton>
+              {latestMessage(link.helperId) && (
+                <Box sx={{ flexBasis: '100%' }}>
+                  <span className="field-hint">
+                    {tr('Message')}: {latestMessage(link.helperId)?.subject || tr('(No subject)')}
+                    {' · '}{communicationStatusLabels[latestMessage(link.helperId)?.status ?? 'DRAFT']}
+                  </span>
+                </Box>
+              )}
               {link.action && (
                 <Box sx={{ flexBasis: '100%' }}><HelperActionSummary action={link.action} /></Box>
               )}
@@ -228,6 +274,21 @@ export function ObstacleHelperPicker({
               {HELPER_KINDS.map((kind) => <MenuItem key={kind} value={kind}>{HELPER_KIND_LABELS[kind]}</MenuItem>)}
             </Select>
           </FormControl>
+          {kindCanBePartner(newKind) && (
+            <FormControl size="small" sx={{ minWidth: '11rem' }}>
+              <Select SelectDisplayProps={{ 'aria-label': tr('Partner') }} displayEmpty value={newPartnerId}
+                onChange={(event) => setNewPartnerId(event.target.value)}>
+                <MenuItem value="">{tr('No partner yet')}</MenuItem>
+                {partners.filter((partner) => !partner.archived).map((partner) => (
+                  <MenuItem key={partner.id} value={String(partner.id)}>{partner.name}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
+          {kindCanBePartner(newKind) && !newPartnerId && (
+            <FormControlLabel control={<Checkbox checked={newAlsoPartner} onChange={(event) => setNewAlsoPartner(event.target.checked)} />}
+              label={tr('Also add as a partner')} />
+          )}
           <Button disabled={!newName.trim()} onClick={() => void saveNew()}>{tr('Save helper')}</Button>
           <Button variant="secondary" onClick={() => setAdding(false)}>{tr('Cancel')}</Button>
         </Box>
@@ -241,7 +302,7 @@ export function ObstacleHelperPicker({
       {acting && savedObstacle && (
         <HelperActionDialog token={token} obstacleId={savedObstacle.id} obstacleSeverity={severity}
           helper={{ helperId: acting.link.helperId, name: acting.link.name, kind: acting.link.kind }} kind={acting.kind}
-          defaultOwner={defaultOwner} onClose={() => setActing(null)}
+          defaultOwner={defaultOwner} partnerLinked={Boolean(acting.link.partnerId)} onClose={() => setActing(null)}
           onCreated={(obstacle) => actionCreated(obstacle, acting.link.helperId)} />
       )}
       {value.some((link) => link.partnerId) && (

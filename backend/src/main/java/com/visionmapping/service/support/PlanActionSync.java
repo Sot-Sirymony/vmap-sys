@@ -26,7 +26,9 @@ import org.springframework.stereotype.Component;
  * after every change to a task or step.
  *
  * <ul>
- *   <li>V38.9, a helper on an obstacle: In progress → Helping, Completed → Done, anything else → Asked.</li>
+ *   <li>V38.9, a helper on an obstacle: In progress → Helping, Completed → Done, anything else → Asked.
+ *       V38.12: when the helper stands for a partner, that partner follows the same action as a partner
+ *       action would (below), so one task for a person moves both.</li>
  *   <li>V38.10, a partner: In progress → Contacted (from To Contact); Completed → Active (from To Contact,
  *       Contacted or Waiting). Agreed, Declined and Completed are left alone.</li>
  *   <li>V38.10, a message: Completed → Sent (from Draft) or Followed Up (from Sent). Replied and Closed
@@ -95,6 +97,11 @@ public class PlanActionSync {
         if (status != null && status != link.getActionStatusSeen()) {
             link.setHelpStatus(helpStatusFor(status));
             link.setActionStatusSeen(status);
+            // V38.12: the partner this helper stands for moves too; an archived partner is left alone.
+            Partner partner = link.getHelper().getPartner();
+            if (partner != null && !partner.isArchived()) {
+                partner.setStatus(partnerStatusFor(partner.getStatus(), status));
+            }
         }
     }
 

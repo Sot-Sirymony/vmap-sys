@@ -11,6 +11,7 @@ import {
   restoreObstacle, updateObstacle,
 } from '../api/obstacleApi';
 import { listHelpers } from '../api/helperApi';
+import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import Card from '@mui/material/Card';
@@ -43,10 +44,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
 import { useUrlFilter } from '../hooks/useUrlFilter';
-import type {
-  BlockedTask, Dream, ExpectationAgreement, Goal, Helper, Obstacle, ObstacleHelperLink, ObstacleRequest, ObstacleStatus, ObstacleType, Severity,
-  TaskItem, VisionStep,
-} from '../types/vision';
+import type { BlockedTask, Dream, ExpectationAgreement, Goal, Helper, Obstacle, ObstacleHelperLink, ObstacleRequest, ObstacleStatus, ObstacleType, Partner, Severity, TaskItem, VisionStep } from '../types/vision';
 import { suggestPartnerFor } from '../utils/partnerSuggestion';
 import { whoCouldHelp } from '../utils/helperCategories';
 import {
@@ -87,6 +85,8 @@ export function ObstaclesPage() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   // V38 (D-38-3): the user's active helpers, and the ones chosen for the obstacle in the form.
   const [helpers, setHelpers] = useState<Helper[]>([]);
+  // V38.12: a new person helper can stand for one of these.
+  const [partners, setPartners] = useState<Partner[]>([]);
   const [helperLinks, setHelperLinks] = useState<ObstacleHelperLink[]>([]);
   const [relatedDreamId, setRelatedDreamId] = useState('');
   const [relatedGoalId, setRelatedGoalId] = useState('');
@@ -200,6 +200,8 @@ export function ObstaclesPage() {
         setHelpers(helperPage.content);
       },
     );
+    // The partners are a help for new person helpers, not the page: a failure leaves the list empty.
+    listPartners(token, 0, 500).then((page) => setPartners(page.content)).catch(() => setPartners([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
@@ -724,7 +726,7 @@ export function ObstaclesPage() {
           title={title} description={description} solution={solution}
           savedObstacle={crud.editingId === null ? null : crud.items.find((item) => item.id === crud.editingId) ?? null}
           defaultOwner={user?.fullName ?? ''} severity={severity}
-          onActionCreated={() => void crud.reload()} />
+          onActionCreated={() => void crud.reload()} partners={partners} />
       )}
       <label className="field-full">
         Description

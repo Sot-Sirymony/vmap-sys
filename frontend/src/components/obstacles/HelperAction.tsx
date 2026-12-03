@@ -209,6 +209,8 @@ type DialogProps = {
   helper: { helperId: number; name: string; kind: HelperKind };
   kind: ActionKind;
   defaultOwner: string;
+  /** V38.12: the helper stands for a partner, whose status follows the action too. */
+  partnerLinked?: boolean;
   onClose: () => void;
   /** The obstacle as saved, with the new action on its helper. */
   onCreated: (obstacle: Obstacle) => void;
@@ -221,8 +223,9 @@ type DialogProps = {
  * Helping, Completed → Done.
  */
 export function HelperActionDialog({
-  token, obstacleId, obstacleSeverity, helper, kind, defaultOwner, onClose, onCreated,
+  token, obstacleId, obstacleSeverity, helper, kind, defaultOwner, partnerLinked = false, onClose, onCreated,
 }: Readonly<DialogProps>) {
+  const helpText = tr('The help status follows it: Asked now, Helping once it is in progress, Done when it is completed.');
   return (
     <ActionDialog
       heading={tr('Take action with {name}', { name: helper.name })}
@@ -232,7 +235,9 @@ export function HelperActionDialog({
       defaultPriority={priorityFor(obstacleSeverity)}
       taskHint={tr('A task on the step this obstacle blocks.')}
       stepHint={tr('A step of its own, just before the step this obstacle blocks.')}
-      followText={tr('The help status follows it: Asked now, Helping once it is in progress, Done when it is completed.')}
+      followText={partnerLinked
+        ? `${helpText} ${tr('Its partner follows it too: Contacted once it is in progress, Active when it is completed.')}`
+        : helpText}
       onClose={onClose}
       submit={async (request) => onCreated(await createHelperAction(token, obstacleId, helper.helperId, request))}
     />

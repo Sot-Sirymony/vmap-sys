@@ -456,7 +456,7 @@ export function HelpersPage() {
       {acting && token && (
         <HelperActionDialog token={token} obstacleId={acting.obstacleId}
           helper={{ helperId: acting.helper.id, name: acting.helper.name, kind: acting.helper.kind }} kind={acting.kind}
-          defaultOwner={user?.fullName ?? ''} onClose={() => setActing(null)}
+          defaultOwner={user?.fullName ?? ''} partnerLinked={Boolean(acting.helper.partnerId)} onClose={() => setActing(null)}
           onCreated={() => {
             const helperId = acting.helper.id;
             setActing(null);

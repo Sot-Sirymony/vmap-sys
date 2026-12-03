@@ -25,6 +25,9 @@ public record CommunicationMessageRequest(
         @Size(max = 2000) String callToAction,
         @Size(max = 6000) String messageBody,
         @NotNull CommunicationStatus status,
-        LocalDate followUpDate
+        LocalDate followUpDate,
+        // V38.12: the obstacle and helper a message from "Write a message" was written for; both optional.
+        Long relatedObstacleId,
+        Long relatedHelperId
 ) {
 }

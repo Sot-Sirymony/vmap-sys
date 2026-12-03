@@ -48,8 +48,10 @@ public class CommunicationMessageController {
             @RequestParam(defaultValue = "false") boolean includeArchived,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long partnerId,
-            @RequestParam(required = false) CommunicationStatus status) {
-        return ResponseEntity.ok(service.pageCommunicationMessages(pageable, ArchiveFilter.of(includeArchived), search, partnerId, status));
+            @RequestParam(required = false) CommunicationStatus status,
+            @RequestParam(required = false) @Positive Long obstacleId) {
+        return ResponseEntity.ok(service.pageCommunicationMessages(pageable, ArchiveFilter.of(includeArchived), search, partnerId, status,
+                obstacleId));
     }
 
     @Operation(summary = "Create a message")

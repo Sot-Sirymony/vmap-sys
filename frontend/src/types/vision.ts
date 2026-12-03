@@ -454,6 +454,9 @@ export type CommunicationMessage = {
   relatedDreamId?: number;
   relatedGoalId?: number;
   relatedTaskId?: number;
+  /** V38.12: the obstacle and helper a message from "Write a message" was written for. */
+  relatedObstacleId?: number | null;
+  relatedHelperId?: number | null;
   audience?: string;
   purpose?: string;
   subject?: string;

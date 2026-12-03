@@ -252,6 +252,8 @@ public class VisionMappingMapper {
                 .relatedDreamId(id(entity.getRelatedDream()))
                 .relatedGoalId(id(entity.getRelatedGoal()))
                 .relatedTaskId(id(entity.getRelatedTask()))
+                .relatedObstacleId(entity.getRelatedObstacle() == null ? null : entity.getRelatedObstacle().getId())
+                .relatedHelperId(entity.getRelatedHelper() == null ? null : entity.getRelatedHelper().getId())
                 .audience(entity.getAudience())
                 .purpose(entity.getPurpose())
                 .subject(entity.getSubject())

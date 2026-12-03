@@ -36,6 +36,7 @@ public class CommunicationMessageService {
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
     private final CommunicationMessageRepository communicationMessageRepository;
+    private final com.visionmapping.repository.HelperRepository helperRepository;
 
     /** V33 (D-33-10): the message table's sortable columns, and dates. */
     static final Set<String> MESSAGE_SORTS = Set.of("subject", "audience", "purpose", "status", "followUpDate", "createdAt", "updatedAt");
@@ -48,8 +49,23 @@ public class CommunicationMessageService {
             @Nullable String search,
             @Nullable Long partnerId,
             @Nullable CommunicationStatus status) {
-        return PagedResponse.from(listCommunicationMessages(Pageables.whitelist(pageable, MESSAGE_SORTS), archiveFilter, search, partnerId, status),
-                Function.identity());
+        return pageCommunicationMessages(pageable, archiveFilter, search, partnerId, status, null);
+    }
+
+    /** V38.12: the same page, optionally only the messages written for one obstacle (the user's own, else 404). */
+    @Transactional(readOnly = true)
+    public PagedResponse<CommunicationMessageResponse> pageCommunicationMessages(
+            Pageable pageable,
+            ArchiveFilter archiveFilter,
+            @Nullable String search,
+            @Nullable Long partnerId,
+            @Nullable CommunicationStatus status,
+            @Nullable Long obstacleId) {
+        Long ownObstacleId = obstacleId == null ? null : lookup.obstacle(obstacleId).getId();
+        return PagedResponse.from(communicationMessageRepository
+                .findFiltered(lookup.userId(), archiveFilter.includesArchived(), partnerId, status, ownObstacleId,
+                        likeTerm(search).orElse(null), Pageables.whitelist(pageable, MESSAGE_SORTS))
+                .map(mapper::toResponse), Function.identity());
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +82,7 @@ public class CommunicationMessageService {
             @Nullable Long partnerId,
             @Nullable CommunicationStatus status) {
         return communicationMessageRepository
-                .findFiltered(lookup.userId(), archiveFilter.includesArchived(), partnerId, status, likeTerm(search).orElse(null), pageable)
+                .findFiltered(lookup.userId(), archiveFilter.includesArchived(), partnerId, status, null, likeTerm(search).orElse(null), pageable)
                 .map(mapper::toResponse);
     }
 
@@ -130,5 +146,9 @@ public class CommunicationMessageService {
         entity.setMessageBody(request.messageBody());
         entity.setStatus(request.status());
         entity.setFollowUpDate(request.followUpDate());
+        // V38.12: both must be the user's own; another user's id answers 404 like any other link.
+        entity.setRelatedObstacle(request.relatedObstacleId() == null ? null : lookup.obstacle(request.relatedObstacleId()));
+        entity.setRelatedHelper(request.relatedHelperId() == null ? null
+                : lookup.ownedBy(helperRepository::findById, helper -> helper.getUser().getId(), "Helper", request.relatedHelperId()));
     }
 }

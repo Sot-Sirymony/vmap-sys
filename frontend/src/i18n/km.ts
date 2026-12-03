@@ -4392,6 +4392,8 @@ export const km: Record<string, string> = {
   'Add helper': 'បន្ថែមអ្នកជួយ',
   'Helper ID': 'លេខសម្គាល់អ្នកជួយ',
   'Show all helpers': 'បង្ហាញអ្នកជួយទាំងអស់',
+  'No partner yet': 'មិនទាន់មានដៃគូ',
+  'Its partner follows it too: Contacted once it is in progress, Active when it is completed.': 'ដៃគូរបស់វាក៏តាមវាដែរ៖ បានទាក់ទងពេលវាកំពុងដំណើរការ និងសកម្មពេលវាបញ្ចប់។',
   'helper(s)': 'អ្នកជួយ',
   '{count} helper(s) archived.': 'បានទុកក្នុងបណ្ណសារអ្នកជួយ {count}។',
   '{count} helper(s) restored.': 'បានស្តារអ្នកជួយ {count}។',
