@@ -256,7 +256,8 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
     expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'false');
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers.slice(0, 3)).toEqual(['Helper ID', 'Code', 'Name']);
+    // V38.11: the first column holds the tick boxes.
+    expect(headers.slice(1, 4)).toEqual(['Helper ID', 'Code', 'Name']);
     const course = within(table).getByRole('row', { name: /Agile Crash Course/ });
     expect(within(course).getByText('H-052')).toBeInTheDocument();
     expect(within(course).getByText('U01')).toBeInTheDocument();
@@ -294,5 +295,69 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Dr Lina' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Write a message' }));
     await waitFor(() => expect(currentLocation()).toContain('/communication?create=message&partnerId=9'));
+  });
+
+  describe('ticking several helpers (V38.11)', () => {
+    it('archives the ticked helpers together from the table, after confirming', async () => {
+      vi.mocked(helperApi.archiveHelper).mockResolvedValue(undefined as never);
+      renderCategory();
+      await screen.findByRole('table');
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Agile Crash Course' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Dr Lina' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Archive selected (2)' }));
+      const confirm = await screen.findByRole('dialog', { name: 'Archive selected' });
+      await userEvent.click(within(confirm).getByRole('button', { name: 'Archive' }));
+      await waitFor(() => expect(helperApi.archiveHelper).toHaveBeenCalledTimes(2));
+      expect(helperApi.archiveHelper).toHaveBeenCalledWith('token', 1);
+      expect(helperApi.archiveHelper).toHaveBeenCalledWith('token', 2);
+    });
+
+    it('restores or deletes ticked archived helpers, and names the ones that failed', async () => {
+      vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([
+        helper({ id: 1, code: 'H-052', name: 'Agile Crash Course', archived: true }),
+        helper({ id: 2, code: 'H-053', name: 'Old book', archived: true }),
+      ]));
+      vi.mocked(helperApi.restoreHelper).mockResolvedValueOnce(undefined as never).mockRejectedValueOnce(new Error('nope'));
+      vi.mocked(helperApi.permanentlyDeleteHelper).mockResolvedValue(undefined as never);
+      renderCategory();
+      await screen.findByRole('table');
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Agile Crash Course' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Old book' }));
+      expect(screen.queryByRole('button', { name: /Archive selected/ })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Restore selected (2)' }));
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Restore selected' })).getByRole('button', { name: 'Restore' }));
+      await waitFor(() => expect(helperApi.restoreHelper).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText('1 helper(s) could not be changed. Please try again.')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Old book' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Delete permanently (1)' }));
+      const confirm = await screen.findByRole('dialog', { name: 'Delete permanently' });
+      await userEvent.click(within(confirm).getByRole('button', { name: 'Delete permanently' }));
+      await waitFor(() => expect(helperApi.permanentlyDeleteHelper).toHaveBeenCalledWith('token', 2));
+    });
+
+    it('ticks cards in the list view and acts on them from a toolbar', async () => {
+      localStorage.setItem('vms.helpers.view', JSON.stringify('list'));
+      vi.mocked(helperApi.archiveHelper).mockResolvedValue(undefined as never);
+      renderCategory();
+      await screen.findByRole('heading', { name: 'Agile Crash Course' });
+      expect(screen.queryByRole('toolbar', { name: 'Selected helpers' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Dr Lina' }));
+      const toolbar = screen.getByRole('toolbar', { name: 'Selected helpers' });
+      expect(toolbar).toHaveTextContent('1 selected');
+      await userEvent.click(within(toolbar).getByRole('button', { name: 'Archive selected (1)' }));
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Archive selected' })).getByRole('button', { name: 'Archive' }));
+      await waitFor(() => expect(helperApi.archiveHelper).toHaveBeenCalledWith('token', 2));
+      await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Selected helpers' })).not.toBeInTheDocument());
+    });
+
+    it('clears the ticks from the list toolbar', async () => {
+      localStorage.setItem('vms.helpers.view', JSON.stringify('list'));
+      renderCategory();
+      await screen.findByRole('heading', { name: 'Agile Crash Course' });
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Agile Crash Course' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+      expect(screen.getByRole('checkbox', { name: 'Select Agile Crash Course' })).not.toBeChecked();
+    });
   });
 });

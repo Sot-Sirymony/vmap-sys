@@ -4,6 +4,7 @@ import { LifeBuoy } from 'lucide-react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Checkbox from '@mui/material/Checkbox';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
@@ -16,6 +17,7 @@ import {
 } from '../api/helperApi';
 import { getObstacle } from '../api/obstacleApi';
 import { listPartners } from '../api/partnerApi';
+import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
@@ -55,6 +57,8 @@ type HelperView = 'table' | 'list';
  * the obstacle table) lists only that obstacle's helpers, archived ones
  * included, says which obstacle, and offers a way back to every helper.
  * V38.4: a Table (the default) or List view; the choice is kept per browser.
+ * V38.11: in both views, helpers can be ticked and archived together; ticked
+ * archived ones (with "Show archived") can be restored or deleted together.
  */
 export function HelpersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,6 +77,7 @@ export function HelpersPage() {
   const [open, setOpen] = useState<Helper | null>(null);
   const [deleting, setDeleting] = useState<Helper | null>(null);
   const [acting, setActing] = useState<Acting>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [error, setError] = useState('');
   const [storedView, setView] = useStoredState<HelperView>('vms.helpers.view', 'table');
   const view: HelperView = storedView === 'list' ? 'list' : 'table';
@@ -150,6 +155,59 @@ export function HelpersPage() {
     }
   }
 
+  // V38.11: ticks on helpers no longer listed (another filter, archived out of view) are dropped.
+  useEffect(() => {
+    setSelectedIds((current) => {
+      const listed = new Set((helpers ?? []).map((helper) => helper.id));
+      const kept = new Set([...current].filter((id) => listed.has(id)));
+      return kept.size === current.size ? current : kept;
+    });
+  }, [helpers]);
+
+  function toggleSelected(id: number) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  /** V38.11: one request per ticked helper; any that fail are named, the rest still go through. */
+  async function runMany(ids: number[], action: (id: number) => Promise<void>, done: (count: number) => string) {
+    if (!token || ids.length === 0) {
+      return;
+    }
+    setError('');
+    const results = await Promise.allSettled(ids.map((id) => action(id)));
+    const failed = results.filter((result) => result.status === 'rejected').length;
+    const succeeded = ids.length - failed;
+    if (succeeded > 0) {
+      showToast(done(succeeded));
+    }
+    setSelectedIds(new Set());
+    await load();
+    // After the reload, which clears the page's error.
+    if (failed > 0) {
+      setError(tr('{count} helper(s) could not be changed. Please try again.', { count: failed }));
+    }
+  }
+
+  const bulkActions = (
+    <BulkArchiveAction
+      selectedIds={selectedIds}
+      items={helpers ?? []}
+      entityLabel={tr('helper(s)')}
+      onArchive={(ids) => runMany(ids, (id) => archiveHelper(token ?? '', id), (count) => tr('{count} helper(s) archived.', { count }))}
+      onRestore={(ids) => runMany(ids, (id) => restoreHelper(token ?? '', id), (count) => tr('{count} helper(s) restored.', { count }))}
+      onDeletePermanently={(ids) => runMany(ids, (id) => permanentlyDeleteHelper(token ?? '', id),
+        (count) => tr('{count} helper(s) deleted.', { count }))}
+    />
+  );
+
   async function run(action: () => Promise<void>, done: string) {
     setError('');
     try {
@@ -212,6 +270,8 @@ export function HelpersPage() {
       <Card key={helper.id} variant="outlined">
         <CardContent sx={{ display: 'grid', gap: 1 }}>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Checkbox size="small" checked={selectedIds.has(helper.id)} onChange={() => toggleSelected(helper.id)}
+              slotProps={{ input: { 'aria-label': tr('Select {name}', { name: helper.name }) } }} sx={{ ml: -1 }} />
             <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mr: 'auto' }}>{helper.name}</Typography>
             {!category && <Chip size="small" variant="outlined" label={helperCategoryFor(helper.category).label} />}
             <Chip size="small" label={HELPER_KIND_LABELS[helper.kind]} />
@@ -377,10 +437,19 @@ export function HelpersPage() {
             </Box>
           </EmptyState>
         )}
+        {helpers && helpers.length > 0 && view === 'list' && selectedIds.size > 0 && (
+          <Box role="toolbar" aria-label={tr('Selected helpers')}
+            sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 1, py: 1, bgcolor: 'background.default' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('{count} selected', { count: selectedIds.size })}</Typography>
+            {bulkActions}
+            <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>{tr('Clear selection')}</Button>
+          </Box>
+        )}
         {helpers && helpers.length > 0 && view === 'list' && helpers.map(renderCard)}
         {helpers && helpers.length > 0 && view === 'table' && (
           <DataTable rows={helpers} columns={columns} emptyMessage={tr('No helpers here yet. Add one, or add them from an obstacle.')}
-            defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}`} />
+            defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}`}
+            selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (helper) => helper.name, actions: bulkActions }} />
         )}
       </Stack>
 
