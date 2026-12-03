@@ -67,6 +67,7 @@ production_env.md
 # Playwright output
 frontend/test-results/
 frontend/coverage/
+frontend/.vitest/
 frontend/playwright-report/
 
 # Local production login details: never commit

@@ -56,10 +56,14 @@ jobs:
             backend/target/site/jacoco/jacoco.xml
           retention-days: 1
 
-  frontend:
-    name: Frontend tests
+  # The frontend tests run in four parallel parts (Vitest --shard), so a push
+  # waits about a quarter as long. Each part saves its results and coverage as
+  # a blob; the "Frontend tests" job below merges them and applies the coverage
+  # thresholds to the whole, so the gate is exactly as strict as one run.
+  frontend-build:
+    name: Frontend build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -76,8 +80,65 @@ jobs:
         run: npm ci
       - name: Type-check and build
         run: npm run build
-      - name: Test with coverage
-        run: npm run test:coverage
+
+  frontend-part:
+    name: Frontend tests (part ${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install from the lock file
+        run: npm ci
+      # VITEST_SHARD_PART skips the coverage thresholds in a part (see
+      # vite.config.ts); they are applied to the merged coverage below.
+      - name: Test part ${{ matrix.part }} of 4 with coverage
+        env:
+          VITEST_SHARD_PART: "1"
+        run: npx vitest run --coverage --testTimeout=20000 --shard=${{ matrix.part }}/4 --reporter=default --reporter=blob
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-blob-${{ matrix.part }}
+          path: frontend/.vitest/blob/
+          include-hidden-files: true
+          retention-days: 1
+
+  # Keeps the check name that branch protection and Render wait for.
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [frontend-build, frontend-part]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install from the lock file
+        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: frontend-blob-*
+          merge-multiple: true
+          path: frontend/.vitest/blob
+      # Fails if any part's tests failed or the whole is below the thresholds.
+      - name: Merge the parts and check coverage
+        run: npx vitest run --merge-reports --coverage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-for-sonar

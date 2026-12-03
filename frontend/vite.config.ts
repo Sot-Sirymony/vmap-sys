@@ -105,7 +105,11 @@ export default defineConfig({
       // Phase 4 (7 Nov 2026) measured lines 82.0%, statements 80.9%, branches
       // 75.0%, functions 74.5%. Phase 5 (7 Nov 2026) measured lines 85.4%,
       // statements 84.2%, branches 78.3%, functions 78.2%.
-      thresholds: {
+      // CI runs the tests in parallel parts (--shard), each covering only some of
+      // the code. VITEST_SHARD_PART=1 skips the check in a part; the merge of all
+      // parts (vitest --merge-reports --coverage) runs without it and applies
+      // these thresholds to the whole, so the gate is exactly as strict.
+      thresholds: process.env.VITEST_SHARD_PART === '1' ? undefined : {
         lines: 85,
         statements: 84,
         branches: 78,
