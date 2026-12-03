@@ -18,7 +18,12 @@ const SidebarContext = createContext<SidebarContextValue | null>(null);
 export function SidebarStateProvider({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const [open, setOpen] = useState(true);
+  // Small laptops (13-14 inch screens are often 1280-1366px wide) start with
+  // the icon-only rail so the page keeps its room. Once the person opens or
+  // closes the rail, their choice wins until the page reloads.
+  const isNarrowDesktop = useMediaQuery('(max-width: 1279.95px)');
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  const open = userOpen ?? !isNarrowDesktop;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const value = useMemo<SidebarContextValue>(() => ({
@@ -29,7 +34,7 @@ export function SidebarStateProvider({ children }: { children: ReactNode }) {
       if (isMobile) {
         setMobileOpen((current) => !current);
       } else {
-        setOpen((current) => !current);
+        setUserOpen(!open);
       }
     },
     closeMobile: () => setMobileOpen(false),

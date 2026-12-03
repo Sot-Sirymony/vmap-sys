@@ -2045,7 +2045,9 @@ button:focus-visible,
   flex-direction: column;
   padding: var(--card-pad);
   min-height: 220px;
-  max-height: 640px;
+  /* Follows the screen height: short laptop screens (720-900px tall) keep the
+     whole column in view, and tall screens get longer columns. */
+  max-height: clamp(320px, calc(100dvh - 240px), 900px);
   min-width: 0;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-4);
@@ -2539,6 +2541,45 @@ button:focus-visible,
 @media (max-width: 600px) {
   .page-shell {
     padding: 18px;
+  }
+}
+
+/* Laptop screens. 13 and 14 inch laptops usually give the browser
+   1280-1512px of width and only 650-850px of height, so the page uses less
+   gutter and the board columns may be narrower before the board scrolls. */
+@media (min-width: 900px) and (max-width: 1439.98px) {
+  .page-shell {
+    padding: calc(var(--style-card-pad) + 4px);
+  }
+
+  .kanban {
+    grid-template-columns: repeat(var(--kanban-cols, 6), minmax(200px, 1fr));
+    gap: 10px;
+  }
+
+  .page-heading-actions label {
+    min-width: 150px;
+  }
+
+  .filter-bar label {
+    min-width: 136px;
+  }
+}
+
+/* Short screens (most laptops): trim vertical padding so more rows fit. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .page-shell {
+    padding-top: var(--style-card-pad);
+    padding-bottom: var(--style-card-pad);
+  }
+}
+
+/* Large screens (17 inch laptops and desktop monitors): keep content at a
+   comfortable width instead of stretching lines across the whole display. */
+@media (min-width: 1920px) {
+  .page-shell > * {
+    max-width: 1760px;
+    margin-inline: auto;
   }
 }
 
