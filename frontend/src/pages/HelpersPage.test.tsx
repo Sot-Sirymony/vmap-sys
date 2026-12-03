@@ -361,3 +361,47 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
     });
   });
 });
+
+describe('HelpersPage filters', { timeout: 30000 }, () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([
+      helper({ code: 'H-052', referenceCode: 'U01', name: 'Agile Crash Course', kind: 'COURSE', details: 'Udemy sprint basics', toAsk: 1, helping: 0 }),
+      helper({ id: 2, code: 'H-053', name: 'Dr Lina', kind: 'PERSON', partnerId: 9, partnerName: 'Dr Lina', linkUrl: null, details: null, toAsk: 0, helping: 1 }),
+    ]));
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 9, name: 'Dr Lina' })]));
+    vi.mocked(helperApi.getHelperSummary).mockResolvedValue(counts);
+  });
+
+  async function pick(label: string, option: string) {
+    await userEvent.click(screen.getByRole('combobox', { name: label }));
+    await userEvent.click(await screen.findByRole('option', { name: option }));
+  }
+
+  it('searches name, code and details', async () => {
+    renderCategory();
+    const table = await screen.findByRole('table');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search helpers' }), 'sprint');
+    expect(within(table).getByRole('row', { name: /Agile Crash Course/ })).toBeInTheDocument();
+    expect(within(table).queryByRole('row', { name: /Dr Lina/ })).not.toBeInTheDocument();
+  });
+
+  it('narrows by kind, help status and partner link, and clears them all', async () => {
+    renderCategory();
+    await screen.findByRole('table');
+    await pick('Kind', 'Person');
+    expect(screen.getByRole('row', { name: /Dr Lina/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Agile Crash Course/ })).not.toBeInTheDocument();
+
+    await pick('Help status', 'Helping');
+    expect(screen.getByRole('row', { name: /Dr Lina/ })).toBeInTheDocument();
+
+    await pick('Partner', 'No partner');
+    expect(screen.getByText('No helpers match these filters.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]);
+    expect(screen.getByRole('row', { name: /Agile Crash Course/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Dr Lina/ })).toBeInTheDocument();
+  });
+});

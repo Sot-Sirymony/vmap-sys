@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { LifeBuoy } from 'lucide-react';
 import Alert from '@mui/material/Alert';
@@ -23,6 +23,9 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { EmptyState } from '../components/common/EmptyState';
+import { FilterPanel } from '../components/common/FilterPanel';
+import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
+import { SearchBar } from '../components/common/SearchBar';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
@@ -33,7 +36,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useStoredState } from '../hooks/useStoredState';
 import { tr } from '../i18n/translate';
-import type { Helper, HelperRequest, ObstacleType, Partner } from '../types/vision';
+import type { HelpStatus, Helper, HelperRequest, ObstacleType, Partner } from '../types/vision';
 import {
   HELPER_CATEGORIES, HELPER_KIND_LABELS, HELP_STATUS_LABELS, helperCategoryBySlug, helperCategoryFor, type HelperCategory,
 } from '../utils/helperCategories';
@@ -46,6 +49,11 @@ type Acting = { helper: Helper; obstacleId: number; kind: 'TASK' | 'STEP' } | nu
 
 /** V38.4: how the helpers are shown; a table unless the viewer chose the list. */
 type HelperView = 'table' | 'list';
+
+/** The narrowing filters above the list, applied in the browser to the loaded helpers. */
+type HelperFilters = { search: string; kind: string; helpStatus: string; partner: string };
+
+const NO_FILTERS: HelperFilters = { search: '', kind: '', helpStatus: '', partner: '' };
 
 /**
  * V38.1 (D-38.1-2 to D-38.1-6): every helper on one page, reached from one
@@ -79,6 +87,7 @@ export function HelpersPage() {
   const [acting, setActing] = useState<Acting>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [error, setError] = useState('');
+  const [filters, setFilters] = useState<HelperFilters>(NO_FILTERS);
   const [storedView, setView] = useStoredState<HelperView>('vms.helpers.view', 'table');
   const view: HelperView = storedView === 'list' ? 'list' : 'table';
 
@@ -155,14 +164,21 @@ export function HelpersPage() {
     }
   }
 
+  const shown = useMemo(() => (helpers ? helpers.filter((helper) => matchesFilters(helper, filters)) : null), [helpers, filters]);
+  const activeFilters = Object.values(filters).filter(Boolean).length;
+
+  function setFilter(key: keyof HelperFilters) {
+    return (value: string) => setFilters((current) => ({ ...current, [key]: value }));
+  }
+
   // V38.11: ticks on helpers no longer listed (another filter, archived out of view) are dropped.
   useEffect(() => {
     setSelectedIds((current) => {
-      const listed = new Set((helpers ?? []).map((helper) => helper.id));
+      const listed = new Set((shown ?? []).map((helper) => helper.id));
       const kept = new Set([...current].filter((id) => listed.has(id)));
       return kept.size === current.size ? current : kept;
     });
-  }, [helpers]);
+  }, [shown]);
 
   function toggleSelected(id: number) {
     setSelectedIds((current) => {
@@ -199,7 +215,7 @@ export function HelpersPage() {
   const bulkActions = (
     <BulkArchiveAction
       selectedIds={selectedIds}
-      items={helpers ?? []}
+      items={shown ?? []}
       entityLabel={tr('helper(s)')}
       onArchive={(ids) => runMany(ids, (id) => archiveHelper(token ?? '', id), (count) => tr('{count} helper(s) archived.', { count }))}
       onRestore={(ids) => runMany(ids, (id) => restoreHelper(token ?? '', id), (count) => tr('{count} helper(s) restored.', { count }))}
@@ -340,7 +356,14 @@ export function HelpersPage() {
       render: (helper: Helper) => helperCategoryFor(helper.category).label,
     }]),
     { key: 'kind', label: tr('Kind'), sortValue: (helper) => HELPER_KIND_LABELS[helper.kind], render: (helper) => HELPER_KIND_LABELS[helper.kind] },
-    { key: 'details', label: tr('Details'), sortValue: (helper) => helper.details ?? '', render: (helper) => helper.details || '—' },
+    {
+      key: 'details',
+      label: tr('Details'),
+      className: 'helpers-col-details',
+      sortValue: (helper) => helper.details ?? '',
+      // Long details are cut to two lines so the table fits the screen; the full text shows on hover.
+      render: (helper) => (helper.details ? <span className="cell-clamp" title={helper.details}>{helper.details}</span> : '—'),
+    },
     {
       key: 'partner',
       label: tr('Partner'),
@@ -358,11 +381,11 @@ export function HelpersPage() {
       key: 'help',
       label: tr('Help'),
       render: (helper) => (
-        <span aria-label={tr('Help counts for {name}', { name: helper.name })}>
-          {HELP_STATUS_LABELS.TO_ASK}: {helper.toAsk}
-          {' · '}{HELP_STATUS_LABELS.ASKED}: {helper.asked}
-          {' · '}{HELP_STATUS_LABELS.HELPING}: {helper.helping}
-          {' · '}{HELP_STATUS_LABELS.DONE}: {helper.done}
+        <span className="help-counts" aria-label={tr('Help counts for {name}', { name: helper.name })}>
+          <span>{HELP_STATUS_LABELS.TO_ASK}: {helper.toAsk}</span>
+          <span>{HELP_STATUS_LABELS.ASKED}: {helper.asked}</span>
+          <span>{HELP_STATUS_LABELS.HELPING}: {helper.helping}</span>
+          <span>{HELP_STATUS_LABELS.DONE}: {helper.done}</span>
         </span>
       ),
     },
@@ -419,8 +442,17 @@ export function HelpersPage() {
             </Button>
           ))}
         </Box>}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <FilterPanel activeCount={activeFilters}>
+          <SearchBar value={filters.search} onChange={setFilter('search')} entityLabel="helpers" />
+          <FilterSelect label={tr('Kind')} value={filters.kind} onChange={setFilter('kind')} options={optionsFromLabels(HELPER_KIND_LABELS)} />
+          <FilterSelect label={tr('Help status')} value={filters.helpStatus} onChange={setFilter('helpStatus')}
+            options={optionsFromLabels(HELP_STATUS_LABELS)} />
+          <FilterSelect label={tr('Partner')} value={filters.partner} onChange={setFilter('partner')}
+            options={[{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }]} />
           {!obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
+          {activeFilters > 0 && <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>{tr('Clear filters')}</Button>}
+        </FilterPanel>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
             sx={{ ml: 'auto' }} onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
             <ToggleButton value="table">{tr('Table')}</ToggleButton>
@@ -437,7 +469,15 @@ export function HelpersPage() {
             </Box>
           </EmptyState>
         )}
-        {helpers && helpers.length > 0 && view === 'list' && selectedIds.size > 0 && (
+        {helpers && helpers.length > 0 && shown && shown.length === 0 && (
+          <EmptyState>
+            <Box sx={{ display: 'grid', gap: 1, justifyItems: 'center' }}>
+              <span>{tr('No helpers match these filters.')}</span>
+              <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>{tr('Clear filters')}</Button>
+            </Box>
+          </EmptyState>
+        )}
+        {shown && shown.length > 0 && view === 'list' && selectedIds.size > 0 && (
           <Box role="toolbar" aria-label={tr('Selected helpers')}
             sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 1, py: 1, bgcolor: 'background.default' }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('{count} selected', { count: selectedIds.size })}</Typography>
@@ -445,11 +485,13 @@ export function HelpersPage() {
             <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>{tr('Clear selection')}</Button>
           </Box>
         )}
-        {helpers && helpers.length > 0 && view === 'list' && helpers.map(renderCard)}
-        {helpers && helpers.length > 0 && view === 'table' && (
-          <DataTable rows={helpers} columns={columns} emptyMessage={tr('No helpers here yet. Add one, or add them from an obstacle.')}
-            defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}`}
-            selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (helper) => helper.name, actions: bulkActions }} />
+        {shown && shown.length > 0 && view === 'list' && shown.map(renderCard)}
+        {shown && shown.length > 0 && view === 'table' && (
+          <Box className="helpers-table">
+            <DataTable rows={shown} columns={columns} emptyMessage={tr('No helpers here yet. Add one, or add them from an obstacle.')}
+              defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}-${JSON.stringify(filters)}`}
+              selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (helper) => helper.name, actions: bulkActions }} />
+          </Box>
         )}
       </Stack>
 
@@ -493,6 +535,35 @@ export function HelpersPage() {
       )}
     </PageSection>
   );
+}
+
+const HELP_STATUS_COUNT: Record<HelpStatus, (helper: Helper) => number> = {
+  TO_ASK: (helper) => helper.toAsk,
+  ASKED: (helper) => helper.asked,
+  HELPING: (helper) => helper.helping,
+  DONE: (helper) => helper.done,
+};
+
+/** Whether a helper passes every filter that is set; an empty filter lets everything through. */
+function matchesFilters(helper: Helper, filters: HelperFilters): boolean {
+  const term = filters.search.trim().toLowerCase();
+  if (term) {
+    const text = [helper.name, helper.code, helper.referenceCode, helper.details, helper.partnerName]
+      .filter(Boolean).join(' ').toLowerCase();
+    if (!text.includes(term)) {
+      return false;
+    }
+  }
+  if (filters.kind && helper.kind !== filters.kind) {
+    return false;
+  }
+  if (filters.helpStatus && !(HELP_STATUS_COUNT[filters.helpStatus as HelpStatus]?.(helper) > 0)) {
+    return false;
+  }
+  if (filters.partner === 'linked' && !helper.partnerId) {
+    return false;
+  }
+  return !(filters.partner === 'none' && helper.partnerId);
 }
 
 /** V38.3: a positive whole number from ?obstacleId=, else null (anything else reads as no filter). */

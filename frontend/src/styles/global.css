@@ -2544,6 +2544,51 @@ button:focus-visible,
   }
 }
 
+/* Long cell text: cut to two lines with an ellipsis; the full text sits in the
+   cell's title, so it shows on hover. Keeps one long note from widening the
+   whole table. */
+.cell-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Helpers table: the widest columns give way so the table fits laptop
+   screens. Headers may wrap ("Open obstacles"), Details is capped, and the
+   four help counts wrap onto two lines instead of one long one. */
+.helpers-table .data-table thead th {
+  white-space: normal;
+}
+
+.helpers-table .helpers-col-details {
+  min-width: 160px;
+  max-width: 320px;
+}
+
+.help-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  max-width: 200px;
+}
+
+.help-counts > span {
+  white-space: nowrap;
+}
+
+@media (min-width: 1600px) {
+  .helpers-table .helpers-col-details {
+    max-width: 440px;
+  }
+
+  .help-counts {
+    max-width: none;
+  }
+}
+
 /* Laptop screens. 13 and 14 inch laptops usually give the browser
    1280-1512px of width and only 650-850px of height, so the page uses less
    gutter and the board columns may be narrower before the board scrolls. */
