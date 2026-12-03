@@ -81,6 +81,10 @@ class AccountNoticeFlowTests {
         String email = "notice-reminder-" + System.nanoTime() + "@example.com";
         String token = register(email);
         saveAddress(token, email, "old@work.org");
+        // The first save's notice is sent off the request thread: wait for it before
+        // the reset, or it can land afterwards and be counted with the second save's.
+        verify(sender, timeout(5000)).send(argThat((SimpleMailMessage message) ->
+                "Your Vision Map reminder email was changed".equals(message.getSubject())));
         reset(sender);
         saveAddress(token, email, "new@work.org");
         verify(sender, timeout(5000).times(2)).send(argThat((SimpleMailMessage message) ->
