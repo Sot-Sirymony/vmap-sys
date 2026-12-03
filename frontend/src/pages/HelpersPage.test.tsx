@@ -44,21 +44,25 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Research Design' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Helpers' })).toBeInTheDocument();
     expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { category: undefined, includeArchived: false, size: 500 });
-    const filter = screen.getByRole('group', { name: 'Category' });
-    expect(await within(filter).findByRole('button', { name: 'All (7)' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(filter).getByRole('button', { name: 'Advisor (2)' })).toHaveAttribute('aria-pressed', 'false');
+    const filter = screen.getByRole('combobox', { name: 'Category' });
+    await waitFor(() => expect(filter).toHaveAttribute('placeholder', 'All (7)'));
+    expect(filter).toHaveValue('');
+    await userEvent.click(filter);
+    expect(await screen.findByRole('option', { name: 'Advisor (2)' })).toBeInTheDocument();
     // Q-38.1-2: an empty category stays, showing what is missing.
-    expect(within(filter).getByRole('button', { name: 'Technical expert or trainer (0)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Technical expert or trainer (0)' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     expect(screen.getByText('Mentor / Expert / Book / Course', { selector: '.MuiChip-label' })).toBeInTheDocument();
   });
 
   it('narrows to one category from the filter and keeps it in the address (D-38.1-3, D-38.1-6)', async () => {
     renderCategory();
     await screen.findByRole('heading', { name: 'Research Design' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Advisor (2)' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Category' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Advisor (2)' }));
     await waitFor(() => expect(currentLocation()).toBe('/helpers?category=decision'));
     await waitFor(() => expect(helperApi.listHelpers).toHaveBeenLastCalledWith('token', { category: 'DECISION', includeArchived: false, size: 500 }));
-    expect(screen.getByRole('button', { name: 'Advisor (2)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('Advisor (2)');
     expect(screen.getByText('For a decision obstacle: someone who can help you choose.')).toBeInTheDocument();
   });
 
@@ -77,14 +81,14 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     expect(await screen.findByText('Showing helpers for Obstacle: No time on weekdays')).toBeInTheDocument();
     expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { obstacleId: 123, includeArchived: true, size: 500 });
     expect(await screen.findByRole('heading', { name: 'Old course' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Category' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Category' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /Show archived/ })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Show all helpers' }));
     await waitFor(() => expect(currentLocation()).toBe('/helpers'));
     await waitFor(() => expect(helperApi.listHelpers).toHaveBeenLastCalledWith('token', { category: undefined, includeArchived: false, size: 500 }));
     expect(screen.queryByText(/Showing helpers for Obstacle/)).not.toBeInTheDocument();
-    expect(await screen.findByRole('group', { name: 'Category' })).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Category' })).toBeInTheDocument();
   });
 
   it('names the obstacle by its number when it cannot be read, and ignores a bad obstacleId (V38.3)', async () => {
@@ -104,13 +108,14 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     renderCategory('nonsense');
     await screen.findByRole('heading', { name: 'Research Design' });
     expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { category: undefined, includeArchived: false, size: 500 });
-    expect(await screen.findByRole('button', { name: 'All (7)' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Category' })).toHaveAttribute('placeholder', 'All (7)'));
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('');
   });
 
   it('lists a category\'s helpers with their open obstacles and help counts', async () => {
     renderCategory('knowledge');
     expect(await screen.findByRole('heading', { name: 'Research Design' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mentor / Expert / Book / Course (3)' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('Mentor / Expert / Book / Course (3)'));
     expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', includeArchived: false, size: 500 });
     expect(screen.getByLabelText('Help counts for Research Design')).toHaveTextContent('2 open obstacles · To ask: 1 · Asked: 0 · Helping: 1 · Done: 0');
     expect(screen.getByRole('link', { name: 'https://example.com/book' })).toHaveAttribute('rel', 'noopener noreferrer');
@@ -399,9 +404,16 @@ describe('HelpersPage filters', { timeout: 30000 }, () => {
 
     await pick('Partner', 'No partner');
     expect(screen.getByText('No helpers match these filters.')).toBeInTheDocument();
+  });
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]);
-    expect(screen.getByRole('row', { name: /Agile Crash Course/ })).toBeInTheDocument();
+  it('shows help counts as chips that apply the help status filter, like the other list pages', async () => {
+    renderCategory();
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: '1 helping' }));
+    expect(screen.getByRole('combobox', { name: 'Help status' })).toHaveValue('Helping');
     expect(screen.getByRole('row', { name: /Dr Lina/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Agile Crash Course/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '1 helping' }));
+    expect(screen.getByRole('row', { name: /Agile Crash Course/ })).toBeInTheDocument();
   });
 });

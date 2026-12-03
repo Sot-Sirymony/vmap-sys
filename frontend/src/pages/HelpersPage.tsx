@@ -26,6 +26,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
 import { SearchBar } from '../components/common/SearchBar';
+import { SummaryStrip } from '../components/common/SummaryStrip';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
@@ -414,6 +415,17 @@ export function HelpersPage() {
   const total = counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : null;
   const withCount = (label: string, count: number | null | undefined) =>
     (count === null || count === undefined ? label : tr('{label} ({count})', { label, count }));
+  const all = helpers ?? [];
+  // Like the Partners page: a first-run page shows one invitation instead of an empty table.
+  const showFirstRun = helpers !== null && helpers.length === 0 && activeFilters === 0;
+  const helpChip = (key: HelpStatus, label: string, tone?: 'warning' | 'positive') => ({
+    key,
+    label,
+    tone,
+    count: all.filter((helper) => HELP_STATUS_COUNT[key](helper) > 0).length,
+    active: filters.helpStatus === key,
+    onClick: () => setFilter('helpStatus')(filters.helpStatus === key ? '' : key),
+  });
 
   return (
     <PageSection
@@ -421,79 +433,78 @@ export function HelpersPage() {
       subtitle={category ? category.hint : tr('The people and resources that can help you get past your obstacles.')}
       actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
     >
-      <Stack spacing={2}>
-        {obstacleId && (
-          <Alert severity="info" role="status" action={
-            <Button variant="secondary" onClick={() => setSearchParams({})}>{tr('Show all helpers')}</Button>
-          }>
-            {tr('Showing helpers for Obstacle: {title}', { title: obstacleTitle ?? `#${obstacleId}` })}
-          </Alert>
+      {obstacleId && (
+        <Alert severity="info" role="status" action={
+          <Button variant="secondary" onClick={() => setSearchParams({})}>{tr('Show all helpers')}</Button>
+        }>
+          {tr('Showing helpers for Obstacle: {title}', { title: obstacleTitle ?? `#${obstacleId}` })}
+        </Alert>
+      )}
+      {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+      {!helpers && !error && <Loading variant="table" />}
+      <SummaryStrip
+        chips={[
+          { key: 'total', label: all.length === 1 ? 'helper' : 'helpers', count: all.length },
+          helpChip('TO_ASK', 'to ask', 'warning'),
+          helpChip('ASKED', 'asked'),
+          helpChip('HELPING', 'helping', 'positive'),
+          helpChip('DONE', 'done'),
+        ]}
+      />
+      <FilterPanel activeCount={activeFilters + (category ? 1 : 0)}>
+        <SearchBar value={filters.search} onChange={setFilter('search')} entityLabel="helpers" />
+        {/* D-38.1-3: the nine categories with their counts; the choice stays in the address as ?category=. */}
+        {!obstacleId && (
+          <FilterSelect label={tr('Category')} value={category?.slug ?? ''} allLabel={withCount(tr('All'), total)}
+            onChange={(slug) => choose(helperCategoryBySlug(slug || undefined) ?? null)}
+            options={HELPER_CATEGORIES.map((item) => ({ value: item.slug, label: withCount(item.label, counts?.[item.type]) }))} />
         )}
-        {/* D-38.1-3: All, then the nine categories; scrolls sideways on a phone. */}
-        {!obstacleId && <Box role="group" aria-label={tr('Category')} sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5 }}>
-          <Button variant={category ? 'secondary' : 'primary'} aria-pressed={!category} onClick={() => choose(null)}
-            style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-            {withCount(tr('All'), total)}
-          </Button>
-          {HELPER_CATEGORIES.map((item) => (
-            <Button key={item.type} variant={category?.type === item.type ? 'primary' : 'secondary'}
-              aria-pressed={category?.type === item.type} onClick={() => choose(item)} style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-              {withCount(item.label, counts?.[item.type])}
-            </Button>
-          ))}
-        </Box>}
-        <FilterPanel activeCount={activeFilters}>
-          <SearchBar value={filters.search} onChange={setFilter('search')} entityLabel="helpers" />
-          <FilterSelect label={tr('Kind')} value={filters.kind} onChange={setFilter('kind')} options={optionsFromLabels(HELPER_KIND_LABELS)} />
-          <FilterSelect label={tr('Help status')} value={filters.helpStatus} onChange={setFilter('helpStatus')}
-            options={optionsFromLabels(HELP_STATUS_LABELS)} />
-          <FilterSelect label={tr('Partner')} value={filters.partner} onChange={setFilter('partner')}
-            options={[{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }]} />
-          {!obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
-          {activeFilters > 0 && <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>{tr('Clear filters')}</Button>}
-        </FilterPanel>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
-            sx={{ ml: 'auto' }} onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
-            <ToggleButton value="table">{tr('Table')}</ToggleButton>
-            <ToggleButton value="list">{tr('List')}</ToggleButton>
-          </ToggleButtonGroup>
+        <FilterSelect label={tr('Kind')} value={filters.kind} onChange={setFilter('kind')} options={optionsFromLabels(HELPER_KIND_LABELS)} />
+        <FilterSelect label={tr('Help status')} value={filters.helpStatus} onChange={setFilter('helpStatus')}
+          options={optionsFromLabels(HELP_STATUS_LABELS)} />
+        <FilterSelect label={tr('Partner')} value={filters.partner} onChange={setFilter('partner')}
+          options={[{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }]} />
+        {!obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
+      </FilterPanel>
+      <div className="view-toggle-row">
+        <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
+          onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
+          <ToggleButton value="table">{tr('Table')}</ToggleButton>
+          <ToggleButton value="list">{tr('List')}</ToggleButton>
+        </ToggleButtonGroup>
+      </div>
+      {showFirstRun && (
+        <EmptyState
+          headline={obstacleId ? tr('This obstacle has no helpers yet.') : tr('No helpers yet')}
+          icon={Icon}
+          action={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add your first helper')}</Button>}
+        >
+          {tr('No helpers here yet. Add one, or add them from an obstacle.')}
+        </EmptyState>
+      )}
+      {!showFirstRun && shown && view === 'list' && shown.length === 0 && (
+        <EmptyState>{tr('No helpers match these filters.')}</EmptyState>
+      )}
+      {!showFirstRun && shown && view === 'list' && selectedIds.size > 0 && (
+        <Box role="toolbar" aria-label={tr('Selected helpers')}
+          sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 1, py: 1, bgcolor: 'background.default' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('{count} selected', { count: selectedIds.size })}</Typography>
+          {bulkActions}
+          <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>{tr('Clear selection')}</Button>
         </Box>
-        {error && <ErrorMessage message={error} onRetry={() => void load()} />}
-        {!helpers && !error && <Loading />}
-        {helpers && helpers.length === 0 && (
-          <EmptyState>
-            <Box sx={{ display: 'grid', gap: 1, justifyItems: 'center' }}>
-              <Icon size={28} aria-hidden />
-              <span>{obstacleId ? tr('This obstacle has no helpers yet.') : tr('No helpers here yet. Add one, or add them from an obstacle.')}</span>
-            </Box>
-          </EmptyState>
-        )}
-        {helpers && helpers.length > 0 && shown && shown.length === 0 && (
-          <EmptyState>
-            <Box sx={{ display: 'grid', gap: 1, justifyItems: 'center' }}>
-              <span>{tr('No helpers match these filters.')}</span>
-              <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>{tr('Clear filters')}</Button>
-            </Box>
-          </EmptyState>
-        )}
-        {shown && shown.length > 0 && view === 'list' && selectedIds.size > 0 && (
-          <Box role="toolbar" aria-label={tr('Selected helpers')}
-            sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 1, py: 1, bgcolor: 'background.default' }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('{count} selected', { count: selectedIds.size })}</Typography>
-            {bulkActions}
-            <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>{tr('Clear selection')}</Button>
-          </Box>
-        )}
-        {shown && shown.length > 0 && view === 'list' && shown.map(renderCard)}
-        {shown && shown.length > 0 && view === 'table' && (
-          <Box className="helpers-table">
-            <DataTable rows={shown} columns={columns} emptyMessage={tr('No helpers here yet. Add one, or add them from an obstacle.')}
+      )}
+      {!showFirstRun && shown && view === 'list' && <Stack spacing={2}>{shown.map(renderCard)}</Stack>}
+      {!showFirstRun && shown && view === 'table' && (
+        <Card className="helpers-table">
+          <CardContent>
+            <DataTable rows={shown} columns={columns}
+              emptyMessage={activeFilters > 0 ? tr('No helpers match these filters.') : tr('No helpers here yet. Add one, or add them from an obstacle.')}
+              rowClassName={(helper) => (helper.archived ? 'row-archived' : '')}
               defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}-${JSON.stringify(filters)}`}
               selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (helper) => helper.name, actions: bulkActions }} />
-          </Box>
-        )}
-      </Stack>
+          </CardContent>
+        </Card>
+      )}
 
       {acting && token && (
         <HelperActionDialog token={token} obstacleId={acting.obstacleId}
