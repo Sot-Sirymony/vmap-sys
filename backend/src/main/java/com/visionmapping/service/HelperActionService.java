@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * links it to that help. A task goes on the step the obstacle sits on; a step
  * goes in the same goal, just before the step the obstacle blocks. Adding it
  * moves a To ask help status to Asked; from then on the help status follows
- * the action ({@link com.visionmapping.service.support.HelperActionSync}).
+ * the action ({@link com.visionmapping.service.support.PlanActionSync}).
  */
 @Service
 @Transactional

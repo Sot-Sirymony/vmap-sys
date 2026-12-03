@@ -105,4 +105,39 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
 
     @Column(nullable = false)
     private boolean archived;
+
+    /** V38.10: the task made to act on this message, if any. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "action_task_id")
+    @Setter(lombok.AccessLevel.NONE)
+    private TaskItem actionTask;
+
+    /** V38.10: the step made to act on this message, if any (a task or a step, not both). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "action_step_id")
+    @Setter(lombok.AccessLevel.NONE)
+    private VisionStep actionStep;
+
+    /** V38.10: the action status last applied, so a status set by hand stays until the action moves. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "action_status_seen", length = 20)
+    @Setter(lombok.AccessLevel.NONE)
+    private com.visionmapping.entity.enums.WorkStatus actionStatusSeen;
+
+    /** V38.10: links the new task or step acting on this message. */
+    public void linkAction(@org.springframework.lang.Nullable TaskItem task, @org.springframework.lang.Nullable VisionStep step) {
+        actionTask = task;
+        actionStep = step;
+        actionStatusSeen = com.visionmapping.entity.enums.WorkStatus.NOT_STARTED;
+    }
+
+    /** V38.10: records the action status just applied. */
+    public void noteActionStatus(com.visionmapping.entity.enums.WorkStatus status) {
+        actionStatusSeen = status;
+    }
+
+    /** V38.10: whether a live (unarchived) task or step is acting on this message. */
+    public boolean hasLiveAction() {
+        return (actionTask != null && !actionTask.isArchived()) || (actionStep != null && !actionStep.isArchived());
+    }
 }

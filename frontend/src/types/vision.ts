@@ -348,6 +348,8 @@ export type TaskSplitRequest = { rows: TaskSplitRow[]; originalOutcome: TaskSpli
 export type TaskSplitResult = { created: TaskItem[]; original: TaskItem };
 
 export type Partner = {
+  /** V38.10: the task or step made to act on it; its status follows that action. */
+  action?: HelperAction | null;
   id: number;
   code: string;
   name: string;
@@ -445,6 +447,8 @@ export type IdealPartnerProfile = {
 export type IdealPartnerProfileRequest = Omit<IdealPartnerProfile, 'id' | 'archived'>;
 
 export type CommunicationMessage = {
+  /** V38.10: the task or step made to act on it; its status follows that action. */
+  action?: HelperAction | null;
   id: number;
   partnerId?: number;
   relatedDreamId?: number;
@@ -602,6 +606,9 @@ export type HelperAction = {
 };
 
 export type HelperActionRequest = { kind: 'TASK' | 'STEP'; title: string; owner: string; priority: Priority; date: string };
+
+/** V38.10: a task (on stepId) or step (in goalId) that acts on a partner or a message. */
+export type PlanActionRequest = HelperActionRequest & { stepId?: number | null; goalId?: number | null };
 
 export type ObstacleHelperLinkRequest = { helperId: number; helpStatus: HelpStatus; note?: string | null };
 

@@ -37,7 +37,7 @@ public class ProgressCalculator {
     private final TaskItemRepository taskItemRepository;
     /** V38.9: helper actions follow the tasks and steps; null in unit tests that do not need it. */
     @Nullable
-    private final HelperActionSync helperActionSync;
+    private final PlanActionSync planActionSync;
 
     public ProgressCalculator(VisionStepRepository visionStepRepository, TaskItemRepository taskItemRepository) {
         this(visionStepRepository, taskItemRepository, null);
@@ -45,10 +45,10 @@ public class ProgressCalculator {
 
     @org.springframework.beans.factory.annotation.Autowired
     public ProgressCalculator(VisionStepRepository visionStepRepository, TaskItemRepository taskItemRepository,
-                              @Nullable HelperActionSync helperActionSync) {
+                              @Nullable PlanActionSync planActionSync) {
         this.visionStepRepository = visionStepRepository;
         this.taskItemRepository = taskItemRepository;
-        this.helperActionSync = helperActionSync;
+        this.planActionSync = planActionSync;
     }
 
     public void recalculateStep(VisionStep step) {
@@ -57,8 +57,8 @@ public class ProgressCalculator {
         if (!tasks.isEmpty()) {
             step.applyRollup(average(tasks), tasks.allComplete());
         }
-        if (helperActionSync != null) {
-            helperActionSync.afterStepChanged(step.getId());
+        if (planActionSync != null) {
+            planActionSync.afterStepChanged(step.getId());
         }
         recalculateGoal(step.getGoal());
     }
@@ -69,8 +69,8 @@ public class ProgressCalculator {
         if (!steps.isEmpty()) {
             goal.applyRollup(average(steps), steps.allComplete());
         }
-        if (helperActionSync != null) {
-            helperActionSync.afterGoalChanged(goal.getId());
+        if (planActionSync != null) {
+            planActionSync.afterGoalChanged(goal.getId());
         }
     }
 

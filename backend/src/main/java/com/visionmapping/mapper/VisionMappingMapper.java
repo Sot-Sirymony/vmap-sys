@@ -209,6 +209,7 @@ public class VisionMappingMapper {
                 .vettedAt(entity.getVettedAt())
                 .workStyleType(entity.getWorkStyleType())
                 .archived(entity.isArchived())
+                .action(actionOf(entity.getActionTask(), entity.getActionStep()))
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();
@@ -268,6 +269,7 @@ public class VisionMappingMapper {
                 .status(entity.getStatus())
                 .followUpDate(entity.getFollowUpDate())
                 .archived(entity.isArchived())
+                .action(actionOf(entity.getActionTask(), entity.getActionStep()))
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();
@@ -359,14 +361,19 @@ public class VisionMappingMapper {
     /** V38.9: the task or step acting on a helper link, or null. */
     @Nullable
     public static ObstacleHelperLinkResponse.Action actionOf(ObstacleHelper link) {
-        TaskItem task = link.getActionTask();
+        return actionOf(link.getActionTask(), link.getActionStep());
+    }
+
+    /** V38.10: a task or step acting on a helper, partner or message, or null. */
+    @Nullable
+    public static ObstacleHelperLinkResponse.Action actionOf(@Nullable TaskItem task, @Nullable VisionStep actionStep) {
         if (task != null) {
             VisionStep step = task.getStep();
             return new ObstacleHelperLinkResponse.Action("TASK", task.getId(), task.getTitle(), task.getStatus(),
                     task.getProgressPercent(), task.isArchived(), step.getId(), step.getGoal().getId(),
                     step.getGoal().getDream().getId());
         }
-        VisionStep step = link.getActionStep();
+        VisionStep step = actionStep;
         if (step != null) {
             return new ObstacleHelperLinkResponse.Action("STEP", step.getId(), step.getTitle(), step.getStatus(),
                     step.getProgressPercent(), step.isArchived(), step.getId(), step.getGoal().getId(),

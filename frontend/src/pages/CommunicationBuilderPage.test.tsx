@@ -7,10 +7,11 @@ import * as communicationApi from '../api/communicationApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as partnerApi from '../api/partnerApi';
+import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists, emptyPage, pageOf } from '../test/apiMocks';
-import { aDream, aPartner } from '../test/builders';
+import { aDream, aGoal, aPartner, aStep } from '../test/builders';
 import { renderPage } from '../test/render';
 import type { CommunicationMessage } from '../types/vision';
 import { CommunicationBuilderPage } from './CommunicationBuilderPage';
@@ -21,6 +22,7 @@ vi.mock('../api/communicationApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/partnerApi');
+vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 
 const request: CommunicationMessage = {
@@ -53,7 +55,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    answerEmptyLists([dreamApi, goalApi, taskApi]);
+    answerEmptyLists([dreamApi, goalApi, taskApi, stepApi]);
     vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([request, thanks]));
     vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 5, name: 'Dr. Mentor' })]));
     vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 1, title: 'Become a researcher' })]);
@@ -63,6 +65,46 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ reason: 'OK' } as never);
   });
   afterEach(() => setCurrentLanguage('en'));
+
+  it('adds a task to send a draft, on a chosen step, and shows it as the next action (V38.10)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 4, dreamId: 1, title: 'Prepare one concept note' })]);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 7, goalId: 4, title: 'Search literature' })]);
+    const withAction = { ...thanks, subject: 'Ask for data', partnerId: 5, action: { kind: 'TASK' as const, id: 90, title: 'Send "Ask for data" to Dr. Mentor',
+      status: 'NOT_STARTED' as const, progressPercent: 0, archived: false, stepId: 7, goalId: 4, dreamId: 1 } };
+    const draft = { ...thanks, subject: 'Ask for data', partnerId: 5 };
+    vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([request, draft]));
+    vi.mocked(communicationApi.createMessageAction).mockResolvedValue(withAction);
+    renderPage(<CommunicationBuilderPage />);
+    await screen.findByText('Ask for data', { selector: 'td, td *' });
+    await userEvent.click(within(row('Ask for data')).getByRole('button', { name: 'Message actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Add task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take action on Ask for data' });
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Send "Ask for data" to Dr. Mentor');
+    expect(within(dialog).getByRole('button', { name: 'Add task' })).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'On step' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Search literature' }));
+    vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([request, withAction]));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add task' }));
+    await waitFor(() => expect(communicationApi.createMessageAction).toHaveBeenCalledWith('token', 2, expect.objectContaining({
+      kind: 'TASK', stepId: 7, goalId: null, title: 'Send "Ask for data" to Dr. Mentor',
+    })));
+    expect(await within(row('Ask for data')).findByRole('link', { name: 'Send "Ask for data" to Dr. Mentor' })).toHaveAttribute('href', '/dreams/1?edit=task-90');
+  });
+
+  it('suggests a follow-up for a sent message and a step in its goal (V38.10)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 4, dreamId: 1, title: 'Prepare one concept note' })]);
+    vi.mocked(communicationApi.createMessageAction).mockResolvedValue(request);
+    renderPage(<CommunicationBuilderPage />);
+    await screen.findByText('Request for guidance', { selector: 'td, td *' });
+    await userEvent.click(within(row('Request for guidance')).getByRole('button', { name: 'Message actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Add step' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Follow up "Request for guidance" with Dr. Mentor');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'In goal' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Prepare one concept note' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add step' }));
+    await waitFor(() => expect(communicationApi.createMessageAction).toHaveBeenCalledWith('token', 1, expect.objectContaining({ kind: 'STEP', goalId: 4 })));
+  });
 
   it('lists messages with their audience, status and follow-up date', async () => {
     renderPage(<CommunicationBuilderPage />);

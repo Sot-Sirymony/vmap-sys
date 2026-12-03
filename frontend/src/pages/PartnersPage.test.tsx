@@ -49,6 +49,31 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     vi.mocked(partnerApi.archivePartner).mockResolvedValue(undefined as never);
   });
 
+  it('adds a task to contact a partner on the step it is linked to, and shows it as the next action (V38.10)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 4, title: 'Prepare one concept note' })]);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 7, goalId: 4, title: 'Search literature' })]);
+    const linked = { ...mentor, relatedStepId: 7 };
+    const acted = { ...linked, action: { kind: 'TASK' as const, id: 90, title: 'Contact Dr. Mentor', status: 'IN_PROGRESS' as const,
+      progressPercent: 40, archived: false, stepId: 7, goalId: 4, dreamId: 1 } };
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([linked, funder]));
+    vi.mocked(partnerApi.createPartnerAction).mockResolvedValue(acted);
+    renderPage(<PartnersPage />);
+    await screen.findByText('Dr. Mentor', { selector: 'td, td *' });
+    await userEvent.click(within(row('Dr. Mentor')).getByRole('button', { name: 'Partner actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Add task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take action with Dr. Mentor' });
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Contact Dr. Mentor');
+    expect(within(dialog).getByRole('combobox', { name: 'On step' })).toHaveTextContent('Search literature');
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([acted, funder]));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add task' }));
+    await waitFor(() => expect(partnerApi.createPartnerAction).toHaveBeenCalledWith('token', 1, expect.objectContaining({ kind: 'TASK', stepId: 7 })));
+    expect(await within(row('Dr. Mentor')).findByText(/Task:/)).toHaveTextContent('Task: Contact Dr. Mentor · In Progress · 40%');
+
+    // One live action at a time.
+    await userEvent.click(within(row('Dr. Mentor')).getByRole('button', { name: 'Partner actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Add task' })).not.toBeInTheDocument();
+  });
+
   it('lists partners with their support type and status, and counts them by status', async () => {
     renderPage(<PartnersPage />);
     expect(await screen.findByText('Dr. Mentor', { selector: 'td, td *' })).toBeInTheDocument();

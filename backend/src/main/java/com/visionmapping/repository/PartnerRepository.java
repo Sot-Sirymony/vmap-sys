@@ -105,4 +105,17 @@ public interface PartnerRepository extends JpaRepository<Partner, Long>, CodedRe
 
     /** FR-75: partners who have said yes. */
     long countByUser_IdAndArchivedFalseAndStatusIn(Long userId, List<PartnerStatus> statuses);
+
+    /** V38.10: the partners acted on by a task of this step, or by this step itself. */
+    @org.springframework.data.jpa.repository.Query("""
+            select x from Partner x
+            left join x.actionTask t
+            left join x.actionStep s
+            where t.step.id = :stepId or s.id = :stepId
+            """)
+    java.util.List<com.visionmapping.entity.Partner> findActedOnFromStep(@org.springframework.data.repository.query.Param("stepId") Long stepId);
+
+    /** V38.10: the partners acted on by a step of this goal. */
+    @org.springframework.data.jpa.repository.Query("select x from Partner x join x.actionStep s where s.goal.id = :goalId")
+    java.util.List<com.visionmapping.entity.Partner> findActedOnByStepsOfGoal(@org.springframework.data.repository.query.Param("goalId") Long goalId);
 }

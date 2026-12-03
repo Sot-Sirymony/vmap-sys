@@ -60,4 +60,17 @@ public interface CommunicationMessageRepository extends JpaRepository<Communicat
 
     /** V15 baselines (AHBO-04): Sent or Followed Up messages whose follow-up date has passed. */
     long countByArchivedFalseAndStatusInAndFollowUpDateBefore(java.util.Collection<CommunicationStatus> statuses, java.time.LocalDate date);
+
+    /** V38.10: the messages acted on by a task of this step, or by this step itself. */
+    @org.springframework.data.jpa.repository.Query("""
+            select x from CommunicationMessage x
+            left join x.actionTask t
+            left join x.actionStep s
+            where t.step.id = :stepId or s.id = :stepId
+            """)
+    java.util.List<com.visionmapping.entity.CommunicationMessage> findActedOnFromStep(@org.springframework.data.repository.query.Param("stepId") Long stepId);
+
+    /** V38.10: the messages acted on by a step of this goal. */
+    @org.springframework.data.jpa.repository.Query("select x from CommunicationMessage x join x.actionStep s where s.goal.id = :goalId")
+    java.util.List<com.visionmapping.entity.CommunicationMessage> findActedOnByStepsOfGoal(@org.springframework.data.repository.query.Param("goalId") Long goalId);
 }

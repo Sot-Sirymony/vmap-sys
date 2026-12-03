@@ -29,6 +29,8 @@ public record CommunicationMessageResponse(
         CommunicationStatus status,
         LocalDate followUpDate,
         boolean archived,
+        // V38.10: the task or step made to act on it, or null.
+        ObstacleHelperLinkResponse.Action action,
         Instant createdAt,
         Instant updatedAt
 ) {

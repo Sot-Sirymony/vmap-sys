@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import Alert from '@mui/material/Alert';
 import FormControl from '@mui/material/FormControl';
+import ListSubheader from '@mui/material/ListSubheader';
 import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
@@ -9,7 +10,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { createHelperAction } from '../../api/obstacleApi';
 import { tr } from '../../i18n/translate';
-import type { HelperAction, HelperKind, Obstacle, Priority, Severity } from '../../types/vision';
+import type { Goal, HelperAction, HelperActionRequest, HelperKind, Obstacle, Priority, Severity, VisionStep } from '../../types/vision';
 import { priorityLabels, workStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -65,6 +66,142 @@ export function HelperActionSummary({ action }: Readonly<{ action: HelperAction 
   );
 }
 
+/** V38.10: where a partner's or message's action can go, and where it starts. */
+export type ActionPlaces = {
+  goals: Goal[];
+  steps: VisionStep[];
+  defaultStepId?: number | null;
+  defaultGoalId?: number | null;
+};
+
+type ActionDialogProps = {
+  heading: string;
+  kind: ActionKind;
+  initialTitle: string;
+  defaultOwner: string;
+  defaultPriority?: Priority;
+  /** What happens to the status once the action moves, in one sentence. */
+  followText: string;
+  /** With places, the person chooses the step (task) or goal (step); without, the server places it. */
+  places?: ActionPlaces;
+  taskHint?: string;
+  stepHint?: string;
+  onClose: () => void;
+  submit: (request: HelperActionRequest & { stepId?: number | null; goalId?: number | null }) => Promise<void>;
+};
+
+/**
+ * V38.9, V38.10: the form for a task or step that acts on something (a helper,
+ * a partner, a message). Its status then follows the action.
+ */
+export function ActionDialog({
+  heading, kind: startKind, initialTitle, defaultOwner, defaultPriority = 'MEDIUM', followText, places, taskHint, stepHint,
+  onClose, submit,
+}: Readonly<ActionDialogProps>) {
+  const [kind, setKind] = useState<ActionKind>(startKind);
+  const [title, setTitle] = useState(initialTitle);
+  const [owner, setOwner] = useState(defaultOwner);
+  const [priority, setPriority] = useState<Priority>(defaultPriority);
+  const [date, setDate] = useState(inDays(7));
+  const liveGoals = (places?.goals ?? []).filter((goal) => !goal.archived);
+  const liveSteps = (places?.steps ?? []).filter((step) => !step.archived && liveGoals.some((goal) => goal.id === step.goalId));
+  const startStep = places?.defaultStepId && liveSteps.some((step) => step.id === places.defaultStepId) ? places.defaultStepId : null;
+  const startGoal = places?.defaultGoalId ?? liveSteps.find((step) => step.id === startStep)?.goalId ?? null;
+  const [stepId, setStepId] = useState(startStep ? String(startStep) : '');
+  const [goalId, setGoalId] = useState(startGoal && liveGoals.some((goal) => goal.id === startGoal) ? String(startGoal) : '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const placeMissing = places ? (kind === 'TASK' ? !stepId : !goalId) : false;
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    setSaving(true);
+    setError('');
+    try {
+      await submit({
+        kind, title: title.trim(), owner: owner.trim(), priority, date,
+        ...(places ? { stepId: kind === 'TASK' ? Number(stepId) : null, goalId: kind === 'STEP' ? Number(goalId) : null } : {}),
+      });
+    } catch (saveError) {
+      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to add the action.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal title={heading} onClose={onClose}>
+      <form className="form-grid" onSubmit={(event) => void onSubmit(event)} aria-label={heading}>
+        <div className="field-full">
+          <ToggleButtonGroup exclusive size="small" value={kind} aria-label={tr('Add as')}
+            onChange={(_event, next: ActionKind | null) => { if (next) setKind(next); }}>
+            <ToggleButton value="TASK">{tr('Task')}</ToggleButton>
+            <ToggleButton value="STEP">{tr('Step')}</ToggleButton>
+          </ToggleButtonGroup>
+          {(kind === 'TASK' ? taskHint : stepHint) && <span className="field-hint">{kind === 'TASK' ? taskHint : stepHint}</span>}
+        </div>
+        <label className="field-full">
+          {tr('Title')}
+          <Input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={220} autoFocus />
+        </label>
+        {places && kind === 'TASK' && (
+          <label className="field-full">
+            {tr('On step')}
+            <FormControl fullWidth size="small">
+              <Select SelectDisplayProps={{ 'aria-label': tr('On step') }} displayEmpty value={stepId} onChange={(event) => setStepId(event.target.value)}>
+                <MenuItem value="" disabled>{liveSteps.length === 0 ? tr('No steps yet. Add a step instead.') : tr('Choose a step')}</MenuItem>
+                {liveGoals.flatMap((goal) => {
+                  const goalSteps = liveSteps.filter((step) => step.goalId === goal.id);
+                  return goalSteps.length === 0 ? [] : [
+                    <ListSubheader key={`goal-${goal.id}`}>{goal.title}</ListSubheader>,
+                    ...goalSteps.map((step) => <MenuItem key={step.id} value={String(step.id)}>{step.title}</MenuItem>),
+                  ];
+                })}
+              </Select>
+            </FormControl>
+          </label>
+        )}
+        {places && kind === 'STEP' && (
+          <label className="field-full">
+            {tr('In goal')}
+            <FormControl fullWidth size="small">
+              <Select SelectDisplayProps={{ 'aria-label': tr('In goal') }} displayEmpty value={goalId} onChange={(event) => setGoalId(event.target.value)}>
+                <MenuItem value="" disabled>{liveGoals.length === 0 ? tr('No goals yet') : tr('Choose a goal')}</MenuItem>
+                {liveGoals.map((goal) => <MenuItem key={goal.id} value={String(goal.id)}>{goal.title}</MenuItem>)}
+              </Select>
+            </FormControl>
+          </label>
+        )}
+        <label>
+          {tr('Owner')}
+          <Input value={owner} onChange={(event) => setOwner(event.target.value)} required maxLength={160} />
+        </label>
+        <label>
+          {kind === 'TASK' ? tr('Due Date') : tr('Target Date')}
+          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
+        </label>
+        <label>
+          {tr('Priority')}
+          <FormControl fullWidth size="small">
+            <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
+              {(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as Priority[]).map((value) => <MenuItem key={value} value={value}>{priorityLabels[value]}</MenuItem>)}
+            </Select>
+          </FormControl>
+        </label>
+        <p className="field-full field-hint">{followText}</p>
+        {error && <Alert severity="error" className="field-full">{error}</Alert>}
+        <div className="field-full row-actions">
+          <Button type="submit" disabled={saving || !title.trim() || !owner.trim() || !date || placeMissing}>
+            {kind === 'TASK' ? tr('Add task') : tr('Add step')}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 type DialogProps = {
   token: string;
   obstacleId: number;
@@ -84,78 +221,20 @@ type DialogProps = {
  * Helping, Completed → Done.
  */
 export function HelperActionDialog({
-  token, obstacleId, obstacleSeverity, helper, kind: startKind, defaultOwner, onClose, onCreated,
+  token, obstacleId, obstacleSeverity, helper, kind, defaultOwner, onClose, onCreated,
 }: Readonly<DialogProps>) {
-  const [kind, setKind] = useState<ActionKind>(startKind);
-  const [title, setTitle] = useState(suggestedActionTitle(helper.kind, helper.name));
-  const [owner, setOwner] = useState(defaultOwner);
-  const [priority, setPriority] = useState<Priority>(priorityFor(obstacleSeverity));
-  const [date, setDate] = useState(inDays(7));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    setSaving(true);
-    setError('');
-    try {
-      onCreated(await createHelperAction(token, obstacleId, helper.helperId, {
-        kind, title: title.trim(), owner: owner.trim(), priority, date,
-      }));
-    } catch (saveError) {
-      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to add the action.'));
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return (
-    <Modal title={tr('Take action with {name}', { name: helper.name })} onClose={onClose}>
-      <form className="form-grid" onSubmit={(event) => void submit(event)} aria-label={tr('Take action with {name}', { name: helper.name })}>
-        <div className="field-full">
-          <ToggleButtonGroup exclusive size="small" value={kind} aria-label={tr('Add as')}
-            onChange={(_event, next: ActionKind | null) => { if (next) setKind(next); }}>
-            <ToggleButton value="TASK">{tr('Task')}</ToggleButton>
-            <ToggleButton value="STEP">{tr('Step')}</ToggleButton>
-          </ToggleButtonGroup>
-          <span className="field-hint">
-            {kind === 'TASK'
-              ? tr('A task on the step this obstacle blocks.')
-              : tr('A step of its own, just before the step this obstacle blocks.')}
-          </span>
-        </div>
-        <label className="field-full">
-          {tr('Title')}
-          <Input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={220} autoFocus />
-        </label>
-        <label>
-          {tr('Owner')}
-          <Input value={owner} onChange={(event) => setOwner(event.target.value)} required maxLength={160} />
-        </label>
-        <label>
-          {kind === 'TASK' ? tr('Due Date') : tr('Target Date')}
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
-        </label>
-        <label>
-          {tr('Priority')}
-          <FormControl fullWidth size="small">
-            <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
-              {(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as Priority[]).map((value) => <MenuItem key={value} value={value}>{priorityLabels[value]}</MenuItem>)}
-            </Select>
-          </FormControl>
-        </label>
-        <p className="field-full field-hint">
-          {tr('The help status follows it: Asked now, Helping once it is in progress, Done when it is completed.')}
-        </p>
-        {error && <Alert severity="error" className="field-full">{error}</Alert>}
-        <div className="field-full row-actions">
-          <Button type="submit" disabled={saving || !title.trim() || !owner.trim() || !date}>
-            {kind === 'TASK' ? tr('Add task') : tr('Add step')}
-          </Button>
-          <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
-        </div>
-      </form>
-    </Modal>
+    <ActionDialog
+      heading={tr('Take action with {name}', { name: helper.name })}
+      kind={kind}
+      initialTitle={suggestedActionTitle(helper.kind, helper.name)}
+      defaultOwner={defaultOwner}
+      defaultPriority={priorityFor(obstacleSeverity)}
+      taskHint={tr('A task on the step this obstacle blocks.')}
+      stepHint={tr('A step of its own, just before the step this obstacle blocks.')}
+      followText={tr('The help status follows it: Asked now, Helping once it is in progress, Done when it is completed.')}
+      onClose={onClose}
+      submit={async (request) => onCreated(await createHelperAction(token, obstacleId, helper.helperId, request))}
+    />
   );
 }

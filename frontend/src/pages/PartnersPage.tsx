@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listGoals } from '../api/goalApi';
-import { archivePartner, permanentlyDeletePartner, createPartner, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
+import { archivePartner, permanentlyDeletePartner, createPartner, createPartnerAction, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -27,6 +27,7 @@ import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../compone
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
+import { ActionDialog, HelperActionSummary } from '../components/obstacles/HelperAction';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -62,7 +63,9 @@ const EMPTY_INTEGRITY_FLAGS: Record<IntegrityFlagKey, boolean> = {
 const SUPPORT_TYPES: PartnerSupportType[] = ['MENTOR', 'EXPERT', 'ADVISOR', 'COLLEAGUE', 'FINANCIAL', 'TECHNICAL', 'EMOTIONAL', 'OTHER'];
 
 export function PartnersPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  // V38.10: the partner a new task or step is being made for.
+  const [acting, setActing] = useState<{ partner: Partner; kind: 'TASK' | 'STEP' } | null>(null);
   const navigate = useNavigate();
   // Partners are paged and sorted by the server, so the table only renders what
   // the current request returned.
@@ -390,7 +393,14 @@ export function PartnersPage() {
         onRestore={() => void crud.restore(partner.id)}
         onDeletePermanently={() => void crud.permanentlyDelete(partner.id)}
         archived={partner.archived}
-        extraActions={[{ label: tr('View details'), onClick: () => navigate(`/partners/${partner.id}`) }]}
+        extraActions={[
+          { label: tr('View details'), onClick: () => navigate(`/partners/${partner.id}`) },
+          // V38.10: one live action at a time; its status is shown in the Next action column.
+          ...(partner.action && !partner.action.archived ? [] : [
+            { label: tr('Add task'), onClick: () => setActing({ partner, kind: 'TASK' }) },
+            { label: tr('Add step'), onClick: () => setActing({ partner, kind: 'STEP' }) },
+          ]),
+        ]}
         label={tr('Partner actions')}
       />
     );
@@ -411,6 +421,12 @@ export function PartnersPage() {
       label: tr('Status'),
       sortValue: (partner) => partner.status,
       render: (partner) => <StatusBadge status={partner.status} />,
+    },
+    {
+      // V38.10: the task or step acting on this partner, with its status and progress.
+      key: 'nextAction',
+      label: tr('Next action'),
+      render: (partner) => (partner.action ? <HelperActionSummary action={partner.action} /> : '—'),
     },
     {
       key: 'actions',
@@ -675,6 +691,7 @@ export function PartnersPage() {
               <div className="inline-meta">
                 <span>{partnerSupportTypeLabels[partner.supportType]}</span>
               </div>
+              {partner.action && <HelperActionSummary action={partner.action} />}
             </>
           )}
           cardActions={(partner) => renderPartnerActions(partner)}
@@ -757,6 +774,28 @@ export function PartnersPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+      {acting && token && (
+        <ActionDialog
+          heading={tr('Take action with {name}', { name: acting.partner.name })}
+          kind={acting.kind}
+          initialTitle={tr('Contact {name}', { name: acting.partner.name })}
+          defaultOwner={user?.fullName ?? ''}
+          places={{
+            goals, steps,
+            defaultStepId: acting.partner.relatedStepId
+              ?? tasks.find((task) => task.id === acting.partner.relatedTaskId)?.stepId ?? null,
+            defaultGoalId: acting.partner.relatedGoalId ?? null,
+          }}
+          stepHint={tr('A step of its own. If the partner is linked to a step in that goal, it goes just before it.')}
+          followText={tr('The partner status follows it: Contacted once it is in progress, Active when it is completed.')}
+          onClose={() => setActing(null)}
+          submit={async (request) => {
+            await createPartnerAction(token, acting.partner.id, request);
+            setActing(null);
+            await crud.reload();
+          }}
+        />
       )}
     </PageSection>
   );

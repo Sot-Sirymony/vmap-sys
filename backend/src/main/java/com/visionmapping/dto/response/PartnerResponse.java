@@ -42,6 +42,8 @@ public record PartnerResponse(
         // FR-49.3: the user's own estimate, never a partner self-report.
         WorkStyleArchetype workStyleType,
         boolean archived,
+        // V38.10: the task or step made to act on it, or null.
+        ObstacleHelperLinkResponse.Action action,
         Instant createdAt,
         Instant updatedAt
 ) {

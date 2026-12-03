@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { Page, Partner, PartnerRequest } from '../types/vision';
+import type { Page, Partner, PartnerRequest, PlanActionRequest } from '../types/vision';
 
 /** Empty values are omitted, which the API reads as "don't filter on this". */
 export type PartnerFilters = {
@@ -82,4 +82,9 @@ export function permanentlyDeletePartner(token: string, id: number) {
     method: 'DELETE',
     token,
   });
+}
+
+/** V38.10: a task or step that acts on a partner; the partner's status then follows it. */
+export function createPartnerAction(token: string, id: number, request: PlanActionRequest) {
+  return apiClient<Partner>(`/partners/${id}/action`, { method: 'POST', token, body: JSON.stringify(request) });
 }

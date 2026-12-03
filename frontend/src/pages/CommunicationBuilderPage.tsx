@@ -7,10 +7,11 @@ import { DraftPriorityCard, FollowUpDueCard } from '../components/communication/
 import { progressLine } from '../utils/messageTemplates';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import { archiveCommunicationMessage, permanentlyDeleteCommunicationMessage, createCommunicationMessage, listCommunicationMessages, restoreCommunicationMessage, updateCommunicationMessage } from '../api/communicationApi';
+import { archiveCommunicationMessage, permanentlyDeleteCommunicationMessage, createCommunicationMessage, createMessageAction, listCommunicationMessages, restoreCommunicationMessage, updateCommunicationMessage } from '../api/communicationApi';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listPartners } from '../api/partnerApi';
+import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -27,6 +28,7 @@ import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../compone
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
+import { ActionDialog, HelperActionSummary } from '../components/obstacles/HelperAction';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -36,7 +38,7 @@ import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, Dream, Goal, NewMessageDraft, Partner, TaskItem } from '../types/vision';
+import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, Dream, Goal, NewMessageDraft, Partner, TaskItem, VisionStep } from '../types/vision';
 import { communicationStatusLabels } from '../utils/enumLabels';
 import { generateMessageBody, type MessageTone } from '../utils/communicationMessageGenerator';
 import { PageSection } from './PageSection';
@@ -46,7 +48,10 @@ import { PitchCoachCard } from '../components/ai/PitchCoachCard';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
 
 export function CommunicationBuilderPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  // V38.10: the message a new task or step is being made for.
+  const [acting, setActing] = useState<{ message: CommunicationMessage; kind: 'TASK' | 'STEP' } | null>(null);
+  const [steps, setSteps] = useState<VisionStep[]>([]);
   // Messages are paged and sorted by the server, so the table only renders what
   // the current request returned.
   const [page, setPage] = useState(0);
@@ -145,12 +150,13 @@ export function CommunicationBuilderPage() {
       return;
     }
     void crud.reload();
-    void Promise.all([listPartners(token, 0, 500), listDreams(token), listGoals(token), listTasks(token)]).then(
-      ([partnerPage, dreamData, goalData, taskData]) => {
+    void Promise.all([listPartners(token, 0, 500), listDreams(token), listGoals(token), listTasks(token), listSteps(token)]).then(
+      ([partnerPage, dreamData, goalData, taskData, stepData]) => {
         setPartners(partnerPage.content);
         setDreams(dreamData);
         setGoals(goalData);
         setTasks(taskData);
+        setSteps(stepData);
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -331,6 +337,10 @@ export function CommunicationBuilderPage() {
         onDeletePermanently={() => void crud.permanentlyDelete(message.id)}
         archived={message.archived}
         label={tr('Message actions')}
+        extraActions={message.action && !message.action.archived ? [] : [
+          { label: tr('Add task'), onClick: () => setActing({ message, kind: 'TASK' }) },
+          { label: tr('Add step'), onClick: () => setActing({ message, kind: 'STEP' }) },
+        ]}
       />
       </>
     );
@@ -362,6 +372,12 @@ export function CommunicationBuilderPage() {
       label: tr('Follow Up'),
       sortValue: (message) => message.followUpDate,
       render: (message) => message.followUpDate ?? '-',
+    },
+    {
+      // V38.10: the task or step acting on this message, with its status and progress.
+      key: 'nextAction',
+      label: tr('Next action'),
+      render: (message) => (message.action ? <HelperActionSummary action={message.action} /> : '—'),
     },
     {
       key: 'actions',
@@ -666,6 +682,7 @@ export function CommunicationBuilderPage() {
                 {message.audience || tr('No audience')}
                 {message.followUpDate ? ` · ${tr('Follow up {date}', { date: message.followUpDate })}` : ''}
               </p>
+              {message.action && <HelperActionSummary action={message.action} />}
             </>
           )}
           cardActions={(message) => renderMessageActions(message)}
@@ -723,9 +740,40 @@ export function CommunicationBuilderPage() {
         </CardContent>
       </Card>
       )}
+      {acting && token && (
+        <ActionDialog
+          heading={tr('Take action on {subject}', { subject: acting.message.subject || tr('(No subject)') })}
+          kind={acting.kind}
+          initialTitle={messageActionTitle(acting.message, partners)}
+          defaultOwner={user?.fullName ?? ''}
+          places={{
+            goals, steps,
+            defaultStepId: tasks.find((task) => task.id === acting.message.relatedTaskId)?.stepId ?? null,
+            defaultGoalId: acting.message.relatedGoalId ?? null,
+          }}
+          stepHint={tr('A step of its own. If the message is about a task in that goal, it goes just before that task\'s step.')}
+          followText={tr('The message status follows it: when it is completed, a Draft becomes Sent and a Sent message becomes Followed Up.')}
+          onClose={() => setActing(null)}
+          submit={async (request) => {
+            await createMessageAction(token, acting.message.id, request);
+            setActing(null);
+            await crud.reload();
+          }}
+        />
+      )}
     </PageSection>
     </PageAssistantProvider>
   );
+}
+
+/** V38.10: a first title for a message's action: send a draft, follow up a sent one. */
+function messageActionTitle(message: CommunicationMessage, partners: Partner[]): string {
+  const partner = partners.find((item) => item.id === message.partnerId)?.name;
+  const what = message.subject ? `"${message.subject}"` : tr('the message');
+  if (message.status === 'DRAFT') {
+    return partner ? tr('Send {what} to {partner}', { what, partner }) : tr('Send {what}', { what });
+  }
+  return partner ? tr('Follow up {what} with {partner}', { what, partner }) : tr('Follow up {what}', { what });
 }
 
 function optionalNumber(value: string) {

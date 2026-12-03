@@ -39,6 +39,7 @@ import com.visionmapping.dto.response.PagedResponse;
 public class CommunicationMessageController {
 
     private final CommunicationMessageService service;
+    private final com.visionmapping.service.PlanActionService planActionService;
 
     @Operation(summary = "List messages, one page at a time")
     @GetMapping
@@ -74,6 +75,14 @@ public class CommunicationMessageController {
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CommunicationMessageResponse> updateStatus(@PathVariable @Positive Long id, @Valid @RequestBody StatusUpdateRequest<CommunicationStatus> request) {
         return ResponseEntity.ok(service.updateCommunicationStatus(id, request.status()));
+    }
+
+    /** V38.10: a task or step that acts on this message; its status then follows it. */
+    @Operation(summary = "Add a task or step for a message")
+    @PostMapping(value = "/{id}/action", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<com.visionmapping.dto.response.CommunicationMessageResponse> createAction(@PathVariable @Positive Long id,
+            @Valid @RequestBody com.visionmapping.dto.request.PlanActionRequest request) {
+        return ResponseEntity.ok(planActionService.createForMessage(id, request));
     }
 
     @Operation(summary = "Archive a message")

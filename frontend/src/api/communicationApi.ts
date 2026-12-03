@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { CommunicationMessage, CommunicationMessageRequest, Page } from '../types/vision';
+import type { CommunicationMessage, CommunicationMessageRequest, Page, PlanActionRequest } from '../types/vision';
 
 /** Empty values are omitted, which the API reads as "don't filter on this". */
 export type CommunicationFilters = {
@@ -77,4 +77,9 @@ export function permanentlyDeleteCommunicationMessage(token: string, id: number)
     method: 'DELETE',
     token,
   });
+}
+
+/** V38.10: a task or step that acts on a message; the message's status then follows it. */
+export function createMessageAction(token: string, id: number, request: PlanActionRequest) {
+  return apiClient<CommunicationMessage>(`/communication-messages/${id}/action`, { method: 'POST', token, body: JSON.stringify(request) });
 }

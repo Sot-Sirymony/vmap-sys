@@ -40,6 +40,7 @@ import com.visionmapping.dto.response.PagedResponse;
 public class PartnerController {
 
     private final PartnerService service;
+    private final com.visionmapping.service.PlanActionService planActionService;
 
     @Operation(summary = "List partners, one page at a time")
     @GetMapping
@@ -76,6 +77,14 @@ public class PartnerController {
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PartnerResponse> updateStatus(@PathVariable @Positive Long id, @Valid @RequestBody StatusUpdateRequest<PartnerStatus> request) {
         return ResponseEntity.ok(service.updatePartnerStatus(id, request.status()));
+    }
+
+    /** V38.10: a task or step that acts on this partner; its status then follows it. */
+    @Operation(summary = "Add a task or step for a partner")
+    @PostMapping(value = "/{id}/action", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<com.visionmapping.dto.response.PartnerResponse> createAction(@PathVariable @Positive Long id,
+            @Valid @RequestBody com.visionmapping.dto.request.PlanActionRequest request) {
+        return ResponseEntity.ok(planActionService.createForPartner(id, request));
     }
 
     @Operation(summary = "Archive a partner")
