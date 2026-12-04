@@ -40,6 +40,7 @@ import { StatusBoard } from '../components/common/StatusBoard';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { useAuth } from '../context/AuthContext';
+import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
@@ -98,6 +99,8 @@ export function ObstaclesPage() {
   // from the loaded list by the currently-selected type — either way live.
   const [relatedObstacles, setRelatedObstacles] = useState<Obstacle[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
+  // V39 (D-39-2): the Get help dialog, empty from the header or on one open obstacle.
+  const [getHelp, setGetHelp] = useState<{ obstacle: Obstacle | null } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Opened by the command palette / 'n' shortcut (FR-29); param stripped so
@@ -434,6 +437,8 @@ export function ObstaclesPage() {
         // V17 BL-FR-05: opens the form at "Where is this blocker?".
         // V17 BL-FR-20: every open, non-exempt obstacle can become a "find help" step.
         extraActions={[
+          ...(!obstacle.archived && (obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS')
+            ? [{ label: tr('Get help'), onClick: () => setGetHelp({ obstacle }) }] : []),
           ...(needsPlacing(obstacle) ? [{ label: tr('Move to a step'), onClick: () => startEdit(obstacle) }] : []),
           ...(canTurnIntoStep(obstacle) ? [{ label: tr('Turn into a step'), onClick: () => setConvertObstacle(obstacle) }] : []),
         ]}
@@ -909,7 +914,8 @@ export function ObstaclesPage() {
       actions={(
         <>
           <PageHelpButton />
-          <Button type="button" onClick={() => setCreateOpen(true)}>{tr('Create obstacle')}</Button>
+          <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create obstacle')}</Button>
+          <Button type="button" onClick={() => setGetHelp({ obstacle: null })}>{tr('Get help')}</Button>
         </>
       )}
     >
@@ -1072,6 +1078,14 @@ export function ObstaclesPage() {
             void listSteps(token).then(setSteps);
           }}
         />
+      )}
+      {getHelp && token && (
+        <GetHelpDialog token={token} obstacle={getHelp.obstacle} defaultOwner={user?.fullName ?? ''}
+          onClose={() => setGetHelp(null)}
+          onChanged={() => {
+            void crud.reload();
+            void listHelpers(token, { size: 500 }).then((page) => setHelpers(page.content));
+          }} />
       )}
     </PageSection>
     </PageAssistantProvider>

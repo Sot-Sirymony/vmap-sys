@@ -18,6 +18,15 @@ vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
+// V39: the Get help dialog has its own tests; here only that a Blocked task opens it, filled from the task.
+vi.mock('../components/obstacles/GetHelpDialog', () => ({
+  GetHelpDialog: ({ fromTask, onClose }: { fromTask?: { title: string; blockerReason?: string } | null; onClose: () => void }) => (
+    <div role="dialog" aria-label="Get help">
+      <p>{`From task: ${fromTask?.title} (${fromTask?.blockerReason})`}</p>
+      <button type="button" onClick={onClose}>Close get help</button>
+    </div>
+  ),
+}));
 
 const ME = { id: 1, fullName: 'Sok Dara', email: 'dara@example.com', role: 'USER' };
 const steps = [aStep({ id: 1, goalId: 1, title: 'Search literature' }), aStep({ id: 2, goalId: 2, title: 'Book a venue' })];
@@ -322,5 +331,22 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[0]);
     expect(await screen.findByText('A blocked task needs a reason.')).toBeInTheDocument();
+  });
+
+  it('opens Get help from a Blocked task, on its card and in its actions (V39, D-39-2)', async () => {
+    renderPage(<TasksBoardPage />, { auth: { user: ME } });
+    await screen.findByText('Call the venue', { selector: 'td *, td' });
+    await openActions('Search PubMed');
+    expect(screen.queryByRole('menuitem', { name: 'Get help' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await openActions('Call the venue');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Get help' }));
+    expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('From task: Call the venue (No budget approved)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close get help' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+    const card = screen.getByText('Call the venue').closest('article') as HTMLElement;
+    await userEvent.click(within(card).getByRole('button', { name: 'Get help' }));
+    expect(screen.getByRole('dialog', { name: 'Get help' })).toBeInTheDocument();
   });
 });

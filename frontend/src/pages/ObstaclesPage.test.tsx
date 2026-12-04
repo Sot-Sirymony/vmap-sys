@@ -20,6 +20,15 @@ vi.mock('../api/obstacleApi');
 vi.mock('../api/helperApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
+// V39: the Get help dialog has its own tests; here only that the page opens it, and for what.
+vi.mock('../components/obstacles/GetHelpDialog', () => ({
+  GetHelpDialog: ({ obstacle, onClose }: { obstacle?: { title: string } | null; onClose: () => void }) => (
+    <div role="dialog" aria-label="Get help">
+      <p>{obstacle ? `For: ${obstacle.title}` : 'For: a new obstacle'}</p>
+      <button type="button" onClick={onClose}>Close get help</button>
+    </div>
+  ),
+}));
 
 const noTime = anObstacle({ id: 1, title: 'No time on weekdays', obstacleType: 'TIME', severity: 'HIGH', status: 'OPEN', relatedDreamId: 1 });
 const noBudget = anObstacle({ id: 2, title: 'No budget for the survey', obstacleType: 'MONEY', severity: 'CRITICAL', status: 'IN_PROGRESS', solution: 'Apply for a grant' });
@@ -400,5 +409,22 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     expect(await screen.findByText('No time on weekdays', { selector: 'td, td *' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'បង្កើតឧបសគ្គ' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /នរណាអាចជួយបាន/ })).toBeInTheDocument();
+  });
+
+  it('opens Get help empty from the header, and on an open obstacle from its actions (V39, D-39-2)', async () => {
+    renderPage(<ObstaclesPage />);
+    await screen.findByText('No time on weekdays', { selector: 'td, td *' });
+    await userEvent.click(screen.getByRole('button', { name: 'Get help' }));
+    expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: a new obstacle')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close get help' }));
+
+    await userEvent.click(within(row('No time on weekdays')).getByRole('button', { name: 'Obstacle actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Get help' }));
+    expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: No time on weekdays')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close get help' }));
+
+    // A resolved obstacle needs no help.
+    await userEvent.click(within(row('Evenings taken by meetings')).getByRole('button', { name: 'Obstacle actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Get help' })).not.toBeInTheDocument();
   });
 });

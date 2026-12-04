@@ -252,6 +252,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "partnerApi.permanentlyDeletePartner(token, id) -> DELETE /partners/11/permanent [auth]",
   "partnerApi.restorePartner(token, id) -> POST /partners/11/restore [auth]",
   "partnerApi.updatePartner(token, id, request) -> PUT /partners/11 [auth] {"sample":"value"}",
+  "partnerApi.updatePartnerStatus(token, id, status) -> PATCH /partners/11/status [auth] {"status":"COMPLETED"}",
   "planApi.archiveMilestone(token, id) -> DELETE /milestones/11 [auth]",
   "planApi.createMilestone(token, request) -> POST /milestones [auth] {"sample":"value"}",
   "planApi.getPlanStatus(token, dreamId) -> GET /plan-status/11 [auth]",

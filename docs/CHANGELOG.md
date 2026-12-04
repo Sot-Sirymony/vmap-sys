@@ -17,6 +17,26 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 39.0.0 — Get help: one guided flow from obstacle to follow-up (built; awaiting deploy, UAT and the Khmer review)
+
+Implements [BRD 39.0.0](VMS_BRD_V39.0.0.md), all three phases. Frontend only: no migration, endpoint or permission
+change; it uses the existing obstacle, helper, partner and message APIs.
+
+- New **Get help** dialog (`components/obstacles/GetHelpDialog.tsx`) in four steps: what is blocking you (title, type
+  with a plain hint, step and optional task, severity); who or what can help (Match my helpers, then partners without a
+  helper, or a new helper in one line; saving creates or updates the obstacle with the helpers at To ask, at most 10);
+  ask for help (a message from the template, editable, Draft with AI when AI is on; or a task to use a resource via the
+  V38.9 helper action; one helper at a time, each can be skipped); when will you follow up (default today + 3 days,
+  Draft or Sent). Sent marks the helper Asked and moves a To contact partner to Contacted (Q-39-4). A summary links
+  every record; closing part-way keeps what was saved and says so in a toast.
+- Opened from the Obstacles header (**Get help**, now the primary button), from an open obstacle's actions (starts at
+  step 2), and from a Blocked task's card and actions on the Tasks page (filled from the task).
+- `partnerApi.updatePartnerStatus` (PATCH `/partners/{id}/status`, already on the server) and
+  `utils/obstacleRequest.ts` (a saved obstacle as a full update request).
+- Tests: `GetHelpDialog.test.tsx` (10), entry points in `ObstaclesPage.test.tsx` and `TasksBoardPage.test.tsx`.
+- Docs: user guide "When you're stuck: Get help (V39)"; its Helpers page paragraph now describes the V38 filter card.
+- Khmer entries for every new string (review pending).
+
 ## 38.1.0 — One Helpers page (built; awaiting deploy and the Khmer review)
 
 Implements [BRD 38.1.0](VMS_BRD_V38.1.0.md), both phases. Frontend only: no migration, API or permission change.

@@ -714,11 +714,44 @@ Each helper sits in one of nine categories, one for each obstacle type:
 **The Helpers page**
 
 Open **Helpers** in the **Do** group of the sidebar, under Obstacles. The page lists all your helpers, how many open
-obstacles each one is on, and how far the help has got. The buttons along the top filter by category: **All**, or one of
-the nine, each with how many helpers it has. A category showing (0) is a kind of help you don't have yet. When you choose
-a category, **Add helper** starts in it. From here you can add, edit or archive a helper, and click **Show obstacles** to
+obstacles each one is on, and how far the help has got. It is laid out like the other list pages: chips at the top count
+your helpers by help status (click one to filter by it), and the filter card has a search box, **Category** (each with how
+many helpers it has; a category showing (0) is a kind of help you don't have yet), **Kind**, **Help status**, **Partner**
+and **Show archived**. Switch between **Table** and **List** on the right. When you choose a category, **Add helper**
+starts in it. From here you can add, edit or archive a helper, and click **Show obstacles** to
 open the obstacles a helper is on. A person or organization can be linked to a partner, or added as
 a new partner with **Also add as a partner**.
 
 The old **Required Partner** of an obstacle is now one of its helpers, with status Asked if you had already contacted the
 partner. Your coach can see your helpers and their counts, but not which obstacles they help with.
+
+## When you're stuck: Get help (V39)
+
+**Get help** walks you from "I'm stuck" to a request for help and a follow-up date, in four short steps. You don't need
+to know the Obstacles, Helpers, Partners or Communication pages to use it.
+
+Open it from:
+
+- the **Get help** button at the top of the **Obstacles** page (a new obstacle);
+- **Get help** in an open obstacle's actions menu (that obstacle; you start at step 2);
+- **Get help** on a **Blocked** task on the **Tasks** page (the blocker reason and the task are filled in for you).
+
+The steps:
+
+1. **What is blocking you?** A short title, what kind of blocker it is (each kind has a one-line hint), the step it
+   blocks (and a task, if you like) and how serious it is.
+2. **Who or what can help?** Your helpers that suit this kind of blocker are listed first, then partners who could help.
+   Tick one or more, or **Add a new helper** with a name and kind. A person or organization is also added as a partner.
+   **Save and continue** saves the obstacle with its helpers, each at **To ask**. An obstacle can have up to ten helpers.
+3. **Ask for help.** For a person or organization, write what you are asking for in one line; the message is written for
+   you and you can change any of it, or use **Draft with AI** if AI is on. For a book, course, tool or other resource,
+   **Add a task to use it** puts it on your plan. You can **Skip this helper**. With several helpers you go through
+   them one at a time.
+4. **When will you follow up?** Pick the follow-up date (three days from today unless you change it) and say whether
+   you have sent the message. **I have sent it** marks the helper as **Asked**, and a partner you hadn't contacted yet
+   becomes **Contacted**.
+
+At the end you see everything that was saved, with a link to each. If you close the dialog part-way, what you saved so
+far is kept, and a message tells you what it was. Everything Get help saves also appears on the full pages, where you can
+add more detail (root cause, worksheets, more message parts).
+

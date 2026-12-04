@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { Page, Partner, PartnerRequest, PlanActionRequest } from '../types/vision';
+import type { Page, Partner, PartnerRequest, PartnerStatus, PlanActionRequest } from '../types/vision';
 
 /** Empty values are omitted, which the API reads as "don't filter on this". */
 export type PartnerFilters = {
@@ -60,6 +60,15 @@ export function updatePartner(token: string, id: number, request: PartnerRequest
     method: 'PUT',
     token,
     body: JSON.stringify(request),
+  });
+}
+
+/** V39 (Q-39-4): move a partner along the contact flow, e.g. To contact -> Contacted when a request is sent. */
+export function updatePartnerStatus(token: string, id: number, status: PartnerStatus) {
+  return apiClient<Partner>(`/partners/${id}/status`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ status }),
   });
 }
 

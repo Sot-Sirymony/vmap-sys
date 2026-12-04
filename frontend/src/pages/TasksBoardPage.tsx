@@ -51,6 +51,7 @@ import { energyDemandLabels, obstacleTypeLabels, priorityLabels, workStatusLabel
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
+import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
@@ -120,6 +121,7 @@ export function TasksBoardPage() {
   const [pendingMove, setPendingMove] = useState<{ task: TaskItem; nextStatus: WorkStatus } | null>(null);
   // V17 BL-FR-24, BL-FR-25: the task being broken into smaller tasks.
   const [breakTask, setBreakTask] = useState<TaskItem | null>(null);
+  const [getHelpTask, setGetHelpTask] = useState<TaskItem | null>(null);
   // In the URL, not component state: the dashboard links straight into a
   // filtered board, and a filtered board stays shareable and bookmarkable.
   const [filterOwner, setFilterOwner] = useUrlFilter('owner');
@@ -388,8 +390,12 @@ export function TasksBoardPage() {
   }
 
   // V17 BL-FR-24: "Break into smaller tasks" for a Blocked or overdue task.
+  // V39 (D-39-2): a Blocked task can open Get help, filled from the task.
   function breakDownActions(task: TaskItem) {
-    return canBreakDown(task) ? [{ label: tr('Break into smaller tasks'), onClick: () => setBreakTask(task) }] : [];
+    return [
+      ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr('Get help'), onClick: () => setGetHelpTask(task) }] : []),
+      ...(canBreakDown(task) ? [{ label: tr('Break into smaller tasks'), onClick: () => setBreakTask(task) }] : []),
+    ];
   }
 
   // V17 BL-FR-28: blocked a third time, suggest breaking it down or recording an obstacle on it.
@@ -1025,6 +1031,9 @@ export function TasksBoardPage() {
               </div>
               <ProgressBar value={Number(task.progressPercent)} />
               {task.blockerReason && <p className="task-card-blocker">{task.blockerReason}</p>}
+              {task.status === 'BLOCKED' && !task.archived && (
+                <Button type="button" variant="secondary" onClick={() => setGetHelpTask(task)}>{tr('Get help')}</Button>
+              )}
               {task.status === 'BLOCKED' && profileByStepId.has(task.stepId) && (
                 <p><Link to="/partners">{tr('Ideal partner profile defined for this step →')}</Link></p>
               )}
@@ -1046,6 +1055,10 @@ export function TasksBoardPage() {
           )}
         />
       ))}
+      {getHelpTask && token && (
+        <GetHelpDialog token={token} fromTask={getHelpTask} defaultOwner={user?.fullName ?? ''}
+          onClose={() => setGetHelpTask(null)} onChanged={() => void crud.reload()} />
+      )}
       {breakTask && token && (
         <BreakDownDialog
           token={token}
