@@ -21,8 +21,10 @@ const goal: TimelineActionTarget = { kind: 'goal', id: 10, dreamId: 1, title: 'P
 const step: TimelineActionTarget = { kind: 'step', id: 20, dreamId: 1, title: 'Search literature' };
 const task: TimelineActionTarget = { kind: 'task', id: 31, dreamId: 1, title: 'Summarise findings' };
 
-function Harness({ onChanged, onDreamArchived }: { onChanged: () => Promise<void>; onDreamArchived?: (id: number) => void }) {
-  const actions = useTimelineActions({ token: 'token', steps, onChanged, onDreamArchived });
+function Harness({ onChanged, onDreamArchived, planSteps = steps }: {
+  onChanged: () => Promise<void>; onDreamArchived?: (id: number) => void; planSteps?: typeof steps;
+}) {
+  const actions = useTimelineActions({ token: 'token', steps: planSteps, onChanged, onDreamArchived });
   return (
     <>
       {[dream, goal, step, task].map((target) => (
@@ -37,9 +39,9 @@ function Harness({ onChanged, onDreamArchived }: { onChanged: () => Promise<void
   );
 }
 
-function setup(onDreamArchived?: (id: number) => void) {
+function setup(onDreamArchived?: (id: number) => void, planSteps = steps) {
   const onChanged = vi.fn().mockResolvedValue(undefined);
-  renderPage(<Harness onChanged={onChanged} onDreamArchived={onDreamArchived} />);
+  renderPage(<Harness onChanged={onChanged} onDreamArchived={onDreamArchived} planSteps={planSteps} />);
   return onChanged;
 }
 
@@ -70,9 +72,9 @@ describe('useTimelineActions', () => {
     const dialog = within(screen.getByRole('dialog'));
     await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Define the gap');
     const submit = dialog.getByRole('button', { name: 'Add a step' });
-    // FR-64: a step needs a date before it can be saved.
-    expect(submit).toBeDisabled();
-    await userEvent.type(dialog.getByLabelText(/^Target Date/), '2027-01-15');
+    // V38.17: the date is optional, so the step can be saved without one.
+    expect(submit).toBeEnabled();
+    await userEvent.type(dialog.getByLabelText(/^Target Date \(optional\)/), '2027-01-15');
     await userEvent.click(submit);
     expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 10, title: 'Define the gap', owner: 'Test Participant', sequenceNumber: 5, targetDate: '2027-01-15',
@@ -90,6 +92,34 @@ describe('useTimelineActions', () => {
     expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ stepId: 20, title: 'Search PubMed', owner: 'Test Participant', dueDate: '2026-12-10' }));
     expect(await dialog.findByText('Due date is after the step target date.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('adds a step with no date, and a task with no date that takes its step\'s date (V38.17)', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'add to goal' }));
+    let dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Define the gap');
+    await userEvent.click(dialog.getByRole('button', { name: 'Add a step' }));
+    expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Define the gap', targetDate: undefined }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole('button', { name: 'add to step' }));
+    dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Search PubMed');
+    expect(dialog.getByText(/No date chosen: due with the step on/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Add a task' }));
+    expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ stepId: 20, dueDate: steps[0].targetDate }));
+  });
+
+  it('asks for a task due date only when its step, goal and dream have none (V38.17)', async () => {
+    setup(undefined, [aStep({ id: 20, goalId: 10, sequenceNumber: 1, targetDate: undefined })]);
+    await userEvent.click(screen.getByRole('button', { name: 'add to step' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Search PubMed');
+    expect(dialog.getByRole('button', { name: 'Add a task' })).toBeEnabled();
+    await userEvent.click(dialog.getByRole('button', { name: 'Add a task' }));
+    expect(await dialog.findAllByText('Its step, goal and dream have no date, so choose a due date.')).not.toHaveLength(0);
+    expect(taskApi.createTask).not.toHaveBeenCalled();
   });
 
   it('archives after confirming, shows what else is archived, and offers Undo', async () => {

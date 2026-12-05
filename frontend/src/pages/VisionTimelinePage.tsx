@@ -126,7 +126,7 @@ export function VisionTimelinePage() {
 
   const markers = useTimelineMarkers(token, shownDreams, goals, steps, tasks);
   const reschedule = useTimelineReschedule(token, steps, tasks, load);
-  const timelineActions = useTimelineActions({ token, steps, onChanged: load });
+  const timelineActions = useTimelineActions({ token, steps, goals, dreams, onChanged: load });
   const hasDreams = dreams.length > 0;
 
   return (

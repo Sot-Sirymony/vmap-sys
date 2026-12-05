@@ -224,6 +224,8 @@ export function DreamDetailPage() {
   const timelineActions = useTimelineActions({
     token,
     steps,
+    goals,
+    dreams,
     onChanged: load,
     onDreamArchived: (dreamId) => { if (selectedDream?.id === dreamId) navigate('/vision-map'); },
   });

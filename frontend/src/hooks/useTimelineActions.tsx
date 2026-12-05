@@ -12,7 +12,8 @@ import { Select } from '../components/common/Select';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
-import type { Priority, VisionStep } from '../types/vision';
+import type { Dream, Goal, Priority, VisionStep } from '../types/vision';
+import { formatDate } from '../i18n/formatDate';
 import type { TimelineKind } from '../utils/timeline';
 
 /** A timeline row the actions work on: enough to find the record and say its name. */
@@ -41,6 +42,9 @@ type Options = {
   token: string | null;
   /** The plan's steps, to number a new step after its siblings. */
   steps: VisionStep[];
+  /** V38.17: the plan's goals and dreams, so a task added with no due date takes its step's, goal's or dream's date. */
+  goals?: Goal[];
+  dreams?: Dream[];
   /** Reloads the plan after a change. */
   onChanged: () => Promise<void>;
   /** Called after a dream is archived, e.g. to leave a page that showed only that dream. */
@@ -54,7 +58,7 @@ type AddState = { parent: TimelineActionTarget; kind: Exclude<TimelineKind, 'dre
  * still opens the existing edit forms, so every rule lives in one place.
  * The server checks every change (business rules 1 to 6, BR-40, FR-64).
  */
-export function useTimelineActions({ token, steps, onChanged, onDreamArchived }: Options) {
+export function useTimelineActions({ token, steps, goals = [], dreams = [], onChanged, onDreamArchived }: Options) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const [adding, setAdding] = useState<AddState | null>(null);
@@ -79,10 +83,25 @@ export function useTimelineActions({ token, steps, onChanged, onDreamArchived }:
     setAddError('');
   }
 
+  /** V38.17: the date a new task under this step takes when its own is left blank: the step's, goal's, then dream's. */
+  function dueFallback(stepId: number): { date: string; parent: 'step' | 'goal' | 'dream' } | null {
+    const step = steps.find((item) => item.id === stepId);
+    const goal = step ? goals.find((item) => item.id === step.goalId) : undefined;
+    const dream = goal ? dreams.find((item) => item.id === goal.dreamId) : undefined;
+    if (step?.targetDate) return { date: step.targetDate, parent: 'step' };
+    if (goal?.targetDate) return { date: goal.targetDate, parent: 'goal' };
+    return dream?.targetDate ? { date: dream.targetDate, parent: 'dream' } : null;
+  }
+
   async function submitAdd(event: FormEvent) {
     event.preventDefault();
     if (!adding || !token) return;
     const { parent, kind } = adding;
+    const taskDue = kind === 'task' ? endDate || dueFallback(parent.id)?.date || '' : '';
+    if (kind === 'task' && !taskDue) {
+      setAddError(tr('Its step, goal and dream have no date, so choose a due date.'));
+      return;
+    }
     setSaving(true);
     setAddError('');
     try {
@@ -96,12 +115,12 @@ export function useTimelineActions({ token, steps, onChanged, onDreamArchived }:
           .reduce((max, step) => Math.max(max, step.sequenceNumber), 0) + 1;
         await createStep(token, {
           goalId: parent.id, title: title.trim(), owner: owner.trim(), sequenceNumber: nextSequence,
-          complex: false, priority, targetDate: endDate, status: 'NOT_STARTED',
+          complex: false, priority, targetDate: endDate || undefined, status: 'NOT_STARTED',
         });
       } else {
         await createTask(token, {
           stepId: parent.id, title: title.trim(), owner: owner.trim(), priority,
-          startDate: startDate || undefined, dueDate: endDate, status: 'NOT_STARTED', progressPercent: 0,
+          startDate: startDate || undefined, dueDate: taskDue, status: 'NOT_STARTED', progressPercent: 0,
         });
       }
       setAdding(null);
@@ -178,8 +197,14 @@ export function useTimelineActions({ token, steps, onChanged, onDreamArchived }:
   }
 
   const needsOwner = adding?.kind === 'step' || adding?.kind === 'task';
-  const endRequired = adding?.kind === 'step' || adding?.kind === 'task';
-  const endLabel = adding?.kind === 'task' ? tr('Due Date') : tr('Target Date');
+  // V38.17: every date here is optional; a task left blank takes its step's, goal's or dream's date.
+  const endLabel = adding?.kind === 'task' ? tr('Due Date (optional)') : tr('Target Date (optional)');
+  const fallback = adding?.kind === 'task' ? dueFallback(adding.parent.id) : null;
+  const DUE_WITH = {
+    step: 'No date chosen: due with the step on {date}.',
+    goal: 'No date chosen: due with the goal on {date}.',
+    dream: 'No date chosen: due with the dream on {date}.',
+  } as const;
 
   const dialogs: ReactNode = (
     <>
@@ -212,10 +237,17 @@ export function useTimelineActions({ token, steps, onChanged, onDreamArchived }:
             )}
             <label>
               {endLabel}
-              <Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} required={endRequired} />
+              <Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+              {adding.kind === 'task' && !endDate && (
+                <span className="field-hint">
+                  {fallback
+                    ? tr(DUE_WITH[fallback.parent], { date: formatDate(new Date(`${fallback.date}T00:00:00`), { year: true }) })
+                    : tr('Its step, goal and dream have no date, so choose a due date.')}
+                </span>
+              )}
             </label>
             <div className="field-full row-actions">
-              <Button type="submit" disabled={saving || !title.trim() || (needsOwner && !owner.trim()) || (endRequired && !endDate)}>
+              <Button type="submit" disabled={saving || !title.trim() || (needsOwner && !owner.trim())}>
                 {saving ? tr('Saving...') : ADD_TITLE[adding.kind]}
               </Button>
               <Button type="button" variant="secondary" onClick={() => setAdding(null)}>{tr('Cancel')}</Button>
