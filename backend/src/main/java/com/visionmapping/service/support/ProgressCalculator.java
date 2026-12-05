@@ -26,6 +26,9 @@ import org.springframework.stereotype.Component;
  * follows them: the manual override now only lets a goal or step be marked
  * Completed before its children are (CLAUDE.md Rule 8), it no longer freezes
  * the progress.
+ *
+ * <p>V38.13: a step or goal marked with a custom progress keeps its typed
+ * value even with children; its own parent still averages that value.
  */
 @Component
 public class ProgressCalculator {
@@ -93,14 +96,6 @@ public class ProgressCalculator {
         return task.getDueDate() != null
                 && task.getDueDate().isBefore(today)
                 && task.getStatus() != WorkStatus.COMPLETED;
-    }
-
-    /** V38.6: refuses a typed progress for an item whose progress comes from its children. */
-    public static void requireNoChildren(long childCount, String item, String children) {
-        if (childCount > 0) {
-            throw new BusinessRuleException("This " + item + "'s progress is worked out from its " + children
-                    + ". Change the progress of its " + children + " instead.");
-        }
     }
 
     public BigDecimal normalizeProgress(@Nullable BigDecimal value) {

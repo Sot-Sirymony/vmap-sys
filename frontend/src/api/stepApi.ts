@@ -90,3 +90,8 @@ export function setStepProgress(token: string, id: number, progressPercent: numb
     body: JSON.stringify({ progressPercent }),
   });
 }
+
+/** V38.13: removes a custom progress, so it is worked out from its children again. */
+export function clearStepCustomProgress(token: string, id: number) {
+  return apiClient<VisionStep>(`/steps/${id}/progress`, { method: 'DELETE', token });
+}

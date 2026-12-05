@@ -22,8 +22,10 @@ public record DreamResponse(
         // FR-57: optional intra-area label — a letter, not a strict order.
         String letterRank,
         LocalDate targetDate,
-        // V38.6: the typed progress; counts only while the dream has no active goals.
+        // V38.6: the typed progress; counts while the dream has no active goals, or while progressCustom.
         java.math.BigDecimal progressPercent,
+        // V38.13: true while progressPercent is used instead of the goals' average.
+        boolean progressCustom,
         DreamStatus status,
         boolean moonshot,
         String moonshotVision,

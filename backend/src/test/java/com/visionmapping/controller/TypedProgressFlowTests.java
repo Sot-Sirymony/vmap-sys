@@ -24,7 +24,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * V38.6: a dream, goal or step with nothing under it takes a typed progress;
- * one with children has its progress worked out from them.
+ * one with children has its progress worked out from them, unless the user
+ * gives it a custom progress (V38.13).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -42,24 +43,59 @@ class TypedProgressFlowTests {
         setProgress(token, "steps", plan.stepId(), 60).andExpect(status().isOk()).andExpect(jsonPath("$.progressPercent").value(60.0));
         read(token, "/api/v1/goals/" + plan.goalId()).andExpect(jsonPath("$.progressPercent").value(60.0));
 
-        // The goal has a step, so its own progress cannot be typed.
-        setProgress(token, "goals", plan.goalId(), 10).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("This goal's progress is worked out from its steps. Change the progress of its steps instead."));
-        // Nor the dream's, which has a goal.
-        setProgress(token, "dreams", plan.dreamId(), 10).andExpect(status().isBadRequest());
-
-        // A task makes the step follow its task.
+        // A task makes the step follow its task: a value typed with no children is not custom.
         long task = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/tasks", Map.of("stepId", plan.stepId(), "title", "Call",
                 "owner", "Me", "priority", "MEDIUM", "dueDate", LocalDate.now().plusDays(7).toString(), "status", "NOT_STARTED",
                 "progressPercent", 20));
-        read(token, "/api/v1/steps/" + plan.stepId()).andExpect(jsonPath("$.progressPercent").value(20.0));
-        setProgress(token, "steps", plan.stepId(), 90).andExpect(status().isBadRequest());
+        read(token, "/api/v1/steps/" + plan.stepId()).andExpect(jsonPath("$.progressPercent").value(20.0))
+                .andExpect(jsonPath("$.progressCustom").value(false));
 
         // Archiving the only task leaves the step with nothing under it: it keeps its value and can be typed again.
         mockMvc.perform(delete("/api/v1/tasks/" + task).header("Authorization", bearer(token))).andExpect(status().isNoContent());
         read(token, "/api/v1/steps/" + plan.stepId()).andExpect(jsonPath("$.progressPercent").value(20.0));
         setProgress(token, "steps", plan.stepId(), 75).andExpect(status().isOk());
         read(token, "/api/v1/goals/" + plan.goalId()).andExpect(jsonPath("$.progressPercent").value(75.0));
+    }
+
+    /** V38.13: a dream, goal or step with children may keep a custom progress until it is removed. */
+    @Test
+    void parentsTakeACustomProgressUntilItIsRemoved() throws Exception {
+        String token = register();
+        Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
+        PlanFixture.createdId(mockMvc, objectMapper, token, "/api/tasks", Map.of("stepId", plan.stepId(), "title", "Call",
+                "owner", "Me", "priority", "MEDIUM", "dueDate", LocalDate.now().plusDays(7).toString(), "status", "NOT_STARTED",
+                "progressPercent", 20));
+
+        // Step: the custom value replaces its tasks' average, and its goal averages the custom value.
+        setProgress(token, "steps", plan.stepId(), 90).andExpect(status().isOk())
+                .andExpect(jsonPath("$.progressPercent").value(90.0)).andExpect(jsonPath("$.progressCustom").value(true));
+        read(token, "/api/v1/goals/" + plan.goalId()).andExpect(jsonPath("$.progressPercent").value(90.0));
+
+        // A task change no longer moves a custom step.
+        long second = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/tasks", Map.of("stepId", plan.stepId(), "title", "Write",
+                "owner", "Me", "priority", "MEDIUM", "dueDate", LocalDate.now().plusDays(7).toString(), "status", "NOT_STARTED",
+                "progressPercent", 40));
+        read(token, "/api/v1/steps/" + plan.stepId()).andExpect(jsonPath("$.progressPercent").value(90.0));
+
+        // Goal and dream take a custom value too.
+        setProgress(token, "goals", plan.goalId(), 10).andExpect(status().isOk())
+                .andExpect(jsonPath("$.progressPercent").value(10.0)).andExpect(jsonPath("$.progressCustom").value(true));
+        setProgress(token, "dreams", plan.dreamId(), 55).andExpect(status().isOk())
+                .andExpect(jsonPath("$.progressPercent").value(55.0)).andExpect(jsonPath("$.progressCustom").value(true));
+
+        // Removing the step's custom value: back to its tasks' average (20 and 40); the custom goal stays at 10.
+        clearProgress(token, "steps", plan.stepId()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.progressPercent").value(30.0)).andExpect(jsonPath("$.progressCustom").value(false));
+        read(token, "/api/v1/goals/" + plan.goalId()).andExpect(jsonPath("$.progressPercent").value(10.0));
+
+        // Removing the goal's custom value: back to its step's average.
+        clearProgress(token, "goals", plan.goalId()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.progressPercent").value(30.0)).andExpect(jsonPath("$.progressCustom").value(false));
+        clearProgress(token, "dreams", plan.dreamId()).andExpect(status().isOk()).andExpect(jsonPath("$.progressCustom").value(false));
+
+        // Another user's items are not found.
+        clearProgress(register(), "steps", plan.stepId()).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/v1/tasks/" + second).header("Authorization", bearer(token))).andExpect(status().isNoContent());
     }
 
     @Test
@@ -82,6 +118,10 @@ class TypedProgressFlowTests {
     private ResultActions setProgress(String token, String resource, long id, double percent) throws Exception {
         return mockMvc.perform(patch("/api/v1/" + resource + "/" + id + "/progress").header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of("progressPercent", percent))));
+    }
+
+    private ResultActions clearProgress(String token, String resource, long id) throws Exception {
+        return mockMvc.perform(delete("/api/v1/" + resource + "/" + id + "/progress").header("Authorization", bearer(token)));
     }
 
     private ResultActions read(String token, String path) throws Exception {

@@ -70,11 +70,17 @@ public class VisionStepController {
         return ResponseEntity.ok(service.updateStep(id, request));
     }
 
-    @Operation(summary = "Set the progress of a step that has nothing under it")
+    @Operation(summary = "Set the progress of a step; with children it becomes a custom progress")
     @PatchMapping(value = "/{id}/progress", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<VisionStepResponse> updateProgress(@PathVariable @Positive Long id,
                                                  @Valid @RequestBody com.visionmapping.dto.request.ProgressUpdateRequest request) {
         return ResponseEntity.ok(service.updateStepProgress(id, request.progressPercent()));
+    }
+
+    @Operation(summary = "Remove a step's custom progress, so it is worked out from its children again")
+    @DeleteMapping("/{id}/progress")
+    public ResponseEntity<VisionStepResponse> clearCustomProgress(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.clearStepCustomProgress(id));
     }
 
     @Operation(summary = "Change a step's status")

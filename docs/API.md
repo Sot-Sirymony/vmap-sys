@@ -446,6 +446,15 @@ Create body:
 
 Use Java/API entity name `VisionStep` in backend code, but API route is `/steps`.
 
+### Typed and custom progress (V38.6, V38.13)
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| PATCH | `/api/v1/{dreams\|goals\|steps}/{id}/progress` | Body `{ "progressPercent": 0-100 }`. With nothing under the item, sets its progress. With active children, the value becomes a **custom progress**: `progressCustom` turns `true` and the children's average no longer replaces it. |
+| DELETE | `/api/v1/{dreams\|goals\|steps}/{id}/progress` | Removes the custom progress: `progressCustom` turns `false` and the progress is worked out from the children again. |
+
+A custom step or goal still counts in its parent's average with its custom value. Tasks have no children, so their progress goes through `/progress-logs`. Another user's item returns 404.
+
 ### Tasks
 
 ```text

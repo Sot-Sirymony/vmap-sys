@@ -146,7 +146,7 @@ public class PlanShareService {
         return new SharedPlanResponse(firstName(share.getUser().getFullName()),
                 share.getPartner() == null ? null : share.getPartner().getName(),
                 share.getMessage(), dream.getTitle(), dream.getDescription(), dream.getSuccessDefinition(),
-                dream.getTargetDate(), averageProgress(goals, dream.getProgressPercent()), share.getExpiresAt(), sharedGoals);
+                dream.getTargetDate(), averageProgress(goals, dream.getProgressPercent(), dream.isProgressCustom()), share.getExpiresAt(), sharedGoals);
     }
 
     private PlanShareResponse toResponse(PlanShare share, @Nullable String token) {
@@ -157,9 +157,9 @@ public class PlanShareService {
                 share.isOpenAt(Instant.now(clock)), share.getLastViewedAt(), share.getViewCount(), token);
     }
 
-    /** The goals' average; with no goals, the progress typed for the dream (V38.6). */
-    private static BigDecimal averageProgress(List<Goal> goals, @Nullable BigDecimal typed) {
-        if (goals.isEmpty()) {
+    /** The goals' average; with no goals or a custom progress, the progress typed for the dream (V38.6, V38.13). */
+    private static BigDecimal averageProgress(List<Goal> goals, @Nullable BigDecimal typed, boolean custom) {
+        if (goals.isEmpty() || custom) {
             return typed == null ? BigDecimal.ZERO : typed.setScale(0, RoundingMode.HALF_UP);
         }
         return goals.stream()

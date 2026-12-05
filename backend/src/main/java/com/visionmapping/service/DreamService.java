@@ -184,12 +184,21 @@ public class DreamService {
         return toResponse(entity);
     }
 
-    /** V38.6: the progress typed for a dream with no active goals. */
+    /**
+     * V38.6: the progress typed for a dream. V38.13: a dream with active goals
+     * keeps it as a custom progress used instead of the goals' average.
+     */
     public DreamResponse updateDreamProgress(Long id, java.math.BigDecimal percent) {
         Dream entity = lookup.dream(id);
-        com.visionmapping.service.support.ProgressCalculator.requireNoChildren(
-                goalRepository.countByDream_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()), "dream", "goals");
-        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP));
+        boolean hasGoals = goalRepository.countByDream_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()) > 0;
+        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP), hasGoals);
+        return toResponse(entity);
+    }
+
+    /** V38.13: removes a dream's custom progress, so it shows its goals' average again. */
+    public DreamResponse clearDreamCustomProgress(Long id) {
+        Dream entity = lookup.dream(id);
+        entity.clearCustomProgress();
         return toResponse(entity);
     }
 

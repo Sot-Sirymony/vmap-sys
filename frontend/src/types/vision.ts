@@ -99,6 +99,8 @@ export type Dream = {
   letterRank?: string | null;
   // V38.6: the typed progress; counts only while the dream has no active goals.
   progressPercent?: number;
+  /** V38.13: true while the typed progress is used instead of the children's average. */
+  progressCustom?: boolean;
   targetDate?: string;
   status: DreamStatus;
   moonshot: boolean;
@@ -179,6 +181,8 @@ export type Goal = {
   targetDate?: string;
   status: WorkStatus;
   progressPercent: number;
+  /** V38.13: true while the typed progress is used instead of the children's average. */
+  progressCustom?: boolean;
   moonshot: boolean;
   moonshotVision?: string;
   scheduleMode: ScheduleMode;
@@ -221,6 +225,8 @@ export type VisionStep = {
   targetDate?: string;
   status: WorkStatus;
   progressPercent: number;
+  /** V38.13: true while the typed progress is used instead of the children's average. */
+  progressCustom?: boolean;
   archived: boolean;
   // v0.1 FR-05: the resources and people this step needs.
   resources?: string | null;

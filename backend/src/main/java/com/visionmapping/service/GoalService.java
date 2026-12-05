@@ -59,6 +59,7 @@ public class GoalService {
     private final VisionStepRepository visionStepRepository;
     private final PartnerRepository partnerRepository;
     private final ObstacleAnchorSync obstacleAnchorSync;
+    private final com.visionmapping.service.support.ProgressCalculator progressCalculator;
 
     @Cacheable(CacheConfig.GOAL_LIST_CACHE)
     @Transactional(readOnly = true)
@@ -128,12 +129,22 @@ public class GoalService {
         return toResponse(entity);
     }
 
-    /** V38.6: the progress typed for a goal with no active steps. */
+    /**
+     * V38.6: the progress typed for a goal. V38.13: a goal with active steps
+     * keeps it as a custom progress until the custom value is removed.
+     */
     public GoalResponse updateGoalProgress(Long id, java.math.BigDecimal percent) {
         Goal entity = lookup.goal(id);
-        com.visionmapping.service.support.ProgressCalculator.requireNoChildren(
-                visionStepRepository.countByGoal_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()), "goal", "steps");
-        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP));
+        boolean hasSteps = visionStepRepository.countByGoal_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()) > 0;
+        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP), hasSteps);
+        return toResponse(entity);
+    }
+
+    /** V38.13: removes a goal's custom progress, so it follows its steps again. */
+    public GoalResponse clearGoalCustomProgress(Long id) {
+        Goal entity = lookup.goal(id);
+        entity.clearCustomProgress();
+        progressCalculator.recalculateGoal(entity);
         return toResponse(entity);
     }
 

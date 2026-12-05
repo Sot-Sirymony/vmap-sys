@@ -2,10 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setDreamProgress, updateDream } from '../../api/dreamApi';
-import { setGoalProgress } from '../../api/goalApi';
+import { clearDreamCustomProgress, setDreamProgress, updateDream } from '../../api/dreamApi';
+import { clearGoalCustomProgress, setGoalProgress } from '../../api/goalApi';
 import { createProgressLog } from '../../api/progressLogApi';
-import { setStepProgress } from '../../api/stepApi';
+import { clearStepCustomProgress, setStepProgress } from '../../api/stepApi';
 import type { Dream } from '../../types/vision';
 import { VisionMapTree } from './VisionMapTree';
 
@@ -184,6 +184,83 @@ describe('VisionMapTree', () => {
       await userEvent.type(box, '50{Enter}');
       expect(await screen.findByRole('alert')).toHaveTextContent("This dream's progress is worked out from its goals.");
       expect(box).toHaveValue(0);
+    });
+  });
+  describe('custom progress on parents (V38.13)', () => {
+    const goal = { id: 3, code: 'G-003', dreamId: 5, title: 'Save a deposit', status: 'IN_PROGRESS', priority: 'HIGH',
+      archived: false, progressPercent: 40 } as unknown as import('../../types/vision').Goal;
+    const step = { id: 8, code: 'S-008', goalId: 3, title: 'Compare loans', status: 'IN_PROGRESS', priority: 'HIGH',
+      archived: false, sequenceNumber: 1, complex: false, progressPercent: 40 } as unknown as import('../../types/vision').VisionStep;
+    const task = { id: 12, code: 'T-012', stepId: 8, title: 'List three banks', status: 'IN_PROGRESS', priority: 'MEDIUM', owner: 'Me',
+      archived: false, progressPercent: 40 } as unknown as import('../../types/vision').TaskItem;
+
+    function renderPlan(planDream: Dream, planGoal = goal, planStep = step, onDataChange = vi.fn().mockResolvedValue(undefined)) {
+      render(
+        <MemoryRouter>
+          <VisionMapTree dream={planDream} visionAreaName="Home" goals={[planGoal]} steps={[planStep]}
+            tasks={[task]} token="token" onDataChange={onDataChange} />
+        </MemoryRouter>,
+      );
+      return onDataChange;
+    }
+
+    it('opens a box on a parent with Custom and saves the typed value', async () => {
+      vi.mocked(setGoalProgress).mockResolvedValue({ ...goal, progressPercent: 70, progressCustom: true });
+      const onDataChange = renderPlan(dream);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Save a deposit' }));
+      const box = screen.getByRole('spinbutton', { name: 'Progress of Save a deposit (%)' });
+      expect(box).toHaveFocus();
+      await userEvent.clear(box);
+      await userEvent.type(box, '70{Enter}');
+      expect(setGoalProgress).toHaveBeenCalledWith('token', 3, 70);
+      expect(onDataChange).toHaveBeenCalled();
+    });
+
+    it('Enter keeps the worked-out value as custom; leaving or Escape closes the box without saving', async () => {
+      vi.mocked(setStepProgress).mockResolvedValue({ ...step, progressCustom: true });
+      renderPlan(dream);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Compare loans' }));
+      await userEvent.tab();
+      expect(setStepProgress).not.toHaveBeenCalled();
+      expect(screen.queryByRole('spinbutton', { name: 'Progress of Compare loans (%)' })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Compare loans' }));
+      await userEvent.keyboard('{Escape}');
+      expect(setStepProgress).not.toHaveBeenCalled();
+      expect(screen.queryByRole('spinbutton', { name: 'Progress of Compare loans (%)' })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Compare loans' }));
+      await userEvent.keyboard('{Enter}');
+      expect(setStepProgress).toHaveBeenCalledWith('token', 8, 40);
+    });
+
+    it('marks a custom value, uses it for the dream, and Auto removes it', async () => {
+      vi.mocked(clearDreamCustomProgress).mockResolvedValue(dream);
+      vi.mocked(clearGoalCustomProgress).mockResolvedValue(goal);
+      vi.mocked(clearStepCustomProgress).mockResolvedValue(step);
+      const onDataChange = renderPlan({ ...dream, progressPercent: 85, progressCustom: true } as Dream,
+        { ...goal, progressPercent: 90, progressCustom: true }, { ...step, progressPercent: 15, progressCustom: true });
+
+      // The dream shows its custom 85, not its goal's 90.
+      expect(screen.getByRole('spinbutton', { name: 'Progress of Own a home (%)' })).toHaveValue(85);
+      expect(screen.getByRole('spinbutton', { name: 'Progress of Save a deposit (%)' })).toHaveValue(90);
+      expect(screen.getByRole('spinbutton', { name: 'Progress of Compare loans (%)' })).toHaveValue(15);
+      expect(screen.getAllByText('Custom', { selector: '.map-rail-custom' })).toHaveLength(3);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Use the progress worked out for Own a home' }));
+      expect(clearDreamCustomProgress).toHaveBeenCalledWith('token', 5);
+      await userEvent.click(screen.getByRole('button', { name: 'Use the progress worked out for Save a deposit' }));
+      expect(clearGoalCustomProgress).toHaveBeenCalledWith('token', 3);
+      await userEvent.click(screen.getByRole('button', { name: 'Use the progress worked out for Compare loans' }));
+      expect(clearStepCustomProgress).toHaveBeenCalledWith('token', 8);
+      expect(onDataChange).toHaveBeenCalledTimes(3);
+    });
+
+    it('offers no Custom button on a row with nothing under it', () => {
+      renderPlan(dream);
+      expect(screen.queryByRole('button', { name: 'Set a custom progress for List three banks' })).not.toBeInTheDocument();
     });
   });
 });

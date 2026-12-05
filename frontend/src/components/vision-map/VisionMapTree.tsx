@@ -23,13 +23,14 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import {
   setDreamProgress,
+  clearDreamCustomProgress,
   archiveDream, getDreamArchiveImpact, permanentlyDeleteDream, restoreDream, updateDream,
 } from '../../api/dreamApi';
 import {
-  archiveGoal, createGoal, getGoalArchiveImpact, permanentlyDeleteGoal, reorderGoals, restoreGoal, setGoalProgress, updateGoal, updateGoalStatus,
+  archiveGoal, createGoal, getGoalArchiveImpact, permanentlyDeleteGoal, reorderGoals, restoreGoal, setGoalProgress, clearGoalCustomProgress, updateGoal, updateGoalStatus,
 } from '../../api/goalApi';
 import {
-  archiveStep, createStep, getStepArchiveImpact, permanentlyDeleteStep, reorderSteps, restoreStep, setStepProgress, updateStep, updateStepStatus,
+  archiveStep, createStep, getStepArchiveImpact, permanentlyDeleteStep, reorderSteps, restoreStep, setStepProgress, clearStepCustomProgress, updateStep, updateStepStatus,
 } from '../../api/stepApi';
 import {
   archiveTask, createTask, permanentlyDeleteTask, reorderTasks, restoreTask, updateTask, updateTaskStatus,
@@ -1254,10 +1255,31 @@ export function VisionMapTree({
     }
   }
 
-  function rail(kind: RowInfo['kind'], id: number, title: string, progress: number, workedOutFrom: string | null, archived: boolean) {
+  /** V38.13: removes a custom progress, then reloads; a refusal shows above the tree. */
+  async function useAutoProgress(kind: RowInfo['kind'], id: number) {
+    setError('');
+    try {
+      if (kind === 'dream') {
+        await clearDreamCustomProgress(token, id);
+      } else if (kind === 'goal') {
+        await clearGoalCustomProgress(token, id);
+      } else if (kind === 'step') {
+        await clearStepCustomProgress(token, id);
+      }
+      await onDataChange();
+    } catch (progressError) {
+      setError(progressError instanceof Error ? progressError.message : tr('Unable to save the progress.'));
+      throw progressError;
+    }
+  }
+
+  function rail(kind: RowInfo['kind'], id: number, title: string, progress: number, workedOutFrom: string | null,
+    archived: boolean, custom = false) {
     return (
       <ProgressCell value={progress} title={title} workedOutFrom={workedOutFrom} readOnly={archived}
-        onSave={(percent) => saveProgress(kind, id, percent)} />
+        custom={custom && workedOutFrom !== null}
+        onSave={(percent) => saveProgress(kind, id, percent)}
+        onUseAuto={() => useAutoProgress(kind, id)} />
     );
   }
 
@@ -1270,8 +1292,9 @@ export function VisionMapTree({
   };
 
   // V38.6: the average of its active goals; with none, the progress typed for the dream.
+  // V38.13: a custom progress replaces the average.
   const activeDreamGoals = dreamGoals.filter((goal) => !goal.archived);
-  const dreamProgress = activeDreamGoals.length === 0
+  const dreamProgress = activeDreamGoals.length === 0 || dream.progressCustom
     ? Number(dream.progressPercent ?? 0)
     : activeDreamGoals.reduce((sum, goal) => sum + Number(goal.progressPercent), 0) / activeDreamGoals.length;
   const dreamRow = visibleRows[0];
@@ -1796,7 +1819,7 @@ export function VisionMapTree({
           </div>
           {statusCell(dreamRow, dream.status, dream.archived)}
           {rail('dream', dream.id, dream.title, dreamProgress,
-            childCount(activeDreamGoals.length, tr('1 goal'), '{count} goals'), dream.archived)}
+            childCount(activeDreamGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
           <RowActionsMenu
             onEdit={openDreamEdit}
             onArchive={() => void archiveDreamNode()}
@@ -1848,7 +1871,7 @@ export function VisionMapTree({
                     </div>
                     {statusCell(goalRow, goal.status, goal.archived)}
                     {rail('goal', goal.id, goal.title, Number(goal.progressPercent),
-                      childCount(stepsForGoal(goal.id).filter((item) => !item.archived).length, tr('1 step'), '{count} steps'), goal.archived)}
+                      childCount(stepsForGoal(goal.id).filter((item) => !item.archived).length, tr('1 step'), '{count} steps'), goal.archived, goal.progressCustom)}
                     <RowActionsMenu
                       onEdit={() => openGoalEdit(goal)}
                       onArchive={() => void archiveGoalNode(goal)}
@@ -1889,7 +1912,7 @@ export function VisionMapTree({
                               </div>
                               {statusCell(stepRow, step.status, step.archived)}
                               {rail('step', step.id, step.title, Number(step.progressPercent),
-                                childCount(tasksForStep(step.id).filter((item) => !item.archived).length, tr('1 task'), '{count} tasks'), step.archived)}
+                                childCount(tasksForStep(step.id).filter((item) => !item.archived).length, tr('1 task'), '{count} tasks'), step.archived, step.progressCustom)}
                               <RowActionsMenu
                                 onEdit={() => openStepEdit(step)}
                                 onArchive={() => void archiveStepNode(step)}

@@ -93,6 +93,11 @@ public class Dream extends BaseAuditableEntity {
     @Setter(AccessLevel.NONE)
     private java.math.BigDecimal progressPercent = java.math.BigDecimal.ZERO.setScale(2);
 
+    /** V38.13: true while the typed progress is used instead of the goals' average. */
+    @Column(name = "progress_custom", nullable = false)
+    @Setter(AccessLevel.NONE)
+    private boolean progressCustom;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     @Setter(AccessLevel.NONE)
@@ -181,9 +186,20 @@ public class Dream extends BaseAuditableEntity {
 
     /** A status the participant chose. The decision gate is checked by the service. */
 
-    /** V38.6: the progress the user typed, allowed only while the dream has no active goals (checked by the service). */
-    public void typeProgress(java.math.BigDecimal percent) {
+    /**
+     * V38.6: the progress the user typed. V38.13: with active goals, the typed
+     * value becomes a custom progress used instead of the goals' average.
+     */
+    public void typeProgress(java.math.BigDecimal percent, boolean hasGoals) {
         progressPercent = Objects.requireNonNull(percent, "percent");
+        if (hasGoals) {
+            progressCustom = true;
+        }
+    }
+
+    /** V38.13: back to the average of the goals. */
+    public void clearCustomProgress() {
+        progressCustom = false;
     }
 
     public void changeStatus(DreamStatus newStatus) {

@@ -85,7 +85,8 @@ class GoalServiceTest {
                 communicationMessageRepository, reviewRepository, obstacleRepository, progressLogRepository, gratitudeEntryRepository, idealPartnerProfileRepository);
         service = new GoalService(lookup, archiveCascade, permanentDeleteCascade,
                 new VisionMappingMapper(), goalRepository, visionStepRepository, partnerRepository,
-                new com.visionmapping.service.support.ObstacleAnchorSync(org.mockito.Mockito.mock(com.visionmapping.repository.ObstacleRepository.class)));
+                new com.visionmapping.service.support.ObstacleAnchorSync(org.mockito.Mockito.mock(com.visionmapping.repository.ObstacleRepository.class)),
+                new com.visionmapping.service.support.ProgressCalculator(visionStepRepository, taskItemRepository));
         testUser = AppUser.builder().id(1L).fullName("Test User").email("test@example.com")
                 .passwordHash("hash").role(UserRole.USER).status(UserStatus.ACTIVE).build();
         lenient().when(userScope.currentUser()).thenReturn(testUser);

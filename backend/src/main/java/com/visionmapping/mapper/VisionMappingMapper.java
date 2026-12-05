@@ -73,6 +73,7 @@ public class VisionMappingMapper {
                 .letterRank(entity.getLetterRank())
                 .targetDate(entity.getTargetDate())
                 .progressPercent(entity.getProgressPercent())
+                .progressCustom(entity.isProgressCustom())
                 .status(entity.getStatus())
                 .moonshot(entity.isMoonshot())
                 .moonshotVision(entity.getMoonshotVision())
@@ -121,6 +122,7 @@ public class VisionMappingMapper {
                 .status(entity.getStatus())
                 .progressPercent(entity.getProgressPercent())
                 .manualProgressOverride(entity.isManualProgressOverride())
+                .progressCustom(entity.isProgressCustom())
                 .moonshot(entity.isMoonshot())
                 .moonshotVision(entity.getMoonshotVision())
                 .scheduleMode(entity.getScheduleMode())
@@ -142,7 +144,8 @@ public class VisionMappingMapper {
                 entity.getOverdueReschedules(), entity.getEstimatedHours(), id(entity.getStartsAfter()),
                 entity.getGapKind(), id(entity.getCoversStep()),
                 entity.getCoversStep() == null ? null : entity.getCoversStep().getCode(),
-                id(entity.getCoversObstacle()), id(entity.getCreatedPartner()), entity.getArchiveReason());
+                id(entity.getCoversObstacle()), id(entity.getCreatedPartner()), entity.getArchiveReason(),
+                entity.isProgressCustom());
     }
 
     public TaskItemResponse toResponse(TaskItem entity) {

@@ -22,6 +22,8 @@ public record GoalResponse(
         WorkStatus status,
         BigDecimal progressPercent,
         boolean manualProgressOverride,
+        // V38.13: true while the typed progress is used instead of the steps' average.
+        boolean progressCustom,
         boolean moonshot,
         String moonshotVision,
         ScheduleMode scheduleMode,

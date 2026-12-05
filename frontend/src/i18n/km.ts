@@ -4514,6 +4514,12 @@ export const km: Record<string, string> = {
   'Enter a number from 0 to 100.': 'បញ្ចូលលេខពី 0 ដល់ 100។',
   'Type the progress, then press Enter.': 'វាយវឌ្ឍនភាព រួចចុច Enter។',
   'Unable to save the progress.': 'មិនអាចរក្សាទុកវឌ្ឍនភាពបានទេ។',
+  // V38.13: custom progress on parent rows (Khmer review pending).
+  'Auto': 'ស្វ័យប្រវត្តិ',
+  'Set a custom progress for {title}': 'កំណត់វឌ្ឍនភាពផ្ទាល់ខ្លួនសម្រាប់ {title}',
+  'Type your own progress instead of the one worked out from its {children}': 'វាយវឌ្ឍនភាពផ្ទាល់ខ្លួន ជំនួសឱ្យវឌ្ឍនភាពដែលគណនាពី{children}របស់វា',
+  'Use the progress worked out for {title}': 'ប្រើវឌ្ឍនភាពដែលបានគណនាសម្រាប់ {title}',
+  'Go back to the progress worked out from its {children}': 'ត្រឡប់ទៅវឌ្ឍនភាពដែលគណនាពី{children}របស់វា',
   '1 goal': 'គោលដៅ 1',
   '{count} goals': 'គោលដៅ {count}',
   '1 step': 'ជំហាន 1',

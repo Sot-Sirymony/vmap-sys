@@ -83,3 +83,8 @@ export function setDreamProgress(token: string, id: number, progressPercent: num
     body: JSON.stringify({ progressPercent }),
   });
 }
+
+/** V38.13: removes a custom progress, so it is worked out from its children again. */
+export function clearDreamCustomProgress(token: string, id: number) {
+  return apiClient<Dream>(`/dreams/${id}/progress`, { method: 'DELETE', token });
+}

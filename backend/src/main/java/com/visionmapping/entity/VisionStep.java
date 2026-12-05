@@ -90,6 +90,11 @@ public class VisionStep extends BaseAuditableEntity {
     @Column(name = "manual_progress_override", nullable = false)
     private boolean manualProgressOverride;
 
+    /** V38.13: true while the typed progress is used instead of the children's average. */
+    @Column(name = "progress_custom", nullable = false)
+    @Setter(AccessLevel.NONE)
+    private boolean progressCustom;
+
     @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private boolean archived;
@@ -149,13 +154,27 @@ public class VisionStep extends BaseAuditableEntity {
      * CLAUDE.md Core Business Rules 10 and 11: progress is the average of the
      * unarchived children, and the step completes once every child is complete.
      */
-    /** V38.6: the progress the user typed, allowed only while there are no children (checked by the service). */
-    public void typeProgress(BigDecimal percent) {
+    /**
+     * V38.6: the progress the user typed. V38.13: with children, the typed value
+     * becomes a custom progress that the children's average no longer replaces.
+     */
+    public void typeProgress(BigDecimal percent, boolean hasChildren) {
         progressPercent = Objects.requireNonNull(percent, "percent");
+        if (hasChildren) {
+            progressCustom = true;
+        }
+    }
+
+    /** V38.13: back to the progress worked out from the children (the caller recalculates). */
+    public void clearCustomProgress() {
+        progressCustom = false;
     }
 
     public void applyRollup(BigDecimal averageProgress, boolean allChildrenComplete) {
-        progressPercent = Objects.requireNonNull(averageProgress, "averageProgress");
+        Objects.requireNonNull(averageProgress, "averageProgress");
+        if (!progressCustom) {
+            progressPercent = averageProgress;
+        }
         if (allChildrenComplete) {
             status = WorkStatus.COMPLETED;
         }

@@ -236,8 +236,8 @@ export function buildDreamTimeline(
   }
 
   const dreamKey = `dream-${dream.id}`;
-  // V38.6: with no goals, the progress typed for the dream.
-  const dreamProgress = dreamGoals.length
+  // V38.6: with no goals, the progress typed for the dream. V38.13: also while it is custom.
+  const dreamProgress = dreamGoals.length && !dream.progressCustom
     ? Math.round(dreamGoals.reduce((sum, goal) => sum + goal.progressPercent, 0) / dreamGoals.length)
     : Math.round(Number(dream.progressPercent ?? 0));
   push({

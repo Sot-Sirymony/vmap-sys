@@ -2930,6 +2930,39 @@ button:focus-visible,
   font-size: var(--font-caption);
 }
 
+/* V38.13: the Custom / Auto buttons and the Custom mark on a parent row. */
+.map-rail-action {
+  padding: 0 4px;
+  font: inherit;
+  font-size: var(--font-caption);
+  color: var(--primary);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--style-radius-control);
+  cursor: pointer;
+}
+
+.map-rail-action:hover:not(:disabled),
+.map-rail-action:focus-visible {
+  border-color: var(--border);
+  outline: none;
+}
+
+.map-rail-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.map-rail-custom {
+  padding: 0 4px;
+  font-size: var(--font-caption);
+  font-weight: 600;
+  color: var(--text-label);
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--style-radius-control);
+}
+
 .map-rail-input {
   width: 4.5em;
   padding: 1px 4px;

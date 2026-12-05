@@ -149,13 +149,23 @@ public class VisionStepService {
         return mapper.toResponse(entity);
     }
 
-    /** V38.6: the progress typed for a step with no active tasks; its goal is worked out again. */
+    /**
+     * V38.6: the progress typed for a step; its goal is worked out again.
+     * V38.13: a step with active tasks keeps it as a custom progress.
+     */
     public VisionStepResponse updateStepProgress(Long id, java.math.BigDecimal percent) {
         VisionStep entity = lookup.step(id);
-        com.visionmapping.service.support.ProgressCalculator.requireNoChildren(
-                taskItemRepository.countByStep_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()), "step", "tasks");
-        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP));
+        boolean hasTasks = taskItemRepository.countByStep_IdAndUser_IdAndArchivedFalse(entity.getId(), entity.getUser().getId()) > 0;
+        entity.typeProgress(percent.setScale(2, java.math.RoundingMode.HALF_UP), hasTasks);
         progress.recalculateGoal(entity.getGoal());
+        return mapper.toResponse(entity);
+    }
+
+    /** V38.13: removes a step's custom progress, so it follows its tasks again (and its goal with it). */
+    public VisionStepResponse clearStepCustomProgress(Long id) {
+        VisionStep entity = lookup.step(id);
+        entity.clearCustomProgress();
+        progress.recalculateStep(entity);
         return mapper.toResponse(entity);
     }
 

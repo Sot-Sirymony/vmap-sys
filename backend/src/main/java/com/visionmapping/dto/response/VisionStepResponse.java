@@ -37,6 +37,8 @@ public record VisionStepResponse(
         Long coversObstacleId,
         Long createdPartnerId,
         // V29 AR-FR-06: why it was archived, or null.
-        String archiveReason
+        String archiveReason,
+        // V38.13: true while the typed progress is used instead of the tasks' average.
+        boolean progressCustom
 ) {
 }

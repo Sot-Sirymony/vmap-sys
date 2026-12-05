@@ -82,3 +82,8 @@ export function setGoalProgress(token: string, id: number, progressPercent: numb
     body: JSON.stringify({ progressPercent }),
   });
 }
+
+/** V38.13: removes a custom progress, so it is worked out from its children again. */
+export function clearGoalCustomProgress(token: string, id: number) {
+  return apiClient<Goal>(`/goals/${id}/progress`, { method: 'DELETE', token });
+}
