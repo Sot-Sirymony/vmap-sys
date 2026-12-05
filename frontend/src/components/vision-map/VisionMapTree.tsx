@@ -2,6 +2,7 @@ import { DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'reac
 import { listObstacles } from '../../api/obstacleApi';
 import { createProgressLog } from '../../api/progressLogApi';
 import { ProgressCell } from './ProgressCell';
+import { DreamEditDialog } from './DreamEditDialog';
 import { BlockerRollupLink } from '../coaching/BlockerRollupLink';
 import { computeBlockerRollup, rollupFor } from '../../utils/blockerRollup';
 import type { Obstacle } from '../../types/vision';
@@ -274,24 +275,8 @@ export function VisionMapTree({
   // minus the parent selector — a node's place in this tree already fixes
   // its parent, so reparenting stays a list-page action.
   const [editingDream, setEditingDream] = useState(false);
-  const [dreamTitle, setDreamTitle] = useState('');
-  const [dreamDescription, setDreamDescription] = useState('');
-  const [dreamWhyImportant, setDreamWhyImportant] = useState('');
-  const [dreamSuccessDefinition, setDreamSuccessDefinition] = useState('');
-  const [dreamTypeField, setDreamTypeField] = useState<DreamType>('LONG_TERM');
-  const [dreamPriority, setDreamPriority] = useState<Priority>('HIGH');
-  const [dreamLetterRank, setDreamLetterRank] = useState('');
-  const [dreamTargetDate, setDreamTargetDate] = useState('');
-  const [dreamStatusField, setDreamStatusField] = useState<DreamStatus>('ACTIVE');
-  const [dreamMoonshot, setDreamMoonshot] = useState(false);
-  const [dreamMoonshotVision, setDreamMoonshotVision] = useState('');
-  const [dreamImageUrl, setDreamImageUrl] = useState('');
-  const [dreamScheduleMode, setDreamScheduleMode] = useState<ScheduleMode>('BOTTOM_UP');
-  const [dreamDecisionAnswers, setDreamDecisionAnswers] = useState<Record<DecisionChecklistKey, boolean | null>>(EMPTY_DECISION_ANSWERS);
-  // FR-55.4: null until the BR-44 gate has cleared for this dream — that's
-  // when the checklist below is shown; once cleared, it never re-fires.
-  const [dreamDecisionGateClearedAt, setDreamDecisionGateClearedAt] = useState<string | null>(null);
-  const [dreamSaving, setDreamSaving] = useState(false);
+  // V38.14: the form itself is DreamEditDialog; this is the status it opens with, if any.
+  const [dreamEditStatus, setDreamEditStatus] = useState<DreamStatus | undefined>(undefined);
 
   const [editingGoalId, setEditingGoalId] = useState<number | null>(null);
   const [goalTitle, setGoalTitle] = useState('');
@@ -453,8 +438,7 @@ export function VisionMapTree({
     // instead of completing the change directly.
     if (row.kind === 'dream' && status === 'ACTIVE' && !dream.decisionGateClearedAt
       && dream.moonshot && (dream.priority === 'HIGH' || dream.priority === 'CRITICAL')) {
-      openDreamEdit();
-      setDreamStatusField('ACTIVE');
+      openDreamEdit('ACTIVE');
       return;
     }
     setError('');
@@ -521,85 +505,9 @@ export function VisionMapTree({
 
   // --- Dream edit / archive / restore / delete ---
 
-  function openDreamEdit() {
-    setDreamTitle(dream.title);
-    setDreamDescription(dream.description ?? '');
-    setDreamWhyImportant(dream.whyImportant ?? '');
-    setDreamSuccessDefinition(dream.successDefinition ?? '');
-    setDreamTypeField(dream.dreamType);
-    setDreamPriority(dream.priority);
-    setDreamLetterRank(dream.letterRank ?? '');
-    setDreamTargetDate(dream.targetDate ?? '');
-    setDreamStatusField(dream.status);
-    setDreamMoonshot(dream.moonshot);
-    setDreamMoonshotVision(dream.moonshotVision ?? '');
-    setDreamImageUrl(dream.imageUrl ?? '');
-    setDreamScheduleMode(dream.scheduleMode);
-    setDreamDecisionAnswers({
-      decisionSkippedResearch: dream.decisionSkippedResearch ?? null,
-      decisionAssumedNoChange: dream.decisionAssumedNoChange ?? null,
-      decisionTrustedUnverifiedClaim: dream.decisionTrustedUnverifiedClaim ?? null,
-      decisionJudgedByAppearance: dream.decisionJudgedByAppearance ?? null,
-      decisionUnderTimePressure: dream.decisionUnderTimePressure ?? null,
-      decisionNoOutsideInput: dream.decisionNoOutsideInput ?? null,
-      decisionChasedEasyReward: dream.decisionChasedEasyReward ?? null,
-      decisionDismissedDisagreeingAdvice: dream.decisionDismissedDisagreeingAdvice ?? null,
-    });
-    setDreamDecisionGateClearedAt(dream.decisionGateClearedAt ?? null);
+  function openDreamEdit(status?: DreamStatus) {
+    setDreamEditStatus(status);
     setEditingDream(true);
-  }
-
-  function cancelDreamEdit() {
-    setEditingDream(false);
-  }
-
-  // FR-55.1: same gate as DreamsPage's flat form — Gate B (two linked
-  // counselors) isn't checked here since it isn't cheaply available on this
-  // component's props; the backend enforces the real either/or rule.
-  const showDreamDecisionChecklist = !dreamDecisionGateClearedAt
-    && dreamMoonshot
-    && (dreamPriority === 'HIGH' || dreamPriority === 'CRITICAL')
-    && dreamStatusField === 'ACTIVE';
-
-  async function submitDreamEdit(event: FormEvent) {
-    event.preventDefault();
-    setDreamSaving(true);
-    setError('');
-    try {
-      const request: DreamRequest = {
-        visionAreaId: dream.visionAreaId,
-        title: dreamTitle,
-        description: dreamDescription,
-        whyImportant: dreamWhyImportant,
-        successDefinition: dreamSuccessDefinition,
-        dreamType: dreamTypeField,
-        priority: dreamPriority,
-        letterRank: dreamLetterRank || undefined,
-        targetDate: dreamTargetDate || undefined,
-        status: dreamStatusField,
-        moonshot: dreamMoonshot,
-        moonshotVision: dreamMoonshot ? dreamMoonshotVision : undefined,
-        imageUrl: dreamImageUrl.trim() || undefined,
-        scheduleMode: dreamScheduleMode,
-        decisionSkippedResearch: dreamDecisionAnswers.decisionSkippedResearch ?? undefined,
-        decisionAssumedNoChange: dreamDecisionAnswers.decisionAssumedNoChange ?? undefined,
-        decisionTrustedUnverifiedClaim: dreamDecisionAnswers.decisionTrustedUnverifiedClaim ?? undefined,
-        decisionJudgedByAppearance: dreamDecisionAnswers.decisionJudgedByAppearance ?? undefined,
-        decisionUnderTimePressure: dreamDecisionAnswers.decisionUnderTimePressure ?? undefined,
-        decisionNoOutsideInput: dreamDecisionAnswers.decisionNoOutsideInput ?? undefined,
-        decisionChasedEasyReward: dreamDecisionAnswers.decisionChasedEasyReward ?? undefined,
-        decisionDismissedDisagreeingAdvice: dreamDecisionAnswers.decisionDismissedDisagreeingAdvice ?? undefined,
-      };
-      await updateDream(token, dream.id, request);
-      await onDataChange();
-      setEditingDream(false);
-      return true;
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Unable to save dream.'));
-      return false;
-    } finally {
-      setDreamSaving(false);
-    }
   }
 
   async function dreamArchiveImpactMessage() {
@@ -1312,130 +1220,8 @@ export function VisionMapTree({
       {energyNudge.dialog}
 
       {editingDream && (
-        <CrudModalForm
-          editing
-          createLabel={tr('Save')}
-          editTitle="Edit Dream"
-          saving={dreamSaving}
-          onSubmit={submitDreamEdit}
-          onCancelEdit={cancelDreamEdit}
-        >
-          <label>
-            {tr('Title')}
-            <Input value={dreamTitle} onChange={(event) => setDreamTitle(event.target.value)} required autoFocus />
-          </label>
-          <label>
-            {tr('Type')}
-            <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': 'Type' }} value={dreamTypeField} onChange={(event) => setDreamTypeField(event.target.value as DreamType)}>
-                <MenuItem value="SHORT_TERM">{tr('Short Term')}</MenuItem>
-                <MenuItem value="LONG_TERM">{tr('Long Term')}</MenuItem>
-                <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
-              </Select>
-            </FormControl>
-          </label>
-          <label>
-            {tr('Target Date')}
-            <Input type="date" value={dreamTargetDate} onChange={(event) => setDreamTargetDate(event.target.value)} />
-          </label>
-          <label>
-            {tr('Priority')}
-            <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': 'Priority' }} value={dreamPriority} onChange={(event) => setDreamPriority(event.target.value as Priority)}>
-                {PRIORITY_OPTIONS.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
-              </Select>
-            </FormControl>
-          </label>
-          <label>
-            {tr('Rank within this area')}
-            <Input
-              value={dreamLetterRank}
-              onChange={(event) => setDreamLetterRank(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))}
-              placeholder={tr('e.g. A')}
-              maxLength={1}
-            />
-          </label>
-          <label>
-            {tr('Status')}
-            <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': 'Status' }} value={dreamStatusField} onChange={(event) => setDreamStatusField(event.target.value as DreamStatus)}>
-                {DREAM_STATUSES.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
-              </Select>
-            </FormControl>
-          </label>
-          <label className="field-full">
-            <span className="inline-meta">
-              <Checkbox checked={dreamMoonshot} onChange={(event) => setDreamMoonshot(event.target.checked)} />
-              {tr('Moonshot dream')}
-            </span>
-          </label>
-          {dreamMoonshot && (
-            <label className="field-full">
-              {tr('Moonshot vision')}
-              <Textarea value={dreamMoonshotVision} onChange={(event) => setDreamMoonshotVision(event.target.value)} />
-            </label>
-          )}
-          <label className="field-full">
-            Visual anchor (image link)
-            <Input type="url" value={dreamImageUrl} onChange={(event) => setDreamImageUrl(event.target.value)} placeholder="https://..." />
-          </label>
-          <label className="field-full">
-            {tr('Target date scheduling')}
-            <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': 'Target date scheduling' }} value={dreamScheduleMode} onChange={(event) => setDreamScheduleMode(event.target.value as ScheduleMode)}>
-                <MenuItem value="BOTTOM_UP">{scheduleModeLabels.BOTTOM_UP}</MenuItem>
-                <MenuItem value="TOP_DOWN_FIXED">{scheduleModeLabels.TOP_DOWN_FIXED}</MenuItem>
-              </Select>
-            </FormControl>
-          </label>
-          {showDreamDecisionChecklist && (
-            <div className="field-full diligence-checklist">
-              <strong>{tr('Before you move this moonshot dream to Active…')}</strong>
-              <p>
-                {tr('This is a high-priority moonshot dream. Answer all eight questions honestly, or instead link at least two Advisor or Mentor partners to it (directly or through one of its goals) on the Partners page. Either one clears this check.')}
-              </p>
-              {DECISION_CHECKLIST_QUESTIONS.map((question) => (
-                <div className="diligence-row" key={question.key}>
-                  <span>{question.label}</span>
-                  <ToggleButtonGroup
-                    size="small"
-                    exclusive
-                    value={dreamDecisionAnswers[question.key] === null ? '' : dreamDecisionAnswers[question.key] ? 'yes' : 'no'}
-                    onChange={(_event, value) => {
-                      if (value === null) {
-                        return;
-                      }
-                      setDreamDecisionAnswers((current) => ({ ...current, [question.key]: value === 'yes' }));
-                    }}
-                    aria-label={question.label}
-                  >
-                    <ToggleButton value="no">{tr('No')}</ToggleButton>
-                    <ToggleButton value="yes">{tr('Yes')}</ToggleButton>
-                  </ToggleButtonGroup>
-                </div>
-              ))}
-              <span className="field-hint">
-                {isDecisionChecklistComplete(dreamDecisionAnswers)
-                  ? tr('All eight answered — this checklist clears the gate on save.')
-                  : tr('{done} of {total} answered.', { done: DECISION_CHECKLIST_QUESTIONS.filter((question) => dreamDecisionAnswers[question.key] !== null).length, total: DECISION_CHECKLIST_QUESTIONS.length })}
-              </span>
-            </div>
-          )}
-          {/* V17 BL-FR-11, BL-FR-13: the dream is the outcome only. */}
-          <OutcomeOnlyHint level="dream" texts={[dreamTitle, dreamDescription, dreamSuccessDefinition]} recordKey={`dream-${dream.id}`} />
-          <label className="field-full">
-            {tr('Why Important')}
-            <Textarea value={dreamWhyImportant} onChange={(event) => setDreamWhyImportant(event.target.value)} />
-          </label>
-          <label className="field-full">
-            {tr('Success Definition')}
-            <Textarea value={dreamSuccessDefinition} onChange={(event) => setDreamSuccessDefinition(event.target.value)} />
-          </label>
-          <label className="field-full">
-            Description
-            <Textarea value={dreamDescription} onChange={(event) => setDreamDescription(event.target.value)} />
-          </label>
-        </CrudModalForm>
+        <DreamEditDialog token={token} dream={dream} initialStatus={dreamEditStatus}
+          onClose={() => setEditingDream(false)} onSaved={onDataChange} />
       )}
 
       {editingGoalId !== null && (
@@ -1821,7 +1607,7 @@ export function VisionMapTree({
           {rail('dream', dream.id, dream.title, dreamProgress,
             childCount(activeDreamGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
           <RowActionsMenu
-            onEdit={openDreamEdit}
+            onEdit={() => openDreamEdit()}
             onArchive={() => void archiveDreamNode()}
             onRestore={() => void restoreDreamNode()}
             onDeletePermanently={() => void deleteDreamNode()}

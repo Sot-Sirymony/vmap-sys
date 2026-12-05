@@ -68,7 +68,21 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       await screen.findByText('Become a researcher');
       await userEvent.click(screen.getByRole('button', { name: 'Actions for Become a researcher' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-      await waitFor(() => expect(currentLocation()).toBe('/dreams/1?edit=dream-1'));
+      // V38.14: the edit form opens on the overview; the dream's map is not opened.
+      const dialog = await screen.findByRole('dialog', { name: 'Edit Dream' });
+      expect(currentLocation()).toBe('/vision-map?visionAreaId=1');
+      expect(screen.queryByRole('tree')).not.toBeInTheDocument();
+
+      vi.mocked(dreamApi.updateDream).mockResolvedValue({ ...researcher, title: 'Become a lead researcher' });
+      const title = within(dialog).getByRole('textbox', { name: 'Title' });
+      expect(title).toHaveValue('Become a researcher');
+      await userEvent.clear(title);
+      await userEvent.type(title, 'Become a lead researcher');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 1,
+        expect.objectContaining({ title: 'Become a lead researcher', visionAreaId: 1 })));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit Dream' })).not.toBeInTheDocument());
+      expect(currentLocation()).toBe('/vision-map?visionAreaId=1');
     });
 
     it('creates a new dream in the chosen vision area without leaving the Vision Map (V38.8)', async () => {

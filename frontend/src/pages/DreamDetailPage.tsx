@@ -46,6 +46,7 @@ import { AiPlanAssistant } from '../components/ai/AiPlanAssistant';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { progressTone } from '../utils/progressTone';
+import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { editLinkFor, parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 
@@ -222,6 +223,8 @@ export function DreamDetailPage() {
   // V38.7: the actions on each dream card of the overview.
   const { showToast } = useToast();
   const [cardError, setCardError] = useState('');
+  // V38.14: Edit on a dream card opens the edit form here, on the overview, not on the dream's map.
+  const [editingCardDream, setEditingCardDream] = useState<Dream | null>(null);
   const dreamTarget = (dream: Dream) => ({ kind: 'dream' as const, id: dream.id, dreamId: dream.id, title: dream.title });
 
   async function dreamArchiveMessage(dream: Dream) {
@@ -456,7 +459,7 @@ export function DreamDetailPage() {
                       { label: tr('Open'), onClick: () => navigate(`/dreams/${dream.id}${location.search}`) },
                       { label: tr('Add goal'), onClick: () => timelineActions.addChild(dreamTarget(dream)) },
                     ]}
-                    onEdit={() => navigate(`/dreams/${dream.id}?edit=dream-${dream.id}`)}
+                    onEdit={() => setEditingCardDream(dream)}
                     confirmArchive={() => dreamArchiveMessage(dream)}
                     onArchive={() => void runCardAction(() => archiveDream(token ?? '', dream.id), tr('Archived "{title}".', { title: dream.title }),
                       () => void timelineActions.restore(dreamTarget(dream)))}
@@ -570,6 +573,13 @@ export function DreamDetailPage() {
         </>
       )}
       {timelineActions.dialogs}
+      {editingCardDream && token && (
+        <DreamEditDialog token={token} dream={editingCardDream} onClose={() => setEditingCardDream(null)}
+          onSaved={async () => {
+            showToast(tr('Saved.'));
+            await load();
+          }} />
+      )}
       {newDreamAreaId !== null && token && (
         <DreamWizard
           token={token}
