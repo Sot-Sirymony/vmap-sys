@@ -62,6 +62,25 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(currentLocation()).toBe('/dreams/2');
   });
 
+  it('shows the dreams as a table, kept for next time (V38.16)', async () => {
+    renderMap('/vision-map');
+    await screen.findByText('Become a researcher');
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }));
+    expect(currentLocation()).toBe('/vision-map?view=table');
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: /Dream/ })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: /Vision Area/ })).toBeInTheDocument();
+    const row = within(table).getByRole('link', { name: 'Become a researcher' }).closest('tr') as HTMLElement;
+    expect(within(row).getByText('Career')).toBeInTheDocument();
+    // 1 goal, 1 step, 1 task.
+    expect(within(row).getAllByText('1')).toHaveLength(3);
+    expect(within(row).getByRole('button', { name: 'Actions for Become a researcher' })).toBeInTheDocument();
+    expect(localStorage.getItem('vision-map:overview-view')).toContain('table');
+
+    await userEvent.click(within(table).getByRole('link', { name: 'Run a marathon' }));
+    expect(currentLocation()).toBe('/dreams/2');
+  });
+
   describe('dream card actions (V38.7)', () => {
     it('opens, edits and creates dreams from the overview', async () => {
       renderMap('/vision-map?visionAreaId=1');

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChartGantt, LayoutGrid, ListTree, MoonStar, Rocket, SlidersHorizontal } from 'lucide-react';
+import { ChartGantt, LayoutGrid, ListTree, MoonStar, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
 import { archiveDream, getDreamArchiveImpact, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
@@ -25,6 +25,9 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
+import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { PriorityBadge } from '../components/common/PriorityBadge';
+import Chip from '@mui/material/Chip';
 import { DreamWizard } from '../components/forms/DreamWizard';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
@@ -52,6 +55,10 @@ import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 
 /** V16 (TL-FR-01): how one dream is shown. */
 type DreamView = 'tree' | 'timeline';
+/** V38.16: how the overview shows the dreams. */
+type OverviewView = 'cards' | 'table' | 'timeline';
+const PRIORITY_ORDER: Record<string, number> = { LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+const isOverviewView = (value: unknown): value is OverviewView => value === 'cards' || value === 'table' || value === 'timeline';
 
 /** Per-dream rollup for the overview cards. */
 type DreamStats = { goals: number; steps: number; tasks: number; progress: number };
@@ -91,9 +98,10 @@ export function DreamDetailPage() {
   const [storedView, setStoredView] = useStoredState<DreamView>('vision-map:dream-view', 'tree');
   const dreamView: DreamView = urlView === 'timeline' || urlView === 'tree' ? urlView : storedView;
   const [editRequest, setEditRequest] = useState<{ kind: 'dream' | 'goal' | 'step' | 'task'; id: number; nonce: number } | null>(null);
-  // TL-FR-02: the overview as cards or as one timeline of every dream.
-  const [storedOverviewView, setStoredOverviewView] = useStoredState<DreamView | 'cards'>('vision-map:overview-view', 'cards');
-  const overviewView = urlView === 'timeline' || urlView === 'cards' ? urlView : storedOverviewView === 'timeline' ? 'timeline' : 'cards';
+  // TL-FR-02: the overview as cards or as one timeline of every dream. V38.16: or as a table.
+  const [storedOverviewView, setStoredOverviewView] = useStoredState<OverviewView | DreamView>('vision-map:overview-view', 'cards');
+  const overviewView: OverviewView = isOverviewView(urlView) ? urlView
+    : isOverviewView(storedOverviewView) ? storedOverviewView : 'cards';
   // A bar on the overview or full timeline arrives here as ?edit=goal-10 (TL-FR-27),
   // and its "+" as ?add=goal-10 (TL-FR-31).
   const [editParam, setEditParam] = useUrlFilter('edit');
@@ -107,10 +115,10 @@ export function DreamDetailPage() {
     setAddRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }));
   }
 
-  function changeOverviewView(next: 'cards' | 'timeline' | null) {
+  function changeOverviewView(next: OverviewView | null) {
     if (!next) return;
     setStoredOverviewView(next);
-    setUrlView(next === 'timeline' ? 'timeline' : '');
+    setUrlView(next === 'cards' ? '' : next);
   }
 
   function changeDreamView(next: DreamView | null) {
@@ -177,9 +185,10 @@ export function DreamDetailPage() {
       const dreamSteps = steps.filter((step) => goalIds.has(step.goalId));
       const stepIds = new Set(dreamSteps.map((step) => step.id));
       const taskCount = tasks.filter((task) => stepIds.has(task.stepId)).length;
-      const progress = dreamGoals.length
+      // V38.6 / V38.13: with no goals, or with a custom progress, the dream's own typed value.
+      const progress = dreamGoals.length && !dream.progressCustom
         ? Math.round(dreamGoals.reduce((sum, goal) => sum + goal.progressPercent, 0) / dreamGoals.length)
-        : 0;
+        : Math.round(Number(dream.progressPercent ?? 0));
       stats.set(dream.id, { goals: dreamGoals.length, steps: dreamSteps.length, tasks: taskCount, progress });
     }
     return stats;
@@ -225,7 +234,87 @@ export function DreamDetailPage() {
   const [cardError, setCardError] = useState('');
   // V38.14: Edit on a dream card opens the edit form here, on the overview, not on the dream's map.
   const [editingCardDream, setEditingCardDream] = useState<Dream | null>(null);
+  /** A dream's map, keeping the overview's filters but not its view (cards, table or timeline). */
+  const dreamLink = (dream: Dream) => {
+    const params = new URLSearchParams(location.search);
+    params.delete('view');
+    const query = params.toString();
+    return `/dreams/${dream.id}${query ? `?${query}` : ''}`;
+  };
+  const statsOf = (dream: Dream) => dreamStats.get(dream.id) ?? { goals: 0, steps: 0, tasks: 0, progress: 0 };
+  const areaNameOf = (dream: Dream) => visionAreas.find((area) => area.id === dream.visionAreaId)?.name ?? tr('Unassigned');
   const dreamTarget = (dream: Dream) => ({ kind: 'dream' as const, id: dream.id, dreamId: dream.id, title: dream.title });
+
+  /** V38.7: open, edit, add a goal, archive, restore or delete a dream; on its card and its table row. */
+  function dreamActions(dream: Dream) {
+    return (
+    <RowActionsMenu
+      label={tr('Actions for {title}', { title: dream.title })}
+      archived={dream.archived}
+      extraActions={[
+        { label: tr('Open'), onClick: () => navigate(dreamLink(dream)) },
+        { label: tr('Add goal'), onClick: () => timelineActions.addChild(dreamTarget(dream)) },
+      ]}
+      onEdit={() => setEditingCardDream(dream)}
+      confirmArchive={() => dreamArchiveMessage(dream)}
+      onArchive={() => void runCardAction(() => archiveDream(token ?? '', dream.id), tr('Archived "{title}".', { title: dream.title }),
+        () => void timelineActions.restore(dreamTarget(dream)))}
+      onRestore={() => void timelineActions.restore(dreamTarget(dream))}
+      onDeletePermanently={() => void runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
+        tr('Deleted "{title}".', { title: dream.title }))}
+      confirmDelete={tr('Delete "{title}" and all its goals, steps and tasks for good? This cannot be undone.', { title: dream.title })}
+    />
+    );
+  }
+
+  /** V38.16: the overview's Table view, in the same style as the Helpers page table. */
+  const dreamColumns: DataTableColumn<Dream>[] = [
+    { key: 'code', label: tr('Code'), sortValue: (dream) => dream.code, render: (dream) => dream.code },
+    {
+      key: 'title',
+      label: tr('Dream'),
+      sortValue: (dream) => dream.title.toLowerCase(),
+      render: (dream) => (
+        <>
+          <Link component={RouterLink} to={dreamLink(dream)}>{dream.title}</Link>
+          {dream.moonshot && <Rocket size={14} aria-label={tr('Moonshot')} style={{ color: 'var(--moonshot-fg)', marginLeft: 6, verticalAlign: 'middle' }} />}
+          {dream.archived && <Chip size="small" variant="outlined" label={tr('Archived')} sx={{ ml: 1 }} />}
+        </>
+      ),
+    },
+    {
+      key: 'area',
+      label: tr('Vision Area'),
+      sortValue: (dream) => areaNameOf(dream),
+      render: (dream) => areaNameOf(dream),
+    },
+    { key: 'status', label: tr('Status'), sortValue: (dream) => dream.status, render: (dream) => <StatusBadge status={dream.status} /> },
+    {
+      key: 'priority',
+      label: tr('Priority'),
+      sortValue: (dream) => PRIORITY_ORDER[dream.priority] ?? 0,
+      render: (dream) => <PriorityBadge priority={dream.priority} />,
+    },
+    { key: 'targetDate', label: tr('Target Date'), sortValue: (dream) => dream.targetDate ?? '', render: (dream) => dream.targetDate || '—' },
+    {
+      key: 'progress',
+      label: tr('Progress'),
+      sortValue: (dream) => statsOf(dream).progress,
+      render: (dream) => {
+        const progress = statsOf(dream).progress;
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 120 }}>
+            <ProgressBar value={progress} colored />
+            <Typography variant="caption" className={`progress-text--${progressTone(progress)}`} sx={{ flexShrink: 0, fontWeight: 600 }}>{progress}%</Typography>
+          </Box>
+        );
+      },
+    },
+    { key: 'goals', label: tr('Goals'), align: 'right', sortValue: (dream) => statsOf(dream).goals, render: (dream) => statsOf(dream).goals },
+    { key: 'steps', label: tr('Steps'), align: 'right', sortValue: (dream) => statsOf(dream).steps, render: (dream) => statsOf(dream).steps },
+    { key: 'tasks', label: tr('Tasks'), align: 'right', sortValue: (dream) => statsOf(dream).tasks, render: (dream) => statsOf(dream).tasks },
+    { key: 'actions', label: tr('Actions'), render: (dream) => dreamActions(dream) },
+  ];
 
   async function dreamArchiveMessage(dream: Dream) {
     if (!token) {
@@ -411,10 +500,11 @@ export function DreamDetailPage() {
             size="small"
             exclusive
             value={overviewView}
-            onChange={(_, next: 'cards' | 'timeline' | null) => changeOverviewView(next)}
+            onChange={(_, next: OverviewView | null) => changeOverviewView(next)}
             aria-label={tr('How to show your dreams')}
           >
             <ToggleButton value="cards"><LayoutGrid size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Cards')}</ToggleButton>
+            <ToggleButton value="table"><Table2 size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Table')}</ToggleButton>
             <ToggleButton value="timeline"><ChartGantt size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
           </ToggleButtonGroup>
           <Button
@@ -443,6 +533,17 @@ export function DreamDetailPage() {
           onAddDream={() => openNewDream(filterVisionAreaId)}
         />
       )}
+      {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'table' && (
+        <Card className="dreams-table">
+          <CardContent>
+            <DataTable rows={areaDreams} columns={dreamColumns}
+              emptyMessage={tr('No dreams in this vision area yet.')}
+              rowClassName={(dream) => (dream.archived ? 'row-archived' : '')}
+              defaultSortKey="code" storageKey="vision-map.overview.table"
+              pageResetKey={`${filterVisionAreaId ?? ''}-${areaDreams.length}`} />
+          </CardContent>
+        </Card>
+      )}
       {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'cards' && (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
           {areaDreams.map((dream) => {
@@ -452,22 +553,7 @@ export function DreamDetailPage() {
               <Card key={dream.id} className="map-overview-card" sx={{ position: 'relative' }}>
                 {/* V38.7: open, edit, add a goal, archive, restore or delete, without opening the dream first. */}
                 <Box sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-                  <RowActionsMenu
-                    label={tr('Actions for {title}', { title: dream.title })}
-                    archived={dream.archived}
-                    extraActions={[
-                      { label: tr('Open'), onClick: () => navigate(`/dreams/${dream.id}${location.search}`) },
-                      { label: tr('Add goal'), onClick: () => timelineActions.addChild(dreamTarget(dream)) },
-                    ]}
-                    onEdit={() => setEditingCardDream(dream)}
-                    confirmArchive={() => dreamArchiveMessage(dream)}
-                    onArchive={() => void runCardAction(() => archiveDream(token ?? '', dream.id), tr('Archived "{title}".', { title: dream.title }),
-                      () => void timelineActions.restore(dreamTarget(dream)))}
-                    onRestore={() => void timelineActions.restore(dreamTarget(dream))}
-                    onDeletePermanently={() => void runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
-                      tr('Deleted "{title}".', { title: dream.title }))}
-                    confirmDelete={tr('Delete "{title}" and all its goals, steps and tasks for good? This cannot be undone.', { title: dream.title })}
-                  />
+                  {dreamActions(dream)}
                 </Box>
                 <CardActionArea
                   onClick={() => navigate(`/dreams/${dream.id}${location.search}`)}

@@ -2559,7 +2559,9 @@ button:focus-visible,
 /* Helpers table: the widest columns give way so the table fits laptop
    screens. Headers may wrap ("Open obstacles"), Details is capped, and the
    four help counts wrap onto two lines instead of one long one. */
-.helpers-table .data-table thead th {
+.helpers-table .data-table thead th,
+/* V38.16: the Vision Map overview table uses the same header rule. */
+.dreams-table .data-table thead th {
   white-space: normal;
 }
 
