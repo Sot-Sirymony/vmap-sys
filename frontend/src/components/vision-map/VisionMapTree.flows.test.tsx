@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
@@ -317,13 +318,86 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     expect(taskApi.archiveTask).not.toHaveBeenCalled();
   });
 
-  it('clears the selection with Clear, and offers no tick box on archived rows', async () => {
-    renderTree({ goals: [conceptNote, { ...tools, archived: true }] });
-    expect(screen.queryByRole('checkbox', { name: 'Select Learn AI research tools' })).not.toBeInTheDocument();
+  it('clears the selection with Clear', async () => {
+    renderTree();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByRole('checkbox', { name: 'Select Search PubMed' })).not.toBeChecked();
     expect(screen.queryByRole('button', { name: /Archive selected/ })).not.toBeInTheDocument();
+  });
+
+  describe('ticking archived rows (V38.15)', () => {
+    const archivedPlan = () => ({
+      goals: [conceptNote, { ...tools, archived: true }],
+      steps: [{ ...literature, archived: true }, rationale],
+      tasks: [{ ...pubmed, archived: true }, scholar],
+    });
+
+    it('gives archived rows a tick box, with Restore and Delete permanently for them and Archive for active rows', async () => {
+      renderTree(archivedPlan());
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
+      expect(screen.getByRole('button', { name: 'Restore selected (1)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete permanently (1)' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Archive selected/ })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Write rationale' }));
+      expect(screen.getAllByText('2 selected').length).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: 'Archive selected (1)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Restore selected (1)' })).toBeInTheDocument();
+    });
+
+    it('restores every ticked archived row, parents first', async () => {
+      const { onDataChange } = renderTree(archivedPlan());
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search literature' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Restore selected (3)' }));
+
+      await waitFor(() => expect(onDataChange).toHaveBeenCalled());
+      expect(goalApi.restoreGoal).toHaveBeenCalledWith('token', 11);
+      expect(stepApi.restoreStep).toHaveBeenCalledWith('token', 20);
+      expect(taskApi.restoreTask).toHaveBeenCalledWith('token', 30);
+      const order = (fn: unknown) => vi.mocked(fn as () => void).mock.invocationCallOrder[0];
+      expect(order(goalApi.restoreGoal)).toBeLessThan(order(stepApi.restoreStep));
+      expect(order(stepApi.restoreStep)).toBeLessThan(order(taskApi.restoreTask));
+      expect(screen.queryByRole('button', { name: /Restore selected/ })).not.toBeInTheDocument();
+    });
+
+    it('deletes the ticked archived rows for good after a warning, skipping rows under a ticked row', async () => {
+      const { onDataChange } = renderTree(archivedPlan());
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search literature' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Delete permanently (2)' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('Delete 2 archived item(s) for good? Everything under them is deleted too. This cannot be undone.');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+
+      await waitFor(() => expect(onDataChange).toHaveBeenCalled());
+      expect(stepApi.permanentlyDeleteStep).toHaveBeenCalledWith('token', 20);
+      expect(taskApi.permanentlyDeleteTask).not.toHaveBeenCalled();
+    });
+
+    it('drops archived rows from the selection when they are hidden again', async () => {
+      const plan = archivedPlan();
+      function Harness() {
+        const [showArchived, setShowArchived] = useState(true);
+        return (
+          <>
+            <button type="button" onClick={() => setShowArchived(false)}>Hide archived</button>
+            <VisionMapTree dream={dream} visionAreaName="Career" token="token" onDataChange={vi.fn()}
+              goals={plan.goals.filter((goal) => showArchived || !goal.archived)}
+              steps={plan.steps.filter((step) => showArchived || !step.archived)}
+              tasks={plan.tasks.filter((task) => showArchived || !task.archived)} />
+          </>
+        );
+      }
+      renderPage(<Harness />, { auth: { user: ME } });
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Write rationale' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Hide archived' }));
+      expect(await screen.findByRole('button', { name: 'Archive selected (1)' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Restore selected/ })).not.toBeInTheDocument();
+    });
   });
 
   it('reports how many were archived when one in the selection fails', async () => {

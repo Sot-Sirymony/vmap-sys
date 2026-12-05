@@ -56,7 +56,7 @@ import {
 } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
-import { topLevelSelection } from './selectionArchive';
+import { everySelected, topLevelSelection } from './selectionArchive';
 import { Input } from '../common/Input';
 import { CrudModalForm } from '../common/CrudModalForm';
 import { PriorityBadge } from '../common/PriorityBadge';
@@ -155,9 +155,28 @@ export function VisionMapTree({
   // V29 (29.0.1) AR-FR-07: tick boxes on every row, to archive one or several items at once.
   const [selected, setSelected] = useState<string[]>([]);
   const [confirmSelection, setConfirmSelection] = useState(false);
+  // V38.15: archived rows can be ticked too, to restore or delete them for good.
+  const [confirmDeleteSelection, setConfirmDeleteSelection] = useState(false);
   useEffect(() => {
     setSelected([]);
   }, [dream.id]);
+  /** Every row the tree shows, keyed like the tick boxes, with whether it is archived. */
+  const rowArchived = useMemo(() => {
+    const map = new Map<string, boolean>([['d' + dream.id, dream.archived]]);
+    goals.forEach((goal) => map.set('g' + goal.id, goal.archived));
+    steps.forEach((step) => map.set('s' + step.id, step.archived));
+    tasks.forEach((task) => map.set('t' + task.id, task.archived));
+    return map;
+  }, [dream.id, dream.archived, goals, steps, tasks]);
+  // A ticked row that is no longer shown (e.g. "Show archived" turned off) drops out of the selection.
+  useEffect(() => {
+    setSelected((current) => {
+      const kept = current.filter((key) => rowArchived.has(key));
+      return kept.length === current.length ? current : kept;
+    });
+  }, [rowArchived]);
+  const selectedActive = selected.filter((key) => rowArchived.get(key) === false);
+  const selectedArchived = selected.filter((key) => rowArchived.get(key) === true);
   const { user } = useAuth();
   const navigate = useNavigate();
   const { settings: themeSettings, resolvedMode } = useThemeSettings();
@@ -1046,9 +1065,11 @@ export function VisionMapTree({
     return archived && reason ? <p className="map-meta map-archive-reason">{tr('Archived: {reason}', { reason })}</p> : null;
   }
 
-  /** V29 AR-FR-07: a tick box on the dream, goal, step and task rows; archived rows cannot be picked. */
-  function selectBox(key: string, title: string, archived: boolean) {
-    if (archived) return null;
+  /**
+   * V29 AR-FR-07: a tick box on the dream, goal, step and task rows. V38.15:
+   * archived rows (shown with "Show archived") have one too, to restore or delete them.
+   */
+  function selectBox(key: string, title: string) {
     return (
       <Checkbox
         size="small"
@@ -1066,7 +1087,7 @@ export function VisionMapTree({
   async function archiveSelection() {
     setConfirmSelection(false);
     setError('');
-    const items = topLevelSelection(selected, steps, tasks);
+    const items = topLevelSelection(selectedActive, steps, tasks);
     let done = 0;
     try {
       for (const item of items) {
@@ -1079,7 +1100,53 @@ export function VisionMapTree({
     } catch {
       setError(tr('Archived {done} of {total}. The rest could not be archived.', { done, total: items.length }));
     }
-    setSelected([]);
+    setSelected((current) => current.filter((key) => !selectedActive.includes(key)));
+    await onDataChange();
+  }
+
+  /** V38.15: restores every ticked archived row, parents first (restoring does not cascade down). */
+  async function restoreSelection() {
+    setError('');
+    const items = everySelected(selectedArchived);
+    let done = 0;
+    try {
+      for (const item of items) {
+        if (item.kind === 'dream') await restoreDream(token, item.id);
+        else if (item.kind === 'goal') await restoreGoal(token, item.id);
+        else if (item.kind === 'step') await restoreStep(token, item.id);
+        else await restoreTask(token, item.id);
+        done += 1;
+      }
+    } catch {
+      setError(tr('Restored {done} of {total}. The rest could not be restored.', { done, total: items.length }));
+    }
+    setSelected((current) => current.filter((key) => !selectedArchived.includes(key)));
+    await onDataChange();
+  }
+
+  /** V38.15: deletes every ticked archived row for good; a row under a ticked row goes with it. */
+  async function deleteSelection() {
+    setConfirmDeleteSelection(false);
+    setError('');
+    const items = topLevelSelection(selectedArchived, steps, tasks);
+    let done = 0;
+    try {
+      for (const item of items) {
+        if (item.kind === 'dream') {
+          await permanentlyDeleteDream(token, item.id);
+          setSelected([]);
+          onDreamPermanentlyDeleted?.();
+          return;
+        }
+        if (item.kind === 'goal') await permanentlyDeleteGoal(token, item.id);
+        else if (item.kind === 'step') await permanentlyDeleteStep(token, item.id);
+        else await permanentlyDeleteTask(token, item.id);
+        done += 1;
+      }
+    } catch {
+      setError(tr('Deleted {done} of {total}. The rest could not be deleted.', { done, total: items.length }));
+    }
+    setSelected((current) => current.filter((key) => !selectedArchived.includes(key)));
     await onDataChange();
   }
 
@@ -1551,27 +1618,49 @@ export function VisionMapTree({
     {selected.length > 0 && (
       <Box className="map-select-bar" sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
         <span aria-hidden="true">{tr('{count} selected', { count: selected.length })}</span>
-        <Button type="button" variant="danger" onClick={() => setConfirmSelection(true)}>
-          {tr('Archive selected ({count})', { count: selected.length })}
-        </Button>
+        {selectedActive.length > 0 && (
+          <Button type="button" variant="danger" onClick={() => setConfirmSelection(true)}>
+            {tr('Archive selected ({count})', { count: selectedActive.length })}
+          </Button>
+        )}
+        {selectedArchived.length > 0 && (
+          <>
+            <Button type="button" onClick={() => void restoreSelection()}>
+              {tr('Restore selected ({count})', { count: selectedArchived.length })}
+            </Button>
+            <Button type="button" variant="danger" onClick={() => setConfirmDeleteSelection(true)}>
+              {tr('Delete permanently ({count})', { count: selectedArchived.length })}
+            </Button>
+          </>
+        )}
         <Button type="button" variant="secondary" onClick={() => setSelected([])}>{tr('Clear')}</Button>
       </Box>
     )}
     {confirmSelection && (
       <ConfirmDialog
         title={tr('Archive selected')}
-        message={tr('Archive {count} item(s)? Everything under them is archived too. Everything can be restored later with "Show archived".', { count: selected.length })}
+        message={tr('Archive {count} item(s)? Everything under them is archived too. Everything can be restored later with "Show archived".', { count: selectedActive.length })}
         confirmLabel={tr('Archive')}
         danger
         onConfirm={() => void archiveSelection()}
         onClose={() => setConfirmSelection(false)}
       />
     )}
+    {confirmDeleteSelection && (
+      <ConfirmDialog
+        title={tr('Delete permanently')}
+        message={tr('Delete {count} archived item(s) for good? Everything under them is deleted too. This cannot be undone.', { count: selectedArchived.length })}
+        confirmLabel={tr('Delete permanently')}
+        danger
+        onConfirm={() => void deleteSelection()}
+        onClose={() => setConfirmDeleteSelection(false)}
+      />
+    )}
     <div className="map-tree" role="tree" tabIndex={-1} aria-label={tr('Vision map for {title}', { title: dream.title })} onKeyDown={handleTreeKeyDown}>
       <div className="map-node map-node--dream" role="none">
         <div className={`map-row${dream.archived ? ' map-row--archived' : ''}`} {...rowShellProps(dreamRow)}>
           {chevron(dreamRow)}
-          {selectBox('d' + dream.id, dream.title, dream.archived)}
+          {selectBox('d' + dream.id, dream.title)}
           {safeHttpUrl(dream.imageUrl) && (
             <Box
               component="img"
@@ -1637,7 +1726,7 @@ export function VisionMapTree({
                 <div className="map-node map-node--goal" role="none" key={goal.id}>
                   <div className={`map-row${goal.archived ? ' map-row--archived' : ''}${dragRowClass(goalKey)}`} {...rowShellProps(goalRow, goalDrag)}>
                     {chevron(goalRow)}
-                    {selectBox(goalKey, goal.title, goal.archived)}
+                    {selectBox(goalKey, goal.title)}
                     <div className="map-main">
                       <div className="map-line">
                         <span className="map-code">{goal.code}</span>
@@ -1686,7 +1775,7 @@ export function VisionMapTree({
                           <div className="map-node map-node--step" role="none" key={step.id}>
                             <div className={`map-row${step.archived ? ' map-row--archived' : ''}${dragRowClass(stepKey)}`} {...rowShellProps(stepRow, stepDrag)}>
                               {chevron(stepRow)}
-                              {selectBox(stepKey, step.title, step.archived)}
+                              {selectBox(stepKey, step.title)}
                               <div className="map-main">
                                 <div className="map-line">
                                   <span className="map-code">{step.code}</span>
@@ -1734,7 +1823,7 @@ export function VisionMapTree({
                                         {...rowShellProps(taskRow, taskDrag)}
                                       >
                                         <span className="map-chevron map-chevron--spacer" />
-                                        {selectBox(taskKey, task.title, task.archived)}
+                                        {selectBox(taskKey, task.title)}
                                         <div className="map-main">
                                           <div className="map-line">
                                             <span className="map-code">{task.code}</span>

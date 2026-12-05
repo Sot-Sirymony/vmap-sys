@@ -1757,6 +1757,10 @@ export const km: Record<string, string> = {
   'Archived: {reason}': 'ក្នុងបណ្ណសារ៖ {reason}',
   'Select {title}': 'ជ្រើសរើស {title}',
   'Archived {done} of {total}. The rest could not be archived.': 'បានទុកក្នុងបណ្ណសារ {done} ក្នុងចំណោម {total}។ ធាតុដែលនៅសល់មិនអាចទុកក្នុងបណ្ណសារបានទេ។',
+  // V38.15: restore or delete ticked archived rows in the Vision Map tree (Khmer review pending).
+  'Restored {done} of {total}. The rest could not be restored.': 'បានស្ដារ {done} ក្នុងចំណោម {total}។ ធាតុដែលនៅសល់មិនអាចស្ដារបានទេ។',
+  'Deleted {done} of {total}. The rest could not be deleted.': 'បានលុប {done} ក្នុងចំណោម {total}។ ធាតុដែលនៅសល់មិនអាចលុបបានទេ។',
+  'Delete {count} archived item(s) for good? Everything under them is deleted too. This cannot be undone.': 'លុបធាតុក្នុងបណ្ណសារ {count} ជារៀងរហូត? អ្វីៗទាំងអស់នៅក្រោមពួកវាក៏ត្រូវលុបដែរ។ មិនអាចត្រឡប់វិញបានទេ។',
   'Clear': 'សម្អាត',
   'Archive {count} item(s)? Everything under them is archived too. Everything can be restored later with "Show archived".': 'ទុកធាតុ {count} ក្នុងបណ្ណសារ? អ្វីៗទាំងអស់នៅក្រោមវាក៏ត្រូវទុកក្នុងបណ្ណសារដែរ។ អ្វីៗទាំងអស់អាចស្តារវិញនៅពេលក្រោយដោយប្រើ "បង្ហាញបណ្ណសារ"។',
   'Nothing is marked as blocked yet, but some work looks stuck.': 'មិនទាន់មានអ្វីត្រូវបានសម្គាល់ថាជាប់គាំងនៅឡើយទេ ប៉ុន្តែការងារខ្លះហាក់ដូចជាជាប់គាំង។',

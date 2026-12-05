@@ -36,3 +36,17 @@ export function topLevelSelection(
   const order = { dream: 0, goal: 1, step: 2, task: 3 };
   return result.sort((first, second) => order[first.kind] - order[second.kind] || first.id - second.id);
 }
+
+/**
+ * V38.15: every ticked row, parents first (dream, goals, steps, tasks). Used
+ * to restore archived rows: restoring does not cascade down, so each ticked
+ * row is restored, and a parent before its children.
+ */
+export function everySelected(keys: Iterable<string>): SelectedItem[] {
+  const kinds = { d: 'dream', g: 'goal', s: 'step', t: 'task' } as const;
+  const order = { dream: 0, goal: 1, step: 2, task: 3 };
+  return [...new Set(keys)]
+    .filter((key): key is `${keyof typeof kinds}${string}` => key[0] in kinds)
+    .map((key) => ({ kind: kinds[key[0] as keyof typeof kinds], id: Number(key.slice(1)) }))
+    .sort((first, second) => order[first.kind] - order[second.kind] || first.id - second.id);
+}
