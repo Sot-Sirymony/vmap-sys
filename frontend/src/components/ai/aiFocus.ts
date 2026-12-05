@@ -1,5 +1,5 @@
 import { tr } from '../../i18n/translate';
-import type { AiFocus, AiStatus, AssistantPage } from '../../types/vision';
+import type { AiFocus, AiStatus, AssistantPage, SwitchablePage } from '../../types/vision';
 import { helpFor } from './page-assistant/pageHelp';
 
 /** V15 (AH-FR-01, AH-FR-11): the pages that have the page assistant instead of the Dream Coach. */
@@ -103,6 +103,6 @@ export function basedOn(sources: string[] | undefined): string | null {
 }
 
 /** V15 (AH-FR-57): AI help is on for this page: available for the person, and not switched off for the page or their cohort. */
-export function aiOnFor(status: AiStatus | null | undefined, page: AssistantPage): boolean {
+export function aiOnFor(status: AiStatus | null | undefined, page: SwitchablePage): boolean {
   return Boolean(status?.available) && !(status?.pagesOff ?? []).includes(page);
 }

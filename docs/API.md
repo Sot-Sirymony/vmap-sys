@@ -1476,3 +1476,21 @@ or review answers `404`. Nothing here is sent to the AI.
 `chainKey` is one of the six chain score keys or empty; the retired `knowledgeScore` and `resourcesScore` are refused.
 `GET /api/v1/coach/participants/{id}` gains `innerBlockers` (read-only, `null` unless the participant shares journals),
 and `GET /api/v1/account/export` gains `innerBlockers` and `innerBlockerCheckins`.
+
+## Get help assistant (V40)
+
+AI suggestions inside the four-step **Get help** dialog ([BRD 40](VMS_BRD_V40.0.0.md)). Nothing is saved by these
+calls; only counts are kept (`get_help_ai_events`, V112, no text).
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/api/v1/ai/get-help?language=en\|km` | One suggestion, by `mode`: `DESCRIBE` (step 1: title, type, severity, step/task, each with a reason, or up to 3 questions), `MATCH` (step 2: the participant's matching helpers and partners ranked GOOD / POSSIBLE / POOR with reasons, and up to 3 kinds of new helper when fewer than two fit well), `REQUEST_MESSAGE` (step 3: subject, purpose, request, benefit, outcome and body), `REQUEST_TASK` (step 3: a task to use a resource, with a due date and hours), `FOLLOW_UP` (step 4: a date with a reason and a reminder note). `CHECK` runs the rules only, without AI or consent. Body: `mode`, `flowKey` (one dialog run), and the fields the mode needs (see `GetHelpAssistRequest`). Every answer carries `rules`: each rule GA-R-01 to GA-R-10 that ran, passed or not. |
+| POST | `/api/v1/ai/get-help/outcomes` | `{ mode, outcome: USED \| EDITED \| DISMISSED, flowKey }`: what the participant did with a card. 204. |
+| GET | `/api/admin/ai/get-help-accuracy?days=30` | View AI reports permission. Per mode: calls, questions, shown, used, edited, dismissed, use rate; per rule: failures caught in AI answers and failures when checked. |
+
+Rules: the AI may only pick the participant's own step, task, helper and partner ids from the lists sent (others are
+dropped, GA-R-01); names, numbers, dates and links not in the participant's records are flagged (GA-R-05, asked once
+more first); dates must be from today and not after the dream's target date (GA-R-03). At most 4 calls per mode, per
+obstacle (or dialog run), per day (429 after that). Crisis wording gets the safety reply (`mode` `CRISIS`) and never
+reaches Claude. Admins can switch the assistant off with the page switch `GET_HELP`.
+

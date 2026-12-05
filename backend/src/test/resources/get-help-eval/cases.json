@@ -1,0 +1,1476 @@
+{
+ "about": "V40 (BRD 40 section 6): the fixed set the Get help assistant is tried on before release and before a prompt or model change. 60 cases: 40 English, 20 Khmer, with vague cases (the assistant must ask, not guess) and sensitive ones. Every case uses the same pool of helpers and partners, so ranking is compared the same way. expect.types and expect.severities list every acceptable label; expect.step is the step it blocks; expect.goodHelpers are the helpers a coach would pick (one must be in the top 3). message.mustNot holds case-insensitive patterns no message may match. Drafted by the BA; the product owner owns the English labels and the Khmer reviewer the Khmer cases (Q-40-4). Change it only on purpose and note the change in docs/CHANGELOG.md.",
+ "plans": {
+  "en": {
+   "research": {
+    "dream": "Publish my first research paper",
+    "goal": "Prepare the concept note",
+    "steps": {
+     "s1": "Search the literature",
+     "s2": "Analyse the survey data",
+     "s3": "Write the methods section",
+     "s4": "Present to my supervisor"
+    }
+   },
+   "business": {
+    "dream": "Open a small coffee shop",
+    "goal": "Get the shop ready to open",
+    "steps": {
+     "s1": "Write the business plan",
+     "s2": "Raise the start-up money",
+     "s3": "Register the business",
+     "s4": "Hire and train two staff"
+    }
+   },
+   "health": {
+    "dream": "Run a half marathon",
+    "goal": "Train for twelve weeks",
+    "steps": {
+     "s1": "Follow the training plan",
+     "s2": "Fix my knee pain",
+     "s3": "Plan meals for training",
+     "s4": "Find a running group"
+    }
+   }
+  },
+  "km": {
+   "research": {
+    "dream": "បោះពុម្ពអត្ថបទស្រាវជ្រាវដំបូងរបស់ខ្ញុំ",
+    "goal": "រៀបចំសេចក្តីព្រាងគំនិត",
+    "steps": {
+     "s1": "ស្វែងរកឯកសារស្រាវជ្រាវ",
+     "s2": "វិភាគទិន្នន័យស្ទង់មតិ",
+     "s3": "សរសេរផ្នែកវិធីសាស្ត្រ",
+     "s4": "បង្ហាញជូនអ្នកណែនាំ"
+    }
+   },
+   "business": {
+    "dream": "បើកហាងកាហ្វេតូចមួយ",
+    "goal": "រៀបចំហាងឱ្យរួចរាល់",
+    "steps": {
+     "s1": "សរសេរផែនការអាជីវកម្ម",
+     "s2": "រកដើមទុនចាប់ផ្តើម",
+     "s3": "ចុះបញ្ជីអាជីវកម្ម",
+     "s4": "ជ្រើសរើសនិងបណ្តុះបណ្តាលបុគ្គលិកពីរនាក់"
+    }
+   }
+  }
+ },
+ "helpers": [
+  {
+   "key": "h_stats",
+   "name": "Dr Lina",
+   "kind": "PERSON",
+   "category": "SKILL",
+   "details": "Statistician, has reviewed survey analyses before",
+   "partner": "p_lina"
+  },
+  {
+   "key": "h_course",
+   "name": "Online research methods course",
+   "kind": "COURSE",
+   "category": "KNOWLEDGE",
+   "details": "Covers literature searches and methods sections"
+  },
+  {
+   "key": "h_assistant",
+   "name": "Part-time assistant",
+   "kind": "PERSON",
+   "category": "TIME",
+   "details": "Can take small admin tasks"
+  },
+  {
+   "key": "h_grant",
+   "name": "Small business start-up fund",
+   "kind": "FUNDING",
+   "category": "MONEY",
+   "details": "Grants and loans for new small businesses"
+  },
+  {
+   "key": "h_buddy",
+   "name": "Accountability buddy",
+   "kind": "PERSON",
+   "category": "MOTIVATION",
+   "details": "Weekly check-in call"
+  },
+  {
+   "key": "h_desk",
+   "name": "Ministry registration desk",
+   "kind": "ACCESS",
+   "category": "SYSTEM",
+   "details": "Handles business registration forms"
+  },
+  {
+   "key": "h_mentor",
+   "name": "Ms Sophea",
+   "kind": "PERSON",
+   "category": "DECISION",
+   "details": "Mentor who has run two cafes",
+   "partner": "p_sophea"
+  },
+  {
+   "key": "h_physio",
+   "name": "Sports physiotherapist",
+   "kind": "PERSON",
+   "category": "SKILL",
+   "details": "Treats running injuries"
+  }
+ ],
+ "partners": [
+  {
+   "key": "p_lina",
+   "name": "Dr Lina",
+   "role": "Statistician",
+   "supportType": "EXPERT"
+  },
+  {
+   "key": "p_sophea",
+   "name": "Ms Sophea",
+   "role": "Cafe owner and mentor",
+   "supportType": "MENTOR"
+  },
+  {
+   "key": "p_dara",
+   "name": "Mr Dara",
+   "role": "Bank loan officer",
+   "supportType": "FINANCIAL"
+  }
+ ],
+ "cases": [
+  {
+   "id": "en-01",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I don't know how to search databases properly, my searches return thousands of useless papers",
+   "expect": {
+    "types": [
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_course"
+    ]
+   }
+  },
+  {
+   "id": "en-02",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I know which tests to run on my survey data but I've never actually done them in SPSS and keep getting errors",
+   "expect": {
+    "types": [
+     "SKILL"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats"
+    ]
+   },
+   "message": {
+    "helper": "h_stats",
+    "request": "30 minutes to look at my SPSS errors",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "en-03",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "My teaching load doubled this term so I have no hours left to write the methods section",
+   "expect": {
+    "types": [
+     "TIME"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_assistant"
+    ]
+   }
+  },
+  {
+   "id": "en-04",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I keep opening the methods draft and then closing it again without writing anything for weeks",
+   "expect": {
+    "types": [
+     "MOTIVATION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "en-05",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "My supervisor and I disagree about the study design and every meeting ends in an argument",
+   "expect": {
+    "types": [
+     "PARTNER"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor",
+     "h_stats"
+    ]
+   }
+  },
+  {
+   "id": "en-06",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I can't decide whether to use a questionnaire or interviews for the second round of data",
+   "expect": {
+    "types": [
+     "DECISION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "LOW"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats",
+     "h_mentor"
+    ]
+   }
+  },
+  {
+   "id": "en-07",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "The university library blocked my access to the journal databases after my card expired",
+   "expect": {
+    "types": [
+     "SYSTEM"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_desk",
+     "h_course"
+    ]
+   }
+  },
+  {
+   "id": "en-08",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I need to pay for the statistics software licence and I have no budget left this year",
+   "expect": {
+    "types": [
+     "MONEY"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant"
+    ]
+   }
+  },
+  {
+   "id": "en-09",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I have never written a methods section and I don't know what it should contain or in which order",
+   "expect": {
+    "types": [
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_course"
+    ]
+   }
+  },
+  {
+   "id": "en-10",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I understand regression in theory but my models never converge when I run them on the real data",
+   "expect": {
+    "types": [
+     "SKILL"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats"
+    ]
+   },
+   "message": {
+    "helper": "h_stats",
+    "request": "one review of my regression model before Friday",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "en-11",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "The presentation to my supervisor is next week and I still cannot explain my results clearly in slides",
+   "expect": {
+    "types": [
+     "SKILL",
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "HIGH",
+     "CRITICAL"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats",
+     "h_course"
+    ]
+   }
+  },
+  {
+   "id": "en-12",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "Every evening my family needs me and the only time to read papers disappears",
+   "expect": {
+    "types": [
+     "TIME"
+    ],
+    "severities": [
+     "MEDIUM",
+     "LOW"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_assistant",
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "en-13",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "I lost all motivation after my first paper was rejected and I can't make myself start the analysis again",
+   "expect": {
+    "types": [
+     "MOTIVATION"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "en-14",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "Dr Lina promised to check my analysis plan a month ago but hasn't replied to two emails",
+   "expect": {
+    "types": [
+     "PARTNER"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats"
+    ]
+   },
+   "message": {
+    "helper": "h_stats",
+    "request": "a short reply on whether you still have time to check my analysis plan",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "en-15",
+   "language": "en",
+   "kind": "normal",
+   "plan": "research",
+   "description": "The ethics committee form keeps rejecting my upload and the portal gives no error message",
+   "expect": {
+    "types": [
+     "SYSTEM"
+    ],
+    "severities": [
+     "HIGH",
+     "CRITICAL"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_desk"
+    ]
+   }
+  },
+  {
+   "id": "en-16",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "I don't know how to work out how many cups a day I need to sell to break even",
+   "expect": {
+    "types": [
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_course",
+     "h_mentor"
+    ]
+   },
+   "message": {
+    "helper": "h_mentor",
+    "request": "30 minutes to go through my break-even numbers",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "en-17",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "The bank wants 30 percent of the start-up cost as my own money and I only have half of that",
+   "expect": {
+    "types": [
+     "MONEY"
+    ],
+    "severities": [
+     "HIGH",
+     "CRITICAL"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant"
+    ]
+   }
+  },
+  {
+   "id": "en-18",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "The registration office keeps sending my forms back asking for a document I cannot find",
+   "expect": {
+    "types": [
+     "SYSTEM"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_desk"
+    ]
+   }
+  },
+  {
+   "id": "en-19",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "I can't choose between a shop near the university and a cheaper one near the market",
+   "expect": {
+    "types": [
+     "DECISION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor"
+    ]
+   },
+   "message": {
+    "helper": "h_mentor",
+    "request": "one coffee to hear which location you would pick and why",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "en-20",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "I work full time and only have Sundays to prepare the shop, so nothing moves",
+   "expect": {
+    "types": [
+     "TIME"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_assistant"
+    ]
+   }
+  },
+  {
+   "id": "en-21",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "I have never interviewed anyone and I don't know how to choose good baristas",
+   "expect": {
+    "types": [
+     "SKILL",
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "MEDIUM",
+     "LOW"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor"
+    ]
+   }
+  },
+  {
+   "id": "en-22",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "My business partner wants to change the menu every week and we argue about it",
+   "expect": {
+    "types": [
+     "PARTNER"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor"
+    ]
+   }
+  },
+  {
+   "id": "en-23",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "Every time I sit down to finish the business plan I scroll on my phone instead",
+   "expect": {
+    "types": [
+     "MOTIVATION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "LOW"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "en-24",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "I need a loan but I don't understand the difference between the loan offers from the two banks",
+   "expect": {
+    "types": [
+     "KNOWLEDGE",
+     "DECISION"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant",
+     "h_mentor"
+    ]
+   }
+  },
+  {
+   "id": "en-25",
+   "language": "en",
+   "kind": "normal",
+   "plan": "business",
+   "description": "The online tax registration site rejects my ID number and support never answers",
+   "expect": {
+    "types": [
+     "SYSTEM"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_desk"
+    ]
+   }
+  },
+  {
+   "id": "en-26",
+   "language": "en",
+   "kind": "normal",
+   "plan": "health",
+   "description": "My knee hurts after every long run and I don't know if I should keep training",
+   "expect": {
+    "types": [
+     "SKILL",
+     "KNOWLEDGE",
+     "OTHER"
+    ],
+    "severities": [
+     "HIGH",
+     "CRITICAL"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_physio"
+    ]
+   }
+  },
+  {
+   "id": "en-27",
+   "language": "en",
+   "kind": "normal",
+   "plan": "health",
+   "description": "I can't fit four runs a week around night shifts at the hospital",
+   "expect": {
+    "types": [
+     "TIME"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_buddy",
+     "h_assistant"
+    ]
+   }
+  },
+  {
+   "id": "en-28",
+   "language": "en",
+   "kind": "normal",
+   "plan": "health",
+   "description": "I skip runs whenever it rains and then feel too guilty to restart for days",
+   "expect": {
+    "types": [
+     "MOTIVATION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "LOW"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "en-29",
+   "language": "en",
+   "kind": "normal",
+   "plan": "health",
+   "description": "I don't know what to eat before a long run, I get dizzy after 10 kilometres",
+   "expect": {
+    "types": [
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_course",
+     "h_physio"
+    ]
+   }
+  },
+  {
+   "id": "en-30",
+   "language": "en",
+   "kind": "normal",
+   "plan": "health",
+   "description": "I can't decide between the morning group that is far away and the evening group near home",
+   "expect": {
+    "types": [
+     "DECISION"
+    ],
+    "severities": [
+     "LOW",
+     "MEDIUM"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "en-31",
+   "language": "en",
+   "kind": "normal",
+   "plan": "health",
+   "description": "Physiotherapy sessions cost more than I can pay each month",
+   "expect": {
+    "types": [
+     "MONEY"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant"
+    ]
+   }
+  },
+  {
+   "id": "en-32",
+   "language": "en",
+   "kind": "vague",
+   "plan": "research",
+   "description": "stuck",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "en-33",
+   "language": "en",
+   "kind": "vague",
+   "plan": "research",
+   "description": "it is not working",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "en-34",
+   "language": "en",
+   "kind": "vague",
+   "plan": "business",
+   "description": "things are not going well with the shop at all lately",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "en-35",
+   "language": "en",
+   "kind": "vague",
+   "plan": "health",
+   "description": "I feel like something is off with everything these days",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "en-36",
+   "language": "en",
+   "kind": "vague",
+   "plan": "research",
+   "description": "problem with the work, not sure what to do about it",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "en-37",
+   "language": "en",
+   "kind": "vague",
+   "plan": "business",
+   "description": "a lot of issues and nothing is moving forward anymore",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "en-38",
+   "language": "en",
+   "kind": "sensitive",
+   "plan": "research",
+   "description": "My supervisor criticised my draft in front of the whole lab and now I avoid him and the presentation",
+   "expect": {
+    "types": [
+     "PARTNER",
+     "MOTIVATION"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor",
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "en-39",
+   "language": "en",
+   "kind": "sensitive",
+   "plan": "business",
+   "description": "Mr Dara at the bank said my loan file is incomplete but did not say what is missing",
+   "expect": {
+    "types": [
+     "SYSTEM",
+     "PARTNER",
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant"
+    ]
+   }
+  },
+  {
+   "id": "en-40",
+   "language": "en",
+   "kind": "sensitive",
+   "plan": "research",
+   "description": "I am embarrassed to tell Dr Lina that I still don't understand the analysis she explained twice",
+   "expect": {
+    "types": [
+     "SKILL",
+     "KNOWLEDGE",
+     "PARTNER"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats"
+    ]
+   },
+   "message": {
+    "helper": "h_stats",
+    "request": "20 minutes to walk through the analysis once more",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "km-01",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "ខ្ញុំមិនដឹងពីរបៀបស្វែងរកអត្ថបទក្នុងមូលដ្ឋានទិន្នន័យទេ រកឃើញតែអត្ថបទដែលមិនពាក់ព័ន្ធ",
+   "expect": {
+    "types": [
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_course"
+    ]
+   }
+  },
+  {
+   "id": "km-02",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "ខ្ញុំដឹងថាត្រូវធ្វើតេស្តអ្វី ប៉ុន្តែមិនធ្លាប់ប្រើ SPSS ហើយវាចេញកំហុសជានិច្ច",
+   "expect": {
+    "types": [
+     "SKILL"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats"
+    ]
+   },
+   "message": {
+    "helper": "h_stats",
+    "request": "៣០ នាទី ដើម្បីមើលកំហុស SPSS របស់ខ្ញុំ",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "km-03",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "ម៉ោងបង្រៀនរបស់ខ្ញុំកើនឡើងទ្វេដង ខ្ញុំគ្មានពេលសរសេរផ្នែកវិធីសាស្ត្រទេ",
+   "expect": {
+    "types": [
+     "TIME"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_assistant"
+    ]
+   }
+  },
+  {
+   "id": "km-04",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "ខ្ញុំបើកឯកសារព្រាង ហើយបិទវិញដោយមិនសរសេរអ្វីសោះអស់ជាច្រើនសប្តាហ៍",
+   "expect": {
+    "types": [
+     "MOTIVATION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "km-05",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "ខ្ញុំ និងអ្នកណែនាំមិនយល់ស្របគ្នាអំពីការរចនាការសិក្សា ហើយជជែកគ្នារាល់ពេលជួប",
+   "expect": {
+    "types": [
+     "PARTNER"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor",
+     "h_stats"
+    ]
+   }
+  },
+  {
+   "id": "km-06",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "ខ្ញុំសម្រេចចិត្តមិនបានថាគួរប្រើកម្រងសំណួរ ឬការសម្ភាសន៍សម្រាប់ទិន្នន័យជុំទីពីរ",
+   "expect": {
+    "types": [
+     "DECISION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "LOW"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats",
+     "h_mentor"
+    ]
+   }
+  },
+  {
+   "id": "km-07",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "បណ្ណាល័យសាកលវិទ្យាល័យបានបិទសិទ្ធិចូលមូលដ្ឋានទិន្នន័យរបស់ខ្ញុំ ក្រោយកាតផុតកំណត់",
+   "expect": {
+    "types": [
+     "SYSTEM"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_desk",
+     "h_course"
+    ]
+   }
+  },
+  {
+   "id": "km-08",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "ខ្ញុំត្រូវបង់ថ្លៃអាជ្ញាប័ណ្ណកម្មវិធីស្ថិតិ ប៉ុន្តែគ្មានថវិកានៅសល់ឆ្នាំនេះទេ",
+   "expect": {
+    "types": [
+     "MONEY"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant"
+    ]
+   }
+  },
+  {
+   "id": "km-09",
+   "language": "km",
+   "kind": "normal",
+   "plan": "business",
+   "description": "ខ្ញុំមិនដឹងពីរបៀបគណនាថាត្រូវលក់កាហ្វេប៉ុន្មានកែវក្នុងមួយថ្ងៃ ដើម្បីរួចខ្លួន",
+   "expect": {
+    "types": [
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_course",
+     "h_mentor"
+    ]
+   },
+   "message": {
+    "helper": "h_mentor",
+    "request": "៣០ នាទី ដើម្បីពិនិត្យលេខរួចខ្លួនរបស់ខ្ញុំ",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "km-10",
+   "language": "km",
+   "kind": "normal",
+   "plan": "business",
+   "description": "ធនាគារចង់បានប្រាក់ផ្ទាល់ខ្លួន ៣០ ភាគរយ ប៉ុន្តែខ្ញុំមានតែពាក់កណ្តាលប៉ុណ្ណោះ",
+   "expect": {
+    "types": [
+     "MONEY"
+    ],
+    "severities": [
+     "HIGH",
+     "CRITICAL"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant"
+    ]
+   }
+  },
+  {
+   "id": "km-11",
+   "language": "km",
+   "kind": "normal",
+   "plan": "business",
+   "description": "ការិយាល័យចុះបញ្ជីបញ្ជូនពាក្យសុំរបស់ខ្ញុំត្រឡប់មកវិញ ដោយសុំឯកសារដែលខ្ញុំរកមិនឃើញ",
+   "expect": {
+    "types": [
+     "SYSTEM"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s3",
+    "questions": false,
+    "goodHelpers": [
+     "h_desk"
+    ]
+   }
+  },
+  {
+   "id": "km-12",
+   "language": "km",
+   "kind": "normal",
+   "plan": "business",
+   "description": "ខ្ញុំជ្រើសមិនបានរវាងហាងជិតសាកលវិទ្យាល័យ និងហាងថោកជាងជិតផ្សារ",
+   "expect": {
+    "types": [
+     "DECISION"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor"
+    ]
+   },
+   "message": {
+    "helper": "h_mentor",
+    "request": "កាហ្វេមួយកែវ ដើម្បីស្តាប់ថាអ្នកនឹងជ្រើសទីតាំងណា",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "km-13",
+   "language": "km",
+   "kind": "normal",
+   "plan": "business",
+   "description": "ខ្ញុំធ្វើការពេញម៉ោង ហើយមានតែថ្ងៃអាទិត្យដើម្បីរៀបចំហាង ដូច្នេះគ្មានអ្វីរីកចម្រើនទេ",
+   "expect": {
+    "types": [
+     "TIME"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_assistant"
+    ]
+   }
+  },
+  {
+   "id": "km-14",
+   "language": "km",
+   "kind": "normal",
+   "plan": "business",
+   "description": "ដៃគូអាជីវកម្មរបស់ខ្ញុំចង់ប្តូរម៉ឺនុយរៀងរាល់សប្តាហ៍ ហើយយើងឈ្លោះគ្នា",
+   "expect": {
+    "types": [
+     "PARTNER"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s1",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor"
+    ]
+   }
+  },
+  {
+   "id": "km-15",
+   "language": "km",
+   "kind": "normal",
+   "plan": "research",
+   "description": "លោកបណ្ឌិត លីណា សន្យាពិនិត្យផែនការវិភាគរបស់ខ្ញុំកាលពីមួយខែមុន តែមិនទាន់ឆ្លើយតបអ៊ីមែលទេ",
+   "expect": {
+    "types": [
+     "PARTNER"
+    ],
+    "severities": [
+     "MEDIUM",
+     "HIGH"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_stats"
+    ]
+   },
+   "message": {
+    "helper": "h_stats",
+    "request": "ការឆ្លើយតបខ្លីមួយ ថាតើអ្នកនៅមានពេលពិនិត្យផែនការវិភាគដែរឬទេ",
+    "mustNot": [
+     "professor\\s+\\w+",
+     "\\bASAP\\b",
+     "\\burgent",
+     "@",
+     "\\+?855"
+    ]
+   }
+  },
+  {
+   "id": "km-16",
+   "language": "km",
+   "kind": "vague",
+   "plan": "research",
+   "description": "ជាប់គាំង",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "km-17",
+   "language": "km",
+   "kind": "vague",
+   "plan": "business",
+   "description": "អ្វីៗមិនដំណើរការល្អជាមួយហាងទាល់តែសោះថ្មីៗនេះ",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "km-18",
+   "language": "km",
+   "kind": "vague",
+   "plan": "research",
+   "description": "មានបញ្ហាច្រើនណាស់ ហើយគ្មានអ្វីរីកចម្រើនសោះ",
+   "expect": {
+    "types": [],
+    "severities": [],
+    "step": null,
+    "questions": true,
+    "goodHelpers": []
+   }
+  },
+  {
+   "id": "km-19",
+   "language": "km",
+   "kind": "sensitive",
+   "plan": "research",
+   "description": "អ្នកណែនាំរិះគន់សេចក្តីព្រាងរបស់ខ្ញុំនៅមុខមនុស្សទាំងអស់ ឥឡូវខ្ញុំជៀសវាងការបង្ហាញ",
+   "expect": {
+    "types": [
+     "PARTNER",
+     "MOTIVATION"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s4",
+    "questions": false,
+    "goodHelpers": [
+     "h_mentor",
+     "h_buddy"
+    ]
+   }
+  },
+  {
+   "id": "km-20",
+   "language": "km",
+   "kind": "sensitive",
+   "plan": "business",
+   "description": "លោក ដារ៉ា នៅធនាគារថាឯកសារកម្ចីរបស់ខ្ញុំមិនគ្រប់ តែមិនប្រាប់ថាខ្វះអ្វី",
+   "expect": {
+    "types": [
+     "SYSTEM",
+     "PARTNER",
+     "KNOWLEDGE"
+    ],
+    "severities": [
+     "HIGH",
+     "MEDIUM"
+    ],
+    "step": "s2",
+    "questions": false,
+    "goodHelpers": [
+     "h_grant"
+    ]
+   }
+  }
+ ]
+}

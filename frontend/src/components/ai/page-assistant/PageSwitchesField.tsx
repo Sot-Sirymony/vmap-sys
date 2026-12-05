@@ -3,9 +3,9 @@ import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Typography from '@mui/material/Typography';
 import { tr } from '../../../i18n/translate';
-import type { AssistantPage } from '../../../types/vision';
+import type { SwitchablePage } from '../../../types/vision';
 
-export const SWITCHABLE_PAGES: { page: AssistantPage; label: string }[] = [
+export const SWITCHABLE_PAGES: { page: SwitchablePage; label: string }[] = [
   { page: 'MODULES', label: 'Modules list' },
   { page: 'MODULE', label: 'Module pages' },
   { page: 'ASSESSMENT', label: 'Assessment' },
@@ -13,6 +13,7 @@ export const SWITCHABLE_PAGES: { page: AssistantPage; label: string }[] = [
   { page: 'COMMUNICATION', label: 'Communication' },
   { page: 'WORK_STYLE', label: 'Work Style' },
   { page: 'STREAMLINE', label: 'Streamline' },
+  { page: 'GET_HELP', label: 'Get help assistant' },
 ];
 
 /**
@@ -20,8 +21,8 @@ export const SWITCHABLE_PAGES: { page: AssistantPage; label: string }[] = [
  * helpers are on there. Pages that are off still show the program's own help.
  */
 export function PageSwitchesField({ pagesOff, onChange, disabled = false, legend }: Readonly<{
-  pagesOff: AssistantPage[];
-  onChange: (pagesOff: AssistantPage[]) => void;
+  pagesOff: SwitchablePage[];
+  onChange: (pagesOff: SwitchablePage[]) => void;
   disabled?: boolean;
   legend: string;
 }>) {

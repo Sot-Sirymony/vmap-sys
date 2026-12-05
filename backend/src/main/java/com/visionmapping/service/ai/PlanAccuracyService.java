@@ -37,6 +37,8 @@ public class PlanAccuracyService {
     private final Clock clock;
     private final EntityLookup lookup;
     private final PermissionService permissions;
+    /** V40 (BRD 40 section 6): the Get help assistant's counts. */
+    private final com.visionmapping.repository.GetHelpAiEventRepository getHelpEvents;
 
     /** A check run on a draft; the first one of a session feeds DCM-01 and DCM-02. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -84,6 +86,38 @@ public class PlanAccuracyService {
         return new PlanAccuracyMetrics(period, checked, rate(events.cleanSessions(from, true, false), checked), rules, saved,
                 rate(events.cleanSessions(from, false, true), saved), number(dates, 3), rate(number(dates, 4), number(dates, 3)),
                 seen, rate(number(owners, 1), seen));
+    }
+
+    /** V40 (BRD 40 section 6): per mode, suggestions shown and what happened to them; per rule, failures. Admins only. */
+    @Transactional(readOnly = true)
+    public com.visionmapping.dto.response.GetHelpResponses.GetHelpAccuracyMetrics getHelpMetrics(int days) {
+        permissions.require(lookup.currentUser(), Permission.VIEW_AI_REPORTS, "Only an administrator can see AI accuracy metrics.");
+        int period = Math.max(1, Math.min(days, AiPlanFeedbackService.MAX_METRIC_DAYS));
+        Instant from = clock.instant().minus(Duration.ofDays(period));
+        Map<String, Long> byModeEvent = new HashMap<>();
+        for (Object[] row : getHelpEvents.modeTotals(from)) {
+            byModeEvent.put(row[0] + "/" + row[1], ((Number) row[2]).longValue());
+        }
+        Map<String, Long> byRuleEvent = new HashMap<>();
+        for (Object[] row : getHelpEvents.ruleTotals(from)) {
+            byRuleEvent.put(row[0] + "/" + row[1], ((Number) row[2]).longValue());
+        }
+        List<com.visionmapping.dto.response.GetHelpResponses.ModeAccuracy> modes = new ArrayList<>();
+        for (String mode : List.of("DESCRIBE", "MATCH", "REQUEST_MESSAGE", "REQUEST_TASK", "FOLLOW_UP")) {
+            long shown = byModeEvent.getOrDefault(mode + "/SHOWN", 0L);
+            long used = byModeEvent.getOrDefault(mode + "/USED", 0L);
+            long edited = byModeEvent.getOrDefault(mode + "/EDITED", 0L);
+            modes.add(new com.visionmapping.dto.response.GetHelpResponses.ModeAccuracy(mode, byModeEvent.getOrDefault(mode + "/CALLED", 0L),
+                    byModeEvent.getOrDefault(mode + "/QUESTIONS", 0L), shown, used, edited,
+                    byModeEvent.getOrDefault(mode + "/DISMISSED", 0L), rate(used + edited, shown)));
+        }
+        long checks = byModeEvent.getOrDefault("CHECK/CHECKED", 0L);
+        List<com.visionmapping.dto.response.GetHelpResponses.RuleAccuracy> rules = new ArrayList<>();
+        for (String rule : GetHelpRules.RULES) {
+            rules.add(new com.visionmapping.dto.response.GetHelpResponses.RuleAccuracy(rule,
+                    byRuleEvent.getOrDefault(rule + "/ANSWER_FAIL", 0L), checks, byRuleEvent.getOrDefault(rule + "/CHECK_FAIL", 0L)));
+        }
+        return new com.visionmapping.dto.response.GetHelpResponses.GetHelpAccuracyMetrics(period, modes, rules);
     }
 
     private static Map<String, Object[]> byRule(List<Object[]> rows) {

@@ -78,6 +78,8 @@ type ActionDialogProps = {
   heading: string;
   kind: ActionKind;
   initialTitle: string;
+  /** V40: a due date suggested by the Get help assistant; seven days out otherwise. */
+  initialDate?: string;
   defaultOwner: string;
   defaultPriority?: Priority;
   /** What happens to the status once the action moves, in one sentence. */
@@ -95,14 +97,14 @@ type ActionDialogProps = {
  * a partner, a message). Its status then follows the action.
  */
 export function ActionDialog({
-  heading, kind: startKind, initialTitle, defaultOwner, defaultPriority = 'MEDIUM', followText, places, taskHint, stepHint,
+  heading, kind: startKind, initialTitle, initialDate, defaultOwner, defaultPriority = 'MEDIUM', followText, places, taskHint, stepHint,
   onClose, submit,
 }: Readonly<ActionDialogProps>) {
   const [kind, setKind] = useState<ActionKind>(startKind);
   const [title, setTitle] = useState(initialTitle);
   const [owner, setOwner] = useState(defaultOwner);
   const [priority, setPriority] = useState<Priority>(defaultPriority);
-  const [date, setDate] = useState(inDays(7));
+  const [date, setDate] = useState(initialDate ?? inDays(7));
   const liveGoals = (places?.goals ?? []).filter((goal) => !goal.archived);
   const liveSteps = (places?.steps ?? []).filter((step) => !step.archived && liveGoals.some((goal) => goal.id === step.goalId));
   const startStep = places?.defaultStepId && liveSteps.some((step) => step.id === places.defaultStepId) ? places.defaultStepId : null;
@@ -209,6 +211,9 @@ type DialogProps = {
   helper: { helperId: number; name: string; kind: HelperKind };
   kind: ActionKind;
   defaultOwner: string;
+  /** V40: the Get help assistant's suggested task title and due date, when the participant used them. */
+  initialTitle?: string;
+  initialDate?: string;
   /** V38.12: the helper stands for a partner, whose status follows the action too. */
   partnerLinked?: boolean;
   onClose: () => void;
@@ -223,14 +228,15 @@ type DialogProps = {
  * Helping, Completed → Done.
  */
 export function HelperActionDialog({
-  token, obstacleId, obstacleSeverity, helper, kind, defaultOwner, partnerLinked = false, onClose, onCreated,
+  token, obstacleId, obstacleSeverity, helper, kind, defaultOwner, partnerLinked = false, onClose, onCreated, initialTitle, initialDate,
 }: Readonly<DialogProps>) {
   const helpText = tr('The help status follows it: Asked now, Helping once it is in progress, Done when it is completed.');
   return (
     <ActionDialog
       heading={tr('Take action with {name}', { name: helper.name })}
       kind={kind}
-      initialTitle={suggestedActionTitle(helper.kind, helper.name)}
+      initialTitle={initialTitle || suggestedActionTitle(helper.kind, helper.name)}
+      initialDate={initialDate}
       defaultOwner={defaultOwner}
       defaultPriority={priorityFor(obstacleSeverity)}
       taskHint={tr('A task on the step this obstacle blocks.')}

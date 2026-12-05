@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { stepUpHeader } from './stepUpApi';
-import type { AssistantPage,
+import type { SwitchablePage,
   CoachComment,
   CoachCommentTarget,
   CoachParticipant,
@@ -78,7 +78,7 @@ export function ratePitch(token: string, userId: number, rating: number, feedbac
 
 // V9: cohort management (admin only).
 
-export type CohortInput = { name: string; coachEmail: string; startDate: string | null; aiEnabled?: boolean; aiPagesOff?: AssistantPage[] };
+export type CohortInput = { name: string; coachEmail: string; startDate: string | null; aiEnabled?: boolean; aiPagesOff?: SwitchablePage[] };
 
 export function listCohorts(token: string) {
   return apiClient<Cohort[]>('/admin/cohorts', { token });

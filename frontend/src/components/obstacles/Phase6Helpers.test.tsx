@@ -7,7 +7,7 @@ import { getAiStatus } from '../../api/aiApi';
 import { recordPageOutcome } from '../../api/aiPageApi';
 import { communicationHelp } from '../../api/communicationHelpApi';
 import { obstacleHelp } from '../../api/obstacleHelpApi';
-import type { AiStatus, AssistantPage, CommunicationHelpAnswer } from '../../types/vision';
+import type { AiStatus, CommunicationHelpAnswer, SwitchablePage } from '../../types/vision';
 import { aiOnFor } from '../ai/aiFocus';
 import { PageSwitchesField } from '../ai/page-assistant/PageSwitchesField';
 import { CommunicationHelpers } from '../communication/CommunicationHelpers';
@@ -33,7 +33,7 @@ describe('Page switches (V15, AH-FR-57)', () => {
 
   it('ticks the pages that are on and reports the ones turned off', async () => {
     function Field() {
-      const [off, setOff] = useState<AssistantPage[]>(['WORK_STYLE']);
+      const [off, setOff] = useState<SwitchablePage[]>(['WORK_STYLE']);
       return <><PageSwitchesField legend="Page assistant and helpers are on for" pagesOff={off} onChange={setOff} /><p>Off: {off.join(',')}</p></>;
     }
     render(<Field />);

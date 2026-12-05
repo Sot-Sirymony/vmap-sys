@@ -17,6 +17,27 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 40.0.0 — Get help assistant: accurate AI suggestions in every step (built; awaiting deploy, UAT, the evaluation run and the Khmer review)
+
+Implements [BRD 40.0.0](VMS_BRD_V40.0.0.md), all three phases.
+
+- **Backend:** `GetHelpAssistantService` and `POST /api/v1/ai/get-help` with modes `DESCRIBE`, `MATCH`,
+  `REQUEST_MESSAGE`, `REQUEST_TASK`, `FOLLOW_UP` and the rule-only `CHECK`; `POST /api/v1/ai/get-help/outcomes`;
+  `GET /api/admin/ai/get-help-accuracy`. Feature key `GET_HELP_AI`, page switch `GET_HELP`. V112 adds
+  `get_help_ai_events` (counts only, anonymised on account deletion).
+- **Accuracy:** `GetHelpRules` (GA-R-01 to GA-R-10) checks every answer: own ids only, valid values, dates in range,
+  no invented names, numbers, dates or links (asked once more, then flagged), one sized request, benefit and outcome,
+  respectful tone and length, greeting by name with no email or phone, and a complete request at the end. Vague input
+  gets questions; crisis wording gets the safety reply; wrong-language answers are asked once more; 4 calls per mode,
+  per obstacle, per day.
+- **Frontend:** the Get help dialog gets **Suggest**, **Rank with AI**, **Ideas for a new helper**, **Suggest a
+  message** (replacing Draft with AI), **Suggest a task**, **Suggest a date** and **Check my request**, each as a card
+  with Use, Edit and Dismiss. With AI off nothing changes. Admin AI page: **Get help assistant accuracy** card and a
+  **Get help assistant** page switch.
+- **Evaluation:** `get-help-eval` (60 cases: 40 English, 20 Khmer), `GetHelpEvalSetTests` in CI and
+  `GetHelpEvalRunTests` for the release targets (needs `GET_HELP_EVAL_ANTHROPIC_KEY`; not run yet).
+- Khmer strings added; review file `docs/km-review-v40.csv`.
+
 ## 39.0.0 — Get help: one guided flow from obstacle to follow-up (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 39.0.0](VMS_BRD_V39.0.0.md), all three phases. Frontend only: no migration, endpoint or permission

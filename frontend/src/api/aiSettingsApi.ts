@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { stepUpHeader } from './stepUpApi';
-import type { AssistantPage, AiSettings } from '../types/vision';
+import type { SwitchablePage, AiSettings } from '../types/vision';
 
 // V9 (AI-FR-24): admin-only AI settings. The key goes to the server once and never comes back.
 
@@ -15,7 +15,7 @@ export type AiSettingsInput = {
   // V11 (PB-FR-39): blank uses the main model for plan building too.
   planModel?: string;
   // V15 (AH-FR-57): pages where the page assistant and helpers are off for everyone.
-  pagesOff?: AssistantPage[];
+  pagesOff?: SwitchablePage[];
   // V31 v2 (DC-FR-66): blank removes the extra owner roles.
   ownerRoles?: string;
   // V32 (D-32-3): blank keeps the plan building or main model for Streamline.

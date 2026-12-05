@@ -61,6 +61,15 @@ public class AiAdminController {
         return ResponseEntity.ok(planAccuracy.metrics(days));
     }
 
+    /** V40 (BRD 40 section 6): how the Get help assistant's suggestions are used, and how often its rules fail. */
+    @Operation(summary = "Get Get help assistant accuracy metrics")
+    @GetMapping("/get-help-accuracy")
+    @PreAuthorize("hasAuthority('" + Authorities.VIEW_AI_REPORTS + "')")
+    public ResponseEntity<com.visionmapping.dto.response.GetHelpResponses.GetHelpAccuracyMetrics> getHelpAccuracy(
+            @RequestParam(defaultValue = "30") int days) {
+        return ResponseEntity.ok(planAccuracy.getHelpMetrics(days));
+    }
+
     @Operation(summary = "List approved resources")
     @GetMapping("/resources")
     @PreAuthorize("hasAuthority('" + Authorities.MANAGE_AI_SETTINGS + "')")

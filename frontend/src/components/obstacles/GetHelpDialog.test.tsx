@@ -2,7 +2,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../../api/aiApi';
-import { draftOutreach } from '../../api/aiDailyApi';
 import { createCommunicationMessage } from '../../api/communicationApi';
 import { listGoals } from '../../api/goalApi';
 import { createHelper, getHelperMatches, listHelpers } from '../../api/helperApi';
@@ -18,7 +17,6 @@ import { localDateIso } from '../../utils/localDate';
 import { GetHelpDialog } from './GetHelpDialog';
 
 vi.mock('../../api/aiApi', () => ({ getAiStatus: vi.fn() }));
-vi.mock('../../api/aiDailyApi', () => ({ draftOutreach: vi.fn() }));
 vi.mock('../../api/communicationApi', () => ({ createCommunicationMessage: vi.fn() }));
 vi.mock('../../api/goalApi', () => ({ listGoals: vi.fn() }));
 vi.mock('../../api/helperApi', () => ({ createHelper: vi.fn(), getHelperMatches: vi.fn(), listHelpers: vi.fn() }));
@@ -263,27 +261,6 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     expect(updateObstacle).toHaveBeenCalledTimes(1);
     expect(updatePartnerStatus).not.toHaveBeenCalled();
     expect(await screen.findByText(/Draft/)).toBeInTheDocument();
-  });
-
-  it('drafts the message with AI when AI is on, after the request is written (GH-FR-08)', async () => {
-    vi.mocked(getAiStatus).mockResolvedValue({ reason: 'ON' } as never);
-    vi.mocked(draftOutreach).mockResolvedValue({ subject: 'A short favour', message: 'Dear Dr Lina, could you look at my draft?' } as never);
-    vi.mocked(getObstacle).mockResolvedValue(anObstacle({ id: 44, helpers: [] }));
-    vi.mocked(updateObstacle).mockResolvedValue(anObstacle({ id: 44, title: 'Cannot define the gap', relatedDreamId: 1, helpers: [person] }));
-    open({ obstacle: anObstacle({ id: 44, title: 'Cannot define the gap', obstacleType: 'KNOWLEDGE', helpers: [] }) });
-    await userEvent.click(await screen.findByRole('checkbox', { name: /Dr Lina · Person/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Draft with AI' }));
-    expect(screen.getByText('Write what you are asking for first.')).toBeInTheDocument();
-    expect(draftOutreach).not.toHaveBeenCalled();
-
-    await userEvent.type(screen.getByRole('textbox', { name: 'What are you asking for?' }), 'Feedback on my gap statement');
-    await userEvent.click(screen.getByRole('button', { name: 'Draft with AI' }));
-    expect(draftOutreach).toHaveBeenCalledWith('token', expect.objectContaining({
-      partnerId: 9, relatedDreamId: 1, purpose: 'Help with: Cannot define the gap', request: 'Feedback on my gap statement',
-    }), 'en');
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Dear Dr Lina, could you look at my draft?'));
-    expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue('A short favour');
   });
 
   it('says why the obstacle could not be saved and stays on step 2 (GH-FR-06)', async () => {

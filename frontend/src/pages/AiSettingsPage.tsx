@@ -21,11 +21,12 @@ import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
 import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
-import type { AiSettings, AssistantPage } from '../types/vision';
+import type { AiSettings, SwitchablePage } from '../types/vision';
 import { ApprovedResourcesCard } from '../components/ai/ApprovedResourcesCard';
 import { PageMetricsCard } from '../components/ai/PageMetricsCard';
 import { PageSwitchesField } from '../components/ai/page-assistant/PageSwitchesField';
 import { PlanAccuracyCard } from '../components/ai/PlanAccuracyCard';
+import { GetHelpAccuracyCard } from '../components/ai/GetHelpAccuracyCard';
 import { PlanMetricsCard } from '../components/ai/PlanMetricsCard';
 import { PageSection } from './PageSection';
 import { can } from '../utils/permissions';
@@ -75,6 +76,7 @@ export function AiSettingsPage() {
           <ApprovedResourcesCard token={token} />
           <PlanMetricsCard token={token} />
           <PlanAccuracyCard token={token} />
+          <GetHelpAccuracyCard token={token} />
           <PageMetricsCard token={token} />
           <OptionsCard key={`${settings.model}-${settings.planModel ?? ''}-${settings.streamlineModel ?? ''}-${settings.enabled}-${settings.monthlyBudgetUsd}-${settings.dailyMessageLimit}-${settings.planSessionLimit ?? 15}-${settings.helpLines}-${settings.aiReminders}-${settings.coachingGuidelines ?? ''}-${settings.ownerRoles ?? ''}`} settings={settings} token={token} onChanged={setSettings} />
         </Stack>
@@ -199,7 +201,7 @@ function OptionsCard({ settings, token, onChanged }: CardProps) {
   const [aiReminders, setAiReminders] = useState(settings.aiReminders);
   const [guidelines, setGuidelines] = useState(settings.coachingGuidelines ?? '');
   const [ownerRoles, setOwnerRoles] = useState(settings.ownerRoles ?? '');
-  const [pagesOff, setPagesOff] = useState<AssistantPage[]>(settings.pagesOff ?? []);
+  const [pagesOff, setPagesOff] = useState<SwitchablePage[]>(settings.pagesOff ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);

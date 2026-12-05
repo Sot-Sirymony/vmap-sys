@@ -801,7 +801,7 @@ export type Cohort = {
   // V9 (AI-FR-24): AI for this cohort's members.
   aiEnabled: boolean;
   // V15 (AH-FR-57): pages where the page assistant and helpers are off for this cohort.
-  aiPagesOff?: AssistantPage[];
+  aiPagesOff?: SwitchablePage[];
   // V23 (UM-FR-34): the coach's account is blocked.
   coachBlocked?: boolean;
 };
@@ -1261,7 +1261,7 @@ export type AiSettings = {
   // V11 (PB-FR-39): null when plan building uses the main model.
   planModel?: string | null;
   // V15 (AH-FR-57): pages where the page assistant and helpers are off for everyone.
-  pagesOff?: AssistantPage[];
+  pagesOff?: SwitchablePage[];
   // V31 v2 (DC-FR-66): extra owner roles the AI owner check accepts, one per line or comma-separated.
   ownerRoles?: string | null;
   // V32 (D-32-3): null when Streamline suggestions use the plan building or main model.
@@ -1281,7 +1281,7 @@ export type AiStatus = {
   dailyLimit: number;
   messagesLeftToday: number;
   // V15 (AH-FR-57): pages where an admin has turned the page assistant and helpers off for this person.
-  pagesOff?: AssistantPage[];
+  pagesOff?: SwitchablePage[];
 };
 
 export type AiMessage = {
@@ -1313,6 +1313,8 @@ export type AiFocus = {
 
 // V15 (AH-FR-01): the pages that have the page assistant.
 export type AssistantPage = 'MODULES' | 'MODULE' | 'ASSESSMENT' | 'OBSTACLES' | 'COMMUNICATION' | 'WORK_STYLE' | 'STREAMLINE';
+/** V40: every key an admin can switch AI off for: the page assistant's pages and the Get help assistant. */
+export type SwitchablePage = AssistantPage | 'GET_HELP';
 
 export type PageAssistantRequest = {
   page: AssistantPage;
@@ -2572,4 +2574,71 @@ export type PlanAccuracyMetrics = {
   aiDateConflictRate?: number | null;
   aiOwners: number;
   inventedOwnerRate?: number | null;
+};
+
+/** V40 (BRD 40): the Get help assistant's modes. CHECK runs rules only, without AI. */
+export type GetHelpMode = 'DESCRIBE' | 'MATCH' | 'REQUEST_MESSAGE' | 'REQUEST_TASK' | 'FOLLOW_UP' | 'CHECK';
+
+export type GetHelpAssistRequest = {
+  mode: GetHelpMode;
+  flowKey: string;
+  obstacleId?: number | null;
+  description?: string;
+  answers?: { question: string; answer: string }[];
+  title?: string;
+  obstacleType?: ObstacleType;
+  severity?: Severity;
+  stepId?: number | null;
+  taskId?: number | null;
+  helperId?: number | null;
+  request?: string;
+  subject?: string;
+  body?: string;
+  followUpDate?: string;
+  sent?: boolean;
+  flagged?: string[];
+  handled?: { helperId: number; outcome: 'MESSAGE' | 'TASK' | 'SKIPPED' }[];
+};
+
+/** One accuracy rule's result (BRD 40 section 4); message is an English key translated with params. */
+export type GetHelpRuleResult = {
+  rule: string;
+  level: 'MUST' | 'SHOULD';
+  passed: boolean;
+  message: string;
+  params: Record<string, string>;
+  field?: string | null;
+};
+
+export type GetHelpAnswer = {
+  requestId: number | null;
+  mode: GetHelpMode | 'CRISIS';
+  questions: string[];
+  describe: {
+    title: string; obstacleType: ObstacleType | null; typeReason: string; severity: Severity | null; severityReason: string;
+    stepId: number | null; taskId: number | null; placementReason: string;
+  } | null;
+  match: {
+    ranked: { helperId: number | null; partnerId: number | null; fit: 'GOOD' | 'POSSIBLE' | 'POOR'; reason: string }[];
+    ideas: { kind: HelperKind; description: string; reason: string }[];
+  } | null;
+  message: {
+    subject: string; purpose: string; request: string; benefitToPartner: string; expectedOutcome: string; body: string; flagged: string[];
+  } | null;
+  task: {
+    title: string; dueDate: string | null; estimatedHours: number | null; dateReason: string; stepId: number | null;
+    latestDate: string | null; flagged: string[];
+  } | null;
+  followUp: { followUpDate: string | null; dateReason: string; followUpNote: string; flagged: string[] } | null;
+  rules: GetHelpRuleResult[];
+  note: string;
+};
+
+export type GetHelpOutcome = 'USED' | 'EDITED' | 'DISMISSED';
+
+export type GetHelpAccuracyMetrics = {
+  days: number;
+  modes: { mode: GetHelpMode; calls: number; questions: number; shown: number; used: number; edited: number; dismissed: number;
+    useRate: number | null }[];
+  rules: { rule: string; answerFails: number; checks: number; checkFails: number }[];
 };

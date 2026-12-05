@@ -65,7 +65,9 @@ public class AccountService {
      */
     static final List<String> USER_TABLES_ANONYMISED = List.of("ai_usage_logs", "plan_builder_finished_plans",
             // V31 (DC-FR-64): rule check counts, no text.
-            "plan_check_events", "ai_owner_strips");
+            "plan_check_events", "ai_owner_strips",
+            // V40 (GA-NFR-04): Get help assistant counts, no text.
+            "get_help_ai_events");
 
     /** Children before parents. A test fails if a table with a user_id is missing here. */
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(

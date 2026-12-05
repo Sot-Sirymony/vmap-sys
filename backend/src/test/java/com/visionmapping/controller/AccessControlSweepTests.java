@@ -407,6 +407,9 @@ class AccessControlSweepTests {
                 "itemId", ownerIds.get("obstacles")));
         // V15 Phase 2: an obstacle helper on another user's obstacle.
         attempts.put("/api/ai/obstacles/help", Map.of("mode", "CLASSIFY", "obstacleId", ownerIds.get("obstacles")));
+        // V40 (GA-NFR-03): the Get help assistant on another user's obstacle and helper, before any AI check.
+        attempts.put("/api/v1/ai/get-help", Map.of("mode", "REQUEST_TASK", "flowKey", "sweep", "obstacleId", ownerIds.get("obstacles"),
+                "helperId", ownerIds.get("helpers")));
         // V15 Phase 3: a Communication helper on another user's message.
         attempts.put("/api/ai/communication/help", Map.of("mode", "CHECK", "messageId", ownerIds.get("communication-messages")));
         // V15 Phase 5: Work Style tips about another user's partner.

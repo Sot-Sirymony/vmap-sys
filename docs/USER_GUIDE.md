@@ -755,3 +755,26 @@ At the end you see everything that was saved, with a link to each. If you close 
 far is kept, and a message tells you what it was. Everything Get help saves also appears on the full pages, where you can
 add more detail (root cause, worksheets, more message parts).
 
+### The Get help assistant (V40)
+
+When AI is on, the Dream Coach can help in every step. It only suggests: nothing is saved until you choose **Use**
+(fill it in), **Edit** (fill it in and change it) or **Dismiss**.
+
+1. **Describe what is stopping you, in your own words**, then **Suggest**. You get a title, the kind of blocker, how
+   serious it is and the step it blocks, each with a reason. If your words are too short or unclear, you get a few
+   questions instead; answer them and press **Suggest again**.
+2. **Rank with AI** puts your helpers in the order most likely to help, with a reason under each. Ones less likely to
+   help move down; they are never hidden. If few fit, you get **Ideas for a new helper** (a kind of helper, never a
+   made-up name): **Add this** opens the new-helper form for you to type the real name.
+3. **Suggest a message** writes a short, polite message with one clear request, what the person gains and what their
+   help makes possible. For a book, course or tool, **Suggest a task** proposes a task with a due date.
+4. **Suggest a date** proposes when to follow up, and a short note to send if there is no reply (**Copy the note**).
+
+Before you move on, the message and the date are checked. Problems that must be fixed (for example a name or number
+that is not in your records, or a missing greeting) stop you until you fix them; suggestions (for example "this asks
+for more than one thing") can be kept with **Keep as is**. At the end, **Check my request** makes sure the obstacle has
+a helper and every person you picked got a message or was skipped on purpose.
+
+The assistant only uses your own plan, helpers and partners (never anyone's email or phone number), and you can ask
+for each suggestion up to four times a day per obstacle.
+
