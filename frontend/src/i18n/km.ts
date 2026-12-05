@@ -491,6 +491,13 @@ export const km: Record<string, string> = {
   'Archive selected ({count})': 'ទុកក្នុងបណ្ណសារនូវអ្វីដែលបានជ្រើស ({count})',
   'Restore selected ({count})': 'ស្ដារអ្វីដែលបានជ្រើស ({count})',
   'Delete permanently ({count})': 'លុបជារៀងរហូត ({count})',
+  // V38.17: optional dates in the Vision Map edit forms (Khmer review pending).
+  "Target Date (optional)": "កាលបរិច្ឆេទគោលដៅ (ស្រេចចិត្ត)",
+  "Due Date (optional)": "ថ្ងៃកំណត់ (ស្រេចចិត្ត)",
+  "No date chosen: due on {date}, the date of its {parent}.": "មិនបានជ្រើសកាលបរិច្ឆេទ៖ កំណត់នៅ {date} ដែលជាកាលបរិច្ឆេទនៃ{parent}របស់វា។",
+  "Its step, goal and dream have no date, so choose a due date.": "ជំហាន គោលដៅ និងក្តីស្រមៃរបស់វាគ្មានកាលបរិច្ឆេទ ដូច្នេះសូមជ្រើសកាលបរិច្ឆេទកំណត់។",
+  "Write a title for the task.": "សរសេរចំណងជើងសម្រាប់កិច្ចការ។",
+  "Add an owner for the task.": "បន្ថែមម្ចាស់សម្រាប់កិច្ចការ។",
   // V40: Get help assistant (Khmer review pending).
   "(suggestion)": "(ការណែនាំ)",
   "A benefit to the partner and an expected outcome": "អត្ថប្រយោជន៍ដល់ដៃគូ និងលទ្ធផលដែលរំពឹងទុក",

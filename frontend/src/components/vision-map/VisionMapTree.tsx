@@ -697,7 +697,8 @@ export function VisionMapTree({
         sequenceNumber: stepSequenceNumber,
         complex: stepComplex,
         priority: stepPriority,
-        targetDate: stepTargetDate,
+        // Optional: a blank date clears it (VisionStepRequest, 28 Nov 2026).
+        targetDate: stepTargetDate || undefined,
         status: stepStatus,
         resources: stepResources,
         gapKind: stepGapKind,
@@ -812,9 +813,33 @@ export function VisionMapTree({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editRequest?.nonce]);
 
+  /** The date a task with no due date of its own falls back to: its step's, then its goal's, then the dream's. */
+  function taskDueFallback(taskId: number | null): DueFallback | null {
+    const task = tasks.find((item) => item.id === taskId);
+    return task ? stepDueFallback(task.stepId) : null;
+  }
+
+  function stepDueFallback(stepId: number): DueFallback | null {
+    const step = steps.find((item) => item.id === stepId);
+    const goal = step ? goals.find((item) => item.id === step.goalId) : undefined;
+    if (step?.targetDate) {
+      return { date: step.targetDate, parent: 'step' };
+    }
+    if (goal?.targetDate) {
+      return { date: goal.targetDate, parent: 'goal' };
+    }
+    return dream.targetDate ? { date: dream.targetDate, parent: 'dream' } : null;
+  }
+
   async function submitTaskEdit(event: FormEvent) {
     event.preventDefault();
     if (editingTaskId === null) {
+      return false;
+    }
+    // A task still needs a due date (CLAUDE.md rule 5); left blank, it takes its step's, goal's or dream's date.
+    const effectiveDueDate = taskDueDate || taskDueFallback(editingTaskId)?.date || '';
+    if (!effectiveDueDate) {
+      setError(tr('Its step, goal and dream have no date, so choose a due date.'));
       return false;
     }
     setTaskSaving(true);
@@ -829,7 +854,7 @@ export function VisionMapTree({
         priority: taskPriority,
         letterRank: taskLetterRank || undefined,
         startDate: taskStartDate || undefined,
-        dueDate: taskDueDate,
+        dueDate: effectiveDueDate,
         status: taskStatus,
         progressPercent: taskProgressPercent,
         estimatedHours: taskEstimatedHours ? Number(taskEstimatedHours) : undefined,
@@ -1333,7 +1358,7 @@ export function VisionMapTree({
             </FormControl>
           </label>
           <label>
-            {tr('Target Date')}
+            {tr('Target Date (optional)')}
             <Input type="date" value={goalTargetDate} onChange={(event) => setGoalTargetDate(event.target.value)} />
           </label>
           {/* V17 BL-FR-12, BL-FR-13: the goal is the result only. */}
@@ -1393,8 +1418,8 @@ export function VisionMapTree({
             <Input value={stepOwner} onChange={(event) => setStepOwner(event.target.value)} required />
           </label>
           <label>
-            {tr('Target Date')}
-            <Input type="date" value={stepTargetDate} onChange={(event) => setStepTargetDate(event.target.value)} required />
+            {tr('Target Date (optional)')}
+            <Input type="date" value={stepTargetDate} onChange={(event) => setStepTargetDate(event.target.value)} />
           </label>
           <label>
             {tr('Priority')}
@@ -1575,8 +1600,19 @@ export function VisionMapTree({
             <Input type="date" value={taskStartDate} onChange={(event) => setTaskStartDate(event.target.value)} />
           </label>
           <label>
-            {tr('Due Date')}
-            <Input type="date" value={taskDueDate} onChange={(event) => setTaskDueDate(event.target.value)} required />
+            {tr('Due Date (optional)')}
+            <Input type="date" value={taskDueDate} onChange={(event) => setTaskDueDate(event.target.value)} />
+            {!taskDueDate && (() => {
+              const fallback = taskDueFallback(editingTaskId);
+              return (
+                <span className="field-hint">
+                  {fallback
+                    ? tr('No date chosen: due on {date}, the date of its {parent}.', {
+                      date: formatDate(new Date(`${fallback.date}T00:00:00`), { year: true }), parent: tr(fallback.parent) })
+                    : tr('Its step, goal and dream have no date, so choose a due date.')}
+                </span>
+              );
+            })()}
           </label>
           <label>
             {tr('Progress')}
@@ -1862,7 +1898,7 @@ export function VisionMapTree({
                                     stepId={step.id}
                                     token={token}
                                     defaultOwner={user?.fullName ?? ''}
-                                    stepTargetDate={step.targetDate ?? null}
+                                    dueFallback={stepDueFallback(step.id)}
                                     onDataChange={onDataChange}
                                     inputRef={registerAdd(stepKey)}
                                   />
@@ -2063,12 +2099,21 @@ function StepAddRow({ goalId, nextSequence, token, defaultOwner, parentDate, par
   );
 }
 
-function TaskAddRow({ stepId, token, defaultOwner, stepTargetDate, onDataChange, inputRef }: {
+/** The date a task with no due date of its own takes, and whose date it is. */
+type DueFallback = { date: string; parent: 'step' | 'goal' | 'dream' };
+
+const DUE_WITH: Record<DueFallback['parent'], string> = {
+  step: 'No date chosen: due with the step on {date}.',
+  goal: 'No date chosen: due with the goal on {date}.',
+  dream: 'No date chosen: due with the dream on {date}.',
+};
+
+function TaskAddRow({ stepId, token, defaultOwner, dueFallback, onDataChange, inputRef }: {
   stepId: number;
   token: string;
   defaultOwner: string;
-  /** The step's own target date: a task added without a date is due then. */
-  stepTargetDate: string | null;
+  /** V38.17: the step's date, else the goal's, else the dream's: a task added without a date is due then. */
+  dueFallback: DueFallback | null;
   onDataChange: () => Promise<void>;
   inputRef: (element: HTMLInputElement | null) => void;
 }) {
@@ -2080,12 +2125,22 @@ function TaskAddRow({ stepId, token, defaultOwner, stepTargetDate, onDataChange,
 
   // BR-16: a task needs title + owner + due date. The owner defaults to the
   // signed-in user. The due date may be left empty here: the task is then due
-  // on its step's target date, and can be changed later (business rule 5 still
-  // holds, every task has a date). Only a step with no date asks for one.
-  const effectiveDueDate = dueDate || stepTargetDate || '';
+  // on its step's target date, else its goal's, else the dream's (V38.17), and
+  // can be changed later (business rule 5 still holds, every task has a date).
+  // The Add button is always available; what is missing is said on Add.
+  const effectiveDueDate = dueDate || dueFallback?.date || '';
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!title.trim() || !owner.trim() || !effectiveDueDate) {
+    if (!title.trim()) {
+      setError(tr('Write a title for the task.'));
+      return;
+    }
+    if (!owner.trim()) {
+      setError(tr('Add an owner for the task.'));
+      return;
+    }
+    if (!effectiveDueDate) {
+      setError(tr('Its step, goal and dream have no date, so choose a due date.'));
       return;
     }
     setBusy(true);
@@ -2116,17 +2171,18 @@ function TaskAddRow({ stepId, token, defaultOwner, stepTargetDate, onDataChange,
       <form className={`map-add map-add--task${title.trim() ? ' map-add--open' : ''}`} onSubmit={(event) => void handleSubmit(event)}>
         <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={tr('New task title')} aria-label={tr('New task title')} inputRef={inputRef} />
         <Input value={owner} onChange={(event) => setOwner(event.target.value)} placeholder={tr('Owner')} aria-label={tr('Owner')} />
-        <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)}
-          aria-label={stepTargetDate ? tr('Due date (optional)') : tr('Due date')} />
-        <Button type="submit" variant="secondary" disabled={busy || !title.trim() || !owner.trim() || !effectiveDueDate}>
+        <Input type="date" value={dueDate} onChange={(event) => { setDueDate(event.target.value); setError(''); }}
+          aria-label={tr('Due date (optional)')} />
+        <Button type="submit" variant="secondary" disabled={busy}>
           {busy ? tr('Adding...') : tr('Add task')}
         </Button>
       </form>
-      {title.trim() && !dueDate && stepTargetDate && (
-        <p className="map-meta">{tr('No date chosen: due with the step on {date}.', { date: formatDate(new Date(`${stepTargetDate}T00:00:00`), { year: true }) })}</p>
+      {title.trim() && !dueDate && dueFallback && (
+        <p className="map-meta">{tr(DUE_WITH[dueFallback.parent],
+          { date: formatDate(new Date(`${dueFallback.date}T00:00:00`), { year: true }) })}</p>
       )}
-      {title.trim() && !stepTargetDate && !dueDate && (
-        <p className="map-meta">{tr('This step has no target date, so choose a due date for the task.')}</p>
+      {title.trim() && !dueFallback && !dueDate && !error && (
+        <p className="map-meta">{tr('Its step, goal and dream have no date, so choose a due date.')}</p>
       )}
       {error && <p className="map-meta" role="alert">{error}</p>}
     </div>

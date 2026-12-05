@@ -149,7 +149,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
         </FormControl>
       </label>
       <label>
-        {tr('Target Date')}
+        {tr('Target Date (optional)')}
         <Input type="date" value={dreamTargetDate} onChange={(event) => setDreamTargetDate(event.target.value)} />
       </label>
       <label>

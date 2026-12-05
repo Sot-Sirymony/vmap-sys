@@ -160,14 +160,34 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     })));
   });
 
-  it('still asks for a date when the step has none', async () => {
+  it('keeps Add task available and asks for a date only when the step, goal and dream have none (V38.17)', async () => {
+    renderTree({ dream: { ...dream, targetDate: undefined }, goals: [{ ...conceptNote, targetDate: undefined }, tools],
+      steps: [{ ...literature, targetDate: undefined }, rationale] });
+    const [taskTitle] = screen.getAllByRole('textbox', { name: 'New task title' });
+    const form = within(taskTitle.closest('form') as HTMLElement);
+    expect(form.getByRole('button', { name: 'Add task' })).toBeEnabled();
+    await userEvent.click(form.getByRole('button', { name: 'Add task' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Write a title for the task.');
+    await userEvent.type(taskTitle, 'Save 15 articles');
+    expect(form.getByRole('button', { name: 'Add task' })).toBeEnabled();
+    await userEvent.click(form.getByRole('button', { name: 'Add task' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Its step, goal and dream have no date, so choose a due date.');
+    expect(taskApi.createTask).not.toHaveBeenCalled();
+    await userEvent.type(form.getByLabelText('Due date (optional)'), '2027-02-01');
+    await userEvent.click(form.getByRole('button', { name: 'Add task' }));
+    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ dueDate: '2027-02-01' })));
+  });
+
+  it('lets a task in a step with no date take its goal\'s date (V38.17)', async () => {
     renderTree({ steps: [{ ...literature, targetDate: undefined }, rationale] });
     const [taskTitle] = screen.getAllByRole('textbox', { name: 'New task title' });
     const form = within(taskTitle.closest('form') as HTMLElement);
     await userEvent.type(taskTitle, 'Save 15 articles');
-    expect(form.getByRole('button', { name: 'Add task' })).toBeDisabled();
-    expect(screen.getByText('This step has no target date, so choose a due date for the task.')).toBeInTheDocument();
-    expect(form.getByLabelText('Due date')).toBeInTheDocument();
+    expect(screen.getByText(/No date chosen: due with the goal on/)).toBeInTheDocument();
+    await userEvent.click(form.getByRole('button', { name: 'Add task' }));
+    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
+      stepId: 20, dueDate: conceptNote.targetDate,
+    })));
   });
 
   it('changes the status of a goal, a step and a task from the row', async () => {
@@ -243,6 +263,43 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Blocker Reason/ }), 'Library is closed');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(taskApi.updateTask).toHaveBeenCalledWith('token', 30, expect.objectContaining({ status: 'BLOCKED', blockerReason: 'Library is closed' }));
+  });
+
+  it('saves the edit forms with their dates left empty; a task falls back to its parent\'s date (V38.17)', async () => {
+    renderTree();
+    await menu('Write rationale', 'Step actions');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Edit Step' });
+    const stepDate = within(dialog).getByLabelText(/^Target Date \(optional\)/);
+    expect(stepDate).not.toBeRequired();
+    fireEvent.change(stepDate, { target: { value: '' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(stepApi.updateStep).toHaveBeenCalledWith('token', 21, expect.objectContaining({ targetDate: undefined }));
+
+    await menu('Search PubMed', 'Task actions');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    dialog = await screen.findByRole('dialog', { name: 'Edit Task' });
+    const due = within(dialog).getByLabelText(/^Due Date \(optional\)/);
+    expect(due).not.toBeRequired();
+    fireEvent.change(due, { target: { value: '' } });
+    expect(within(dialog).getByText(/No date chosen: due on .*, the date of its step\./)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(taskApi.updateTask).toHaveBeenCalledWith('token', 30, expect.objectContaining({ dueDate: literature.targetDate }));
+  });
+
+  it('asks for a due date when the task\'s step, goal and dream have none (V38.17)', async () => {
+    renderTree({
+      dream: { ...dream, targetDate: undefined },
+      goals: [{ ...conceptNote, targetDate: undefined }, tools],
+      steps: [{ ...literature, targetDate: undefined }, rationale],
+    });
+    await menu('Search PubMed', 'Task actions');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Task' });
+    fireEvent.change(within(dialog).getByLabelText(/^Due Date \(optional\)/), { target: { value: '' } });
+    expect(within(dialog).getByText('Its step, goal and dream have no date, so choose a due date.')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(taskApi.updateTask).not.toHaveBeenCalled();
   });
 
   it('cancels each edit form without saving', async () => {
