@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiSettings, saveAiApiKey, updateAiSettings } from '../api/aiSettingsApi';
 import type { AiSettings } from '../types/vision';
+import { ApiError } from '../api/apiClient';
 import { AiSettingsPage } from './AiSettingsPage';
 
 let role = 'ADMIN';
@@ -13,6 +14,12 @@ vi.mock('../api/aiSettingsApi', () => ({
   removeAiApiKey: vi.fn(),
   testAiConnection: vi.fn(),
   updateAiSettings: vi.fn(),
+}));
+// The real dialog sends and checks a code; here it stands for a verified code (challenge 77).
+vi.mock('../components/step-up/StepUpDialog', () => ({
+  StepUpDialog: ({ onVerified }: { onVerified: (id: number) => void }) => (
+    <button type="button" onClick={() => onVerified(77)}>Verify it's you</button>
+  ),
 }));
 
 const base: AiSettings = {
@@ -56,6 +63,21 @@ describe('AiSettingsPage (AI-FR-24)', () => {
     expect(await screen.findByText('sk-ant-…wxyz')).toBeInTheDocument();
     expect(field).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Replace key' })).toBeInTheDocument();
+  });
+
+  it('asks "Verify it\'s you" when the server wants a code, then saves the key with it (SV-FR-07)', async () => {
+    vi.mocked(getAiSettings).mockResolvedValue({ ...base, keySource: 'DATABASE', apiKeyLast4: 'old1' });
+    vi.mocked(saveAiApiKey)
+      .mockRejectedValueOnce(new ApiError("Verify it's you to continue.", 403, 'STEP_UP_REQUIRED', undefined, 'ADMIN_AI_KEY'))
+      .mockResolvedValueOnce({ ...base, keySource: 'DATABASE', apiKeyLast4: 'new2' });
+    render(<AiSettingsPage />);
+
+    await userEvent.type(await screen.findByLabelText('New API key'), 'sk-ant-api03-abcdefghijklmnopnew2');
+    await userEvent.click(screen.getByRole('button', { name: 'Replace key' }));
+    await userEvent.click(await screen.findByRole('button', { name: "Verify it's you" }));
+
+    expect(saveAiApiKey).toHaveBeenLastCalledWith('token', 'sk-ant-api03-abcdefghijklmnopnew2', 77);
+    expect(await screen.findByText('sk-ant-…new2')).toBeInTheDocument();
   });
 
   it('saves extra owner roles with the other settings (V31 DC-FR-66)', async () => {

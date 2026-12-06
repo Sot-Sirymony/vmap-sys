@@ -185,6 +185,7 @@ function ApiKeyCard({ settings, token, onChanged }: CardProps) {
           </Typography>
         </Stack>
       </CardContent>
+      {stepUp.dialog}
     </Card>
   );
 }
