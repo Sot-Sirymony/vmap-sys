@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { LifeBuoy } from 'lucide-react';
 import Alert from '@mui/material/Alert';
@@ -335,7 +336,7 @@ export function HelpersPage() {
   }
 
   const columns: DataTableColumn<Helper>[] = [
-    { key: 'code', label: tr('Helper ID'), sortValue: (helper) => helper.code, render: (helper) => helper.code },
+    { key: 'code', label: tr('Helper ID'), sortValue: (helper) => helper.code, render: (helper) => <RecordCode code={helper.code} /> },
     { key: 'referenceCode', label: tr('Code'), sortValue: (helper) => helper.referenceCode ?? '', render: (helper) => helper.referenceCode || '—' },
     {
       key: 'name',

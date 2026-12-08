@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import { ChartGantt, LayoutGrid, ListTree, MoonStar, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
@@ -271,7 +272,7 @@ export function DreamDetailPage() {
 
   /** V38.16: the overview's Table view, in the same style as the Helpers page table. */
   const dreamColumns: DataTableColumn<Dream>[] = [
-    { key: 'code', label: tr('Code'), sortValue: (dream) => dream.code, render: (dream) => dream.code },
+    { key: 'code', label: tr('Code'), sortValue: (dream) => dream.code, render: (dream) => <RecordCode code={dream.code} /> },
     {
       key: 'title',
       label: tr('Dream'),

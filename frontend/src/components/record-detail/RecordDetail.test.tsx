@@ -1,0 +1,173 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as cohortApi from '../../api/cohortApi';
+import * as dreamApi from '../../api/dreamApi';
+import * as goalApi from '../../api/goalApi';
+import * as obstacleApi from '../../api/obstacleApi';
+import * as progressLogApi from '../../api/progressLogApi';
+import * as stepApi from '../../api/stepApi';
+import * as taskApi from '../../api/taskApi';
+import * as visionAreaApi from '../../api/visionAreaApi';
+import { answerEmptyLists } from '../../test/apiMocks';
+import { aDream, aGoal, aStep, aTask, aVisionArea } from '../../test/builders';
+import { renderPage } from '../../test/render';
+import { RecordDetail } from './RecordDetail';
+
+vi.mock('../../api/cohortApi');
+vi.mock('../../api/dreamApi');
+vi.mock('../../api/goalApi');
+vi.mock('../../api/obstacleApi');
+vi.mock('../../api/progressLogApi');
+vi.mock('../../api/stepApi');
+vi.mock('../../api/taskApi');
+vi.mock('../../api/visionAreaApi');
+vi.mock('../../api/apiClient', async (original) => ({
+  ...(await original<typeof import('../../api/apiClient')>()),
+  fetchAllPages: vi.fn().mockResolvedValue([]),
+}));
+
+/**
+ * BRD 41 §5.1 — the record detail: breadcrumbs, click-to-edit, the status
+ * button running the business rules, the Details panel, activity tabs, and a
+ * read-only view for coaches.
+ */
+describe('RecordDetail (BRD 41 §5.1)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    answerEmptyLists([cohortApi, dreamApi, goalApi, obstacleApi, stepApi, taskApi, visionAreaApi]);
+    vi.mocked(cohortApi.listMyCoachComments).mockResolvedValue([
+      { id: 9, coachName: 'Coach Dara', targetType: 'STEP', targetId: 4, body: 'Try the library database first.', createdAt: '2026-12-01T09:00:00Z' },
+    ]);
+    vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 1, name: 'Career' })]);
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 2, visionAreaId: 1, title: 'Become a researcher' })]);
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 3, code: 'G-003', dreamId: 2, title: 'Prepare one concept note' })]);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 4, code: 'S-004', goalId: 3, title: 'Search literature', status: 'IN_PROGRESS' })]);
+    vi.mocked(taskApi.listTasks).mockResolvedValue([
+      aTask({ id: 5, code: 'T-005', stepId: 4, title: 'Search PubMed', owner: 'Sok', status: 'IN_PROGRESS', progressPercent: 40, createdAt: '2026-12-01T08:00:00Z', updatedAt: '2026-12-02T08:00:00Z' }),
+    ]);
+    vi.mocked(taskApi.getTaskActivity).mockResolvedValue({
+      progress: [{ id: 1, before: 0, after: 40, note: 'Saved six articles', loggedAt: '2026-12-02T08:00:00Z' }],
+      history: [
+        { fromStatus: 'NOT_STARTED', toStatus: 'IN_PROGRESS', changedAt: '2026-12-02T07:00:00Z' },
+        { fromStatus: null, toStatus: 'NOT_STARTED', changedAt: '2026-12-01T08:00:00Z' },
+      ],
+    });
+    vi.mocked(taskApi.updateTask).mockImplementation(async (_token, id, request) => aTask({ id, ...request }));
+    vi.mocked(taskApi.updateTaskStatus).mockImplementation(async (_token, id, status) => aTask({ id, status: status as never }));
+    vi.mocked(goalApi.updateGoalStatus).mockImplementation(async (_token, id) => aGoal({ id }));
+    vi.mocked(progressLogApi.createProgressLog).mockResolvedValue({} as never);
+  });
+
+  const openTask = (props: Partial<Parameters<typeof RecordDetail>[0]> = {}) =>
+    renderPage(<RecordDetail kind="task" id={5} token="token" userName="Test Participant" variant="drawer" onClose={vi.fn()} {...props} />);
+
+  it('shows the breadcrumbs, the title, the code and the Details panel', async () => {
+    openTask();
+    expect(await screen.findByRole('button', { name: 'Edit Title' })).toHaveTextContent('Search PubMed');
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByText('Career')).toBeInTheDocument();
+    expect(within(crumbs).getByText('Become a researcher')).toBeInTheDocument();
+    expect(within(crumbs).getByText('Prepare one concept note')).toBeInTheDocument();
+    expect(within(crumbs).getByText('T-005')).toHaveClass('record-code');
+    expect(screen.getByLabelText('Owner')).toHaveValue('Sok');
+    expect(screen.getByText(/^Created (?!as)/)).toBeInTheDocument();
+    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
+  });
+
+  it('saves a title through the existing update request (click-to-edit)', async () => {
+    const user = userEvent.setup();
+    openTask();
+    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    const field = screen.getByLabelText('Title');
+    await user.clear(field);
+    await user.type(field, 'Search PubMed and Scopus{Enter}');
+    expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ title: 'Search PubMed and Scopus', stepId: 4, owner: 'Sok' }));
+  });
+
+  it('cancels click-to-edit with Esc and rejects an empty title', async () => {
+    const user = userEvent.setup();
+    openTask();
+    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    await user.clear(screen.getByLabelText('Title'));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('Title cannot be empty.');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Edit Title' })).toHaveTextContent('Search PubMed');
+    expect(taskApi.updateTask).not.toHaveBeenCalled();
+  });
+
+  it('asks for a blocker reason before marking a task Blocked (rule 6)', async () => {
+    const user = userEvent.setup();
+    openTask();
+    await user.click(await screen.findByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Blocked' }));
+    expect(taskApi.updateTaskStatus).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: 'What is blocking this task?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Mark blocked' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('A blocked task needs a blocker reason.');
+    await user.type(within(dialog).getByLabelText('Blocker reason'), 'No library access');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark blocked' }));
+    expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ status: 'BLOCKED', blockerReason: 'No library access' }));
+  });
+
+  it('changes another status through the status endpoint', async () => {
+    const user = userEvent.setup();
+    openTask();
+    await user.click(await screen.findByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Waiting' }));
+    expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 5, 'WAITING');
+  });
+
+  it('fills the owner with the signed-in user from the Me button', async () => {
+    const user = userEvent.setup();
+    openTask();
+    await user.click(await screen.findByRole('button', { name: 'Me' }));
+    expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ owner: 'Test Participant' }));
+  });
+
+  it('lists progress, status changes and the step’s coach comments in the activity tabs', async () => {
+    const user = userEvent.setup();
+    openTask();
+    expect(await screen.findByText('Progress 0% → 40%')).toBeInTheDocument();
+    expect(screen.getByText('Saved six articles')).toBeInTheDocument();
+    expect(screen.getByText('Try the library database first.')).toBeInTheDocument();
+    expect(screen.getByText('On step S-004')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Comments' }));
+    expect(screen.queryByText('Progress 0% → 40%')).not.toBeInTheDocument();
+    expect(screen.getByText('Try the library database first.')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'History' }));
+    expect(screen.getByText('Created as')).toBeInTheDocument();
+  });
+
+  it('hides empty child sections', async () => {
+    openTask();
+    await screen.findByRole('button', { name: 'Edit Title' });
+    expect(screen.queryByRole('heading', { name: 'Obstacles on this task' })).not.toBeInTheDocument();
+  });
+
+  it('shows a coach a read-only record with no edit controls (rule 14)', async () => {
+    openTask({ readOnly: true });
+    expect(await screen.findByText('Search PubMed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Title' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Status:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Add to this/ })).not.toBeInTheDocument();
+  });
+
+  it('asks for the manual override before completing a goal with open steps (rule 8)', async () => {
+    const user = userEvent.setup();
+    renderPage(<RecordDetail kind="goal" id={3} token="token" variant="page" />);
+    expect(await screen.findByRole('heading', { name: 'Steps' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Completed' }));
+    expect(goalApi.updateGoalStatus).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Complete anyway' }));
+    expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 3, 'COMPLETED');
+  });
+
+  it('says so when the record is not found', async () => {
+    renderPage(<RecordDetail kind="task" id={999} token="token" variant="page" />);
+    expect(await screen.findByText(/This record was not found/)).toBeInTheDocument();
+  });
+});

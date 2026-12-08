@@ -58,7 +58,7 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
    * BRD 26 §7 (IS-FR-10): three style cards with live thumbnails, radio
    * semantics and arrow keys.
    */
-  it('offers the three interface styles as a radio group and applies the one picked', async () => {
+  it('offers the four interface styles as a radio group and applies the one picked', async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -70,7 +70,10 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     expect(modern).toHaveAttribute('aria-checked', 'true');
     expect(document.documentElement.dataset.style).toBe('modern');
     expect(screen.getByText('Calm and spacious. The recommended look.')).toBeInTheDocument();
-    expect(screen.getByText('Pair with Compact density for the densest view.')).toBeInTheDocument();
+    // Classic and Tracker (BRD 41 D-41-9) both carry the density hint.
+    expect(screen.getAllByText('Pair with Compact density for the densest view.')).toHaveLength(2);
+    expect(screen.getByRole('radio', { name: /^Tracker/ })).toBeInTheDocument();
+    expect(screen.getByText('Dense and status-first, for tracking a lot of work.')).toBeInTheDocument();
 
     await user.click(classic);
     expect(classic).toHaveAttribute('aria-checked', 'true');
@@ -81,6 +84,13 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: /^Liquid Glass/ })).toHaveAttribute('aria-checked', 'true');
     expect(document.documentElement.dataset.style).toBe('glass');
+
+    // BRD 41: Tracker follows Liquid Glass; the font section then explains the
+    // Inter suggestion without changing the font (TF-07).
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: /^Tracker/ })).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement.dataset.style).toBe('tracker');
+    expect(screen.getByTestId('tracker-font-hint')).toBeInTheDocument();
   });
 
   it('says why Liquid Glass is solid under High contrast (ISC-03)', async () => {

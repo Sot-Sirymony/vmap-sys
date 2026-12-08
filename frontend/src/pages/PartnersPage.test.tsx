@@ -155,7 +155,8 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
 
     const mentorCard = screen.getByText('Dr. Mentor').closest('article') as HTMLElement;
-    expect(within(mentorCard).getByText('P-001 · Research lead · NIPH')).toBeInTheDocument();
+    // BRD 41: the code is its own element (RecordCode), so match the whole line.
+    expect(within(mentorCard).getByText((_, element) => element?.tagName === 'P' && element.textContent === 'P-001 · Research lead · NIPH')).toBeInTheDocument();
     await userEvent.click(within(mentorCard).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Contacted' }));
     await waitFor(() => expect(partnerApi.updatePartner).toHaveBeenCalledWith('token', 1, expect.objectContaining({ name: 'Dr. Mentor', status: 'CONTACTED', relatedDreamId: 1 })));

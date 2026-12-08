@@ -270,6 +270,22 @@ class AppearancePreferenceServiceTest {
         assertThat(response.backgroundTone()).isEqualTo(BackgroundTone.WARM);
     }
 
+    /** BRD 41 (D-41-1): Tracker is stored like any other style, and the colours stay as chosen. */
+    @Test
+    void trackerIsStoredAsAnInterfaceStyle() {
+        AppUser stored = user();
+        stored.setThemeAccent(AccentColor.TEAL);
+        when(userScope.currentUser()).thenReturn(stored);
+        when(appUserRepository.save(any(AppUser.class))).thenAnswer(call -> call.getArgument(0));
+
+        AppearancePreferencesResponse response =
+                service.updateMyPreferences(Changes.none().style(InterfaceStyle.TRACKER).build());
+
+        assertThat(response.interfaceStyle()).isEqualTo(InterfaceStyle.TRACKER);
+        assertThat(stored.getInterfaceStyle()).isEqualTo(InterfaceStyle.TRACKER);
+        assertThat(response.themeAccent()).isEqualTo(AccentColor.TEAL);
+    }
+
     /**
      * FR-40.5: high contrast overrides the tone when rendering, but must not
      * erase it — turning high contrast off has to restore the chosen tone

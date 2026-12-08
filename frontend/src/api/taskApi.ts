@@ -1,5 +1,5 @@
 import { apiClient, fetchAllPages } from './apiClient';
-import type { TaskItem, TaskItemRequest, TaskSplitRequest, TaskSplitResult } from '../types/vision';
+import type { TaskActivity, TaskItem, TaskItemRequest, TaskSplitRequest, TaskSplitResult } from '../types/vision';
 
 export function listTasks(token: string, includeArchived = false) {
   return fetchAllPages<TaskItem>(`/tasks?includeArchived=${includeArchived}`, token);
@@ -82,4 +82,9 @@ export function permanentlyDeleteTask(token: string, id: number) {
     method: 'DELETE',
     token,
   });
+}
+
+/** BRD 41 (TR-FR-12c): one task's progress entries and status changes, for the record detail. */
+export function getTaskActivity(token: string, id: number) {
+  return apiClient<TaskActivity>(`/tasks/${id}/activity`, { token });
 }

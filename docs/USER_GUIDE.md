@@ -534,7 +534,7 @@ hard to read. This control is switched off while High contrast is on, because
 that mode deliberately uses pure white or black — turn High contrast off and your
 chosen tone comes straight back.
 
-**Interface style** — Modern, Classic or Liquid Glass. This changes the *shape*
+**Interface style** — Modern, Classic, Liquid Glass or Tracker. This changes the *shape*
 of the app, not its colours, so it works with any theme, accent, or background
 you picked. Each choice shows a small live preview drawn in your current colours.
 Click a card, or use the arrow keys, to switch.
@@ -544,10 +544,15 @@ Click a card, or use the arrow keys, to switch.
 | Modern (recommended) | Most people | Calm and spacious: rounded cards with a soft shadow, pill-shaped navigation, a search box in the sidebar, and a header that greets you by name |
 | Classic | People who scan lots of rows every day | Compact and crisp: square corners, thin borders, tighter spacing on cards and pages, and a breadcrumb trail in the header. For the densest view, also set **Density** to Compact |
 | Liquid Glass | People who like a personal look, especially with a background image | Frosted panels that float over your background: the sidebar, the header (once the page scrolls under it), menus, pop-ups, tooltips, messages and the Overall progress card on the Dashboard. Cards, tables, lists, charts and forms stay solid so your data is always easy to read |
+| Tracker | People who track a lot of work every day | Dense and status-first: statuses shown as short coloured labels (for example a red BLOCKED, a green COMPLETED), record codes such as `T-014` in a fixed-width font so they line up, grey board columns with white cards, tables with a grey header row, 4px corners and a breadcrumb trail. Your accent colour is kept for the main button, links and the selected item. With the Neutral background and High contrast off, Tracker uses its own light greys and dark greys; with another background tone, your tone is used instead |
 
 New accounts start on Modern. If your account was already on Classic, it stays on
 Classic until you change it, and your choice now follows you to every browser and
 device.
+
+Tracker uses Inter when your font is set to System default (it is already part of
+the app, so nothing new downloads). Pick any other font and Tracker uses yours. For
+the densest view, also set **Density** to Compact.
 
 Liquid Glass turns its panels solid when **High contrast** is on, when your
 device asks for less transparency or more contrast, or when your browser cannot
@@ -778,3 +783,39 @@ a helper and every person you picked got a message or was skipped on purpose.
 The assistant only uses your own plan, helpers and partners (never anyone's email or phone number), and you can ask
 for each suggestion up to four times a day per obstacle.
 
+
+
+## Record details (tasks, steps and goals)
+
+Click the title of a task, step or goal (on the Tasks board, in the Tasks list, on
+the Goals page or the Steps page) to open its **record details** at the side of the
+page. The list stays in view behind it. Press **Esc** or the **✕** to close it; focus
+returns to the row you opened it from. **Full screen** opens the same view as its own
+page, and **Copy link** copies a link straight to it (`/tasks/12`, `/steps/7`,
+`/goals/3`).
+
+- **Top bar:** where the record sits (vision area / dream / goal / step / code), and
+  the **•••** menu to archive or restore it.
+- **Left:** the title, description and next action (or success criteria for a goal).
+  Click any of them to edit in place; **Enter** saves a title, **Ctrl/⌘ + Enter** saves
+  a longer text, and **Esc** cancels. Below them are quick links to add an obstacle,
+  partner, message, task or step; the record's tasks, steps or obstacles; and its
+  **Activity**: progress updates, status changes and your coach's comments. Coach
+  comments on a step also show on that step's tasks.
+- **Right:** the **status** button (pick a new status from its menu), then **Details**:
+  owner (**Me** fills in your name), priority, dates, progress and hours. Changes save
+  as soon as you leave the field. Choosing **Blocked** asks what is blocking the task
+  first. Completing a goal whose steps are not all done asks you to confirm.
+
+## Keyboard: moving through lists
+
+On tables and the Tasks board, press **j** and **k** to move to the next or previous
+row or card, **Enter** or **o** to open it, and **x** to tick it for bulk actions. These
+keys do nothing while you are typing in a field. Press **?** to see every shortcut.
+
+## Messages and notices
+
+Short confirmations ("Task saved") appear at the bottom left of the screen (bottom
+centre on phones) and close after 6 seconds. A message with a button such as **Undo**
+stays until you close it. Notices that affect the whole app, such as losing your
+internet connection, appear as a strip across the top of the page.

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { accentOptions, backgroundTones, createAppTheme, fontFamilies, fontStack, interfaceStyles, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset } from '../theme';
+import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontToLoad, fontFamilies, interfaceStyles, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset } from '../theme';
 import { loadFont } from '../fonts';
 import { getAppearancePreferences, updateAppearancePreferences } from '../api/preferencesApi';
 import { toSettings, toWire } from './appearance-mapping';
@@ -369,7 +369,9 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // :root rule reads, and buildTheme sets the same stack on the MUI theme.
     // Set unconditionally (including for `system`) so switching back restores
     // the default rather than leaving the previous font in place.
-    root.style.setProperty('--font-family', fontStack(settings.fontFamily));
+    // BRD 41 TF-04: with System default, a style may suggest its own stack
+    // (Tracker: Inter first); a font the user picked always wins.
+    root.style.setProperty('--font-family', effectiveFontStack(settings.fontFamily, settings.interfaceStyle));
 
     const accent = accentOptions[settings.accent][resolvedMode];
     const accentStrong = resolvedMode === 'dark' ? accent.hover : accent.pressed;
@@ -411,8 +413,9 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   // @font-face rules arrive; until then it renders the system fallback rather
   // than blocking on the download.
   useEffect(() => {
-    void loadFont(settings.fontFamily);
-  }, [settings.fontFamily]);
+    // BRD 41 TF-03: Tracker's Inter comes from the same self-hosted files.
+    void loadFont(effectiveFontToLoad(settings.fontFamily, settings.interfaceStyle));
+  }, [settings.fontFamily, settings.interfaceStyle]);
 
   // FR-39.6: persist to the account, debounced so dragging through swatches
   // sends one request rather than one per swatch.

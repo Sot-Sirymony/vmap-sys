@@ -6,6 +6,10 @@ import MenuItem from '@mui/material/MenuItem';
 import { EmptyState } from './EmptyState';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
+import { Lozenge } from './Lozenge';
+import { statusFamily } from '../../theme';
+import { styleTokens } from '../../design/tokens';
+import { useThemeSettings } from '../../context/ThemeModeContext';
 
 export type StatusBoardColumn<S extends string> = { value: S; label: string };
 
@@ -47,6 +51,8 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   onReorder,
   entityLabel,
 }: StatusBoardProps<T, S>) {
+  const { settings, resolvedMode } = useThemeSettings();
+  const statusShape = styleTokens[settings.interfaceStyle][resolvedMode].statusShape;
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<S | null>(null);
   const [dragOverCard, setDragOverCard] = useState<number | null>(null);
@@ -208,7 +214,9 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
             onDrop={(event) => handleColumnDrop(event, column.value)}
           >
             <h2 className="text-sm font-semibold flex items-center gap-1.5">
-              {column.label}
+              {/* BRD 41 §4.1: in Tracker the column head is a bold lozenge,
+                  because the status is the subject of the column. */}
+              {statusShape === 'lozenge' ? <Lozenge label={column.label} family={statusFamily(column.value)} bold mode={resolvedMode} /> : column.label}
               <span className="text-muted-foreground font-normal">{columnItems.length}</span>
             </h2>
             {columnItems.length === 0 ? (
@@ -222,6 +230,8 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
                     className={`${cardClasses(item)}${dragOverCard === item.id ? ' list-card--drop-target' : ''}${handle ? ' list-card--with-handle' : ''}${pointerReorder.cardClassName(item.id, 'board-card')}`}
                     key={item.id}
                     data-row-id={item.id}
+                    data-nav-item=""
+                    tabIndex={-1}
                     style={pointerReorder.cardStyle(item.id)}
                     draggable={!isNarrow && Boolean(onMove || onReorder) && !item.archived}
                     onDragStart={(event) => handleDragStart(event, item.id)}

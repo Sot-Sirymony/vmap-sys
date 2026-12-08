@@ -232,16 +232,31 @@ export function cssVariables(mode: Mode): Record<string, string> {
 /* ------------------------------------------------------------------------- */
 
 /**
- * The three interface styles, by their CSS id (`data-style` on `<html>`). The
- * stored wire values stay `MODERN`, `CLASSIC` and `LIQUID_GLASS` (Q-26-4).
+ * The four interface styles, by their CSS id (`data-style` on `<html>`). The
+ * stored wire values are `MODERN`, `CLASSIC`, `LIQUID_GLASS` (Q-26-4) and
+ * `TRACKER` (BRD 41).
  *
  *   modern   the calm flagship and the only default (D-26-7)
  *   classic  dense Fluent 2 for power users: 4px corners, tight shadows
  *   glass    expressive; glass only on floating layers (D-26-3)
+ *   tracker  dense and status-first (BRD 41): surface-contrast elevation,
+ *            status lozenges, monospace record codes, one reserved accent
  */
-export type InterfaceStyle = 'modern' | 'classic' | 'glass';
+export type InterfaceStyle = 'modern' | 'classic' | 'glass' | 'tracker';
 
-export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass'];
+export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass', 'tracker'];
+
+/**
+ * BRD 41 §3.10 — Tracker's font stacks. Inter is self-hosted already
+ * (`@fontsource-variable/inter`), so the UI stack downloads nothing new.
+ * Noto Sans Khmer sits before the generic family so Khmer always has a proper
+ * face (D-25-9). Third-party brand faces are deliberately absent (TF-02).
+ */
+export const TRACKER_SANS_STACK =
+  '"Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Fira Sans", "Droid Sans", "Helvetica Neue", "Noto Sans Khmer Variable", sans-serif';
+
+/** BRD 41 §3.10 — record codes, tabular numbers and keyboard keys. */
+export const TRACKER_MONO_STACK = '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace';
 
 export type StyleTokens = {
   /** Buttons, inputs, selects (px). */
@@ -307,6 +322,44 @@ export type StyleTokens = {
    */
   floatingAlpha: number;
   floatingCanvasAlpha: number;
+  /* --- BRD 41 additions, filled for every style --- */
+  /** Width of the accent bar on the selected navigation item (0 for pill navigation). */
+  navBarWidth: number;
+  /** Selected rows, cards and menu items: the accent tint (D-41-8). */
+  selectedBg: string;
+  selectedFg: string;
+  /** Hover and pressed fills for rows, menu items and click-to-edit fields. */
+  hoverBg: string;
+  pressedBg: string;
+  /** Keyboard focus ring offset; the ring itself is 2px of the accent (D-41-8). */
+  focusRingOffset: number;
+  /** Tasks board column shadow: sunken columns have none in Tracker (§3.3). */
+  columnShadow: string;
+  /** Record codes (D-41-7): `inherit` keeps the body font. */
+  codeFont: string;
+  codeNumeric: 'normal' | 'tabular-nums';
+  /** The UI stack when the font setting is System default; null keeps the system stack (TF-04). */
+  fontSans: string | null;
+  fontSmoothing: 'auto' | 'antialiased';
+  /** How StatusBadge draws a status (D-41-6). */
+  statusShape: 'chip' | 'lozenge';
+  /** Dashboard KPI numbers, in rem so the Text size setting scales them (§3.5 metric scale, TF-08). */
+  metricSize: string;
+  /** Data table header row: a labelled rule (transparent), or the sunken surface in Tracker (§4.4). */
+  tableHeadBg: string;
+  /** Heading letter spacing: tight in Modern and Glass, normal in the dense styles. */
+  headingLetterSpacing: string;
+  /** Dialog backdrop scrim opacity. */
+  scrimAlpha: number;
+  /** MUI button corners: pills in Modern, Classic and Glass; the control radius in Tracker (§4.5). */
+  buttonRadius: string;
+  /** Secondary (neutral) buttons: outlined, or a subtle grey fill with no border (Tracker §4.5). */
+  neutralButton: 'outline' | 'subtle';
+  /** Which neutral set the MUI palette uses: the base neutrals, or Tracker's (§3.2). */
+  neutralSet: 'base' | 'tracker';
+  /** Body text (MUI body1): size in rem and unitless line height (§3.10: Tracker 14px / 20px). */
+  bodySize: string;
+  bodyLineHeight: number;
 };
 
 /** A shadow that draws nothing but can still sit in a comma-separated list. */
@@ -352,6 +405,27 @@ const modernLight: StyleTokens = {
   chartTooltipRadius: 8,
   floatingAlpha: 1,
   floatingCanvasAlpha: 1,
+  navBarWidth: 0,
+  selectedBg: 'var(--accent)',
+  selectedFg: 'var(--accent-foreground)',
+  hoverBg: 'color-mix(in srgb, var(--foreground) 6%, transparent)',
+  pressedBg: 'color-mix(in srgb, var(--foreground) 10%, transparent)',
+  focusRingOffset: 2,
+  columnShadow: 'var(--style-shadow-hover)',
+  codeFont: 'inherit',
+  codeNumeric: 'normal',
+  fontSans: null,
+  fontSmoothing: 'auto',
+  statusShape: 'chip',
+  metricSize: '2.5rem',
+  tableHeadBg: 'transparent',
+  headingLetterSpacing: '-0.018em',
+  scrimAlpha: 0.4,
+  buttonRadius: '9999px',
+  neutralButton: 'outline',
+  neutralSet: 'base',
+  bodySize: '0.9rem',
+  bodyLineHeight: 1.5,
 };
 
 const classicLight: StyleTokens = {
@@ -381,6 +455,9 @@ const classicLight: StyleTokens = {
   chartGridDash: 'none',
   chartBarRadius: 0,
   chartTooltipRadius: 4,
+  navBarWidth: 3,
+  focusRingOffset: 1,
+  headingLetterSpacing: 'normal',
 };
 
 const glassLight: StyleTokens = {
@@ -412,6 +489,65 @@ const glassLight: StyleTokens = {
   chartTooltipRadius: 14,
   floatingAlpha: 0.88,
   floatingCanvasAlpha: 0.74,
+  scrimAlpha: 0.3,
+};
+
+/**
+ * BRD 41 §3 — Tracker. Values from the product owner's reference token sheet
+ * (D-41-13), stored under VMS names. Shape and elevation live here; the
+ * neutral surfaces are `trackerNeutrals` below and the status colours are
+ * `trackerLozenges`.
+ */
+const trackerLight: StyleTokens = {
+  ...modernLight,
+  radiusControl: 4,
+  radiusCard: 8,
+  radiusChip: 3,
+  radiusDialog: 12,
+  radiusMenu: 6,
+  navShape: 'rect',
+  header: 'breadcrumbs',
+  shadowRest: '0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31)',
+  shadowHover: '0 4px 8px -2px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31)',
+  shadowOverlay: '0 8px 12px rgba(9, 30, 66, 0.15), 0 0 1px rgba(9, 30, 66, 0.31)',
+  hoverBorder: 'var(--border-strong)',
+  sidebarBg: 'var(--surface-sunken)',
+  headerRestBg: 'var(--card)',
+  heatRadius: 2,
+  cardPad: '12px',
+  cardPadPhone: '12px',
+  gap: ['16px', '12px', '8px'],
+  zoneGap: '24px',
+  motionFast: 100,
+  motionBase: 150,
+  motionSlow: 200,
+  ease: 'cubic-bezier(0.15, 1, 0.3, 1)',
+  pressScale: 1,
+  chartGridDash: 'none',
+  chartBarRadius: 2,
+  chartTooltipRadius: 6,
+  navBarWidth: 2,
+  // The sheet's hovered / pressed surfaces, through the neutral variables the
+  // Tracker neutral block sets (#F1F2F4 / #DCDFE4 light, #2C333A / #333B43
+  // dark), so a tone or High contrast still reaches them.
+  hoverBg: 'var(--secondary)',
+  pressedBg: 'var(--border)',
+  focusRingOffset: 2,
+  columnShadow: NO_SHADOW,
+  codeFont: TRACKER_MONO_STACK,
+  codeNumeric: 'tabular-nums',
+  fontSans: TRACKER_SANS_STACK,
+  fontSmoothing: 'antialiased',
+  statusShape: 'lozenge',
+  metricSize: '2.25rem',
+  tableHeadBg: 'var(--surface-sunken)',
+  headingLetterSpacing: 'normal',
+  scrimAlpha: 0.5,
+  buttonRadius: 'var(--style-radius-control)',
+  neutralButton: 'subtle',
+  neutralSet: 'tracker',
+  bodySize: '0.875rem',
+  bodyLineHeight: 1.4286,
 };
 
 /**
@@ -459,6 +595,142 @@ export const styleTokens: Record<InterfaceStyle, Record<Mode, StyleTokens>> = {
       floatingAlpha: 0.85,
     },
   },
+  tracker: {
+    light: trackerLight,
+    dark: {
+      ...trackerLight,
+      shadowRest: '0 1px 1px rgba(3, 4, 4, 0.50), 0 0 1px rgba(3, 4, 4, 0.50)',
+      shadowHover: '0 4px 8px -2px rgba(3, 4, 4, 0.60), 0 0 1px rgba(3, 4, 4, 0.50)',
+      shadowOverlay: '0 8px 12px rgba(3, 4, 4, 0.36), 0 0 1px rgba(3, 4, 4, 0.50)',
+      floatingTextTertiary: '#8C9BAB',
+    },
+  },
+};
+
+/* ------------------------------------------------------------------------- */
+/* BRD 41 — Tracker neutrals and status lozenges (§3.2, §3.9)                 */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Tracker's neutral surfaces (§3.2). They apply only with the Neutral
+ * background tone and without High contrast: a chosen tone and High contrast
+ * both outrank the style (FR-40.5, BR-35). The sheet's alpha hairline
+ * (`#091E4224` / `#A6C5E229`) is stored as its solid equivalent over the
+ * surface it sits on, so `color-mix()` and MUI's `alpha()` keep working.
+ */
+export const trackerNeutrals: Record<Mode, NeutralTokens & { overlay: string; hovered: string }> = {
+  light: {
+    canvas: '#FFFFFF',
+    surface: '#FFFFFF',
+    surfaceRaised: '#FFFFFF',
+    surfaceSunken: '#F8F8F8',
+    overlay: '#FFFFFF',
+    hovered: '#F1F2F4',
+    border: '#DCDFE4',
+    divider: '#F1F2F4',
+    borderStrong: '#8590A2',
+    textPrimary: '#292A2E',
+    textSecondary: '#505258',
+    textTertiary: '#626F86',
+  },
+  dark: {
+    canvas: '#1D2125',
+    surface: '#22272B',
+    surfaceRaised: '#22272B',
+    surfaceSunken: '#161A1D',
+    overlay: '#282E33',
+    hovered: '#2C333A',
+    border: '#333B43',
+    divider: '#2C333A',
+    borderStrong: '#738496',
+    textPrimary: '#B6C2CF',
+    textSecondary: '#9FADBC',
+    textTertiary: '#8C9BAB',
+  },
+};
+
+/** The selector of the Tracker neutral block: Neutral tone, no High contrast. */
+export function trackerNeutralSelector(mode: Mode): string {
+  return mode === 'light'
+    ? ':root[data-style="tracker"]:not([data-tone]):not([data-contrast])'
+    : ':root[data-theme="dark"][data-style="tracker"]:not([data-tone]):not([data-contrast])';
+}
+
+/** The CSS variables the Tracker neutral block overrides (§3.2), as name → value. */
+export function trackerNeutralCssVariables(mode: Mode): Record<string, string> {
+  const n = trackerNeutrals[mode];
+  return {
+    '--background': n.canvas,
+    '--page': n.canvas,
+    '--card': n.surface,
+    '--popover': n.overlay,
+    '--foreground': n.textPrimary,
+    '--card-foreground': n.textPrimary,
+    '--popover-foreground': n.textPrimary,
+    '--secondary': n.hovered,
+    '--secondary-foreground': n.textPrimary,
+    '--muted': n.hovered,
+    '--muted-foreground': n.textSecondary,
+    '--border': n.border,
+    '--input': n.border,
+    '--sidebar': n.surfaceSunken,
+    '--sidebar-foreground': n.textPrimary,
+    '--sidebar-border': n.border,
+    '--background-subtle': n.surfaceSunken,
+    '--border-soft': n.divider,
+    '--text-label': n.textSecondary,
+    '--text-soft': n.textSecondary,
+    '--text-faint': n.textSecondary,
+    '--surface-raised': n.overlay,
+    '--surface-sunken': n.surfaceSunken,
+    '--divider': n.divider,
+    '--border-strong': n.borderStrong,
+    '--text-tertiary': n.textTertiary,
+  };
+}
+
+/** The six lozenge colours (§4.1, §3.9). */
+export type LozengeColor = 'grey' | 'blue' | 'green' | 'yellow' | 'red' | 'purple';
+
+export const LOZENGE_COLORS: readonly LozengeColor[] = ['grey', 'blue', 'green', 'yellow', 'red', 'purple'];
+
+/** Status family → lozenge colour (§4.1). Colour meaning stays the same across styles. */
+export const lozengeForFamily: Record<StatusFamily, LozengeColor> = {
+  idle: 'grey',
+  open: 'grey',
+  moving: 'blue',
+  waiting: 'yellow',
+  blocked: 'red',
+  declined: 'red',
+  done: 'green',
+  held: 'purple',
+};
+
+export type LozengeTone = { fg: string; bg: string; boldBg: string; boldFg: string };
+
+/**
+ * §3.9 — lozenge colours from the reference sheet. Subtle fills that the sheet
+ * gives with alpha (grey) are stored as their solid equivalents. Dark bold
+ * lozenges use the dark subtle text colour as the fill, with the dark canvas
+ * as text. `tokens.test.ts` checks every pair at 4.5:1.
+ */
+export const trackerLozenges: Record<Mode, Record<LozengeColor, LozengeTone>> = {
+  light: {
+    grey: { fg: '#44546F', bg: '#F1F2F4', boldBg: '#44546F', boldFg: '#FFFFFF' },
+    blue: { fg: '#0055CC', bg: '#E9F2FF', boldBg: '#0C66E4', boldFg: '#FFFFFF' },
+    green: { fg: '#216E4E', bg: '#DCFFF1', boldBg: '#1F845A', boldFg: '#FFFFFF' },
+    yellow: { fg: '#7F5F01', bg: '#FFF7D6', boldBg: '#F5CD47', boldFg: '#292A2E' },
+    red: { fg: '#AE2E24', bg: '#FFECEB', boldBg: '#C9372C', boldFg: '#FFFFFF' },
+    purple: { fg: '#5E4DB2', bg: '#F3F0FF', boldBg: '#6E5DC6', boldFg: '#FFFFFF' },
+  },
+  dark: {
+    grey: { fg: '#9FADBC', bg: '#272D33', boldBg: '#9FADBC', boldFg: '#1D2125' },
+    blue: { fg: '#579DFF', bg: '#1C2B41', boldBg: '#579DFF', boldFg: '#1D2125' },
+    green: { fg: '#4BCE97', bg: '#1C3329', boldBg: '#4BCE97', boldFg: '#1D2125' },
+    yellow: { fg: '#F5CD47', bg: '#332E1B', boldBg: '#F5CD47', boldFg: '#1D2125' },
+    red: { fg: '#F87168', bg: '#42221F', boldBg: '#F87168', boldFg: '#1D2125' },
+    purple: { fg: '#9F8FEF', bg: '#2B243F', boldBg: '#9F8FEF', boldFg: '#1D2125' },
+  },
 };
 
 /** The solid values glass falls back to (D-26-6), for the floating tokens only. */
@@ -482,14 +754,14 @@ const ms = (value: number) => `${value}ms`;
  */
 export function styleCssVariables(style: InterfaceStyle, mode: Mode): Record<string, string> {
   const t = styleTokens[style][mode];
-  return {
+  const vars: Record<string, string> = {
     '--style-radius-control': px(t.radiusControl),
     '--style-radius-card': px(t.radiusCard),
     '--style-radius-chip': px(t.radiusChip),
     '--style-radius-dialog': px(t.radiusDialog),
     '--style-radius-menu': px(t.radiusMenu),
-    '--style-radius-nav': t.navShape === 'pill' ? '999px' : '4px',
-    '--style-nav-bar': t.navShape === 'rect' ? '3px' : '0px',
+    '--style-radius-nav': t.navShape === 'pill' ? '999px' : `${Math.min(t.radiusControl, 4)}px`,
+    '--style-nav-bar': px(t.navBarWidth),
     '--style-shadow-rest': t.shadowRest,
     '--style-shadow-hover': t.shadowHover,
     '--style-shadow-overlay': t.shadowOverlay,
@@ -522,7 +794,31 @@ export function styleCssVariables(style: InterfaceStyle, mode: Mode): Record<str
     '--style-chart-tooltip-bg': t.chartTooltipBg,
     '--style-chart-tooltip-blur': t.chartTooltipBlur,
     '--style-chart-tooltip-radius': px(t.chartTooltipRadius),
+    '--style-selected-bg': t.selectedBg,
+    '--style-selected-fg': t.selectedFg,
+    '--style-hover-bg': t.hoverBg,
+    '--style-pressed-bg': t.pressedBg,
+    '--style-focus-ring-offset': px(t.focusRingOffset),
+    '--style-column-shadow': t.columnShadow,
+    '--style-code-font': t.codeFont,
+    '--style-code-numeric': t.codeNumeric,
+    '--style-font-smoothing': t.fontSmoothing,
+    '--style-font-smoothing-moz': t.fontSmoothing === 'antialiased' ? 'grayscale' : 'auto',
+    '--style-metric-size': t.metricSize,
+    '--style-table-head-bg': t.tableHeadBg,
+    '--style-heading-tracking': t.headingLetterSpacing,
+    '--style-scrim': `rgba(0, 0, 0, ${t.scrimAlpha.toFixed(2)})`,
   };
+  if (t.statusShape === 'lozenge') {
+    for (const color of LOZENGE_COLORS) {
+      const tone = trackerLozenges[mode][color];
+      vars[`--lz-${color}-fg`] = tone.fg;
+      vars[`--lz-${color}-bg`] = tone.bg;
+      vars[`--lz-${color}-bold-bg`] = tone.boldBg;
+      vars[`--lz-${color}-bold-fg`] = tone.boldFg;
+    }
+  }
+  return vars;
 }
 
 /** The CSS selector of each style × mode block, in cascade order. */

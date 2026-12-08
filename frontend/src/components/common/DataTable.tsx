@@ -447,6 +447,10 @@ export function DataTable<T extends { id: number }>({
                 key={row.id}
                 className={`${rowClassName?.(row) ?? ''} ${rowDragClassName(row.id)}`.trim()}
                 selected={selection?.selectedIds.has(row.id) ?? false}
+                // BRD 41 §5.4: j / k move focus between rows; Enter or o opens
+                // the row, x selects it. tabIndex -1 lets the shortcut focus it.
+                data-nav-item=""
+                tabIndex={-1}
                 {...rowDragProps(row.id)}
               >
                 {selection && (

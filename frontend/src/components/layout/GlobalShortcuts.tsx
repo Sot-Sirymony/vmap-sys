@@ -4,6 +4,7 @@ import { CommandPalette } from '../common/CommandPalette';
 import { ShortcutHelp } from '../common/ShortcutHelp';
 import { useCommandPalette } from './command-palette-context';
 import { tr } from '../../i18n/translate';
+import { moveNavFocus, openFocusedNavItem, toggleFocusedNavItem } from './navShortcuts';
 
 const GO_TARGETS: Record<string, string> = {
   d: '/',
@@ -62,7 +63,7 @@ export function GlobalShortcuts() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      if (isEditable(event.target) || document.querySelector('.MuiDialog-root')) {
+      if (isEditable(event.target) || document.querySelector('.MuiDialog-root, .record-drawer')) {
         return;
       }
 
@@ -102,6 +103,14 @@ export function GlobalShortcuts() {
       } else if (event.key === '?') {
         event.preventDefault();
         setHelpOpen(true);
+      } else if (event.key === 'j' || event.key === 'k') {
+        if (moveNavFocus(event.key === 'j' ? 1 : -1)) {
+          event.preventDefault();
+        }
+      } else if ((event.key === 'Enter' || event.key === 'o') && openFocusedNavItem()) {
+        event.preventDefault();
+      } else if (event.key === 'x' && toggleFocusedNavItem()) {
+        event.preventDefault();
       }
     }
 

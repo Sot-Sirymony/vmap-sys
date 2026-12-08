@@ -1,5 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
+import { tr } from '../i18n/translate';
+
+/** BRD 41 §5.3: what a flag reports. Success by default (a confirmation). */
+export type FlagKind = 'success' | 'info' | 'warning' | 'error';
+
+const FLAG_ICONS = { success: CircleCheck, info: Info, warning: TriangleAlert, error: CircleAlert } as const;
 
 type ToastAction = {
   label: string;
@@ -10,13 +17,19 @@ type Toast = {
   id: number;
   message: string;
   action?: ToastAction;
+  kind: FlagKind;
 };
 
 type ToastOptions = {
   /** FR-25.1: an optional action turns a toast into a non-blocking prompt. */
   action?: ToastAction;
-  /** Milliseconds before auto-dismiss; defaults to 3000 (8000 with action). */
+  /**
+   * Milliseconds before auto-dismiss. BRD 41 §5.3: 6 seconds by default; a
+   * flag with an action (e.g. Undo) stays until it is closed, unless a
+   * duration is given.
+   */
   duration?: number;
+  kind?: FlagKind;
 };
 
 type ToastContextValue = {
@@ -46,21 +59,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string, options?: ToastOptions) => {
     const id = ++nextToastId;
-    setToasts((current) => [...current, { id, message, action: options?.action }]);
+    setToasts((current) => [...current, { id, message, action: options?.action, kind: options?.kind ?? 'success' }]);
+    const duration = options?.duration ?? (options?.action ? null : 6000);
+    if (duration === null) {
+      return;
+    }
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       dismiss(id);
-    }, options?.duration ?? (options?.action ? 8000 : 3000));
+    }, duration);
     timers.current.add(timer);
   }, [dismiss]);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="toast-stack" aria-live="polite">
-        {toasts.map((toast) => (
-          <div className="toast" key={toast.id}>
-            {toast.message}
+      {/* BRD 41 §5.3 — flags: non-blocking, bottom-left (bottom-centre on
+          phones), a status icon, a close button. Each is a status region. */}
+      <div className="toast-stack">
+        {toasts.map((toast) => {
+          const Icon = FLAG_ICONS[toast.kind];
+          return (
+          <div className={`toast toast--${toast.kind}`} key={toast.id} role={toast.kind === 'error' ? 'alert' : 'status'}>
+            <Icon size={16} aria-hidden className="toast-icon" />
+            <span className="toast-message">{toast.message}</span>
             {toast.action && (
               <button
                 type="button"
@@ -73,8 +95,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {toast.action.label}
               </button>
             )}
+            <button type="button" className="toast-close" aria-label={tr('Dismiss')} onClick={() => dismiss(toast.id)}>
+              <X size={14} aria-hidden />
+            </button>
           </div>
-        ))}
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

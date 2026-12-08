@@ -378,6 +378,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "strengthsApi.updateSelfAssessmentItem(token, id, request) -> PUT /self-assessment-items/11 [auth] {"sample":"value"}",
   "taskApi.archiveTask(token, id, reason) -> POST /tasks/11/archive [auth] {"reason":"text"}",
   "taskApi.createTask(token, request) -> POST /tasks [auth] {"sample":"value"}",
+  "taskApi.getTaskActivity(token, id) -> GET /tasks/11/activity [auth]",
   "taskApi.listTasks(token, includeArchived) -> GET /tasks?includeArchived=true&page=0&size=200 [auth]",
   "taskApi.permanentlyDeleteTask(token, id) -> DELETE /tasks/11/permanent [auth]",
   "taskApi.reorderTaskList(token, orderedIds) -> PATCH /tasks/list-order [auth] {"orderedIds":[3,1,2]}",

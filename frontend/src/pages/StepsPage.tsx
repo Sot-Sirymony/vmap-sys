@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import { Footprints } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -52,6 +53,7 @@ import { isOverdue } from '../utils/overdue';
 import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank } from '../utils/sortRank';
 import { ARCHETYPE_GUIDANCE, getComplementarySuggestion, workStyleArchetypeLabels } from '../utils/workStyleAssessment';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 
@@ -69,6 +71,8 @@ export function StepsPage() {
     permanentlyDelete: permanentlyDeleteStep,
     restore: restoreStep,
   });
+  // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
+  const recordDrawer = useRecordDrawer('step', () => void crud.reload());
   const [goals, setGoals] = useState<Goal[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
@@ -469,7 +473,7 @@ export function StepsPage() {
   }
 
   const columns: DataTableColumn<VisionStep>[] = [
-    { key: 'code', label: tr('Code'), sortValue: (step) => step.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (step) => step.code },
+    { key: 'code', label: tr('Code'), sortValue: (step) => step.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (step) => <RecordCode code={step.code} /> },
     {
       key: 'title',
       label: tr('Step'),
@@ -477,7 +481,7 @@ export function StepsPage() {
       sx: { fontWeight: 500 },
       render: (step) => (
         <>
-          {step.title}
+          <button type="button" className="record-open" onClick={() => recordDrawer.open(step.id)}>{step.title}</button>
           {/* V27: the latest Streamline review of this step. */}
           <StreamlineChip review={latestStreamline.byStep.get(step.id)} />
           <Breadcrumbs crumbs={stepCrumbs(step)} />
@@ -724,7 +728,7 @@ export function StepsPage() {
           renderCard={(step) => (
             <>
               <strong>{step.title}</strong>
-              <p>{step.code} · Seq {step.sequenceNumber} · {taskCountFor(step)} task(s)</p>
+              <p><RecordCode code={step.code} /> · Seq {step.sequenceNumber} · {taskCountFor(step)} task(s)</p>
               <div className="inline-meta">
                 <PriorityBadge priority={step.priority} />
                 {step.complex && <span>{tr('Complex')}</span>}
@@ -857,6 +861,7 @@ export function StepsPage() {
           </div>
         </Modal>
       )}
+      {recordDrawer.drawer}
     </PageSection>
   );
 }

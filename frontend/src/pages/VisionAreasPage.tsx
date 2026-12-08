@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import { useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, getVisionAreaArchiveImpact, listVisionAreas, reorderVisionAreas, restoreVisionArea, updateVisionArea } from '../api/visionAreaApi';
@@ -255,7 +256,7 @@ export function VisionAreasPage() {
       sortValue: (area) => area.sortOrder ?? Number.MAX_SAFE_INTEGER,
       render: (area) => (area.sortOrder != null ? area.sortOrder + 1 : '—'),
     },
-    { key: 'code', label: tr('Code'), sortValue: (area) => area.code, render: (area) => area.code },
+    { key: 'code', label: tr('Code'), sortValue: (area) => area.code, render: (area) => <RecordCode code={area.code} /> },
     {
       key: 'name',
       label: tr('Name'),
@@ -482,7 +483,7 @@ export function VisionAreasPage() {
           renderCard={(area) => (
             <>
               <strong>{area.name}</strong>
-              <p>{area.code} · {dreamCounts.get(area.id) ?? 0} dream(s)</p>
+              <p><RecordCode code={area.code} /> · {dreamCounts.get(area.id) ?? 0} dream(s)</p>
               <div className="inline-meta">
                 <PriorityBadge priority={area.priority} />
               </div>

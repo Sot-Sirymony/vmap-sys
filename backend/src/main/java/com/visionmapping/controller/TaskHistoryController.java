@@ -2,6 +2,7 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.StreamlineResponses;
+import com.visionmapping.dto.response.TaskActivityResponse;
 import com.visionmapping.service.TaskHistoryService;
 import jakarta.validation.constraints.Positive;
 import com.visionmapping.web.ApiPaths;
@@ -35,5 +36,11 @@ public class TaskHistoryController {
             @PathVariable @Positive Long id,
             @PageableDefault(size = 50, sort = "changedAt", direction = Sort.Direction.ASC) Pageable pageable) {
         return ResponseEntity.ok(historyService.pageHistory(id, pageable));
+    }
+
+    @Operation(summary = "Get a task's progress entries and status changes, newest first (BRD 41 record detail)")
+    @GetMapping("/{id}/activity")
+    public ResponseEntity<TaskActivityResponse> activity(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(historyService.activity(id));
     }
 }

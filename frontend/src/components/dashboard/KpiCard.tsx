@@ -63,7 +63,7 @@ export function KpiCard({ label, value, format = formatNumber, caption, delta, c
               component="span"
               aria-hidden="true"
               data-testid="kpi-number"
-              sx={{ ...tabular, fontSize: { xs: '1.75rem', sm: '2.5rem' }, lineHeight: { xs: '34px', sm: '44px' }, fontWeight: 600, letterSpacing: '-0.5px' }}
+              sx={{ ...tabular, fontSize: { xs: '1.75rem', sm: 'var(--style-metric-size)' }, lineHeight: { xs: '34px', sm: '44px' }, fontWeight: 600, letterSpacing: '-0.5px' }}
             >
               {format(shown)}
             </Box>

@@ -17,6 +17,32 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 41.0.0 — Tracker interface style and record detail (built; awaiting deploy, UAT and the Khmer review)
+
+Implements [BRD 41.0.1](VMS_BRD_V41.0.0.md), all seven phases.
+
+- **Tracker style:** a fourth interface style (`tracker`, wire value `TRACKER`). Tokens in `design/tokens.ts`
+  (`styleTokens.tracker`, `trackerNeutrals`, `trackerLozenges`, `TRACKER_SANS_STACK`, `TRACKER_MONO_STACK`); the
+  `--style-*`, `--lz-*` and Tracker neutral blocks in global.css are generated from them. Surface-contrast elevation,
+  3px lozenges, 8px cards, 4px controls and buttons, subtle grey secondary buttons, sunken board columns and table
+  heads, breadcrumbs and a 2px navigation bar. Tracker's neutrals apply only with the Neutral tone and without High
+  contrast. Inter-first font stack with System default (TF-01 to TF-08); 14px / 20px body; smoothing in Tracker only.
+- **All styles:** selection is the accent tint and keyboard focus a separate 2px ring (D-41-8); new state tokens
+  (`--style-selected-*`, `--style-hover-bg`, `--style-pressed-bg`, `--style-focus-ring-offset`) fill every style.
+  `theme.ts` no longer checks the style by name for heading tracking, focus offset or the dialog scrim.
+- **Components:** `Lozenge`, `RecordCode`, `OwnerInitials`; `StatusBadge` draws a lozenge when the style asks for it;
+  Tasks board cards follow §4.3 (title, step and due date, then code, priority and owner); bold lozenge column heads in
+  Tracker; the Appearance picker shows four styles with the Tracker density and font hints.
+- **Record detail (§5.1):** `RecordDetail` for tasks, steps and goals, as a drawer (`?open=<id>`) from the Tasks,
+  Goals and Steps pages and as a page at `/tasks/:id`, `/steps/:id`, `/goals/:id`. Click-to-edit text fields, a status
+  button that runs rules 6, 8 and 11, the Details panel, child records, activity tabs, obstacles, partners and
+  messages, created and updated dates. Backend: `GET /api/v1/tasks/{id}/activity`.
+- **Flags and banners (§5.3):** toasts are flags (bottom-left, close button, 6 seconds, persistent with an action, a
+  status icon); a `BannerProvider` with one system banner at a time, first used for the offline notice.
+- **Keyboard (§5.4):** `j` / `k`, `Enter` / `o`, `x` on tables and the Tasks board; listed in Shortcut help.
+- **Data:** V113 documents the `TRACKER` value on `app_users.interface_style` (comment only).
+- **Docs:** `UAT_V41.md`, `km-review-v41.csv` (65 drafts), user guide, API.
+
 ## 40.0.0 — Get help assistant: accurate AI suggestions in every step (built; awaiting deploy, UAT, the evaluation run and the Khmer review)
 
 Implements [BRD 40.0.0](VMS_BRD_V40.0.0.md), all three phases.

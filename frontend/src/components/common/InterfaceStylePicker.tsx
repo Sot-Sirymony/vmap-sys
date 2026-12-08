@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Check } from 'lucide-react';
 import { useRef, type KeyboardEvent } from 'react';
-import { glassFallback, styleCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
+import { glassFallback, styleCssVariables, styleTokens, trackerNeutralCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
 import { surface } from '../../design/surface';
 import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInterfaceStyle';
 import { useThemeSettings } from '../../context/ThemeModeContext';
@@ -26,8 +26,15 @@ export function glassFallbackMessage(reason: GlassFallbackReason): string {
  * `data-style` (the tokens are declared on `:root`), so it carries the values
  * itself — the same values global.css uses, from the same function.
  */
-function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean): Record<string, string> {
-  return { ...styleCssVariables(style, mode), ...(style === 'glass' && fallback ? glassFallback : {}) };
+function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeutrals: boolean): Record<string, string> {
+  const t = styleTokens[style][mode];
+  return {
+    ...styleCssVariables(style, mode),
+    ...(t.blur !== 'none' && fallback ? glassFallback : {}),
+    // BRD 41: Tracker's own neutrals, when they would apply on the page too
+    // (Neutral tone, no High contrast).
+    ...(t.neutralSet === 'tracker' && ownNeutrals ? trackerNeutralCssVariables(mode) : {}),
+  };
 }
 
 /**
@@ -35,13 +42,15 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean): Recor
  * strip, a nav item in the style's shape, one card, one chip and a two-line
  * table, in the current mode and accent.
  */
-function StyleThumbnail({ style, mode, fallback }: { style: InterfaceStyle; mode: Mode; fallback: boolean }) {
-  const pill = style !== 'classic';
+function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: InterfaceStyle; mode: Mode; fallback: boolean; ownNeutrals: boolean }) {
+  const tokens = styleTokens[style][mode];
+  const pill = tokens.navShape === 'pill';
+  const lozenge = tokens.statusShape === 'lozenge';
   return (
     <Box
       aria-hidden
       sx={{
-        ...tokenScope(style, mode, fallback),
+        ...tokenScope(style, mode, fallback, ownNeutrals),
         position: 'relative',
         height: 112,
         borderRadius: 'var(--style-radius-control)',
@@ -54,11 +63,11 @@ function StyleThumbnail({ style, mode, fallback }: { style: InterfaceStyle; mode
         gridTemplateRows: '18px 1fr',
       }}
     >
-      {/* Sidebar rail: a floating layer. */}
+      {/* Sidebar rail: a floating layer (sunken in Tracker). */}
       <Box
         sx={{
           gridRow: '1 / 3',
-          bgcolor: 'var(--style-floating-bg)',
+          bgcolor: lozenge ? 'var(--style-sidebar-bg)' : 'var(--style-floating-bg)',
           backdropFilter: 'var(--style-blur)',
           borderRight: 'var(--style-floating-border)',
           p: '6px 4px',
@@ -71,7 +80,7 @@ function StyleThumbnail({ style, mode, fallback }: { style: InterfaceStyle; mode
           sx={{
             height: 7,
             borderRadius: 'var(--style-radius-nav)',
-            bgcolor: pill ? 'var(--accent)' : 'transparent',
+            bgcolor: pill || lozenge ? 'var(--accent)' : 'transparent',
             borderLeft: 'var(--style-nav-bar) solid var(--primary)',
           }}
         />
@@ -98,8 +107,10 @@ function StyleThumbnail({ style, mode, fallback }: { style: InterfaceStyle; mode
           ))
         )}
       </Box>
-      {/* Content: one card with a chip, and a two-line table. Always solid. */}
-      <Box sx={{ p: '6px', display: 'grid', gap: '5px', alignContent: 'start' }}>
+      {/* Content: one card with a chip, and a two-line table. Always solid.
+          Tracker: a sunken column holding one raised card with a mono code
+          and a lozenge (BRD 41 §6). */}
+      <Box sx={{ p: '6px', display: 'grid', gap: '5px', alignContent: 'start', ...(lozenge ? { bgcolor: 'var(--surface-sunken)', m: '4px', borderRadius: 'var(--style-radius-card)' } : {}) }}>
         <Box
           sx={{
             bgcolor: 'var(--style-card-bg)',
@@ -112,8 +123,13 @@ function StyleThumbnail({ style, mode, fallback }: { style: InterfaceStyle; mode
             gap: '5px',
           }}
         >
+          {lozenge && <Box component="span" sx={{ fontFamily: 'var(--style-code-font)', fontSize: 7, lineHeight: 1, color: 'var(--text-secondary)' }}>T-14</Box>}
           <Box sx={{ width: 28, height: 5, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--text-primary)', opacity: 0.7 }} />
-          <Box sx={{ ml: 'auto', width: 22, height: 9, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--st-moving-bg)', border: '1px solid var(--st-moving)' }} />
+          {lozenge ? (
+            <Box sx={{ ml: 'auto', width: 24, height: 8, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--lz-blue-bg)', borderLeft: '6px solid var(--lz-blue-fg)' }} />
+          ) : (
+            <Box sx={{ ml: 'auto', width: 22, height: 9, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--st-moving-bg)', border: '1px solid var(--st-moving)' }} />
+          )}
         </Box>
         <Box sx={{ bgcolor: 'var(--style-card-bg)', border: 'var(--style-card-border)', borderRadius: 'var(--style-radius-card)', overflow: 'hidden' }}>
           {[0, 1].map((row) => (
@@ -133,7 +149,8 @@ function StyleThumbnail({ style, mode, fallback }: { style: InterfaceStyle; mode
  * phones) with live thumbnails, radio semantics and arrow-key movement.
  */
 export function InterfaceStylePicker() {
-  const { resolvedMode } = useThemeSettings();
+  const { resolvedMode, settings } = useThemeSettings();
+  const ownNeutrals = settings.backgroundTone === 'neutral' && !settings.highContrast;
   const { style: current, glassFallback: fallbackReason, setStyle } = useInterfaceStyle();
   const refs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -153,7 +170,7 @@ export function InterfaceStylePicker() {
   }
 
   return (
-    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
+    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: 1.5 }}>
       {interfaceStyles.map((option, index) => {
         const selected = current === option.id;
         return (
@@ -178,7 +195,7 @@ export function InterfaceStylePicker() {
               ...(selected ? { borderColor: 'primary.main', boxShadow: '0 0 0 1px var(--primary)' } : {}),
             }}
           >
-            <StyleThumbnail style={option.id} mode={resolvedMode} fallback={option.id === 'glass' && fallbackReason !== null} />
+            <StyleThumbnail style={option.id} mode={resolvedMode} fallback={option.id === 'glass' && fallbackReason !== null} ownNeutrals={ownNeutrals} />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{option.label}</Typography>
               {selected && <Check size={14} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
@@ -186,9 +203,14 @@ export function InterfaceStylePicker() {
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: -0.5 }}>
               {option.description}
             </Typography>
-            {option.id === 'classic' && (
+            {(option.id === 'classic' || option.id === 'tracker') && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 {tr('Pair with Compact density for the densest view.')}
+              </Typography>
+            )}
+            {styleTokens[option.id][resolvedMode].fontSans !== null && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} data-testid="style-font-hint">
+                {tr('Looks best with Inter or System default.')}
               </Typography>
             )}
             {option.id === 'glass' && fallbackReason !== null && (

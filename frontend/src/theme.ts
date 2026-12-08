@@ -1,6 +1,6 @@
 import { alpha, createTheme } from '@mui/material/styles';
 import { tr } from './i18n/translate';
-import { brand as v25Brand, neutrals, statusTones, styleTokens, type InterfaceStyle, type StatusFamily } from './design/tokens';
+import { brand as v25Brand, neutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
 
 /**
  * BRD 25 (D-25-6): colour values come from `design/tokens.ts`, the one token
@@ -527,6 +527,15 @@ const PALETTE_CONTRAST_TEXT = grey[800];
 /** Buttons are pills in every interface style (docs/Optimize Appearance/button.md). */
 export const BUTTON_RADIUS = '9999px';
 
+/** BRD 41 D-41-8: the shared selected and focus-visible treatment for list rows. */
+const SELECTION_AND_FOCUS = {
+  '&:hover': { backgroundColor: 'var(--style-hover-bg)' },
+  '&.Mui-selected': { backgroundColor: 'var(--style-selected-bg)', color: 'var(--style-selected-fg)' },
+  '&.Mui-selected:hover': { backgroundColor: 'var(--style-selected-bg)' },
+  '&.Mui-focusVisible': { backgroundColor: 'transparent', outline: '2px solid var(--ring)', outlineOffset: '-2px' },
+  '&.Mui-selected.Mui-focusVisible': { backgroundColor: 'var(--style-selected-bg)' },
+} as const;
+
 export type Density = 'comfortable' | 'compact';
 
 /**
@@ -838,13 +847,14 @@ export function toneFromStored(stored: string): BackgroundToneId {
  *   modern   the calm flagship and the only default (D-26-7)
  *   classic  dense Fluent 2 for power users
  *   glass    Liquid Glass: glass only on floating layers (D-26-3)
+ *   tracker  dense and status-first (BRD 41)
  */
 export type InterfaceStyleId = InterfaceStyle;
 
 export type InterfaceStyleDefinition = {
   id: InterfaceStyleId;
   /** Backend enum name (unchanged by the Q-26-4 rename). */
-  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS';
+  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER';
   label: string;
   /** The one-line "who it suits" (BRD 26 §7). */
   description: string;
@@ -870,15 +880,36 @@ export const interfaceStyles: InterfaceStyleDefinition[] = [
     label: tr('Liquid Glass'),
     description: tr('Frosted panels that float over your background.'),
   },
+  {
+    id: 'tracker',
+    stored: 'TRACKER',
+    label: tr('Tracker'),
+    description: tr('Dense and status-first, for tracking a lot of work.'),
+  },
 ];
 
 export function interfaceStyleFromStored(stored: string): InterfaceStyleId {
   return interfaceStyles.find((style) => style.stored === stored)?.id ?? 'modern';
 }
 
-/** Tighter tracking on the two display sizes; Classic keeps Fluent's normal tracking. */
+/** Tighter tracking on the two display sizes; the dense styles keep normal tracking (a style token). */
 function headingLetterSpacing(style: InterfaceStyleId): string {
-  return style === 'classic' ? 'normal' : '-0.018em';
+  return styleTokens[style].light.headingLetterSpacing;
+}
+
+/**
+ * BRD 41 TF-04: the face that renders. A font the user picked always wins;
+ * with System default, a style may suggest its own stack (Tracker: Inter
+ * first), and otherwise the system stack applies.
+ */
+export function effectiveFontStack(font: FontFamilyId, style: InterfaceStyleId): string {
+  const styleStack = styleTokens[style].light.fontSans;
+  return font === 'system' && styleStack ? styleStack : fontStack(font);
+}
+
+/** BRD 41 TF-03: the self-hosted font a style's stack needs loaded, if any. */
+export function effectiveFontToLoad(font: FontFamilyId, style: InterfaceStyleId): FontFamilyId {
+  return font === 'system' && styleTokens[style].light.fontSans ? 'inter' : font;
 }
 
 /**
@@ -1193,7 +1224,21 @@ export function createAppTheme({
   // the tone is never written to the stored settings by this, turning high
   // contrast back off restores the user's choice untouched.
   const toned = highContrast ? null : toneSurfaces(mode, tone);
-  const tokens = surfaceTokens(mode, highContrast);
+  // BRD 41 §3.2: Tracker's neutral surfaces, only with the Neutral tone and
+  // without High contrast (both outrank the style, as in global.css).
+  const trackerSurface = shape.neutralSet === 'tracker' && !highContrast && tone === 'neutral' ? trackerNeutrals[mode] : null;
+  const baseTokens = surfaceTokens(mode, highContrast);
+  const tokens: SurfaceTokens = trackerSurface
+    ? {
+        ...baseTokens,
+        background: trackerSurface.canvas,
+        card: trackerSurface.surface,
+        foreground: trackerSurface.textPrimary,
+        mutedForeground: trackerSurface.textSecondary,
+        secondary: trackerSurface.hovered,
+        border: trackerSurface.border,
+      }
+    : baseTokens;
   const baseBrand = accentOptions[accent][mode];
   // FR-39.3: high contrast takes the accent one step further along its own ramp
   // rather than substituting a different colour — darker in light mode, lighter
@@ -1335,7 +1380,7 @@ export function createAppTheme({
       // :root. global.css's unlayered rule is what actually renders text, so if
       // these two disagree, MUI components and plain elements use different
       // faces.
-      fontFamily: fontStack(font),
+      fontFamily: effectiveFontStack(font, style),
       // FR-48: only the two display sizes take the tighter tracking. Tightening
       // body text costs legibility for nothing — the effect reads as deliberate
       // at 1.25rem and up, and as a rendering fault below it.
@@ -1347,7 +1392,7 @@ export function createAppTheme({
       h6: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
       subtitle1: { fontSize: '0.9rem', fontWeight: 600, lineHeight: 1.4 },
       subtitle2: { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.4 },
-      body1: { fontSize: '0.9rem', lineHeight: 1.5 },
+      body1: { fontSize: shape.bodySize, lineHeight: shape.bodyLineHeight },
       body2: { fontSize: '0.875rem', lineHeight: 1.45 },
       caption: { fontSize: '0.75rem', lineHeight: 1.4 },
       overline: { fontSize: '0.75rem', fontWeight: 600, lineHeight: 1.4 },
@@ -1377,7 +1422,7 @@ export function createAppTheme({
             const base = {
               textTransform: 'none' as const,
               fontWeight: 500,
-              borderRadius: BUTTON_RADIUS,
+              borderRadius: shape.buttonRadius,
               paddingInline: 16,
               transition: 'background-color 150ms ease, box-shadow 150ms ease, color 150ms ease, border-color 150ms ease',
               '&:focus-visible': { outline: `2px solid ${tone.main}`, outlineOffset: 2 },
@@ -1390,6 +1435,19 @@ export function createAppTheme({
                 '&:hover': { backgroundColor: tone.main, boxShadow: ring },
                 '&:active': { backgroundColor: tone.pressed, boxShadow: 'none' },
                 '&.Mui-disabled': { backgroundColor: disabledFill, color: disabledText, boxShadow: 'none' },
+              };
+            }
+            if (ownerState.variant === 'outlined' && neutral && shape.neutralButton === 'subtle') {
+              // BRD 41 §4.5: Tracker's default button is a subtle neutral fill,
+              // so the accent stays reserved for the one primary action (D-41-5).
+              return {
+                ...base,
+                backgroundColor: 'var(--style-hover-bg)',
+                color: tokens.foreground,
+                border: '1px solid transparent',
+                '&:hover': { backgroundColor: 'var(--style-pressed-bg)', borderColor: 'transparent' },
+                '&:active': { backgroundColor: 'var(--style-pressed-bg)', borderColor: border },
+                '&.Mui-disabled': { backgroundColor: disabledFill, color: disabledText, border: '1px solid transparent' },
               };
             }
             if (ownerState.variant === 'outlined') {
@@ -1437,7 +1495,7 @@ export function createAppTheme({
             // and Glass use 2px (BRD 26 §4). Never blurred.
             '&.Mui-focused': {
               outline: `2px solid ${brand.main}`,
-              outlineOffset: style === 'classic' ? '1px' : '2px',
+              outlineOffset: `${shape.focusRingOffset}px`,
             },
           },
         },
@@ -1474,14 +1532,25 @@ export function createAppTheme({
         },
       },
       // Flyout rows read as soft inset rows rather than full-bleed strips.
+      // BRD 41 D-41-8: selection is the accent tint; keyboard focus is a
+      // separate 2px ring, so a focused row never looks selected. Both show
+      // when an item is selected and focused. Same rule in every style.
       MuiMenuItem: {
         styleOverrides: {
-          root: { borderRadius: 'var(--radius-sm)', marginInline: 4 },
+          root: { borderRadius: 'var(--radius-sm)', marginInline: 4, ...SELECTION_AND_FOCUS },
         },
       },
       MuiListItemButton: {
         styleOverrides: {
-          root: { borderRadius: 'var(--radius-sm)' },
+          root: { borderRadius: 'var(--radius-sm)', ...SELECTION_AND_FOCUS },
+        },
+      },
+      MuiTableRow: {
+        styleOverrides: {
+          root: {
+            '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: 'var(--style-selected-bg)' },
+            '&:focus-visible': { outline: '2px solid var(--ring)', outlineOffset: '-2px' },
+          },
         },
       },
       // MUI's Chip has its own pill radius that ignores theme.shape, so the
@@ -1543,7 +1612,7 @@ export function createAppTheme({
         styleOverrides: {
           root: {
             '& .MuiBackdrop-root:not(.MuiBackdrop-invisible)': {
-              backgroundColor: style === 'glass' ? 'rgba(0, 0, 0, 0.30)' : 'rgba(0, 0, 0, 0.40)',
+              backgroundColor: `rgba(0, 0, 0, ${shape.scrimAlpha.toFixed(2)})`,
             },
           },
           paper: {

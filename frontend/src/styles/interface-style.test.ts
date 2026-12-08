@@ -20,8 +20,8 @@ function overrides(theme: ReturnType<typeof createAppTheme>, component: string):
 }
 
 describe('interface style (FR-48, BRD 26)', () => {
-  it('exposes exactly the three styles the backend enum stores, Modern first', () => {
-    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS']);
+  it('exposes exactly the four styles the backend enum stores, Modern first', () => {
+    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER']);
     expect(interfaceStyles.map((style) => style.id)).toEqual([...INTERFACE_STYLES]);
   });
 
@@ -29,6 +29,7 @@ describe('interface style (FR-48, BRD 26)', () => {
     expect(interfaceStyleFromStored('LIQUID_GLASS')).toBe('glass');
     expect(interfaceStyleFromStored('CLASSIC')).toBe('classic');
     expect(interfaceStyleFromStored('MODERN')).toBe('modern');
+    expect(interfaceStyleFromStored('TRACKER')).toBe('tracker');
     expect(interfaceStyleFromStored('SOMETHING_ELSE')).toBe('modern');
   });
 
@@ -121,6 +122,11 @@ describe('interface style (FR-48, BRD 26)', () => {
       for (const mode of ['light', 'dark'] as const) {
         for (const [name, value] of Object.entries(styleCssVariables(style, mode))) {
           const stripped = value.replace(hueless, '').replace(/transparent/g, '');
+          // BRD 41 (D-41-6, D-41-13): Tracker's status lozenges carry their own
+          // status colours by design; tokens.test.ts checks every pair at 4.5:1.
+          if (name.startsWith('--lz-')) {
+            continue;
+          }
           if (name.startsWith('--style-shadow-') || name === '--style-hover-border' || name === '--style-floating-text-tertiary') {
             // Shadows are near-black alphas, and the other two are neutral
             // greys from the neutral ramp: none of them reads as a status.

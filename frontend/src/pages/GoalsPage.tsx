@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import { listObstacles } from '../api/obstacleApi';
 import { listTasks } from '../api/taskApi';
 import { BlockerRollupLink, blockerRollupText } from '../components/coaching/BlockerRollupLink';
@@ -57,6 +58,7 @@ import { priorityLabels, scheduleModeLabels } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
 import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 
@@ -85,6 +87,8 @@ export function GoalsPage() {
     permanentlyDelete: permanentlyDeleteGoal,
     restore: restoreGoal,
   });
+  // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
+  const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   // Count of live steps per goal, for the Steps column.
@@ -456,7 +460,7 @@ export function GoalsPage() {
       sortValue: (goal) => goal.sortOrder ?? Number.MAX_SAFE_INTEGER,
       render: (goal) => (goal.sortOrder != null ? goal.sortOrder + 1 : '—'),
     },
-    { key: 'code', label: tr('Code'), sortValue: (goal) => goal.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (goal) => goal.code },
+    { key: 'code', label: tr('Code'), sortValue: (goal) => goal.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (goal) => <RecordCode code={goal.code} /> },
     {
       key: 'title',
       label: tr('Goal'),
@@ -479,7 +483,7 @@ export function GoalsPage() {
                 </Box>
               </Tooltip>
             )}
-            {goal.title}
+            <button type="button" className="record-open" onClick={() => recordDrawer.open(goal.id)}>{goal.title}</button>
             {/* V27: the latest Streamline review of this goal. */}
             <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
           </Box>
@@ -775,7 +779,7 @@ export function GoalsPage() {
                 )}
                 {goal.title}
               </strong>
-              <p>{goal.code} · {stepCounts.get(goal.id) ?? 0} step(s){goal.targetDate ? <> {tr('· Target')} <RelativeDate date={goal.targetDate} completed={goal.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={goal.code} /> · {stepCounts.get(goal.id) ?? 0} step(s){goal.targetDate ? <> {tr('· Target')} <RelativeDate date={goal.targetDate} completed={goal.status === 'COMPLETED'} /></> : ''}</p>
               <div className="inline-meta">
                 <PriorityBadge priority={goal.priority} />
                 <span>{goal.progressPercent}%</span>
@@ -852,6 +856,7 @@ export function GoalsPage() {
         </CardContent>
       </Card>
       )}
+      {recordDrawer.drawer}
     </PageSection>
   );
 }

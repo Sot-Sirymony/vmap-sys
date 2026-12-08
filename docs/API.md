@@ -1421,6 +1421,7 @@ Values: `requirementSource` SELF, PARTNER, MENTOR, COACH, ORGANISATION, NOT_SURE
 | PUT | `/api/task-repeat-rules/{id}` | `{ cadence, active }` | |
 | DELETE | `/api/task-repeat-rules/{id}` | | Stops the rule; tasks it made stay |
 | GET | `/api/tasks/{id}/history` | | Status changes, oldest first |
+| GET | `/api/v1/tasks/{id}/activity` | | BRD 41 record detail: `{ progress: [{id, before, after, note, loggedAt}], history: [{fromStatus, toStatus, changedAt}] }`, both newest first. Own tasks only (404 otherwise) |
 
 An hourly job creates a rule's next task once the current one is due, never in
 the past and never twice for one date. Task responses gain `startedAt` (the first

@@ -15,6 +15,7 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { fileToBackgroundDataUrl, MAX_BACKGROUND_DATA_URL_LENGTH } from '../utils/backgroundImage';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { loadFont } from '../fonts';
+import { styleTokens } from '../design/tokens';
 import { PageSection } from './PageSection';
 import { InterfaceStylePicker } from '../components/common/InterfaceStylePicker';
 import { ProgressBar } from '../components/common/ProgressBar';
@@ -418,6 +419,13 @@ export function AppearanceSettingsPage() {
             title={tr('Font')}
             hint={tr('The default is your device\'s own font and loads instantly. The others download once, the first time you pick them.')}
           >
+            {/* BRD 41 TF-07: a style with its own suggested stack says so here,
+                and never changes the user's font by itself. */}
+            {styleTokens[settings.interfaceStyle][resolvedMode].fontSans !== null && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }} data-testid="tracker-font-hint">
+                {tr('Tracker looks best with Inter or System default. With System default, Tracker uses Inter.')}
+              </Typography>
+            )}
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
               {fontFamilies.map((font) => {
                 const selected = settings.fontFamily === font.id;

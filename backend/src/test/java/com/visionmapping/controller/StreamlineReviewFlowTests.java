@@ -333,6 +333,32 @@ class StreamlineReviewFlowTests {
         assertThat(moves).containsExactly("NOT_STARTED", "IN_PROGRESS", "WAITING", "COMPLETED");
     }
 
+    // ---------- BRD 41 TR-FR-12c: the record detail's activity ----------
+
+    @Test
+    void aTasksActivityListsItsProgressAndStatusChangesNewestFirstAndOnlyForItsOwner() throws Exception {
+        Plan plan = plan();
+        long taskId = plan.taskIds().get(0);
+        send(patch("/api/tasks/" + taskId + "/status"), plan.token(), Map.of("status", "IN_PROGRESS")).andExpect(status().isOk());
+        send(patch("/api/tasks/" + taskId + "/status"), plan.token(), Map.of("status", "WAITING")).andExpect(status().isOk());
+        send(post("/api/progress-logs"), plan.token(), Map.of("relatedTaskId", taskId, "progressPercentBefore", 0,
+                "progressPercentAfter", 40, "note", "Saved six articles")).andExpect(status().isCreated());
+
+        JsonNode activity = read(mockMvc.perform(get("/api/v1/tasks/" + taskId + "/activity").header("Authorization", "Bearer " + plan.token()))
+                .andExpect(status().isOk()));
+        List<String> moves = new ArrayList<>();
+        activity.get("history").forEach(change -> moves.add(change.get("toStatus").asText()));
+        assertThat(moves).containsExactly("WAITING", "IN_PROGRESS", "NOT_STARTED");
+        List<String> notes = new ArrayList<>();
+        activity.get("progress").forEach(entry -> notes.add(entry.get("note").asText()));
+        assertThat(notes).contains("Saved six articles");
+        assertThat(activity.get("progress").get(0).get("note").asText()).isEqualTo("Saved six articles");
+
+        String stranger = register(uniqueEmail());
+        mockMvc.perform(get("/api/v1/tasks/" + taskId + "/activity").header("Authorization", "Bearer " + stranger))
+                .andExpect(status().isNotFound());
+    }
+
     // ---------- SRC-08 and BR-27-1: ownership and the coach ----------
 
     @Test

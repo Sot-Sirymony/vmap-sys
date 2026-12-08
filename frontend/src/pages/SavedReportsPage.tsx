@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -76,7 +77,7 @@ export function SavedReportsPage() {
   const columns: DataTableColumn<SavedReport>[] = [
     { key: 'name', label: tr('Name'), sortValue: (row) => row.name,
       render: (row) => <Link to={`/vision-map/reports/${row.id}`}>{row.name}</Link> },
-    { key: 'code', label: tr('Code'), sortValue: (row) => row.code, render: (row) => row.code },
+    { key: 'code', label: tr('Code'), sortValue: (row) => row.code, render: (row) => <RecordCode code={row.code} /> },
     { key: 'scope', label: tr('Report on'), sortValue: (row) => row.scopeLabel ?? '',
       render: (row) => (row.scopeKind === 'ALL' ? tr('All dreams') : row.scopeLabel ?? '—') },
     { key: 'period', label: tr('Period'), render: periodText },

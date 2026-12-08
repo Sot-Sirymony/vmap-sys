@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import { Handshake } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -408,7 +409,7 @@ export function PartnersPage() {
 
   // Column keys double as the server's sort fields, so they match Partner's JPA property names.
   const columns: DataTableColumn<Partner>[] = [
-    { key: 'code', label: tr('Code'), sortValue: (partner) => partner.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (partner) => partner.code },
+    { key: 'code', label: tr('Code'), sortValue: (partner) => partner.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (partner) => <RecordCode code={partner.code} /> },
     { key: 'name', label: tr('Name'), sortValue: (partner) => partner.name, sx: { fontWeight: 500 }, render: (partner) => partner.name },
     {
       key: 'supportType',
@@ -687,7 +688,7 @@ export function PartnersPage() {
           renderCard={(partner) => (
             <>
               <strong>{partner.name}</strong>
-              <p>{partner.code}{partner.role ? ` · ${partner.role}` : ''}{partner.organization ? ` · ${partner.organization}` : ''}</p>
+              <p><RecordCode code={partner.code} />{partner.role ? ` · ${partner.role}` : ''}{partner.organization ? ` · ${partner.organization}` : ''}</p>
               <div className="inline-meta">
                 <span>{partnerSupportTypeLabels[partner.supportType]}</span>
               </div>

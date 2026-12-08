@@ -31,6 +31,8 @@ import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { RecordCode } from '../components/common/RecordCode';
+import { OwnerInitials } from '../components/common/OwnerInitials';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
@@ -40,6 +42,7 @@ import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
+import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
 import type { Dream, EnergyDemand, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
@@ -53,6 +56,7 @@ import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskB
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 
@@ -64,6 +68,9 @@ export function TasksBoardPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const energyNudge = useEnergyOvercommitNudge();
+  // BRD 41 §4.3: the style decides whether a blocked card also shows a lozenge
+  // (a token, never the style's name).
+  const { statusShape } = useInterfaceStyle().tokens;
   const [searchParams, setSearchParams] = useSearchParams();
   const filterStepId = searchParams.get('stepId');
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
@@ -89,6 +96,8 @@ export function TasksBoardPage() {
     restore: restoreTask,
     undoableArchive: true,
   });
+  // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
+  const recordDrawer = useRecordDrawer('task', () => void crud.reload());
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
@@ -576,7 +585,7 @@ export function TasksBoardPage() {
       sx: { fontWeight: 500, minWidth: 280 },
       render: (task) => (
         <>
-          {task.title}
+          <button type="button" className="record-open" onClick={() => recordDrawer.open(task.id)}>{task.title}</button>
           <Breadcrumbs crumbs={taskCrumbs(task)} />
         </>
       ),
@@ -636,6 +645,11 @@ export function TasksBoardPage() {
   // where it sits (goal › step, one line), who and when, badges, progress,
   // and a status dropdown so a task can be moved or ticked off in one tap
   // without opening the full form.
+  /** BRD 41 §4.3: the step a task sits on, as the card's tag. */
+  function placeOf(task: TaskItem): string {
+    return steps.find((item) => item.id === task.stepId)?.title ?? '';
+  }
+
   function taskMobileCard(task: TaskItem) {
     const step = steps.find((item) => item.id === task.stepId);
     const goal = goals.find((item) => item.id === step?.goalId);
@@ -1023,13 +1037,20 @@ export function TasksBoardPage() {
           cardClassName={taskHighlightClass}
           renderCard={(task) => (
             <>
-              <strong>{task.title}</strong>
-              <p>{task.owner} · Due <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} /></p>
-              <div className="inline-meta">
-                <PriorityBadge priority={task.priority} />
+              {/* BRD 41 §4.3: title on top, place and due date in the middle,
+                  code, priority and owner along the bottom. */}
+              <strong className="board-card-title">
+                <button type="button" className="record-open" onClick={() => recordDrawer.open(task.id)}>{task.title}</button>
+              </strong>
+              <p className="board-card-meta">
+                {placeOf(task) && <span className="board-card-tag">{placeOf(task)}</span>}
+                <span>{tr('Due')} <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} /></span>
+              </p>
+              <div className="board-card-progress">
+                <ProgressBar value={Number(task.progressPercent)} />
                 <span>{task.progressPercent}%</span>
               </div>
-              <ProgressBar value={Number(task.progressPercent)} />
+              {task.status === 'BLOCKED' && statusShape === 'lozenge' && <StatusBadge status="BLOCKED" />}
               {task.blockerReason && <p className="task-card-blocker">{task.blockerReason}</p>}
               {task.status === 'BLOCKED' && !task.archived && (
                 <Button type="button" variant="secondary" onClick={() => setGetHelpTask(task)}>{tr('Get help')}</Button>
@@ -1040,6 +1061,11 @@ export function TasksBoardPage() {
               {isRepeatedlyBlocked(task) ? repeatedBlockNote(task) : canBreakDown(task) && (
                 <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr('Break into smaller tasks')}</Button>
               )}
+              <div className="board-card-foot">
+                <RecordCode code={task.code} />
+                <PriorityBadge priority={task.priority} />
+                <OwnerInitials owner={task.owner} />
+              </div>
             </>
           )}
           cardActions={(task) => (
@@ -1082,6 +1108,7 @@ export function TasksBoardPage() {
           }}
         />
       )}
+      {recordDrawer.drawer}
     </PageSection>
   );
 }

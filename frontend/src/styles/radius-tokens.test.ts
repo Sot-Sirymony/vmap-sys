@@ -17,7 +17,9 @@ import { describe, expect, it } from 'vitest';
  */
 const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
 
-const ALLOWED = new Set(['2px', '3px']);
+// BRD 41 §3.1: 999px is the full round reserved for count badges and avatars,
+// which stay round in every style (they are not chips).
+const ALLOWED = new Set(['2px', '3px', '999px']);
 
 describe('radius tokens (FR-48)', () => {
   it('routes every border-radius in global.css through the token scale', () => {
@@ -51,7 +53,7 @@ describe('radius tokens (FR-48)', () => {
         return;
       }
       const value = match[1].trim();
-      if (value.includes('var(--shadow') || value.includes('var(--style-shadow') || value.includes('var(--style-highlight') || value.startsWith('inset') || value === 'none') {
+      if (value.includes('var(--shadow') || value.includes('var(--style-shadow') || value.includes('var(--style-highlight') || value.includes('var(--style-column-shadow') || value.startsWith('inset') || value === 'none') {
         return;
       }
       offenders.push(`line ${index + 1}: ${line.trim()}`);

@@ -32,5 +32,13 @@ public enum InterfaceStyle {
      * Suppressed by high contrast in the frontend — translucency is the one
      * shape treatment that can cost legibility.
      */
-    LIQUID_GLASS
+    LIQUID_GLASS,
+
+    /**
+     * BRD 41 (D-41-1): dense and status-first, for tracking a lot of work.
+     * Elevation by surface contrast (sunken columns, raised cards), status
+     * lozenges, monospace record codes and one reserved accent. Opt-in only;
+     * no account is moved to it.
+     */
+    TRACKER
 }

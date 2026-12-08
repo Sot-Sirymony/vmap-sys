@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import FormControl from '@mui/material/FormControl';
@@ -105,7 +106,7 @@ export function IssueReportsPage() {
   }
 
   const columns: DataTableColumn<IssueReport>[] = [
-    { key: 'code', label: tr('Code'), sortValue: (report) => report.code, render: (report) => report.code },
+    { key: 'code', label: tr('Code'), sortValue: (report) => report.code, render: (report) => <RecordCode code={report.code} /> },
     {
       key: 'reportType',
       label: tr('Type'),

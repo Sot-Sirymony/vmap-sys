@@ -12,6 +12,7 @@ import { RegisterPage } from './pages/RegisterPage';
 // screen no longer pays to download the charting library. The pages use named
 // exports, so each import maps its name onto the default lazy() expects.
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const RecordDetailPage = lazy(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
 const TodayPage = lazy(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
 const JournalPage = lazy(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
 const StrengthsPage = lazy(() => import('./pages/StrengthsPage').then((m) => ({ default: m.StrengthsPage })));
@@ -118,9 +119,12 @@ export function App() {
             <Route path="/vision-map/reports" element={<SavedReportsPage />} />
             <Route path="/vision-map/reports/:id" element={<SavedReportPage />} />
             <Route path="/goals" element={<GoalsPage />} />
+            <Route path="/goals/:recordId" element={<RecordDetailPage kind="goal" />} />
             <Route path="/steps/undated" element={<UndatedStepsPage />} />
             <Route path="/steps" element={<StepsPage />} />
+            <Route path="/steps/:recordId" element={<RecordDetailPage kind="step" />} />
             <Route path="/tasks" element={<TasksBoardPage />} />
+            <Route path="/tasks/:recordId" element={<RecordDetailPage kind="task" />} />
             <Route path="/partners" element={<PartnersPage />} />
             <Route path="/partners/:partnerId" element={<PartnerDetailPage />} />
             <Route path="/work-style" element={<WorkStylePage />} />

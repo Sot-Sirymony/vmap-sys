@@ -852,6 +852,20 @@
   --style-chart-tooltip-bg: var(--surface-raised);
   --style-chart-tooltip-blur: none;
   --style-chart-tooltip-radius: 8px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: transparent;
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.40);
 }
 
 :root[data-theme="dark"]:not([data-style]),
@@ -895,6 +909,20 @@
   --style-chart-tooltip-bg: var(--surface-raised);
   --style-chart-tooltip-blur: none;
   --style-chart-tooltip-radius: 8px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: transparent;
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.40);
 }
 
 :root[data-style="classic"] {
@@ -937,6 +965,20 @@
   --style-chart-tooltip-bg: var(--surface-raised);
   --style-chart-tooltip-blur: none;
   --style-chart-tooltip-radius: 4px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 1px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: transparent;
+  --style-heading-tracking: normal;
+  --style-scrim: rgba(0, 0, 0, 0.40);
 }
 
 :root[data-theme="dark"][data-style="classic"] {
@@ -979,6 +1021,20 @@
   --style-chart-tooltip-bg: var(--surface-raised);
   --style-chart-tooltip-blur: none;
   --style-chart-tooltip-radius: 4px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 1px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: transparent;
+  --style-heading-tracking: normal;
+  --style-scrim: rgba(0, 0, 0, 0.40);
 }
 
 :root[data-style="glass"] {
@@ -1021,6 +1077,20 @@
   --style-chart-tooltip-bg: color-mix(in srgb, var(--surface) 88%, transparent);
   --style-chart-tooltip-blur: blur(20px) saturate(1.4);
   --style-chart-tooltip-radius: 14px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: transparent;
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.30);
 }
 
 :root[data-theme="dark"][data-style="glass"] {
@@ -1063,6 +1133,246 @@
   --style-chart-tooltip-bg: color-mix(in srgb, var(--surface-raised) 85%, transparent);
   --style-chart-tooltip-blur: blur(20px) saturate(1.2);
   --style-chart-tooltip-radius: 14px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: transparent;
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.30);
+}
+
+/* BRD 41 — Tracker, GENERATED FROM src/design/tokens.ts (`styleCssVariables`).
+ * Dense and status-first: surface-contrast elevation, 3px lozenges, 8px cards,
+ * no blur. The --lz-* variables are the status lozenge colours (§3.9). */
+:root[data-style="tracker"] {
+  --style-radius-control: 4px;
+  --style-radius-card: 8px;
+  --style-radius-chip: 3px;
+  --style-radius-dialog: 12px;
+  --style-radius-menu: 6px;
+  --style-radius-nav: 4px;
+  --style-nav-bar: 2px;
+  --style-shadow-rest: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  --style-shadow-hover: 0 4px 8px -2px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  --style-shadow-overlay: 0 8px 12px rgba(9, 30, 66, 0.15), 0 0 1px rgba(9, 30, 66, 0.31);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: var(--surface-sunken);
+  --style-header-rest-bg: var(--card);
+  --style-heat-radius: 2px;
+  --style-floating-text-tertiary: #646C78;
+  --style-card-pad: 12px;
+  --style-card-pad-phone: 12px;
+  --style-gap-lg: 16px;
+  --style-gap-md: 12px;
+  --style-gap-sm: 8px;
+  --style-zone-gap: 24px;
+  --style-motion-fast: 100ms;
+  --style-motion-base: 150ms;
+  --style-motion-slow: 200ms;
+  --style-ease: cubic-bezier(0.15, 1, 0.3, 1);
+  --style-press-scale: 1;
+  --style-chart-grid-dash: none;
+  --style-chart-bar-radius: 2px;
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-chart-tooltip-radius: 6px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: var(--secondary);
+  --style-pressed-bg: var(--border);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: 0 0 0 0 transparent;
+  --style-code-font: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  --style-code-numeric: tabular-nums;
+  --style-font-smoothing: antialiased;
+  --style-font-smoothing-moz: grayscale;
+  --style-metric-size: 2.25rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: normal;
+  --style-scrim: rgba(0, 0, 0, 0.50);
+  --lz-grey-fg: #44546F;
+  --lz-grey-bg: #F1F2F4;
+  --lz-grey-bold-bg: #44546F;
+  --lz-grey-bold-fg: #FFFFFF;
+  --lz-blue-fg: #0055CC;
+  --lz-blue-bg: #E9F2FF;
+  --lz-blue-bold-bg: #0C66E4;
+  --lz-blue-bold-fg: #FFFFFF;
+  --lz-green-fg: #216E4E;
+  --lz-green-bg: #DCFFF1;
+  --lz-green-bold-bg: #1F845A;
+  --lz-green-bold-fg: #FFFFFF;
+  --lz-yellow-fg: #7F5F01;
+  --lz-yellow-bg: #FFF7D6;
+  --lz-yellow-bold-bg: #F5CD47;
+  --lz-yellow-bold-fg: #292A2E;
+  --lz-red-fg: #AE2E24;
+  --lz-red-bg: #FFECEB;
+  --lz-red-bold-bg: #C9372C;
+  --lz-red-bold-fg: #FFFFFF;
+  --lz-purple-fg: #5E4DB2;
+  --lz-purple-bg: #F3F0FF;
+  --lz-purple-bold-bg: #6E5DC6;
+  --lz-purple-bold-fg: #FFFFFF;
+}
+
+:root[data-theme="dark"][data-style="tracker"] {
+  --style-radius-control: 4px;
+  --style-radius-card: 8px;
+  --style-radius-chip: 3px;
+  --style-radius-dialog: 12px;
+  --style-radius-menu: 6px;
+  --style-radius-nav: 4px;
+  --style-nav-bar: 2px;
+  --style-shadow-rest: 0 1px 1px rgba(3, 4, 4, 0.50), 0 0 1px rgba(3, 4, 4, 0.50);
+  --style-shadow-hover: 0 4px 8px -2px rgba(3, 4, 4, 0.60), 0 0 1px rgba(3, 4, 4, 0.50);
+  --style-shadow-overlay: 0 8px 12px rgba(3, 4, 4, 0.36), 0 0 1px rgba(3, 4, 4, 0.50);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: var(--surface-sunken);
+  --style-header-rest-bg: var(--card);
+  --style-heat-radius: 2px;
+  --style-floating-text-tertiary: #8C9BAB;
+  --style-card-pad: 12px;
+  --style-card-pad-phone: 12px;
+  --style-gap-lg: 16px;
+  --style-gap-md: 12px;
+  --style-gap-sm: 8px;
+  --style-zone-gap: 24px;
+  --style-motion-fast: 100ms;
+  --style-motion-base: 150ms;
+  --style-motion-slow: 200ms;
+  --style-ease: cubic-bezier(0.15, 1, 0.3, 1);
+  --style-press-scale: 1;
+  --style-chart-grid-dash: none;
+  --style-chart-bar-radius: 2px;
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-chart-tooltip-radius: 6px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: var(--secondary);
+  --style-pressed-bg: var(--border);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: 0 0 0 0 transparent;
+  --style-code-font: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  --style-code-numeric: tabular-nums;
+  --style-font-smoothing: antialiased;
+  --style-font-smoothing-moz: grayscale;
+  --style-metric-size: 2.25rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: normal;
+  --style-scrim: rgba(0, 0, 0, 0.50);
+  --lz-grey-fg: #9FADBC;
+  --lz-grey-bg: #272D33;
+  --lz-grey-bold-bg: #9FADBC;
+  --lz-grey-bold-fg: #1D2125;
+  --lz-blue-fg: #579DFF;
+  --lz-blue-bg: #1C2B41;
+  --lz-blue-bold-bg: #579DFF;
+  --lz-blue-bold-fg: #1D2125;
+  --lz-green-fg: #4BCE97;
+  --lz-green-bg: #1C3329;
+  --lz-green-bold-bg: #4BCE97;
+  --lz-green-bold-fg: #1D2125;
+  --lz-yellow-fg: #F5CD47;
+  --lz-yellow-bg: #332E1B;
+  --lz-yellow-bold-bg: #F5CD47;
+  --lz-yellow-bold-fg: #1D2125;
+  --lz-red-fg: #F87168;
+  --lz-red-bg: #42221F;
+  --lz-red-bold-bg: #F87168;
+  --lz-red-bold-fg: #1D2125;
+  --lz-purple-fg: #9F8FEF;
+  --lz-purple-bg: #2B243F;
+  --lz-purple-bold-bg: #9F8FEF;
+  --lz-purple-bold-fg: #1D2125;
+}
+
+/* BRD 41 §3.2 — Tracker neutral surfaces, GENERATED FROM src/design/tokens.ts
+ * (`trackerNeutralCssVariables`). Only with the Neutral tone and without High
+ * contrast: a chosen tone and High contrast both outrank the style (FR-40.5,
+ * BR-35). Specificity (0,4,0) light and (0,5,0) dark beats the base, dark and
+ * tone blocks. */
+:root[data-style="tracker"]:not([data-tone]):not([data-contrast]) {
+  --background: #FFFFFF;
+  --page: #FFFFFF;
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --foreground: #292A2E;
+  --card-foreground: #292A2E;
+  --popover-foreground: #292A2E;
+  --secondary: #F1F2F4;
+  --secondary-foreground: #292A2E;
+  --muted: #F1F2F4;
+  --muted-foreground: #505258;
+  --border: #DCDFE4;
+  --input: #DCDFE4;
+  --sidebar: #F8F8F8;
+  --sidebar-foreground: #292A2E;
+  --sidebar-border: #DCDFE4;
+  --background-subtle: #F8F8F8;
+  --border-soft: #F1F2F4;
+  --text-label: #505258;
+  --text-soft: #505258;
+  --text-faint: #505258;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F8F8F8;
+  --divider: #F1F2F4;
+  --border-strong: #8590A2;
+  --text-tertiary: #626F86;
+}
+
+:root[data-theme="dark"][data-style="tracker"]:not([data-tone]):not([data-contrast]) {
+  --background: #1D2125;
+  --page: #1D2125;
+  --card: #22272B;
+  --popover: #282E33;
+  --foreground: #B6C2CF;
+  --card-foreground: #B6C2CF;
+  --popover-foreground: #B6C2CF;
+  --secondary: #2C333A;
+  --secondary-foreground: #B6C2CF;
+  --muted: #2C333A;
+  --muted-foreground: #9FADBC;
+  --border: #333B43;
+  --input: #333B43;
+  --sidebar: #161A1D;
+  --sidebar-foreground: #B6C2CF;
+  --sidebar-border: #333B43;
+  --background-subtle: #161A1D;
+  --border-soft: #2C333A;
+  --text-label: #9FADBC;
+  --text-soft: #9FADBC;
+  --text-faint: #9FADBC;
+  --surface-raised: #282E33;
+  --surface-sunken: #161A1D;
+  --divider: #2C333A;
+  --border-strong: #738496;
+  --text-tertiary: #8C9BAB;
 }
 
 /* BRD 26 — Liquid Glass with a background image: the backdrop is no longer
@@ -1155,6 +1465,41 @@
   --text-tertiary: var(--style-floating-text-tertiary);
 }
 
+/* BRD 41 D-41-7 — record codes. The font is a style token: the body font in
+ * Modern, Classic and Liquid Glass; the monospace stack with tabular figures
+ * in Tracker, so codes stand apart from titles and line up in columns. */
+.record-code {
+  font-family: var(--style-code-font);
+  font-variant-numeric: var(--style-code-numeric);
+  white-space: nowrap;
+}
+
+/* BRD 41 §4.1 — status lozenges (Tracker). 20px high, 3px corners, never
+ * wrapping; the colours are the --lz-* variables of the Tracker style block.
+ * The 1px border is transparent except under High contrast. */
+.lozenge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--style-radius-chip);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.lozenge-upper {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 /* BRD 26 §5.6 — below 600px the sidebar drawer and the hero card use the
  * solid fallback; the header keeps glass. */
 @media (max-width: 599.95px) {
@@ -1178,6 +1523,9 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  /* BRD 41 TF-06: font smoothing is a style token, antialiased in Tracker only. */
+  -webkit-font-smoothing: var(--style-font-smoothing);
+  -moz-osx-font-smoothing: var(--style-font-smoothing-moz);
 }
 
 /* Text selection follows the accent: it keeps the text colour and only tints
@@ -1235,7 +1583,8 @@ a:focus-visible,
 button:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  /* BRD 41 D-41-8: the offset is a style token (1px Classic, 2px otherwise). */
+  outline-offset: var(--style-focus-ring-offset);
   border-radius: var(--radius-sm);
 }
 
@@ -1519,7 +1868,76 @@ button:focus-visible,
 }
 
 .list-card--blocked {
-  box-shadow: inset 3px 0 0 #d83b01;
+  /* BRD 41 §4.3: Tracker's red edge comes from its lozenge palette; the other
+     styles keep the orange (the --lz-* variables exist only in Tracker). */
+  box-shadow: inset 3px 0 0 var(--lz-red-bold-bg, #d83b01);
+}
+
+/* BRD 41 §4.3 — board card anatomy: title, place and due date, then code,
+ * priority and owner along the bottom edge. */
+.board-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.board-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0;
+  font-size: var(--font-caption);
+  color: var(--muted-foreground);
+}
+
+.board-card-tag {
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: var(--style-radius-chip);
+  background: var(--secondary);
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-card-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-caption);
+}
+
+.board-card-progress > :first-child {
+  flex: 1;
+}
+
+.board-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--font-caption);
+  color: var(--muted-foreground);
+}
+
+.board-card-foot .owner-initials {
+  margin-left: auto;
+}
+
+.owner-initials {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .metric-grid {
@@ -1617,14 +2035,25 @@ button:focus-visible,
 }
 
 .toast-stack {
+  /* BRD 41 §5.3: flags sit bottom-left on screens 600px and wider. */
   position: fixed;
-  right: 20px;
+  left: 20px;
   bottom: 20px;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  align-items: flex-end;
+  align-items: flex-start;
+  max-width: min(440px, calc(100vw - 40px));
+}
+
+@media (max-width: 599.95px) {
+  .toast-stack {
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+    width: calc(100vw - 24px);
+  }
 }
 
 /* BRD 26 §5: a toast is a floating layer — raised solid in Modern and
@@ -1640,12 +2069,67 @@ button:focus-visible,
   border-radius: var(--style-radius-menu);
   border: var(--style-floating-border);
   border-left: 3px solid var(--st-done);
+  display: flex;
+  align-items: center;
+  gap: 8px;
   box-shadow: var(--style-highlight), var(--style-shadow-overlay);
   font-size: var(--font-body);
   animation: toast-in 0.18s ease-out;
 }
 
 /* FR-25.1 nudge toasts: the action button rides inside the toast. */
+.toast--info {
+  border-left-color: var(--st-moving);
+}
+
+.toast--warning {
+  border-left-color: var(--st-waiting);
+}
+
+.toast--error {
+  border-left-color: var(--destructive);
+}
+
+.toast-icon {
+  flex: none;
+  color: var(--st-done);
+}
+
+.toast--info .toast-icon {
+  color: var(--st-moving-fg);
+}
+
+.toast--warning .toast-icon {
+  color: var(--st-waiting-fg);
+}
+
+.toast--error .toast-icon {
+  color: var(--destructive);
+}
+
+.toast-message {
+  flex: 1;
+}
+
+.toast-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.toast-close:hover {
+  background: var(--style-hover-bg);
+}
+
 .toast-action {
   margin-left: 10px;
   padding: 3px 10px;
@@ -1688,7 +2172,8 @@ button:focus-visible,
 /* The head is a labelled rule, not a band: transparent so the table reads as
    one surface, with the border carrying the separation. */
 .data-table thead th {
-  background: transparent;
+  /* BRD 41 §4.4: a style token; Tracker puts the head row on the sunken surface. */
+  background: var(--style-table-head-bg);
   color: var(--muted-foreground);
   font-size: var(--font-caption);
   font-weight: 600;
@@ -2050,7 +2535,8 @@ button:focus-visible,
   max-height: clamp(320px, calc(100dvh - 240px), 900px);
   min-width: 0;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-4);
+  /* BRD 41 §3.3: a style token; Tracker's sunken columns carry no shadow. */
+  box-shadow: var(--style-column-shadow);
   transition: background-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease);
 }
 
@@ -2828,6 +3314,8 @@ button:focus-visible,
 }
 
 .map-code {
+  font-family: var(--style-code-font);
+  font-variant-numeric: var(--style-code-numeric);
   font-size: var(--font-caption);
   /* Sits on accent-tinted rows — needs the stronger label tone (FR-26.4). */
   color: var(--text-label);
@@ -4406,4 +4894,607 @@ button:focus-visible,
   .vision-map-tabs {
     display: none !important;
   }
+}
+
+/* ------------------------------------------------------------------------- */
+/* BRD 41 §5.1 — record detail (tasks, steps, goals). A layout, so it works in */
+/* every interface style (D-41-11); all values come from the style tokens.    */
+/* ------------------------------------------------------------------------- */
+.record-drawer.MuiDrawer-paper {
+  width: min(1040px, 92vw);
+  max-width: 100vw;
+  background: var(--style-floating-bg);
+  box-shadow: var(--style-shadow-overlay);
+}
+
+@media (max-width: 599.95px) {
+  .record-drawer.MuiDrawer-paper {
+    width: 100vw;
+  }
+}
+
+.record-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.record-detail--page {
+  height: auto;
+  background: var(--style-card-bg);
+  border: var(--style-card-border);
+  border-radius: var(--style-radius-card);
+  box-shadow: var(--style-shadow-rest);
+}
+
+.record-detail--message {
+  gap: 12px;
+  padding: 24px;
+}
+
+.record-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--style-floating-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.record-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-caption);
+  color: var(--muted-foreground);
+}
+
+.record-breadcrumbs li + li::before {
+  content: '/';
+  margin-right: 4px;
+  color: var(--text-tertiary);
+}
+
+.record-breadcrumbs a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.record-breadcrumbs a:hover {
+  text-decoration: underline;
+}
+
+.record-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.record-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--st-held-bg);
+  color: var(--st-held-fg);
+  font-size: var(--font-caption);
+}
+
+.record-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 65fr) minmax(280px, 35fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.record-main,
+.record-side {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.record-detail--page .record-main,
+.record-detail--page .record-side {
+  max-height: calc(100dvh - 160px);
+}
+
+.record-side {
+  border-left: 1px solid var(--border);
+  background: var(--style-inset-bg);
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+@media (max-width: 1199.95px) {
+  .record-columns {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .record-side {
+    order: -1;
+    border-left: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .record-main,
+  .record-side,
+  .record-detail--page .record-main,
+  .record-detail--page .record-side {
+    overflow: visible;
+    max-height: none;
+  }
+}
+
+.record-section {
+  margin-top: 16px;
+}
+
+.record-section > h2,
+.record-activity-head h2 {
+  margin: 0 0 6px;
+  font-size: var(--font-body, 0.875rem);
+  font-weight: 600;
+}
+
+.record-quick-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.record-quick-add-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--style-radius-control);
+  background: var(--style-hover-bg);
+  color: var(--foreground);
+  font-size: var(--font-caption);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.record-quick-add-link:hover {
+  background: var(--style-pressed-bg);
+}
+
+/* Click-to-edit (§5.2): hover shows the hover fill and a pencil hint. */
+.inline-edit-heading {
+  margin: 0;
+}
+
+.inline-edit {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--style-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+button.inline-edit:hover {
+  background: var(--style-hover-bg);
+}
+
+.inline-edit--title,
+.inline-edit-input--title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.inline-edit-value {
+  flex: 1;
+}
+
+.inline-edit-hint {
+  flex: none;
+  margin-top: 4px;
+  opacity: 0;
+  color: var(--muted-foreground);
+}
+
+button.inline-edit:hover .inline-edit-hint,
+button.inline-edit:focus-visible .inline-edit-hint {
+  opacity: 1;
+}
+
+.inline-edit-empty {
+  color: var(--text-tertiary);
+}
+
+.inline-edit--readonly {
+  cursor: default;
+}
+
+.inline-edit-form {
+  display: grid;
+  gap: 6px;
+}
+
+.inline-edit-input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.inline-edit-input:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--style-focus-ring-offset);
+}
+
+.inline-edit-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: var(--font-caption);
+}
+
+.inline-edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.record-children {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-caption);
+}
+
+.record-children th {
+  padding: 6px 8px;
+  background: var(--style-table-head-bg);
+  color: var(--muted-foreground);
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.record-children td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+
+.record-activity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.record-activity-head h2 {
+  margin: 0;
+}
+
+.record-tabs {
+  display: flex;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.record-tab {
+  padding: 4px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: var(--font-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.record-tab:hover {
+  background: var(--style-hover-bg);
+}
+
+.record-tab--active {
+  border-bottom-color: var(--primary);
+  color: var(--foreground);
+}
+
+.record-activity-list {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-activity-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: var(--font-caption);
+}
+
+.record-activity-body {
+  display: grid;
+  gap: 2px;
+}
+
+.record-activity-move {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.record-activity-note {
+  color: var(--muted-foreground);
+  white-space: pre-wrap;
+}
+
+.record-activity-label {
+  color: var(--text-tertiary);
+}
+
+.record-activity-time {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.record-empty {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+}
+
+.record-status {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  background: var(--style-inset-bg);
+}
+
+.record-status-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--style-radius-control);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.record-status-button:hover {
+  background: var(--style-hover-bg);
+}
+
+.record-status-button .lozenge {
+  height: 24px;
+  line-height: 22px;
+  padding: 0 8px;
+}
+
+.record-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-card);
+  background: var(--card);
+}
+
+.record-panel > h2 {
+  margin: 0;
+  font-size: var(--font-body, 0.875rem);
+}
+
+.record-panel-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.record-panel-toggle:hover {
+  background: var(--style-hover-bg);
+}
+
+.record-count {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.record-fields {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0 12px 12px;
+}
+
+.record-field {
+  display: grid;
+  grid-template-columns: 40% 60%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.record-field dt {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+  font-weight: 600;
+}
+
+.record-field dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.record-field-input {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-caption);
+}
+
+.record-field-input--short {
+  width: 80px;
+}
+
+.record-owner,
+.record-due,
+.record-progress,
+.record-complex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-caption);
+}
+
+.record-progress > :last-child {
+  flex: 1 1 80px;
+}
+
+.record-hint {
+  color: var(--st-waiting-fg);
+}
+
+.record-panel-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 12px 12px;
+  list-style: none;
+  font-size: var(--font-caption);
+}
+
+.record-panel-list li {
+  display: grid;
+  gap: 2px;
+}
+
+.record-panel-meta {
+  color: var(--muted-foreground);
+}
+
+.record-audit {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+/* The title links that open the record detail: they look like the title. */
+.record-open {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.record-open:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+/* BRD 41 §5.3 — the system banner: full width at the top, one at a time.
+ * Warning (yellow) or error (red) fills from the status tones, text at 4.5:1. */
+.system-banner {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: var(--font-caption);
+  font-weight: 600;
+}
+
+.system-banner--warning {
+  background: var(--lz-yellow-bg, var(--palette-warning-lighter));
+  color: var(--lz-yellow-fg, var(--palette-warning-darker));
+}
+
+.system-banner--error {
+  background: var(--lz-red-bg, var(--palette-error-lighter));
+  color: var(--lz-red-fg, var(--palette-error-darker));
+}
+
+.system-banner-message {
+  flex: 1;
+}
+
+.system-banner-action,
+.system-banner-close {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.system-banner-action {
+  padding: 2px 10px;
+}
+
+.system-banner-close {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-color: transparent;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { RecordCode } from '../common/RecordCode';
 import { Ban, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Plus, ClipboardCheck, Diamond, Flag, Mail, MoreVertical, Printer, type LucideIcon } from 'lucide-react';
 import { Link as RouterLink } from 'react-router';
 import Alert from '@mui/material/Alert';
@@ -1127,7 +1128,7 @@ export function TimelineView({
                     ) : (
                       <Box sx={{ width: 24, flex: 'none' }} />
                     )}
-                    <Typography variant="caption" color="text.secondary" sx={{ flex: 'none' }}>{row.code}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ flex: 'none' }}><RecordCode code={row.code} /></Typography>
                     {readOnly ? (
                       <Typography sx={{ fontSize: 14, fontWeight: isDream ? 700 : row.kind === 'goal' ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
                         {row.title}

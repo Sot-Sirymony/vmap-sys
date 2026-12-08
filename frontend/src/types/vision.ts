@@ -196,6 +196,9 @@ export type Goal = {
   archived: boolean;
   /** V29 AR-FR-06: why it was archived, or null. */
   archiveReason?: string | null;
+  /** BRD 41: when the record was created and last changed (ISO instants), for the record detail footer. */
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type GoalRequest = {
@@ -243,6 +246,9 @@ export type VisionStep = {
   createdPartnerId?: number | null;
   /** V29 AR-FR-06: why it was archived, or null. */
   archiveReason?: string | null;
+  /** BRD 41: when the record was created and last changed (ISO instants), for the record detail footer. */
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type VisionStepRequest = {
@@ -322,6 +328,9 @@ export type TaskItem = {
   repeatRuleId?: number | null;
   /** V29 AR-FR-06: why it was archived, or null. */
   archiveReason?: string | null;
+  /** BRD 41: when the record was created and last changed (ISO instants), for the record detail footer. */
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type TaskItemRequest = {
@@ -2641,4 +2650,10 @@ export type GetHelpAccuracyMetrics = {
   modes: { mode: GetHelpMode; calls: number; questions: number; shown: number; used: number; edited: number; dismissed: number;
     useRate: number | null }[];
   rules: { rule: string; answerFails: number; checks: number; checkFails: number }[];
+};
+
+/** BRD 41 (TR-FR-12c): a task's progress entries and status changes, newest first. */
+export type TaskActivity = {
+  progress: { id: number; before: number; after: number; note?: string | null; loggedAt: string }[];
+  history: { fromStatus?: WorkStatus | null; toStatus: WorkStatus; changedAt: string }[];
 };

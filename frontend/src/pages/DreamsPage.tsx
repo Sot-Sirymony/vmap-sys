@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { RecordCode } from '../components/common/RecordCode';
 import { OutcomeOnlyHint } from '../components/coaching/OutcomeOnlyHint';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { archiveDream, permanentlyDeleteDream, createDream, getDreamArchiveImpact, listDreams, reorderDreams, restoreDream, updateDream } from '../api/dreamApi';
@@ -418,7 +419,7 @@ export function DreamsPage() {
       sortValue: (dream) => dream.sortOrder ?? Number.MAX_SAFE_INTEGER,
       render: (dream) => (dream.sortOrder != null ? dream.sortOrder + 1 : '—'),
     },
-    { key: 'code', label: tr('Code'), sortValue: (dream) => dream.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (dream) => dream.code },
+    { key: 'code', label: tr('Code'), sortValue: (dream) => dream.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (dream) => <RecordCode code={dream.code} /> },
     {
       key: 'title',
       label: tr('Dream'),
@@ -874,7 +875,7 @@ export function DreamsPage() {
                 )}
                 {dream.title}
               </strong>
-              <p>{dream.code} · {goalCounts.get(dream.id) ?? 0} goal(s){dream.targetDate ? <> {tr('· Target')} <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={dream.code} /> · {goalCounts.get(dream.id) ?? 0} goal(s){dream.targetDate ? <> {tr('· Target')} <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} /></> : ''}</p>
               <div className="inline-meta">
                 <PriorityBadge priority={dream.priority} />
                 {dream.letterRank && <span>Rank {dream.letterRank}</span>}
