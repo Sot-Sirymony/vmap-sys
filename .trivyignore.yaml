@@ -8,11 +8,15 @@ vulnerabilities:
       7 (Spring Boot 4); 6.2.19 is the last free 6.2 release. Not reachable
       here: the API returns JSON only and has no XsltView, view resolver or
       template engine. Remove when the backend moves to Spring Boot 4.
-    expired_at: 2026-12-07
+      Renewed 2026-12-09 by the product owner: re-checked, still no XsltView,
+      ViewResolver or template engine in the backend; Boot 4 move still planned.
+    expired_at: 2027-01-31
   - id: CVE-2026-47890
     statement: >-
       Spring MVC stream corruption in Server-Sent Events with view fragments.
       Fixed only in Spring Framework 7. Not reachable here: the Dream Coach
       stream writes its own SSE frames as JSON (controller/ServerSentEvents)
       and never uses view fragments. Remove with the Spring Boot 4 move.
-    expired_at: 2026-12-07
+      Renewed 2026-12-09 by the product owner: re-checked, no SseEmitter or
+      view fragments in the backend.
+    expired_at: 2027-01-31
