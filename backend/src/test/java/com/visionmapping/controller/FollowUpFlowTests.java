@@ -203,11 +203,13 @@ class FollowUpFlowTests {
             org.apache.poi.ss.usermodel.Row header = sheet.getRow(0);
             int source = header.getLastCellNum() - 1;
             assertThat(header.getCell(source).getStringCellValue()).isEqualTo("Source");
+            // Cells are read as shown, so a text cell in the ID column (any row) cannot break the lookup.
+            org.apache.poi.ss.usermodel.DataFormatter cells = new org.apache.poi.ss.usermodel.DataFormatter();
             String found = null;
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 org.apache.poi.ss.usermodel.Row row = sheet.getRow(i);
-                if (row != null && (long) row.getCell(0).getNumericCellValue() == taskId) {
-                    found = row.getCell(source).getStringCellValue();
+                if (row != null && cells.formatCellValue(row.getCell(0)).equals(String.valueOf(taskId))) {
+                    found = cells.formatCellValue(row.getCell(source));
                 }
             }
             assertThat(found).isEqualTo("Obstacle: No access to the survey data");
