@@ -1,26 +1,114 @@
 package com.visionmapping.entity.enums;
 
 /**
- * FR-42: the typeface the interface renders in.
+ * FR-42.1: the user's typeface. SYSTEM is the platform's own face and
+ * downloads nothing; every other value is a self-hosted web font fetched only
+ * when chosen (BR-36).
  *
- * <p>{@link #SYSTEM} is the default and is not a web font at all — it is the
- * platform's own UI face (Segoe UI Variable on Windows, SF Pro on macOS,
- * Roboto on Android). It costs no download and renders instantly, which is why
- * it stays the default rather than being replaced by whichever face looks
- * nicest in a screenshot.
- *
- * <p>The other seven are self-hosted and fetched only when a user actually
- * selects one (FR-42.2). The font files ship with the app rather than coming
- * from a third-party CDN, so the app makes no external request, keeps working
- * offline, and never exposes a user's IP to a font host.
+ * <p>BRD 43 (D-43-1, D-43-6): the 100 fonts of the frontend catalogue
+ * ({@code design/fontCatalog.ts}); a test checks both lists are the same. The
+ * original seven keep their names, so no stored value changes.
  */
 public enum FontFamily {
     SYSTEM,
-    PUBLIC_SANS,
     INTER,
+    PUBLIC_SANS,
     DM_SANS,
     NUNITO_SANS,
     MONTSERRAT,
     LEXEND,
-    PLUS_JAKARTA_SANS
+    PLUS_JAKARTA_SANS,
+    ROBOTO,
+    OPEN_SANS,
+    LATO,
+    POPPINS,
+    NOTO_SANS,
+    RALEWAY,
+    NUNITO,
+    UBUNTU,
+    RUBIK,
+    WORK_SANS,
+    ROBOTO_CONDENSED,
+    FIRA_SANS,
+    MUKTA,
+    KANIT,
+    QUICKSAND,
+    BARLOW,
+    MULISH,
+    HEEBO,
+    MANROPE,
+    IBM_PLEX_SANS,
+    KARLA,
+    JOSEFIN_SANS,
+    HIND,
+    CABIN,
+    OUTFIT,
+    FIGTREE,
+    SOURCE_SANS_3,
+    PT_SANS,
+    TITILLIUM_WEB,
+    EXO_2,
+    ARCHIVO,
+    RED_HAT_DISPLAY,
+    ASAP,
+    ASSISTANT,
+    OVERPASS,
+    SORA,
+    URBANIST,
+    SPACE_GROTESK,
+    MERRIWEATHER,
+    PLAYFAIR_DISPLAY,
+    LORA,
+    PT_SERIF,
+    NOTO_SERIF,
+    LIBRE_BASKERVILLE,
+    EB_GARAMOND,
+    CRIMSON_TEXT,
+    SOURCE_SERIF_4,
+    ROBOTO_SLAB,
+    BITTER,
+    ARVO,
+    CORMORANT_GARAMOND,
+    ZILLA_SLAB,
+    DOMINE,
+    SPECTRAL,
+    FRANK_RUHL_LIBRE,
+    LITERATA,
+    ALEGREYA,
+    DM_SERIF_DISPLAY,
+    OSWALD,
+    BEBAS_NEUE,
+    ANTON,
+    ABRIL_FATFACE,
+    RIGHTEOUS,
+    LOBSTER,
+    ALFA_SLAB_ONE,
+    ARCHIVO_BLACK,
+    FJALLA_ONE,
+    COMFORTAA,
+    FREDOKA,
+    BUNGEE,
+    RUSSO_ONE,
+    TEKO,
+    BARLOW_CONDENSED,
+    DANCING_SCRIPT,
+    PACIFICO,
+    CAVEAT,
+    SHADOWS_INTO_LIGHT,
+    INDIE_FLOWER,
+    SATISFY,
+    KALAM,
+    GREAT_VIBES,
+    PERMANENT_MARKER,
+    AMATIC_SC,
+    ROBOTO_MONO,
+    SOURCE_CODE_PRO,
+    FIRA_CODE,
+    JETBRAINS_MONO,
+    IBM_PLEX_MONO,
+    SPACE_MONO,
+    INCONSOLATA,
+    UBUNTU_MONO,
+    DM_MONO,
+    COURIER_PRIME
 }

@@ -558,11 +558,17 @@ Liquid Glass turns its panels solid when **High contrast** is on, when your
 device asks for less transparency or more contrast, or when your browser cannot
 blur. The Liquid Glass card then tells you why. Shape and spacing stay as you chose.
 
-**Font** — the default is your device's own font and appears instantly. Public
-Sans, Inter, DM Sans, and Nunito Sans download once, the first time you pick
-them, and are stored with the app rather than fetched from the internet — so they
-keep working offline. Each option is shown in its own typeface, so you can see
-what you are choosing.
+**Font** — the default is your device's own font and appears instantly. You can
+also choose from **100 popular fonts** in five groups: Sans serif, Serif, Display,
+Handwriting and Monospace. Type in **Search fonts** to find one by name, or pick a
+group. Each card shows the font in its own face. A font downloads once, the first
+time you pick it, and is stored with the app rather than fetched from the internet,
+so it keeps working offline.
+
+Display and Handwriting fonts change **headings only**. Body text, tables and forms
+stay in your device's font, so they are always easy to read. Khmer text always uses
+a proper Khmer font, whatever you pick. The Appearance quick menu lists the eight
+most used fonts; **More fonts…** opens the full list.
 
 **Density** — Comfortable or Compact. Compact fits more rows on screen without
 hiding anything.

@@ -1,4 +1,5 @@
 import type { FontFamilyId } from './theme';
+import { fontLoaders } from './fontLoaders';
 
 /**
  * FR-42.2 — on-demand font loading.
@@ -16,15 +17,8 @@ import type { FontFamilyId } from './theme';
  * The promises are memoised, so switching back and forth re-uses the first load
  * rather than re-importing.
  */
-const loaders: Record<Exclude<FontFamilyId, 'system'>, () => Promise<unknown>> = {
-  publicSans: () => import('@fontsource-variable/public-sans'),
-  inter: () => import('@fontsource-variable/inter'),
-  dmSans: () => import('@fontsource-variable/dm-sans'),
-  nunitoSans: () => import('@fontsource-variable/nunito-sans'),
-  montserrat: () => import('@fontsource-variable/montserrat'),
-  lexend: () => import('@fontsource-variable/lexend'),
-  plusJakartaSans: () => import('@fontsource-variable/plus-jakarta-sans'),
-};
+// BRD 43 (D-43-2): one generated lazy loader per catalogue font.
+const loaders = fontLoaders;
 
 const started = new Map<FontFamilyId, Promise<unknown>>();
 

@@ -17,6 +17,21 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 43.0.0 — 100 popular fonts in Appearance (built; awaiting deploy, UAT and the Khmer review)
+
+Implements [BRD 43.0.0](VMS_BRD_V43.0.0.md), all four phases.
+
+- **Catalogue:** `design/fontCatalog.ts` lists 100 open-licensed Google Fonts in five categories (45 sans serif,
+  20 serif, 15 display, 10 handwriting, 10 monospace); 93 new `@fontsource` / `@fontsource-variable` packages.
+  `fontLoaders.ts` holds one lazy loader per font (variable package, or the Latin 400 to 700 files only).
+- **Readability:** Display and Handwriting fonts style headings only (`--font-heading`, MUI h1 to h4); body text keeps
+  the system stack (or Tracker's Inter). Every stack ends with Noto Sans Khmer and the system faces.
+- **Picker:** search, category chips, the selected font first, arrow-key movement, and previews that load only when
+  a card scrolls into view (Appearance no longer loads every font up front). The quick menu keeps the original eight
+  plus the current font and a "More fonts…" link.
+- **Backend:** `FontFamily` enum gains the 93 values; no migration (longest name 18 characters, column VARCHAR(20)).
+- **Docs:** `UAT_V43.md`, `km-review-v43.csv` (14 drafts), user guide.
+
 ## 42.0.0 — Follow-up actions (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 42.0.2](VMS_BRD_V42.0.0.md), all five phases.

@@ -5521,3 +5521,13 @@ button.inline-edit:focus-visible .inline-edit-hint {
   gap: 4px;
   font-size: var(--font-caption);
 }
+
+/* BRD 43 (D-43-4) — headings take the heading font. For Sans serif, Serif and
+ * Monospace fonts it is the same as the body font; a Display or Handwriting
+ * font styles headings only, so body text, tables and forms stay readable. */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading, inherit);
+}

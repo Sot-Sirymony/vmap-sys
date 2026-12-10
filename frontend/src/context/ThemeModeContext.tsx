@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontToLoad, fontFamilies, interfaceStyles, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset } from '../theme';
+import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset } from '../theme';
 import { loadFont } from '../fonts';
 import { getAppearancePreferences, updateAppearancePreferences } from '../api/preferencesApi';
 import { toSettings, toWire } from './appearance-mapping';
@@ -372,6 +372,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // BRD 41 TF-04: with System default, a style may suggest its own stack
     // (Tracker: Inter first); a font the user picked always wins.
     root.style.setProperty('--font-family', effectiveFontStack(settings.fontFamily, settings.interfaceStyle));
+    // BRD 43 (D-43-4): headings may use a Display or Handwriting font while body text stays readable.
+    root.style.setProperty('--font-heading', effectiveHeadingStack(settings.fontFamily, settings.interfaceStyle));
 
     const accent = accentOptions[settings.accent][resolvedMode];
     const accentStrong = resolvedMode === 'dark' ? accent.hover : accent.pressed;
@@ -414,7 +416,9 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   // than blocking on the download.
   useEffect(() => {
     // BRD 41 TF-03: Tracker's Inter comes from the same self-hosted files.
-    void loadFont(effectiveFontToLoad(settings.fontFamily, settings.interfaceStyle));
+    for (const font of effectiveFontsToLoad(settings.fontFamily, settings.interfaceStyle)) {
+      void loadFont(font);
+    }
   }, [settings.fontFamily, settings.interfaceStyle]);
 
   // FR-39.6: persist to the account, debounced so dragging through swatches

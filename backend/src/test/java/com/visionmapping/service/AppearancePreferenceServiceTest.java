@@ -270,6 +270,20 @@ class AppearancePreferenceServiceTest {
         assertThat(response.backgroundTone()).isEqualTo(BackgroundTone.WARM);
     }
 
+    /** BRD 43 (D-43-6): any of the 100 catalogue fonts is stored as chosen. */
+    @Test
+    void aCatalogueFontIsStored() {
+        AppUser stored = user();
+        when(userScope.currentUser()).thenReturn(stored);
+        when(appUserRepository.save(any(AppUser.class))).thenAnswer(call -> call.getArgument(0));
+
+        AppearancePreferencesResponse response =
+                service.updateMyPreferences(Changes.none().fontFamily(FontFamily.SHADOWS_INTO_LIGHT).build());
+
+        assertThat(response.fontFamily()).isEqualTo(FontFamily.SHADOWS_INTO_LIGHT);
+        assertThat(FontFamily.values()).hasSize(101);
+    }
+
     /** BRD 41 (D-41-1): Tracker is stored like any other style, and the colours stay as chosen. */
     @Test
     void trackerIsStoredAsAnInterfaceStyle() {

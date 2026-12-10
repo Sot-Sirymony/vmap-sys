@@ -1,5 +1,6 @@
 import { alpha, createTheme } from '@mui/material/styles';
 import { tr } from './i18n/translate';
+import { FONT_CATALOG, HEADING_ONLY_CATEGORIES, type FontCategory, type StoredWebFont, type WebFontId } from './design/fontCatalog';
 import { brand as v25Brand, neutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
 
 /**
@@ -553,7 +554,8 @@ export type Density = 'comfortable' | 'compact';
  * All four are variable fonts, which is why one file per family covers every
  * weight the app uses.
  */
-export type FontFamilyId = 'system' | 'publicSans' | 'inter' | 'dmSans' | 'nunitoSans' | 'montserrat' | 'lexend' | 'plusJakartaSans';
+/** FR-42, BRD 43: System default, or one of the 100 catalogue fonts (D-43-1). */
+export type FontFamilyId = 'system' | WebFontId;
 
 /**
  * The tail every stack shares — Fluent's face first, then each platform's own.
@@ -568,77 +570,100 @@ export const SYSTEM_STACK = '"Segoe UI Variable", "Segoe UI", -apple-system, Bli
 export type FontFamilyDefinition = {
   id: FontFamilyId;
   /** Backend enum name. */
-  stored: 'SYSTEM' | 'PUBLIC_SANS' | 'INTER' | 'DM_SANS' | 'NUNITO_SANS' | 'MONTSERRAT' | 'LEXEND' | 'PLUS_JAKARTA_SANS';
+  stored: 'SYSTEM' | StoredWebFont;
   label: string;
   description: string;
+  /** BRD 43 (D-43-3); System default has none. */
+  category: FontCategory | null;
+  /** The stack body text uses: the system stack for headings-only fonts (D-43-4). */
   stack: string;
+  /** The stack headings use. */
+  headingStack: string;
 };
 
+/** The original descriptions of the seven fonts offered before BRD 43. */
+const ORIGINAL_DESCRIPTIONS: Partial<Record<WebFontId, string>> = {
+  publicSans: 'Neutral and highly legible',
+  inter: 'Designed for screens',
+  dmSans: 'Geometric and low-contrast',
+  nunitoSans: 'Rounded and friendly',
+  montserrat: 'Geometric, from the Stitch style guide',
+  lexend: 'Tuned for effortless reading',
+  plusJakartaSans: 'Contemporary and open',
+};
+
+/** BRD 43 (D-43-3): the category names the picker shows. */
+export function fontCategoryLabel(category: FontCategory): string {
+  switch (category) {
+    case 'SANS':
+      return tr('Sans serif');
+    case 'SERIF':
+      return tr('Serif');
+    case 'DISPLAY':
+      return tr('Display');
+    case 'HANDWRITING':
+      return tr('Handwriting');
+    default:
+      return tr('Monospace');
+  }
+}
+
+/**
+ * FR-42, BRD 43: System default first, then the original seven fonts, then the
+ * rest of the catalogue in its category order.
+ */
 export const fontFamilies: FontFamilyDefinition[] = [
   {
     id: 'system',
     stored: 'SYSTEM',
     label: tr('System default'),
     description: tr('Matches your device — loads instantly'),
+    category: null,
     stack: SYSTEM_STACK,
+    headingStack: SYSTEM_STACK,
   },
-  {
-    id: 'publicSans',
-    stored: 'PUBLIC_SANS',
-    label: 'Public Sans',
-    description: tr('Neutral and highly legible'),
-    stack: `"Public Sans Variable", ${SYSTEM_STACK}`,
-  },
-  {
-    id: 'inter',
-    stored: 'INTER',
-    label: 'Inter',
-    description: tr('Designed for screens'),
-    stack: `"Inter Variable", ${SYSTEM_STACK}`,
-  },
-  {
-    id: 'dmSans',
-    stored: 'DM_SANS',
-    label: 'DM Sans',
-    description: tr('Geometric and low-contrast'),
-    stack: `"DM Sans Variable", ${SYSTEM_STACK}`,
-  },
-  {
-    id: 'nunitoSans',
-    stored: 'NUNITO_SANS',
-    label: 'Nunito Sans',
-    description: tr('Rounded and friendly'),
-    stack: `"Nunito Sans Variable", ${SYSTEM_STACK}`,
-  },
-  {
-    id: 'montserrat',
-    stored: 'MONTSERRAT',
-    label: 'Montserrat',
-    description: tr('Geometric, from the Stitch style guide'),
-    stack: `"Montserrat Variable", ${SYSTEM_STACK}`,
-  },
-  {
-    id: 'lexend',
-    stored: 'LEXEND',
-    label: 'Lexend',
-    description: tr('Tuned for effortless reading'),
-    stack: `"Lexend Variable", ${SYSTEM_STACK}`,
-  },
-  {
-    id: 'plusJakartaSans',
-    stored: 'PLUS_JAKARTA_SANS',
-    label: 'Plus Jakarta Sans',
-    description: tr('Contemporary and open'),
-    stack: `"Plus Jakarta Sans Variable", ${SYSTEM_STACK}`,
-  },
+  ...FONT_CATALOG.map((font): FontFamilyDefinition => {
+    const own = `"${font.family}", ${SYSTEM_STACK}`;
+    const headingOnly = HEADING_ONLY_CATEGORIES.has(font.category);
+    const original = ORIGINAL_DESCRIPTIONS[font.id];
+    return {
+      id: font.id,
+      stored: font.stored,
+      label: font.label,
+      description: original ? tr(original) : headingOnly ? tr('{category} · headings only', { category: fontCategoryLabel(font.category) }) : fontCategoryLabel(font.category),
+      category: font.category,
+      stack: headingOnly ? SYSTEM_STACK : own,
+      headingStack: own,
+    };
+  }),
 ];
 
+const FONT_BY_ID = new Map<FontFamilyId, FontFamilyDefinition>(fontFamilies.map((font) => [font.id, font]));
+const FONT_BY_STORED = new Map<string, FontFamilyDefinition>(fontFamilies.map((font) => [font.stored, font]));
+
 export function fontFamilyFromStored(stored: string): FontFamilyId {
-  return fontFamilies.find((font) => font.stored === stored)?.id ?? 'system';
+  return FONT_BY_STORED.get(stored)?.id ?? 'system';
 }
 
+/** The stack body text uses for a font (the system stack for headings-only fonts, D-43-4). */
 export function fontStack(id: FontFamilyId): string {
-  return fontFamilies.find((font) => font.id === id)?.stack ?? SYSTEM_STACK;
+  return FONT_BY_ID.get(id)?.stack ?? SYSTEM_STACK;
+}
+
+/** BRD 43: the stack headings use for a font. */
+export function headingFontStack(id: FontFamilyId): string {
+  return FONT_BY_ID.get(id)?.headingStack ?? SYSTEM_STACK;
+}
+
+/** BRD 43 (D-43-4): whether a font styles headings only. */
+export function isHeadingOnlyFont(id: FontFamilyId): boolean {
+  const category = FONT_BY_ID.get(id)?.category;
+  return category ? HEADING_ONLY_CATEGORIES.has(category) : false;
+}
+
+/** The preview stack: the font's own face, whatever its category. */
+export function previewFontStack(id: FontFamilyId): string {
+  return headingFontStack(id);
 }
 
 /**
@@ -904,12 +929,34 @@ function headingLetterSpacing(style: InterfaceStyleId): string {
  */
 export function effectiveFontStack(font: FontFamilyId, style: InterfaceStyleId): string {
   const styleStack = styleTokens[style].light.fontSans;
-  return font === 'system' && styleStack ? styleStack : fontStack(font);
+  // BRD 43 (D-43-4): a headings-only font leaves body text to the style's stack too.
+  if (styleStack && (font === 'system' || isHeadingOnlyFont(font))) {
+    return styleStack;
+  }
+  return fontStack(font);
+}
+
+/** BRD 43 (D-43-4): the stack headings use, with the same Tracker rule for System default. */
+export function effectiveHeadingStack(font: FontFamilyId, style: InterfaceStyleId): string {
+  const styleStack = styleTokens[style].light.fontSans;
+  return font === 'system' && styleStack ? styleStack : headingFontStack(font);
 }
 
 /** BRD 41 TF-03: the self-hosted font a style's stack needs loaded, if any. */
 export function effectiveFontToLoad(font: FontFamilyId, style: InterfaceStyleId): FontFamilyId {
   return font === 'system' && styleTokens[style].light.fontSans ? 'inter' : font;
+}
+
+/**
+ * BRD 43: the fonts to load: the chosen one, plus Inter when Tracker's body
+ * stack is in use under a headings-only font.
+ */
+export function effectiveFontsToLoad(font: FontFamilyId, style: InterfaceStyleId): FontFamilyId[] {
+  const fonts = new Set<FontFamilyId>([effectiveFontToLoad(font, style)]);
+  if (isHeadingOnlyFont(font) && styleTokens[style].light.fontSans) {
+    fonts.add('inter');
+  }
+  return [...fonts];
 }
 
 /**
@@ -1384,10 +1431,11 @@ export function createAppTheme({
       // FR-48: only the two display sizes take the tighter tracking. Tightening
       // body text costs legibility for nothing — the effect reads as deliberate
       // at 1.25rem and up, and as a rendering fault below it.
-      h1: { fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.3, letterSpacing: headingLetterSpacing(style) },
-      h2: { fontSize: '1.25rem', fontWeight: 600, lineHeight: 1.35, letterSpacing: headingLetterSpacing(style) },
-      h3: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-      h4: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
+      // BRD 43 (D-43-4): headings take the heading stack (a Display or Handwriting font, if chosen).
+      h1: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.3, letterSpacing: headingLetterSpacing(style) },
+      h2: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.25rem', fontWeight: 600, lineHeight: 1.35, letterSpacing: headingLetterSpacing(style) },
+      h3: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
+      h4: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
       h5: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
       h6: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
       subtitle1: { fontSize: '0.9rem', fontWeight: 600, lineHeight: 1.4 },

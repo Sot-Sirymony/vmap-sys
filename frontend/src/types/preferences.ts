@@ -1,3 +1,4 @@
+import type { StoredWebFont } from '../design/fontCatalog';
 /**
  * FR-39 — the wire shape of the appearance preferences.
  *
@@ -48,15 +49,8 @@ export type StoredDensity = 'COMFORTABLE' | 'COMPACT';
 
 export type StoredFontSize = 'SMALL' | 'MEDIUM' | 'LARGE';
 
-export type StoredFontFamily =
-  | 'SYSTEM'
-  | 'PUBLIC_SANS'
-  | 'INTER'
-  | 'DM_SANS'
-  | 'NUNITO_SANS'
-  | 'MONTSERRAT'
-  | 'LEXEND'
-  | 'PLUS_JAKARTA_SANS';
+/** FR-42, BRD 43: System default or one of the 100 catalogue fonts (design/fontCatalog.ts). */
+export type StoredFontFamily = 'SYSTEM' | StoredWebFont;
 
 export type StoredBackgroundTone =
   | 'NEUTRAL'

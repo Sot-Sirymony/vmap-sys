@@ -11,7 +11,7 @@ import Switch from '@mui/material/Switch';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { Check, Contrast, Monitor, Moon, Settings2, Sun, Waves } from 'lucide-react';
-import { accentOptions, backgroundTones, fontFamilies, fontStack, interfaceStyles, themePresets, type AccentId, type Density } from '../../theme';
+import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, previewFontStack, themePresets, type AccentId, type Density } from '../../theme';
 import { useThemeSettings, type FontSize, type ThemeMode } from '../../context/ThemeModeContext';
 import { tr } from '../../i18n/translate';
 
@@ -79,6 +79,9 @@ function ToggleRow({
  * page at /settings/appearance adds a live preview, which is what you want when
  * you're choosing rather than adjusting.
  */
+/** BRD 43: the fonts the quick menu lists (the ones offered before BRD 43). */
+const QUICK_FONTS = new Set<string>(['system', 'publicSans', 'inter', 'dmSans', 'nunitoSans', 'montserrat', 'lexend', 'plusJakartaSans']);
+
 export function AppearanceMenu() {
   const { settings, resolvedMode, preset, update, applyPreset } = useThemeSettings();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -216,13 +219,18 @@ export function AppearanceMenu() {
 
         <Divider />
         <ListSubheader sx={SUBHEADER_SX}>{tr('Font')}</ListSubheader>
-        {fontFamilies.map((font) => (
+        {/* BRD 43 (FC-FR-07): a short list here — System default, the original
+            seven and the current font; the other fonts live in Appearance. */}
+        {fontFamilies.filter((font) => QUICK_FONTS.has(font.id) || font.id === settings.fontFamily).map((font) => (
           <MenuItem key={font.id} onClick={() => update({ fontFamily: font.id })}>
             {check(settings.fontFamily === font.id)}
             {/* Rendered in its own face, so the list previews itself. */}
-            <Typography variant="body2" sx={{ fontFamily: fontStack(font.id) }}>{font.label}</Typography>
+            <Typography variant="body2" sx={{ fontFamily: previewFontStack(font.id) }}>{font.label}</Typography>
           </MenuItem>
         ))}
+        <MenuItem onClick={() => { setAnchor(null); navigate('/settings/appearance'); }}>
+          <Typography variant="body2" sx={{ pl: 3.5 }}>{tr('More fonts…')}</Typography>
+        </MenuItem>
 
         <Divider />
         <ListSubheader sx={SUBHEADER_SX}>{tr('Text size')}</ListSubheader>
