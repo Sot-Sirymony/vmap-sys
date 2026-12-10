@@ -351,6 +351,7 @@ public class VisionMappingMapper {
                 .archived(entity.isArchived())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
+                .action(actionOf(entity.getActionTask(), entity.getActionStep()))
                 .build();
     }
 

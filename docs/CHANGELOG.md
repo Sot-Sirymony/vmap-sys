@@ -17,6 +17,25 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 42.0.0 — Follow-up actions (built; awaiting deploy, UAT and the Khmer review)
+
+Implements [BRD 42.0.2](VMS_BRD_V42.0.0.md), all five phases.
+
+- **Data:** V114 adds the current-action columns to `obstacles` and the `follow_up_actions` table (every action ever
+  made, with its source), and copies every existing helper, partner and message action into it. Account deletion
+  erases the new table.
+- **Backend:** `FollowUpService`, `FollowUpRecorder` (at most 10 per source), `GET` and `POST /api/v1/follow-ups`;
+  `PlanActionService.createForObstacle` (default place from the obstacle's step; Open → In Progress);
+  `PlanActionSync` follows obstacles too (In progress → In Progress; Completed resolves nothing). Helper, partner and
+  message actions allow the next one once the current one is done (one open at a time). `ObstacleResponse.action`.
+  Excel Tasks and Steps sheets gain a read-only Source column.
+- **Frontend:** obstacles get **Add next action as a task / step** and a Next action column; Add task / Add step come
+  back on helpers, partners and messages once their action is done; message actions default to the follow-up date;
+  Get help step 4 adds "Add a follow-up task on {date}" (ticked); **Created from** in the record detail; source icons
+  on Tasks board cards and list rows; a **Follow-ups only** filter on Tasks; **Follow-ups due** on Today; a flag
+  asking whether the obstacle is resolved when its action is completed.
+- **Docs:** `UAT_V42.md`, `km-review-v42.csv` (19 drafts), user guide, API.
+
 ## 41.0.0 — Tracker interface style and record detail (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 41.0.1](VMS_BRD_V41.0.0.md), all seven phases.

@@ -182,4 +182,16 @@ public class Partner extends BaseAuditableEntity implements PlanLinked {
     public boolean hasLiveAction() {
         return (actionTask != null && !actionTask.isArchived()) || (actionStep != null && !actionStep.isArchived());
     }
+
+    /**
+     * V42 (D-42-3): whether the current action is still open: live (unarchived)
+     * and not Completed. A new follow-up can be added only when it is not.
+     */
+    public boolean hasOpenAction() {
+        if (actionTask != null && !actionTask.isArchived()) {
+            return actionTask.getStatus() != com.visionmapping.entity.enums.WorkStatus.COMPLETED;
+        }
+        return actionStep != null && !actionStep.isArchived()
+                && actionStep.getStatus() != com.visionmapping.entity.enums.WorkStatus.COMPLETED;
+    }
 }

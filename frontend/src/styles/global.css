@@ -5498,3 +5498,26 @@ button.inline-edit:focus-visible .inline-edit-hint {
   padding: 0;
   border-color: transparent;
 }
+
+/* BRD 42 (D-42-7) — what a follow-up task or step acts on. */
+.follow-up-source {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+}
+
+.follow-up-source:hover {
+  background: var(--style-hover-bg);
+  color: var(--primary);
+}
+
+.follow-up-source-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-caption);
+}

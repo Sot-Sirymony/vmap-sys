@@ -577,6 +577,8 @@ export type Obstacle = {
   // V38 (D-38-3): the helpers on this obstacle. Leaving it out of a request
   // keeps the links as they are; an empty list removes them all.
   helpers?: ObstacleHelperLink[];
+  /** V42 (D-42-5): the obstacle's current follow-up action, set by the server. */
+  action?: HelperAction | null;
   status: ObstacleStatus;
   // V17, set by the server: where it sits (BL-FR-01), whether a partner
   // conflict may stay unplaced (BL-FR-04), and whether its step or task was
@@ -2657,3 +2659,29 @@ export type TaskActivity = {
   progress: { id: number; before: number; after: number; note?: string | null; loggedAt: string }[];
   history: { fromStatus?: WorkStatus | null; toStatus: WorkStatus; changedAt: string }[];
 };
+
+/** V42 (D-42-1): what a follow-up action acts on. */
+export type FollowUpSourceType = 'OBSTACLE' | 'OBSTACLE_HELPER' | 'PARTNER' | 'MESSAGE';
+
+/** V42 (FU-FR-04, D-42-7): one follow-up action, with its source and the task or step that acts on it. */
+export type FollowUp = {
+  id: number;
+  sourceType: FollowUpSourceType;
+  sourceId: number;
+  /** The obstacle, for a helper on an obstacle. */
+  parentId?: number | null;
+  sourceLabel: string;
+  sourceArchived: boolean;
+  kind: 'TASK' | 'STEP';
+  recordId: number;
+  recordCode?: string | null;
+  title: string;
+  status: WorkStatus;
+  date?: string | null;
+  recordArchived: boolean;
+  /** Live and not Completed (D-42-3). */
+  open: boolean;
+  createdAt: string;
+};
+
+export type FollowUpRequest = PlanActionRequest & { sourceType: FollowUpSourceType; sourceId: number; parentId?: number | null };

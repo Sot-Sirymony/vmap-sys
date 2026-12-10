@@ -48,6 +48,21 @@ function inDays(days: number): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+/**
+ * V42 (D-42-3): whether an action is still open: live and not Completed. A new
+ * follow-up can be added when there is no action, or the current one is done
+ * or archived.
+ */
+export function actionIsOpen(action?: HelperAction | null): boolean {
+  return Boolean(action && !action.archived && action.status !== 'COMPLETED');
+}
+
+/** V42 (D-42-6): a follow-up date still ahead becomes the action's due date; otherwise none. */
+export function followUpDateAhead(date?: string | null): string | undefined {
+  if (!date) return undefined;
+  return date > inDays(0) ? date : undefined;
+}
+
 /** V38.9: where an action opens: its row on the Vision Map, in its edit form. */
 export function actionLink(action: HelperAction): string {
   return `/dreams/${action.dreamId}?edit=${action.kind === 'TASK' ? 'task' : 'step'}-${action.id}`;

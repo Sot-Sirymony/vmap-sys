@@ -28,7 +28,7 @@ import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../compone
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
-import { ActionDialog, HelperActionSummary } from '../components/obstacles/HelperAction';
+import { ActionDialog, HelperActionSummary, actionIsOpen, followUpDateAhead } from '../components/obstacles/HelperAction';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -362,7 +362,7 @@ export function CommunicationBuilderPage() {
         onDeletePermanently={() => void crud.permanentlyDelete(message.id)}
         archived={message.archived}
         label={tr('Message actions')}
-        extraActions={message.action && !message.action.archived ? [] : [
+        extraActions={actionIsOpen(message.action) ? [] : [
           { label: tr('Add task'), onClick: () => setActing({ message, kind: 'TASK' }) },
           { label: tr('Add step'), onClick: () => setActing({ message, kind: 'STEP' }) },
         ]}
@@ -770,6 +770,7 @@ export function CommunicationBuilderPage() {
           heading={tr('Take action on {subject}', { subject: acting.message.subject || tr('(No subject)') })}
           kind={acting.kind}
           initialTitle={messageActionTitle(acting.message, partners)}
+          initialDate={followUpDateAhead(acting.message.followUpDate)}
           defaultOwner={user?.fullName ?? ''}
           places={{
             goals, steps,

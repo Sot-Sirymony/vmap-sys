@@ -52,7 +52,7 @@ class PlanActionFlowTests {
         partnerStatus(token, partner, "TO_CONTACT");
 
         action(token, "partners", partner, task("Again", plan.stepId())).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("It already has an action: Contact Dr Sok."));
+                .andExpect(jsonPath("$.message").value("It already has an open action: Contact Dr Sok. Add the next one when it is done."));
 
         taskStatus(token, taskId, "IN_PROGRESS");
         partnerStatus(token, partner, "CONTACTED");

@@ -1,3 +1,4 @@
+import * as followUpApi from '../api/followUpApi';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,7 @@ import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists, pageOf } from '../test/apiMocks';
-import { aDream, anObstacle, aStep } from '../test/builders';
+import { aDream, aGoal, anObstacle, aStep } from '../test/builders';
 import type { Helper } from '../types/vision';
 import { currentLocation, renderPage } from '../test/render';
 import { ObstaclesPage } from './ObstaclesPage';
@@ -20,6 +21,7 @@ vi.mock('../api/obstacleApi');
 vi.mock('../api/helperApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
+vi.mock('../api/followUpApi');
 // V39: the Get help dialog has its own tests; here only that the page opens it, and for what.
 vi.mock('../components/obstacles/GetHelpDialog', () => ({
   GetHelpDialog: ({ obstacle, onClose }: { obstacle?: { title: string } | null; onClose: () => void }) => (
@@ -409,6 +411,32 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     expect(await screen.findByText('No time on weekdays', { selector: 'td, td *' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'បង្កើតឧបសគ្គ' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /នរណាអាចជួយបាន/ })).toBeInTheDocument();
+  });
+
+  it('adds a next action to the obstacle itself, starting from its solution (V42, D-42-5)', async () => {
+    vi.mocked(followUpApi.createFollowUp).mockResolvedValue({} as never);
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 1, title: 'Publish the study' })]);
+    renderPage(<ObstaclesPage />);
+    await screen.findByText('No budget for the survey');
+    await userEvent.click(within(row('No budget for the survey')).getByRole('button', { name: 'Obstacle actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Add next action as a task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Next action for No budget for the survey' });
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Apply for a grant');
+    await chooseOption(dialog, 'On step', 'Write the paper');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Add/ }));
+    expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
+      sourceType: 'OBSTACLE', sourceId: 2, kind: 'TASK', title: 'Apply for a grant', priority: 'CRITICAL', stepId: 7,
+    }));
+  });
+
+  it('shows the obstacle\'s next action and offers no second one while it is open (V42, D-42-3)', async () => {
+    const action = { kind: 'TASK' as const, id: 31, title: 'Call the grants office', status: 'IN_PROGRESS' as const, progressPercent: 20,
+      archived: false, stepId: 7, goalId: 1, dreamId: 1 };
+    vi.mocked(obstacleApi.listObstacles).mockResolvedValue([{ ...noTime, action }]);
+    renderPage(<ObstaclesPage />);
+    expect(await screen.findByRole('link', { name: 'Call the grants office' })).toBeInTheDocument();
+    await userEvent.click(within(row('No time on weekdays')).getByRole('button', { name: 'Obstacle actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Add next action as a task' })).not.toBeInTheDocument();
   });
 
   it('opens Get help empty from the header, and on an open obstacle from its actions (V39, D-39-2)', async () => {

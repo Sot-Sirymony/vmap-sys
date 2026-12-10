@@ -9,6 +9,7 @@ import { createHelperAction, createObstacle, getObstacle, updateObstacle } from 
 import { getPartner, updatePartnerStatus } from '../../api/partnerApi';
 import { listSteps } from '../../api/stepApi';
 import { listTasks } from '../../api/taskApi';
+import { createFollowUp } from '../../api/followUpApi';
 import { pageOf } from '../../test/apiMocks';
 import { aGoal, anObstacle, aPartner, aStep, aTask } from '../../test/builders';
 import { renderPage } from '../../test/render';
@@ -26,6 +27,8 @@ vi.mock('../../api/obstacleApi', () => ({
 vi.mock('../../api/partnerApi', () => ({ getPartner: vi.fn(), updatePartnerStatus: vi.fn() }));
 vi.mock('../../api/stepApi', () => ({ listSteps: vi.fn() }));
 vi.mock('../../api/taskApi', () => ({ listTasks: vi.fn() }));
+// V42 (D-42-6): step 4 turns the follow-up date into a task.
+vi.mock('../../api/followUpApi', () => ({ createFollowUp: vi.fn().mockResolvedValue({ title: 'Follow up: Help', recordId: 77 }) }));
 
 const person: ObstacleHelperLink = {
   helperId: 60, code: 'H-060', name: 'Dr Lina', kind: 'PERSON', category: 'KNOWLEDGE', partnerId: 9, helpStatus: 'TO_ASK', note: null, archived: false,
@@ -138,12 +141,17 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     })));
     expect(updateObstacle).toHaveBeenCalledWith('token', 44, expect.objectContaining({ helpers: [{ helperId: 60, helpStatus: 'ASKED', note: null }] }));
     expect(updatePartnerStatus).toHaveBeenCalledWith('token', 9, 'CONTACTED');
+    // V42 (D-42-6): the follow-up date became a task linked to the message.
+    expect(createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
+      sourceType: 'MESSAGE', kind: 'TASK', date: localDateIso(due), title: 'Follow up: Could you help with Not sure how to write methods?',
+    }));
 
     const summary = await screen.findByRole('status');
     expect(within(summary).getByRole('link', { name: 'Obstacle: Not sure how to write methods' })).toHaveAttribute('href', '/obstacles?edit=44');
     expect(within(summary).getByRole('link', { name: '1 helper(s) on it' })).toHaveAttribute('href', '/helpers?obstacleId=44');
     expect(within(summary).getByText(/Message to Dr Lina: Could you help with Not sure how to write methods\?/)).toBeInTheDocument();
     expect(within(summary).getByRole('link', { name: 'Dr Lina is now Contacted' })).toBeInTheDocument();
+    expect(within(summary).getByRole('link', { name: /Follow-up task: Follow up: Help/ })).toHaveAttribute('href', '/tasks/77');
   });
 
   it('starts at step 2 for an open obstacle, keeps its helpers, and leads a book to a task (D-39-2, acceptance 3)', async () => {

@@ -22,7 +22,7 @@ import {
 } from '../../utils/helperCategories';
 import { communicationStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
-import { HelperActionDialog, HelperActionSummary } from './HelperAction';
+import { HelperActionDialog, HelperActionSummary, actionIsOpen } from './HelperAction';
 
 /** BR-38-1: the most helpers one obstacle can have. */
 export const MAX_HELPERS = 10;
@@ -215,7 +215,7 @@ export function ObstacleHelperPicker({
               {link.partnerId && (
                 <Button variant="secondary" onClick={() => writeMessage(link)}>{tr('Write a message')}</Button>
               )}
-              {savedObstacle && savedIds.has(link.helperId) && !closed && !link.archived && !(link.action && !link.action.archived) && (
+              {savedObstacle && savedIds.has(link.helperId) && !closed && !link.archived && !actionIsOpen(link.action) && (
                 <>
                   <Button variant="secondary" onClick={() => setActing({ link, kind: 'TASK' })}>{tr('Add task')}</Button>
                   <Button variant="secondary" onClick={() => setActing({ link, kind: 'STEP' })}>{tr('Add step')}</Button>

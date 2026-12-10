@@ -41,6 +41,9 @@ import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { useAuth } from '../context/AuthContext';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
+import { createFollowUp } from '../api/followUpApi';
+import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
@@ -65,6 +68,7 @@ const statuses: ObstacleStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'ACCEPTED
 
 export function ObstaclesPage() {
   const { token, user } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const crud = useCrudEntity<Obstacle, ObstacleRequest>({
     token,
@@ -101,6 +105,8 @@ export function ObstaclesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   // V39 (D-39-2): the Get help dialog, empty from the header or on one open obstacle.
   const [getHelp, setGetHelp] = useState<{ obstacle: Obstacle | null } | null>(null);
+  // V42 (D-42-5): the obstacle getting a follow-up task or step of its own.
+  const [actingObstacle, setActingObstacle] = useState<{ obstacle: Obstacle; kind: 'TASK' | 'STEP' } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Opened by the command palette / 'n' shortcut (FR-29); param stripped so
@@ -439,6 +445,12 @@ export function ObstaclesPage() {
         extraActions={[
           ...(!obstacle.archived && (obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS')
             ? [{ label: tr('Get help'), onClick: () => setGetHelp({ obstacle }) }] : []),
+          // V42 (D-42-5): a next action for the obstacle itself, one open at a time.
+          ...(!obstacle.archived && (obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS') && !actionIsOpen(obstacle.action)
+            ? [
+                { label: tr('Add next action as a task'), onClick: () => setActingObstacle({ obstacle, kind: 'TASK' }) },
+                { label: tr('Add next action as a step'), onClick: () => setActingObstacle({ obstacle, kind: 'STEP' }) },
+              ] : []),
           ...(needsPlacing(obstacle) ? [{ label: tr('Move to a step'), onClick: () => startEdit(obstacle) }] : []),
           ...(canTurnIntoStep(obstacle) ? [{ label: tr('Turn into a step'), onClick: () => setConvertObstacle(obstacle) }] : []),
         ]}
@@ -522,6 +534,13 @@ export function ObstaclesPage() {
       label: tr('Helpers'),
       sortValue: (obstacle) => obstacle.helpers?.length ?? 0,
       render: (obstacle) => <HelperCountLink obstacle={obstacle} />,
+    },
+    {
+      // V42 (D-42-5): the obstacle's own follow-up action.
+      key: 'nextAction',
+      label: tr('Next action'),
+      sortValue: (obstacle) => obstacle.action?.title ?? '',
+      render: (obstacle) => (obstacle.action ? <HelperActionSummary action={obstacle.action} /> : '—'),
     },
     {
       key: 'severity',
@@ -1014,6 +1033,7 @@ export function ObstaclesPage() {
               <strong>{obstacle.title}</strong>
               <p>{obstacleTypeLabels[obstacle.obstacleType]} · {tr('Who could help: {partner}', { partner: whoCouldHelp(obstacle.obstacleType) })}</p>
               {helperSummary(obstacle) && <p>{tr('Helpers')}: {helperSummary(obstacle)}</p>}
+              {obstacle.action && <p><HelperActionSummary action={obstacle.action} /></p>}
               <div className="inline-meta">
                 <StatusBadge status={obstacle.severity} />
               </div>
@@ -1079,6 +1099,31 @@ export function ObstaclesPage() {
           }}
         />
       )}
+      {actingObstacle && token && (
+        <ActionDialog
+          heading={tr('Next action for {title}', { title: actingObstacle.obstacle.title })}
+          kind={actingObstacle.kind}
+          initialTitle={obstacleActionTitle(actingObstacle.obstacle)}
+          defaultOwner={user?.fullName ?? ''}
+          defaultPriority={actingObstacle.obstacle.severity === 'CRITICAL' ? 'CRITICAL' : actingObstacle.obstacle.severity === 'HIGH' ? 'HIGH' : 'MEDIUM'}
+          places={{
+            goals, steps,
+            defaultStepId: actingObstacle.obstacle.relatedTaskId
+              ? tasks.find((task) => task.id === actingObstacle.obstacle.relatedTaskId)?.stepId ?? null
+              : actingObstacle.obstacle.relatedStepId ?? null,
+            defaultGoalId: actingObstacle.obstacle.relatedGoalId ?? null,
+          }}
+          stepHint={tr('A step of its own, in the same goal, just before the step this obstacle blocks.')}
+          followText={tr('The obstacle moves to In progress. When the action is done, you decide whether the obstacle is resolved.')}
+          onClose={() => setActingObstacle(null)}
+          submit={async (request) => {
+            await createFollowUp(token, { ...request, sourceType: 'OBSTACLE', sourceId: actingObstacle.obstacle.id });
+            setActingObstacle(null);
+            showToast(tr('Next action added.'));
+            await crud.reload();
+          }}
+        />
+      )}
       {getHelp && token && (
         <GetHelpDialog token={token} obstacle={getHelp.obstacle} defaultOwner={user?.fullName ?? ''}
           onClose={() => setGetHelp(null)}
@@ -1090,6 +1135,12 @@ export function ObstaclesPage() {
     </PageSection>
     </PageAssistantProvider>
   );
+}
+
+/** V42 (D-42-5): the first title for an obstacle's next action: its solution, its conflict next action, or "Remove: …". */
+export function obstacleActionTitle(obstacle: Obstacle): string {
+  const text = obstacle.solution?.trim() || obstacle.conflictNextAction?.trim() || tr('Remove: {title}', { title: obstacle.title });
+  return text.length > 220 ? text.slice(0, 220) : text;
 }
 
 function optionalNumber(value: string) {

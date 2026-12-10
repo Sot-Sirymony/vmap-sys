@@ -56,7 +56,9 @@ public record ObstacleResponse(
         boolean anchorArchived,
         boolean archived,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        // V42 (D-42-5): the obstacle's current follow-up action, or null.
+        ObstacleHelperLinkResponse.Action action
 ) {
 
     public ObstacleResponse {

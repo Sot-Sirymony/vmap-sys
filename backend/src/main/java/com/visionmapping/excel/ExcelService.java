@@ -145,7 +145,23 @@ public class ExcelService {
     private final VisionAreaService visionAreaService;
     private final com.visionmapping.service.StreamlineReviewService streamlineReviewService;
     private final com.visionmapping.service.HelperService helperService;
+    private final com.visionmapping.service.FollowUpService followUpService;
     private final Validator validator;
+
+    /** V42 (D-42-11): "TASK:12" or "STEP:7" → "Message: Ask Dr Lim for the dataset". The newest action wins. */
+    private java.util.Map<String, String> followUpSources() {
+        java.util.Map<String, String> sources = new java.util.HashMap<>();
+        for (com.visionmapping.dto.response.FollowUpResponse row : followUpService.all()) {
+            String kind = switch (row.sourceType()) {
+                case OBSTACLE -> "Obstacle";
+                case OBSTACLE_HELPER -> "Helper";
+                case PARTNER -> "Partner";
+                case MESSAGE -> "Message";
+            };
+            sources.putIfAbsent(row.kind() + ":" + row.recordId(), kind + ": " + row.sourceLabel());
+        }
+        return sources;
+    }
 
     @SecurityAudit(value = SecurityEventType.EXCEL_EXPORTED)
     public byte[] exportWorkbook() {
@@ -174,6 +190,8 @@ public class ExcelService {
             List<GoalResponse> goals = goalService.listGoals(ArchiveFilter.ACTIVE_ONLY);
             List<VisionStepResponse> steps = visionStepService.listSteps(ArchiveFilter.ACTIVE_ONLY);
             List<TaskItemResponse> tasks = taskItemService.listTasks(ArchiveFilter.ACTIVE_ONLY);
+            // V42 (D-42-11): what each follow-up task or step acts on. Read-only; import ignores it.
+            java.util.Map<String, String> sources = followUpSources();
 
             writeRows(workbook, DREAMS, List.of("ID", CODE, "Vision Area ID", TITLE, "Why Important", "Success Definition", TYPE, PRIORITY, "Target Date", STATUS),
                     dreams.stream()
@@ -185,15 +203,15 @@ public class ExcelService {
                             .map(item -> List.of(item.id(), item.code(), item.dreamId(), item.title(), value(item.successCriteria()), item.priority(), value(item.targetDate()), item.status(), item.progressPercent()))
                             .toList(), headerStyle);
 
-            writeRows(workbook, STEPS, List.of("ID", CODE, "Goal ID", TITLE, "Sequence", "Complex", PRIORITY, "Target Date", STATUS, "Progress", "Owner"),
+            writeRows(workbook, STEPS, List.of("ID", CODE, "Goal ID", TITLE, "Sequence", "Complex", PRIORITY, "Target Date", STATUS, "Progress", "Owner", "Source"),
                     steps.stream()
-                            .map(item -> List.of(item.id(), item.code(), item.goalId(), item.title(), item.sequenceNumber(), item.complex(), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.owner())))
+                            .map(item -> List.of(item.id(), item.code(), item.goalId(), item.title(), item.sequenceNumber(), item.complex(), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.owner()), sources.getOrDefault("STEP:" + item.id(), "")))
                             .toList(), headerStyle);
 
             // V27 SR-FR-16: "Started" and "Cycle Days" are added last, so older workbooks keep their column positions. Import ignores them.
-            writeRows(workbook, TASKS, List.of("ID", CODE, "Step ID", TITLE, "Owner", PRIORITY, "Start Date", "Due Date", STATUS, "Progress", "Blocker", "Next Action", "Energy", "Started", "Cycle Days"),
+            writeRows(workbook, TASKS, List.of("ID", CODE, "Step ID", TITLE, "Owner", PRIORITY, "Start Date", "Due Date", STATUS, "Progress", "Blocker", "Next Action", "Energy", "Started", "Cycle Days", "Source"),
                     tasks.stream()
-                            .map(item -> List.of(item.id(), item.code(), item.stepId(), item.title(), item.owner(), item.priority(), value(item.startDate()), item.dueDate(), item.status(), item.progressPercent(), value(item.blockerReason()), value(item.nextAction()), value(item.energyDemand()), value(item.startedAt()), value(item.cycleTimeDays())))
+                            .map(item -> List.of(item.id(), item.code(), item.stepId(), item.title(), item.owner(), item.priority(), value(item.startDate()), item.dueDate(), item.status(), item.progressPercent(), value(item.blockerReason()), value(item.nextAction()), value(item.energyDemand()), value(item.startedAt()), value(item.cycleTimeDays()), sources.getOrDefault("TASK:" + item.id(), "")))
                             .toList(), headerStyle);
 
             // V16 (TL-FR-49): the same plan as weeks, for reading and printing in Excel. Not imported.

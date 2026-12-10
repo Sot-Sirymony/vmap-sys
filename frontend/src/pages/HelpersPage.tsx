@@ -33,7 +33,7 @@ import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { HelperForm } from '../components/forms/HelperForm';
-import { HelperActionDialog, HelperActionSummary } from '../components/obstacles/HelperAction';
+import { HelperActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useStoredState } from '../hooks/useStoredState';
@@ -264,9 +264,9 @@ export function HelpersPage() {
               <Link component={RouterLink} to={`/obstacles?edit=${obstacle.obstacleId}`}>{obstacle.title}</Link>
               {' · '}{HELP_STATUS_LABELS[obstacle.helpStatus]}
               {obstacle.note ? ` · ${obstacle.note}` : ''}
-              {obstacle.action ? (
-                <div><HelperActionSummary action={obstacle.action} /></div>
-              ) : !helper.archived && (obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS') && (
+              {obstacle.action && <div><HelperActionSummary action={obstacle.action} /></div>}
+              {/* V42 (D-42-3): the next follow-up once the current action is done. */}
+              {!actionIsOpen(obstacle.action) && !helper.archived && (obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS') && (
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
                   <Button variant="secondary" onClick={() => setActing({ helper, obstacleId: obstacle.obstacleId, kind: 'TASK' })}>
                     {tr('Add task')}

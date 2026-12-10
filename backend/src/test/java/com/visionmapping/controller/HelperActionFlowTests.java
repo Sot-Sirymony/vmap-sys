@@ -59,7 +59,7 @@ class HelperActionFlowTests {
 
         // Only one live action per helper.
         action(token, obstacleId, course, "STEP", "Another").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("This helper already has an action: Complete Agile Crash Course."));
+                .andExpect(jsonPath("$.message").value("This helper already has an open action: Complete Agile Crash Course. Add the next one when it is done."));
 
         taskStatus(token, taskId, "IN_PROGRESS");
         helpStatus(token, obstacleId, "HELPING");

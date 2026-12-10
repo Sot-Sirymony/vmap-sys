@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import IconButton from '@mui/material/IconButton';
@@ -16,6 +16,9 @@ import { createProgressLog } from '../../api/progressLogApi';
 import { listSteps, updateStep, updateStepStatus, archiveStep, restoreStep } from '../../api/stepApi';
 import { archiveTask, getTaskActivity, listTasks, restoreTask, updateTask, updateTaskStatus } from '../../api/taskApi';
 import { listVisionAreas } from '../../api/visionAreaApi';
+import { listFollowUps } from '../../api/followUpApi';
+import { FollowUpSourceLink } from '../follow-ups/FollowUpSource';
+import { nudgeObstacleAfterComplete } from '../../utils/followUpNudge';
 import { useToast } from '../../context/ToastContext';
 import { useThemeSettings } from '../../context/ThemeModeContext';
 import { formatDate } from '../../i18n/formatDate';
@@ -23,7 +26,7 @@ import { tr } from '../../i18n/translate';
 import { statusFamily } from '../../theme';
 import { styleTokens } from '../../design/tokens';
 import type {
-  CoachComment, CommunicationMessage, Dream, Goal, Obstacle, Partner, Priority, TaskActivity, TaskItem, VisionArea, VisionStep, WorkStatus,
+  CoachComment, CommunicationMessage, Dream, FollowUp, Goal, Obstacle, Partner, Priority, TaskActivity, TaskItem, VisionArea, VisionStep, WorkStatus,
 } from '../../types/vision';
 import { goalRequest, stepRequest, taskRequest } from '../../utils/entityRequests';
 import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../../utils/completionNudge';
@@ -63,6 +66,8 @@ type Plan = {
   partners: Partner[];
   messages: CommunicationMessage[];
   comments: CoachComment[];
+  /** V42 (D-42-7): every follow-up, to say what this record acts on. */
+  followUps: FollowUp[];
 };
 
 type ActivityEntry = { key: string; kind: 'progress' | 'history' | 'comment'; at: string; content: ReactNode };
@@ -124,6 +129,7 @@ export function RecordDetail({
   onChanged?: () => void;
 }) {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const { settings, resolvedMode } = useThemeSettings();
   const lozenges = styleTokens[settings.interfaceStyle][resolvedMode].statusShape === 'lozenge';
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -141,7 +147,7 @@ export function RecordDetail({
 
   const load = useCallback(async () => {
     try {
-      const [areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments] = await Promise.all([
+      const [areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments, followUps] = await Promise.all([
         listVisionAreas(token, true),
         listDreams(token, true),
         listGoals(token, true),
@@ -151,8 +157,9 @@ export function RecordDetail({
         soft(fetchAllPages<Partner>('/partners?includeArchived=false', token)),
         soft(fetchAllPages<CommunicationMessage>('/communication-messages?includeArchived=false', token)),
         soft(listMyCoachComments(token)),
+        soft(listFollowUps(token)),
       ]);
-      setPlan({ areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments });
+      setPlan({ areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments, followUps });
       if (kind === 'task') {
         setActivity(await getTaskActivity(token, id).catch(() => ({ progress: [], history: [] })));
       }
@@ -174,6 +181,10 @@ export function RecordDetail({
   }, [plan, kind, id]);
 
   const task = kind === 'task' ? (record as TaskItem | null) : null;
+  // V42 (D-42-7): the newest follow-up this task or step is, if any.
+  const createdFrom = plan && kind !== 'goal'
+    ? plan.followUps.find((row) => row.kind === (kind === 'task' ? 'TASK' : 'STEP') && row.recordId === id)
+    : undefined;
   const step = plan ? (kind === 'step' ? (record as VisionStep | null) : task ? plan.steps.find((item) => item.id === task.stepId) ?? null : null) : null;
   const goal = plan ? (kind === 'goal' ? (record as Goal | null) : step ? plan.goals.find((item) => item.id === step.goalId) ?? null : null) : null;
   const dream = plan && goal ? plan.dreams.find((item) => item.id === goal.dreamId) ?? null : null;
@@ -219,6 +230,7 @@ export function RecordDetail({
         await updateTaskStatus(token, task.id, next);
         await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
         if (next === 'COMPLETED') {
+          nudgeObstacleAfterComplete(createdFrom, showToast, navigate);
           nudgeAfterTaskComplete({
             token, completedTaskId: task.id,
             tasks: plan.tasks.map((item) => (item.id === task.id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
@@ -229,6 +241,7 @@ export function RecordDetail({
         await updateStepStatus(token, step.id, next);
         await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
         if (next === 'COMPLETED') {
+          nudgeObstacleAfterComplete(createdFrom, showToast, navigate);
           nudgeAfterStepComplete({
             token, completedStepId: step.id,
             steps: plan.steps.map((item) => (item.id === step.id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
@@ -402,6 +415,9 @@ export function RecordDetail({
 
   /* ---------- Details fields ---------- */
   const detailRows: { label: string; value: ReactNode }[] = [];
+  if (createdFrom) {
+    detailRows.push({ label: tr('Created from'), value: <FollowUpSourceLink followUp={createdFrom} /> });
+  }
   const prioritySelect = (value: Priority, onChange: (next: Priority) => void) => (
     <FormControl size="small" fullWidth>
       <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={value} disabled={locked} onChange={(event) => onChange(event.target.value as Priority)}>

@@ -1421,6 +1421,8 @@ Values: `requirementSource` SELF, PARTNER, MENTOR, COACH, ORGANISATION, NOT_SURE
 | PUT | `/api/task-repeat-rules/{id}` | `{ cadence, active }` | |
 | DELETE | `/api/task-repeat-rules/{id}` | | Stops the rule; tasks it made stay |
 | GET | `/api/tasks/{id}/history` | | Status changes, oldest first |
+| GET | `/api/v1/follow-ups` | `sourceType`, `sourceId`, `parentId` (all optional) | BRD 42: follow-up actions, newest first. With no source, every follow-up of the caller (for "Created from" and source icons); with a source, that source's history. Each row: `sourceType`, `sourceId`, `parentId`, `sourceLabel`, `sourceArchived`, `kind` (TASK/STEP), `recordId`, `recordCode`, `title`, `status`, `date`, `recordArchived`, `open`, `createdAt` |
+| POST | `/api/v1/follow-ups` | `{sourceType: OBSTACLE\|OBSTACLE_HELPER\|PARTNER\|MESSAGE, sourceId, parentId?, kind, title, owner, priority, date, stepId?, goalId?}` | BRD 42: a follow-up task or step. 201 with the new follow-up. 400 while the source has an open action, after 10 actions, or for a closed obstacle. An obstacle may leave out the place (its step / goal is used) |
 | GET | `/api/v1/tasks/{id}/activity` | | BRD 41 record detail: `{ progress: [{id, before, after, note, loggedAt}], history: [{fromStatus, toStatus, changedAt}] }`, both newest first. Own tasks only (404 otherwise) |
 
 An hourly job creates a rule's next task once the current one is due, never in

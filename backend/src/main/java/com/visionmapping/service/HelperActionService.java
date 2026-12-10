@@ -13,7 +13,9 @@ import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
+import com.visionmapping.entity.enums.FollowUpSourceType;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.FollowUpRecorder;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.Nullable;
@@ -35,13 +37,14 @@ public class HelperActionService {
     static final String NOT_ON_OBSTACLE = "This helper is not on this obstacle. Save the obstacle with the helper first.";
     static final String CLOSED = "This obstacle is closed, so it needs no new action.";
     static final String NEEDS_STEP = "Put this obstacle on a step first, so the action has a place in your plan.";
-    static final String ALREADY = "This helper already has an action: %s.";
+    static final String ALREADY = "This helper already has an open action: %s. Add the next one when it is done.";
     private static final int MAX_DESCRIPTION = 3000;
 
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
     private final TaskItemService taskItemService;
     private final GapStepService gapStepService;
+    private final FollowUpRecorder followUps;
 
     public ObstacleResponse createAction(Long obstacleId, Long helperId, HelperActionRequest request) {
         Obstacle obstacle = lookup.obstacle(obstacleId);
@@ -52,11 +55,13 @@ public class HelperActionService {
         if (obstacle.getStatus() == ObstacleStatus.RESOLVED || obstacle.getStatus() == ObstacleStatus.ACCEPTED) {
             throw new BusinessRuleException(CLOSED);
         }
-        if (link.hasLiveAction()) {
+        // V42 (D-42-3): a second action is allowed once the first is done or archived.
+        if (link.hasOpenAction()) {
             String title = link.getActionTask() != null && !link.getActionTask().isArchived()
                     ? link.getActionTask().getTitle() : link.getActionStep().getTitle();
             throw new BusinessRuleException(ALREADY.formatted(title));
         }
+        followUps.requireRoom(FollowUpSourceType.OBSTACLE_HELPER, helperId, obstacleId);
         VisionStep anchor = liveAnchorStep(obstacle);
         String description = description(obstacle, link);
         if (request.kind() == HelperActionRequest.Kind.TASK) {
@@ -83,6 +88,7 @@ public class HelperActionService {
             link.setHelpStatus(HelpStatus.ASKED);
         }
         link.setActionStatusSeen(WorkStatus.NOT_STARTED);
+        followUps.record(FollowUpSourceType.OBSTACLE_HELPER, helperId, obstacleId, link.getActionTask(), link.getActionStep());
         return mapper.toResponse(obstacle);
     }
 

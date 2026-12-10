@@ -1,0 +1,71 @@
+import { Link } from 'react-router';
+import Tooltip from '@mui/material/Tooltip';
+import { Handshake, LifeBuoy, Mail, OctagonAlert } from 'lucide-react';
+import { tr } from '../../i18n/translate';
+import type { FollowUp, FollowUpSourceType } from '../../types/vision';
+
+const ICONS = { OBSTACLE: OctagonAlert, OBSTACLE_HELPER: LifeBuoy, PARTNER: Handshake, MESSAGE: Mail } as const;
+
+/** V42: the kind of source in words, for labels and tooltips. */
+export function sourceKindLabel(type: FollowUpSourceType): string {
+  switch (type) {
+    case 'OBSTACLE':
+      return tr('Obstacle');
+    case 'OBSTACLE_HELPER':
+      return tr('Helper');
+    case 'PARTNER':
+      return tr('Partner');
+    default:
+      return tr('Message');
+  }
+}
+
+/** V42 (D-42-7): where the source opens. */
+export function sourcePath(followUp: FollowUp): string {
+  switch (followUp.sourceType) {
+    case 'OBSTACLE':
+      return `/obstacles?edit=${followUp.sourceId}`;
+    case 'OBSTACLE_HELPER':
+      return `/obstacles?edit=${followUp.parentId ?? ''}`;
+    case 'PARTNER':
+      return `/partners/${followUp.sourceId}`;
+    default:
+      return '/communication';
+  }
+}
+
+/** "From message: Ask Dr Lim for the dataset", with "(archived)" when the source is. */
+export function sourceSentence(followUp: FollowUp): string {
+  const archived = followUp.sourceArchived ? ` ${tr('(archived)')}` : '';
+  return tr('From {kind}: {label}', { kind: sourceKindLabel(followUp.sourceType).toLowerCase(), label: followUp.sourceLabel }) + archived;
+}
+
+/**
+ * V42 (D-42-7): a small icon on a board card or table row saying what a task or
+ * step follows up on. The sentence is its accessible name and tooltip, and it
+ * links to the source.
+ */
+export function FollowUpSourceIcon({ followUp }: { followUp: FollowUp }) {
+  const Icon = ICONS[followUp.sourceType];
+  const sentence = sourceSentence(followUp);
+  return (
+    <Tooltip title={sentence}>
+      <Link to={sourcePath(followUp)} className="follow-up-source" aria-label={sentence}>
+        <Icon size={14} aria-hidden />
+      </Link>
+    </Tooltip>
+  );
+}
+
+/** V42 (D-42-7): "Created from" in words, with a link, for the record detail. */
+export function FollowUpSourceLink({ followUp }: { followUp: FollowUp }) {
+  const Icon = ICONS[followUp.sourceType];
+  return (
+    <span className="follow-up-source-line">
+      <Icon size={14} aria-hidden />
+      <span>{sourceKindLabel(followUp.sourceType)}:</span>
+      <Link to={sourcePath(followUp)}>{followUp.sourceLabel}</Link>
+      {followUp.sourceArchived && <span className="record-panel-meta">{tr('(archived)')}</span>}
+    </span>
+  );
+}

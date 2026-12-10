@@ -819,3 +819,25 @@ Short confirmations ("Task saved") appear at the bottom left of the screen (bott
 centre on phones) and close after 6 seconds. A message with a button such as **Undo**
 stays until you close it. Notices that affect the whole app, such as losing your
 internet connection, appear as a strip across the top of the page.
+
+
+## Follow-up actions
+
+Anything you need to act on can become a task or step in your plan, and stay linked to it:
+
+| Start from | Where | What follows the task |
+|---|---|---|
+| An obstacle | Obstacles → **•••** → **Add next action as a task** (or step) | The obstacle moves to In progress. When the task is done, a message asks whether the obstacle is resolved, with a button to open it. It is never resolved for you |
+| A helper on an obstacle | The obstacle form, or the Helpers page → **Add task** / **Add step** | Help status: Asked → Helping → Done |
+| A partner | Partners → **•••** → **Add task** / **Add step** | To contact → Contacted → Active |
+| A message | Communication → **•••** → **Add task** / **Add step** | Draft → Sent → Followed up |
+
+- The first title is filled in for you. For an obstacle it is its Solution, if you wrote one.
+- For a message, the due date starts as its follow-up date.
+- Each item can have **one open action at a time**. When it is done, **Add task** comes back, so you can add a second
+  follow-up (for example when someone has not replied). An item can have up to 10 actions in all.
+- In **Get help**, the last step adds a follow-up task on the date you choose. Untick **Add a follow-up task** if you
+  do not want one.
+- A task or step made this way shows a small icon on the Tasks board and in the list. Point at it to see what it
+  follows up on, or click it to open that item. The record details show the same under **Created from**.
+- **Tasks → Filters → Follow-ups only** lists just these tasks, and **Today** shows the ones due in the next three days.

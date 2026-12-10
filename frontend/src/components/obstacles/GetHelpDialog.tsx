@@ -28,6 +28,7 @@ import { createObstacle, getObstacle, updateObstacle } from '../../api/obstacleA
 import { getPartner, updatePartnerStatus } from '../../api/partnerApi';
 import { listSteps } from '../../api/stepApi';
 import { listTasks } from '../../api/taskApi';
+import { createFollowUp } from '../../api/followUpApi';
 import { useToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
 import type {
@@ -75,6 +76,8 @@ type Saved = {
   messages: { id: number; subject: string; sent: boolean; name: string }[];
   tasks: { name: string }[];
   partnersContacted: string[];
+  /** V42 (D-42-6): follow-up tasks made from step 4. */
+  followUps?: { title: string; date: string; taskId: number }[];
 };
 
 type Props = {
@@ -160,6 +163,8 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   const [body, setBody] = useState('');
   const [bodyEdited, setBodyEdited] = useState(false);
   const [followUpDate, setFollowUpDate] = useState(followUpDefault());
+  // V42 (D-42-6, Q-42-2): a follow-up date becomes a task unless the participant unticks this.
+  const [addFollowUpTask, setAddFollowUpTask] = useState(true);
   const [messageStatus, setMessageStatus] = useState<CommunicationStatus>('DRAFT');
   const [acting, setActing] = useState(false);
 
@@ -576,10 +581,31 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           contacted.push(partner.name);
         }
       }
+      // V42 (D-42-6): the follow-up date as a tracked task on the obstacle's step, linked to the message.
+      const followUps = [...(saved.followUps ?? [])];
+      if (addFollowUpTask) {
+        const stepId = obstacle.relatedStepId
+          ?? (obstacle.relatedTaskId ? (await listTasks(token)).find((task) => task.id === obstacle.relatedTaskId)?.stepId : undefined);
+        if (stepId) {
+          const title = tr('Follow up: {subject}', { subject: subject.trim() || tr('message to {name}', { name: partner?.name ?? link.name }) }).slice(0, 220);
+          // The message is already saved; a follow-up task that fails is reported, never blocking (D-39-7).
+          try {
+            const created = await createFollowUp(token, {
+              sourceType: 'MESSAGE', sourceId: message.id, kind: 'TASK', title, owner: defaultOwner || tr('Me'),
+              priority: obstacle.severity === 'CRITICAL' ? 'CRITICAL' : obstacle.severity === 'HIGH' ? 'HIGH' : 'MEDIUM',
+              date: followUpDate, stepId,
+            });
+            followUps.push({ title: created.title, date: followUpDate, taskId: created.recordId });
+          } catch {
+            setError(tr('The message is saved, but the follow-up task could not be added. Add it from the message.'));
+          }
+        }
+      }
       rememberSaved({
         obstacle: latest,
         messages: [...saved.messages, { id: message.id, subject: message.subject || tr('(No subject)'), sent, name: link.name }],
         partnersContacted: contacted,
+        followUps,
       });
       setHandled((value) => [...value, { helperId: link.helperId, outcome: 'MESSAGE' }]);
       nextHelper();
@@ -856,6 +882,10 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               onChange={(event) => setFollowUpDate(event.target.value)}
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: localDateIso() } }}
               helperText={tr('You will see it on your follow-ups from this day.')} />
+            <FormControlLabel
+              control={<Checkbox checked={addFollowUpTask} onChange={(event) => setAddFollowUpTask(event.target.checked)} />}
+              label={tr('Add a follow-up task on {date}', { date: followUpDate })}
+            />
             <SuggestButton assistant={assistant} mode="FOLLOW_UP" label={tr('Suggest a date')} onClick={() => void suggestFollowUp()} />
             {followAnswer?.followUp && (
               <SuggestionCard title={tr('When to follow up')} onUse={() => useFollowUp(false)} onEdit={() => useFollowUp(true)}
@@ -916,6 +946,13 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                     {tr('Message to {name}: {subject}', { name: message.name, subject: message.subject })}
                   </Link>
                   {' · '}{message.sent ? tr('Sent') : tr('Draft')}
+                </li>
+              ))}
+              {(saved.followUps ?? []).map((followUp) => (
+                <li key={followUp.taskId}>
+                  <Link component={RouterLink} to={`/tasks/${followUp.taskId}`} onClick={onClose}>
+                    {tr('Follow-up task: {title}, due {date}', { title: followUp.title, date: followUp.date })}
+                  </Link>
                 </li>
               ))}
               {saved.tasks.map((task) => (

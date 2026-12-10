@@ -193,6 +193,45 @@ public class Obstacle extends BaseAuditableEntity implements PlanLinked {
     @Column(nullable = false)
     private boolean archived;
 
+    /** V42 (D-42-5): the task made to act on this obstacle itself, if any. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "action_task_id")
+    @Setter(lombok.AccessLevel.NONE)
+    private TaskItem actionTask;
+
+    /** V42 (D-42-5): the step made to act on this obstacle, if any (a task or a step, not both). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "action_step_id")
+    @Setter(lombok.AccessLevel.NONE)
+    private VisionStep actionStep;
+
+    /** V42 (D-42-4): the action status last applied, so a status set by hand stays until the action moves. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "action_status_seen", length = 20)
+    @Setter(lombok.AccessLevel.NONE)
+    private com.visionmapping.entity.enums.WorkStatus actionStatusSeen;
+
+    /** V42: makes this the obstacle's current action. */
+    public void linkAction(@org.springframework.lang.Nullable TaskItem task, @org.springframework.lang.Nullable VisionStep step) {
+        actionTask = task;
+        actionStep = step;
+        actionStatusSeen = com.visionmapping.entity.enums.WorkStatus.NOT_STARTED;
+    }
+
+    /** V42: records the action status just applied. */
+    public void noteActionStatus(com.visionmapping.entity.enums.WorkStatus seen) {
+        actionStatusSeen = seen;
+    }
+
+    /** V42 (D-42-3): whether the current action is live and not Completed. */
+    public boolean hasOpenAction() {
+        if (actionTask != null && !actionTask.isArchived()) {
+            return actionTask.getStatus() != com.visionmapping.entity.enums.WorkStatus.COMPLETED;
+        }
+        return actionStep != null && !actionStep.isArchived()
+                && actionStep.getStatus() != com.visionmapping.entity.enums.WorkStatus.COMPLETED;
+    }
+
     /** V38: the helper links, never null (an obstacle made with {@code new} has none yet). */
     public List<ObstacleHelper> getHelperLinks() {
         if (helperLinks == null) {

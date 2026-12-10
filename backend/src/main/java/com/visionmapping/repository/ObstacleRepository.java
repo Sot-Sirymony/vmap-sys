@@ -43,4 +43,17 @@ public interface ObstacleRepository extends JpaRepository<Obstacle, Long>, UserS
     /** V17 BL-FR-08: anchored obstacles under a goal, to re-derive their dream after the goal moves. */
     @Query("select o from Obstacle o where o.relatedStep.goal.id = :goalId")
     java.util.List<Obstacle> findAnchoredUnderGoal(@Param("goalId") Long goalId);
+
+    /** V42: the obstacles acted on by this step or one of its tasks. */
+    @org.springframework.data.jpa.repository.Query("""
+            select x from Obstacle x
+            left join x.actionTask t
+            left join x.actionStep s
+            where t.step.id = :stepId or s.id = :stepId
+            """)
+    java.util.List<com.visionmapping.entity.Obstacle> findActedOnFromStep(@org.springframework.data.repository.query.Param("stepId") Long stepId);
+
+    /** V42: the obstacles acted on by a step of this goal. */
+    @org.springframework.data.jpa.repository.Query("select x from Obstacle x join x.actionStep s where s.goal.id = :goalId")
+    java.util.List<com.visionmapping.entity.Obstacle> findActedOnByStepsOfGoal(@org.springframework.data.repository.query.Param("goalId") Long goalId);
 }

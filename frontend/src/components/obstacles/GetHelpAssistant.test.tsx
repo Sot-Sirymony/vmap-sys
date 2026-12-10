@@ -27,6 +27,8 @@ vi.mock('../../api/obstacleApi', () => ({
 vi.mock('../../api/partnerApi', () => ({ getPartner: vi.fn(), updatePartnerStatus: vi.fn() }));
 vi.mock('../../api/stepApi', () => ({ listSteps: vi.fn() }));
 vi.mock('../../api/taskApi', () => ({ listTasks: vi.fn() }));
+// V42 (D-42-6): step 4 turns the follow-up date into a task.
+vi.mock('../../api/followUpApi', () => ({ createFollowUp: vi.fn().mockResolvedValue({ title: 'Follow up: Help', recordId: 77 }) }));
 
 const person: ObstacleHelperLink = {
   helperId: 60, code: 'H-060', name: 'Dr Lina', kind: 'PERSON', category: 'KNOWLEDGE', partnerId: 9, helpStatus: 'TO_ASK', note: null, archived: false,

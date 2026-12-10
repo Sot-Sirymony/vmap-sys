@@ -27,6 +27,16 @@ import { useAuth } from '../context/AuthContext';
 import { statusColors } from '../theme';
 import type { DailyPlan, DailyPlanItem } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
+import { useFollowUps } from '../hooks/useFollowUps';
+import { FollowUpSourceIcon, sourceSentence } from '../components/follow-ups/FollowUpSource';
+import { RelativeDate } from '../components/common/RelativeDate';
+
+/** yyyy-MM-dd plus a number of days, in local time. */
+function addDaysIso(iso: string, days: number): string {
+  const date = new Date(`${iso}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
 import { priorityLabels } from '../utils/enumLabels';
 import { useI18n } from '../i18n/I18nContext';
 import { PageSection } from './PageSection';
@@ -48,6 +58,10 @@ export function TodayPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [date] = useState(() => localDateIso());
+  // V42 (FU-FR-13): open follow-ups due within three days, so a promised follow-up is not missed.
+  const followUps = useFollowUps(token);
+  const soon = addDaysIso(date, 3);
+  const followUpsDue = followUps.all.filter((row) => row.open && row.date && row.date <= soon);
   const [plan, setPlan] = useState<DailyPlan | null>(null);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -190,6 +204,25 @@ export function TodayPage() {
                     <Typography key={`${reminder.kind}-${reminder.id}`} component="li" variant="body2">
                       {reminder.kind === 'STEP' ? t('Step') : t('Task')} {reminder.code} · {reminder.title}
                     </Typography>
+                  ))}
+                </Stack>
+              </CardContent>
+            </Card>
+          )}
+
+          {followUpsDue.length > 0 && (
+            <Card data-testid="follow-ups-due">
+              <CardHeader title={t('Follow-ups due')} subheader={t('Follow-ups on obstacles, helpers, partners and messages due in the next three days')} />
+              <CardContent>
+                <Stack spacing={0.75} component="ul" sx={{ m: 0, pl: 0, listStyle: 'none' }}>
+                  {followUpsDue.map((row) => (
+                    <Box key={row.id} component="li" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <FollowUpSourceIcon followUp={row} />
+                      <Link to={row.kind === 'TASK' ? `/tasks/${row.recordId}` : `/steps/${row.recordId}`}>{row.title}</Link>
+                      <Typography component="span" variant="caption" color="text.secondary">
+                        {sourceSentence(row)} · {t('Due')} <RelativeDate date={row.date ?? undefined} />
+                      </Typography>
+                    </Box>
                   ))}
                 </Stack>
               </CardContent>

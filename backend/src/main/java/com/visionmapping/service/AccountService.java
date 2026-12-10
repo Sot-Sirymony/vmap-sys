@@ -73,6 +73,8 @@ public class AccountService {
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
             // V19: a saved report's downloads and share links, then the reports, which reference areas and
             // dreams (ON DELETE SET NULL) and each other, so first.
+            // V42: follow-up links point at tasks, steps and sources, so first.
+            "follow_up_actions",
             "report_exports",
             "report_share_links",
             "report_coach_shares",

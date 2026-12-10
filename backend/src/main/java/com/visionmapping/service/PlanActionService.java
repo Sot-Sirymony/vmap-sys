@@ -1,5 +1,11 @@
 package com.visionmapping.service;
 
+import com.visionmapping.dto.response.ObstacleResponse;
+import com.visionmapping.entity.Obstacle;
+import com.visionmapping.entity.enums.FollowUpSourceType;
+import com.visionmapping.entity.enums.ObstacleStatus;
+import com.visionmapping.repository.ObstacleRepository;
+import com.visionmapping.service.support.FollowUpRecorder;
 import com.visionmapping.dto.request.HelperActionRequest;
 import com.visionmapping.dto.request.PlanActionRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
@@ -33,7 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlanActionService {
 
     static final String ARCHIVED = "Restore it first, then add an action.";
-    static final String ALREADY = "It already has an action: %s.";
+    static final String ALREADY = "It already has an open action: %s. Add the next one when it is done.";
+    static final String CLOSED = "This obstacle is closed, so it needs no new action.";
     static final String CHOOSE_STEP = "Choose the step this task goes on.";
     static final String CHOOSE_GOAL = "Choose the goal this step joins.";
     static final String ARCHIVED_PLACE = "That step or goal is archived. Choose another.";
@@ -43,25 +50,61 @@ public class PlanActionService {
     private final VisionMappingMapper mapper;
     private final TaskItemService taskItemService;
     private final GapStepService gapStepService;
+    private final FollowUpRecorder followUps;
+    private final ObstacleRepository obstacleRepository;
 
     public PartnerResponse createForPartner(Long partnerId, PlanActionRequest request) {
         Partner partner = lookup.partner(partnerId);
-        requireOpen(partner.isArchived(), partner.hasLiveAction(), partner.getActionTask(), partner.getActionStep());
+        requireOpen(partner.isArchived(), partner.hasOpenAction(), partner.getActionTask(), partner.getActionStep());
+        followUps.requireRoom(FollowUpSourceType.PARTNER, partner.getId(), null);
         VisionStep about = partner.getRelatedTask() != null ? partner.getRelatedTask().getStep() : partner.getRelatedStep();
         Created created = create(request, about, clip("Acts on partner " + partner.getName() + "."));
         partner.linkAction(created.task(), created.step());
+        followUps.record(FollowUpSourceType.PARTNER, partner.getId(), null, created.task(), created.step());
         return mapper.toResponse(partner);
     }
 
     public CommunicationMessageResponse createForMessage(Long messageId, PlanActionRequest request) {
         CommunicationMessage message = lookup.communicationMessage(messageId);
-        requireOpen(message.isArchived(), message.hasLiveAction(), message.getActionTask(), message.getActionStep());
+        requireOpen(message.isArchived(), message.hasOpenAction(), message.getActionTask(), message.getActionStep());
+        followUps.requireRoom(FollowUpSourceType.MESSAGE, message.getId(), null);
         VisionStep about = message.getRelatedTask() == null ? null : message.getRelatedTask().getStep();
         String subject = message.getSubject() == null || message.getSubject().isBlank() ? "" : " \"" + message.getSubject().strip() + "\"";
         String to = message.getPartner() == null ? "" : " to " + message.getPartner().getName();
         Created created = create(request, about, clip("Acts on the message" + subject + to + "."));
         message.linkAction(created.task(), created.step());
+        followUps.record(FollowUpSourceType.MESSAGE, message.getId(), null, created.task(), created.step());
         return mapper.toResponse(message);
+    }
+
+    /**
+     * V42 (D-42-4, D-42-5): a task or step that acts on the obstacle itself. With
+     * no place given, a task goes on the obstacle's step (its task's step) and a
+     * step joins that step's goal, just before it. Adding it moves an Open
+     * obstacle to In Progress; completing it never resolves the obstacle.
+     */
+    public ObstacleResponse createForObstacle(Long obstacleId, PlanActionRequest request) {
+        Obstacle obstacle = lookup.obstacle(obstacleId);
+        if (obstacle.getStatus() == ObstacleStatus.RESOLVED || obstacle.getStatus() == ObstacleStatus.ACCEPTED) {
+            throw new BusinessRuleException(CLOSED);
+        }
+        requireOpen(obstacle.isArchived(), obstacle.hasOpenAction(), obstacle.getActionTask(), obstacle.getActionStep());
+        followUps.requireRoom(FollowUpSourceType.OBSTACLE, obstacle.getId(), null);
+        VisionStep anchor = obstacle.getRelatedTask() != null ? obstacle.getRelatedTask().getStep() : obstacle.getRelatedStep();
+        VisionStep liveAnchor = anchor == null || anchor.isArchived() ? null : anchor;
+        Long stepId = request.stepId() != null ? request.stepId() : liveAnchor == null ? null : liveAnchor.getId();
+        Long goalId = request.goalId() != null ? request.goalId()
+                : liveAnchor != null ? liveAnchor.getGoal().getId()
+                : obstacle.getRelatedGoal() == null ? null : obstacle.getRelatedGoal().getId();
+        PlanActionRequest placed = new PlanActionRequest(request.kind(), request.title(), request.owner(), request.priority(),
+                request.date(), stepId, goalId);
+        Created created = create(placed, liveAnchor, clip("Acts on the obstacle \"" + obstacle.getTitle() + "\"."));
+        obstacle.linkAction(created.task(), created.step());
+        if (obstacle.getStatus() == ObstacleStatus.OPEN) {
+            obstacle.setStatus(ObstacleStatus.IN_PROGRESS);
+        }
+        followUps.record(FollowUpSourceType.OBSTACLE, obstacle.getId(), null, created.task(), created.step());
+        return mapper.toResponse(obstacleRepository.save(obstacle));
     }
 
     private record Created(@Nullable TaskItem task, @Nullable VisionStep step) {

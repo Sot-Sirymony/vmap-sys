@@ -28,7 +28,7 @@ import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../compone
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
-import { ActionDialog, HelperActionSummary } from '../components/obstacles/HelperAction';
+import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -397,7 +397,8 @@ export function PartnersPage() {
         extraActions={[
           { label: tr('View details'), onClick: () => navigate(`/partners/${partner.id}`) },
           // V38.10: one live action at a time; its status is shown in the Next action column.
-          ...(partner.action && !partner.action.archived ? [] : [
+          // V42 (D-42-3): the next follow-up can be added once the current one is done.
+          ...(actionIsOpen(partner.action) ? [] : [
             { label: tr('Add task'), onClick: () => setActing({ partner, kind: 'TASK' }) },
             { label: tr('Add step'), onClick: () => setActing({ partner, kind: 'STEP' }) },
           ]),

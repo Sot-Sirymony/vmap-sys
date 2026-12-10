@@ -1,16 +1,19 @@
 package com.visionmapping.service.support;
 
 import com.visionmapping.entity.CommunicationMessage;
+import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.ObstacleHelper;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.CommunicationStatus;
 import com.visionmapping.entity.enums.HelpStatus;
+import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.repository.ObstacleHelperRepository;
+import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import java.util.EnumSet;
 import java.util.List;
@@ -33,6 +36,8 @@ import org.springframework.stereotype.Component;
  *       Contacted or Waiting). Agreed, Declined and Completed are left alone.</li>
  *   <li>V38.10, a message: Completed → Sent (from Draft) or Followed Up (from Sent). Replied and Closed
  *       depend on the partner, so they are left alone.</li>
+ *   <li>V42 (D-42-4), an obstacle: In progress → In Progress (from Open). Completed resolves nothing: only
+ *       the participant knows whether the obstacle is gone, so the app suggests Resolve instead.</li>
  * </ul>
  */
 @Component
@@ -45,12 +50,14 @@ public class PlanActionSync {
     private final ObstacleHelperRepository linkRepository;
     private final PartnerRepository partnerRepository;
     private final CommunicationMessageRepository messageRepository;
+    private final ObstacleRepository obstacleRepository;
 
     /** Everything acted on by this step or one of its tasks. */
     public void afterStepChanged(Long stepId) {
         linkRepository.findActedOnFromStep(stepId).forEach(PlanActionSync::applyToHelper);
         partnerRepository.findActedOnFromStep(stepId).forEach(PlanActionSync::applyToPartner);
         messageRepository.findActedOnFromStep(stepId).forEach(PlanActionSync::applyToMessage);
+        obstacleRepository.findActedOnFromStep(stepId).forEach(PlanActionSync::applyToObstacle);
     }
 
     /** Everything acted on by a step of this goal (a step's own status changes reach here). */
@@ -58,6 +65,12 @@ public class PlanActionSync {
         linkRepository.findActedOnByStepsOfGoal(goalId).forEach(PlanActionSync::applyToHelper);
         partnerRepository.findActedOnByStepsOfGoal(goalId).forEach(PlanActionSync::applyToPartner);
         messageRepository.findActedOnByStepsOfGoal(goalId).forEach(PlanActionSync::applyToMessage);
+        obstacleRepository.findActedOnByStepsOfGoal(goalId).forEach(PlanActionSync::applyToObstacle);
+    }
+
+    /** V42 (D-42-4): the obstacle status after its action reached {@code actionStatus}. */
+    public static ObstacleStatus obstacleStatusFor(ObstacleStatus current, WorkStatus actionStatus) {
+        return actionStatus == WorkStatus.IN_PROGRESS && current == ObstacleStatus.OPEN ? ObstacleStatus.IN_PROGRESS : current;
     }
 
     /** The help status an action's status stands for. */
@@ -118,6 +131,14 @@ public class PlanActionSync {
         if (status != null && status != message.getActionStatusSeen()) {
             message.setStatus(messageStatusFor(message.getStatus(), status));
             message.noteActionStatus(status);
+        }
+    }
+
+    private static void applyToObstacle(Obstacle obstacle) {
+        WorkStatus status = liveStatus(obstacle.getActionTask(), obstacle.getActionStep());
+        if (status != null && status != obstacle.getActionStatusSeen() && !obstacle.isArchived()) {
+            obstacle.setStatus(obstacleStatusFor(obstacle.getStatus(), status));
+            obstacle.noteActionStatus(status);
         }
     }
 

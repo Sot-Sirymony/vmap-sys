@@ -43,6 +43,9 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
+import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
+import { FollowUpSourceIcon } from '../components/follow-ups/FollowUpSource';
+import { nudgeObstacleAfterComplete } from '../utils/followUpNudge';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
 import type { Dream, EnergyDemand, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
@@ -142,6 +145,9 @@ export function TasksBoardPage() {
   // One navigation for multi-key changes — chained setters undo each other.
   const setFilterBatch = useUrlFilterBatch();
   const [filterOverdueOnly, setFilterOverdueOnly] = useUrlFlag('overdue');
+  // V42 (FU-FR-13): only tasks that follow up an obstacle, helper, partner or message.
+  const [filterFollowUpsOnly, setFilterFollowUpsOnly] = useUrlFlag('followups');
+  const followUps = useFollowUps(token);
   // Due-date range (BRD C-6). Inclusive on both ends; either bound may be empty.
   // This is what makes the dashboard's "Due This Week" tile a link.
   const [filterDueFrom, setFilterDueFrom] = useUrlFilter('dueFrom');
@@ -362,6 +368,7 @@ export function TasksBoardPage() {
       await (note ? updateTaskStatus(token, id, nextStatus, note) : updateTaskStatus(token, id, nextStatus));
       await crud.reload();
       if (nextStatus === 'COMPLETED') {
+        nudgeObstacleAfterComplete(followUps.byRecord.get(followUpKey('TASK', id)), showToast, navigate);
         nudgeAfterTaskComplete({
           token,
           completedTaskId: id,
@@ -476,6 +483,9 @@ export function TasksBoardPage() {
     if (filterOverdueOnly && !isOverdue(task.dueDate, task.status)) {
       return false;
     }
+    if (filterFollowUpsOnly && !followUps.byRecord.has(followUpKey('TASK', task.id))) {
+      return false;
+    }
     // Due-date range: string compare is safe because dueDate is ISO yyyy-MM-dd.
     if (filterDueFrom && task.dueDate < filterDueFrom) {
       return false;
@@ -586,6 +596,7 @@ export function TasksBoardPage() {
       render: (task) => (
         <>
           <button type="button" className="record-open" onClick={() => recordDrawer.open(task.id)}>{task.title}</button>
+          {followUps.byRecord.get(followUpKey('TASK', task.id)) && <> <FollowUpSourceIcon followUp={followUps.byRecord.get(followUpKey('TASK', task.id))!} /></>}
           <Breadcrumbs crumbs={taskCrumbs(task)} />
         </>
       ),
@@ -862,7 +873,7 @@ export function TasksBoardPage() {
           { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = new Date(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
         ]}
       />
-      <FilterPanel activeCount={[searchTerm, filterOwner, filterPriority, filterLetterRank, filterStatus, filterVisionAreaId, filterDreamId, filterGoalId, filterDueFrom, filterDueTo, filterOverdueOnly].filter(Boolean).length}>
+      <FilterPanel activeCount={[searchTerm, filterOwner, filterPriority, filterLetterRank, filterStatus, filterVisionAreaId, filterDreamId, filterGoalId, filterDueFrom, filterDueTo, filterOverdueOnly, filterFollowUpsOnly].filter(Boolean).length}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="tasks" />
         <label>
           {tr('Owner')}
@@ -918,6 +929,10 @@ export function TasksBoardPage() {
           <Checkbox checked={filterOverdueOnly} onChange={(event) => setFilterOverdueOnly(event.target.checked)} />
           {tr('Overdue only')}
         </label>
+        <label className="checkbox-field">
+          <Checkbox checked={filterFollowUpsOnly} onChange={(event) => setFilterFollowUpsOnly(event.target.checked)} />
+          {tr('Follow-ups only')}
+        </label>
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
       {filterStepId && (
@@ -972,7 +987,7 @@ export function TasksBoardPage() {
                 canDrag: (id) => !crud.items.find((item) => item.id === id)?.archived,
                 canDrop: (_draggedId, targetId) => !crud.items.find((item) => item.id === targetId)?.archived,
               }}
-              pageResetKey={`${searchTerm}|${filterOwner}|${filterPriority}|${filterLetterRank}|${filterStatus}|${filterVisionAreaId}|${filterDreamId}|${filterGoalId}|${filterDueFrom}|${filterDueTo}|${filterOverdueOnly}|${filterStepId ?? ''}`}
+              pageResetKey={`${searchTerm}|${filterOwner}|${filterPriority}|${filterLetterRank}|${filterStatus}|${filterVisionAreaId}|${filterDreamId}|${filterGoalId}|${filterDueFrom}|${filterDueTo}|${filterOverdueOnly}|${filterFollowUpsOnly}|${filterStepId ?? ''}`}
               rowClassName={(task) => (task.archived ? 'row-archived' : isOverdue(task.dueDate, task.status) ? 'row-overdue' : task.status === 'COMPLETED' ? 'row-done' : '')}
               mobileCard={taskMobileCard}
               selection={{
@@ -1063,6 +1078,7 @@ export function TasksBoardPage() {
               )}
               <div className="board-card-foot">
                 <RecordCode code={task.code} />
+                {followUps.byRecord.get(followUpKey('TASK', task.id)) && <FollowUpSourceIcon followUp={followUps.byRecord.get(followUpKey('TASK', task.id))!} />}
                 <PriorityBadge priority={task.priority} />
                 <OwnerInitials owner={task.owner} />
               </div>
