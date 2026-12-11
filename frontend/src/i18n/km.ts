@@ -4769,4 +4769,5 @@ export const km: Record<string, string> = {
   'The default is your device\'s own font and loads instantly. The other 100 come with the app and download once, the first time you pick them.': 'លំនាំដើមគឺពុម្ពអក្សររបស់ឧបករណ៍អ្នក ហើយបង្ហាញភ្លាមៗ។ ពុម្ពអក្សរ ១០០ ផ្សេងទៀតមកជាមួយកម្មវិធី ហើយទាញយកតែម្ដង នៅពេលអ្នកជ្រើសវាជាលើកដំបូង។',
   'These fonts style headings only. Body text, tables and forms stay in your device\'s font, so they are always easy to read.': 'ពុម្ពអក្សរទាំងនេះប្រើសម្រាប់ចំណងជើងប៉ុណ្ណោះ។ អត្ថបទ តារាង និងទម្រង់ នៅតែប្រើពុម្ពអក្សររបស់ឧបករណ៍អ្នក ដើម្បីឱ្យងាយអានជានិច្ច។',
   '{category} · headings only': '{category} · សម្រាប់ចំណងជើងប៉ុណ្ណោះ',
+  'Show all {count} fonts': 'បង្ហាញពុម្ពអក្សរទាំង {count}',
 };

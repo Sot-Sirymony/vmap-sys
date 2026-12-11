@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Chip from '@mui/material/Chip';
@@ -9,19 +9,24 @@ import { loadFont } from '../../fonts';
 import { tr } from '../../i18n/translate';
 import { fontCategoryLabel, fontFamilies, previewFontStack, type FontFamilyDefinition, type FontFamilyId } from '../../theme';
 import { Input } from './Input';
+import { Button } from './Button';
 
 type Filter = 'ALL' | FontCategory;
+
+/** How many cards show before "Show all" (the selected font counts as one). */
+const FIRST_CARDS = 12;
 
 /**
  * One font card. Its face loads only when the card scrolls into view
  * (FC-FR-03, FC-NFR-05), so opening Appearance downloads no font by itself.
  */
-function FontCard({ font, selected, onPick, onKeyDown, cardRef }: {
+const FontCard = memo(function FontCard({ font, index, selected, onPick, onKeyDown, cardRef }: {
   font: FontFamilyDefinition;
+  index: number;
   selected: boolean;
-  onPick: () => void;
-  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  cardRef: (node: HTMLButtonElement | null) => void;
+  onPick: (id: FontFamilyId) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, index: number) => void;
+  cardRef: (node: HTMLButtonElement | null, index: number) => void;
 }) {
   const own = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -30,7 +35,8 @@ function FontCard({ font, selected, onPick, onKeyDown, cardRef }: {
       return undefined;
     }
     if (typeof IntersectionObserver === 'undefined') {
-      void loadFont(font.id);
+      // No way to know what is in view (very old browsers, tests): load
+      // nothing rather than all 100 fonts; the card shows the fallback face.
       return undefined;
     }
     const observer = new IntersectionObserver((entries) => {
@@ -49,10 +55,10 @@ function FontCard({ font, selected, onPick, onKeyDown, cardRef }: {
       type="button"
       ref={(node: HTMLButtonElement | null) => {
         own.current = node;
-        cardRef(node);
+        cardRef(node, index);
       }}
-      onClick={onPick}
-      onKeyDown={onKeyDown}
+      onClick={() => onPick(font.id)}
+      onKeyDown={(event) => onKeyDown(event, index)}
       aria-pressed={selected}
       data-font-id={font.id}
       sx={{
@@ -77,7 +83,7 @@ function FontCard({ font, selected, onPick, onKeyDown, cardRef }: {
       </Typography>
     </Card>
   );
-}
+});
 
 /**
  * BRD 43 (D-43-5) — the font picker for System default plus 100 fonts: a search
@@ -87,6 +93,9 @@ function FontCard({ font, selected, onPick, onKeyDown, cardRef }: {
 export function FontPicker({ value, onChange }: { value: FontFamilyId; onChange: (font: FontFamilyId) => void }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('ALL');
+  // FC-NFR-05: the full list of 101 only on request; a search or a category
+  // always shows every match.
+  const [showAll, setShowAll] = useState(false);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
 
   const shown = useMemo(() => {
@@ -105,13 +114,23 @@ export function FontPicker({ value, onChange }: { value: FontFamilyId; onChange:
     return result;
   }, []);
 
-  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+  // Stable handlers, so a settings change elsewhere on the page does not
+  // re-render all 101 cards (FC-NFR-05).
+  const shownCount = useRef(0);
+  shownCount.current = shown.length;
+  const onKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
     if (step === undefined) return;
     event.preventDefault();
-    const next = Math.min(shown.length - 1, Math.max(0, index + step));
+    const next = Math.min(shownCount.current - 1, Math.max(0, index + step));
     cards.current[next]?.focus();
-  }
+  }, []);
+  const latestOnChange = useRef(onChange);
+  latestOnChange.current = onChange;
+  const onPick = useCallback((id: FontFamilyId) => latestOnChange.current(id), []);
+  const cardRef = useCallback((node: HTMLButtonElement | null, index: number) => {
+    cards.current[index] = node;
+  }, []);
 
   return (
     <Box sx={{ display: 'grid', gap: 1 }}>
@@ -147,19 +166,25 @@ export function FontPicker({ value, onChange }: { value: FontFamilyId; onChange:
           aria-label={tr('Fonts')}
           sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, maxHeight: 440, overflowY: 'auto', p: 0.25 }}
         >
-          {shown.map((font, index) => (
+          {(showAll || filter !== 'ALL' || query.trim() ? shown : shown.slice(0, FIRST_CARDS)).map((font, index) => (
             <Box role="listitem" key={font.id} sx={{ display: 'grid' }}>
               <FontCard
                 font={font}
+                index={index}
                 selected={font.id === value}
-                onPick={() => onChange(font.id)}
-                onKeyDown={(event) => onKeyDown(event, index)}
-                cardRef={(node) => {
-                  cards.current[index] = node;
-                }}
+                onPick={onPick}
+                onKeyDown={onKeyDown}
+                cardRef={cardRef}
               />
             </Box>
           ))}
+        </Box>
+      )}
+      {!showAll && filter === 'ALL' && !query.trim() && shown.length > FIRST_CARDS && (
+        <Box>
+          <Button type="button" variant="secondary" onClick={() => setShowAll(true)}>
+            {tr('Show all {count} fonts', { count: shown.length })}
+          </Button>
         </Box>
       )}
     </Box>

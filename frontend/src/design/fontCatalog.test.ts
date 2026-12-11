@@ -54,6 +54,12 @@ describe('font catalogue (BRD 43)', () => {
     expect(Object.keys(fontLoaders).sort()).toEqual(FONT_CATALOG.map((font) => font.id).sort());
   });
 
+  it('resolves every loader, so each package path exists (CSS is stubbed in tests)', async () => {
+    const results = await Promise.allSettled(Object.values(fontLoaders).map((load) => load()));
+    const failed = results.flatMap((result, index) => (result.status === 'rejected' ? [Object.keys(fontLoaders)[index]] : []));
+    expect(failed).toEqual([]);
+  }, 60000);
+
   it('loads only the Latin files of fixed-weight fonts (D-43-2)', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/fontLoaders.ts'), 'utf8');
     for (const match of source.matchAll(/import\('(@fontsource\/[^']+)'\)/g)) {

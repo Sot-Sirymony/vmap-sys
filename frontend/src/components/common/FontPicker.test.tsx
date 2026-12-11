@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,6 +35,8 @@ describe('FontPicker', () => {
 
   it('lists System default plus 100 fonts, the selected one first, and loads no face until it is in view', () => {
     render(<FontPicker value="lora" onChange={vi.fn()} />);
+    expect(within(screen.getByRole('list', { name: 'Fonts' })).getAllByRole('button')).toHaveLength(12);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 101 fonts' }));
     const list = screen.getByRole('list', { name: 'Fonts' });
     const cards = within(list).getAllByRole('button');
     expect(cards).toHaveLength(101);
@@ -65,8 +67,10 @@ describe('FontPicker', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<FontPicker value="system" onChange={onChange} />);
+    await user.type(screen.getByRole('searchbox', { name: 'Search fonts' }), 'paci');
     await user.click(screen.getByRole('button', { name: /^Pacifico/ }));
     expect(onChange).toHaveBeenCalledWith('pacifico');
+    await user.clear(screen.getByRole('searchbox', { name: 'Search fonts' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search fonts' }), 'zzzz');
     expect(screen.getByText('No font matches "zzzz".')).toBeInTheDocument();
   });
