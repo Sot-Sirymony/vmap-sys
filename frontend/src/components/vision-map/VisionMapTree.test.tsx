@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +32,10 @@ function renderTree(onDataChange = vi.fn().mockResolvedValue(undefined)) {
 }
 
 describe('VisionMapTree', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
 
   it('offers Streamline on a goal and on a step (BRD 27 SR-FR-11)', async () => {
     const goal = { id: 3, code: 'G-003', dreamId: 5, title: 'Save a deposit', status: 'IN_PROGRESS', priority: 'HIGH', archived: false,
@@ -70,8 +73,14 @@ describe('VisionMapTree', () => {
     expect(onDataChange).toHaveBeenCalled();
   });
 
-  it('colours progress by how far along it is, with a legend for the colours', () => {
+  it('colours progress by how far along it is, with a legend for the colours under ? (FR-47-15)', async () => {
     renderTree();
+    // Help is open on a first visit only; after that it waits under ?.
+    expect(screen.getByRole('region', { name: 'Tree help' })).toBeInTheDocument();
+    cleanup();
+    renderTree();
+    expect(screen.queryByRole('list', { name: 'Progress colours' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tree help' }));
     const legend = screen.getByRole('list', { name: 'Progress colours' });
     expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Just started 0–24%', 'In progress 25–74%', 'Nearly done 75–99%', 'Done 100%',

@@ -57,6 +57,8 @@ export const stepRequest = (step: VisionStep): VisionStepRequest => ({
   targetDate: step.targetDate,
   status: step.status,
   resources: step.resources ?? null,
+  // Sent as it is, so saving another field keeps the kind of gap ('' = none).
+  gapKind: step.gapKind ?? '',
 });
 
 export const taskRequest = (task: TaskItem): TaskItemRequest => ({

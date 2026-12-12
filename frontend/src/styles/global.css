@@ -5693,3 +5693,429 @@ h4 {
 .insight-row-action:hover {
   background: var(--style-pressed-bg);
 }
+
+/* ---------------------------------------------------------------------------
+ * BRD 47 — Vision Map Tree: toolbar, calm rows, markers, add on demand, save
+ * feedback, the Dream panel and the phone layout.
+ * ------------------------------------------------------------------------- */
+
+/* FR-47-01: the toolbar sticks to the top while the Tree scrolls. */
+.map-toolbar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin-bottom: 10px;
+  background: var(--background);
+  padding: 6px 0;
+}
+
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* NFR-47-03: the sticky toolbar never hides the row in focus. */
+.map-row {
+  scroll-margin-top: 72px;
+}
+
+.map-find {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 200px;
+  max-width: 420px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+}
+
+.map-find:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.map-find-icon {
+  color: var(--text-soft);
+  flex-shrink: 0;
+}
+
+.map-find-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+  font: inherit;
+  color: var(--foreground);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.map-find-count {
+  font-size: var(--font-caption);
+  color: var(--text-label);
+  white-space: nowrap;
+}
+
+.map-find-mark {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+
+.map-row--current-match {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.map-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.map-quick-filter,
+.map-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: var(--font-meta);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.map-tool {
+  border-radius: var(--style-radius-control);
+}
+
+.map-quick-filter:hover,
+.map-tool:hover {
+  border-color: var(--border-strong);
+}
+
+.map-quick-filter:focus-visible,
+.map-tool:focus-visible,
+.map-link-button:focus-visible,
+.map-add-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* On is shown by the tick and the border, not by colour alone. */
+.map-quick-filter--on,
+.map-tool--on {
+  font-weight: 600;
+  color: var(--primary);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+
+.map-quick-filter--on::before {
+  content: "✓";
+}
+
+.map-menu-check {
+  display: inline-block;
+  width: 1.2em;
+}
+
+/* FR-47-15: keys and progress colours, under ?. */
+.map-help {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.map-help h3 {
+  margin: 4px 0;
+  font-size: var(--font-body-sm);
+}
+
+.map-help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-help-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 16px;
+  margin: 4px 0 8px;
+}
+
+.map-help-keys div {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.map-help-keys dt,
+.map-help-keys dd {
+  margin: 0;
+  font-size: var(--font-caption);
+}
+
+.map-help kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 4px;
+  font-family: var(--style-code-font);
+  text-align: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+/* FR-47-07: secondary bits of a row stay, in a smaller size. */
+.map-secondary.MuiChip-root,
+.map-secondary .MuiChip-root {
+  height: 20px;
+  font-size: var(--font-caption);
+}
+
+/* FR-47-08: the tick box's place, kept so rows do not shift when it shows. */
+.map-select-spacer {
+  display: inline-block;
+  width: 28px;
+  flex-shrink: 0;
+}
+
+/* FR-47-06: Late and Blocked as words beside the progress. */
+.map-markers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.map-marker {
+  padding: 0 6px;
+  font-size: var(--font-caption);
+  font-weight: 600;
+  line-height: 1.6;
+  border-radius: var(--radius-pill);
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.map-marker--late {
+  color: var(--destructive);
+  background: var(--danger-bg);
+}
+
+.map-marker--blocked {
+  color: var(--palette-warning-darker);
+  background: var(--palette-warning-lighter);
+}
+
+.map-marker--soft {
+  color: var(--text-label);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+/* FR-47-05: the dream summary line. */
+.map-summary {
+  margin: 4px 0 0;
+  font-size: var(--font-body-sm);
+  color: var(--text-label);
+}
+
+.map-link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--primary);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* FR-47-13: save feedback on the row. */
+.map-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-caption);
+  color: var(--progress-done-text);
+}
+
+.map-row-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  font-size: var(--font-caption);
+  color: var(--destructive);
+}
+
+/* FR-47-09: one quiet add link in place of an open add row. */
+.map-add-slot {
+  padding: 0;
+}
+
+.map-add-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+  background: none;
+  border: 1px dashed transparent;
+  border-radius: var(--style-radius-control);
+  cursor: pointer;
+}
+
+.map-add-link:hover {
+  color: var(--primary);
+  border-color: var(--border);
+}
+
+.map-nudge .map-add-link {
+  margin-left: auto;
+  color: var(--primary);
+}
+
+.map-add-row .map-add {
+  opacity: 1;
+}
+
+/* FR-47-10: "Add 5 tasks?" with the first lines shown. */
+.map-add-many {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+}
+
+.map-add-many > p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 600;
+  color: var(--info-text);
+}
+
+.map-add-many-list {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--font-caption);
+}
+
+.map-no-match {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+/* FR-47-14: the Dream panel beside the Tree, at 1200 px and wider. */
+.map-layout--panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+
+.map-layout-main {
+  min-width: 0;
+}
+
+.map-dream-panel {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+/* FR-47-18: the Tree on a phone. One line per row (arrow, title, status,
+   progress number, ⋮); owner, date and markers wrap to line 2 only when
+   present. Codes and badges are in the drawer. Each level indents at most
+   12 px, with a level line. */
+@media (max-width: 600px) {
+  .map-toolbar .map-find {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .map-tree .map-children {
+    margin-left: 4px;
+    padding-left: 8px;
+  }
+
+  .map-tree .map-row {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .map-tree .map-row > * {
+    order: 0;
+  }
+
+  .map-tree .map-main {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .map-tree .map-code,
+  .map-tree .map-secondary,
+  .map-tree .map-area,
+  .map-tree .map-select-spacer {
+    display: none;
+  }
+
+  .map-tree .map-status {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .map-tree .map-status .MuiSelect-select {
+    max-width: 84px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .map-tree .map-rail {
+    order: 0;
+    flex: 0 0 auto;
+    min-width: 0;
+    width: auto;
+  }
+
+  .map-tree .map-rail .MuiLinearProgress-root {
+    display: none;
+  }
+
+  .map-tree .map-markers {
+    order: 2;
+    flex: 1 1 100%;
+    padding-left: 32px;
+  }
+
+  .map-tree .map-row > .MuiIconButton-root {
+    order: 1;
+    margin: 0;
+  }
+}

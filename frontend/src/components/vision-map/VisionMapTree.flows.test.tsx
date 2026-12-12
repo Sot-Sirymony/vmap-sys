@@ -7,7 +7,7 @@ import * as goalApi from '../../api/goalApi';
 import * as stepApi from '../../api/stepApi';
 import * as taskApi from '../../api/taskApi';
 import { aDream, aGoal, aStep, aTask } from '../../test/builders';
-import { renderPage } from '../../test/render';
+import { currentLocation, renderPage } from '../../test/render';
 import type { Dream, Goal, TaskItem, VisionStep } from '../../types/vision';
 import { DECISION_CHECKLIST_QUESTIONS } from '../../utils/enumLabels';
 import { VisionMapTree } from './VisionMapTree';
@@ -16,6 +16,16 @@ vi.mock('../../api/dreamApi');
 vi.mock('../../api/goalApi');
 vi.mock('../../api/stepApi');
 vi.mock('../../api/taskApi');
+vi.mock('../../api/obstacleApi', () => ({ listObstacles: vi.fn().mockResolvedValue([]) }));
+// BRD 47 (FR-47-12): Edit opens the record detail drawer; RecordDetail has its own tests.
+vi.mock('../record-detail/RecordDetail', () => ({
+  RecordDetail: ({ kind, id, onClose }: { kind: string; id: number; onClose?: () => void }) => (
+    <div>
+      <p>{`Detail of ${kind} ${id}`}</p>
+      <button type="button" onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
 
 const ME = { id: 1, fullName: 'Sok Dara', email: 'dara@example.com', role: 'USER' };
 const dream = aDream({ id: 1, title: 'Become a researcher', status: 'ACTIVE', priority: 'HIGH', whyImportant: 'Help my community', successDefinition: 'One study' });
@@ -54,6 +64,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
 
 const item = (title: string) => screen.getByText(title, { selector: '.map-title' }).closest('[role="treeitem"]') as HTMLElement;
 const menu = async (title: string, label: string) => userEvent.click(within(item(title)).getByRole('button', { name: label }));
+/** FR-47-09: add rows open on demand, from the "+ Add …" link at the end of a parent's children. */
+const openAdd = async (kind: 'goal' | 'step' | 'task', parent: string) => userEvent.click(screen.getByRole('button', { name: `Add ${kind} to ${parent}` }));
+/** FR-47-08: tick boxes show in Select mode. */
+const selectMode = async () => userEvent.click(screen.getByRole('button', { name: 'Select' }));
 
 describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () => {
   beforeEach(() => {
@@ -82,6 +96,9 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
   it('prompts a dream with no goals to break into goals, and adds the first goal', async () => {
     const { onDataChange } = renderTree({ goals: [], steps: [], tasks: [] });
     expect(screen.getByText('Start by breaking this dream into goals — the major results that, together, make it real.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'New goal title' })).not.toBeInTheDocument();
+    await openAdd('goal', 'Become a researcher');
+    expect(screen.getByRole('textbox', { name: 'New goal title' })).toHaveFocus();
     await userEvent.type(screen.getByRole('textbox', { name: 'New goal title' }), 'Prepare one concept note');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 1, title: 'Prepare one concept note' }));
@@ -90,11 +107,12 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('adds a step under a goal with owner and date, continuing its order', async () => {
     renderTree();
-    const [stepTitle] = screen.getAllByRole('textbox', { name: 'New step title' });
+    await openAdd('step', 'Prepare one concept note');
+    const stepTitle = screen.getByRole('textbox', { name: 'New step title' });
     await userEvent.type(stepTitle, 'Define the research gap');
-    const [stepDate] = screen.getAllByLabelText(/^Step target date/);
+    const stepDate = screen.getByLabelText(/^Step target date/);
     await userEvent.type(stepDate, '2027-04-01');
-    expect(screen.getAllByRole('textbox', { name: 'Step owner' })[0]).toHaveValue('Sok Dara');
+    expect(screen.getByRole('textbox', { name: 'Step owner' })).toHaveValue('Sok Dara');
     await userEvent.click(within(stepTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 10, title: 'Define the research gap', owner: 'Sok Dara', targetDate: '2027-04-01', sequenceNumber: 3,
@@ -103,9 +121,10 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('lets a step added in the tree leave the date empty, due with its goal', async () => {
     renderTree();
-    const [stepTitle] = screen.getAllByRole('textbox', { name: 'New step title' });
+    await openAdd('step', 'Prepare one concept note');
+    const stepTitle = screen.getByRole('textbox', { name: 'New step title' });
     await userEvent.type(stepTitle, 'Define the research gap');
-    expect(screen.getAllByLabelText('Step target date (optional)')[0]).toHaveValue('');
+    expect(screen.getByLabelText('Step target date (optional)')).toHaveValue('');
     expect(screen.getByText(/No date chosen: due with the goal on/)).toBeInTheDocument();
     await userEvent.click(within(stepTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
@@ -115,7 +134,8 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('uses the dream\'s date when the goal has none, and adds an undated step when neither has one', async () => {
     const first = renderTree({ goals: [{ ...conceptNote, targetDate: undefined }, tools] });
-    const [stepTitle] = screen.getAllByRole('textbox', { name: 'New step title' });
+    await openAdd('step', 'Prepare one concept note');
+    const stepTitle = screen.getByRole('textbox', { name: 'New step title' });
     await userEvent.type(stepTitle, 'Define the research gap');
     expect(screen.getByText(/No date chosen: due with the dream on/)).toBeInTheDocument();
     await userEvent.click(within(stepTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));
@@ -123,7 +143,8 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     first.unmount();
 
     renderTree({ dream: { ...dream, targetDate: undefined }, goals: [{ ...conceptNote, targetDate: undefined }, tools] });
-    const [noDateTitle] = screen.getAllByRole('textbox', { name: 'New step title' });
+    await openAdd('step', 'Prepare one concept note');
+    const noDateTitle = screen.getByRole('textbox', { name: 'New step title' });
     await userEvent.type(noDateTitle, 'Define the research gap');
     expect(screen.getByText('No date chosen: you can add one later.')).toBeInTheDocument();
     const add = within(noDateTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' });
@@ -137,7 +158,8 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('adds a task under a step with owner and due date (BR-5)', async () => {
     renderTree();
-    const [taskTitle] = screen.getAllByRole('textbox', { name: 'New task title' });
+    await openAdd('task', 'Search literature');
+    const taskTitle = screen.getByRole('textbox', { name: 'New task title' });
     const form = within(taskTitle.closest('form') as HTMLElement);
     await userEvent.type(taskTitle, 'Save 15 articles');
     await userEvent.type(form.getByLabelText(/^Due date/), '2027-02-01');
@@ -149,7 +171,8 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('lets a task added in the tree leave the date empty, due with its step', async () => {
     renderTree({ steps: [{ ...literature, targetDate: '2027-03-15' }, rationale] });
-    const [taskTitle] = screen.getAllByRole('textbox', { name: 'New task title' });
+    await openAdd('task', 'Search literature');
+    const taskTitle = screen.getByRole('textbox', { name: 'New task title' });
     const form = within(taskTitle.closest('form') as HTMLElement);
     await userEvent.type(taskTitle, 'Save 15 articles');
     expect(form.getByLabelText('Due date (optional)')).toHaveValue('');
@@ -163,7 +186,8 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
   it('keeps Add task available and asks for a date only when the step, goal and dream have none (V38.17)', async () => {
     renderTree({ dream: { ...dream, targetDate: undefined }, goals: [{ ...conceptNote, targetDate: undefined }, tools],
       steps: [{ ...literature, targetDate: undefined }, rationale] });
-    const [taskTitle] = screen.getAllByRole('textbox', { name: 'New task title' });
+    await openAdd('task', 'Search literature');
+    const taskTitle = screen.getByRole('textbox', { name: 'New task title' });
     const form = within(taskTitle.closest('form') as HTMLElement);
     expect(form.getByRole('button', { name: 'Add task' })).toBeEnabled();
     await userEvent.click(form.getByRole('button', { name: 'Add task' }));
@@ -180,7 +204,8 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('lets a task in a step with no date take its goal\'s date (V38.17)', async () => {
     renderTree({ steps: [{ ...literature, targetDate: undefined }, rationale] });
-    const [taskTitle] = screen.getAllByRole('textbox', { name: 'New task title' });
+    await openAdd('task', 'Search literature');
+    const taskTitle = screen.getByRole('textbox', { name: 'New task title' });
     const form = within(taskTitle.closest('form') as HTMLElement);
     await userEvent.type(taskTitle, 'Save 15 articles');
     expect(screen.getByText(/No date chosen: due with the goal on/)).toBeInTheDocument();
@@ -227,94 +252,39 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 1, expect.objectContaining({ status: 'ACTIVE', decisionSkippedResearch: false }));
   });
 
-  it('edits the dream, a goal, a step and a task in their forms', async () => {
+  it('edits the dream in its form, and a goal, a step and a task in the record drawer (FR-47-12)', async () => {
     renderTree();
     await menu('Become a researcher', 'Dream actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Edit Dream' });
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Dream' });
     expect(within(dialog).getByRole('textbox', { name: /^Why Important/ })).toHaveValue('Help my community');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 1, expect.objectContaining({ title: 'Become a researcher' }));
 
-    await menu('Learn AI research tools', 'Goal actions');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    dialog = await screen.findByRole('dialog', { name: 'Edit Goal' });
-    await settle();
-    const criteria = within(dialog).getByRole('textbox', { name: /^Success Criteria/ });
-    expect(criteria).toHaveValue('Mentor approves it');
-    await userEvent.clear(criteria);
-    await userEvent.type(criteria, 'Use three tools weekly');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    expect(goalApi.updateGoal).toHaveBeenCalledWith('token', 11, expect.objectContaining({ successCriteria: 'Use three tools weekly' }));
-
-    await menu('Write rationale', 'Step actions');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    dialog = await screen.findByRole('dialog', { name: 'Edit Step' });
-    expect(within(dialog).getByRole('checkbox', { name: /Complex step/ })).toBeChecked();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    expect(stepApi.updateStep).toHaveBeenCalledWith('token', 21, expect.objectContaining({ complex: true }));
-
-    await menu('Search PubMed', 'Task actions');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    dialog = await screen.findByRole('dialog', { name: 'Edit Task' });
-    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Blocked' }));
-    await settle();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Blocker Reason/ }), 'Library is closed');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    expect(taskApi.updateTask).toHaveBeenCalledWith('token', 30, expect.objectContaining({ status: 'BLOCKED', blockerReason: 'Library is closed' }));
-  });
-
-  it('saves the edit forms with their dates left empty; a task falls back to its parent\'s date (V38.17)', async () => {
-    renderTree();
-    await menu('Write rationale', 'Step actions');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Edit Step' });
-    const stepDate = within(dialog).getByLabelText(/^Target Date \(optional\)/);
-    expect(stepDate).not.toBeRequired();
-    fireEvent.change(stepDate, { target: { value: '' } });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    expect(stepApi.updateStep).toHaveBeenCalledWith('token', 21, expect.objectContaining({ targetDate: undefined }));
-
-    await menu('Search PubMed', 'Task actions');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    dialog = await screen.findByRole('dialog', { name: 'Edit Task' });
-    const due = within(dialog).getByLabelText(/^Due Date \(optional\)/);
-    expect(due).not.toBeRequired();
-    fireEvent.change(due, { target: { value: '' } });
-    expect(within(dialog).getByText(/No date chosen: due on .*, the date of its step\./)).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    expect(taskApi.updateTask).toHaveBeenCalledWith('token', 30, expect.objectContaining({ dueDate: literature.targetDate }));
-  });
-
-  it('asks for a due date when the task\'s step, goal and dream have none (V38.17)', async () => {
-    renderTree({
-      dream: { ...dream, targetDate: undefined },
-      goals: [{ ...conceptNote, targetDate: undefined }, tools],
-      steps: [{ ...literature, targetDate: undefined }, rationale],
-    });
-    await menu('Search PubMed', 'Task actions');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Task' });
-    fireEvent.change(within(dialog).getByLabelText(/^Due Date \(optional\)/), { target: { value: '' } });
-    expect(within(dialog).getByText('Its step, goal and dream have no date, so choose a due date.')).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    expect(taskApi.updateTask).not.toHaveBeenCalled();
-  });
-
-  it('cancels each edit form without saving', async () => {
-    renderTree();
-    for (const [title, label, name] of [
-      ['Become a researcher', 'Dream actions', 'Edit Dream'], ['Learn AI research tools', 'Goal actions', 'Edit Goal'],
-      ['Search literature', 'Step actions', 'Edit Step'], ['Search PubMed', 'Task actions', 'Edit Task'],
+    for (const [title, label, kind, id] of [
+      ['Learn AI research tools', 'Goal actions', 'goal', 11], ['Write rationale', 'Step actions', 'step', 21],
+      ['Search PubMed', 'Task actions', 'task', 30],
     ] as const) {
       await menu(title, label);
       await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-      await userEvent.click(within(await screen.findByRole('dialog', { name })).getByRole('button', { name: 'Cancel' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(await screen.findByText(`Detail of ${kind} ${id}`)).toBeInTheDocument();
+      expect(currentLocation()).toBe(`/?open=${id}&openKind=${kind}`);
+      await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByText(`Detail of ${kind} ${id}`)).not.toBeInTheDocument());
+      // Closing returns focus to the row that opened it (AC-47-12).
+      await waitFor(() => expect(item(title)).toHaveFocus());
     }
+    // No second edit form for these records remains (NFR-47-04).
+    expect(screen.queryByRole('dialog', { name: /Edit (Goal|Step|Task)/ })).not.toBeInTheDocument();
+  });
+
+  it('cancels the dream form without saving', async () => {
+    renderTree();
+    await menu('Become a researcher', 'Dream actions');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Edit Dream' })).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(dreamApi.updateDream).not.toHaveBeenCalled();
-    expect(taskApi.updateTask).not.toHaveBeenCalled();
   });
 
   it('archives a goal, a step and a task after confirming, showing what goes with them', async () => {
@@ -344,7 +314,9 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('archives the ticked rows at once, skipping rows under a ticked row (V29 AR-FR-07, AR-FR-08)', async () => {
     const { onDataChange } = renderTree();
-    // Tick boxes are always there; the bar shows once something is ticked.
+    // FR-47-08: no tick boxes until Select is on (AC-47-01).
+    expect(screen.queryByRole('checkbox', { name: 'Select Learn AI research tools' })).not.toBeInTheDocument();
+    await selectMode();
     expect(screen.queryByRole('button', { name: /Archive selected/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search literature' }));
@@ -367,6 +339,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('archives the whole dream when its row is ticked (V29 D-29-5)', async () => {
     renderTree();
+    await selectMode();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Become a researcher' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
     await userEvent.click(screen.getByRole('button', { name: 'Archive selected (2)' }));
@@ -377,6 +350,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('clears the selection with Clear', async () => {
     renderTree();
+    await selectMode();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByRole('checkbox', { name: 'Select Search PubMed' })).not.toBeChecked();
@@ -392,6 +366,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
     it('gives archived rows a tick box, with Restore and Delete permanently for them and Archive for active rows', async () => {
       renderTree(archivedPlan());
+      await selectMode();
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
       expect(screen.getByRole('button', { name: 'Restore selected (1)' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Delete permanently (1)' })).toBeInTheDocument();
@@ -405,6 +380,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
     it('restores every ticked archived row, parents first', async () => {
       const { onDataChange } = renderTree(archivedPlan());
+      await selectMode();
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search literature' }));
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
@@ -422,6 +398,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
     it('deletes the ticked archived rows for good after a warning, skipping rows under a ticked row', async () => {
       const { onDataChange } = renderTree(archivedPlan());
+      await selectMode();
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search literature' }));
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
       await userEvent.click(screen.getByRole('button', { name: 'Delete permanently (2)' }));
@@ -449,6 +426,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
         );
       }
       renderPage(<Harness />, { auth: { user: ME } });
+      await selectMode();
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Write rationale' }));
       await userEvent.click(screen.getByRole('button', { name: 'Hide archived' }));
@@ -460,6 +438,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
   it('reports how many were archived when one in the selection fails', async () => {
     vi.mocked(stepApi.archiveStep).mockRejectedValue(new Error('Server error'));
     renderTree();
+    await selectMode();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search literature' }));
     await userEvent.click(screen.getByRole('button', { name: 'Archive selected (2)' }));
@@ -555,9 +534,16 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await waitFor(() => expect(goalApi.reorderGoals).toHaveBeenCalledWith('token', 1, [11, 10]));
   });
 
-  it('narrows the tree with the page’s filters', () => {
-    renderTree({ statusFilter: 'BLOCKED' });
-    expect(screen.getByText('No goals match these filters.')).toBeInTheDocument();
+  it('narrows the tree with the page’s filters, and clears them when nothing matches (FR-47-04)', async () => {
+    const onClearPageFilters = vi.fn();
+    renderPage(
+      <VisionMapTree dream={dream} visionAreaName="Career" goals={[conceptNote, tools]} steps={[literature, rationale]} tasks={[pubmed, scholar]}
+        token="token" onDataChange={vi.fn()} statusFilter="BLOCKED" onClearPageFilters={onClearPageFilters} />,
+      { auth: { user: ME } },
+    );
+    expect(screen.getByText('Nothing matches')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(onClearPageFilters).toHaveBeenCalled();
   });
 
   it('shows why a status change failed', async () => {
@@ -598,44 +584,41 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     renderTree();
     item('Prepare one concept note').focus();
     await userEvent.keyboard('n');
-    await waitFor(() => expect(screen.getAllByRole('textbox', { name: 'New step title' })[0]).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'New step title' })).toHaveFocus());
     item('Search PubMed').focus();
     await userEvent.keyboard('n');
-    await waitFor(() => expect(screen.getAllByRole('textbox', { name: 'New task title' })[0]).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'New task title' })).toHaveFocus());
   });
 
-  it('shows why an edit, an archive, a restore, a delete or an add failed', async () => {
-    vi.mocked(goalApi.updateGoal).mockRejectedValue(new Error('Target date is after the dream.'));
+  it('shows why an archive or an add failed', async () => {
     vi.mocked(stepApi.archiveStep).mockRejectedValue(new Error('Step is in use.'));
     vi.mocked(stepApi.createStep).mockRejectedValue(new Error('Owner is required.'));
     vi.mocked(taskApi.createTask).mockRejectedValue(new Error('Due date is required.'));
     vi.mocked(goalApi.createGoal).mockRejectedValue(new Error('Title is too long.'));
     renderTree();
 
-    await menu('Learn AI research tools', 'Goal actions');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Edit Goal' })).getByRole('button', { name: 'Save changes' }));
-    expect(await screen.findByText('Target date is after the dream.')).toBeInTheDocument();
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-
     await menu('Search literature', 'Step actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
-    expect(await screen.findByText('Step is in use.')).toBeInTheDocument();
+    // FR-47-13: on the row, not above the Tree.
+    expect(within(item('Search literature')).getByRole('alert')).toHaveTextContent('Step is in use.');
 
-    const [stepTitle] = screen.getAllByRole('textbox', { name: 'New step title' });
+    await openAdd('step', 'Prepare one concept note');
+    const stepTitle = screen.getByRole('textbox', { name: 'New step title' });
     await userEvent.type(stepTitle, 'Draft methodology');
-    await userEvent.type(screen.getAllByLabelText(/^Step target date/)[0], '2027-04-01');
+    await userEvent.type(screen.getByLabelText(/^Step target date/), '2027-04-01');
     await userEvent.click(within(stepTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Owner is required.')).toBeInTheDocument();
 
-    const [taskTitle] = screen.getAllByRole('textbox', { name: 'New task title' });
+    await openAdd('task', 'Search literature');
+    const taskTitle = screen.getByRole('textbox', { name: 'New task title' });
     const taskForm = within(taskTitle.closest('form') as HTMLElement);
     await userEvent.type(taskTitle, 'Save articles');
     await userEvent.type(taskForm.getByLabelText(/^Due date/), '2027-02-01');
     await userEvent.click(taskForm.getByRole('button', { name: 'Add task' }));
     expect(await screen.findByText('Due date is required.')).toBeInTheDocument();
 
+    await openAdd('goal', 'Become a researcher');
     const goalTitle = screen.getByRole('textbox', { name: 'New goal title' });
     await userEvent.type(goalTitle, 'x');
     await userEvent.click(within(goalTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));

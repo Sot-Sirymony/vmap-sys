@@ -134,6 +134,42 @@ instead of the Dream Coach. Each section also has a **Help with this section** b
   if you like, then choose **Apply to draft** (Build my plan) or **Save to my plan** (Plan page), or **Dismiss** it.
   Nothing changes unless you choose it.
 
+### Working in the Tree (V47)
+
+Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, their steps and their tasks.
+
+- **Toolbar.** It stays at the top while you scroll.
+  - **Find in plan** looks for a title or a code (such as T-014). Matching rows stay with their parents; the rest
+    fold away. **Enter** goes to the next match, **Shift+Enter** to the previous one, **Esc** clears it and brings
+    the Tree back as it was.
+  - **Needs attention** shows only late or blocked work, **Due this week** what is due by Sunday, and
+    **Hide completed** hides what is finished. They combine with each other and with the page's Priority and
+    Status filters. When nothing matches, **Clear filters** turns them all off.
+  - **Fold** opens or closes every branch at once: **Expand all**, **Collapse all**, **Goals only**, **Down to steps**.
+  - **Select** shows a tick box on every row, to archive, restore or delete several rows at once. **Done** leaves
+    Select and clears the ticks. Without Select, a row's tick box shows when you point at the row or move to it with
+    the keyboard.
+  - **?** lists the keys and what the progress colours mean. It opens by itself the first time.
+- **What needs you.** The dream row sums up the plan, for example "4 late · 2 blocked · 6 due this week"; choose a
+  part to show just those. Late and blocked tasks say **Late** or **Blocked**, and their steps and goals say how many
+  sit under them ("2 late").
+- **Adding.** Each goal ends with **+ Add step**, each step with **+ Add task**, the dream with **+ Add goal** (or
+  press **N** on a row). The add row keeps the owner you used last in this dream. Paste a list (one item per line,
+  bullets and numbers are removed) and choose **Add 5** to add them all in order with the same owner and date. A task
+  with no date of its own takes its step's, goal's or dream's date; when none has one, you are asked for a date first.
+- **Changing.** Change a status, rename a row (double-click or **Enter**) or type a progress right on the row:
+  **Saved** shows beside it for a moment. If a change fails, the row says why and offers **Try again**.
+- **Editing.** **Edit** on a goal, step or task opens its record details at the side (see *Record details*), with
+  every field. The dream keeps its own form.
+- **Dream panel.** On a wide screen the dream's commitment, sharing and Build my plan sit in a panel to the right of
+  the Tree. **Hide dream panel** hides it for that dream. On smaller screens they come after the Tree.
+- **Keys.** ↑ ↓ move · → ← open or close · **Enter** rename · **N** add · **/** or **Ctrl/⌘+F** find · **\*** open all
+  under the row · **-** close all · **S** Select.
+- **Phone.** Each row is one line (title, status, progress); owner, date and Late or Blocked go on a second line when
+  there are any. The toolbar keeps Find and puts the rest under **Filters** and **⋯**.
+
+The Tree remembers its folds, quick filters and Select for each dream, in this browser.
+
 ## Strengths and Gaps
 
 Take an honest look at what you bring and what you lack for one dream. You are not trying
@@ -857,8 +893,8 @@ for each suggestion up to four times a day per obstacle.
 ## Record details (tasks, steps and goals)
 
 Click the title of a task, step or goal (on the Tasks board, in the Tasks list, on
-the Goals page or the Steps page) to open its **record details** at the side of the
-page. The list stays in view behind it. Press **Esc** or the **✕** to close it; focus
+the Goals page or the Steps page), or choose **Edit** on a row of the Vision Map Tree,
+to open its **record details** at the side of the page. The list stays in view behind it. Press **Esc** or the **✕** to close it; focus
 returns to the row you opened it from. **Full screen** opens the same view as its own
 page, and **Copy link** copies a link straight to it (`/tasks/12`, `/steps/7`,
 `/goals/3`).
@@ -872,7 +908,9 @@ page, and **Copy link** copies a link straight to it (`/tasks/12`, `/steps/7`,
   **Activity**: progress updates, status changes and your coach's comments. Coach
   comments on a step also show on that step's tasks.
 - **Right:** the **status** button (pick a new status from its menu), then **Details**:
-  owner (**Me** fills in your name), priority, dates, progress and hours. Changes save
+  owner (**Me** fills in your name), priority, dates, progress and hours; a task's rank
+  and energy; a step's owner, kind of gap and what is missing; a goal's rank, moonshot
+  and date scheduling. Changes save
   as soon as you leave the field. Choosing **Blocked** asks what is blocking the task
   first. Completing a goal whose steps are not all done asks you to confirm.
 

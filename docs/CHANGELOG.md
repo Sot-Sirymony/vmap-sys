@@ -17,6 +17,36 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 47.0.0 — Vision Map Tree: a calmer, faster Tree (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 47.0.0](VMS_BRD_V47.0.0.md), all three phases, with the proposed answers to Q-47-2, Q-47-3, Q-47-5 and
+Q-47-6. No business rule changed; no migration and no backend change.
+
+- **Toolbar:** sticky; Find in plan (title or code, with match count, Enter / Shift+Enter, Esc restores the folds);
+  quick filters Needs attention, Due this week, Hide completed, combined with the page filters; Nothing matches with
+  Clear filters; Fold menu (Expand all, Collapse all, Goals only, Down to steps); Select; ? help with the keys and the
+  progress legend, open on the first visit only.
+- **Rows:** dream summary line (late, blocked, due this week) whose parts show just those; Late and Blocked markers on
+  tasks, counts on steps and goals; tick boxes only in Select mode, on hover and on focus (Q-47-2); Saved, or the
+  reason and Try again, on the row that changed.
+- **Adding:** + Add goal / step / task at the end of each branch and N on a row; paste a list to add many in order;
+  the last owner is remembered per dream; a task with no date takes its parents' date or asks for one.
+- **Editing:** Edit on a goal, step or task opens its record details drawer (BRD 41) at `?open=&openKind=`, and focus
+  returns to the row on close; the drawer gains the goal's rank, moonshot and date scheduling, the step's owner and
+  kind of gap, and the task's rank and energy, plus Break into smaller tasks and the What changed prompt when a task
+  leaves Blocked. The dream keeps its own form.
+- **Layout:** Dream panel beside the Tree at 1200 px and wider (Q-47-5), hidden per dream; phone layout below 600 px
+  with one-line rows and the toolbar under Filters and ⋯. Folds, quick filters and Select are remembered per dream.
+  New keys: / and Ctrl/⌘+F, \*, -, S, N.
+- **Code:** `VisionMapTree.tsx` split into `tree/` (model, mutations, toolbar, selection bar, add rows, row parts,
+  drag) so no file is over 800 lines (NFR-47-06); `usePlanRecordDrawer`, `planFields`.
+- **Tests:** `treeModel.test.ts`, `VisionMapTree.v47.test.tsx`, `RecordDetail.planFields.test.tsx`,
+  `treeWording.test.ts` (no untranslated text in the Tree), updated Tree, flow and Dream page tests.
+- **Docs:** [UX_TEST_TREE.md](UX_TEST_TREE.md) (five-user test, both rounds), [UAT_V47.md](UAT_V47.md), user guide,
+  `km-review-v47.csv`.
+- **Still to do:** round 1 of the usability test on a 46.0.0 build (the baseline); round 2 on this build; UAT; Khmer
+  review; named product owner (Q-47-1) and KPI targets (Q-47-4).
+
 ## 46.0.0 — Streamline: an easier, faster, clearer review (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 46.0.0](VMS_BRD_V46.0.0.md), all three phases, with the proposed answers to Q-46-2, Q-46-3, Q-46-5 and

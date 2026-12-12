@@ -128,7 +128,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
     <CrudModalForm
       editing
       createLabel={tr('Save')}
-      editTitle="Edit Dream"
+      editTitle={tr('Edit Dream')}
       saving={dreamSaving}
       onSubmit={submitDreamEdit}
       onCancelEdit={onClose}
@@ -141,7 +141,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       <label>
         {tr('Type')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Type' }} value={dreamTypeField} onChange={(event) => setDreamTypeField(event.target.value as DreamType)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Type') }} value={dreamTypeField} onChange={(event) => setDreamTypeField(event.target.value as DreamType)}>
             <MenuItem value="SHORT_TERM">{tr('Short Term')}</MenuItem>
             <MenuItem value="LONG_TERM">{tr('Long Term')}</MenuItem>
             <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
@@ -155,7 +155,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       <label>
         {tr('Priority')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Priority' }} value={dreamPriority} onChange={(event) => setDreamPriority(event.target.value as Priority)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={dreamPriority} onChange={(event) => setDreamPriority(event.target.value as Priority)}>
             {PRIORITY_OPTIONS.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
           </Select>
         </FormControl>
@@ -172,7 +172,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       <label>
         {tr('Status')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Status' }} value={dreamStatusField} onChange={(event) => setDreamStatusField(event.target.value as DreamStatus)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={dreamStatusField} onChange={(event) => setDreamStatusField(event.target.value as DreamStatus)}>
             {DREAM_STATUSES.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
           </Select>
         </FormControl>
@@ -196,7 +196,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       <label className="field-full">
         {tr('Target date scheduling')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Target date scheduling' }} value={dreamScheduleMode} onChange={(event) => setDreamScheduleMode(event.target.value as ScheduleMode)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Target date scheduling') }} value={dreamScheduleMode} onChange={(event) => setDreamScheduleMode(event.target.value as ScheduleMode)}>
             <MenuItem value="BOTTOM_UP">{scheduleModeLabels.BOTTOM_UP}</MenuItem>
             <MenuItem value="TOP_DOWN_FIXED">{scheduleModeLabels.TOP_DOWN_FIXED}</MenuItem>
           </Select>
@@ -246,7 +246,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
         <Textarea value={dreamSuccessDefinition} onChange={(event) => setDreamSuccessDefinition(event.target.value)} />
       </label>
       <label className="field-full">
-        Description
+        {tr('Description')}
         <Textarea value={dreamDescription} onChange={(event) => setDreamDescription(event.target.value)} />
       </label>
     </CrudModalForm>

@@ -45,6 +45,11 @@ import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
 import { Textarea } from '../common/Textarea';
 import { InlineEditText } from './InlineEditText';
+import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
+import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
+import { BreakDownDialog } from '../coaching/BreakDownDialog';
+import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
+import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
 import { TaskChecklist } from './TaskChecklist';
 
 export type RecordKind = 'task' | 'step' | 'goal';
@@ -139,6 +144,10 @@ export function RecordDetail({
   const [statusMenu, setStatusMenu] = useState<HTMLElement | null>(null);
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
   const [blockerFor, setBlockerFor] = useState<string | null>(null);
+  // BRD 47 (A-02): what the Tree's task form also asked, now asked here.
+  const [leavingBlocked, setLeavingBlocked] = useState<WorkStatus | null>(null);
+  const [breakingDown, setBreakingDown] = useState(false);
+  const energyNudge = useEnergyOvercommitNudge();
   const [confirmGoalComplete, setConfirmGoalComplete] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [obstaclesOpen, setObstaclesOpen] = useState(false);
@@ -202,8 +211,13 @@ export function RecordDetail({
 
   async function saveTask(changes: Partial<TaskItem>) {
     if (!task) return;
-    await updateTask(token, task.id, taskRequest({ ...task, ...changes }));
+    const next = { ...task, ...changes };
+    await updateTask(token, task.id, taskRequest(next));
     await afterSave();
+    // FR-34.4: a DRAIN task that tips its week over the limit gets a prompt; it never blocks the save.
+    if (plan && ('energyDemand' in changes || 'dueDate' in changes)) {
+      energyNudge.maybeNudge(next.dueDate, next.energyDemand, task.id, plan.tasks);
+    }
   }
 
   async function saveStep(changes: Partial<VisionStep>) {
@@ -228,16 +242,12 @@ export function RecordDetail({
           setBlockerFor(task.blockerReason ?? '');
           return;
         }
-        await updateTaskStatus(token, task.id, next);
-        await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
-        if (next === 'COMPLETED') {
-          nextActionPrompts.afterComplete(createdFrom);
-          nudgeAfterTaskComplete({
-            token, completedTaskId: task.id,
-            tasks: plan.tasks.map((item) => (item.id === task.id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
-            steps: plan.steps, goals: plan.goals, showToast, onApplied: () => void afterSave(),
-          });
+        if (leavesBlocked(task.status, next)) {
+          // V17 BL-FR-27: leaving Blocked asks what changed first.
+          setLeavingBlocked(next);
+          return;
         }
+        await saveTaskStatus(next);
       } else if (kind === 'step' && step) {
         await updateStepStatus(token, step.id, next);
         await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
@@ -259,6 +269,29 @@ export function RecordDetail({
         await updateGoalStatus(token, goal.id, next);
         await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
       }
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'));
+    }
+  }
+
+  async function saveTaskStatus(next: WorkStatus, changeNote?: string) {
+    if (!task || !plan) return;
+    await (changeNote ? updateTaskStatus(token, task.id, next, changeNote) : updateTaskStatus(token, task.id, next));
+    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
+    if (next === 'COMPLETED') {
+      nextActionPrompts.afterComplete(createdFrom);
+      nudgeAfterTaskComplete({
+        token, completedTaskId: task.id,
+        tasks: plan.tasks.map((item) => (item.id === task.id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
+        steps: plan.steps, goals: plan.goals, showToast, onApplied: () => void afterSave(),
+      });
+    }
+  }
+
+  async function leaveBlocked(next: WorkStatus, note: string | undefined) {
+    setLeavingBlocked(null);
+    try {
+      await saveTaskStatus(next, note);
     } catch (caught) {
       showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'));
     }
@@ -536,6 +569,7 @@ export function RecordDetail({
         value: <InlineEditText label={tr('Blocker reason')} value={task.blockerReason ?? ''} required multiline readOnly={locked} onSave={(next) => saveTask({ blockerReason: next })} />,
       });
     }
+    detailRows.push(...taskExtraRows(task, locked, save, saveTask));
   } else if (kind === 'step' && step) {
     detailRows.push(
       { label: tr('Sequence'), value: <span>{step.sequenceNumber}</span> },
@@ -565,6 +599,7 @@ export function RecordDetail({
           </span>
         ),
       },
+      ...stepExtraRows(step, locked, save, saveStep),
     );
   } else if (goal) {
     detailRows.push(
@@ -580,6 +615,7 @@ export function RecordDetail({
           </span>
         ),
       },
+      ...goalExtraRows(goal, locked, save, saveGoal),
     );
   }
 
@@ -613,6 +649,9 @@ export function RecordDetail({
                 <IconButton size="small" aria-label={tr('More actions')} aria-haspopup="menu" onClick={(event) => setMoreMenu(event.currentTarget)}><MoreHorizontal size={16} /></IconButton>
               </Tooltip>
               <Menu anchorEl={moreMenu} open={Boolean(moreMenu)} onClose={() => setMoreMenu(null)}>
+                {task && canBreakDown(task) && (
+                  <MenuItem onClick={() => { setMoreMenu(null); setBreakingDown(true); }}>{tr('Break into smaller tasks')}</MenuItem>
+                )}
                 <MenuItem onClick={() => void archiveOrRestore()}>{record.archived ? tr('Restore') : tr('Archive')}</MenuItem>
               </Menu>
             </>
@@ -867,6 +906,15 @@ export function RecordDetail({
       {blockerFor !== null && (
         <BlockerReasonDialog initial={blockerFor} onCancel={() => setBlockerFor(null)} onSave={(reason) => void saveBlocked(reason)} />
       )}
+      {leavingBlocked && task && (
+        <WhatChangedDialog taskTitle={task.title} onCancel={() => setLeavingBlocked(null)}
+          onSubmit={(note) => void leaveBlocked(leavingBlocked, note)} />
+      )}
+      {breakingDown && task && (
+        <BreakDownDialog token={token} task={task} onClose={() => setBreakingDown(false)}
+          onSaved={() => { setBreakingDown(false); void afterSave(); }} />
+      )}
+      {energyNudge.dialog}
       {confirmGoalComplete && (
         <ConfirmDialog
           title={tr('Complete this goal anyway?')}

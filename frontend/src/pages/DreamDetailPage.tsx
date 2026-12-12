@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RecordCode } from '../components/common/RecordCode';
-import { ChartGantt, LayoutGrid, ListTree, MoonStar, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
+import { ChartGantt, LayoutGrid, ListTree, MoonStar, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
 import { archiveDream, getDreamArchiveImpact, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
@@ -41,7 +41,7 @@ import { useStoredState } from '../hooks/useStoredState';
 import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
 import { useTimelineReschedule } from '../hooks/useTimelineReschedule';
-import { useUrlFilter } from '../hooks/useUrlFilter';
+import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
 import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { DreamCommitmentCard } from '../components/vision-map/DreamCommitmentCard';
@@ -93,6 +93,12 @@ export function DreamDetailPage() {
   // picker stays out; the rest sit behind a "Filters" button.
   const isPhone = useMediaQuery('(max-width:600px)');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const setUrlFilters = useUrlFilterBatch();
+  // BRD 47 (FR-47-14): at 1200 px and wider the dream's support cards sit in a
+  // Dream panel beside the map; narrower, they follow it. FR-47-19: a closed
+  // panel stays closed for that dream, in this browser.
+  const wide = useMediaQuery('(min-width:1200px)');
+  const [panelClosedFor, setPanelClosedFor] = useStoredState<number[]>('vms-map-panel-closed', []);
   // V16 (TL-FR-01, TL-FR-04): Tree or Timeline. The URL wins, so a link opens
   // the view it names; otherwise the view last used in this browser.
   const [urlView, setUrlView] = useUrlFilter('view');
@@ -606,9 +612,10 @@ export function DreamDetailPage() {
             { label: selectedDream.title },
           ]}
         />
-        {/* On a phone the map itself comes first; the supporting cards
-            follow it, so the tree isn't several screens down. */}
-        {!isPhone && supportCards}
+        {/* FR-47-14: the map comes first. Wide screens show the support cards
+            in a Dream panel beside it; narrower ones, after it. */}
+        <Box className={`map-layout${wide && !panelClosedFor.includes(selectedDream.id) ? ' map-layout--panel' : ''}`}>
+        <Box className="map-layout-main">
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
           <ToggleButtonGroup
             size="small"
@@ -621,6 +628,15 @@ export function DreamDetailPage() {
             <ToggleButton value="timeline"><ChartGantt size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
           </ToggleButtonGroup>
           <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('View full timeline')}</Button>
+          {wide && (
+            <Button variant="secondary" aria-expanded={!panelClosedFor.includes(selectedDream.id)} aria-controls="map-dream-panel"
+              onClick={() => setPanelClosedFor(panelClosedFor.includes(selectedDream.id)
+                ? panelClosedFor.filter((id) => id !== selectedDream.id) : [...panelClosedFor, selectedDream.id])}>
+              {panelClosedFor.includes(selectedDream.id)
+                ? <><PanelRightOpen size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Show dream panel')}</>
+                : <><PanelRightClose size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Hide dream panel')}</>}
+            </Button>
+          )}
         </Box>
         {dreamView === 'timeline' && (
           <VisionMapTimeline
@@ -644,6 +660,7 @@ export function DreamDetailPage() {
             ones the timeline opens (TL-FR-27), so dates change in one place. */}
         <Box sx={{ display: dreamView === 'timeline' ? 'none' : 'block' }}>
         <VisionMapTree
+          key={selectedDream.id}
           editRequest={editRequest}
           addRequest={addRequest}
           dream={selectedDream}
@@ -656,9 +673,15 @@ export function DreamDetailPage() {
           onDreamPermanentlyDeleted={() => navigate('/dreams')}
           priorityFilter={filterPriority}
           statusFilter={filterStatus}
+          onClearPageFilters={() => setUrlFilters({ priority: '', status: '' })}
         />
         </Box>
-        {isPhone && <Box sx={{ mt: 2 }}>{supportCards}</Box>}
+        </Box>
+        {wide && !panelClosedFor.includes(selectedDream.id) && (
+          <aside id="map-dream-panel" className="map-dream-panel" aria-label={tr('Dream panel')}>{supportCards}</aside>
+        )}
+        </Box>
+        {!wide && <Box sx={{ mt: 2 }}>{supportCards}</Box>}
         </>
       )}
       {timelineActions.dialogs}

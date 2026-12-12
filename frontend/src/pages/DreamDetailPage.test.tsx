@@ -276,14 +276,15 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(screen.queryByRole('region', { name: 'Timeline of Become a researcher' })).not.toBeInTheDocument();
   });
 
-  it('opens the same edit form as the tree when a timeline bar is chosen (TL-FR-27)', async () => {
+  it('opens the same record drawer as the tree when a timeline bar is chosen (TL-FR-27, FR-47-12)', async () => {
     renderMap('/dreams/1?view=timeline');
     const timeline = within(await screen.findByRole('region', { name: 'Timeline of Become a researcher' }));
 
     await userEvent.click(timeline.getByRole('button', { name: /^Goal G-001 Prepare one concept note/ }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Goal' });
-    expect(within(dialog).getByDisplayValue('Prepare one concept note')).toBeInTheDocument();
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByRole('heading', { name: 'Prepare one concept note' })).toBeInTheDocument();
+    expect(currentLocation()).toBe('/dreams/1?view=timeline&open=10&openKind=goal');
   });
 
   it('shows every dream on one timeline from the overview, grouped by vision area (TL-FR-02)', async () => {
@@ -312,9 +313,9 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
 
   it('opens the record named in the link from a timeline bar, then forgets it (TL-FR-27)', async () => {
     renderMap('/dreams/1?view=timeline&edit=goal-10');
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Goal' });
-    expect(within(dialog).getByDisplayValue('Prepare one concept note')).toBeInTheDocument();
-    await waitFor(() => expect(currentLocation()).toBe('/dreams/1?view=timeline'));
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByRole('heading', { name: 'Prepare one concept note' })).toBeInTheDocument();
+    await waitFor(() => expect(currentLocation()).toBe('/dreams/1?view=timeline&open=10&openKind=goal'));
   });
 });
 

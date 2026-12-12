@@ -1,0 +1,201 @@
+import { useState, type ReactNode, type RefObject } from 'react';
+import { ChevronDown, ChevronUp, CircleHelp, Filter, ListChecks, MoreHorizontal, Search, X } from 'lucide-react';
+import IconButton from '@mui/material/IconButton';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import { tr } from '../../../i18n/translate';
+import { ProgressLegend } from './TreeRowParts';
+import type { FoldChoice, QuickFilter } from './treeModel';
+
+export const QUICK_LABELS: Record<QuickFilter, string> = {
+  attention: 'Needs attention',
+  week: 'Due this week',
+  hideCompleted: 'Hide completed',
+};
+
+const FOLD_LABELS: Record<FoldChoice, string> = {
+  expandAll: 'Expand all',
+  collapseAll: 'Collapse all',
+  goalsOnly: 'Goals only',
+  downToSteps: 'Down to steps',
+};
+
+const KEYS: [string, string][] = [
+  ['↑ ↓', 'Move between rows'],
+  ['→ ←', 'Open or close a branch'],
+  ['Enter', 'Rename the row'],
+  ['N', 'Add under the row'],
+  ['/', 'Find in plan'],
+  ['*', 'Open everything under the row'],
+  ['-', 'Close every branch'],
+  ['S', 'Turn Select on or off'],
+];
+
+type Props = {
+  find: string;
+  onFindChange: (value: string) => void;
+  findRef: RefObject<HTMLInputElement | null>;
+  matchCount: number;
+  /** The match in focus, counted from 0; -1 before the first jump. */
+  matchIndex: number;
+  onJump: (direction: 1 | -1) => void;
+  quick: QuickFilter[];
+  onToggleQuick: (filter: QuickFilter) => void;
+  onFold: (choice: FoldChoice) => void;
+  selectMode: boolean;
+  onToggleSelect: () => void;
+  helpOpen: boolean;
+  onToggleHelp: () => void;
+  isPhone: boolean;
+};
+
+/**
+ * FR-47-01: the Tree's toolbar, above the dream row and sticky while the Tree
+ * scrolls. On a phone (FR-47-18) it keeps Find, and folds the quick filters
+ * into Filters and the rest into ⋯.
+ */
+export function TreeToolbar(props: Props) {
+  const { find, onFindChange, findRef, matchCount, matchIndex, onJump, quick, onToggleQuick, onFold, selectMode, onToggleSelect,
+    helpOpen, onToggleHelp, isPhone } = props;
+  const [foldMenu, setFoldMenu] = useState<HTMLElement | null>(null);
+  const [filterMenu, setFilterMenu] = useState<HTMLElement | null>(null);
+  const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
+  const finding = find.trim() !== '';
+
+  const findBox = (
+    <div className="map-find" role="search">
+      <Search size={16} aria-hidden="true" className="map-find-icon" />
+      <input
+        ref={findRef}
+        className="map-find-input"
+        type="search"
+        value={find}
+        placeholder={tr('Find in plan')}
+        aria-label={tr('Find in plan (title or code)')}
+        aria-describedby={finding ? 'map-find-count' : undefined}
+        onChange={(event) => onFindChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            onJump(event.shiftKey ? -1 : 1);
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            onFindChange('');
+          }
+        }}
+      />
+      {finding && (
+        <>
+          <span id="map-find-count" className="map-find-count">
+            {matchCount === 0 ? tr('No match') : tr('{current} of {total}', { current: Math.max(matchIndex, 0) + 1, total: matchCount })}
+          </span>
+          <IconButton size="small" aria-label={tr('Previous match')} disabled={matchCount === 0} onClick={() => onJump(-1)}>
+            <ChevronUp size={16} />
+          </IconButton>
+          <IconButton size="small" aria-label={tr('Next match')} disabled={matchCount === 0} onClick={() => onJump(1)}>
+            <ChevronDown size={16} />
+          </IconButton>
+          <IconButton size="small" aria-label={tr('Clear find')} onClick={() => onFindChange('')}>
+            <X size={16} />
+          </IconButton>
+        </>
+      )}
+    </div>
+  );
+
+  const quickButtons = (
+    <div className="map-quick" role="group" aria-label={tr('Quick filters')}>
+      {(Object.keys(QUICK_LABELS) as QuickFilter[]).map((filter) => (
+        <button key={filter} type="button" className={`map-quick-filter${quick.includes(filter) ? ' map-quick-filter--on' : ''}`}
+          aria-pressed={quick.includes(filter)} onClick={() => onToggleQuick(filter)}>
+          {tr(QUICK_LABELS[filter])}
+        </button>
+      ))}
+    </div>
+  );
+
+  const foldItems = (close: () => void) => (Object.keys(FOLD_LABELS) as FoldChoice[]).map((choice) => (
+    <MenuItem key={choice} onClick={() => { close(); onFold(choice); }}>{tr(FOLD_LABELS[choice])}</MenuItem>
+  ));
+
+  return (
+    <div className="map-toolbar-wrap">
+      <div className="map-toolbar" role="toolbar" aria-label={tr('Tree tools')}>
+        {findBox}
+        {isPhone ? (
+          <>
+            <ToolButton label={quick.length ? tr('Filters ({count})', { count: quick.length }) : tr('Filters')} icon={<Filter size={16} />}
+              onClick={(event) => setFilterMenu(event)} haspopup />
+            <IconButton size="small" aria-label={tr('More tree tools')} aria-haspopup="menu" onClick={(event) => setMoreMenu(event.currentTarget)}>
+              <MoreHorizontal size={18} />
+            </IconButton>
+            <Menu anchorEl={filterMenu} open={Boolean(filterMenu)} onClose={() => setFilterMenu(null)}>
+              {(Object.keys(QUICK_LABELS) as QuickFilter[]).map((filter) => (
+                <MenuItem key={filter} role="menuitemcheckbox" aria-checked={quick.includes(filter)} onClick={() => onToggleQuick(filter)}>
+                  <span className="map-menu-check" aria-hidden="true">{quick.includes(filter) ? '✓' : ''}</span>
+                  {tr(QUICK_LABELS[filter])}
+                </MenuItem>
+              ))}
+            </Menu>
+            <Menu anchorEl={moreMenu} open={Boolean(moreMenu)} onClose={() => setMoreMenu(null)}>
+              {foldItems(() => setMoreMenu(null))}
+              <MenuItem role="menuitemcheckbox" aria-checked={selectMode} onClick={() => { setMoreMenu(null); onToggleSelect(); }}>
+                {selectMode ? tr('Leave Select') : tr('Select')}
+              </MenuItem>
+              <MenuItem onClick={() => { setMoreMenu(null); onToggleHelp(); }}>{tr('Help')}</MenuItem>
+            </Menu>
+          </>
+        ) : (
+          <>
+            {quickButtons}
+            <ToolButton label={tr('Fold')} icon={<ChevronDown size={16} />} onClick={(event) => setFoldMenu(event)} haspopup />
+            <Menu anchorEl={foldMenu} open={Boolean(foldMenu)} onClose={() => setFoldMenu(null)}>
+              {foldItems(() => setFoldMenu(null))}
+            </Menu>
+            <button type="button" className={`map-tool${selectMode ? ' map-tool--on' : ''}`} aria-pressed={selectMode} onClick={onToggleSelect}>
+              <ListChecks size={16} aria-hidden="true" /> {tr('Select')}
+            </button>
+            <IconButton size="small" aria-label={tr('Tree help')} aria-expanded={helpOpen} onClick={onToggleHelp}>
+              <CircleHelp size={18} />
+            </IconButton>
+          </>
+        )}
+      </div>
+      {helpOpen && <TreeHelp onClose={onToggleHelp} />}
+    </div>
+  );
+}
+
+function ToolButton({ label, icon, onClick, haspopup = false }: {
+  label: string; icon: ReactNode; onClick: (anchor: HTMLElement) => void; haspopup?: boolean;
+}) {
+  return (
+    <button type="button" className="map-tool" aria-haspopup={haspopup ? 'menu' : undefined} onClick={(event) => onClick(event.currentTarget)}>
+      {label} {icon}
+    </button>
+  );
+}
+
+/** FR-47-15: the keys and the progress colours, opened from ?. */
+function TreeHelp({ onClose }: { onClose: () => void }) {
+  return (
+    <section className="map-help" aria-label={tr('Tree help')}>
+      <div className="map-help-head">
+        <h3>{tr('Keys')}</h3>
+        <IconButton size="small" aria-label={tr('Close help')} onClick={onClose}><X size={16} /></IconButton>
+      </div>
+      <dl className="map-help-keys map-hint--keys">
+        {KEYS.map(([key, meaning]) => (
+          <div key={key}>
+            <dt><kbd>{key}</kbd></dt>
+            <dd>{tr(meaning)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="map-meta map-hint--keys">{tr('Drag a row to move it among its siblings.')}</p>
+      <p className="map-meta map-hint--touch">{tr('Tap the arrow to open or close a branch · tap ⋮ to edit, archive or delete')}</p>
+      <h3>{tr('Progress colours')}</h3>
+      <ProgressLegend />
+    </section>
+  );
+}

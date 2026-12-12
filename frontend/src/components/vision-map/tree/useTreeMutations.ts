@@ -1,0 +1,215 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { archiveDream, clearDreamCustomProgress, permanentlyDeleteDream, restoreDream, setDreamProgress, updateDream } from '../../../api/dreamApi';
+import {
+  archiveGoal, clearGoalCustomProgress, permanentlyDeleteGoal, reorderGoals, restoreGoal, setGoalProgress, updateGoal, updateGoalStatus,
+} from '../../../api/goalApi';
+import { createProgressLog } from '../../../api/progressLogApi';
+import {
+  archiveStep, clearStepCustomProgress, permanentlyDeleteStep, reorderSteps, restoreStep, setStepProgress, updateStep, updateStepStatus,
+} from '../../../api/stepApi';
+import { archiveTask, permanentlyDeleteTask, reorderTasks, restoreTask, updateTask, updateTaskStatus } from '../../../api/taskApi';
+import type { useToast } from '../../../context/ToastContext';
+import { tr } from '../../../i18n/translate';
+import type { Dream, DreamStatus, Goal, TaskItem, VisionStep } from '../../../types/vision';
+import { nudgeAfterTaskComplete } from '../../../utils/completionNudge';
+import { dreamRequest, goalRequest, stepRequest, taskRequest } from '../../../utils/entityRequests';
+import type { RowKind } from './treeModel';
+
+/** FR-47-13: what a row says after an inline change. */
+export type RowFeedback = { kind: 'saved' } | { kind: 'error'; message: string; retry?: () => void };
+
+/** How long "Saved" stays beside a row. */
+export const SAVED_FOR_MS = 2000;
+
+const keyOf = (kind: RowKind, id: number) => (kind === 'dream' ? 'dream' : `${kind[0]}${id}`);
+
+function messageOf(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+type Options = {
+  token: string;
+  dream: Dream;
+  goals: Goal[];
+  steps: VisionStep[];
+  tasks: TaskItem[];
+  onDataChange: () => Promise<void>;
+  onDreamPermanentlyDeleted?: () => void;
+  showToast: ReturnType<typeof useToast>['showToast'];
+};
+
+/**
+ * BRD 47 (FR-47-13): every change made from a row of the Tree. A change shows
+ * "Saved" beside its row for two seconds; a failure stays on the row with the
+ * reason and Try again. The row keeps showing the saved value, because the
+ * Tree only ever shows what the server returned.
+ */
+export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast }: Options) {
+  const [feedback, setFeedback] = useState<Record<string, RowFeedback>>({});
+  const [announcement, setAnnouncement] = useState('');
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => () => timers.current.forEach((timer) => clearTimeout(timer)), []);
+
+  const clearFeedback = useCallback((key: string) => {
+    setFeedback((current) => {
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
+  const markSaved = useCallback((key: string) => {
+    const timer = timers.current.get(key);
+    if (timer) clearTimeout(timer);
+    setFeedback((current) => ({ ...current, [key]: { kind: 'saved' } }));
+    setAnnouncement(tr('Saved'));
+    timers.current.set(key, setTimeout(() => {
+      clearFeedback(key);
+      setAnnouncement('');
+    }, SAVED_FOR_MS));
+  }, [clearFeedback]);
+
+  const markError = useCallback((key: string, message: string, retry?: () => void) => {
+    const timer = timers.current.get(key);
+    if (timer) clearTimeout(timer);
+    setFeedback((current) => ({ ...current, [key]: { kind: 'error', message, retry } }));
+  }, []);
+
+  /**
+   * Runs one change for a row: reloads the plan, then marks the row saved; a
+   * failure is kept on the row. `quiet` skips "Saved" for actions whose
+   * result is plain to see (archive, restore, delete).
+   */
+  async function run(key: string, action: () => Promise<unknown>, fallback: string, quiet = false): Promise<boolean> {
+    clearFeedback(key);
+    const attempt = async (): Promise<boolean> => {
+      try {
+        await action();
+        await onDataChange();
+        if (!quiet) markSaved(key);
+        return true;
+      } catch (error) {
+        markError(key, messageOf(error, fallback), () => void attempt());
+        return false;
+      }
+    };
+    return attempt();
+  }
+
+  const goal = (id: number) => goals.find((item) => item.id === id);
+  const step = (id: number) => steps.find((item) => item.id === id);
+  const task = (id: number) => tasks.find((item) => item.id === id);
+
+  function rename(kind: RowKind, id: number, title: string) {
+    return run(keyOf(kind, id), async () => {
+      if (kind === 'dream') await updateDream(token, dream.id, { ...dreamRequest(dream), title });
+      else if (kind === 'goal') { const found = goal(id); if (found) await updateGoal(token, id, { ...goalRequest(found), title }); }
+      else if (kind === 'step') { const found = step(id); if (found) await updateStep(token, id, { ...stepRequest(found), title }); }
+      else { const found = task(id); if (found) await updateTask(token, id, { ...taskRequest(found), title }); }
+    }, tr('Unable to rename.'));
+  }
+
+  // V17 BL-FR-27: changeNote is sent only for a task leaving Blocked.
+  async function applyStatus(kind: RowKind, id: number, status: string, changeNote?: string) {
+    const saved = await run(keyOf(kind, id), async () => {
+      if (kind === 'dream') await updateDream(token, dream.id, { ...dreamRequest(dream), status: status as DreamStatus });
+      else if (kind === 'goal') await updateGoalStatus(token, id, status);
+      else if (kind === 'step') await updateStepStatus(token, id, status);
+      else await (changeNote ? updateTaskStatus(token, id, status, changeNote) : updateTaskStatus(token, id, status));
+    }, tr('Unable to update status.'));
+    if (saved && kind === 'task' && status === 'COMPLETED') {
+      nudgeAfterTaskComplete({ token, completedTaskId: id, tasks, steps, goals, showToast, onApplied: () => void onDataChange() });
+    }
+  }
+
+  /** V38.6: a typed progress. Throws on failure, so the box puts the old value back. */
+  async function saveProgress(kind: RowKind, id: number, percent: number) {
+    const key = keyOf(kind, id);
+    let failure: unknown = null;
+    const saved = await run(key, async () => {
+      try {
+        if (kind === 'dream') await setDreamProgress(token, id, percent);
+        else if (kind === 'goal') await setGoalProgress(token, id, percent);
+        else if (kind === 'step') await setStepProgress(token, id, percent);
+        else {
+          await createProgressLog(token, {
+            relatedTaskId: id, progressPercentBefore: Number(task(id)?.progressPercent ?? 0), progressPercentAfter: percent,
+          });
+        }
+      } catch (error) {
+        failure = error;
+        throw error;
+      }
+    }, tr('Unable to save the progress.'));
+    if (!saved) throw failure ?? new Error(tr('Unable to save the progress.'));
+  }
+
+  /** V38.13: drops a custom progress; the row follows its children again. */
+  async function useAutoProgress(kind: RowKind, id: number) {
+    const saved = await run(keyOf(kind, id), async () => {
+      if (kind === 'dream') await clearDreamCustomProgress(token, id);
+      else if (kind === 'goal') await clearGoalCustomProgress(token, id);
+      else if (kind === 'step') await clearStepCustomProgress(token, id);
+    }, tr('Unable to save the progress.'));
+    if (!saved) throw new Error(tr('Unable to save the progress.'));
+  }
+
+  /** Drag-and-drop among siblings: the dragged row moves to the target's place. */
+  function reorder(kind: 'goal' | 'step' | 'task', parentId: number, siblingIds: number[], draggedId: number, targetId: number) {
+    const from = siblingIds.indexOf(draggedId);
+    const to = siblingIds.indexOf(targetId);
+    if (draggedId === targetId || from === -1 || to === -1) return Promise.resolve(false);
+    const order = [...siblingIds];
+    order.splice(from, 1);
+    order.splice(to, 0, draggedId);
+    return run(keyOf(kind, draggedId), async () => {
+      if (kind === 'goal') await reorderGoals(token, parentId, order);
+      else if (kind === 'step') await reorderSteps(token, parentId, order);
+      else await reorderTasks(token, parentId, order);
+    }, tr('Unable to reorder.'));
+  }
+
+  function archive(kind: RowKind, id: number) {
+    return run(keyOf(kind, id), async () => {
+      if (kind === 'dream') await archiveDream(token, id);
+      else if (kind === 'goal') await archiveGoal(token, id);
+      else if (kind === 'step') await archiveStep(token, id);
+      else await archiveTask(token, id);
+    }, tr('Unable to archive {kind}.', { kind: tr(kind) }), true);
+  }
+
+  function restore(kind: RowKind, id: number) {
+    return run(keyOf(kind, id), async () => {
+      if (kind === 'dream') await restoreDream(token, id);
+      else if (kind === 'goal') await restoreGoal(token, id);
+      else if (kind === 'step') await restoreStep(token, id);
+      else await restoreTask(token, id);
+    }, tr('Unable to restore {kind}.', { kind: tr(kind) }), true);
+  }
+
+  async function remove(kind: RowKind, id: number) {
+    if (kind === 'dream') {
+      try {
+        await permanentlyDeleteDream(token, id);
+        onDreamPermanentlyDeleted?.();
+      } catch (error) {
+        markError('dream', messageOf(error, tr('Unable to permanently delete {kind}.', { kind: tr('dream') })));
+      }
+      return;
+    }
+    await run(keyOf(kind, id), async () => {
+      if (kind === 'goal') await permanentlyDeleteGoal(token, id);
+      else if (kind === 'step') await permanentlyDeleteStep(token, id);
+      else await permanentlyDeleteTask(token, id);
+    }, tr('Unable to permanently delete {kind}.', { kind: tr(kind) }), true);
+  }
+
+  return {
+    feedback, announcement, clearFeedback, markSaved,
+    rename, applyStatus, saveProgress, useAutoProgress, reorder, archive, restore, remove,
+  };
+}
+
+export type TreeMutations = ReturnType<typeof useTreeMutations>;
