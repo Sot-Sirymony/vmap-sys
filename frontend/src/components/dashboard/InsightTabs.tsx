@@ -6,8 +6,8 @@ import { Flame } from 'lucide-react';
 import { StatusChip } from '../common/StatusChip';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
-import type { ObstacleType, PartnerStatus } from '../../types/vision';
-import { obstacleTypeLabels, partnerStatusLabels } from '../../utils/enumLabels';
+import type { NextActionItem, ObstacleType, PartnerStatus, Severity } from '../../types/vision';
+import { obstacleTypeLabels, partnerStatusLabels, severityLabels } from '../../utils/enumLabels';
 import { formatNumber } from '../../utils/format';
 import { localDateIso } from '../../utils/localDate';
 import { RankedBars } from './RankedBars';
@@ -140,6 +140,41 @@ function ReviewsPanel({ reviewCadence, weeksWithDiligence }: { reviewCadence: Re
 /* Obstacles                                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * V44 (UX Insights): the obstacles or partners nothing is acting on, each with
+ * its action: Convert for an obstacle; Create follow-up and Log contact for a
+ * partner. Hidden in read-only (coach) views.
+ */
+function NeedsNextActionRows({ items, kind, readOnly }: { items: NextActionItem[]; kind: 'obstacle' | 'partner'; readOnly: boolean }) {
+  if (items.length === 0) return null;
+  return (
+    <Box component="ul" aria-label={kind === 'obstacle' ? tr('Obstacles with no next action') : tr('Partners with no next action')}
+      sx={{ listStyle: 'none', m: 0, mb: 2, p: 0, display: 'grid', gap: 0.5 }}>
+      {items.map((item) => (
+        <Box component="li" key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 0.5, borderBottom: '1px solid var(--divider)' }}>
+          <Box component={Link} to={kind === 'obstacle' ? `/obstacles?edit=${item.id}` : `/partners/${item.id}`}
+            sx={{ fontWeight: 500, color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' }, minWidth: 0, flex: '1 1 160px', overflowWrap: 'anywhere' }}>
+            {item.title}
+          </Box>
+          <Box component="span" sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>
+            {kind === 'obstacle'
+              ? `${obstacleTypeLabels[item.detail as ObstacleType] ?? item.detail}${item.secondary ? ` · ${severityLabels[item.secondary as Severity] ?? item.secondary}` : ''}`
+              : `${partnerStatusLabels[item.detail as PartnerStatus] ?? item.detail}${item.date ? ` · ${tr('Last contact: {date}', { date: item.date })}` : ''}`}
+          </Box>
+          {!readOnly && (kind === 'obstacle' ? (
+            <Box component={Link} to={`/obstacles?act=${item.id}`} className="insight-row-action">{tr('Convert')}</Box>
+          ) : (
+            <>
+              <Box component={Link} to={`/partners?act=${item.id}`} className="insight-row-action">{tr('Create follow-up')}</Box>
+              <Box component={Link} to={`/partners/${item.id}?log=1`} className="insight-row-action">{tr('Log contact')}</Box>
+            </>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 /** V44 (FR-33): a link to the items nothing is acting on yet. */
 function NoNextActionLink({ count, to, text }: { count: number; to: string; text: string }) {
   if (count <= 0) return null;
@@ -155,7 +190,7 @@ function NoNextActionLink({ count, to, text }: { count: number; to: string; text
   );
 }
 
-function ObstaclesPanel({ obstaclesByType, blockedTasks, scope, withoutNextAction = 0 }: { obstaclesByType: Record<string, number>; blockedTasks: number; scope: string; withoutNextAction?: number }) {
+function ObstaclesPanel({ obstaclesByType, blockedTasks, scope, withoutNextAction = 0, needing = [], readOnly = false }: { obstaclesByType: Record<string, number>; blockedTasks: number; scope: string; withoutNextAction?: number; needing?: NextActionItem[]; readOnly?: boolean }) {
   const items = Object.entries(obstaclesByType)
     .filter(([, count]) => count > 0)
     .map(([type, count]) => ({
@@ -178,6 +213,7 @@ function ObstaclesPanel({ obstaclesByType, blockedTasks, scope, withoutNextActio
       )}
       <NoNextActionLink count={withoutNextAction} to="/obstacles?nextAction=none"
         text={withoutNextAction === 1 ? tr('1 open obstacle has no next action') : tr('{n} open obstacles have no next action', { n: formatNumber(withoutNextAction) })} />
+      <NeedsNextActionRows items={needing} kind="obstacle" readOnly={readOnly} />
       {items.length === 0 ? (
         <Box sx={{ py: 2, color: 'var(--text-secondary)' }}>{tr('No open obstacles.')}</Box>
       ) : (
@@ -269,6 +305,10 @@ type InsightTabsProps = {
   /** V44 (FR-33): open obstacles and pending partners nothing is acting on. */
   obstaclesWithoutNextAction?: number;
   partnersWithoutNextAction?: number;
+  obstaclesNeedingNextAction?: NextActionItem[];
+  partnersNeedingNextAction?: NextActionItem[];
+  /** The coach view: no Convert, Create follow-up or Log contact. */
+  readOnly?: boolean;
 };
 
 type TabId = 'obstacles' | 'partners' | 'reviews';
@@ -283,7 +323,8 @@ export function InsightTabs(props: InsightTabsProps) {
   const [active, setActive] = useState<TabId>('obstacles');
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ obstacles: null, partners: null, reviews: null });
   const tabs: Array<{ id: TabId; label: string; panel: ReactNode }> = [
-    { id: 'obstacles', label: tr('Obstacles'), panel: <ObstaclesPanel obstaclesByType={props.obstaclesByType} blockedTasks={props.blockedTasks} scope={props.scope} withoutNextAction={props.obstaclesWithoutNextAction} /> },
+    { id: 'obstacles', label: tr('Obstacles'), panel: <ObstaclesPanel obstaclesByType={props.obstaclesByType} blockedTasks={props.blockedTasks} scope={props.scope} withoutNextAction={props.obstaclesWithoutNextAction}
+      needing={props.obstaclesNeedingNextAction ?? []} readOnly={props.readOnly ?? false} /> },
     {
       id: 'partners',
       label: tr('Partners'),
@@ -291,6 +332,7 @@ export function InsightTabs(props: InsightTabsProps) {
         <>
           <NoNextActionLink count={props.partnersWithoutNextAction ?? 0} to="/partners"
             text={(props.partnersWithoutNextAction ?? 0) === 1 ? tr('1 partner needs a follow-up') : tr('{n} partners need a follow-up', { n: formatNumber(props.partnersWithoutNextAction ?? 0) })} />
+          <NeedsNextActionRows items={props.partnersNeedingNextAction ?? []} kind="partner" readOnly={props.readOnly ?? false} />
           <PartnersPanel partnersByStatus={props.partnersByStatus} />
         </>
       ),

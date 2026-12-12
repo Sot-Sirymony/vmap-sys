@@ -27,6 +27,7 @@ public class FollowUpRecorder {
     private final FollowUpActionRepository repository;
     private final EntityLookup lookup;
     private final Clock clock;
+    private final FollowUpAudit audit;
 
     /** Fails when the source already has the most actions it can have. Call before making the task or step. */
     public void requireRoom(FollowUpSourceType type, Long sourceId, @Nullable Long parentId) {
@@ -41,7 +42,7 @@ public class FollowUpRecorder {
      */
     public FollowUpAction record(FollowUpSourceType type, Long sourceId, @Nullable Long parentId,
             @Nullable TaskItem task, @Nullable VisionStep step, @Nullable String previousStatus) {
-        return repository.save(FollowUpAction.builder()
+        FollowUpAction saved = repository.save(FollowUpAction.builder()
                 .previousStatus(previousStatus)
                 .user(lookup.currentUser())
                 .sourceType(type)
@@ -51,5 +52,7 @@ public class FollowUpRecorder {
                 .step(step)
                 .createdAt(Instant.now(clock))
                 .build());
+        audit.record(saved, com.visionmapping.entity.enums.FollowUpEventType.CREATED);
+        return saved;
     }
 }

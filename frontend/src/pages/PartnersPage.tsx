@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
+import { useFollowUps } from '../hooks/useFollowUps';
 import { suggestForPartner } from '../utils/nextActionSuggestion';
 import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { RecordCode } from '../components/common/RecordCode';
@@ -108,7 +110,13 @@ export function PartnersPage() {
     undoableArchive: true,
   });
   // V44 (FR-01, FR-08): convert with Undo.
-  const convert = useConvertToNextAction(token, () => crud.reload());
+  // V44 (FR-05): every action each partner has had, from one request.
+  const followUps = useFollowUps(token);
+  const actionsBySource = followUpsBySource(followUps.all);
+  const convert = useConvertToNextAction(token, async () => {
+    await crud.reload();
+    await followUps.reload();
+  });
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -149,6 +157,19 @@ export function PartnersPage() {
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  // V44 (UX Insights): "Create follow-up" on the dashboard opens ?act={id}.
+  useEffect(() => {
+    const actId = Number(searchParams.get('act'));
+    if (!token || !actId) {
+      return;
+    }
+    getPartner(token, actId).then((partner) => setActing({ partner, kind: 'TASK' })).catch(() => undefined);
+    const next = new URLSearchParams(searchParams);
+    next.delete('act');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, token]);
 
   // V15 (AH-FR-74): "Open the partner form" from a style estimate opens that partner's edit form with the estimate filled in.
   // Nothing changes until the participant saves the form.
@@ -435,9 +456,14 @@ export function PartnersPage() {
       key: 'nextAction',
       label: tr('Next action'),
       // V44 (FR-33): a partner still being approached with nothing planned says so.
-      render: (partner) => (actionIsOpen(partner.action) ? <HelperActionSummary action={partner.action!} />
-        : partnerHasNoNextAction(partner) ? <span className="no-next-action">{tr('No next action')}</span>
-        : partner.action ? <HelperActionSummary action={partner.action} /> : '—'),
+      render: (partner) => (
+        <>
+          {actionIsOpen(partner.action) ? <HelperActionSummary action={partner.action!} />
+            : partnerHasNoNextAction(partner) ? <span className="no-next-action">{tr('No next action')}</span>
+            : partner.action ? <HelperActionSummary action={partner.action} /> : '—'}
+          <FollowUpHistoryButton followUps={actionsBySource.get(`PARTNER:${partner.id}`) ?? []} sourceName={partner.name} />
+        </>
+      ),
     },
     {
       key: 'actions',

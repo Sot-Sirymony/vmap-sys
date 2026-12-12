@@ -1250,6 +1250,9 @@ export type DashboardAttention = {
   /** V44 (FR-33): open obstacles and pending partners with no open next action. */
   obstaclesWithoutNextAction?: number;
   partnersWithoutNextAction?: number;
+  /** V44 (UX Insights): up to five of each, for dashboard rows with actions. */
+  obstaclesNeedingNextAction?: NextActionItem[];
+  partnersNeedingNextAction?: NextActionItem[];
 };
 
 // V9 (AI-FR-24): admin AI settings. The API key itself is never sent to the browser.
@@ -2733,3 +2736,12 @@ export type ContactLogRequest = {
   owner?: string;
   moveToContacted: boolean;
 };
+
+/** V44: an obstacle (detail = type, secondary = severity) or partner (detail = status, date = last contact) with no next action. */
+export type NextActionItem = { id: number; title: string; detail: string; secondary?: string | null; date?: string | null };
+
+/** V44 (FR-34): a participant's next actions, read-only for their coach. */
+export type CoachNextActions = { followUps: FollowUp[]; obstaclesWithoutNextAction: number; partnersWithoutNextAction: number };
+
+/** V44 (FR-30, NFR-07): the answer to "Is it resolved?". */
+export type LoopAnswer = 'RESOLVED' | 'NOT_YET' | 'ADD_NEXT';

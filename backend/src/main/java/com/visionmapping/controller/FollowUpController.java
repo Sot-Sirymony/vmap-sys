@@ -57,4 +57,12 @@ public class FollowUpController {
         undoService.undo(id);
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Record the answer to \"Is it resolved?\" for a follow-up (V44 FR-30, NFR-07)")
+    @PostMapping(value = "/{id}/answers", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> answer(@org.springframework.web.bind.annotation.PathVariable @Positive Long id,
+                                       @Valid @RequestBody com.visionmapping.dto.request.LoopAnswerRequest request) {
+        service.answer(id, request.answer());
+        return ResponseEntity.noContent().build();
+    }
 }

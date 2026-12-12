@@ -583,6 +583,8 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
               scope={scopeSuffix}
               obstaclesWithoutNextAction={obstaclesWithoutNextAction}
               partnersWithoutNextAction={summary?.attention?.partnersWithoutNextAction ?? 0}
+              obstaclesNeedingNextAction={summary?.attention?.obstaclesNeedingNextAction ?? []}
+              partnersNeedingNextAction={summary?.attention?.partnersNeedingNextAction ?? []}
             />
           </Box>
         </Box>

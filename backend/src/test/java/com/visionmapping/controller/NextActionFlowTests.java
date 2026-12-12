@@ -200,6 +200,76 @@ class NextActionFlowTests {
                 .andExpect(jsonPath("$.attention.partnersWithoutNextAction").value(1));
     }
 
+    // ---------- NFR-07: the audit trail ----------
+
+    @Test
+    void conversionsUndosAndResolveAnswersAreAudited() throws Exception {
+        String email = "audit-" + System.nanoTime() + "@example.com";
+        String token = registerAs(email);
+        long userId = jdbc.queryForObject("select id from app_users where email = ?", Long.class, email);
+        Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
+        long obstacle = obstacle(token, plan.stepId(), null);
+        JsonNode first = read(send(post("/api/v1/follow-ups"), token, followUp("OBSTACLE", obstacle, "Try", plan.stepId())).andExpect(status().isCreated()));
+        mockMvc.perform(delete("/api/v1/follow-ups/" + first.get("id").asLong()).header("Authorization", bearer(token))).andExpect(status().isNoContent());
+        JsonNode second = read(send(post("/api/v1/follow-ups"), token, followUp("OBSTACLE", obstacle, "Try again", plan.stepId())).andExpect(status().isCreated()));
+        send(post("/api/v1/follow-ups/" + second.get("id").asLong() + "/answers"), token, Map.of("answer", "NOT_YET")).andExpect(status().isNoContent());
+        send(post("/api/v1/follow-ups/" + second.get("id").asLong() + "/answers"), token, Map.of("answer", "CREATED")).andExpect(status().isBadRequest());
+        send(post("/api/v1/follow-ups/" + second.get("id").asLong() + "/answers"), register(), Map.of("answer", "RESOLVED")).andExpect(status().isNotFound());
+
+        List<String> events = jdbc.queryForList("select event from follow_up_events where user_id = ? order by id", String.class, userId);
+        assertThat(events).containsExactly("CREATED", "UNDONE", "CREATED", "NOT_YET");
+        assertThat(jdbc.queryForObject("select record_kind from follow_up_events where user_id = ? and event = 'UNDONE'", String.class, userId))
+                .isEqualTo("TASK");
+    }
+
+    // ---------- UX Insights: rows with their actions ----------
+
+    @Test
+    void theDashboardListsObstaclesAndPartnersNeedingANextActionMostSevereFirst() throws Exception {
+        String token = register();
+        Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
+        PlanFixture.createdId(mockMvc, objectMapper, token, "/api/v1/obstacles", Map.of("title", "Minor", "obstacleType", "TIME",
+                "severity", "LOW", "status", "OPEN", "relatedStepId", plan.stepId()));
+        long critical = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/v1/obstacles", Map.of("title", "No funding",
+                "obstacleType", "MONEY", "severity", "CRITICAL", "status", "OPEN", "relatedStepId", plan.stepId()));
+        long partner = partner(token, null, "CONTACTED");
+        mockMvc.perform(get("/api/v1/dashboard").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.attention.obstaclesNeedingNextAction[0].id").value(critical))
+                .andExpect(jsonPath("$.attention.obstaclesNeedingNextAction[0].detail").value("MONEY"))
+                .andExpect(jsonPath("$.attention.obstaclesNeedingNextAction[1].title").value("Minor"))
+                .andExpect(jsonPath("$.attention.partnersNeedingNextAction[0].id").value(partner))
+                .andExpect(jsonPath("$.attention.partnersNeedingNextAction[0].detail").value("CONTACTED"));
+    }
+
+    // ---------- FR-34: the coach's read-only view ----------
+
+    @Test
+    void aCoachReadsAParticipantsNextActionsAndOthersCannot() throws Exception {
+        String adminEmail = "admin-" + System.nanoTime() + "@example.com";
+        String admin = registerAs(adminEmail);
+        jdbc.update("update app_users set role = 'ADMIN' where email = ?", adminEmail);
+        String coachEmail = "coach-" + System.nanoTime() + "@example.com";
+        String coach = registerAs(coachEmail);
+        JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Cohort", "coachEmail", coachEmail)));
+        String participantEmail = "participant-" + System.nanoTime() + "@example.com";
+        String participant = registerAs(participantEmail);
+        send(post("/api/cohort/join"), participant, Map.of("joinCode", cohort.get("joinCode").asText())).andExpect(status().isOk());
+        long participantId = jdbc.queryForObject("select id from app_users where email = ?", Long.class, participantEmail);
+        Branch plan = PlanFixture.branch(mockMvc, objectMapper, participant);
+        long obstacle = obstacle(participant, plan.stepId(), null);
+        obstacle(participant, plan.stepId(), null);
+        send(post("/api/v1/follow-ups"), participant, followUp("OBSTACLE", obstacle, "Act", plan.stepId())).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/coach/participants/" + participantId + "/next-actions").header("Authorization", bearer(coach)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.followUps[0].title").value("Act"))
+                .andExpect(jsonPath("$.obstaclesWithoutNextAction").value(1));
+        mockMvc.perform(get("/api/v1/coach/participants/" + participantId + "/next-actions").header("Authorization", bearer(register())))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/coach/participants/" + participantId + "/next-actions").header("Authorization", bearer(admin)))
+                .andExpect(status().isNotFound());
+    }
+
     private void resolve(String token, long obstacleId) throws Exception {
         mockMvc.perform(patch("/api/v1/obstacles/" + obstacleId + "/status").header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"RESOLVED\"}")).andExpect(status().isOk());
@@ -250,9 +320,13 @@ class NextActionFlowTests {
     }
 
     private String register() throws Exception {
+        return registerAs("next-action-" + System.nanoTime() + "@example.com");
+    }
+
+    private String registerAs(String email) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Next Action Test",
-                                "email", "next-action-" + System.nanoTime() + "@example.com", "password", "Steady-Harbor-Lamp-42"))))
+                                "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
     }

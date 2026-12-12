@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { FollowUp, FollowUpRequest, FollowUpSourceType } from '../types/vision';
+import type { CoachNextActions, FollowUp, FollowUpRequest, FollowUpSourceType, LoopAnswer } from '../types/vision';
 
 /** V42 (FU-FR-04): every follow-up action of the signed-in user, newest first. */
 export function listFollowUps(token: string) {
@@ -23,4 +23,14 @@ export function createFollowUp(token: string, request: FollowUpRequest) {
 /** V44 (FR-08): undo a follow-up just made; deletes its task or step and restores the source. */
 export function undoFollowUp(token: string, id: number) {
   return apiClient<void>(`/follow-ups/${id}`, { method: 'DELETE', token });
+}
+
+/** V44 (FR-30, NFR-07): records the answer to "Is it resolved?" for the audit trail. */
+export function answerFollowUp(token: string, id: number, answer: LoopAnswer) {
+  return apiClient<void>(`/follow-ups/${id}/answers`, { method: 'POST', token, body: JSON.stringify({ answer }) });
+}
+
+/** V44 (FR-34): a participant's next actions, read-only, for their coach. */
+export function getCoachNextActions(token: string, participantId: number) {
+  return apiClient<CoachNextActions>(`/coach/participants/${participantId}/next-actions`, { token });
 }

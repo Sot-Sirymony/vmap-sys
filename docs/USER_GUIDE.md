@@ -865,4 +865,8 @@ Anything you need to act on can become a task or step in your plan, and stay lin
 - **Log contact.** On a partner's page, **Log contact** records a call, message, meeting or email: the date, a short
   summary, and the points you agreed. Each point with **Make a task** ticked becomes a task. The partner page shows
   every contact, newest first, and the date of the last one. After you finish a follow-up with a partner, the app
-  offers to log how it went.
+  offers to log how it went. A date in a point ("by Friday", "20 Dec") fills its due date for you.
+- **Actions (n).** Next to an obstacle's, partner's or message's next action, **Actions** lists every action it has
+  had, newest first.
+- **On the Dashboard,** the Insights tabs list obstacles and partners with no next action, with **Convert**, **Create
+  follow-up** and **Log contact** buttons.

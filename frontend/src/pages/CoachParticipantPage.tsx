@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { CoachNextActionsCard } from '../components/coaching/CoachNextActionsCard';
 import { useParams } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -88,6 +89,7 @@ export function CoachParticipantPage() {
           <PlanCard detail={detail} />
           <JournalsCard detail={detail} />
           <HelpersCard detail={detail} />
+          {token && <CoachNextActionsCard token={token} participantId={userId} />}
           <PitchCard detail={detail} token={token} userId={userId} onRated={() => void load()} />
           <CommentsCard detail={detail} token={token} userId={userId} onAdded={() => void load()} />
         </Stack>

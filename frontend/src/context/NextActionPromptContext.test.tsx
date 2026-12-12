@@ -2,12 +2,14 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as obstacleApi from '../api/obstacleApi';
+import * as followUpApi from '../api/followUpApi';
 import { anObstacle } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { FollowUp } from '../types/vision';
 import { isSnoozed, NextActionPromptProvider, useNextActionPrompts } from './NextActionPromptContext';
 
 vi.mock('../api/obstacleApi');
+vi.mock('../api/followUpApi');
 
 /** V44 (FR-30 to FR-32) — closing the loop after a follow-up is done. */
 const obstacleFollowUp: FollowUp = {
@@ -29,6 +31,7 @@ describe('close the loop (FR-30, FR-31)', () => {
     localStorage.clear();
     vi.mocked(obstacleApi.getObstacle).mockResolvedValue(anObstacle({ id: 44, title: 'Statistics skills gap', status: 'IN_PROGRESS', rootCause: '' }));
     vi.mocked(obstacleApi.updateObstacle).mockResolvedValue(anObstacle({ id: 44, status: 'RESOLVED' }));
+    vi.mocked(followUpApi.answerFollowUp).mockResolvedValue(undefined);
   });
 
   it('asks whether the obstacle is resolved, and Yes resolves it with a root cause', async () => {
@@ -44,6 +47,8 @@ describe('close the loop (FR-30, FR-31)', () => {
     await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 44, expect.objectContaining({
       status: 'RESOLVED', rootCause: 'Never practised',
     })));
+    // NFR-07: the answer is kept in the audit trail.
+    await waitFor(() => expect(followUpApi.answerFollowUp).toHaveBeenCalledWith('token', 1, 'RESOLVED'));
   });
 
   it('puts the question off for three days with Not yet, and never asks twice in a session', async () => {
@@ -52,6 +57,7 @@ describe('close the loop (FR-30, FR-31)', () => {
     await user.click(screen.getByText('complete'));
     await user.click(screen.getByRole('button', { name: 'Not yet' }));
     expect(isSnoozed(44)).toBe(true);
+    expect(followUpApi.answerFollowUp).toHaveBeenCalledWith('token', 1, 'NOT_YET');
     await user.click(screen.getByText('complete'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -62,6 +68,7 @@ describe('close the loop (FR-30, FR-31)', () => {
     await user.click(screen.getByText('complete'));
     await user.click(screen.getByRole('button', { name: 'Add next action' }));
     expect(currentLocation()).toBe('/obstacles?act=44');
+    expect(followUpApi.answerFollowUp).toHaveBeenCalledWith('token', 1, 'ADD_NEXT');
   });
 
   it('offers to log the contact after a partner follow-up (FR-32)', async () => {

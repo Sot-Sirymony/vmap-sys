@@ -19,6 +19,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ## 44.0.0 — Convert to next action: checklists, undo, contact log, close the loop (built; awaiting deploy, UAT and the Khmer review)
 
+**44.0.1:** the six remaining gaps closed: **Actions (n)** history on obstacles, partners and messages; dashboard
+Insights rows with Convert, Create follow-up and Log contact; the `follow_up_events` audit trail (V116) of conversions,
+undos and resolve answers; **From** in the task edit form; due dates read from agreed points; **Next actions** on the
+coach's participant page.
+
 Implements [BRD 44.0.0](VMS_BRD_V44.0.0.md): the gap check of the product owner's V44 draft and every Partial or
 Missing item.
 
@@ -32,7 +37,7 @@ Missing item.
   the record detail and "2/3" on board cards; "No next action" flags, filter, dashboard caption and links; Log contact
   and the contact timeline on the partner page; the "Is it resolved?" prompt (Yes with root cause / Not yet / Add next
   action) and the "Log how the contact went?" prompt; "From obstacle: …" in Next up.
-- **Docs:** BRD 44.0.0, `UAT_V44.md`, `km-review-v44.csv` (66 drafts), user guide, API.
+- **Docs:** BRD 44.0.1, `UAT_V44.md`, `km-review-v44.csv` (76 drafts), user guide, API.
 
 ## 43.0.0 — 100 popular fonts in Appearance (built; awaiting deploy, UAT and the Khmer review)
 

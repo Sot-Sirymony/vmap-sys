@@ -12,12 +12,13 @@ are kept here. This document records what the system already had, the decisions 
 | Item | Value |
 | --- | --- |
 | Document | Business Requirements Document (BRD) – Convert to Next Action |
-| Version | 44.0.0 – Approved and built |
+| Version | 44.0.1 – Approved and built |
 | Parent documents | The product owner's V44 draft; BRD 42.0.2 (follow-up actions); BRD 41 (record detail); BRD 39 and 40 (Get help); BRD 38.9 to 38.12 (helper, partner and message actions); BRD 19 (root cause to resolve, V19) |
 | Approvers | Sponsor, Product owner, Design reviewer, Khmer reviewer |
 
 | Version | Change | Author |
 | --- | --- | --- |
+| 44.0.1 | The six remaining gaps closed (section 5), at the product owner's request of 12 Dec 2026 | Dev |
 | 44.0.0 | Gap check against the code at `59a8cd8`, decisions D-44-1 to D-44-4 taken by the product owner on 12 Dec 2026, and the build of every Partial or Missing item | BA / Dev |
 
 ---
@@ -83,3 +84,14 @@ are kept here. This document records what the system already had, the decisions 
 | AC-10 | Met; Undo in the flag for 8 seconds (D-44-7). |
 
 Success metrics need analytics the app does not collect yet; they are not built.
+
+## 5. Remaining gaps closed in 44.0.1
+
+| Gap | Built as |
+| --- | --- |
+| FR-05: the list of a source's actions | **Actions (n)** next to each obstacle's, partner's and message's next action opens every action it has had, newest first, with status, date and a link. One request per page (`GET /api/v1/follow-ups`). |
+| UX Insights: actions on dashboard rows | The dashboard summary lists up to five obstacles (most severe first) and five partners (longest without contact first) with no next action. The Insights tabs show them with **Convert** (`/obstacles?act=`), **Create follow-up** (`/partners?act=`) and **Log contact** (`/partners/{id}?log=1`); a read-only view hides the actions. |
+| NFR-07: audit of answers | `follow_up_events` (V116): one row per conversion (CREATED), undo (UNDONE) and answer to "Is it resolved?" (RESOLVED, NOT_YET, ADD_NEXT), with user, time, source and task or step; written in the same transaction, and to the server log. `POST /api/v1/follow-ups/{id}/answers`. |
+| UX Task form: "From" | The task edit form shows **From** (read-only, with a link) for a follow-up task. |
+| FR-16: dates in agreed points | Typing a point fills its due date from a date stated in it ("by Friday", "20 Dec", "tomorrow", "in 5 days", "next week", "2026-12-20", "20/12/2026"); a date set by hand wins. English words only. |
+| FR-34: the coach view | **Next actions** on the coach's participant page: the "No next action" counts and each follow-up with its source and status, read-only, from `GET /api/v1/coach/participants/{id}/next-actions` (coach permission and the D-6 cohort check). |

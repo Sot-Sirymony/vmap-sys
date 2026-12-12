@@ -5659,3 +5659,37 @@ h4 {
   padding-left: 18px;
   font-size: var(--font-caption);
 }
+
+/* BRD 44 (FR-05) — every action a source has had. */
+.follow-up-history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.follow-up-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: var(--font-caption);
+  color: var(--muted-foreground);
+}
+
+/* BRD 44 (UX Insights) — the action on a dashboard row with no next action. */
+.insight-row-action {
+  padding: 2px 8px;
+  border-radius: var(--style-radius-control);
+  background: var(--style-hover-bg);
+  color: var(--foreground);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.insight-row-action:hover {
+  background: var(--style-pressed-bg);
+}

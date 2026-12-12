@@ -51,6 +51,7 @@ public class FollowUpUndoService {
     private final FollowUpActionRepository repository;
     private final PermanentDeleteCascade permanentDelete;
     private final Clock clock;
+    private final com.visionmapping.service.support.FollowUpAudit audit;
 
     public void undo(Long followUpId) {
         FollowUpAction row = repository.findById(followUpId)
@@ -72,6 +73,7 @@ public class FollowUpUndoService {
         }
         FollowUpAction previous = history.size() > 1 ? history.get(history.size() - 2) : null;
         restoreSource(row, previous);
+        audit.record(row, com.visionmapping.entity.enums.FollowUpEventType.UNDONE);
         repository.delete(row);
         repository.flush();
         if (task != null) {
@@ -79,7 +81,6 @@ public class FollowUpUndoService {
         } else {
             permanentDelete.deleteStep(step);
         }
-        log.info("Follow-up {} undone: {} {}", followUpId, row.getSourceType(), row.getSourceId());
     }
 
     /** Puts the previous action back as the source's current one, and its status from before. */

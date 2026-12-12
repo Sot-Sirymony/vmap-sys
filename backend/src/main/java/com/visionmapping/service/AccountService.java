@@ -74,6 +74,7 @@ public class AccountService {
             // V19: a saved report's downloads and share links, then the reports, which reference areas and
             // dreams (ON DELETE SET NULL) and each other, so first.
             // V42: follow-up links point at tasks, steps and sources, so first.
+            "follow_up_events",
             "follow_up_actions",
             // V44: contact logs (their points go with them).
             "contact_logs",

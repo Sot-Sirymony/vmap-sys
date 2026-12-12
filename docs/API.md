@@ -1421,6 +1421,8 @@ Values: `requirementSource` SELF, PARTNER, MENTOR, COACH, ORGANISATION, NOT_SURE
 | PUT | `/api/task-repeat-rules/{id}` | `{ cadence, active }` | |
 | DELETE | `/api/task-repeat-rules/{id}` | | Stops the rule; tasks it made stay |
 | GET | `/api/tasks/{id}/history` | | Status changes, oldest first |
+| POST | `/api/v1/follow-ups/{id}/answers` | `{answer: RESOLVED\|NOT_YET\|ADD_NEXT}` | BRD 44 (FR-30, NFR-07): records the answer to "Is it resolved?" in the audit trail. 204 |
+| GET | `/api/v1/coach/participants/{id}/next-actions` | | BRD 44 (FR-34): `{followUps, obstaclesWithoutNextAction, partnersWithoutNextAction}`, read-only, coach of the participant's active cohort only |
 | DELETE | `/api/v1/follow-ups/{id}` | | BRD 44 (FR-08): undo a follow-up made in the last 2 minutes while its task or step is untouched; restores the source. 204 |
 | GET | `/api/v1/tasks/{id}/checklist` | | BRD 44 (FR-03): `{taskId, items: [{id, position, title, done}], done, total}` |
 | PUT | `/api/v1/tasks/{id}/checklist` | `{items: [{title, done}]}` (0 to 10) | BRD 44: replaces the checklist |

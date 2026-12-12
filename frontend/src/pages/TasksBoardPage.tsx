@@ -44,7 +44,7 @@ import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
-import { FollowUpSourceIcon } from '../components/follow-ups/FollowUpSource';
+import { FollowUpSourceIcon, FollowUpSourceLink } from '../components/follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../context/NextActionPromptContext';
 import { listChecklistCounts } from '../api/checklistApi';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
@@ -717,8 +717,16 @@ export function TasksBoardPage() {
 
   // FR-22.4 field order: identity -> classification -> dates -> details,
   // with labeled dividers so the 14-field form scans as four short groups.
+  // V44 (UX "Task form"): a follow-up task shows what it acts on, read-only.
+  const editingFrom = crud.editingId !== null ? followUps.byRecord.get(followUpKey('TASK', crud.editingId)) : undefined;
   const formFields = (
     <>
+      {editingFrom && (
+        <div className="field-full" data-testid="task-form-from">
+          <span className="form-section">{tr('From')}</span>
+          <FollowUpSourceLink followUp={editingFrom} />
+        </div>
+      )}
       <label>
         {tr('Step')}
         <FormControl fullWidth size="small" required>

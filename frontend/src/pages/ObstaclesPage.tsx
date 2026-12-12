@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
+import { useFollowUps } from '../hooks/useFollowUps';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
 import { ObstacleHelpers } from '../components/obstacles/ObstacleHelpers';
 import { MAX_HELPERS, ObstacleHelperPicker, linkFor } from '../components/obstacles/ObstacleHelperPicker';
@@ -107,7 +109,13 @@ export function ObstaclesPage() {
   // V42 (D-42-5): the obstacle getting a follow-up task or step of its own.
   const [actingObstacle, setActingObstacle] = useState<{ obstacle: Obstacle; kind: 'TASK' | 'STEP' } | null>(null);
   // V44 (FR-01, FR-08): convert with Undo.
-  const convert = useConvertToNextAction(token, () => crud.reload());
+  // V44 (FR-05): every action each obstacle has had, from one request.
+  const followUps = useFollowUps(token);
+  const actionsBySource = followUpsBySource(followUps.all);
+  const convert = useConvertToNextAction(token, async () => {
+    await crud.reload();
+    await followUps.reload();
+  });
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Opened by the command palette / 'n' shortcut (FR-29); param stripped so
@@ -564,9 +572,14 @@ export function ObstaclesPage() {
       label: tr('Next action'),
       sortValue: (obstacle) => obstacle.action?.title ?? '',
       // V44 (FR-33): an open obstacle nothing is acting on says so.
-      render: (obstacle) => (obstacle.action && actionIsOpen(obstacle.action) ? <HelperActionSummary action={obstacle.action} />
-        : hasNoNextAction(obstacle) ? <span className="no-next-action">{tr('No next action')}</span>
-        : obstacle.action ? <HelperActionSummary action={obstacle.action} /> : '—'),
+      render: (obstacle) => (
+        <>
+          {obstacle.action && actionIsOpen(obstacle.action) ? <HelperActionSummary action={obstacle.action} />
+            : hasNoNextAction(obstacle) ? <span className="no-next-action">{tr('No next action')}</span>
+            : obstacle.action ? <HelperActionSummary action={obstacle.action} /> : '—'}
+          <FollowUpHistoryButton followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} sourceName={obstacle.title} />
+        </>
+      ),
     },
     {
       key: 'severity',

@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
+import { useFollowUps } from '../hooks/useFollowUps';
 import { followUpDueDate } from '../utils/nextActionSuggestion';
 import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -97,7 +99,13 @@ export function CommunicationBuilderPage() {
     undoableArchive: true,
   });
   // V44 (FR-01, FR-08): convert with Undo.
-  const convert = useConvertToNextAction(token, () => crud.reload());
+  // V44 (FR-05): every action each message has had, from one request.
+  const followUps = useFollowUps(token);
+  const actionsBySource = followUpsBySource(followUps.all);
+  const convert = useConvertToNextAction(token, async () => {
+    await crud.reload();
+    await followUps.reload();
+  });
   const [partners, setPartners] = useState<Partner[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -406,7 +414,12 @@ export function CommunicationBuilderPage() {
       // V38.10: the task or step acting on this message, with its status and progress.
       key: 'nextAction',
       label: tr('Next action'),
-      render: (message) => (message.action ? <HelperActionSummary action={message.action} /> : '—'),
+      render: (message) => (
+        <>
+          {message.action ? <HelperActionSummary action={message.action} /> : '—'}
+          <FollowUpHistoryButton followUps={actionsBySource.get(`MESSAGE:${message.id}`) ?? []} sourceName={message.subject || tr('(No subject)')} />
+        </>
+      ),
     },
     {
       key: 'actions',

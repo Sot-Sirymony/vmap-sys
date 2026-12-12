@@ -16,6 +16,7 @@ import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { ContactChannel, ContactLog, Goal, Partner, VisionStep } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
+import { dateFromText } from '../../utils/dateFromText';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
@@ -39,7 +40,8 @@ export function channelLabel(channel: ContactChannel): string {
   }
 }
 
-type PointDraft = { text: string; dueDate: string; makeTask: boolean };
+/** {@code dateFromText}: the due date was read from the text, so typing more may change it. */
+type PointDraft = { text: string; dueDate: string; makeTask: boolean; dateFromText?: boolean };
 
 /**
  * V44 (FR-20 to FR-22) — "Log contact": helper, channel, date, summary, and
@@ -117,9 +119,18 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
           {points.map((point, index) => (
             <div className="contact-point-row" key={index}>
               <Input aria-label={tr('Agreed point {number}', { number: index + 1 })} value={point.text} maxLength={500}
-                onChange={(event) => setPoints((current) => current.map((item, at) => (at === index ? { ...item, text: event.target.value } : item)))} />
+                onChange={(event) => {
+                  const text = event.target.value;
+                  // FR-16: a date stated in the point fills its due date, unless the user set one by hand.
+                  setPoints((current) => current.map((item, at) => {
+                    if (at !== index) return item;
+                    if (item.dueDate && !item.dateFromText) return { ...item, text };
+                    const found = dateFromText(text);
+                    return { ...item, text, dueDate: found ?? '', dateFromText: Boolean(found) };
+                  }));
+                }} />
               <Input type="date" aria-label={tr('Due date for point {number}', { number: index + 1 })} value={point.dueDate}
-                onChange={(event) => setPoints((current) => current.map((item, at) => (at === index ? { ...item, dueDate: event.target.value } : item)))} />
+                onChange={(event) => setPoints((current) => current.map((item, at) => (at === index ? { ...item, dueDate: event.target.value, dateFromText: false } : item)))} />
               <FormControlLabel
                 control={<Checkbox size="small" checked={point.makeTask}
                   onChange={(event) => setPoints((current) => current.map((item, at) => (at === index ? { ...item, makeTask: event.target.checked } : item)))} />}
@@ -149,7 +160,7 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
                 })}
               </Select>
             </FormControl>
-            <span className="field-hint">{tr('A point with no date is due in three days.')}</span>
+            <span className="field-hint">{tr('A date in the point ("by Friday", "20 Dec") fills its due date. A point with no date is due in three days.')}</span>
           </label>
         )}
         {partner.status === 'TO_CONTACT' && (

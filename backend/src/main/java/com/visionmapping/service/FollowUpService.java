@@ -11,6 +11,7 @@ import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.FollowUpEventType;
 import com.visionmapping.entity.enums.FollowUpSourceType;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -49,6 +50,7 @@ public class FollowUpService {
     static final String CHECKLIST_SIZE = "A task with steps needs 2 to 10 steps.";
     static final String CHECKLIST_TASK = "Only a task can have a checklist of steps.";
     static final String FROM_CONTACT = "Make tasks from agreed points when you log the contact.";
+    static final String NOT_AN_ANSWER = "Answer with Resolved, Not yet or Add next action.";
 
     private final EntityLookup lookup;
     private final FollowUpActionRepository repository;
@@ -60,6 +62,7 @@ public class FollowUpService {
     private final CommunicationMessageRepository messageRepository;
     private final com.visionmapping.repository.ContactPointRepository contactPointRepository;
     private final TaskChecklistService checklistService;
+    private final com.visionmapping.service.support.FollowUpAudit audit;
 
     /** FU-FR-03: makes the task or step through the source's own service and returns the new follow-up. */
     public FollowUpResponse create(FollowUpRequest request) {
@@ -95,7 +98,6 @@ public class FollowUpService {
         if (!checklist.isEmpty()) {
             checklistService.create(lookup.task(created.recordId()), checklist);
         }
-        log.info("Follow-up {} created: {} {} -> {} {}", created.id(), request.sourceType(), request.sourceId(), created.kind(), created.recordId());
         return created;
     }
 
@@ -104,6 +106,28 @@ public class FollowUpService {
     public List<FollowUpResponse> forSource(FollowUpSourceType type, Long sourceId, @Nullable Long parentId) {
         requireOwnSource(type, sourceId, parentId);
         return describe(repository.findForSource(lookup.userId(), type, sourceId, parentId));
+    }
+
+    /**
+     * V44 (FR-30, NFR-07): records the answer to "Is it resolved?" for one of
+     * the caller's follow-ups. The change itself (resolving, adding the next
+     * action) goes through its own endpoint; this keeps the audit trail.
+     */
+    public void answer(Long followUpId, @Nullable FollowUpEventType answer) {
+        // Ownership first, so another user's follow-up is "not found" whatever the body says.
+        FollowUpAction action = repository.findById(followUpId)
+                .filter(found -> found.getUser().getId().equals(lookup.userId()))
+                .orElseThrow(() -> new com.visionmapping.exception.ResourceNotFoundException("Follow-up " + followUpId + " was not found."));
+        if (answer == null || answer == FollowUpEventType.CREATED || answer == FollowUpEventType.UNDONE) {
+            throw new BusinessRuleException(NOT_AN_ANSWER);
+        }
+        audit.record(action, answer);
+    }
+
+    /** V44 (FR-34): a coach's read-only view of a participant's follow-ups, newest first. */
+    @Transactional(readOnly = true)
+    public List<FollowUpResponse> allFor(Long userId) {
+        return describe(repository.findAllForUser(userId));
     }
 
     /** D-42-7: every follow-up action of the caller, newest first, so lists can show "Created from" in one call. */

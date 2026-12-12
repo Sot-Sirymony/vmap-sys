@@ -106,6 +106,14 @@ public record DashboardSummaryResponse(
     }
 
     /**
+     * V44: one obstacle or partner with no next action, for a dashboard row.
+     * {@code detail} is the obstacle type and severity, or the partner status;
+     * {@code date} is the partner's last contact (null for obstacles).
+     */
+    public record NextActionItem(Long id, String title, String detail, String secondary, java.time.LocalDate date) {
+    }
+
+    /**
      * Places where the map has stopped being a map: the method's own rules,
      * checked against the user's actual records. Each of these is a dead end a
      * user can accumulate silently — a dream with no goals is a wish, a complex
@@ -130,7 +138,10 @@ public record DashboardSummaryResponse(
             // V44 (FR-33): open obstacles with no open next action (their own or a helper's).
             int obstaclesWithoutNextAction,
             // V44 (FR-33): partners still to contact, contacted or waiting, with no open next action.
-            int partnersWithoutNextAction
+            int partnersWithoutNextAction,
+            // V44 (UX Insights): up to five of each, so the dashboard can offer Convert, Create follow-up and Log contact.
+            List<NextActionItem> obstaclesNeedingNextAction,
+            List<NextActionItem> partnersNeedingNextAction
     ) {
         public Attention {
             blockedTasksWithoutPartner = Copies.list(blockedTasksWithoutPartner);
@@ -140,6 +151,8 @@ public record DashboardSummaryResponse(
             inactiveMoonshotGoals = Copies.list(inactiveMoonshotGoals);
             inactiveMoonshotDreams = Copies.list(inactiveMoonshotDreams);
             starvedVisionAreas = Copies.list(starvedVisionAreas);
+            obstaclesNeedingNextAction = Copies.list(obstaclesNeedingNextAction);
+            partnersNeedingNextAction = Copies.list(partnersNeedingNextAction);
         }
     
     }

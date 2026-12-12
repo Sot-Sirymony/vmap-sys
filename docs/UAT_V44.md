@@ -20,4 +20,15 @@ and phone.
 Also check: Undo on a task already moved to In progress is refused with a clear message; logging a contact with
 ticked points but no step asks for a step; archiving a contact keeps its tasks.
 
-Khmer: review the 66 drafts in `docs/km-review-v44.csv`, above all the suggestion templates.
+44.0.1 checks:
+
+- **Actions (n)** on an obstacle with two actions lists both, newest first, with links.
+- Dashboard → Insights: the obstacle rows offer **Convert**, which opens its next-action dialog; the partner rows offer
+  **Create follow-up** and **Log contact**.
+- Answer "Is it resolved?" three times (Yes, Not yet, Add next action) on different obstacles; each answer is in
+  `follow_up_events` with the follow-up, source and task.
+- Edit a follow-up task from the Tasks list: the form shows **From**.
+- Log contact: type "Send the draft by Friday"; the due date fills in; change the date by hand and type more; it stays.
+- Coach: the participant page shows **Next actions** with counts and follow-ups, and no buttons.
+
+Khmer: review the 76 drafts in `docs/km-review-v44.csv`, above all the suggestion templates.

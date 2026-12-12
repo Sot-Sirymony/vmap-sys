@@ -6,6 +6,8 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import { getObstacle, updateObstacle } from '../api/obstacleApi';
+import { answerFollowUp } from '../api/followUpApi';
+import type { LoopAnswer } from '../types/vision';
 import { Button } from '../components/common/Button';
 import { Textarea } from '../components/common/Textarea';
 import { tr } from '../i18n/translate';
@@ -98,6 +100,13 @@ export function NextActionPromptProvider({ children }: { children: ReactNode }) 
     }
   }, [askedThisSession, navigate, showToast]);
 
+  /** NFR-07: each answer is kept in the audit trail; a failure there never blocks the answer itself. */
+  function recordAnswer(followUp: FollowUp, answer: LoopAnswer) {
+    if (token) {
+      void answerFollowUp(token, followUp.id, answer).catch(() => undefined);
+    }
+  }
+
   async function startResolve() {
     if (!asking || !token) return;
     setError('');
@@ -123,6 +132,7 @@ export function NextActionPromptProvider({ children }: { children: ReactNode }) 
       const helpers = (obstacle.helpers ?? []).map(helperLinkRequest);
       await updateObstacle(token, obstacle.id, obstacleToRequest({ ...obstacle, status: 'RESOLVED', rootCause: rootCause.trim() }, helpers));
       showToast(tr('Obstacle resolved.'));
+      recordAnswer(asking, 'RESOLVED');
       setAsking(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('Could not resolve the obstacle.'));
@@ -154,8 +164,8 @@ export function NextActionPromptProvider({ children }: { children: ReactNode }) 
             {stage === 'ASK' ? (
               <>
                 <Button type="button" onClick={() => void startResolve()}>{tr('Yes')}</Button>
-                <Button type="button" variant="secondary" onClick={() => { snooze(asking.sourceId); setAsking(null); }}>{tr('Not yet')}</Button>
-                <Button type="button" variant="secondary" onClick={() => { setAsking(null); navigate(`/obstacles?act=${asking.sourceId}`); }}>
+                <Button type="button" variant="secondary" onClick={() => { snooze(asking.sourceId); recordAnswer(asking, 'NOT_YET'); setAsking(null); }}>{tr('Not yet')}</Button>
+                <Button type="button" variant="secondary" onClick={() => { recordAnswer(asking, 'ADD_NEXT'); setAsking(null); navigate(`/obstacles?act=${asking.sourceId}`); }}>
                   {tr('Add next action')}
                 </Button>
               </>

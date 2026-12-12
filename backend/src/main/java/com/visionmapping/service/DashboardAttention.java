@@ -115,11 +115,30 @@ final class DashboardAttention {
                 // V17 BL-FR-07: blockers still waiting for a step (BL-FR-05).
                 (int) data.obstacles().stream().filter(ObstacleService::needsPlacing).count(),
                 (int) data.obstacles().stream().filter(DashboardAttention::obstacleWithoutNextAction).count(),
-                (int) data.partners().stream().filter(DashboardAttention::partnerWithoutNextAction).count());
+                (int) data.partners().stream().filter(DashboardAttention::partnerWithoutNextAction).count(),
+                data.obstacles().stream()
+                        .filter(DashboardAttention::obstacleWithoutNextAction)
+                        .sorted(java.util.Comparator.comparing((com.visionmapping.entity.Obstacle obstacle) -> obstacle.getSeverity().ordinal()).reversed()
+                                .thenComparing(com.visionmapping.entity.Obstacle::getId))
+                        .limit(NEXT_ACTION_ROWS)
+                        .map(obstacle -> new DashboardSummaryResponse.NextActionItem(obstacle.getId(), obstacle.getTitle(),
+                                obstacle.getObstacleType().name(), obstacle.getSeverity().name(), null))
+                        .toList(),
+                data.partners().stream()
+                        .filter(DashboardAttention::partnerWithoutNextAction)
+                        .sorted(java.util.Comparator.comparing(Partner::getLastContactOn, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder()))
+                                .thenComparing(Partner::getId))
+                        .limit(NEXT_ACTION_ROWS)
+                        .map(partner -> new DashboardSummaryResponse.NextActionItem(partner.getId(), partner.getName(),
+                                partner.getStatus().name(), null, partner.getLastContactOn()))
+                        .toList());
     }
 
+    /** V44: how many obstacles and partners the dashboard lists with their actions. */
+    static final int NEXT_ACTION_ROWS = 5;
+
     /** V44 (FR-33): an open obstacle that nothing is acting on yet. */
-    static boolean obstacleWithoutNextAction(com.visionmapping.entity.Obstacle obstacle) {
+    public static boolean obstacleWithoutNextAction(com.visionmapping.entity.Obstacle obstacle) {
         boolean open = !obstacle.isArchived() && (obstacle.getStatus() == com.visionmapping.entity.enums.ObstacleStatus.OPEN
                 || obstacle.getStatus() == com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS);
         return open && !obstacle.hasOpenAction()
@@ -127,7 +146,7 @@ final class DashboardAttention {
     }
 
     /** V44 (FR-33): a partner still being approached that has no next action. */
-    static boolean partnerWithoutNextAction(Partner partner) {
+    public static boolean partnerWithoutNextAction(Partner partner) {
         boolean pending = !partner.isArchived() && (partner.getStatus() == com.visionmapping.entity.enums.PartnerStatus.TO_CONTACT
                 || partner.getStatus() == com.visionmapping.entity.enums.PartnerStatus.CONTACTED
                 || partner.getStatus() == com.visionmapping.entity.enums.PartnerStatus.WAITING);
