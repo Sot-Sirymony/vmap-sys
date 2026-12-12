@@ -101,13 +101,15 @@ type NextUpListProps = {
   /** The coach view (D-25-10): no action controls. */
   readOnly?: boolean;
   emptyMessage?: string;
+  /** V44 (UX "Next up card"): what a task follows up on, e.g. "From obstacle: Statistics skills gap". */
+  sourceOf?: (taskId: string | number) => string | undefined;
 };
 
 /**
  * BRD 25 §3 — "Next up": up to five open tasks in DA-FR-02 order, each with its
  * priority flag, due label and, when blocked or waiting, the status and reason.
  */
-export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplete, readOnly = false, emptyMessage }: NextUpListProps) {
+export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplete, readOnly = false, emptyMessage, sourceOf }: NextUpListProps) {
   const rows = sortNextUp(tasks, today).slice(0, limit);
   const canComplete = Boolean(onComplete) && !readOnly;
 
@@ -173,6 +175,7 @@ export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplet
                 <Box sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{task.title}</Box>
               )}
               {task.context && <Box sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>{task.context}</Box>}
+              {sourceOf?.(task.id) && <Box sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>{sourceOf(task.id)}</Box>}
             </Box>
             <Box className="next-meta" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, justifySelf: 'end' }}>
               <Box

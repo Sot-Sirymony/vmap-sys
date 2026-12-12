@@ -1421,8 +1421,15 @@ Values: `requirementSource` SELF, PARTNER, MENTOR, COACH, ORGANISATION, NOT_SURE
 | PUT | `/api/task-repeat-rules/{id}` | `{ cadence, active }` | |
 | DELETE | `/api/task-repeat-rules/{id}` | | Stops the rule; tasks it made stay |
 | GET | `/api/tasks/{id}/history` | | Status changes, oldest first |
+| DELETE | `/api/v1/follow-ups/{id}` | | BRD 44 (FR-08): undo a follow-up made in the last 2 minutes while its task or step is untouched; restores the source. 204 |
+| GET | `/api/v1/tasks/{id}/checklist` | | BRD 44 (FR-03): `{taskId, items: [{id, position, title, done}], done, total}` |
+| PUT | `/api/v1/tasks/{id}/checklist` | `{items: [{title, done}]}` (0 to 10) | BRD 44: replaces the checklist |
+| GET | `/api/v1/tasks/checklist-counts` | | BRD 44: `[{taskId, done, total}]` for tasks with a checklist |
+| GET | `/api/v1/contact-logs?partnerId=` | | BRD 44 (FR-23): a partner's contacts, newest first, with agreed points and their tasks |
+| POST | `/api/v1/contact-logs` | `{partnerId, channel: CALL\|MESSAGE\|MEETING\|EMAIL\|OTHER, occurredOn, summary?, points: [{text, dueDate?, makeTask}], stepId?, owner?, moveToContacted}` | BRD 44 (FR-20 to FR-22): logs a contact; ticked points become tasks; sets the partner's last contact |
+| DELETE | `/api/v1/contact-logs/{id}` | | BRD 44: archives a contact |
 | GET | `/api/v1/follow-ups` | `sourceType`, `sourceId`, `parentId` (all optional) | BRD 42: follow-up actions, newest first. With no source, every follow-up of the caller (for "Created from" and source icons); with a source, that source's history. Each row: `sourceType`, `sourceId`, `parentId`, `sourceLabel`, `sourceArchived`, `kind` (TASK/STEP), `recordId`, `recordCode`, `title`, `status`, `date`, `recordArchived`, `open`, `createdAt` |
-| POST | `/api/v1/follow-ups` | `{sourceType: OBSTACLE\|OBSTACLE_HELPER\|PARTNER\|MESSAGE, sourceId, parentId?, kind, title, owner, priority, date, stepId?, goalId?}` | BRD 42: a follow-up task or step. 201 with the new follow-up. 400 while the source has an open action, after 10 actions, or for a closed obstacle. An obstacle may leave out the place (its step / goal is used) |
+| POST | `/api/v1/follow-ups` | `{sourceType: OBSTACLE\|OBSTACLE_HELPER\|PARTNER\|MESSAGE, sourceId, parentId?, kind, title, owner, priority, date, stepId?, goalId?, checklist?}` (checklist: 2 to 10 items, tasks only, BRD 44) | BRD 42: a follow-up task or step. 201 with the new follow-up. 400 while the source has an open action, after 10 actions, or for a closed obstacle. An obstacle may leave out the place (its step / goal is used) |
 | GET | `/api/v1/tasks/{id}/activity` | | BRD 41 record detail: `{ progress: [{id, before, after, note, loggedAt}], history: [{fromStatus, toStatus, changedAt}] }`, both newest first. Own tasks only (404 otherwise) |
 
 An hourly job creates a rule's next task once the current one is due, never in

@@ -26,6 +26,9 @@ import { InsightTabs } from '../components/dashboard/InsightTabs';
 import { KpiCard } from '../components/dashboard/KpiCard';
 import { MobileCollapse } from '../components/dashboard/MobileCollapse';
 import { NextUpList, type NextUpTask } from '../components/dashboard/NextUpList';
+import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
+import { sourceSentence } from '../components/follow-ups/FollowUpSource';
+import { useNextActionPrompts } from '../context/NextActionPromptContext';
 import { ProgressMetricsCard } from '../components/dashboard/ProgressMetricsCard';
 import { ProgressRing } from '../components/dashboard/ProgressRing';
 import { RankedProgressList, type RankedProgressItem } from '../components/dashboard/RankedProgressList';
@@ -194,6 +197,14 @@ export function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary, filterVisionAreaId, user?.id]);
 
+  // V44 (UX "Next up card", FR-30, FR-32): where each task comes from, and closing the loop once it is done.
+  const followUps = useFollowUps(token);
+  const nextActionPrompts = useNextActionPrompts();
+  const sourceOf = (taskId: string | number) => {
+    const followUp = followUps.byRecord.get(followUpKey('TASK', Number(taskId)));
+    return followUp ? sourceSentence(followUp) : undefined;
+  };
+
   async function completeTask(task: NextUpTask) {
     if (!token) {
       return;
@@ -201,6 +212,7 @@ export function DashboardPage() {
     try {
       await updateTaskStatus(token, Number(task.id), 'COMPLETED');
       showToast(tr('Task completed: {title}', { title: task.title }));
+      nextActionPrompts.afterComplete(followUps.byRecord.get(followUpKey('TASK', Number(task.id))));
       reloadSummary(false);
     } catch (completeError) {
       showToast(completeError instanceof Error ? completeError.message : tr('Could not complete the task.'));
@@ -263,6 +275,7 @@ export function DashboardPage() {
           scopeSuffix={scopeSuffix}
           scoped={scoped}
           onComplete={completeTask}
+          sourceOf={sourceOf}
           celebration={celebration}
           before={
             <>
@@ -295,6 +308,8 @@ type ZonesProps = {
   scopeSuffix: string;
   scoped: (base: string) => string;
   onComplete: (task: NextUpTask) => void;
+  /** V44: "From obstacle: …" for a follow-up task. */
+  sourceOf?: (taskId: string | number) => string | undefined;
   /** Increments to play the goal-completed burst (DA-FR-14). */
   celebration: number;
   before: ReactNode;
@@ -321,7 +336,7 @@ const span = (md: number | string, lg: number | string) => ({
   gridColumn: { xs: '1 / -1', md: typeof md === 'number' ? `span ${md}` : md, lg: typeof lg === 'number' ? `span ${lg}` : lg },
 });
 
-function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, scopeSuffix, scoped, onComplete, celebration, before, attention, accountCards }: ZonesProps) {
+function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, scopeSuffix, scoped, onComplete, sourceOf, celebration, before, attention, accountCards }: ZonesProps) {
   const reduced = useReducedMotion();
   const loadingCards = cardState === 'loading';
   // Staggered entry per zone; nothing moves under reduced motion.
@@ -365,6 +380,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
   const statusTotal = WORK_STATUS_ORDER.reduce((sum, status) => sum + (goalsByStatus[status] ?? 0) + (tasksByStatus[status] ?? 0), 0);
 
   const blockedWithoutPartner = summary?.attention?.blockedTasksWithoutPartner.length ?? 0;
+  const obstaclesWithoutNextAction = summary?.attention?.obstaclesWithoutNextAction ?? 0;
   const DeltaIcon = delta !== null && delta < 0 ? ArrowDown : ArrowUp;
 
   return (
@@ -377,7 +393,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
         <Box sx={grid}>
           <Box sx={{ ...span(5, 8), order: { xs: 2, md: 0 } }}>
             <ChartCard title={tr('Next up')} caption={tr('Overdue first, then due today, then by priority')} state={cardState}>
-              <NextUpList tasks={nextUp} onComplete={onComplete} emptyMessage={tr('Nothing open right now. Add a task to a goal to see it here.')} />
+              <NextUpList tasks={nextUp} onComplete={onComplete} sourceOf={sourceOf} emptyMessage={tr('Nothing open right now. Add a task to a goal to see it here.')} />
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 1.5, pt: 1.5, borderTop: '1px solid var(--divider)' }}>
                 <Box component="span" sx={{ ...tabular, fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>
                   {tr('{critical} Critical · {high} High open', { critical: formatNumber(tasksByPriority.CRITICAL ?? 0), high: formatNumber(tasksByPriority.HIGH ?? 0) })}
@@ -447,7 +463,10 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
               label={tr('Blocked Tasks')}
               value={summary?.blockedTasks ?? 0}
               clearWhenZero
-              caption={blockedWithoutPartner > 0 ? tr('{n} need a partner', { n: formatNumber(blockedWithoutPartner) }) : undefined}
+              // V44 (FR-33): how many blockers nothing is acting on; else the V25 caption.
+              caption={obstaclesWithoutNextAction > 0
+                ? tr('{n} with no next action', { n: formatNumber(obstaclesWithoutNextAction) })
+                : blockedWithoutPartner > 0 ? tr('{n} need a partner', { n: formatNumber(blockedWithoutPartner) }) : undefined}
               to={scoped('/tasks?status=BLOCKED')}
             />
           </Box>
@@ -562,6 +581,8 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
               reviewCadence={summary?.reviewCadence ?? {}}
               weeksWithDiligence={summary?.weeksWithDiligence ?? 0}
               scope={scopeSuffix}
+              obstaclesWithoutNextAction={obstaclesWithoutNextAction}
+              partnersWithoutNextAction={summary?.attention?.partnersWithoutNextAction ?? 0}
             />
           </Box>
         </Box>

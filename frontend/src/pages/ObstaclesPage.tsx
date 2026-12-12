@@ -42,8 +42,8 @@ import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { useAuth } from '../context/AuthContext';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
-import { createFollowUp } from '../api/followUpApi';
-import { useToast } from '../context/ToastContext';
+import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
+import { suggestForObstacle } from '../utils/nextActionSuggestion';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
@@ -68,7 +68,6 @@ const statuses: ObstacleStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'ACCEPTED
 
 export function ObstaclesPage() {
   const { token, user } = useAuth();
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const crud = useCrudEntity<Obstacle, ObstacleRequest>({
     token,
@@ -107,6 +106,8 @@ export function ObstaclesPage() {
   const [getHelp, setGetHelp] = useState<{ obstacle: Obstacle | null } | null>(null);
   // V42 (D-42-5): the obstacle getting a follow-up task or step of its own.
   const [actingObstacle, setActingObstacle] = useState<{ obstacle: Obstacle; kind: 'TASK' | 'STEP' } | null>(null);
+  // V44 (FR-01, FR-08): convert with Undo.
+  const convert = useConvertToNextAction(token, () => crud.reload());
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Opened by the command palette / 'n' shortcut (FR-29); param stripped so
@@ -149,6 +150,23 @@ export function ObstaclesPage() {
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editParam, crud.items]);
+
+  // V44 (FR-30): "Add next action" from the resolve prompt opens ?act={id}.
+  const actParam = searchParams.get('act');
+  useEffect(() => {
+    if (!actParam) {
+      return;
+    }
+    const target = crud.items.find((item) => String(item.id) === actParam);
+    if (!target) {
+      return;
+    }
+    setActingObstacle({ obstacle: target, kind: 'TASK' });
+    const next = new URLSearchParams(searchParams);
+    next.delete('act');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actParam, crud.items]);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -193,6 +211,8 @@ export function ObstaclesPage() {
   // V17 BL-FR-05: "unplaced" shows the obstacles that still need a step. In the
   // URL so the dashboard attention item (BL-FR-07) can link straight to it.
   const [filterPlacement, setFilterPlacement] = useUrlFilter('placement');
+  // V44 (FR-33): only obstacles nothing is acting on yet (?nextAction=none).
+  const [filterNextAction, setFilterNextAction] = useUrlFilter('nextAction');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
 
   useEffect(() => {
@@ -468,6 +488,9 @@ export function ObstaclesPage() {
     if (filterObstacleType && obstacle.obstacleType !== filterObstacleType) {
       return false;
     }
+    if (filterNextAction === 'none' && !hasNoNextAction(obstacle)) {
+      return false;
+    }
     if (filterSeverity && obstacle.severity !== filterSeverity) {
       return false;
     }
@@ -540,7 +563,10 @@ export function ObstaclesPage() {
       key: 'nextAction',
       label: tr('Next action'),
       sortValue: (obstacle) => obstacle.action?.title ?? '',
-      render: (obstacle) => (obstacle.action ? <HelperActionSummary action={obstacle.action} /> : '—'),
+      // V44 (FR-33): an open obstacle nothing is acting on says so.
+      render: (obstacle) => (obstacle.action && actionIsOpen(obstacle.action) ? <HelperActionSummary action={obstacle.action} />
+        : hasNoNextAction(obstacle) ? <span className="no-next-action">{tr('No next action')}</span>
+        : obstacle.action ? <HelperActionSummary action={obstacle.action} /> : '—'),
     },
     {
       key: 'severity',
@@ -973,7 +999,7 @@ export function ObstaclesPage() {
           <Button type="button" variant="secondary" onClick={() => setFilterPlacement('unplaced')}>{tr('Show them')}</Button>
         </div>
       )}
-      <FilterPanel activeCount={[searchTerm, filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement].filter(Boolean).length}>
+      <FilterPanel activeCount={[searchTerm, filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />
         <FilterSelect
           label={tr('Type')}
@@ -1013,6 +1039,12 @@ export function ObstaclesPage() {
           onChange={setFilterGoalId}
           options={optionsFromEntities(goals, (goal) => goal.title)}
         />
+        <FilterSelect
+          label={tr('Next action')}
+          value={filterNextAction}
+          onChange={setFilterNextAction}
+          options={[{ value: 'none', label: tr('No next action') }]}
+        />
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
       {token && <BlockedTasksCard token={token} reloadKey={crud.items.length} onMakeObstacle={makeObstacleFromTask} />}
@@ -1034,6 +1066,7 @@ export function ObstaclesPage() {
               <p>{obstacleTypeLabels[obstacle.obstacleType]} · {tr('Who could help: {partner}', { partner: whoCouldHelp(obstacle.obstacleType) })}</p>
               {helperSummary(obstacle) && <p>{tr('Helpers')}: {helperSummary(obstacle)}</p>}
               {obstacle.action && <p><HelperActionSummary action={obstacle.action} /></p>}
+              {hasNoNextAction(obstacle) && <p><span className="no-next-action">{tr('No next action')}</span></p>}
               <div className="inline-meta">
                 <StatusBadge status={obstacle.severity} />
               </div>
@@ -1103,7 +1136,9 @@ export function ObstaclesPage() {
         <ActionDialog
           heading={tr('Next action for {title}', { title: actingObstacle.obstacle.title })}
           kind={actingObstacle.kind}
-          initialTitle={obstacleActionTitle(actingObstacle.obstacle)}
+          initialTitle={suggestForObstacle(actingObstacle.obstacle, goals.find((goal) => goal.id === actingObstacle.obstacle.relatedGoalId)?.title).title}
+          initialDate={suggestForObstacle(actingObstacle.obstacle).dueDate}
+          allowChecklist
           defaultOwner={user?.fullName ?? ''}
           defaultPriority={actingObstacle.obstacle.severity === 'CRITICAL' ? 'CRITICAL' : actingObstacle.obstacle.severity === 'HIGH' ? 'HIGH' : 'MEDIUM'}
           places={{
@@ -1117,10 +1152,8 @@ export function ObstaclesPage() {
           followText={tr('The obstacle moves to In progress. When the action is done, you decide whether the obstacle is resolved.')}
           onClose={() => setActingObstacle(null)}
           submit={async (request) => {
-            await createFollowUp(token, { ...request, sourceType: 'OBSTACLE', sourceId: actingObstacle.obstacle.id });
+            await convert({ ...request, sourceType: 'OBSTACLE', sourceId: actingObstacle.obstacle.id }, actingObstacle.obstacle.title);
             setActingObstacle(null);
-            showToast(tr('Next action added.'));
-            await crud.reload();
           }}
         />
       )}
@@ -1137,10 +1170,15 @@ export function ObstaclesPage() {
   );
 }
 
-/** V42 (D-42-5): the first title for an obstacle's next action: its solution, its conflict next action, or "Remove: …". */
-export function obstacleActionTitle(obstacle: Obstacle): string {
-  const text = obstacle.solution?.trim() || obstacle.conflictNextAction?.trim() || tr('Remove: {title}', { title: obstacle.title });
-  return text.length > 220 ? text.slice(0, 220) : text;
+/**
+ * V44 (FR-33): an open obstacle that nothing is acting on: no open action of
+ * its own and none on any of its helpers.
+ */
+export function hasNoNextAction(obstacle: Obstacle): boolean {
+  if (obstacle.archived || (obstacle.status !== 'OPEN' && obstacle.status !== 'IN_PROGRESS')) {
+    return false;
+  }
+  return !actionIsOpen(obstacle.action) && !(obstacle.helpers ?? []).some((link) => actionIsOpen(link.action));
 }
 
 function optionalNumber(value: string) {

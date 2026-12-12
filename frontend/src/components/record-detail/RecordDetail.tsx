@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import IconButton from '@mui/material/IconButton';
@@ -18,7 +18,7 @@ import { archiveTask, getTaskActivity, listTasks, restoreTask, updateTask, updat
 import { listVisionAreas } from '../../api/visionAreaApi';
 import { listFollowUps } from '../../api/followUpApi';
 import { FollowUpSourceLink } from '../follow-ups/FollowUpSource';
-import { nudgeObstacleAfterComplete } from '../../utils/followUpNudge';
+import { useNextActionPrompts } from '../../context/NextActionPromptContext';
 import { useToast } from '../../context/ToastContext';
 import { useThemeSettings } from '../../context/ThemeModeContext';
 import { formatDate } from '../../i18n/formatDate';
@@ -45,6 +45,7 @@ import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
 import { Textarea } from '../common/Textarea';
 import { InlineEditText } from './InlineEditText';
+import { TaskChecklist } from './TaskChecklist';
 
 export type RecordKind = 'task' | 'step' | 'goal';
 
@@ -129,7 +130,7 @@ export function RecordDetail({
   onChanged?: () => void;
 }) {
   const { showToast } = useToast();
-  const navigate = useNavigate();
+  const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
   const lozenges = styleTokens[settings.interfaceStyle][resolvedMode].statusShape === 'lozenge';
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -230,7 +231,7 @@ export function RecordDetail({
         await updateTaskStatus(token, task.id, next);
         await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
         if (next === 'COMPLETED') {
-          nudgeObstacleAfterComplete(createdFrom, showToast, navigate);
+          nextActionPrompts.afterComplete(createdFrom);
           nudgeAfterTaskComplete({
             token, completedTaskId: task.id,
             tasks: plan.tasks.map((item) => (item.id === task.id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
@@ -241,7 +242,7 @@ export function RecordDetail({
         await updateStepStatus(token, step.id, next);
         await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
         if (next === 'COMPLETED') {
-          nudgeObstacleAfterComplete(createdFrom, showToast, navigate);
+          nextActionPrompts.afterComplete(createdFrom);
           nudgeAfterStepComplete({
             token, completedStepId: step.id,
             steps: plan.steps.map((item) => (item.id === step.id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
@@ -666,6 +667,7 @@ export function RecordDetail({
               <InlineEditText label={tr('Next action')} value={task.nextAction ?? ''} multiline readOnly={locked} onSave={(next) => saveTask({ nextAction: next })} />
             </section>
           )}
+          {kind === 'task' && task && <TaskChecklist token={token} taskId={task.id} readOnly={locked} />}
           {kind === 'goal' && goal && (
             <section className="record-section">
               <h2>{tr('Success criteria')}</h2>

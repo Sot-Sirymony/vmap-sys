@@ -1,9 +1,8 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderPage } from '../../test/render';
 import type { FollowUp } from '../../types/vision';
 import { actionIsOpen, followUpDateAhead } from '../obstacles/HelperAction';
-import { nudgeObstacleAfterComplete } from '../../utils/followUpNudge';
 import { FollowUpSourceIcon, FollowUpSourceLink, sourcePath, sourceSentence } from './FollowUpSource';
 
 /** BRD 42 — follow-up sources, the open-action rule and the Resolve suggestion. */
@@ -44,24 +43,5 @@ describe('one open action at a time (D-42-3)', () => {
     expect(followUpDateAhead('2099-01-01')).toBe('2099-01-01');
     expect(followUpDateAhead('2000-01-01')).toBeUndefined();
     expect(followUpDateAhead(null)).toBeUndefined();
-  });
-});
-
-describe('Resolve suggestion (D-42-4)', () => {
-  it('asks about the obstacle after its action is done, and opens it on request', () => {
-    const showToast = vi.fn();
-    const open = vi.fn();
-    nudgeObstacleAfterComplete({ ...fromMessage, sourceType: 'OBSTACLE', sourceId: 4, sourceLabel: 'No data access' }, showToast, open);
-    expect(showToast).toHaveBeenCalledWith('Done. Is the obstacle "No data access" resolved?', expect.objectContaining({ action: expect.any(Object) }));
-    showToast.mock.calls[0][1].action.onClick();
-    expect(open).toHaveBeenCalledWith('/obstacles?edit=4');
-  });
-
-  it('stays quiet for other sources and archived obstacles', () => {
-    const showToast = vi.fn();
-    nudgeObstacleAfterComplete(fromMessage, showToast, vi.fn());
-    nudgeObstacleAfterComplete({ ...fromMessage, sourceType: 'OBSTACLE', sourceArchived: true }, showToast, vi.fn());
-    nudgeObstacleAfterComplete(undefined, showToast, vi.fn());
-    expect(showToast).not.toHaveBeenCalled();
   });
 });

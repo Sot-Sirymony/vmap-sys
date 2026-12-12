@@ -42,9 +42,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@lombok.extern.slf4j.Slf4j
 public class FollowUpService {
 
     static final String NEEDS_OBSTACLE = "Say which obstacle this helper is on.";
+    static final String CHECKLIST_SIZE = "A task with steps needs 2 to 10 steps.";
+    static final String CHECKLIST_TASK = "Only a task can have a checklist of steps.";
+    static final String FROM_CONTACT = "Make tasks from agreed points when you log the contact.";
 
     private final EntityLookup lookup;
     private final FollowUpActionRepository repository;
@@ -54,9 +58,20 @@ public class FollowUpService {
     private final HelperRepository helperRepository;
     private final PartnerRepository partnerRepository;
     private final CommunicationMessageRepository messageRepository;
+    private final com.visionmapping.repository.ContactPointRepository contactPointRepository;
+    private final TaskChecklistService checklistService;
 
     /** FU-FR-03: makes the task or step through the source's own service and returns the new follow-up. */
     public FollowUpResponse create(FollowUpRequest request) {
+        List<String> checklist = request.checklist() == null ? List.of() : request.checklist();
+        if (!checklist.isEmpty()) {
+            if (request.kind() != HelperActionRequest.Kind.TASK) {
+                throw new BusinessRuleException(CHECKLIST_TASK);
+            }
+            if (checklist.size() < 2 || checklist.size() > TaskChecklistService.MAX_ITEMS) {
+                throw new BusinessRuleException(CHECKLIST_SIZE);
+            }
+        }
         PlanActionRequest plan = new PlanActionRequest(request.kind(), request.title(), request.owner(), request.priority(),
                 request.date(), request.stepId(), request.goalId());
         Long parentId = null;
@@ -72,9 +87,16 @@ public class FollowUpService {
                 helperActionService.createAction(parentId, request.sourceId(), new HelperActionRequest(request.kind(),
                         request.title(), request.owner(), request.priority(), request.date()));
             }
+            case CONTACT_POINT -> throw new BusinessRuleException(FROM_CONTACT);
         }
         List<FollowUpResponse> actions = forSource(request.sourceType(), request.sourceId(), parentId);
-        return actions.get(0);
+        FollowUpResponse created = actions.get(0);
+        // NFR-06: the checklist is made in the same transaction as the task.
+        if (!checklist.isEmpty()) {
+            checklistService.create(lookup.task(created.recordId()), checklist);
+        }
+        log.info("Follow-up {} created: {} {} -> {} {}", created.id(), request.sourceType(), request.sourceId(), created.kind(), created.recordId());
+        return created;
     }
 
     /** FU-FR-04: one source's follow-up actions, newest first. */
@@ -102,6 +124,12 @@ public class FollowUpService {
                 }
                 lookup.obstacle(parentId);
             }
+            case CONTACT_POINT -> {
+                // The point's own log must be the caller's (parent id); the rows are user-scoped too.
+                if (parentId == null) {
+                    throw new BusinessRuleException(FROM_CONTACT);
+                }
+            }
         }
     }
 
@@ -112,10 +140,12 @@ public class FollowUpService {
         Map<Long, Partner> partners = byId(partnerRepository.findAllById(ids(rows, FollowUpSourceType.PARTNER, false)), Partner::getId);
         Map<Long, CommunicationMessage> messages = byId(messageRepository.findAllById(ids(rows, FollowUpSourceType.MESSAGE, false)),
                 CommunicationMessage::getId);
+        Map<Long, com.visionmapping.entity.ContactPoint> points = byId(contactPointRepository.findAllById(ids(rows, FollowUpSourceType.CONTACT_POINT, false)),
+                com.visionmapping.entity.ContactPoint::getId);
         return rows.stream()
                 .filter(row -> row.getTask() != null || row.getStep() != null)
                 .sorted(Comparator.comparing(FollowUpAction::getCreatedAt).thenComparing(FollowUpAction::getId).reversed())
-                .map(row -> toResponse(row, obstacles, helpers, partners, messages))
+                .map(row -> toResponse(row, new Sources(obstacles, helpers, partners, messages, points)))
                 .toList();
     }
 
@@ -134,10 +164,27 @@ public class FollowUpService {
         return items.stream().collect(Collectors.toMap(id, Function.identity()));
     }
 
-    private static FollowUpResponse toResponse(FollowUpAction row, Map<Long, Obstacle> obstacles, Map<Long, Helper> helpers,
-            Map<Long, Partner> partners, Map<Long, CommunicationMessage> messages) {
+    /** The sources of a list of follow-ups, loaded once per type. */
+    private record Sources(Map<Long, Obstacle> obstacles, Map<Long, Helper> helpers, Map<Long, Partner> partners,
+            Map<Long, CommunicationMessage> messages, Map<Long, com.visionmapping.entity.ContactPoint> points) {
+
+        Sources {
+            obstacles = com.visionmapping.util.Copies.map(obstacles);
+            helpers = com.visionmapping.util.Copies.map(helpers);
+            partners = com.visionmapping.util.Copies.map(partners);
+            messages = com.visionmapping.util.Copies.map(messages);
+            points = com.visionmapping.util.Copies.map(points);
+        }
+    }
+
+    private static FollowUpResponse toResponse(FollowUpAction row, Sources sources) {
+        Map<Long, Obstacle> obstacles = sources.obstacles();
+        Map<Long, Helper> helpers = sources.helpers();
+        Map<Long, Partner> partners = sources.partners();
+        Map<Long, CommunicationMessage> messages = sources.messages();
         String label;
         boolean sourceArchived;
+        Long partnerId = null;
         switch (row.getSourceType()) {
             case OBSTACLE -> {
                 Obstacle obstacle = obstacles.get(row.getSourceId());
@@ -154,6 +201,13 @@ public class FollowUpService {
                 Partner partner = partners.get(row.getSourceId());
                 label = partner == null ? "" : partner.getName();
                 sourceArchived = partner == null || partner.isArchived();
+                partnerId = row.getSourceId();
+            }
+            case CONTACT_POINT -> {
+                com.visionmapping.entity.ContactPoint point = sources.points().get(row.getSourceId());
+                label = point == null ? "" : point.getText() + " · " + point.getContactLog().getPartner().getName();
+                sourceArchived = point == null || point.getContactLog().isArchived();
+                partnerId = point == null ? null : point.getContactLog().getPartner().getId();
             }
             default -> {
                 CommunicationMessage message = messages.get(row.getSourceId());
@@ -167,10 +221,10 @@ public class FollowUpService {
         if (task != null) {
             return new FollowUpResponse(row.getId(), row.getSourceType(), row.getSourceId(), row.getParentId(), label, sourceArchived,
                     "TASK", task.getId(), task.getCode(), task.getTitle(), task.getStatus(), task.getDueDate(), task.isArchived(),
-                    !task.isArchived() && task.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt());
+                    !task.isArchived() && task.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt(), partnerId);
         }
         return new FollowUpResponse(row.getId(), row.getSourceType(), row.getSourceId(), row.getParentId(), label, sourceArchived,
                 "STEP", step.getId(), step.getCode(), step.getTitle(), step.getStatus(), step.getTargetDate(), step.isArchived(),
-                !step.isArchived() && step.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt());
+                !step.isArchived() && step.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt(), partnerId);
     }
 }

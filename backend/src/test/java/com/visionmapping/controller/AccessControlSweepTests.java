@@ -199,6 +199,12 @@ class AccessControlSweepTests {
         create("inner-blockers", Map.of("blocker", "Inconsistency", "practice", "Never miss twice"));
         // V38: a helper; another user may neither read, change, archive nor delete it.
         create("helpers", Map.of("category", "TIME", "kind", "PERSON", "name", "Research assistant"));
+        // V44: a logged contact and a follow-up, which only their owner may archive or undo.
+        ownerIds.put("contact-logs", postAndId("/api/v1/contact-logs", ownerToken, Map.of("partnerId", partnerId, "channel", "CALL",
+                "occurredOn", LocalDate.now().toString())));
+        ownerIds.put("follow-ups", postAndId("/api/v1/follow-ups", ownerToken, Map.of("sourceType", "PARTNER", "sourceId", partnerId,
+                "kind", "TASK", "title", "Call Dr. Advisor", "owner", "Me", "priority", "HIGH",
+                "date", LocalDate.now().plusDays(5).toString(), "stepId", stepId)));
         Map<String, Object> habit = Map.of("name", "Read daily");
         ownerIds.put("habits", postAndId("/api/habits?date=" + DATE, ownerToken, habit));
         createBodies.put("habits", habit);

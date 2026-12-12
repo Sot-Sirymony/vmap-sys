@@ -1,11 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { suggestForPartner } from '../utils/nextActionSuggestion';
+import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { RecordCode } from '../components/common/RecordCode';
 import { Handshake } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listGoals } from '../api/goalApi';
-import { archivePartner, permanentlyDeletePartner, createPartner, createPartnerAction, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
+import { archivePartner, permanentlyDeletePartner, createPartner, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -105,6 +107,8 @@ export function PartnersPage() {
     restore: restorePartner,
     undoableArchive: true,
   });
+  // V44 (FR-01, FR-08): convert with Undo.
+  const convert = useConvertToNextAction(token, () => crud.reload());
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -396,6 +400,8 @@ export function PartnersPage() {
         archived={partner.archived}
         extraActions={[
           { label: tr('View details'), onClick: () => navigate(`/partners/${partner.id}`) },
+          // V44 (FR-20): log a call, message, meeting or email.
+          ...(partner.archived ? [] : [{ label: tr('Log contact'), onClick: () => navigate(`/partners/${partner.id}?log=1`) }]),
           // V38.10: one live action at a time; its status is shown in the Next action column.
           // V42 (D-42-3): the next follow-up can be added once the current one is done.
           ...(actionIsOpen(partner.action) ? [] : [
@@ -428,7 +434,10 @@ export function PartnersPage() {
       // V38.10: the task or step acting on this partner, with its status and progress.
       key: 'nextAction',
       label: tr('Next action'),
-      render: (partner) => (partner.action ? <HelperActionSummary action={partner.action} /> : '—'),
+      // V44 (FR-33): a partner still being approached with nothing planned says so.
+      render: (partner) => (actionIsOpen(partner.action) ? <HelperActionSummary action={partner.action!} />
+        : partnerHasNoNextAction(partner) ? <span className="no-next-action">{tr('No next action')}</span>
+        : partner.action ? <HelperActionSummary action={partner.action} /> : '—'),
     },
     {
       key: 'actions',
@@ -781,7 +790,9 @@ export function PartnersPage() {
         <ActionDialog
           heading={tr('Take action with {name}', { name: acting.partner.name })}
           kind={acting.kind}
-          initialTitle={tr('Contact {name}', { name: acting.partner.name })}
+          initialTitle={suggestForPartner(acting.partner, goals.find((goal) => goal.id === acting.partner.relatedGoalId)?.title).title}
+          initialDate={suggestForPartner(acting.partner).dueDate}
+          allowChecklist
           defaultOwner={user?.fullName ?? ''}
           places={{
             goals, steps,
@@ -793,14 +804,18 @@ export function PartnersPage() {
           followText={tr('The partner status follows it: Contacted once it is in progress, Active when it is completed.')}
           onClose={() => setActing(null)}
           submit={async (request) => {
-            await createPartnerAction(token, acting.partner.id, request);
+            await convert({ ...request, sourceType: 'PARTNER', sourceId: acting.partner.id }, acting.partner.name);
             setActing(null);
-            await crud.reload();
           }}
         />
       )}
     </PageSection>
   );
+}
+
+/** V44 (FR-33): a partner still to contact, contacted or waiting, with no open next action. */
+export function partnerHasNoNextAction(partner: Partner): boolean {
+  return !partner.archived && ['TO_CONTACT', 'CONTACTED', 'WAITING'].includes(partner.status) && !actionIsOpen(partner.action);
 }
 
 function optionalNumber(value: string) {

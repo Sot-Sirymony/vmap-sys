@@ -365,6 +365,8 @@ export type TaskSplitResult = { created: TaskItem[]; original: TaskItem };
 export type Partner = {
   /** V38.10: the task or step made to act on it; its status follows that action. */
   action?: HelperAction | null;
+  /** V44 (FR-22): the last time the user was in touch, from the contact log. */
+  lastContactOn?: string | null;
   id: number;
   code: string;
   name: string;
@@ -1245,6 +1247,9 @@ export type DashboardAttention = {
   starvedVisionAreas: VisionArea[];
   // V17 BL-FR-07: active obstacles that are not on a step yet.
   unplacedObstacleCount?: number;
+  /** V44 (FR-33): open obstacles and pending partners with no open next action. */
+  obstaclesWithoutNextAction?: number;
+  partnersWithoutNextAction?: number;
 };
 
 // V9 (AI-FR-24): admin AI settings. The API key itself is never sent to the browser.
@@ -2661,7 +2666,7 @@ export type TaskActivity = {
 };
 
 /** V42 (D-42-1): what a follow-up action acts on. */
-export type FollowUpSourceType = 'OBSTACLE' | 'OBSTACLE_HELPER' | 'PARTNER' | 'MESSAGE';
+export type FollowUpSourceType = 'OBSTACLE' | 'OBSTACLE_HELPER' | 'PARTNER' | 'MESSAGE' | 'CONTACT_POINT';
 
 /** V42 (FU-FR-04, D-42-7): one follow-up action, with its source and the task or step that acts on it. */
 export type FollowUp = {
@@ -2682,6 +2687,49 @@ export type FollowUp = {
   /** Live and not Completed (D-42-3). */
   open: boolean;
   createdAt: string;
+  /** V44: the partner the source belongs to (a partner, or an agreed point's contact). */
+  partnerId?: number | null;
 };
 
-export type FollowUpRequest = PlanActionRequest & { sourceType: FollowUpSourceType; sourceId: number; parentId?: number | null };
+export type FollowUpRequest = PlanActionRequest & {
+  sourceType: FollowUpSourceType;
+  sourceId: number;
+  parentId?: number | null;
+  /** V44 (FR-03): "Task with steps": 2 to 10 checklist items. */
+  checklist?: string[];
+};
+
+/** V44 (FR-03): a task's checklist. */
+export type Checklist = {
+  taskId: number;
+  items: { id: number; position: number; title: string; done: boolean }[];
+  done: number;
+  total: number;
+};
+
+export type ChecklistCount = { taskId: number; done: number; total: number };
+
+/** V44 (FR-20): how a contact happened. */
+export type ContactChannel = 'CALL' | 'MESSAGE' | 'MEETING' | 'EMAIL' | 'OTHER';
+
+/** V44 (FR-23): one logged contact with a partner. */
+export type ContactLog = {
+  id: number;
+  partnerId: number;
+  channel: ContactChannel;
+  occurredOn: string;
+  summary?: string | null;
+  points: { id: number; text: string; dueDate?: string | null; taskId?: number | null; taskTitle?: string | null; taskStatus?: WorkStatus | null }[];
+  createdAt: string;
+};
+
+export type ContactLogRequest = {
+  partnerId: number;
+  channel: ContactChannel;
+  occurredOn: string;
+  summary?: string;
+  points: { text: string; dueDate?: string | null; makeTask: boolean }[];
+  stepId?: number | null;
+  owner?: string;
+  moveToContacted: boolean;
+};

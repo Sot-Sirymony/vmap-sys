@@ -1,3 +1,4 @@
+import * as followUpApi from '../api/followUpApi';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +20,7 @@ import { CommunicationBuilderPage } from './CommunicationBuilderPage';
 vi.mock('../api/aiApi');
 vi.mock('../api/aiDailyApi');
 vi.mock('../api/communicationApi');
+vi.mock('../api/followUpApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/partnerApi');
@@ -73,7 +75,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
       status: 'NOT_STARTED' as const, progressPercent: 0, archived: false, stepId: 7, goalId: 4, dreamId: 1 } };
     const draft = { ...thanks, subject: 'Ask for data', partnerId: 5 };
     vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([request, draft]));
-    vi.mocked(communicationApi.createMessageAction).mockResolvedValue(withAction);
+    vi.mocked(followUpApi.createFollowUp).mockResolvedValue({ id: 300, recordId: 90, kind: 'TASK' } as never);
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Ask for data', { selector: 'td, td *' });
     await userEvent.click(within(row('Ask for data')).getByRole('button', { name: 'Message actions' }));
@@ -85,15 +87,15 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await userEvent.click(await screen.findByRole('option', { name: 'Search literature' }));
     vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([request, withAction]));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add task' }));
-    await waitFor(() => expect(communicationApi.createMessageAction).toHaveBeenCalledWith('token', 2, expect.objectContaining({
-      kind: 'TASK', stepId: 7, goalId: null, title: 'Send "Ask for data" to Dr. Mentor',
+    await waitFor(() => expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
+      sourceType: 'MESSAGE', sourceId: 2, kind: 'TASK', stepId: 7, goalId: null, title: 'Send "Ask for data" to Dr. Mentor',
     })));
     expect(await within(row('Ask for data')).findByRole('link', { name: 'Send "Ask for data" to Dr. Mentor' })).toHaveAttribute('href', '/dreams/1?edit=task-90');
   });
 
   it('suggests a follow-up for a sent message and a step in its goal (V38.10)', async () => {
     vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 4, dreamId: 1, title: 'Prepare one concept note' })]);
-    vi.mocked(communicationApi.createMessageAction).mockResolvedValue(request);
+    vi.mocked(followUpApi.createFollowUp).mockResolvedValue({ id: 301, recordId: 91, kind: 'STEP' } as never);
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     await userEvent.click(within(row('Request for guidance')).getByRole('button', { name: 'Message actions' }));
@@ -103,7 +105,9 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'In goal' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Prepare one concept note' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add step' }));
-    await waitFor(() => expect(communicationApi.createMessageAction).toHaveBeenCalledWith('token', 1, expect.objectContaining({ kind: 'STEP', goalId: 4 })));
+    await waitFor(() => expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
+      sourceType: 'MESSAGE', sourceId: 1, kind: 'STEP', goalId: 4,
+    })));
   });
 
   it('lists messages with their audience, status and follow-up date', async () => {

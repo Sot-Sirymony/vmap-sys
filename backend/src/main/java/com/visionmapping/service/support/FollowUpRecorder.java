@@ -35,10 +35,14 @@ public class FollowUpRecorder {
         }
     }
 
-    /** Records the task or step just made for the source. */
+    /**
+     * Records the task or step just made for the source, with the source's
+     * status before it (V44 FR-08, so Undo can put it back).
+     */
     public FollowUpAction record(FollowUpSourceType type, Long sourceId, @Nullable Long parentId,
-            @Nullable TaskItem task, @Nullable VisionStep step) {
+            @Nullable TaskItem task, @Nullable VisionStep step, @Nullable String previousStatus) {
         return repository.save(FollowUpAction.builder()
+                .previousStatus(previousStatus)
                 .user(lookup.currentUser())
                 .sourceType(type)
                 .sourceId(sourceId)

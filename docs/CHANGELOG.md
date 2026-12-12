@@ -17,6 +17,23 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 44.0.0 — Convert to next action: checklists, undo, contact log, close the loop (built; awaiting deploy, UAT and the Khmer review)
+
+Implements [BRD 44.0.0](VMS_BRD_V44.0.0.md): the gap check of the product owner's V44 draft and every Partial or
+Missing item.
+
+- **Data (V115):** `task_checklist_items`, `contact_logs`, `contact_points`, `partners.last_contact_on`,
+  `follow_up_actions.previous_status`; follow-up source `CONTACT_POINT`.
+- **Backend:** `TaskChecklistService` (`/api/v1/tasks/{id}/checklist`, `/api/v1/tasks/checklist-counts`);
+  `FollowUpRequest.checklist` ("Task with steps"); `FollowUpUndoService` (`DELETE /api/v1/follow-ups/{id}`);
+  `ContactLogService` (`/api/v1/contact-logs`); resolving an obstacle releases its Blocked task when no other open
+  obstacle remains; dashboard counts of obstacles and partners with no next action.
+- **Frontend:** rule-based suggestions by obstacle type and partner stage; **Task with steps**; Undo flag; Checklist in
+  the record detail and "2/3" on board cards; "No next action" flags, filter, dashboard caption and links; Log contact
+  and the contact timeline on the partner page; the "Is it resolved?" prompt (Yes with root cause / Not yet / Add next
+  action) and the "Log how the contact went?" prompt; "From obstacle: …" in Next up.
+- **Docs:** BRD 44.0.0, `UAT_V44.md`, `km-review-v44.csv` (66 drafts), user guide, API.
+
 ## 43.0.0 — 100 popular fonts in Appearance (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 43.0.0](VMS_BRD_V43.0.0.md), all four phases.

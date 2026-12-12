@@ -140,7 +140,22 @@ function ReviewsPanel({ reviewCadence, weeksWithDiligence }: { reviewCadence: Re
 /* Obstacles                                                           */
 /* ------------------------------------------------------------------ */
 
-function ObstaclesPanel({ obstaclesByType, blockedTasks, scope }: { obstaclesByType: Record<string, number>; blockedTasks: number; scope: string }) {
+/** V44 (FR-33): a link to the items nothing is acting on yet. */
+function NoNextActionLink({ count, to, text }: { count: number; to: string; text: string }) {
+  if (count <= 0) return null;
+  return (
+    <Box
+      component={Link}
+      to={to}
+      sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', p: '10px 12px', mb: 2, borderRadius: 'var(--radius-md)', bgcolor: 'var(--surface-sunken)', color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+    >
+      <span className="no-next-action">{tr('No next action')}</span>
+      <span>{text}</span>
+    </Box>
+  );
+}
+
+function ObstaclesPanel({ obstaclesByType, blockedTasks, scope, withoutNextAction = 0 }: { obstaclesByType: Record<string, number>; blockedTasks: number; scope: string; withoutNextAction?: number }) {
   const items = Object.entries(obstaclesByType)
     .filter(([, count]) => count > 0)
     .map(([type, count]) => ({
@@ -161,6 +176,8 @@ function ObstaclesPanel({ obstaclesByType, blockedTasks, scope }: { obstaclesByT
           <span>{blockedTasks === 1 ? tr('1 blocked task') : tr('{n} blocked tasks', { n: formatNumber(blockedTasks) })}</span>
         </Box>
       )}
+      <NoNextActionLink count={withoutNextAction} to="/obstacles?nextAction=none"
+        text={withoutNextAction === 1 ? tr('1 open obstacle has no next action') : tr('{n} open obstacles have no next action', { n: formatNumber(withoutNextAction) })} />
       {items.length === 0 ? (
         <Box sx={{ py: 2, color: 'var(--text-secondary)' }}>{tr('No open obstacles.')}</Box>
       ) : (
@@ -249,6 +266,9 @@ type InsightTabsProps = {
   weeksWithDiligence: number;
   /** `&visionAreaId=…` or ''. */
   scope: string;
+  /** V44 (FR-33): open obstacles and pending partners nothing is acting on. */
+  obstaclesWithoutNextAction?: number;
+  partnersWithoutNextAction?: number;
 };
 
 type TabId = 'obstacles' | 'partners' | 'reviews';
@@ -263,8 +283,18 @@ export function InsightTabs(props: InsightTabsProps) {
   const [active, setActive] = useState<TabId>('obstacles');
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ obstacles: null, partners: null, reviews: null });
   const tabs: Array<{ id: TabId; label: string; panel: ReactNode }> = [
-    { id: 'obstacles', label: tr('Obstacles'), panel: <ObstaclesPanel obstaclesByType={props.obstaclesByType} blockedTasks={props.blockedTasks} scope={props.scope} /> },
-    { id: 'partners', label: tr('Partners'), panel: <PartnersPanel partnersByStatus={props.partnersByStatus} /> },
+    { id: 'obstacles', label: tr('Obstacles'), panel: <ObstaclesPanel obstaclesByType={props.obstaclesByType} blockedTasks={props.blockedTasks} scope={props.scope} withoutNextAction={props.obstaclesWithoutNextAction} /> },
+    {
+      id: 'partners',
+      label: tr('Partners'),
+      panel: (
+        <>
+          <NoNextActionLink count={props.partnersWithoutNextAction ?? 0} to="/partners"
+            text={(props.partnersWithoutNextAction ?? 0) === 1 ? tr('1 partner needs a follow-up') : tr('{n} partners need a follow-up', { n: formatNumber(props.partnersWithoutNextAction ?? 0) })} />
+          <PartnersPanel partnersByStatus={props.partnersByStatus} />
+        </>
+      ),
+    },
     { id: 'reviews', label: tr('Reviews'), panel: <ReviewsPanel reviewCadence={props.reviewCadence} weeksWithDiligence={props.weeksWithDiligence} /> },
   ];
 

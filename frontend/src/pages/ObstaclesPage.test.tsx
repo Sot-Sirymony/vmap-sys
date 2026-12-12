@@ -429,6 +429,29 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     }));
   });
 
+  it('suggests by type, adds a task with steps, flags obstacles with no next action and filters them (V44)', async () => {
+    vi.mocked(followUpApi.createFollowUp).mockResolvedValue({ id: 5, recordId: 9, kind: 'TASK' } as never);
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 1, title: 'Publish the study' })]);
+    renderPage(<ObstaclesPage />);
+    await screen.findByText('No time on weekdays');
+    // FR-33: open obstacles with nothing acting on them say so.
+    expect(within(row('No time on weekdays')).getByText('No next action')).toBeInTheDocument();
+    await userEvent.click(within(row('No time on weekdays')).getByRole('button', { name: 'Obstacle actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Add next action as a task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Next action for No time on weekdays' });
+    // FR-12: a Time obstacle suggests blocking time for its goal.
+    expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Block 30 minutes in your calendar for No time on weekdays');
+    await chooseOption(dialog, 'On step', 'Write the paper');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Task with steps' }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Step 1' }), 'Pick two evenings');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Step 2' }), 'Put them in the calendar');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Add task/ }));
+    expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
+      sourceType: 'OBSTACLE', sourceId: 1, checklist: ['Pick two evenings', 'Put them in the calendar'],
+    }));
+    expect(await screen.findByText('Task created from No time on weekdays.')).toBeInTheDocument();
+  });
+
   it('shows the obstacle\'s next action and offers no second one while it is open (V42, D-42-3)', async () => {
     const action = { kind: 'TASK' as const, id: 31, title: 'Call the grants office', status: 'IN_PROGRESS' as const, progressPercent: 20,
       archived: false, stepId: 7, goalId: 1, dreamId: 1 };

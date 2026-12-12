@@ -126,7 +126,11 @@ public record DashboardSummaryResponse(
             // window while another area moved — being starved of attention.
             List<VisionAreaResponse> starvedVisionAreas,
             // V17 BL-FR-07: active obstacles that are not on a step yet.
-            int unplacedObstacleCount
+            int unplacedObstacleCount,
+            // V44 (FR-33): open obstacles with no open next action (their own or a helper's).
+            int obstaclesWithoutNextAction,
+            // V44 (FR-33): partners still to contact, contacted or waiting, with no open next action.
+            int partnersWithoutNextAction
     ) {
         public Attention {
             blockedTasksWithoutPartner = Copies.list(blockedTasksWithoutPartner);

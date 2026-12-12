@@ -62,6 +62,7 @@ public class HelperActionService {
             throw new BusinessRuleException(ALREADY.formatted(title));
         }
         followUps.requireRoom(FollowUpSourceType.OBSTACLE_HELPER, helperId, obstacleId);
+        String statusBefore = link.getHelpStatus().name();
         VisionStep anchor = liveAnchorStep(obstacle);
         String description = description(obstacle, link);
         if (request.kind() == HelperActionRequest.Kind.TASK) {
@@ -88,7 +89,7 @@ public class HelperActionService {
             link.setHelpStatus(HelpStatus.ASKED);
         }
         link.setActionStatusSeen(WorkStatus.NOT_STARTED);
-        followUps.record(FollowUpSourceType.OBSTACLE_HELPER, helperId, obstacleId, link.getActionTask(), link.getActionStep());
+        followUps.record(FollowUpSourceType.OBSTACLE_HELPER, helperId, obstacleId, link.getActionTask(), link.getActionStep(), statusBefore);
         return mapper.toResponse(obstacle);
     }
 

@@ -113,7 +113,25 @@ final class DashboardAttention {
                 inactiveMoonshotDreams,
                 starvedVisionAreas(data, mapper, now),
                 // V17 BL-FR-07: blockers still waiting for a step (BL-FR-05).
-                (int) data.obstacles().stream().filter(ObstacleService::needsPlacing).count());
+                (int) data.obstacles().stream().filter(ObstacleService::needsPlacing).count(),
+                (int) data.obstacles().stream().filter(DashboardAttention::obstacleWithoutNextAction).count(),
+                (int) data.partners().stream().filter(DashboardAttention::partnerWithoutNextAction).count());
+    }
+
+    /** V44 (FR-33): an open obstacle that nothing is acting on yet. */
+    static boolean obstacleWithoutNextAction(com.visionmapping.entity.Obstacle obstacle) {
+        boolean open = !obstacle.isArchived() && (obstacle.getStatus() == com.visionmapping.entity.enums.ObstacleStatus.OPEN
+                || obstacle.getStatus() == com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS);
+        return open && !obstacle.hasOpenAction()
+                && obstacle.getHelperLinks().stream().noneMatch(com.visionmapping.entity.ObstacleHelper::hasOpenAction);
+    }
+
+    /** V44 (FR-33): a partner still being approached that has no next action. */
+    static boolean partnerWithoutNextAction(Partner partner) {
+        boolean pending = !partner.isArchived() && (partner.getStatus() == com.visionmapping.entity.enums.PartnerStatus.TO_CONTACT
+                || partner.getStatus() == com.visionmapping.entity.enums.PartnerStatus.CONTACTED
+                || partner.getStatus() == com.visionmapping.entity.enums.PartnerStatus.WAITING);
+        return pending && !partner.hasOpenAction();
     }
 
     /**

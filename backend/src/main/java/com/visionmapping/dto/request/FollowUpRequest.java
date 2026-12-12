@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * V42 (FU-FR-03): a follow-up task or step for any source. {@code parentId} is
@@ -23,6 +24,12 @@ public record FollowUpRequest(
         @NotNull Priority priority,
         @NotNull LocalDate date,
         @Positive Long stepId,
-        @Positive Long goalId
+        @Positive Long goalId,
+        // V44 (FR-03): "Task with steps": 2 to 10 checklist items for a task; null or empty for a single task.
+        @Size(max = 10) List<@NotBlank @Size(max = 220) String> checklist
 ) {
+
+    public FollowUpRequest {
+        checklist = com.visionmapping.util.Copies.list(checklist);
+    }
 }

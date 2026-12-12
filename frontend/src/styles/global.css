@@ -5531,3 +5531,131 @@ h3,
 h4 {
   font-family: var(--font-heading, inherit);
 }
+
+/* BRD 44 (FR-03) — the checklist inside a task, in the convert dialog and the record detail. */
+.checklist-editor {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.checklist-editor-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.checklist-editor-row > :nth-child(2) {
+  flex: 1;
+}
+
+.checklist-editor-number {
+  min-width: 20px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-caption);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.no-next-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: var(--style-radius-chip);
+  background: var(--st-open-bg);
+  color: var(--st-open-fg);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.task-checklist {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.task-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.task-checklist-item:hover {
+  background: var(--style-hover-bg);
+}
+
+.task-checklist-item--done .task-checklist-title {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.task-checklist-title {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.task-checklist-actions {
+  display: inline-flex;
+}
+
+/* BRD 44 (FR-20 to FR-23) — the contact log. */
+.contact-point-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px auto;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+@media (max-width: 599.95px) {
+  .contact-point-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.contact-timeline {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-timeline-item {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+.contact-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-caption);
+}
+
+.contact-timeline-head time {
+  color: var(--muted-foreground);
+}
+
+.contact-timeline-summary {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+
+.contact-timeline-points {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: var(--font-caption);
+}

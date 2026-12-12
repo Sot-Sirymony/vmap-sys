@@ -104,7 +104,9 @@ type ActionDialogProps = {
   taskHint?: string;
   stepHint?: string;
   onClose: () => void;
-  submit: (request: HelperActionRequest & { stepId?: number | null; goalId?: number | null }) => Promise<void>;
+  submit: (request: HelperActionRequest & { stepId?: number | null; goalId?: number | null; checklist?: string[] }) => Promise<void>;
+  /** V44 (FR-03): offer "Task with steps" (a 2 to 10 item checklist inside the task). */
+  allowChecklist?: boolean;
 };
 
 /**
@@ -113,9 +115,14 @@ type ActionDialogProps = {
  */
 export function ActionDialog({
   heading, kind: startKind, initialTitle, initialDate, defaultOwner, defaultPriority = 'MEDIUM', followText, places, taskHint, stepHint,
-  onClose, submit,
+  onClose, submit, allowChecklist = false,
 }: Readonly<ActionDialogProps>) {
   const [kind, setKind] = useState<ActionKind>(startKind);
+  // V44 (FR-03): "Single task" or "Task with steps".
+  const [withSteps, setWithSteps] = useState(false);
+  const [steps, setSteps] = useState<string[]>(['', '']);
+  const filledSteps = steps.map((step) => step.trim()).filter(Boolean);
+  const checklistMissing = allowChecklist && withSteps && kind === 'TASK' && filledSteps.length < 2;
   const [title, setTitle] = useState(initialTitle);
   const [owner, setOwner] = useState(defaultOwner);
   const [priority, setPriority] = useState<Priority>(defaultPriority);
@@ -138,6 +145,7 @@ export function ActionDialog({
     try {
       await submit({
         kind, title: title.trim(), owner: owner.trim(), priority, date,
+        ...(allowChecklist && withSteps && kind === 'TASK' ? { checklist: filledSteps } : {}),
         ...(places ? { stepId: kind === 'TASK' ? Number(stepId) : null, goalId: kind === 'STEP' ? Number(goalId) : null } : {}),
       });
     } catch (saveError) {
@@ -162,6 +170,34 @@ export function ActionDialog({
           {tr('Title')}
           <Input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={220} autoFocus />
         </label>
+        {allowChecklist && kind === 'TASK' && (
+          <div className="field-full">
+            <ToggleButtonGroup exclusive size="small" value={withSteps ? 'STEPS' : 'SINGLE'} aria-label={tr('Task shape')}
+              onChange={(_event, next: 'SINGLE' | 'STEPS' | null) => { if (next) setWithSteps(next === 'STEPS'); }}>
+              <ToggleButton value="SINGLE">{tr('Single task')}</ToggleButton>
+              <ToggleButton value="STEPS">{tr('Task with steps')}</ToggleButton>
+            </ToggleButtonGroup>
+            {withSteps && (
+              <div className="checklist-editor" role="group" aria-label={tr('Steps of the task')}>
+                {steps.map((step, index) => (
+                  <div className="checklist-editor-row" key={index}>
+                    <span className="checklist-editor-number" aria-hidden>{index + 1}.</span>
+                    <Input aria-label={tr('Step {number}', { number: index + 1 })} value={step} maxLength={220}
+                      onChange={(event) => setSteps((current) => current.map((item, at) => (at === index ? event.target.value : item)))} />
+                    {steps.length > 2 && (
+                      <Button type="button" variant="text" aria-label={tr('Remove step {number}', { number: index + 1 })}
+                        onClick={() => setSteps((current) => current.filter((_item, at) => at !== index))}>×</Button>
+                    )}
+                  </div>
+                ))}
+                {steps.length < 10 && (
+                  <Button type="button" variant="secondary" onClick={() => setSteps((current) => [...current, ''])}>{tr('Add a step')}</Button>
+                )}
+                <span className="field-hint">{tr('2 to 10 steps, in order. You tick them off inside the task.')}</span>
+              </div>
+            )}
+          </div>
+        )}
         {places && kind === 'TASK' && (
           <label className="field-full">
             {tr('On step')}
@@ -209,7 +245,7 @@ export function ActionDialog({
         <p className="field-full field-hint">{followText}</p>
         {error && <Alert severity="error" className="field-full">{error}</Alert>}
         <div className="field-full row-actions">
-          <Button type="submit" disabled={saving || !title.trim() || !owner.trim() || !date || placeMissing}>
+          <Button type="submit" disabled={saving || !title.trim() || !owner.trim() || !date || placeMissing || checklistMissing}>
             {kind === 'TASK' ? tr('Add task') : tr('Add step')}
           </Button>
           <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>

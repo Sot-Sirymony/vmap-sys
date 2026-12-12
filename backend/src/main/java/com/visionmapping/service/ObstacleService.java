@@ -22,6 +22,7 @@ import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.ObstaclePlacement;
 import com.visionmapping.entity.enums.ObstacleStatus;
+import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
@@ -77,6 +78,7 @@ public class ObstacleService {
     private final ObstacleRepository obstacleRepository;
     private final HelperRepository helperRepository;
     private final Clock clock;
+    private final TaskItemService taskItemService;
 
     @Cacheable(CacheConfig.OBSTACLE_LIST_CACHE)
     @Transactional(readOnly = true)
@@ -228,10 +230,12 @@ public class ObstacleService {
         entity.setCriticismOverstated(request.criticismOverstated());
         entity.setCriticismDelivery(request.criticismDelivery());
         entity.setCriticismSubstance(request.criticismSubstance());
+        ObstacleStatus before = entity.getStatus();
         entity.setStatus(request.status());
         applyUpdatedLinks(entity, request);
         applyHelpers(entity, request.helpers());
         prepareObstacle(entity);
+        releaseBlockedTask(entity, before);
         return mapper.toResponse(entity);
     }
 
@@ -264,9 +268,28 @@ public class ObstacleService {
 
     public ObstacleResponse updateObstacleStatus(Long id, ObstacleStatus status) {
         Obstacle entity = lookup.obstacle(id);
+        ObstacleStatus before = entity.getStatus();
         entity.setStatus(status);
         prepareObstacle(entity);
+        releaseBlockedTask(entity, before);
         return mapper.toResponse(entity);
+    }
+
+    /**
+     * V44 (FR-31, AC-07): when an obstacle becomes Resolved, the task it sits on
+     * leaves Blocked, but only if no other open obstacle is still on that task.
+     * The move goes through the task's own status change, so its history and
+     * progress stay right.
+     */
+    private void releaseBlockedTask(Obstacle entity, ObstacleStatus before) {
+        TaskItem task = entity.getRelatedTask();
+        if (before == ObstacleStatus.RESOLVED || entity.getStatus() != ObstacleStatus.RESOLVED || task == null
+                || task.isArchived() || task.getStatus() != WorkStatus.BLOCKED) {
+            return;
+        }
+        if (obstacleRepository.countOtherOpenOnTask(task.getId(), entity.getId()) == 0) {
+            taskItemService.updateTaskStatus(task.getId(), WorkStatus.IN_PROGRESS, "Obstacle resolved: " + entity.getTitle());
+        }
     }
 
     public void archiveObstacle(Long id) {

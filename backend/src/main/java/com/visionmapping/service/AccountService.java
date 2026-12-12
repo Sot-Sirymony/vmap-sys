@@ -75,6 +75,8 @@ public class AccountService {
             // dreams (ON DELETE SET NULL) and each other, so first.
             // V42: follow-up links point at tasks, steps and sources, so first.
             "follow_up_actions",
+            // V44: contact logs (their points go with them).
+            "contact_logs",
             "report_exports",
             "report_share_links",
             "report_coach_shares",

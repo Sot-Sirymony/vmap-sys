@@ -19,3 +19,8 @@ export function listFollowUpsFor(token: string, sourceType: FollowUpSourceType, 
 export function createFollowUp(token: string, request: FollowUpRequest) {
   return apiClient<FollowUp>('/follow-ups', { method: 'POST', token, body: JSON.stringify(request) });
 }
+
+/** V44 (FR-08): undo a follow-up just made; deletes its task or step and restores the source. */
+export function undoFollowUp(token: string, id: number) {
+  return apiClient<void>(`/follow-ups/${id}`, { method: 'DELETE', token });
+}

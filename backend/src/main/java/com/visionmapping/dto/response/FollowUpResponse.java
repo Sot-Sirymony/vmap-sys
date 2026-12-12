@@ -26,6 +26,8 @@ public record FollowUpResponse(
         LocalDate date,
         boolean recordArchived,
         boolean open,
-        Instant createdAt
+        Instant createdAt,
+        // V44: the partner the source belongs to (a partner, or an agreed point's contact), for links; null otherwise.
+        Long partnerId
 ) {
 }

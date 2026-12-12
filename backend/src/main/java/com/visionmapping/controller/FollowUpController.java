@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class FollowUpController {
 
     private final FollowUpService service;
+    private final com.visionmapping.service.FollowUpUndoService undoService;
 
     @Operation(summary = "List follow-up actions, newest first: one source's, or all of them when no source is given")
     @GetMapping
@@ -48,5 +49,12 @@ public class FollowUpController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<FollowUpResponse> create(@Valid @RequestBody FollowUpRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    }
+
+    @Operation(summary = "Undo a follow-up just made: deletes its task or step and restores the source (V44 FR-08)")
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    public ResponseEntity<Void> undo(@org.springframework.web.bind.annotation.PathVariable @Positive Long id) {
+        undoService.undo(id);
+        return ResponseEntity.noContent().build();
     }
 }

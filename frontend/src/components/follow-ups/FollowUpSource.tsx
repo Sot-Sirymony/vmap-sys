@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import Tooltip from '@mui/material/Tooltip';
-import { Handshake, LifeBuoy, Mail, OctagonAlert } from 'lucide-react';
+import { Handshake, LifeBuoy, Mail, MessagesSquare, OctagonAlert } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import type { FollowUp, FollowUpSourceType } from '../../types/vision';
 
-const ICONS = { OBSTACLE: OctagonAlert, OBSTACLE_HELPER: LifeBuoy, PARTNER: Handshake, MESSAGE: Mail } as const;
+const ICONS = { OBSTACLE: OctagonAlert, OBSTACLE_HELPER: LifeBuoy, PARTNER: Handshake, MESSAGE: Mail, CONTACT_POINT: MessagesSquare } as const;
 
 /** V42: the kind of source in words, for labels and tooltips. */
 export function sourceKindLabel(type: FollowUpSourceType): string {
@@ -15,6 +15,8 @@ export function sourceKindLabel(type: FollowUpSourceType): string {
       return tr('Helper');
     case 'PARTNER':
       return tr('Partner');
+    case 'CONTACT_POINT':
+      return tr('Agreed point');
     default:
       return tr('Message');
   }
@@ -29,6 +31,8 @@ export function sourcePath(followUp: FollowUp): string {
       return `/obstacles?edit=${followUp.parentId ?? ''}`;
     case 'PARTNER':
       return `/partners/${followUp.sourceId}`;
+    case 'CONTACT_POINT':
+      return followUp.partnerId ? `/partners/${followUp.partnerId}` : '/partners';
     default:
       return '/communication';
   }

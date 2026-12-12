@@ -148,6 +148,10 @@ public class Partner extends BaseAuditableEntity implements PlanLinked {
     @Column(nullable = false)
     private boolean archived;
 
+    /** V44 (FR-22): the last time the user was in touch, from the contact log. */
+    @Column(name = "last_contact_on")
+    private java.time.LocalDate lastContactOn;
+
     /** V38.10: the task made to act on this partner, if any. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "action_task_id")

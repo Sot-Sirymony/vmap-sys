@@ -69,7 +69,8 @@ class ObstacleServiceTest {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
                 reviewRepository, obstacleRepository, progressLogRepository);
-        service = new ObstacleService(lookup, new VisionMappingMapper(), obstacleRepository, helperRepository, java.time.Clock.systemDefaultZone());
+        service = new ObstacleService(lookup, new VisionMappingMapper(), obstacleRepository, helperRepository, java.time.Clock.systemDefaultZone(),
+                org.mockito.Mockito.mock(com.visionmapping.service.TaskItemService.class));
 
         testUser = AppUser.builder()
                 .id(1L)

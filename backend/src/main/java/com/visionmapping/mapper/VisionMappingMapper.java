@@ -213,6 +213,7 @@ public class VisionMappingMapper {
                 .workStyleType(entity.getWorkStyleType())
                 .archived(entity.isArchived())
                 .action(actionOf(entity.getActionTask(), entity.getActionStep()))
+                .lastContactOn(entity.getLastContactOn())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();

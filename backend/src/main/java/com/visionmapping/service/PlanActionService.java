@@ -60,7 +60,7 @@ public class PlanActionService {
         VisionStep about = partner.getRelatedTask() != null ? partner.getRelatedTask().getStep() : partner.getRelatedStep();
         Created created = create(request, about, clip("Acts on partner " + partner.getName() + "."));
         partner.linkAction(created.task(), created.step());
-        followUps.record(FollowUpSourceType.PARTNER, partner.getId(), null, created.task(), created.step());
+        followUps.record(FollowUpSourceType.PARTNER, partner.getId(), null, created.task(), created.step(), partner.getStatus().name());
         return mapper.toResponse(partner);
     }
 
@@ -73,7 +73,7 @@ public class PlanActionService {
         String to = message.getPartner() == null ? "" : " to " + message.getPartner().getName();
         Created created = create(request, about, clip("Acts on the message" + subject + to + "."));
         message.linkAction(created.task(), created.step());
-        followUps.record(FollowUpSourceType.MESSAGE, message.getId(), null, created.task(), created.step());
+        followUps.record(FollowUpSourceType.MESSAGE, message.getId(), null, created.task(), created.step(), message.getStatus().name());
         return mapper.toResponse(message);
     }
 
@@ -98,12 +98,13 @@ public class PlanActionService {
                 : obstacle.getRelatedGoal() == null ? null : obstacle.getRelatedGoal().getId();
         PlanActionRequest placed = new PlanActionRequest(request.kind(), request.title(), request.owner(), request.priority(),
                 request.date(), stepId, goalId);
+        String statusBefore = obstacle.getStatus().name();
         Created created = create(placed, liveAnchor, clip("Acts on the obstacle \"" + obstacle.getTitle() + "\"."));
         obstacle.linkAction(created.task(), created.step());
         if (obstacle.getStatus() == ObstacleStatus.OPEN) {
             obstacle.setStatus(ObstacleStatus.IN_PROGRESS);
         }
-        followUps.record(FollowUpSourceType.OBSTACLE, obstacle.getId(), null, created.task(), created.step());
+        followUps.record(FollowUpSourceType.OBSTACLE, obstacle.getId(), null, created.task(), created.step(), statusBefore);
         return mapper.toResponse(obstacleRepository.save(obstacle));
     }
 

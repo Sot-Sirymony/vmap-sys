@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { CheckSquare, GripVertical } from 'lucide-react';
+import { CheckSquare, GripVertical, ListChecks } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
@@ -45,10 +45,11 @@ import { useStoredState } from '../hooks/useStoredState';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
 import { FollowUpSourceIcon } from '../components/follow-ups/FollowUpSource';
-import { nudgeObstacleAfterComplete } from '../utils/followUpNudge';
+import { useNextActionPrompts } from '../context/NextActionPromptContext';
+import { listChecklistCounts } from '../api/checklistApi';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
-import type { Dream, EnergyDemand, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
+import type { ChecklistCount, Dream, EnergyDemand, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
 import { nudgeAfterTaskComplete } from '../utils/completionNudge';
 import { taskRequest } from '../utils/entityRequests';
 import { isOverdue } from '../utils/overdue';
@@ -148,6 +149,16 @@ export function TasksBoardPage() {
   // V42 (FU-FR-13): only tasks that follow up an obstacle, helper, partner or message.
   const [filterFollowUpsOnly, setFilterFollowUpsOnly] = useUrlFlag('followups');
   const followUps = useFollowUps(token);
+  // V44 (FR-30, FR-32): close the loop when a follow-up is done.
+  const nextActionPrompts = useNextActionPrompts();
+  // V44 (FR-03): "2/3" on cards with a checklist; reloaded with the tasks.
+  const [checklistCounts, setChecklistCounts] = useState<Map<number, ChecklistCount>>(new Map());
+  useEffect(() => {
+    if (!token) return;
+    listChecklistCounts(token)
+      .then((counts) => setChecklistCounts(new Map(counts.map((count) => [count.taskId, count]))))
+      .catch(() => setChecklistCounts(new Map()));
+  }, [token, crud.items]);
   // Due-date range (BRD C-6). Inclusive on both ends; either bound may be empty.
   // This is what makes the dashboard's "Due This Week" tile a link.
   const [filterDueFrom, setFilterDueFrom] = useUrlFilter('dueFrom');
@@ -368,7 +379,7 @@ export function TasksBoardPage() {
       await (note ? updateTaskStatus(token, id, nextStatus, note) : updateTaskStatus(token, id, nextStatus));
       await crud.reload();
       if (nextStatus === 'COMPLETED') {
-        nudgeObstacleAfterComplete(followUps.byRecord.get(followUpKey('TASK', id)), showToast, navigate);
+        nextActionPrompts.afterComplete(followUps.byRecord.get(followUpKey('TASK', id)));
         nudgeAfterTaskComplete({
           token,
           completedTaskId: id,
@@ -1079,6 +1090,11 @@ export function TasksBoardPage() {
               <div className="board-card-foot">
                 <RecordCode code={task.code} />
                 {followUps.byRecord.get(followUpKey('TASK', task.id)) && <FollowUpSourceIcon followUp={followUps.byRecord.get(followUpKey('TASK', task.id))!} />}
+                {checklistCounts.get(task.id) && (
+                  <span className="checklist-count" aria-label={tr('Checklist: {done} of {total} done', { done: checklistCounts.get(task.id)!.done, total: checklistCounts.get(task.id)!.total })}>
+                    <ListChecks size={12} aria-hidden />{checklistCounts.get(task.id)!.done}/{checklistCounts.get(task.id)!.total}
+                  </span>
+                )}
                 <PriorityBadge priority={task.priority} />
                 <OwnerInitials owner={task.owner} />
               </div>

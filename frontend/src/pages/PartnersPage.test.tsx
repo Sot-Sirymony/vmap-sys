@@ -1,3 +1,4 @@
+import * as followUpApi from '../api/followUpApi';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +18,7 @@ vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/partnerApi');
+vi.mock('../api/followUpApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
@@ -56,7 +58,8 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     const acted = { ...linked, action: { kind: 'TASK' as const, id: 90, title: 'Contact Dr. Mentor', status: 'IN_PROGRESS' as const,
       progressPercent: 40, archived: false, stepId: 7, goalId: 4, dreamId: 1 } };
     vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([linked, funder]));
-    vi.mocked(partnerApi.createPartnerAction).mockResolvedValue(acted);
+    vi.mocked(followUpApi.createFollowUp).mockResolvedValue({ id: 300, recordId: 90, kind: 'TASK' } as never);
+    vi.mocked(followUpApi.undoFollowUp).mockResolvedValue(undefined);
     renderPage(<PartnersPage />);
     await screen.findByText('Dr. Mentor', { selector: 'td, td *' });
     await userEvent.click(within(row('Dr. Mentor')).getByRole('button', { name: 'Partner actions' }));
@@ -66,8 +69,14 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     expect(within(dialog).getByRole('combobox', { name: 'On step' })).toHaveTextContent('Search literature');
     vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([acted, funder]));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add task' }));
-    await waitFor(() => expect(partnerApi.createPartnerAction).toHaveBeenCalledWith('token', 1, expect.objectContaining({ kind: 'TASK', stepId: 7 })));
+    await waitFor(() => expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
+      sourceType: 'PARTNER', sourceId: 1, kind: 'TASK', stepId: 7,
+    })));
     expect(await within(row('Dr. Mentor')).findByText(/Task:/)).toHaveTextContent('Task: Contact Dr. Mentor · In Progress · 40%');
+    // V44 (FR-08): the flag offers Undo.
+    expect(await screen.findByText('Task created from Dr. Mentor.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(followUpApi.undoFollowUp).toHaveBeenCalledWith('token', 300));
 
     // One live action at a time.
     await userEvent.click(within(row('Dr. Mentor')).getByRole('button', { name: 'Partner actions' }));

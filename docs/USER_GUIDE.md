@@ -847,3 +847,22 @@ Anything you need to act on can become a task or step in your plan, and stay lin
 - A task or step made this way shows a small icon on the Tasks board and in the list. Point at it to see what it
   follows up on, or click it to open that item. The record details show the same under **Created from**.
 - **Tasks → Filters → Follow-ups only** lists just these tasks, and **Today** shows the ones due in the next three days.
+
+### More ways to act (BRD 44)
+
+- **Suggested next actions.** When you add a next action, the title and due date are filled in for you from the kind
+  of obstacle (for example "Book one session to learn statistics" for a Skill obstacle, due in a week) or the partner's
+  stage ("Follow up with Dr Lina" in three days). Change them if you like.
+- **Task with steps.** In the same dialog, choose **Task with steps** and list 2 to 10 steps. They appear as a
+  **Checklist** inside the task, where you tick, reorder, add or remove them. A board card shows how many are done.
+- **Undo.** Right after you add a next action, the message at the bottom has **Undo** for a few seconds.
+- **No next action.** Open obstacles and partners you are still approaching show "No next action" when nothing is
+  planned for them. **Obstacles → Filters → Next action → No next action** lists those obstacles, and the Dashboard
+  counts them under Blocked Tasks.
+- **Is it resolved?** When you finish an obstacle's next action, the app asks whether the obstacle is resolved.
+  **Yes** asks for the root cause in a few words, then resolves it (and a task it blocked goes back to In progress if
+  nothing else blocks it). **Not yet** asks again in three days. **Add next action** plans the next try.
+- **Log contact.** On a partner's page, **Log contact** records a call, message, meeting or email: the date, a short
+  summary, and the points you agreed. Each point with **Make a task** ticked becomes a task. The partner page shows
+  every contact, newest first, and the date of the last one. After you finish a follow-up with a partner, the app
+  offers to log how it went.

@@ -6,5 +6,7 @@ public enum FollowUpSourceType {
     /** A helper on an obstacle: source id is the helper, parent id the obstacle. */
     OBSTACLE_HELPER,
     PARTNER,
-    MESSAGE
+    MESSAGE,
+    /** V44 (FR-21): an agreed point of a contact log; parent id is the contact log. */
+    CONTACT_POINT
 }

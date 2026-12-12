@@ -64,4 +64,8 @@ public class FollowUpAction {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    /** V44 (FR-08): the source's status before this action, so Undo can put it back. */
+    @Column(name = "previous_status", length = 30)
+    private String previousStatus;
 }

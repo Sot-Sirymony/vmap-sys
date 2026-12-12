@@ -44,6 +44,8 @@ public record PartnerResponse(
         boolean archived,
         // V38.10: the task or step made to act on it, or null.
         ObstacleHelperLinkResponse.Action action,
+        // V44 (FR-22): the last time the user was in touch, from the contact log.
+        java.time.LocalDate lastContactOn,
         Instant createdAt,
         Instant updatedAt
 ) {

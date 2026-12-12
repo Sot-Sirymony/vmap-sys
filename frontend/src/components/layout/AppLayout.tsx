@@ -9,6 +9,7 @@ import { Sidebar } from './Sidebar';
 import { SidebarStateProvider } from './sidebar-context';
 import { CommandPaletteProvider } from './command-palette-context';
 import { BannerProvider, SystemBanner } from '../../context/BannerContext';
+import { NextActionPromptProvider } from '../../context/NextActionPromptContext';
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
@@ -20,6 +21,7 @@ function SystemBannerWatchers() {
 export function AppLayout() {
   return (
     <BannerProvider>
+    <NextActionPromptProvider>
     <SidebarStateProvider>
       {/* FR-48.3: above both the shortcut listener and the sidebar, because in
           the Modern style each of them can open the palette. */}
@@ -43,6 +45,7 @@ export function AppLayout() {
         <DreamCoachLauncher />
       </CommandPaletteProvider>
     </SidebarStateProvider>
+    </NextActionPromptProvider>
     </BannerProvider>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ContactLogCard } from '../components/partners/ContactLogCard';
 import { Link, useNavigate, useParams } from 'react-router';
 import { listCommunicationMessages } from '../api/communicationApi';
 import { listDreams } from '../api/dreamApi';
@@ -53,7 +54,7 @@ function recruitmentStage(partner: Partner): (typeof RECRUITMENT_STAGES)[number]
 }
 
 export function PartnerDetailPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { partnerId } = useParams();
   const navigate = useNavigate();
   const [partner, setPartner] = useState<Partner | null>(null);
@@ -224,6 +225,17 @@ export function PartnerDetailPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+      {token && (
+        <ContactLogCard
+          token={token}
+          partner={partner}
+          goals={goals}
+          steps={steps}
+          defaultStepId={partner.relatedStepId ?? tasks.find((task) => task.id === partner.relatedTaskId)?.stepId ?? null}
+          owner={user?.fullName ?? ''}
+          onChanged={() => void getPartner(token, partner.id).then(setPartner)}
+        />
       )}
       <Card>
         <CardHeader title={tr('Communication history')} subheader={tr('Every message prepared for this partner')} />

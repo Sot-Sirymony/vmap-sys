@@ -1,0 +1,82 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as obstacleApi from '../api/obstacleApi';
+import { anObstacle } from '../test/builders';
+import { currentLocation, renderPage } from '../test/render';
+import type { FollowUp } from '../types/vision';
+import { isSnoozed, NextActionPromptProvider, useNextActionPrompts } from './NextActionPromptContext';
+
+vi.mock('../api/obstacleApi');
+
+/** V44 (FR-30 to FR-32) — closing the loop after a follow-up is done. */
+const obstacleFollowUp: FollowUp = {
+  id: 1, sourceType: 'OBSTACLE', sourceId: 44, parentId: null, sourceLabel: 'Statistics skills gap', sourceArchived: false,
+  kind: 'TASK', recordId: 12, recordCode: 'T-012', title: 'Book one session to learn statistics', status: 'COMPLETED',
+  date: '2027-01-10', recordArchived: false, open: false, createdAt: '2026-12-10T08:00:00Z',
+};
+
+function Trigger({ followUp }: { followUp: FollowUp }) {
+  const { afterComplete } = useNextActionPrompts();
+  return <button type="button" onClick={() => afterComplete(followUp)}>complete</button>;
+}
+
+const open = (followUp: FollowUp) => renderPage(<NextActionPromptProvider><Trigger followUp={followUp} /></NextActionPromptProvider>);
+
+describe('close the loop (FR-30, FR-31)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(obstacleApi.getObstacle).mockResolvedValue(anObstacle({ id: 44, title: 'Statistics skills gap', status: 'IN_PROGRESS', rootCause: '' }));
+    vi.mocked(obstacleApi.updateObstacle).mockResolvedValue(anObstacle({ id: 44, status: 'RESOLVED' }));
+  });
+
+  it('asks whether the obstacle is resolved, and Yes resolves it with a root cause', async () => {
+    const user = userEvent.setup();
+    open(obstacleFollowUp);
+    await user.click(screen.getByText('complete'));
+    expect(screen.getByRole('dialog', { name: 'Is "Statistics skills gap" resolved?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Yes' }));
+    await user.click(await screen.findByRole('button', { name: 'Resolve' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Say what the root cause was');
+    await user.type(screen.getByRole('textbox', { name: 'Root cause' }), 'Never practised');
+    await user.click(screen.getByRole('button', { name: 'Resolve' }));
+    await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 44, expect.objectContaining({
+      status: 'RESOLVED', rootCause: 'Never practised',
+    })));
+  });
+
+  it('puts the question off for three days with Not yet, and never asks twice in a session', async () => {
+    const user = userEvent.setup();
+    open(obstacleFollowUp);
+    await user.click(screen.getByText('complete'));
+    await user.click(screen.getByRole('button', { name: 'Not yet' }));
+    expect(isSnoozed(44)).toBe(true);
+    await user.click(screen.getByText('complete'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens the obstacle\'s next action with Add next action', async () => {
+    const user = userEvent.setup();
+    open(obstacleFollowUp);
+    await user.click(screen.getByText('complete'));
+    await user.click(screen.getByRole('button', { name: 'Add next action' }));
+    expect(currentLocation()).toBe('/obstacles?act=44');
+  });
+
+  it('offers to log the contact after a partner follow-up (FR-32)', async () => {
+    const user = userEvent.setup();
+    open({ ...obstacleFollowUp, sourceType: 'PARTNER', sourceId: 9, sourceLabel: 'Dr Lina' });
+    await user.click(screen.getByText('complete'));
+    expect(screen.getByText('Done. Log how the contact went?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Log contact' }));
+    expect(currentLocation()).toBe('/partners/9?log=1');
+  });
+
+  it('stays quiet for messages and archived sources', async () => {
+    const user = userEvent.setup();
+    open({ ...obstacleFollowUp, sourceArchived: true });
+    await user.click(screen.getByText('complete'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

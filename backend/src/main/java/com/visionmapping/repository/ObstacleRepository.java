@@ -56,4 +56,12 @@ public interface ObstacleRepository extends JpaRepository<Obstacle, Long>, UserS
     /** V42: the obstacles acted on by a step of this goal. */
     @org.springframework.data.jpa.repository.Query("select x from Obstacle x join x.actionStep s where s.goal.id = :goalId")
     java.util.List<com.visionmapping.entity.Obstacle> findActedOnByStepsOfGoal(@org.springframework.data.repository.query.Param("goalId") Long goalId);
+
+    /** V44 (FR-31): other open obstacles still on this task. */
+    @Query("""
+            select count(o) from Obstacle o
+            where o.relatedTask.id = :taskId and o.id <> :obstacleId and o.archived = false
+              and o.status in (com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)
+            """)
+    long countOtherOpenOnTask(@Param("taskId") Long taskId, @Param("obstacleId") Long obstacleId);
 }

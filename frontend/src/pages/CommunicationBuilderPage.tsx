@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { followUpDueDate } from '../utils/nextActionSuggestion';
+import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { useNavigate, useSearchParams } from 'react-router';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
 import { MESSAGE_FIELD_LABELS } from '../components/ai/page-assistant/pageHelp';
@@ -7,7 +9,7 @@ import { DraftPriorityCard, FollowUpDueCard } from '../components/communication/
 import { progressLine } from '../utils/messageTemplates';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import { archiveCommunicationMessage, permanentlyDeleteCommunicationMessage, createCommunicationMessage, createMessageAction, listCommunicationMessages, restoreCommunicationMessage, updateCommunicationMessage } from '../api/communicationApi';
+import { archiveCommunicationMessage, permanentlyDeleteCommunicationMessage, createCommunicationMessage, listCommunicationMessages, restoreCommunicationMessage, updateCommunicationMessage } from '../api/communicationApi';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listPartners } from '../api/partnerApi';
@@ -28,7 +30,7 @@ import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../compone
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
-import { ActionDialog, HelperActionSummary, actionIsOpen, followUpDateAhead } from '../components/obstacles/HelperAction';
+import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -94,6 +96,8 @@ export function CommunicationBuilderPage() {
     restore: restoreCommunicationMessage,
     undoableArchive: true,
   });
+  // V44 (FR-01, FR-08): convert with Undo.
+  const convert = useConvertToNextAction(token, () => crud.reload());
   const [partners, setPartners] = useState<Partner[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -770,7 +774,8 @@ export function CommunicationBuilderPage() {
           heading={tr('Take action on {subject}', { subject: acting.message.subject || tr('(No subject)') })}
           kind={acting.kind}
           initialTitle={messageActionTitle(acting.message, partners)}
-          initialDate={followUpDateAhead(acting.message.followUpDate)}
+          initialDate={followUpDueDate(acting.message.followUpDate)}
+          allowChecklist
           defaultOwner={user?.fullName ?? ''}
           places={{
             goals, steps,
@@ -781,9 +786,8 @@ export function CommunicationBuilderPage() {
           followText={tr('The message status follows it: when it is completed, a Draft becomes Sent and a Sent message becomes Followed Up.')}
           onClose={() => setActing(null)}
           submit={async (request) => {
-            await createMessageAction(token, acting.message.id, request);
+            await convert({ ...request, sourceType: 'MESSAGE', sourceId: acting.message.id }, acting.message.subject || tr('(No subject)'));
             setActing(null);
-            await crud.reload();
           }}
         />
       )}
