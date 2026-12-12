@@ -260,7 +260,9 @@ public class ExcelService {
 
             // V27 SR-FR-16: the Streamline reviews, one row per step or task. Not imported.
             writeRows(workbook, "Streamline", List.of("Review", "Goal or Step", "Review Status", CODE, TITLE, "Asked For By", "Verdict",
-                            "Decision", "Simplified", "Speed-up", "Automation", "Cut At", "Brought Back At"),
+                            "Decision", "Simplified", "Speed-up", "Automation", "Cut At", "Brought Back At",
+                            // V45 (FR-45-13): where the review started, an unnamed owner, and the 90-day outcome.
+                            "Started From", "Owner Unnamed", "Result at 90 Days"),
                     streamlineReviewService.exportRows(), headerStyle);
 
             writeRows(workbook, "Instructions", List.of("Topic", "Instruction"), List.of(

@@ -65,6 +65,13 @@ public class CoachController {
         return ResponseEntity.ok(coachStreamline.reviewsOf(id));
     }
 
+    /** V45 (FR-45-04): what the participant's Streamline reviews achieved, read-only. */
+    @Operation(summary = "Get a participant's Streamline results")
+    @GetMapping("/{id}/streamline-results")
+    public ResponseEntity<com.visionmapping.dto.response.StreamlineResponses.Results> streamlineResults(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(coachStreamline.resultsOf(id));
+    }
+
     /** V27 D-27-10: one of the participant's Streamline reviews, read-only. */
     @Operation(summary = "Open a participant's Streamline review")
     @GetMapping("/{id}/streamline-reviews/{reviewId}")

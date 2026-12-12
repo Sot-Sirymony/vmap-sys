@@ -271,8 +271,8 @@ class StreamlineReviewFlowTests {
         assertThat(summary.get("hoursAfter").decimalValue()).isEqualByComparingTo("6");
         assertThat(summary.get("cycleTarget").decimalValue()).isEqualByComparingTo("4");
         assertThat(summary.get("repeating").asLong()).isEqualTo(1);
-        // D-27-5: cut something, brought nothing back.
-        assertThat(summary.get("nothingBroughtBack").asBoolean()).isTrue();
+        // D-27-5, V45 FR-45-09: cut something, brought nothing back (fewer than 1 in 10).
+        assertThat(summary.get("addBackHint").asBoolean()).isTrue();
         List<String> levers = new ArrayList<>();
         finished.get("items").forEach(item -> item.get("speedLevers").forEach(lever -> levers.add(lever.asText())));
         assertThat(levers).containsExactlyInAnyOrder("BATCH", "PARALLEL");
@@ -293,8 +293,7 @@ class StreamlineReviewFlowTests {
         long taskId = plan.taskIds().get(0);
         // The current task was due yesterday, so the next one is due now.
         jdbc.update("update task_items set due_date = ? where id = ?", LocalDate.now().minusDays(1), taskId);
-        JsonNode rule = read(send(post("/api/task-repeat-rules"), plan.token(), Map.of("taskId", taskId, "cadence", "WEEKLY"))
-                .andExpect(status().isCreated()));
+        JsonNode rule = repeatThroughReview(plan, taskId);
         long ruleId = rule.get("id").asLong();
         assertThat(LocalDate.parse(rule.get("nextDue").asText())).isAfterOrEqualTo(LocalDate.now());
 
@@ -432,6 +431,27 @@ class StreamlineReviewFlowTests {
 
     private boolean archived(String table, long id) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select archived from " + table + " where id = ?", Boolean.class, id));
+    }
+
+    /** V45 (BR-45-06): a task is made to repeat only in stage 5 of a review, here on the task's step. */
+    private JsonNode repeatThroughReview(Plan plan, long taskId) throws Exception {
+        long stepId = jdbc.queryForObject("select step_id from task_items where id = ?", Long.class, taskId);
+        long reviewId = id(send(post("/api/streamline-reviews"), plan.token(), Map.of("stepId", stepId)));
+        for (int stage = 1; stage <= 4; stage++) {
+            send(post("/api/streamline-reviews/" + reviewId + "/stages/" + stage + "/not-needed"), plan.token(),
+                    Map.of("reason", "Checked already, nothing to change")).andExpect(status().isOk());
+        }
+        JsonNode review = read(mockMvc.perform(get("/api/streamline-reviews/" + reviewId).header("Authorization", "Bearer " + plan.token())));
+        long itemId = 0;
+        for (JsonNode item : review.get("items")) {
+            if (item.get("taskId").asLong() == taskId) {
+                itemId = item.get("id").asLong();
+            }
+        }
+        send(post("/api/streamline-reviews/" + reviewId + "/items/" + itemId + "/repeat"), plan.token(), Map.of("cadence", "WEEKLY"))
+                .andExpect(status().isOk());
+        JsonNode rules = read(mockMvc.perform(get("/api/task-repeat-rules").header("Authorization", "Bearer " + plan.token())));
+        return rules.get(rules.size() - 1);
     }
 
     private Plan plan() throws Exception {

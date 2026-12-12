@@ -288,6 +288,31 @@ speed up, and only then automate.*
 For admins: AI settings has **Model for Streamline suggestions**. A faster model such as Haiku answers sooner and
 costs less; summary advice and chat keep the other models.
 
+### Streamline results and named owners (V45)
+
+- **Your Streamline results.** Once you have completed a review, the Streamline page shows what your reviews achieved:
+  items removed (cut minus brought back), estimated hours removed, and, 90 days after each review, whether its tasks
+  now finish faster or slower than before. A review needs at least 3 tasks finished in those 90 days to be called
+  faster or slower; otherwise it shows as "not enough data". Until 90 days have passed, a review's figures can still
+  change, and the card says how many are still in that window. Hours are estimates, not time saved.
+- **Who asked for it must be a person.** In stage 1, when the source is a partner, mentor, coach or organisation, the
+  field asks for the **person's name**. If you only know a role or a team ("Finance team"), tick **This is a role, not
+  a person**. The item is marked **Unnamed owner** and is listed with the unclear items in stage 2, so you decide
+  whether to keep it. Typing a name clears the mark. Myself and Not sure never need a name.
+- **AI drafts stay roles.** The AI never sees or suggests names. If you apply its draft owner as it is, the item is
+  saved as Unnamed owner; type the person's name on the card first to avoid that.
+- **The add-back hint.** If you cut items and fewer than about 1 in 10 come back, the summary says so. It is only a
+  hint: a good review usually cuts a little too much and brings a few things back.
+- **Repeating tasks** are set up only in stage 5 of a review. You can still change, stop and restart them on the
+  Streamline page.
+- **Where a review started** (a goal's menu, a suggestion card, AI picks, this week's suggestion or the monthly
+  review) is recorded and shows in the Excel export as **Started From**.
+
+For the product owner: with **View Streamline report**, the Streamline page shows the **Streamline report**: counts
+across all users for the last 30, 90 or 365 days. It shows where reviews were started, how far they got, the 90-day
+results and how often the method was followed. It never shows plan text, codes or names, and any group of fewer
+than 5 users is hidden.
+
 ## Add Partners
 
 Open `Partners` to create mentors, experts, advisors, colleagues, or resources. Partners can be linked to a Vision Area, Dream, Goal, Step, or Task.

@@ -23,6 +23,9 @@ public enum Permission {
     HANDLE_SUPPORT(Group.PROGRAM, "Handle support", "Triage everyone's issue reports and read the failed request log."),
     MANAGE_AI_SETTINGS(Group.AI, "Manage AI settings", "Change the Claude key, budget, model and AI switches."),
     VIEW_AI_REPORTS(Group.AI, "View AI reports", "See AI usage and quality reports."),
+    // V45 (FR-45-05, Q-45-3): counts only, never plan data (D-23-3).
+    VIEW_STREAMLINE_REPORT(Group.PROGRAM, "View Streamline report",
+            "See how Streamline reviews are used and what they achieve, as counts across users (never plan data)."),
     VIEW_SECURITY_LOG(Group.SECURITY, "View security log", "Read the security log."),
     MANAGE_ROLES(Group.ROLES, "Manage roles", "Create and change roles. Admin role only.");
 

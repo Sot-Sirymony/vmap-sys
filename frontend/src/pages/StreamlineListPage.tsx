@@ -11,11 +11,14 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { CANDIDATE_REASONS, STAGE_NAMES } from '../components/streamline/streamlineLabels';
 import { RepeatingTasksCard } from '../components/streamline/RepeatingTasksCard';
+import { StreamlineReportCard } from '../components/streamline/StreamlineReportCard';
+import { StreamlineResultsCard } from '../components/streamline/StreamlineResultsCard';
 import { StreamlineAiPicks } from '../components/streamline/StreamlineAiPicks';
 import { useAuth } from '../context/AuthContext';
 import { surface } from '../design/surface';
 import { tr } from '../i18n/translate';
-import type { StreamlineCandidate, StreamlineListItem } from '../types/streamline';
+import type { StreamlineCandidate, StreamlineListItem, StreamlineOrigin } from '../types/streamline';
+import { can } from '../utils/permissions';
 import { PageSection } from './PageSection';
 
 // V32 D-32-12: dismissals were kept in the browser before V32; they move to the server once.
@@ -106,8 +109,11 @@ export function StreamlineCandidates({ token, candidates, onStart, limit, title 
 
 /** V27 SR-FR-11: open and completed Streamline reviews, and goals or steps worth streamlining. */
 export function StreamlineListPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const navigate = useNavigate();
+  // V45 (FR-45-01): arriving from the monthly review's link counts every start here as from the monthly review.
+  const [params] = useSearchParams();
+  const fromMonthly = params.get('from') === 'MONTHLY_REVIEW';
   const [reviews, setReviews] = useState<StreamlineListItem[] | null>(null);
   const [candidates, setCandidates] = useState<StreamlineCandidate[]>([]);
   const [error, setError] = useState('');
@@ -120,11 +126,13 @@ export function StreamlineListPage() {
     listStreamlineCandidates(token).then(setCandidates).catch(() => setCandidates([]));
   }, [token]);
 
-  async function start(anchor: { goalId?: number; stepId?: number }) {
+  async function start(anchor: { goalId?: number; stepId?: number }, origin: StreamlineOrigin, originRule?: string) {
     if (!token) return;
     setStartError('');
     try {
-      const review = await startStreamlineReview(token, anchor);
+      const review = await startStreamlineReview(token, fromMonthly
+        ? { ...anchor, origin: 'MONTHLY_REVIEW' }
+        : { ...anchor, origin, originRule: origin === 'RULE' ? originRule : undefined });
       navigate(`/streamline/${review.id}`);
     } catch (startFailure) {
       setStartError(startFailure instanceof Error ? tr(startFailure.message) : tr('Could not start the review.'));
@@ -138,8 +146,10 @@ export function StreamlineListPage() {
     >
       {startError && <Alert severity="warning">{startError}</Alert>}
       {/* V30 (D-30-4): AI picks first; the rule cards below still work without AI. */}
-      {token && <StreamlineAiPicks token={token} onStart={(pick) => void start(pick.anchorType === 'GOAL' ? { goalId: pick.anchorId } : { stepId: pick.anchorId })} />}
-      <StreamlineCandidates token={token} candidates={candidates} onStart={(candidate) => void start(candidate.anchorType === 'GOAL' ? { goalId: candidate.anchorId } : { stepId: candidate.anchorId })} />
+      {token && <StreamlineAiPicks token={token} onStart={(pick) => void start(pick.anchorType === 'GOAL' ? { goalId: pick.anchorId } : { stepId: pick.anchorId }, 'AI_PICK')} />}
+      <StreamlineCandidates token={token} candidates={candidates} onStart={(candidate) => void start(candidate.anchorType === 'GOAL' ? { goalId: candidate.anchorId } : { stepId: candidate.anchorId }, 'RULE', candidate.reason)} />
+      {/* V45 (FR-45-03): what completed reviews achieved. */}
+      {token && <StreamlineResultsCard token={token} />}
       {error && <ErrorMessage message={error} />}
       {!reviews && !error && <Loading />}
       {reviews && reviews.length === 0 && (
@@ -170,6 +180,8 @@ export function StreamlineListPage() {
         </Box>
       )}
       {token && <RepeatingTasksCard token={token} />}
+      {/* V45 (FR-45-05): counts only, for holders of "View Streamline report". */}
+      {token && can(user, 'VIEW_STREAMLINE_REPORT') && <StreamlineReportCard token={token} />}
     </PageSection>
   );
 }
@@ -185,8 +197,12 @@ export function StreamlineStartPage() {
     if (!token) return;
     const goalId = params.get('goalId');
     const stepId = params.get('stepId');
+    // V45 (FR-45-01): where the link came from, and the rule of a suggestion card.
+    const from = params.get('from') as StreamlineOrigin | null;
+    const origin: StreamlineOrigin = from && ['PLAN', 'RULE', 'AI_PICK', 'NUDGE', 'MONTHLY_REVIEW'].includes(from) ? from : 'OTHER';
+    const originRule = origin === 'RULE' ? params.get('rule') ?? undefined : undefined;
     let cancelled = false;
-    startStreamlineReview(token, goalId ? { goalId: Number(goalId) } : { stepId: Number(stepId) })
+    startStreamlineReview(token, { ...(goalId ? { goalId: Number(goalId) } : { stepId: Number(stepId) }), origin, originRule })
       .then((review) => !cancelled && navigate(`/streamline/${review.id}`, { replace: true }))
       .catch((startError: unknown) => !cancelled && setError(startError instanceof Error ? tr(startError.message) : tr('Could not start the review.')));
     return () => {

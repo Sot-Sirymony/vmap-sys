@@ -103,3 +103,14 @@ export function days(value: number | null | undefined): string {
 export function hours(value: number | null | undefined): string {
   return value === null || value === undefined ? '—' : tr('{hours} h', { hours: Number(value).toFixed(1).replace(/\.0$/, '') });
 }
+
+/** V45 (FR-45-01, FR-45-05): where a review was started from. */
+export const ORIGIN_LABELS = (): Record<string, string> => ({
+  PLAN: tr('Goal or step menu'),
+  RULE: tr('Suggestion card'),
+  AI_PICK: tr('AI picks'),
+  NUDGE: tr("This week's suggestion"),
+  MONTHLY_REVIEW: tr('Monthly review'),
+  OTHER: tr('Other'),
+  NOT_RECORDED: tr('Not recorded'),
+});

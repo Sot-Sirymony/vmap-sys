@@ -8,6 +8,8 @@ export type StreamlineDecision = 'KEEP' | 'DELETE' | 'MERGE';
 export type AutomationChoice = 'REPEAT' | 'REMIND' | 'DELEGATE' | 'MANUAL';
 export type SpeedLever = 'REMOVE_WAIT' | 'UNBLOCK_FIRST' | 'PARALLEL' | 'BATCH' | 'SHORTEN_LOOP' | 'CLOSER_DATE';
 export type RepeatCadence = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+/** V45 (FR-45-01): where a review was started from; null for reviews before V45. */
+export type StreamlineOrigin = 'PLAN' | 'RULE' | 'AI_PICK' | 'NUDGE' | 'MONTHLY_REVIEW' | 'OTHER';
 
 export type StreamlineStage = { number: number; state: StageState; reason: string | null; unlocked: boolean };
 
@@ -46,6 +48,8 @@ export type StreamlineItem = {
   /** V32 D-32-9: how often a "Remind me" item reminds; day is the weekday (1 = Monday) or the day of the month. */
   remindCadence?: RepeatCadence | null;
   remindDay?: number | null;
+  /** V45 (BR-45-03): the owner is a role or an organisation, not a named person. */
+  ownerUnnamed?: boolean;
 };
 
 export type StreamlineSummary = {
@@ -65,7 +69,8 @@ export type StreamlineSummary = {
   repeating: number;
   reminders: number;
   delegated: number;
-  nothingBroughtBack: boolean;
+  /** V45 (FR-45-09): cut items but fewer than 1 in 10 came back. A hint, not a rule. */
+  addBackHint: boolean;
 };
 
 export type StreamlineReview = {
@@ -88,6 +93,7 @@ export type StreamlineReview = {
   completedAt: string | null;
   items: StreamlineItem[];
   summary: StreamlineSummary;
+  origin?: StreamlineOrigin | null;
 };
 
 export type StreamlineListItem = {
@@ -107,6 +113,7 @@ export type StreamlineListItem = {
   stepsAfter: number;
   tasksBefore: number;
   tasksAfter: number;
+  origin?: StreamlineOrigin | null;
 };
 
 export type StreamlineCandidate = {
@@ -131,6 +138,7 @@ export type StreamlineItemUpdate = Partial<{
   delegatePartnerId: number;
   remindCadence: RepeatCadence;
   remindDay: number;
+  ownerUnnamed: boolean;
 }>;
 
 export type StreamlineSimplify = Partial<{
@@ -242,4 +250,44 @@ export type StreamlineRepeatRule = {
   cadence: RepeatCadence;
   nextDue: string;
   active: boolean;
+};
+
+/** V45 (FR-45-03): what the user's completed reviews achieved. Pending reviews are still within 90 days. */
+export type StreamlineResults = {
+  completed: number;
+  withResult: number;
+  pending: number;
+  cut: number;
+  broughtBack: number;
+  netRemoved: number;
+  hoursRemoved: number;
+  faster: number;
+  slower: number;
+  same: number;
+  noData: number;
+};
+
+/** V45 (FR-45-05): one row of the report; counts are null when the group has fewer than 5 users. */
+export type StreamlineReportRow = { key: string; users: number | null; count: number | null; completed: number | null; hidden: boolean };
+
+/** V45 (FR-45-05): the product owner's Streamline report. Counts only. */
+export type StreamlineReport = {
+  days: number;
+  users: number;
+  started: number;
+  completed: number;
+  abandoned: number;
+  origins: StreamlineReportRow[];
+  stages: StreamlineReportRow[];
+  resultsHidden: boolean;
+  reviewsWithResult: number | null;
+  netRemoved: number | null;
+  hoursRemoved: number | null;
+  faster: number | null;
+  slower: number | null;
+  noData: number | null;
+  methodHidden: boolean;
+  itemsQuestioned: number | null;
+  itemsNamed: number | null;
+  reviewsWithHint: number | null;
 };

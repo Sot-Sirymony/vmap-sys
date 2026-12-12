@@ -19,6 +19,7 @@ import { ParticipantSummaryCard } from '../components/ai/CoachSummaryCards';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
 import { CoachSharedReportsCard } from '../components/report/CoachSharedReportsCard';
 import { CoachStreamlineCard } from '../components/streamline/CoachStreamlineCard';
+import { StreamlineResultsCard } from '../components/streamline/StreamlineResultsCard';
 import { useI18n } from '../i18n/I18nContext';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { Button } from '../components/common/Button';
@@ -86,6 +87,8 @@ export function CoachParticipantPage() {
           )}
           {token && <CoachSharedReportsCard token={token} userId={userId} />}
           {token && <CoachStreamlineCard token={token} userId={userId} />}
+          {/* V45 (FR-45-04): what their reviews achieved, read-only. */}
+          {token && <StreamlineResultsCard token={token} participantId={userId} />}
           <PlanCard detail={detail} />
           <JournalsCard detail={detail} />
           <HelpersCard detail={detail} />

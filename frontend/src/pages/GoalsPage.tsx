@@ -445,7 +445,7 @@ export function GoalsPage() {
           { label: tr('View steps'), onClick: () => navigate(`/steps?goalId=${goal.id}`) },
           { label: tr('Add step'), onClick: () => navigate(`/steps?create=step&parent=${goal.id}`) },
           // V27 SR-FR-11: trim this goal's steps and tasks.
-          ...(!goal.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}`) }] : []),
+          ...(!goal.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) }] : []),
           { label: tr('Synergy links'), onClick: () => setSynergyGoal(goal) },
         ]}
         label={tr('Goal actions')}

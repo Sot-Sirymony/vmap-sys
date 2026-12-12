@@ -28,4 +28,10 @@ public interface StreamlineReviewRepository extends JpaRepository<StreamlineRevi
     Optional<StreamlineReview> findFirstByGoal_IdAndUser_IdAndStatusOrderByCompletedAtDesc(Long goalId, Long userId, StreamlineStatus status);
 
     Optional<StreamlineReview> findFirstByStep_IdAndUser_IdAndStatusOrderByCompletedAtDesc(Long stepId, Long userId, StreamlineStatus status);
+
+    /** V45 (FR-45-02): completed reviews due a 90-day result. The job skips those that already have one. */
+    List<StreamlineReview> findByStatusAndCompletedAtBefore(StreamlineStatus status, java.time.Instant before);
+
+    /** V45 (FR-45-05): every review started since a date, for the counts-only report. */
+    List<StreamlineReview> findByStartedAtGreaterThanEqual(java.time.Instant since);
 }

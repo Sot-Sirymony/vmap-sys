@@ -1388,13 +1388,13 @@ signed-in user; another user's review answers **404**.
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/api/streamline-reviews` | `{ goalId }` or `{ stepId }` | Starts a review; **400** if one is already open for it, or it has nothing open |
+| POST | `/api/streamline-reviews` | `{ goalId }` or `{ stepId }`, plus `origin`, `originRule` (V45) | Starts a review; **400** if one is already open for it, or it has nothing open. V45 (FR-45-01): `origin` is PLAN, RULE, AI_PICK, NUDGE, MONTHLY_REVIEW or OTHER (missing = OTHER); `originRule` (a candidate rule, e.g. MANY_STEPS) is kept only when `origin` is RULE |
 | GET | `/api/streamline-reviews` | | Your reviews, newest first, with steps and tasks before and after |
 | GET | `/api/streamline-reviews/candidates` | | Goals and steps worth streamlining (at most 5) |
 | GET | `/api/streamline-reviews/{id}` | | The review, its items, stages and summary |
 | GET | `/api/streamline-reviews/{id}/summary` | | The summary only |
-| PUT | `/api/streamline-reviews/{id}/items/{itemId}` | `{ requirementOwner, requirementSource, partnerId, whyNeeded, verdict, keep, keepReason, speedLevers, automation, delegatePartnerId }` | Each group of fields opens with its stage (1, 2, 4, 5); null leaves a field as it is |
-| PUT | `/api/streamline-reviews/{id}/items/bulk` | `{ itemIds, requirementOwner, requirementSource, whyNeeded, verdict }` | Stage 1 answers for several items at once |
+| PUT | `/api/streamline-reviews/{id}/items/{itemId}` | `{ requirementOwner, requirementSource, partnerId, whyNeeded, verdict, ownerUnnamed, keep, keepReason, speedLevers, automation, delegatePartnerId }` | Each group of fields opens with its stage (1, 2, 4, 5); null leaves a field as it is. V45 (FR-45-06): `ownerUnnamed` marks a role or organisation owner; typing an owner clears it unless the same request sets it; SELF and NOT_SURE always clear it |
+| PUT | `/api/streamline-reviews/{id}/items/bulk` | `{ itemIds, requirementOwner, requirementSource, whyNeeded, verdict, ownerUnnamed }` | Stage 1 answers for several items at once |
 | POST | `/api/streamline-reviews/{id}/items/{itemId}/delete` | `{ confirmEmpty }` | Archives at once (a step takes its tasks with it). **400** if it would leave the goal or step with nothing open, unless `confirmEmpty` |
 | POST | `/api/streamline-reviews/{id}/items/{itemId}/restore` | | Undo; counts as "brought back" |
 | POST | `/api/streamline-reviews/{id}/items/{itemId}/merge` | `{ targetItemId, confirmEmpty }` | Same kind only; a step's open tasks move to the target |
@@ -1406,6 +1406,14 @@ signed-in user; another user's review answers **404**.
 | POST | `/api/streamline-reviews/{id}/abandon` | | Decisions already applied stay |
 | POST | `/api/streamline-reviews/{id}/stages/{n}/suggestions?language=en` | | AI suggestions for an open stage. Subject to AI consent, the daily limit (**429**) and the monthly cap (**503**); changes nothing |
 | GET | `/api/coach/participants/{id}/streamline-reviews` and `/{reviewId}` | | A coach's read-only view |
+| GET | `/api/v1/streamline-results` | | V45 (FR-45-03): `{ completed, withResult, pending, cut, broughtBack, netRemoved, hoursRemoved, faster, slower, same, noData }` for your completed reviews. A review 90 days past completion uses its fixed result; `pending` reviews use live figures and are never faster or slower |
+| GET | `/api/v1/coach/participants/{id}/streamline-results` | | V45 (FR-45-04): the same for a participant; coach of the participant's active cohort only (**404** otherwise) |
+| GET | `/api/v1/admin/streamline-report?days=90` | `days` 30, 90 or 365 (anything else = 90) | V45 (FR-45-05): needs **View Streamline report** (**403** otherwise). Counts only: `{ days, users, started, completed, abandoned, origins: [{key, users, count, completed, hidden}], stages: [...], resultsHidden, reviewsWithResult, netRemoved, hoursRemoved, faster, slower, noData, methodHidden, itemsQuestioned, itemsNamed, reviewsWithHint }`. Any group of fewer than 5 users has `hidden: true` and null counts (D-23-3) |
+
+Review and list responses gain `origin` (V45). Items gain `ownerUnnamed`. The summary's `nothingBroughtBack` is
+replaced by `addBackHint` (V45, BR-45-05): true when items were cut and fewer than 1 in 10 came back.
+A daily job (`app.streamline-results.cron`, default 03:17) fixes each completed review's result 90 days after
+completion in `streamline_review_results` (V117); running it twice changes nothing.
 
 Values: `requirementSource` SELF, PARTNER, MENTOR, COACH, ORGANISATION, NOT_SURE ·
 `verdict` NEEDED, NOT_SURE, NOT_NEEDED · `decision` KEEP, DELETE, MERGE ·
@@ -1416,8 +1424,7 @@ Values: `requirementSource` SELF, PARTNER, MENTOR, COACH, ORGANISATION, NOT_SURE
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| GET | `/api/task-repeat-rules` | | Your rules |
-| POST | `/api/task-repeat-rules` | `{ taskId, cadence, firstDue }` | One active rule per task; a second call changes the cadence |
+| GET | `/api/task-repeat-rules` | | Your rules. V45 (FR-45-10): there is no POST; a rule is made only in Streamline stage 5 (`/api/streamline-reviews/{id}/items/{itemId}/repeat`), and `POST /api/task-repeat-rules` answers **405** |
 | PUT | `/api/task-repeat-rules/{id}` | `{ cadence, active }` | |
 | DELETE | `/api/task-repeat-rules/{id}` | | Stops the rule; tasks it made stay |
 | GET | `/api/tasks/{id}/history` | | Status changes, oldest first |

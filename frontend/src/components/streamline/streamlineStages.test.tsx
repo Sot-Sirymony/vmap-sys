@@ -38,7 +38,7 @@ function review(items: StreamlineItem[], overrides: Partial<StreamlineReview> = 
     baselineCycleDays: 4, targetCycleDays: null, currentCycleDays: 3.5, waitingDays: 1, blockedDays: 0, startedAt: '2026-11-24T00:00:00Z',
     completedAt: null, items,
     summary: { deleted: 0, kept: 1, merged: 0, addedBack: 0, stepsBefore: 1, stepsAfter: 1, tasksBefore: 2, tasksAfter: 2, hoursBefore: 4,
-      hoursAfter: 3, cycleBefore: 4, cycleTarget: null, cycleNow: 3.5, repeating: 0, reminders: 0, delegated: 0, nothingBroughtBack: false },
+      hoursAfter: 3, cycleBefore: 4, cycleTarget: null, cycleNow: 3.5, repeating: 0, reminders: 0, delegated: 0, addBackHint: false },
     ...overrides,
   };
 }
@@ -324,8 +324,9 @@ describe('Streamline AI suggestions, V30 (BRD 30)', () => {
     await user.clear(owner);
     await user.type(owner, 'Research mentor');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
+    // V45 (FR-45-08): a typed name is not the AI's role draft, so the owner is not Unnamed.
     expect(act.updateItem).toHaveBeenCalledWith(2, { requirementSource: 'MENTOR', requirementOwner: 'Research mentor',
-      whyNeeded: 'Needed for the ethics form', verdict: 'NEEDED' });
+      whyNeeded: 'Needed for the ethics form', verdict: 'NEEDED', ownerUnnamed: false });
   });
 
   it('changes the title with an edited Simplify suggestion (D-30-8)', async () => {

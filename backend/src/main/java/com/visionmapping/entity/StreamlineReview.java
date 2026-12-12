@@ -118,6 +118,15 @@ public class StreamlineReview extends BaseAuditableEntity {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    /** V45 (FR-45-01): where the review was started from; null for reviews before V45. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private com.visionmapping.entity.enums.StreamlineOrigin origin;
+
+    /** V45 (FR-45-01): the rule of the candidate card it was started from, when the origin is RULE. */
+    @Column(name = "origin_rule", length = 30)
+    private String originRule;
+
     public boolean isOpen() {
         return status == StreamlineStatus.OPEN;
     }

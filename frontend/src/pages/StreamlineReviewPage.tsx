@@ -302,8 +302,11 @@ function SummaryCard({ review, token, advice }: { review: StreamlineReview; toke
       <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>
         {tr('Estimated hours: {before} → {after}. Items cut here can be restored for 90 days and still count as brought back.', { before: hours(summary.hoursBefore), after: hours(summary.hoursAfter) })}
       </Typography>
-      {summary.nothingBroughtBack && (
-        <Alert severity="info" data-testid="add-back-hint">{tr('You brought nothing back. You may be able to cut more next time.')}</Alert>
+      {/* V45 (FR-45-09): a hint, not a rule, when fewer than 1 in 10 cut items came back. Counts, never a percentage. */}
+      {summary.addBackHint && (
+        <Alert severity="info" data-testid="add-back-hint">
+          {tr('You cut {cut} and brought back {back}. If fewer than about 1 in 10 come back, you may be able to cut more next time.', { cut: cutCount, back: summary.addedBack })}
+        </Alert>
       )}
       {advice && <SummaryAdvice token={token} reviewId={review.id} />}
     </Box>

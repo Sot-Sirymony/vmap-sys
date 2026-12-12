@@ -100,7 +100,9 @@ public class StreamlineBatchService {
             Long mergeTargetItemId, String mergeTargetDescription, BigDecimal mergeTargetEstimatedHours,
             BigDecimal mergeTargetActualHours, List<Long> movedTaskIds,
             boolean repeatRuleExisted, Long repeatRuleId, RepeatCadence repeatCadence, LocalDate repeatNextDue,
-            Long taskRepeatRuleId, RepeatCadence remindCadence, Integer remindDay) {
+            Long taskRepeatRuleId, RepeatCadence remindCadence, Integer remindDay,
+            // V45 (BR-45-03): null in batches saved before V45, read as false.
+            Boolean ownerUnnamed) {
 
         public Snapshot {
             movedTaskIds = com.visionmapping.util.Copies.list(movedTaskIds);
@@ -111,7 +113,7 @@ public class StreamlineBatchService {
                     keepReason, simplified, simplifyNote, speedLevers, automation, delegatePartnerId, archivedAt, restoredAt,
                     archivedWithParent, title, description, owner, estimatedHours, actualHours, complex, mergeTargetItemId,
                     mergeTargetDescription, mergeTargetEstimatedHours, mergeTargetActualHours, movedTaskIds, repeatRuleExisted,
-                    ruleId, repeatCadence, repeatNextDue, taskRepeatRuleId, remindCadence, remindDay);
+                    ruleId, repeatCadence, repeatNextDue, taskRepeatRuleId, remindCadence, remindDay, ownerUnnamed);
         }
     }
 
@@ -266,7 +268,7 @@ public class StreamlineBatchService {
                 item.getDelegatePartner() == null ? null : item.getDelegatePartner().getId(), item.getArchivedAt(),
                 item.getRestoredAt(), item.isArchivedWithParent(), title, description, owner, estimated, actual, complex,
                 mergeTarget, mergeDescription, mergeEstimated, mergeActual, moved, ruleExisted, ruleId, cadence, nextDue, taskRule,
-                item.getRemindCadence(), item.getRemindDay());
+                item.getRemindCadence(), item.getRemindDay(), item.isOwnerUnnamed());
     }
 
     /** Records the counts, and each changed record's update time as the batch left it (BR-32-6). */
@@ -477,6 +479,7 @@ public class StreamlineBatchService {
     private void restoreItemFields(StreamlineItem item, Snapshot before) {
         item.setRequirementOwner(before.requirementOwner());
         item.setRequirementSource(before.requirementSource());
+        item.setOwnerUnnamed(Boolean.TRUE.equals(before.ownerUnnamed()));
         item.setPartner(before.partnerId() == null ? null : partners.getReferenceById(before.partnerId()));
         item.setWhyNeeded(before.whyNeeded());
         item.setVerdict(before.verdict());

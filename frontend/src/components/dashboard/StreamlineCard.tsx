@@ -74,7 +74,8 @@ export function StreamlineCard({ token, streamline }: { token: string | null; st
         <StreamlineCandidates token={token} limit={1}
           candidates={streamline.nudge ? [streamline.nudge] : candidates}
           title={streamline.nudge ? tr("This week's suggestion") : undefined}
-          onStart={(candidate) => navigate(candidate.anchorType === 'GOAL' ? `/streamline/new?goalId=${candidate.anchorId}` : `/streamline/new?stepId=${candidate.anchorId}`)} />
+          // V45 (FR-45-01): the nudge, or a rule card with its rule.
+          onStart={(candidate) => navigate(`${candidate.anchorType === 'GOAL' ? `/streamline/new?goalId=${candidate.anchorId}` : `/streamline/new?stepId=${candidate.anchorId}`}${streamline.nudge ? '&from=NUDGE' : `&from=RULE&rule=${candidate.reason}`}`)} />
       </Box>
     </ChartCard>
   );

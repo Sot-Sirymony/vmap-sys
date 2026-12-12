@@ -247,7 +247,8 @@ class AccessControlSweepTests {
                 .andReturn().getResponse();
         assertThat(batch.getStatus()).as("apply streamline batch: " + batch.getContentAsString()).isEqualTo(200);
         ownerIds.put("streamline-batches", objectMapper.readTree(batch.getContentAsString()).get("batchId").asLong());
-        ownerIds.put("task-repeat-rules", postAndId("/api/task-repeat-rules", ownerToken, Map.of("taskId", taskId, "cadence", "WEEKLY")));
+        // V45 (BR-45-06): a repeat rule is made only in stage 5 of a review, here a second review on the step.
+        ownerIds.put("task-repeat-rules", repeatThroughReview(ownerToken, stepId, taskId));
 
         // No plain-user API creates these, so they are written directly.
         AiConversation conversation = aiConversationRepository.save(
@@ -768,6 +769,32 @@ class AccessControlSweepTests {
         ownerIds.put(resource, id);
         createBodies.put(resource, body);
         return id;
+    }
+
+    /** V45 (BR-45-06): makes a task repeat the only way left, through stage 5 of a review on its step. */
+    private long repeatThroughReview(String token, long stepId, long taskId) throws Exception {
+        long reviewId = postAndId("/api/streamline-reviews", token, Map.of("stepId", stepId));
+        for (int stage = 1; stage <= 4; stage++) {
+            MockHttpServletResponse skipped = mockMvc.perform(post("/api/streamline-reviews/" + reviewId + "/stages/" + stage + "/not-needed")
+                            .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("reason", "Checked already, nothing to change"))))
+                    .andReturn().getResponse();
+            assertThat(skipped.getStatus()).as("skip stage " + stage + ": " + skipped.getContentAsString()).isEqualTo(200);
+        }
+        com.fasterxml.jackson.databind.JsonNode review = objectMapper.readTree(mockMvc.perform(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/streamline-reviews/" + reviewId)
+                        .header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString());
+        long itemId = 0;
+        for (com.fasterxml.jackson.databind.JsonNode item : review.get("items")) {
+            if (item.get("taskId").asLong() == taskId) {
+                itemId = item.get("id").asLong();
+            }
+        }
+        postAndId("/api/streamline-reviews/" + reviewId + "/items/" + itemId + "/repeat", token, Map.of("cadence", "WEEKLY"));
+        com.fasterxml.jackson.databind.JsonNode rules = objectMapper.readTree(mockMvc.perform(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/task-repeat-rules")
+                        .header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString());
+        return rules.get(0).get("id").asLong();
     }
 
     private long postAndId(String path, String token, Map<String, Object> body) throws Exception {

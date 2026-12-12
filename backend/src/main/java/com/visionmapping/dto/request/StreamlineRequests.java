@@ -21,8 +21,16 @@ public final class StreamlineRequests {
     private StreamlineRequests() {
     }
 
-    /** SR-FR-01: start a review of a goal or a step (exactly one). */
-    public record Start(Long goalId, Long stepId) {
+    /**
+     * SR-FR-01: start a review of a goal or a step (exactly one). V45 (FR-45-01): origin says where it was
+     * started from (OTHER when left out); originRule is the candidate's rule when the origin is RULE.
+     */
+    public record Start(Long goalId, Long stepId, com.visionmapping.entity.enums.StreamlineOrigin origin,
+                        @jakarta.validation.constraints.Pattern(regexp = "[A-Z_]{3,30}") String originRule) {
+        /** The pre-V45 shape, kept for callers that send only the anchor. */
+        public Start(Long goalId, Long stepId) {
+            this(goalId, stepId, null, null);
+        }
     }
 
     /**
@@ -42,7 +50,9 @@ public final class StreamlineRequests {
             Long delegatePartnerId,
             // V32 (D-32-9): with automation REMIND; day is the weekday (1 to 7) or the day of the month (1 to 28).
             RepeatCadence remindCadence,
-            @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(28) Integer remindDay) {
+            @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(28) Integer remindDay,
+            // V45 (BR-45-03): true when the owner is a role or an organisation, not a named person.
+            Boolean ownerUnnamed) {
         public UpdateItem {
             speedLevers = Copies.list(speedLevers);
         }
@@ -54,7 +64,9 @@ public final class StreamlineRequests {
             @Size(max = 120) String requirementOwner,
             RequirementSource requirementSource,
             @Size(max = 300) String whyNeeded,
-            StreamlineVerdict verdict) {
+            StreamlineVerdict verdict,
+            // V45 (BR-45-03).
+            Boolean ownerUnnamed) {
         public BulkQuestion {
             itemIds = Copies.list(itemIds);
         }
@@ -90,10 +102,6 @@ public final class StreamlineRequests {
 
     /** Stage 4: the target cycle time in days. */
     public record Target(@NotNull @DecimalMin("0.1") @DecimalMax("3650") BigDecimal targetCycleDays) {
-    }
-
-    /** SR-FR-09: make a task repeat, from the repeat rules API. */
-    public record CreateRule(Long taskId, RepeatCadence cadence, LocalDate firstDue) {
     }
 
     /** SR-FR-09: change a rule's cadence, or stop or restart it. */

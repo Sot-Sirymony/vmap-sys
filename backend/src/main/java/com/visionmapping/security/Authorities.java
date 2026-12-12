@@ -26,6 +26,7 @@ public final class Authorities {
     public static final String HANDLE_SUPPORT = PREFIX + "HANDLE_SUPPORT";
     public static final String MANAGE_AI_SETTINGS = PREFIX + "MANAGE_AI_SETTINGS";
     public static final String VIEW_AI_REPORTS = PREFIX + "VIEW_AI_REPORTS";
+    public static final String VIEW_STREAMLINE_REPORT = PREFIX + "VIEW_STREAMLINE_REPORT";
     public static final String VIEW_SECURITY_LOG = PREFIX + "VIEW_SECURITY_LOG";
     public static final String MANAGE_ROLES = PREFIX + "MANAGE_ROLES";
 

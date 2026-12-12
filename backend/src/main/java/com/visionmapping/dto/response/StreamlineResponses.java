@@ -58,7 +58,9 @@ public final class StreamlineResponses {
             Long repeatRuleId,
             // V32 (D-32-9): how often a REMIND item reminds.
             RepeatCadence remindCadence,
-            Integer remindDay) {
+            Integer remindDay,
+            // V45 (BR-45-03): the owner is a role or an organisation, not a named person.
+            boolean ownerUnnamed) {
         public Item {
             speedLevers = Copies.list(speedLevers);
         }
@@ -82,7 +84,8 @@ public final class StreamlineResponses {
             long repeating,
             long reminders,
             long delegated,
-            boolean nothingBroughtBack) {
+            // V45 (BR-45-05, FR-45-09): cut items but fewer than 1 in 10 came back. A hint, not a rule (D-27-5).
+            boolean addBackHint) {
     }
 
     public record Review(
@@ -104,7 +107,9 @@ public final class StreamlineResponses {
             Instant startedAt,
             Instant completedAt,
             List<Item> items,
-            Summary summary) {
+            Summary summary,
+            // V45 (FR-45-01): where the review was started from; null before V45.
+            com.visionmapping.entity.enums.StreamlineOrigin origin) {
         public Review {
             stages = Copies.list(stages);
             items = Copies.list(items);
@@ -127,7 +132,8 @@ public final class StreamlineResponses {
             int stepsBefore,
             int stepsAfter,
             int tasksBefore,
-            int tasksAfter) {
+            int tasksAfter,
+            com.visionmapping.entity.enums.StreamlineOrigin origin) {
     }
 
     /** §6.2: a goal or step worth streamlining, and why. */
@@ -171,6 +177,64 @@ public final class StreamlineResponses {
     public record UndoResult(int undone, List<UndoSkipped> skipped, Review review) {
         public UndoResult {
             skipped = Copies.list(skipped);
+        }
+    }
+
+    /**
+     * V45 (FR-45-03): what the user's completed reviews achieved. Reviews past their
+     * 90-day snapshot use it; the others use today's figures, which can still change
+     * (pending). Faster or slower is known only from snapshots. "Estimated hours
+     * removed" is never called time saved.
+     */
+    public record Results(
+            int completed,
+            int withResult,
+            int pending,
+            long cut,
+            long broughtBack,
+            long netRemoved,
+            BigDecimal hoursRemoved,
+            int faster,
+            int slower,
+            int same,
+            int noData) {
+    }
+
+    /**
+     * V45 (FR-45-05): one row of the Streamline report. For an origin, count is the
+     * reviews started and completed those completed; for a stage, count is the
+     * reviews that reached it. Null counts and hidden when fewer than 5 users.
+     */
+    public record ReportRow(String key, Long users, Long count, Long completed, boolean hidden) {
+    }
+
+    /**
+     * V45 (FR-45-05, NFR-45-04): the product owner's Streamline report. Counts only:
+     * no plan text, codes or people. Totals always show; a breakdown with fewer
+     * than 5 users is hidden (R-05).
+     */
+    public record Report(
+            int days,
+            long users,
+            long started,
+            long completed,
+            long abandoned,
+            List<ReportRow> origins,
+            List<ReportRow> stages,
+            boolean resultsHidden,
+            Long reviewsWithResult,
+            Long netRemoved,
+            BigDecimal hoursRemoved,
+            Long faster,
+            Long slower,
+            Long noData,
+            boolean methodHidden,
+            Long itemsQuestioned,
+            Long itemsNamed,
+            Long reviewsWithHint) {
+        public Report {
+            origins = Copies.list(origins);
+            stages = Copies.list(stages);
         }
     }
 }

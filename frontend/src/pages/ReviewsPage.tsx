@@ -490,7 +490,7 @@ export function ReviewsPage() {
           ))}
         </ul>
         {reviewType === 'MONTHLY' && (
-          <Link to="/streamline">{tr('Start a Streamline review')}</Link>
+          <Link to="/streamline?from=MONTHLY_REVIEW">{tr('Start a Streamline review')}</Link>
         )}
       </div>
       {checklistApplies && (

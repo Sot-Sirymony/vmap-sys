@@ -95,12 +95,12 @@ class StreamlineAiServiceTest {
                 item(3L, "TASK", "T-003", true, null, null),
                 item(4L, "STEP", "S-001", false, null, null));
         return new StreamlineResponses.Review(9L, "SR-001", "GOAL", 5L, null, "G-001", "Save a deposit", StreamlineStatus.OPEN, 2,
-                List.of(), null, null, null, BigDecimal.ZERO, BigDecimal.ZERO, Instant.now(), null, items, null);
+                List.of(), null, null, null, BigDecimal.ZERO, BigDecimal.ZERO, Instant.now(), null, items, null, null);
     }
 
     private static StreamlineResponses.Item item(Long id, String kind, String code, boolean archived, String owner, RequirementSource source) {
         return new StreamlineResponses.Item(id, kind, kind.equals("STEP") ? 50L : null, kind.equals("TASK") ? 60L + id : null, 50L, code,
                 "Title " + code, WorkStatus.NOT_STARTED, archived, null, owner, source, null, null, null, null, null, null, false, null,
-                List.of(), null, null, false, null, null, null, null, null, false, null, null, null);
+                List.of(), null, null, false, null, null, null, null, null, false, null, null, null, false);
     }
 }

@@ -59,6 +59,17 @@ const rowSx = {
   '&:first-of-type': { borderTop: 'none' },
 } as const;
 
+/** V45 (BR-45-03): a partner, mentor, coach or organisation must be a named person; yourself or "Not sure" need none. */
+export function needsNamedOwner(source: RequirementSource | null | undefined): boolean {
+  return !!source && source !== 'SELF' && source !== 'NOT_SURE';
+}
+
+/** V45 (FR-45-06): the marker for an owner that is a role or an organisation, not a person. Text, not colour only. */
+function UnnamedChip({ item }: { item: StreamlineItem }) {
+  if (!item.ownerUnnamed) return null;
+  return <Chip size="small" variant="outlined" color="warning" label={tr('Unnamed owner')} data-testid={`unnamed-${item.code}`} />;
+}
+
 /** Items still in play: not cut, or cut and brought back. */
 export function activeItems(review: StreamlineReview): StreamlineItem[] {
   return review.items.filter((item) => !item.archived);
@@ -153,8 +164,11 @@ export function QuestionStage({ review, readOnly, actions }: StageProps) {
                 onChange={(event) => void actions.updateItem(item.id, { requirementSource: event.target.value as RequirementSource })}>
                 {(Object.keys(sources) as RequirementSource[]).map((key) => <MenuItem key={key} value={key}>{sources[key]}</MenuItem>)}
               </TextField>
-              <TextField size="small" label={tr('Name')} defaultValue={item.requirementOwner ?? ''} disabled={readOnly}
-                helperText={item.requirementSource === 'NOT_SURE' ? tr('Not needed when you are not sure') : undefined}
+              {/* V45 (FR-45-06): a partner, mentor, coach or organisation is a named person, not a team or a role. */}
+              <TextField size="small" label={needsNamedOwner(item.requirementSource) ? tr("Person's name") : tr('Name')}
+                key={`${item.id}-${item.requirementOwner ?? ''}`} defaultValue={item.requirementOwner ?? ''} disabled={readOnly}
+                helperText={item.requirementSource === 'NOT_SURE' ? tr('Not needed when you are not sure')
+                  : item.ownerUnnamed ? tr('Name needed: a role or organisation is not a person') : undefined}
                 onBlur={(event) => event.target.value !== (item.requirementOwner ?? '') && void actions.updateItem(item.id, { requirementOwner: event.target.value })} />
               <TextField size="small" label={tr('Why is it needed?')} defaultValue={item.whyNeeded ?? ''} disabled={readOnly}
                 onBlur={(event) => event.target.value !== (item.whyNeeded ?? '') && void actions.updateItem(item.id, { whyNeeded: event.target.value })} />
@@ -163,6 +177,16 @@ export function QuestionStage({ review, readOnly, actions }: StageProps) {
                 {(Object.keys(verdicts) as StreamlineVerdict[]).map((key) => <ToggleButton key={key} value={key}>{verdicts[key]}</ToggleButton>)}
               </ToggleButtonGroup>
             </Box>
+            {needsNamedOwner(item.requirementSource) && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <FormControlLabel
+                  control={<Checkbox size="small" checked={!!item.ownerUnnamed} disabled={readOnly}
+                    onChange={(event) => void actions.updateItem(item.id, { ownerUnnamed: event.target.checked })} />}
+                  label={tr('This is a role, not a person')}
+                />
+                <UnnamedChip item={item} />
+              </Box>
+            )}
           </Box>
         ))}
       </Box>
@@ -173,8 +197,10 @@ export function QuestionStage({ review, readOnly, actions }: StageProps) {
 // ---------- Stage 2: delete ----------
 
 export function DeleteStage({ review, readOnly, actions }: StageProps) {
-  const order: Record<string, number> = { NOT_NEEDED: 0, NOT_SURE: 1, NEEDED: 2 };
-  const items = [...activeItems(review)].sort((a, b) => (order[a.verdict ?? 'NOT_SURE'] ?? 1) - (order[b.verdict ?? 'NOT_SURE'] ?? 1));
+  // Not needed first, then Not sure; V45 (FR-45-07): an Unnamed owner is questioned like Not sure.
+  const rank = (item: StreamlineItem) => (item.verdict === 'NOT_NEEDED' ? 0
+    : item.verdict === 'NOT_SURE' || !item.verdict || item.ownerUnnamed || item.requirementSource === 'NOT_SURE' ? 1 : 2);
+  const items = [...activeItems(review)].sort((a, b) => rank(a) - rank(b));
   const cut = review.items.filter((item) => item.archivedAt && !item.archivedWithParent && item.decision !== 'KEEP');
   const verdicts = VERDICT_LABELS();
   return (
@@ -215,6 +241,7 @@ function DeleteRow({ item, review, readOnly, actions, verdictLabel }: { item: St
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
           <ItemTitle item={item} />
           <Chip size="small" label={verdictLabel} variant={item.verdict === 'NEEDED' ? 'outlined' : 'filled'} />
+          <UnnamedChip item={item} />
           {item.decision === 'KEEP' && <Chip size="small" label={tr('Kept')} />}
         </Box>
         {!readOnly && (

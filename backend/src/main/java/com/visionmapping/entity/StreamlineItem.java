@@ -58,6 +58,9 @@ public class StreamlineItem extends BaseAuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "partner_id")
     private Partner partner;
+    /** V45 (BR-45-03): the owner is a role or an organisation, not a named person ("Unnamed"). */
+    @Column(name = "owner_unnamed", nullable = false)
+    private boolean ownerUnnamed;
     @Column(name = "why_needed", length = 300)
     private String whyNeeded;
     @Enumerated(EnumType.STRING)

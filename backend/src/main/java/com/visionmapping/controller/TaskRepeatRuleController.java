@@ -3,7 +3,6 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.StreamlineRequests;
 import com.visionmapping.dto.response.StreamlineResponses;
 import com.visionmapping.service.TaskRepeatRuleService;
-import com.visionmapping.web.ApiResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
@@ -19,11 +18,15 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-/** V27 SR-FR-09: repeating task rules. A task's status history is in {@link TaskHistoryController} (V33 D-33-1). */
+/**
+ * V27 SR-FR-09: repeating task rules. V45 (BR-45-06, FR-45-10): there is no create
+ * here; a rule is made only by a stage 5 decision in a Streamline review, so
+ * automation always comes after stages 1 to 4. A task's status history is in
+ * {@link TaskHistoryController} (V33 D-33-1).
+ */
 @RestController
 @RequestMapping(value = ApiPaths.V1 + "/task-repeat-rules", produces = MediaType.APPLICATION_JSON_VALUE)
 @Validated
@@ -37,13 +40,6 @@ public class TaskRepeatRuleController {
     @GetMapping
     public ResponseEntity<List<StreamlineResponses.RepeatRule>> list() {
         return ResponseEntity.ok(service.listRules());
-    }
-
-    @Operation(summary = "Make a task repeat")
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<StreamlineResponses.RepeatRule> create(@Valid @RequestBody StreamlineRequests.CreateRule request) {
-        StreamlineResponses.RepeatRule created = service.createRule(request);
-        return ApiResponses.created(created.id(), created);
     }
 
     @Operation(summary = "Change a repeat rule's cadence, or stop or restart it")

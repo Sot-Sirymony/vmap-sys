@@ -37,7 +37,7 @@ function review(overrides: Partial<StreamlineReview> = {}): StreamlineReview {
     ],
     summary: {
       deleted: 0, kept: 0, merged: 0, addedBack: 0, stepsBefore: 1, stepsAfter: 1, tasksBefore: 2, tasksAfter: 2, hoursBefore: 4, hoursAfter: 4,
-      cycleBefore: null, cycleTarget: null, cycleNow: null, repeating: 0, reminders: 0, delegated: 0, nothingBroughtBack: false,
+      cycleBefore: null, cycleTarget: null, cycleNow: null, repeating: 0, reminders: 0, delegated: 0, addBackHint: false,
     },
     ...overrides,
   };
@@ -163,12 +163,12 @@ describe('StreamlineReviewPage (BRD 27)', () => {
       status: 'COMPLETED', currentStage: 5, completedAt: '2026-11-24T10:00:00Z',
       stages: [1, 2, 3, 4, 5].map((number) => ({ number, state: 'DONE' as const, reason: null, unlocked: true })),
     });
-    done.summary = { ...done.summary, deleted: 2, merged: 1, addedBack: 0, tasksAfter: 1, nothingBroughtBack: true };
+    done.summary = { ...done.summary, deleted: 2, merged: 1, addedBack: 0, tasksAfter: 1, addBackHint: true };
     vi.mocked(api.getStreamlineReview).mockResolvedValue(done);
     renderReview();
 
     expect(await screen.findByText('0 of 3')).toBeInTheDocument();
-    expect(screen.getByTestId('add-back-hint')).toHaveTextContent('You brought nothing back.');
+    expect(screen.getByTestId('add-back-hint')).toHaveTextContent('You cut 3 and brought back 0.');
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
 

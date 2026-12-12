@@ -1791,7 +1791,7 @@ export function VisionMapTree({
                       archived={goal.archived}
                       confirmArchive={() => goalArchiveImpactMessage(goal)}
                       // V27 SR-FR-11: trim this goal's steps and tasks.
-                      extraActions={goal.archived ? [] : [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}`) }]}
+                      extraActions={goal.archived ? [] : [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) }]}
                       label={tr('Goal actions')}
                     />
                   </div>
@@ -1833,7 +1833,7 @@ export function VisionMapTree({
                                 confirmArchive={() => stepArchiveImpactMessage(step)}
                                 extraActions={step.archived ? [] : [
                                   // V27 SR-FR-11: trim this step's tasks.
-                                  { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}`) },
+                                  { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) },
                                   ...(step.resources?.trim()
                                     ? [{ label: tr('Turn this gap into a step'), onClick: () => setGapSourceStep(step) }]
                                     : []),

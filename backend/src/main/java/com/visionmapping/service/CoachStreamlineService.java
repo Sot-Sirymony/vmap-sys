@@ -18,6 +18,7 @@ public class CoachStreamlineService {
 
     private final CoachService coaches;
     private final StreamlineReviewService reviews;
+    private final StreamlineResults results;
 
     public List<StreamlineResponses.ListItem> reviewsOf(Long participantId) {
         return reviews.listFor(coaches.requireVisibleParticipant(participantId).getId());
@@ -25,5 +26,10 @@ public class CoachStreamlineService {
 
     public StreamlineResponses.Review reviewOf(Long participantId, Long reviewId) {
         return reviews.viewFor(coaches.requireVisibleParticipant(participantId).getId(), reviewId);
+    }
+
+    /** V45 (FR-45-04): the participant's Streamline results, read-only. */
+    public StreamlineResponses.Results resultsOf(Long participantId) {
+        return results.resultsOf(coaches.requireVisibleParticipant(participantId).getId());
     }
 }

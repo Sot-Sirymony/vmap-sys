@@ -44,7 +44,7 @@ class StreamlineSuggestionStoreTest {
         StreamlineResponses.Item done = new StreamlineResponses.Item(2L, "TASK", null, 62L, 50L, "T-002", "Title", WorkStatus.NOT_STARTED,
                 false, null, "Me", com.visionmapping.entity.enums.RequirementSource.SELF, null, null, StreamlineVerdict.NEEDED,
                 StreamlineDecision.KEEP, null, null, true, null, List.of(SpeedLever.BATCH), AutomationChoice.REMIND, null, false,
-                null, null, null, null, null, false, null, null, null);
+                null, null, null, null, null, false, null, null, null, false);
         StreamlineResponses.Review review = review(open, done, item(3L, "TASK", true));
 
         for (String action : List.of("VERDICT", "ANSWER", "DELETE", "KEEP", "SIMPLIFY", "REPEAT", "DELEGATE", "REMIND", "QUESTION")) {
@@ -72,18 +72,18 @@ class StreamlineSuggestionStoreTest {
 
     private static StreamlineResponses.Review review(StreamlineResponses.Item... items) {
         return new StreamlineResponses.Review(9L, "SR-001", "GOAL", 5L, null, "G-001", "Save a deposit", StreamlineStatus.OPEN, 2,
-                List.of(), null, null, null, BigDecimal.ZERO, BigDecimal.ZERO, Instant.now(), null, List.of(items), null);
+                List.of(), null, null, null, BigDecimal.ZERO, BigDecimal.ZERO, Instant.now(), null, List.of(items), null, null);
     }
 
     private static StreamlineResponses.Item withVerdict(StreamlineResponses.Item item) {
         return new StreamlineResponses.Item(item.id(), item.kind(), null, 60L, 50L, item.code(), "A new title", WorkStatus.IN_PROGRESS,
                 false, null, null, null, null, null, StreamlineVerdict.NEEDED, null, null, null, false, null, List.of(), null, null,
-                false, null, null, null, null, null, false, null, null, null);
+                false, null, null, null, null, null, false, null, null, null, false);
     }
 
     private static StreamlineResponses.Item item(Long id, String kind, boolean archived) {
         return new StreamlineResponses.Item(id, kind, null, 60L + id, 50L, "T-00" + id, "Title " + id, WorkStatus.NOT_STARTED, archived,
                 null, null, null, null, null, null, null, null, null, false, null, List.of(), null, null, false, null, null, null,
-                null, null, false, null, null, null);
+                null, null, false, null, null, null, false);
     }
 }

@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import type {
-  RepeatCadence, RequirementSource, StreamlineAdvice, StreamlineBatchAction, StreamlineBatchResult, StreamlineBatchView, StreamlineDraftAll, StreamlineDrafts, StreamlineUndoResult, StreamlineCandidate, StreamlineItemUpdate, StreamlineListItem, StreamlinePicks, StreamlineRepeatRule, StreamlineReview, StreamlineSimplify, StreamlineSuggestions, StreamlineVerdict,
+  RepeatCadence, RequirementSource, StreamlineAdvice, StreamlineOrigin, StreamlineReport, StreamlineResults, StreamlineBatchAction, StreamlineBatchResult, StreamlineBatchView, StreamlineDraftAll, StreamlineDrafts, StreamlineUndoResult, StreamlineCandidate, StreamlineItemUpdate, StreamlineListItem, StreamlinePicks, StreamlineRepeatRule, StreamlineReview, StreamlineSimplify, StreamlineSuggestions, StreamlineVerdict,
 } from '../types/streamline';
 
 // V27 (BRD 27): the Streamline review API.
@@ -18,8 +18,24 @@ export function listStreamlineCandidates(token: string) {
   return apiClient<StreamlineCandidate[]>(`${base}/candidates`, { token });
 }
 
-export function startStreamlineReview(token: string, anchor: { goalId?: number; stepId?: number }) {
+/** V45 (FR-45-01): origin says where the review was started from; originRule is the rule card's rule. */
+export function startStreamlineReview(token: string, anchor: { goalId?: number; stepId?: number; origin?: StreamlineOrigin; originRule?: string }) {
   return send<StreamlineReview>(token, base, 'POST', anchor);
+}
+
+/** V45 (FR-45-03): what my completed reviews achieved. */
+export function getStreamlineResults(token: string) {
+  return apiClient<StreamlineResults>('/streamline-results', { token });
+}
+
+/** V45 (FR-45-04): a participant's results, read-only, for their coach. */
+export function getParticipantStreamlineResults(token: string, participantId: number) {
+  return apiClient<StreamlineResults>(`/coach/participants/${participantId}/streamline-results`, { token });
+}
+
+/** V45 (FR-45-05): the counts-only report, for holders of "View Streamline report". */
+export function getStreamlineReport(token: string, days: number) {
+  return apiClient<StreamlineReport>(`/admin/streamline-report?days=${days}`, { token });
 }
 
 export function getStreamlineReview(token: string, id: number) {
@@ -33,7 +49,7 @@ export function updateStreamlineItem(token: string, id: number, itemId: number, 
 export function bulkQuestionStreamline(
   token: string,
   id: number,
-  body: { itemIds: number[]; requirementOwner?: string; requirementSource?: RequirementSource; whyNeeded?: string; verdict?: StreamlineVerdict },
+  body: { itemIds: number[]; requirementOwner?: string; requirementSource?: RequirementSource; whyNeeded?: string; verdict?: StreamlineVerdict; ownerUnnamed?: boolean },
 ) {
   return send<StreamlineReview>(token, `${base}/${id}/items/bulk`, 'PUT', body);
 }

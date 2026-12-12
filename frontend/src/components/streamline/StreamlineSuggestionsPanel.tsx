@@ -13,7 +13,7 @@ import { surface } from '../../design/surface';
 import type { AiStatus } from '../../types/vision';
 import type { RequirementSource, SpeedLever, StreamlineBatchAction, StreamlineDrafts, StreamlineReview, StreamlineSuggestion, StreamlineSuggestions, StreamlineVerdict } from '../../types/streamline';
 import { Button } from '../common/Button';
-import type { StageActions } from './StreamlineStages';
+import { needsNamedOwner, type StageActions } from './StreamlineStages';
 import { StreamlineDraftPreview } from './StreamlineDraftPreview';
 import { StreamlineRecentChanges } from './StreamlineRecentChanges';
 import { CADENCE_LABELS, LEVER_LABELS, SOURCE_LABELS, VERDICT_LABELS } from './streamlineLabels';
@@ -84,6 +84,17 @@ function rememberAsked(reviewId: number, stage: number) {
 const applicable = (card: Card) => card.action !== 'QUESTION';
 
 /**
+ * V45 (FR-45-08): the AI drafts the owner as a role, never a person's name. Applied
+ * as it is, for a source that needs a named person, the item is saved as Unnamed;
+ * typing a name on the card first clears it.
+ */
+export function draftIsUnnamed(card: StreamlineSuggestion, edits: Edits): boolean {
+  const source = edits.requirementSource ?? card.requirementSource;
+  const owner = (edits.requirementOwner ?? card.requirementOwner ?? '').trim();
+  return needsNamedOwner(source) && owner !== '' && owner === (card.requirementOwner ?? '').trim();
+}
+
+/**
  * V32 D-32-4: a card as a batch action, the same change "Apply" makes on its
  * own. Levers already chosen are left out; several levers for one item add up.
  */
@@ -100,6 +111,7 @@ export function toBatchAction(card: StreamlineSuggestion & { edits?: Edits }, re
       requirementOwner: (edits.requirementOwner ?? card.requirementOwner ?? '').trim() || undefined,
       whyNeeded: (edits.whyNeeded ?? card.whyNeeded ?? '').trim() || undefined,
       verdict: (edits.verdict ?? card.verdict) ?? undefined,
+      ownerUnnamed: draftIsUnnamed(card, edits),
     } };
     case 'DELETE': return { type: 'DELETE', itemId };
     case 'KEEP': return { type: 'UPDATE', itemId, update: { keep: true } };
@@ -263,6 +275,7 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
         requirementOwner: edits.requirementOwner?.trim() || undefined,
         whyNeeded: edits.whyNeeded?.trim() || undefined,
         verdict: edits.verdict ?? undefined,
+        ownerUnnamed: draftIsUnnamed(card, edits),
       }); break;
       case 'DELETE': await actions.deleteItem(item); break;
       case 'KEEP': await actions.updateItem(item.id, { keep: true }); break;
@@ -493,6 +506,7 @@ function AnswerFields({ card, disabled, onChange }: { card: Card; disabled: bool
         {(Object.keys(sources) as RequirementSource[]).map((source) => <MenuItem key={source} value={source}>{sources[source]}</MenuItem>)}
       </TextField>
       <TextField size="small" label={tr('Asked for by (a role)')} value={card.edits.requirementOwner ?? ''} disabled={disabled}
+        helperText={draftIsUnnamed(card, card.edits) ? tr("Name needed: type the person's name, or it is saved as an unnamed owner") : undefined}
         onChange={(event) => onChange({ requirementOwner: event.target.value.slice(0, 120) })} />
       <TextField size="small" label={tr('Why it is needed')} value={card.edits.whyNeeded ?? ''} disabled={disabled}
         onChange={(event) => onChange({ whyNeeded: event.target.value.slice(0, 300) })} />

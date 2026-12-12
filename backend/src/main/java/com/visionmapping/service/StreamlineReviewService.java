@@ -89,6 +89,7 @@ public class StreamlineReviewService {
     private final Clock clock;
     private final com.visionmapping.repository.StreamlineSuggestionSetRepository suggestionSets;
     private final com.visionmapping.repository.StreamlineCandidateDismissalRepository dismissals;
+    private final com.visionmapping.repository.StreamlineReviewResultRepository results;
     private SecurityEventService securityEvents;
 
     @Autowired(required = false)
@@ -150,6 +151,9 @@ public class StreamlineReviewService {
                 .baselineTasks(tasks.size())
                 .baselineHours(hours(steps, tasks))
                 .startedAt(now)
+                // V45 (FR-45-01): where it was started from; the rule only for a rule card.
+                .origin(request.origin() == null ? com.visionmapping.entity.enums.StreamlineOrigin.OTHER : request.origin())
+                .originRule(request.origin() == com.visionmapping.entity.enums.StreamlineOrigin.RULE ? request.originRule() : null)
                 .build());
         for (VisionStep scopeStep : steps) {
             items.save(StreamlineItem.builder().review(review).step(scopeStep).build());
@@ -190,10 +194,12 @@ public class StreamlineReviewService {
         StreamlineReview review = own(reviewId);
         StreamlineItem item = item(review, itemId);
         boolean question = request.requirementOwner() != null || request.requirementSource() != null
-                || request.partnerId() != null || request.whyNeeded() != null || request.verdict() != null;
+                || request.partnerId() != null || request.whyNeeded() != null || request.verdict() != null
+                || request.ownerUnnamed() != null;
         if (question) {
             review.requireUnlocked(1);
-            applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict());
+            applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
+                    request.ownerUnnamed());
             if (request.partnerId() != null) {
                 item.setPartner(lookup.partner(request.partnerId()));
             }
@@ -274,21 +280,33 @@ public class StreamlineReviewService {
             if (item == null) {
                 throw new ResourceNotFoundException("Item not found in this review: " + id);
             }
-            applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict());
+            applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
+                    request.ownerUnnamed());
         }
         return view(review);
     }
 
     private static void applyQuestion(StreamlineItem item, @Nullable String owner, @Nullable RequirementSource source,
-                                      @Nullable String why, @Nullable StreamlineVerdict verdict) {
+                                      @Nullable String why, @Nullable StreamlineVerdict verdict, @Nullable Boolean ownerUnnamed) {
         if (owner != null) {
             item.setRequirementOwner(blankToNull(owner));
+            // V45 (FR-45-08): typing a name clears "Unnamed" unless the same request says it is a role.
+            if (ownerUnnamed == null) {
+                item.setOwnerUnnamed(false);
+            }
+        }
+        if (ownerUnnamed != null) {
+            item.setOwnerUnnamed(ownerUnnamed);
         }
         if (source != null) {
             item.setRequirementSource(source);
             if (source != RequirementSource.PARTNER) {
                 item.setPartner(null);
             }
+        }
+        // V45 (BR-45-03): "Me" and "Not sure" need no named person, so they are never Unnamed.
+        if (!needsNamedOwner(item.getRequirementSource())) {
+            item.setOwnerUnnamed(false);
         }
         if (why != null) {
             item.setWhyNeeded(blankToNull(why));
@@ -579,6 +597,11 @@ public class StreamlineReviewService {
         }
     }
 
+    /** V45 (BR-45-03): a partner, mentor, coach or organisation must be a named person; yourself or "Not sure" need none. */
+    public static boolean needsNamedOwner(@Nullable RequirementSource source) {
+        return source != null && source != RequirementSource.SELF && source != RequirementSource.NOT_SURE;
+    }
+
     private static boolean questioned(StreamlineItem item) {
         if (item.getVerdict() == null || item.getRequirementSource() == null) {
             return false;
@@ -821,7 +844,7 @@ public class StreamlineReviewService {
     }
 
     /** D-27-4: an item cut in the review and restored elsewhere within 90 days counts as added back. */
-    private void noteRestores(List<StreamlineItem> all) {
+    void noteRestores(List<StreamlineItem> all) {
         Instant now = Instant.now(clock);
         for (StreamlineItem item : all) {
             if (item.getArchivedAt() != null && item.getRestoredAt() == null && !item.isArchivedWithParent()
@@ -854,7 +877,8 @@ public class StreamlineReviewService {
                 review.getGoal() == null ? null : review.getGoal().getId(), review.getStep() == null ? null : review.getStep().getId(),
                 review.getGoal() != null ? review.getGoal().getCode() : review.getStep().getCode(), review.anchorTitle(),
                 review.getStatus(), review.getCurrentStage(), stages, review.getBaselineCycleDays(), review.getTargetCycleDays(),
-                cycleNow, waiting, blocked, review.getStartedAt(), review.getCompletedAt(), itemViews, summary(review, all, cycleNow));
+                cycleNow, waiting, blocked, review.getStartedAt(), review.getCompletedAt(), itemViews, summary(review, all, cycleNow),
+                review.getOrigin());
     }
 
     private StreamlineResponses.Item itemView(StreamlineItem item, Map<Long, CycleTimeCalculator.Delays> delays, Set<String> repeated,
@@ -875,7 +899,7 @@ public class StreamlineReviewService {
                 item.getArchivedAt(), item.getRestoredAt(), task == null ? null : task.cycleTimeDays(),
                 delay == null ? null : delay.waitingDays(), delay == null ? null : delay.blockedDays(),
                 task != null && repeated.contains(normalise(task.getTitle())), task == null ? null : ruleBySource.get(task.getId()),
-                item.getRemindCadence(), item.getRemindDay());
+                item.getRemindCadence(), item.getRemindDay(), item.isOwnerUnnamed());
     }
 
     private StreamlineResponses.Summary summary(StreamlineReview review, List<StreamlineItem> all, @Nullable BigDecimal cycleNow) {
@@ -893,7 +917,15 @@ public class StreamlineReviewService {
                 all.stream().filter(item -> item.getAutomation() == AutomationChoice.REPEAT).count(),
                 all.stream().filter(item -> item.getAutomation() == AutomationChoice.REMIND).count(),
                 all.stream().filter(item -> item.getAutomation() == AutomationChoice.DELEGATE).count(),
-                completed && deleted + merged > 0 && addedBack == 0);
+                completed && addBackHint(deleted + merged, addedBack));
+    }
+
+    /**
+     * V45 (BR-45-05, FR-45-09): items were cut and fewer than 1 in 10 came back.
+     * Compared as counts (brought back x 10 < cut), never shown as a percentage (Q-27-7).
+     */
+    public static boolean addBackHint(long cut, long broughtBack) {
+        return cut > 0 && broughtBack * 10 < cut;
     }
 
     /** Before completion: the median of the scope now; after: of tasks completed since the review finished. */
@@ -907,6 +939,16 @@ public class StreamlineReviewService {
     }
 
     private record Counts(int steps, int tasks, BigDecimal hours) {
+    }
+
+    /** V45 (FR-45-05): the user a review belongs to (the id only, so the user is not loaded). */
+    static Long ownerId(StreamlineReview review) {
+        return review.getUser().getId();
+    }
+
+    /** V45 (FR-45-02): the scope's estimated hours now, for the 90-day result. */
+    static BigDecimal currentHours(List<StreamlineItem> all) {
+        return counts(all).hours();
     }
 
     private static Counts counts(List<StreamlineItem> all) {
@@ -957,7 +999,7 @@ public class StreamlineReviewService {
         return new StreamlineResponses.ListItem(review.getId(), review.getCode(), review.getGoal() != null ? "GOAL" : "STEP",
                 review.getGoal() == null ? null : review.getGoal().getId(), review.getStep() == null ? null : review.getStep().getId(),
                 review.anchorTitle(), review.getStatus(), review.getCurrentStage(), review.getStartedAt(), review.getCompletedAt(),
-                deleted, addedBack, review.getBaselineSteps(), stepsAfter, review.getBaselineTasks(), tasksAfter);
+                deleted, addedBack, review.getBaselineSteps(), stepsAfter, review.getBaselineTasks(), tasksAfter, review.getOrigin());
     }
 
     // ---------- Export ----------
@@ -966,12 +1008,17 @@ public class StreamlineReviewService {
     @Transactional(readOnly = true)
     public List<List<Object>> exportRows() {
         List<List<Object>> rows = new ArrayList<>();
-        for (StreamlineReview review : reviews.findByUser_IdOrderByStartedAtDescIdDesc(lookup.userId())) {
+        Long userId = lookup.userId();
+        // V45 (FR-45-13): the 90-day outcome, once the snapshot exists.
+        Map<Long, String> outcomes = results.findByUser_Id(userId).stream()
+                .collect(Collectors.toMap(result -> result.getReview().getId(), com.visionmapping.entity.StreamlineReviewResult::outcome));
+        for (StreamlineReview review : reviews.findByUser_IdOrderByStartedAtDescIdDesc(userId)) {
             for (StreamlineItem item : items.findByReview_IdOrderByIdAsc(review.getId())) {
                 rows.add(List.of(review.getCode(), review.anchorTitle(), review.getStatus().name(), item.code(), item.title(),
                         value(item.getRequirementSource()), value(item.getVerdict()), value(item.getDecision()),
                         item.isSimplified() ? "Yes" : "", value(item.getSpeedLevers()), value(item.getAutomation()),
-                        value(item.getArchivedAt()), value(item.getRestoredAt())));
+                        value(item.getArchivedAt()), value(item.getRestoredAt()), value(review.getOrigin()),
+                        item.isOwnerUnnamed() ? "Yes" : "", outcomes.getOrDefault(review.getId(), "")));
             }
         }
         return rows;

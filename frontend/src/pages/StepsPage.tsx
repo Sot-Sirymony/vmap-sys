@@ -444,7 +444,7 @@ export function StepsPage() {
           { label: tr('View tasks'), onClick: () => navigate(`/tasks?stepId=${step.id}`) },
           { label: tr('Add task'), onClick: () => navigate(`/tasks?create=task&parent=${step.id}`) },
           // V27 SR-FR-11: trim this step's tasks.
-          ...(!step.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}`) }] : []),
+          ...(!step.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) }] : []),
           ...(!step.archived && step.resources?.trim()
             ? [{ label: tr('Turn this gap into a step'), onClick: () => setGapSourceStep(step) }]
             : []),

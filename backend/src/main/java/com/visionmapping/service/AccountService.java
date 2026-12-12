@@ -125,6 +125,8 @@ public class AccountService {
             // V32 phase 4: nudges sent and dismissed suggestions.
             "streamline_nudges",
             "streamline_candidate_dismissals",
+            // V45: 90-day results reference reviews, so before them.
+            "streamline_review_results",
             "streamline_reviews",
             // V31 v1 step 3: review rhythms reference dreams.
             "dream_review_rhythms",

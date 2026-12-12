@@ -17,6 +17,25 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 45.0.0 — Streamline: prove the impact, follow the method more closely (built; awaiting UAT, the Khmer review and sign-off)
+
+Implements [BRD 45.0.0](VMS_BRD_V45.0.0.md), with the proposed answers to Q-45-2, Q-45-3, Q-45-5 and Q-45-6.
+
+- **Data (V117):** review `origin` and `origin_rule`; item `owner_unnamed`; `streamline_review_results` (90-day
+  snapshot per completed review); permission `VIEW_STREAMLINE_REPORT` (ADMIN).
+- **Backend:** origin recorded on start; `StreamlineResults` and the daily `StreamlineResultJob`;
+  `GET /api/v1/streamline-results`, `GET /api/v1/coach/participants/{id}/streamline-results`,
+  `GET /api/v1/admin/streamline-report` (counts only, groups under 5 users hidden); `ownerUnnamed` on item and bulk
+  updates and in batch undo; summary `addBackHint` (fewer than 1 in 10 brought back) replaces `nothingBroughtBack`;
+  **removed** `POST /api/task-repeat-rules` (repeat rules come only from stage 5). Excel: Started From, Owner Unnamed,
+  Result at 90 Days.
+- **Frontend:** every Streamline entry point passes its origin; **Your Streamline results** card (also on the coach's
+  participant page); **Streamline report** card for permission holders; stage 1 "Person's name", "This is a role, not
+  a person" and the **Unnamed owner** marker; Unnamed items listed with Not sure in stage 2; AI draft cards warn
+  "Name needed"; the add-back hint reworded with counts.
+- **Docs:** BRD 45 build notes, [`UAT_STREAMLINE.md`](UAT_STREAMLINE.md) (one script for V27, V30, V32 and V45),
+  `km-review-v45.csv`, user guide, API.
+
 ## 44.0.0 — Convert to next action: checklists, undo, contact log, close the loop (built; awaiting deploy, UAT and the Khmer review)
 
 **44.0.1:** the six remaining gaps closed: **Actions (n)** history on obstacles, partners and messages; dashboard
