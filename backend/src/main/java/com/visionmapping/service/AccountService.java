@@ -78,6 +78,8 @@ public class AccountService {
             "follow_up_actions",
             // V44: contact logs (their points go with them).
             "contact_logs",
+            // V48: snoozed rows of Follow-ups due.
+            "follow_up_snoozes",
             "report_exports",
             "report_share_links",
             "report_coach_shares",

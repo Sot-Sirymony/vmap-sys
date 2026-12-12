@@ -47,6 +47,10 @@ public class ObstacleHelper extends BaseAuditableEntity {
     @Column(length = 500)
     private String note;
 
+    /** V48 (FR-48-13): the day the help status became Asked; cleared when it moves on. */
+    @Column(name = "asked_on")
+    private java.time.LocalDate askedOn;
+
     /** V38.9: the task made to act on this help, if any. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "action_task_id")
@@ -77,5 +81,20 @@ public class ObstacleHelper extends BaseAuditableEntity {
         }
         return actionStep != null && !actionStep.isArchived()
                 && actionStep.getStatus() != com.visionmapping.entity.enums.WorkStatus.COMPLETED;
+    }
+
+    /**
+     * V48 (FR-48-13): keeps {@code askedOn} in step with the help status, however it was changed. Runs after the
+     * base entity's own callback (JPA calls a superclass's callbacks first), so {@code updatedAt} is set.
+     */
+    @jakarta.persistence.PrePersist
+    @jakarta.persistence.PreUpdate
+    void stampAskedOn() {
+        if (helpStatus != HelpStatus.ASKED) {
+            askedOn = null;
+        } else if (askedOn == null) {
+            // The base entity has just stamped this change; its day is the day the helper was asked.
+            askedOn = java.time.LocalDate.ofInstant(getUpdatedAt(), java.time.ZoneId.systemDefault());
+        }
     }
 }

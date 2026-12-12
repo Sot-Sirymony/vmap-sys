@@ -23,6 +23,7 @@ import { EnergyBudgetCard } from '../components/dashboard/EnergyBudgetCard';
 import { GettingStarted } from '../components/dashboard/GettingStarted';
 import { GratitudeCard } from '../components/dashboard/GratitudeCard';
 import { InsightTabs } from '../components/dashboard/InsightTabs';
+import { FollowUpsDueLink } from '../components/support/JourneyHeader';
 import { KpiCard } from '../components/dashboard/KpiCard';
 import { MobileCollapse } from '../components/dashboard/MobileCollapse';
 import { NextUpList, type NextUpTask } from '../components/dashboard/NextUpList';
@@ -264,6 +265,7 @@ export function DashboardPage() {
       {slow && (
         <Box role="status" sx={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{tr('Still loading…')}</Box>
       )}
+      {!isFirstRun && !error && <FollowUpsDueLink token={token} />}
       {isFirstRun && <GettingStarted hasArea={hasArea} hasDream={hasDream} hasGoal={hasGoal} />}
       {!isFirstRun && !error && (
         <DashboardZones

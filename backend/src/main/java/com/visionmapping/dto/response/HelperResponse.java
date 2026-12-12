@@ -25,6 +25,9 @@ public record HelperResponse(
         String linkUrl,
         Long partnerId,
         String partnerName,
+        // V48 (FR-48-08): the partner's email and status, read from the partner.
+        String partnerEmail,
+        com.visionmapping.entity.enums.PartnerStatus partnerStatus,
         boolean partnerArchived,
         boolean archived,
         int openObstacles,

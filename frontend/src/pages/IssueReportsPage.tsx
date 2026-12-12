@@ -377,7 +377,7 @@ function TriageModal({ report, onClose, onSaved }: { report: IssueReport; onClos
             required={noteRequired}
           />
           {noteRequired && (
-            <span className="field-hint">{tr('A resolved bug must record how it was resolved (BR-32).')}</span>
+            <span className="field-hint">{tr('A resolved bug must record how it was resolved.')}</span>
           )}
         </label>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }} className="field-full">

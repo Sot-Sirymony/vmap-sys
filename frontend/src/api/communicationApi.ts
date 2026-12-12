@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { CommunicationMessage, CommunicationMessageRequest, Page, PlanActionRequest } from '../types/vision';
+import type { CommunicationMessage, CommunicationMessageRequest, MessageSentResult, Page, PlanActionRequest } from '../types/vision';
 
 /** Empty values are omitted, which the API reads as "don't filter on this". */
 export type CommunicationFilters = {
@@ -84,4 +84,26 @@ export function permanentlyDeleteCommunicationMessage(token: string, id: number)
 /** V38.10: a task or step that acts on a message; the message's status then follows it. */
 export function createMessageAction(token: string, id: number, request: PlanActionRequest) {
   return apiClient<CommunicationMessage>(`/communication-messages/${id}/action`, { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+/** V48 (FR-48-12): "I sent it": Sent, a follow-up date (3 days unless given), the helper Asked, the partner Contacted. */
+export function markMessageSent(token: string, id: number, followUpDate?: string) {
+  return apiClient<MessageSentResult>(`/communication-messages/${id}/sent`, {
+    method: 'POST', token, body: JSON.stringify(followUpDate ? { followUpDate } : {}),
+  });
+}
+
+/** V48 (FR-48-12): Undo of "I sent it". */
+export function undoMessageSent(token: string, id: number, undo: MessageSentResult['undo']) {
+  return apiClient<CommunicationMessage>(`/communication-messages/${id}/sent/undo`, { method: 'POST', token, body: JSON.stringify(undo) });
+}
+
+/** V48 (FR-48-13): Write follow-up — a new draft linked to this message. */
+export function createFollowUpDraft(token: string, id: number, draft: { subject?: string; messageBody?: string }) {
+  return apiClient<CommunicationMessage>(`/communication-messages/${id}/follow-up-draft`, { method: 'POST', token, body: JSON.stringify(draft) });
+}
+
+/** V48: one message. */
+export function getCommunicationMessage(token: string, id: number) {
+  return apiClient<CommunicationMessage>(`/communication-messages/${id}`, { token });
 }

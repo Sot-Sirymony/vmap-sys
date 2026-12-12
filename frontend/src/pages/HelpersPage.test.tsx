@@ -1,9 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as helperApi from '../api/helperApi';
 import * as obstacleApi from '../api/obstacleApi';
 import * as partnerApi from '../api/partnerApi';
+import * as storyApi from '../api/storyApi';
+import * as followUpsDueApi from '../api/followUpsDueApi';
 import { pageOf } from '../test/apiMocks';
 import { anObstacle, aPartner } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
@@ -13,6 +15,11 @@ import { HelpersCategoryRedirect, HelpersPage } from './HelpersPage';
 vi.mock('../api/helperApi');
 vi.mock('../api/obstacleApi');
 vi.mock('../api/partnerApi');
+vi.mock('../api/storyApi');
+vi.mock('../api/followUpsDueApi');
+
+// V48: every page here shows the journey header, which counts follow-ups due.
+beforeEach(() => vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]));
 
 function helper(overrides: Partial<Helper> = {}): Helper {
   return {
@@ -261,12 +268,17 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
     expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'false');
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
-    // V38.11: the first column holds the tick boxes.
-    expect(headers.slice(1, 4)).toEqual(['Helper ID', 'Code', 'Name']);
+    // V38.11: the first column holds the tick boxes. V48 (FR-48-15): the IDs are chosen columns.
+    expect(headers[1]).toBe('Name');
+    expect(headers).not.toContain('Helper ID');
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Helper ID' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Code' }));
+    await userEvent.keyboard('{Escape}');
     const course = within(table).getByRole('row', { name: /Agile Crash Course/ });
     expect(within(course).getByText('H-052')).toBeInTheDocument();
     expect(within(course).getByText('U01')).toBeInTheDocument();
-    expect(within(course).getByRole('link', { name: 'Agile Crash Course' })).toHaveAttribute('href', 'https://example.com/book');
+    expect(within(course).getByRole('link', { name: 'Open the link for Agile Crash Course' })).toHaveAttribute('href', 'https://example.com/book');
     expect(within(table).getByRole('row', { name: /Dr Lina/ })).toHaveTextContent('—');
     expect(screen.queryByRole('heading', { name: 'Agile Crash Course' })).not.toBeInTheDocument();
   });
@@ -415,5 +427,48 @@ describe('HelpersPage filters', { timeout: 30000 }, () => {
     expect(screen.queryByRole('row', { name: /Agile Crash Course/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '1 helping' }));
     expect(screen.getByRole('row', { name: /Agile Crash Course/ })).toBeInTheDocument();
+  });
+});
+
+describe('HelpersPage, getting unstuck (V48)', { timeout: 30000 }, () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([helper(), helper({ id: 2, code: 'H-002', name: 'Dr Lina', kind: 'PERSON', toAsk: 0, helping: 0, partnerId: 9, partnerName: 'Dr Lina' })]));
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 9, name: 'Dr Lina' })]));
+    vi.mocked(helperApi.getHelperSummary).mockResolvedValue(counts);
+    vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows how far the help has got in one line, and opens a helper in the drawer (FR-48-04, FR-48-15)', async () => {
+    vi.mocked(helperApi.getHelper).mockResolvedValue(helper());
+    vi.mocked(storyApi.getStory).mockResolvedValue({ kind: 'helper', id: 1, obstacles: [], helpers: [], partners: [], messages: [], contacts: [], actions: [] });
+    renderCategory();
+    expect(await screen.findByLabelText('Help counts for Research Design')).toHaveTextContent(/^1 to ask · 1 helping$/);
+    expect(screen.getByLabelText('Help counts for Dr Lina')).toHaveTextContent('Not asked yet');
+    await userEvent.click(screen.getByRole('button', { name: 'Research Design' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Research Design' });
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByRole('dialog', { name: 'Edit helper' })).toBeInTheDocument();
+  });
+
+  it('opens a helper to edit from the address, loading it when it is not listed', async () => {
+    vi.mocked(helperApi.getHelper).mockResolvedValue(helper({ id: 77, name: 'An archived course' }));
+    renderPage(<HelpersPage />, { route: '/helpers?edit=77', path: '/helpers' });
+    expect(await screen.findByRole('dialog', { name: 'Edit helper' })).toBeInTheDocument();
+    expect(helperApi.getHelper).toHaveBeenCalledWith('token', 77);
+    await waitFor(() => expect(currentLocation()).toBe('/helpers'));
+  });
+
+  it('shows each helper as a card on a phone (FR-48-18)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true, media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    renderCategory();
+    expect(await screen.findByRole('button', { name: 'Dr Lina' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText(/· Dr Lina · Not asked yet$/)).toBeInTheDocument();
   });
 });

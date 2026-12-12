@@ -1522,3 +1522,27 @@ more first); dates must be from today and not after the dream's target date (GA-
 obstacle (or dialog run), per day (429 after that). Crisis wording gets the safety reply (`mode` `CRISIS`) and never
 reaches Claude. Admins can switch the assistant off with the page switch `GET_HELP`.
 
+
+## Getting unstuck (V48)
+
+The story of an obstacle, helper, partner or message, "I sent it" with Undo, and Follow-ups due
+([BRD 48](VMS_BRD_V48.0.0.md)). No business rule changed. Every call is scoped to the signed-in user: another user's
+record gives **404**. Coaches get none of these calls; their pages stay read-only.
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/v1/obstacles/{id}/story` | | `StoryResponse`: `kind`, `id`, and the `obstacles`, `helpers` (help status, `askedOn`, the partner's name when linked), `partners` (`email`, `status`, `lastContactOn`), `messages` (`sentOn`, `followUpDate`, `replyToMessageId`), `contacts` and follow-up `actions` around it. Private journal fields (conflict reaction, criticism) are never included. The status line is built by the app from these, with no AI |
+| GET | `/api/v1/helpers/{id}/story` | | The same, around a helper |
+| GET | `/api/v1/partners/{id}/story` | | The same, around a partner |
+| GET | `/api/v1/communication-messages/{id}/story` | | The same, around a message |
+| POST | `/api/v1/communication-messages/{id}/sent` | `{ followUpDate }` | "I sent it". The message becomes Sent with `sentOn` today and the follow-up date given (3 days from today when empty); its helper link moves from To ask to Asked and its partner from To contact to Contacted. Only a Draft can be marked sent (**400** otherwise). Returns `{ message, changes: [{ kind, id, name, from, to }], undo }` |
+| POST | `/api/v1/communication-messages/{id}/sent/undo` | the `undo` object from `/sent` | Puts the message back to Draft and the helper link and partner back to what they were |
+| POST | `/api/v1/communication-messages/{id}/follow-up-draft` | `{ subject, messageBody }` | A new Draft to the same partner, with the same links and `replyToMessageId` = this message. The app writes the subject ("Following up on …") and body in the user's language |
+| GET | `/api/v1/follow-ups-due` | | Rows, the longest waiting first: messages past their follow-up date (`type` MESSAGE), helpers Asked 7 or more days ago (HELPER_LINK) and Waiting partners with no next action (PARTNER). Each row: `type`, `recordId`, `who`, `about`, `since`, `partnerId`, `partnerEmail`, `messageId`, `obstacleId`, `helperId`. Snoozed rows are left out until their date |
+| POST | `/api/v1/follow-ups-due/snoozes` | `{ type, recordId, until }` | Puts one row off until a later date (one snooze per record; a second replaces the first). No status changes. 204 |
+| DELETE | `/api/v1/follow-ups-due/snoozes?type=&recordId=` | | Undo of a snooze. 204 |
+| POST | `/api/v1/helpers/{id}/partner` | `{ partnerId }` | Links a Person or Organization helper to a partner; without `partnerId`, makes a partner from the helper first. The helper takes the partner's name, and a later rename of either reaches both (one person, one name) |
+
+Fields added: a message has `sentOn` and `replyToMessageId`; a helper has `partnerEmail` and `partnerStatus` when
+linked. Migration `V119__getting_unstuck_ux.sql` adds `communication_messages.sent_on` and `reply_to_message_id`,
+`obstacle_helpers.asked_on` and the table `follow_up_snoozes`, and gives linked helpers their partner's name.

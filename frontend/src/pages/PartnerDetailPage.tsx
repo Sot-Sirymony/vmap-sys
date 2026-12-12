@@ -213,7 +213,7 @@ export function PartnerDetailPage() {
       </div>
       {(partner.supportType === 'FINANCIAL' || partner.supportType === 'TECHNICAL') && (
         <Card>
-          <CardHeader title={tr('Integrity vetting')} subheader={tr('FR-50: checked once before this partner\'s first move to Active')} />
+          <CardHeader title={tr('Integrity vetting')} subheader={tr('Checked once before this partner\'s first move to Active')} />
           <CardContent>
             <div className="status-grid">
               {vettingRows.map((row) => (

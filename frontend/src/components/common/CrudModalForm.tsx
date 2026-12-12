@@ -7,6 +7,8 @@ type CrudModalFormProps = {
   editing: boolean;
   createLabel: string;
   editTitle: string;
+  /** The create dialog's title; by default the edit title with Create for Edit. */
+  createTitle?: string;
   saving: boolean;
   disabled?: boolean;
   extraActions?: ReactNode;
@@ -48,6 +50,7 @@ export function CrudModalForm({
   editing,
   createLabel,
   editTitle,
+  createTitle,
   saving,
   disabled,
   extraActions,
@@ -130,7 +133,7 @@ export function CrudModalForm({
         <Button type="button" className="create-trigger" onClick={() => setCreating(true)} disabled={disabled}>{createLabel}</Button>
       )}
       {creating && (
-        <Modal title={editTitle.replace('Edit', 'Create')} onClose={() => setCreating(false)}>
+        <Modal title={createTitle ?? editTitle.replace('Edit', 'Create')} onClose={() => setCreating(false)}>
           <form className="form-grid" key={formKey} ref={formRef} onSubmit={(event) => void handleCreateSubmit(event)}>
             {children}
             <div className="field-full row-actions">

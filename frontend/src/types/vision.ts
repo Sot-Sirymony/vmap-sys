@@ -491,10 +491,14 @@ export type CommunicationMessage = {
   messageBody?: string;
   status: CommunicationStatus;
   followUpDate?: string;
+  /** V48 (FR-48-03): the day it was first sent; null while a draft. */
+  sentOn?: string | null;
+  /** V48 (FR-48-13): the message this one follows up. */
+  replyToMessageId?: number | null;
   archived: boolean;
 };
 
-export type CommunicationMessageRequest = Omit<CommunicationMessage, 'id' | 'archived'>;
+export type CommunicationMessageRequest = Omit<CommunicationMessage, 'id' | 'archived' | 'sentOn' | 'replyToMessageId'>;
 
 export type Review = {
   id: number;
@@ -647,6 +651,9 @@ export type Helper = {
   linkUrl?: string | null;
   partnerId?: number | null;
   partnerName?: string | null;
+  /** V48 (FR-48-08): read from the partner the helper stands for. */
+  partnerEmail?: string | null;
+  partnerStatus?: PartnerStatus | null;
   partnerArchived: boolean;
   archived: boolean;
   openObstacles: number;
@@ -2745,3 +2752,52 @@ export type CoachNextActions = { followUps: FollowUp[]; obstaclesWithoutNextActi
 
 /** V44 (FR-30, NFR-07): the answer to "Is it resolved?". */
 export type LoopAnswer = 'RESOLVED' | 'NOT_YET' | 'ADD_NEXT';
+
+/** V48 (FR-48-02): the four records of the getting-unstuck journey, as the drawer and the story know them. */
+export type SupportKind = 'obstacle' | 'helper' | 'partner' | 'message';
+
+/** V48 (FR-48-02): the whole conversation around one obstacle, helper, partner or message. */
+export type Story = {
+  kind: SupportKind;
+  id: number;
+  obstacles: { id: number; title: string; obstacleType: ObstacleType; status: ObstacleStatus; closedOn?: string | null; rootCause?: string | null }[];
+  helpers: { helperId: number; obstacleId?: number | null; name: string; kind: HelperKind; helpStatus?: HelpStatus | null; askedOn?: string | null; partnerId?: number | null }[];
+  partners: { id: number; code: string; name: string; email?: string | null; status: PartnerStatus; lastContactOn?: string | null }[];
+  messages: {
+    id: number; subject?: string | null; status: CommunicationStatus; partnerId?: number | null; partnerName?: string | null;
+    obstacleId?: number | null; helperId?: number | null; sentOn?: string | null; followUpDate?: string | null;
+    replyToMessageId?: number | null; createdAt?: string | null;
+  }[];
+  contacts: { id: number; partnerId: number; partnerName: string; channel: ContactChannel; occurredOn: string; summary?: string | null }[];
+  actions: {
+    id: number; sourceType: FollowUpSourceType; sourceId: number; sourceLabel?: string | null; kind: string; recordId: number;
+    title: string; status: WorkStatus; date?: string | null; open: boolean; createdAt?: string | null;
+  }[];
+};
+
+/** V48 (FR-48-12): "I sent it", every change it made, and what Undo puts back. */
+export type MessageSentResult = {
+  message: CommunicationMessage;
+  changes: { kind: 'MESSAGE' | 'HELPER' | 'PARTNER'; id: number; name?: string | null; from: string; to: string }[];
+  undo: {
+    followUpDate?: string | null; obstacleId?: number | null; helperId?: number | null; helpStatus?: HelpStatus | null;
+    partnerId?: number | null; partnerStatus?: PartnerStatus | null;
+  };
+};
+
+/** V48 (FR-48-13): what a row of Follow-ups due is about. */
+export type FollowUpDueType = 'MESSAGE' | 'HELPER_LINK' | 'PARTNER';
+
+/** V48 (FR-48-13): one row of Follow-ups due. */
+export type FollowUpDueRow = {
+  type: FollowUpDueType;
+  recordId: number;
+  who?: string | null;
+  about?: string | null;
+  since?: string | null;
+  partnerId?: number | null;
+  partnerEmail?: string | null;
+  messageId?: number | null;
+  obstacleId?: number | null;
+  helperId?: number | null;
+};

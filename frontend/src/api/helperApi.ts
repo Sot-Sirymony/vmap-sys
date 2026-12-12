@@ -68,3 +68,8 @@ export function getHelperMatches(token: string, obstacleType: ObstacleType, obst
   }
   return apiClient<HelperMatches>(`/obstacles/helper-matches?${params.toString()}`, { token });
 }
+
+/** V48 (FR-48-08): link a person or organization helper to a partner, or to a new one made from it (no partnerId). */
+export function linkHelperToPartner(token: string, id: number, partnerId?: number) {
+  return apiClient<Helper>(`/helpers/${id}/partner`, { method: 'POST', token, body: JSON.stringify(partnerId ? { partnerId } : {}) });
+}

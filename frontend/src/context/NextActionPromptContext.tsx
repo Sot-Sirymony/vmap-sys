@@ -5,12 +5,14 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import { getCommunicationMessage } from '../api/communicationApi';
 import { getObstacle, updateObstacle } from '../api/obstacleApi';
 import { answerFollowUp } from '../api/followUpApi';
 import type { LoopAnswer } from '../types/vision';
 import { Button } from '../components/common/Button';
 import { Textarea } from '../components/common/Textarea';
 import { tr } from '../i18n/translate';
+import { communicationStatusLabels } from '../utils/enumLabels';
 import type { FollowUp } from '../types/vision';
 import { helperLinkRequest, obstacleToRequest } from '../utils/obstacleRequest';
 import { useAuth } from './AuthContext';
@@ -92,13 +94,22 @@ export function NextActionPromptProvider({ children }: { children: ReactNode }) 
       setAsking(followUp);
       return;
     }
+    if (followUp.sourceType === 'MESSAGE' && token) {
+      // V48 (FR-48-14, AC-48-16): the message's status follows its task; say what it became.
+      void getCommunicationMessage(token, followUp.sourceId)
+        .then((message) => showToast(tr('Message "{subject}" is now {status}.', {
+          subject: message.subject || followUp.sourceLabel, status: communicationStatusLabels[message.status],
+        })))
+        .catch(() => undefined);
+      return;
+    }
     const partnerId = followUp.sourceType === 'PARTNER' ? followUp.sourceId : followUp.partnerId;
     if (partnerId && (followUp.sourceType === 'PARTNER' || followUp.sourceType === 'CONTACT_POINT')) {
       showToast(tr('Done. Log how the contact went?'), {
         action: { label: tr('Log contact'), onClick: () => navigate(`/partners/${partnerId}?log=1`) },
       });
     }
-  }, [askedThisSession, navigate, showToast]);
+  }, [askedThisSession, navigate, showToast, token]);
 
   /** NFR-07: each answer is kept in the audit trail; a failure there never blocks the answer itself. */
   function recordAnswer(followUp: FollowUp, answer: LoopAnswer) {

@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as communicationApi from '../api/communicationApi';
 import * as obstacleApi from '../api/obstacleApi';
 import * as followUpApi from '../api/followUpApi';
 import { anObstacle } from '../test/builders';
@@ -8,6 +9,7 @@ import { currentLocation, renderPage } from '../test/render';
 import type { FollowUp } from '../types/vision';
 import { isSnoozed, NextActionPromptProvider, useNextActionPrompts } from './NextActionPromptContext';
 
+vi.mock('../api/communicationApi');
 vi.mock('../api/obstacleApi');
 vi.mock('../api/followUpApi');
 
@@ -85,5 +87,16 @@ describe('close the loop (FR-30, FR-31)', () => {
     open({ ...obstacleFollowUp, sourceArchived: true });
     await user.click(screen.getByText('complete'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('change notes (V48, FR-48-14)', () => {
+  it('says what a message became when its Send task is completed', async () => {
+    vi.mocked(communicationApi.getCommunicationMessage).mockResolvedValue({ id: 8, subject: 'Survey review', status: 'SENT' } as never);
+    const user = userEvent.setup();
+    open({ ...obstacleFollowUp, sourceType: 'MESSAGE', sourceId: 8, sourceLabel: 'Survey review' });
+    await user.click(screen.getByText('complete'));
+    expect(communicationApi.getCommunicationMessage).toHaveBeenCalledWith('token', 8);
+    expect(await screen.findByText('Message "Survey review" is now Sent.')).toBeInTheDocument();
   });
 });

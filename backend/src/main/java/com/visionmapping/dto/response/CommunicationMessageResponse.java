@@ -31,6 +31,9 @@ public record CommunicationMessageResponse(
         String messageBody,
         CommunicationStatus status,
         LocalDate followUpDate,
+        // V48 (FR-48-03, FR-48-13): the day it was sent, and the message it follows up.
+        LocalDate sentOn,
+        Long replyToMessageId,
         boolean archived,
         // V38.10: the task or step made to act on it, or null.
         ObstacleHelperLinkResponse.Action action,

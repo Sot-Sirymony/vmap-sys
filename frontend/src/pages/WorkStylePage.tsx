@@ -83,7 +83,7 @@ export function WorkStylePage() {
     <PageAssistantProvider page="WORK_STYLE">
     <PageSection
       title={tr('Work Style')}
-      subtitle={tr('A short, retakeable self-assessment (FR-49) — diagnostic only, it never affects any other part of the system.')}
+      subtitle={tr('A short, retakeable self-assessment — diagnostic only, it never affects any other part of the system.')}
       actions={<PageHelpButton />}
     >
       {error && <ErrorMessage message={error} />}

@@ -39,6 +39,14 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Helpers", description = "People and resources that help remove obstacles")
 public class HelperController {
 
+    private final com.visionmapping.service.StoryService storyService;
+
+    @Operation(summary = "Read the story of one of your helpers: obstacles, helpers, partners, messages, contacts and actions (V48)")
+    @GetMapping("/{id}/story")
+    public ResponseEntity<com.visionmapping.dto.response.StoryResponse> story(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(storyService.story("helper", id));
+    }
+
     private final HelperService service;
 
     @Operation(summary = "List helpers, one page at a time")
@@ -90,6 +98,14 @@ public class HelperController {
     public ResponseEntity<Void> delete(@PathVariable @Positive Long id) {
         service.archiveHelper(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Link a person or organization helper to a partner, or to a new partner made from it (V48)")
+    @PostMapping(value = "/{id}/partner", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<HelperResponse> linkPartner(@PathVariable @Positive Long id,
+                                                      @Valid @RequestBody(required = false) com.visionmapping.dto.request.LinkPartnerRequest request) {
+        Long partnerId = request == null ? null : request.partnerId();
+        return ResponseEntity.ok(service.linkPartner(id, partnerId));
     }
 
     @Operation(summary = "Restore an archived helper")

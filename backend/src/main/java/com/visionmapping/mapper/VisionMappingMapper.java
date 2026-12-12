@@ -274,6 +274,8 @@ public class VisionMappingMapper {
                 .messageBody(entity.getMessageBody())
                 .status(entity.getStatus())
                 .followUpDate(entity.getFollowUpDate())
+                .sentOn(entity.getSentOn())
+                .replyToMessageId(entity.getReplyTo() == null ? null : entity.getReplyTo().getId())
                 .archived(entity.isArchived())
                 .action(actionOf(entity.getActionTask(), entity.getActionStep()))
                 .createdAt(entity.getCreatedAt())
@@ -360,7 +362,8 @@ public class VisionMappingMapper {
     public ObstacleHelperLinkResponse toLinkResponse(ObstacleHelper link) {
         Helper helper = link.getHelper();
         Partner partner = helper.getPartner();
-        return new ObstacleHelperLinkResponse(helper.getId(), helper.getCode(), helper.getName(), helper.getKind(),
+        // V48 (FR-48-08): a helper that stands for a partner shows the partner's current name.
+        return new ObstacleHelperLinkResponse(helper.getId(), helper.getCode(), partner == null ? helper.getName() : partner.getName(), helper.getKind(),
                 helper.getCategory(), partner == null ? null : partner.getId(), link.getHelpStatus(), link.getNote(),
                 helper.isArchived(), actionOf(link));
     }

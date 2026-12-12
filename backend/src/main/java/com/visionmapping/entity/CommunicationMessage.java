@@ -116,6 +116,15 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
     @Column(nullable = false)
     private boolean archived;
 
+    /** V48 (FR-48-13): the message this one follows up, if any. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reply_to_message_id")
+    private CommunicationMessage replyTo;
+
+    /** V48 (FR-48-03): the day the message first became Sent; cleared when it goes back to Draft. */
+    @Column(name = "sent_on")
+    private LocalDate sentOn;
+
     /** V38.10: the task made to act on this message, if any. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "action_task_id")
@@ -161,5 +170,20 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
         }
         return actionStep != null && !actionStep.isArchived()
                 && actionStep.getStatus() != com.visionmapping.entity.enums.WorkStatus.COMPLETED;
+    }
+
+    /**
+     * V48 (FR-48-03): keeps {@code sentOn} in step with the status, however the status was changed. Runs after
+     * the base entity's own callback (JPA calls a superclass's callbacks first), so {@code updatedAt} is set.
+     */
+    @jakarta.persistence.PrePersist
+    @jakarta.persistence.PreUpdate
+    void stampSentOn() {
+        if (status == CommunicationStatus.DRAFT) {
+            sentOn = null;
+        } else if (sentOn == null) {
+            // The base entity has just stamped this change; its day is the day the message was sent.
+            sentOn = LocalDate.ofInstant(getUpdatedAt(), java.time.ZoneId.systemDefault());
+        }
     }
 }

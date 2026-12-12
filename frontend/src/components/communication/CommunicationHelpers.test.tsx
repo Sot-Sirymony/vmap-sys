@@ -5,10 +5,10 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../../api/aiApi';
 import { checkPageArea, recordPageOutcome } from '../../api/aiPageApi';
-import { communicationHelp, getDraftPriority, getFollowUpDue } from '../../api/communicationHelpApi';
+import { communicationHelp, getDraftPriority } from '../../api/communicationHelpApi';
 import type { AiStatus, CommunicationHelpAnswer, CommunicationStatus } from '../../types/vision';
 import { CommunicationHelpers } from './CommunicationHelpers';
-import { DraftPriorityCard, FollowUpDueCard } from './CommunicationListHelpers';
+import { DraftPriorityCard } from './CommunicationListHelpers';
 
 vi.mock('../../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../../api/aiPageApi', () => ({ checkPageArea: vi.fn(), recordPageOutcome: vi.fn() }));
@@ -219,20 +219,6 @@ describe('Adapt to this partner (V15 Phase 5)', () => {
 
 describe('Communication list helpers (V15 Phase 3)', () => {
   beforeEach(() => vi.clearAllMocks());
-
-  it('lists follow-ups due and drafts one from the template without AI (AH-FR-48, AH-FR-50)', async () => {
-    vi.mocked(getAiStatus).mockResolvedValue(off);
-    vi.mocked(getFollowUpDue).mockResolvedValue([{ id: 4, subject: 'First ask', request: 'A short review', status: 'SENT',
-      followUpDate: '2026-11-01', partnerId: 3, partnerName: 'Dr Lina', daysOverdue: 8 }]);
-    const onNew = vi.fn();
-    render(<FollowUpDueCard token="token" reloadKey={0} onNewMessage={onNew} />);
-    expect(await screen.findByText('First ask')).toBeInTheDocument();
-    expect(screen.getByText(/8 day\(s\) overdue/)).toBeInTheDocument();
-    await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Draft a follow-up' }));
-    expect(onNew).toHaveBeenCalledWith(expect.objectContaining({ partnerId: 3, subject: 'Following up: First ask', request: 'A short review' }));
-    expect(communicationHelp).not.toHaveBeenCalled();
-  });
 
   it('sorts drafts by the rule without AI (AH-FR-66)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);

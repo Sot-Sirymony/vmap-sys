@@ -16,11 +16,6 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
-import FormControl from '@mui/material/FormControl';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
@@ -29,7 +24,6 @@ import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
@@ -38,34 +32,20 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
-import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
+import { PartnerFormFields } from '../components/partners/PartnerFormFields';
+import { SUPPORT_TYPES, partnerRequestFrom, usePartnerForm } from '../components/partners/usePartnerForm';
+import { JourneyHeader } from '../components/support/JourneyHeader';
+import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useSearchParams } from 'react-router';
 import { useUrlFilter } from '../hooks/useUrlFilter';
-import type { Dream, Goal, IdealPartnerProfile, OfferType, Partner, PartnerMotivator, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
-import {
-  INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerStatusLabels,
-  partnerSupportTypeLabels, type IntegrityFlagKey,
-} from '../utils/enumLabels';
-import { workStyleArchetypeLabels } from '../utils/workStyleAssessment';
+import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
+import { partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
-
-// FR-50.1: unchecked by default — "no concerns flagged" is the common case.
-const EMPTY_INTEGRITY_FLAGS: Record<IntegrityFlagKey, boolean> = {
-  flagDishonesty: false,
-  flagAnger: false,
-  flagPoorJudgment: false,
-  flagOutsizedReward: false,
-  flagFlatteryPressure: false,
-  flagGossip: false,
-  flagDisregardBoundaries: false,
-};
-
-const SUPPORT_TYPES: PartnerSupportType[] = ['MENTOR', 'EXPERT', 'ADVISOR', 'COLLEAGUE', 'FINANCIAL', 'TECHNICAL', 'EMOTIONAL', 'OTHER'];
 
 export function PartnersPage() {
   const { token, user } = useAuth();
@@ -124,6 +104,18 @@ export function PartnersPage() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const form = usePartnerForm();
+  // V48 (FR-48-04): partners (and the story's other records) open in the record drawer.
+  const drawer = useSupportDrawer({
+    onEdit: (kind, id) => {
+      const target = kind === 'partner' ? crud.items.find((item) => item.id === id) : undefined;
+      if (target) {
+        startEdit(target);
+      }
+      return Boolean(target);
+    },
+    onChanged: () => void crud.reload(),
+  });
 
   // Opened by the command palette / 'n' shortcut (FR-29), or by FR-59.4's
   // completion nudge with a Dream/Goal to pre-link; params stripped so a
@@ -134,20 +126,20 @@ export function PartnersPage() {
     }
     const dreamId = searchParams.get('relatedDreamId');
     if (dreamId) {
-      setRelatedDreamId(dreamId);
+      form.set('relatedDreamId')(dreamId);
     }
     const goalId = searchParams.get('relatedGoalId');
     if (goalId) {
-      setRelatedGoalId(goalId);
+      form.set('relatedGoalId')(goalId);
     }
     // V15 (AH-FR-35): "Add a partner" from an obstacle suggests the support type, with status To Contact.
     const prefillSupport = searchParams.get('supportType');
     if (prefillSupport && SUPPORT_TYPES.includes(prefillSupport as PartnerSupportType)) {
-      setSupportType(prefillSupport as PartnerSupportType);
+      form.setSupportType(prefillSupport as PartnerSupportType);
     }
     const prefillStatus = searchParams.get('status');
     if (prefillStatus === 'TO_CONTACT') {
-      setStatus('TO_CONTACT');
+      form.setStatus('TO_CONTACT');
     }
     setCreateOpen(true);
     const next = new URLSearchParams(searchParams);
@@ -182,7 +174,7 @@ export function PartnersPage() {
     getPartner(token, editId).then((partner) => {
       startEdit(partner);
       if (estimate && ['DRIVER', 'CONNECTOR', 'STEADIER', 'PLANNER'].includes(estimate)) {
-        setWorkStyleType(estimate as WorkStyleArchetype);
+        form.setWorkStyleType(estimate as WorkStyleArchetype);
       }
     }).catch(() => undefined);
     const next = new URLSearchParams(searchParams);
@@ -192,32 +184,8 @@ export function PartnersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, token]);
 
-  const [name, setName] = useState('');
-  const [role, setRole] = useState('');
-  const [organization, setOrganization] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [strength, setStrength] = useState('');
-  const [supportType, setSupportType] = useState<PartnerSupportType>('MENTOR');
-  const [offerType, setOfferType] = useState<OfferType | ''>('');
-  const [status, setStatus] = useState<PartnerStatus>('TO_CONTACT');
-  // Wanted-partner profiles defined on steps (FR-15.1), shown here so
-  // recruitment starts from what's actually needed.
+  // Wanted-partner profiles defined on steps, shown here so recruitment starts from what is actually needed.
   const [profiles, setProfiles] = useState<IdealPartnerProfile[]>([]);
-  const [relatedVisionAreaId, setRelatedVisionAreaId] = useState('');
-  const [relatedDreamId, setRelatedDreamId] = useState('');
-  const [relatedGoalId, setRelatedGoalId] = useState('');
-  const [relatedStepId, setRelatedStepId] = useState('');
-  const [relatedTaskId, setRelatedTaskId] = useState('');
-  const [notes, setNotes] = useState('');
-  const [primaryMotivator, setPrimaryMotivator] = useState<PartnerMotivator | ''>('');
-  const [workStyleType, setWorkStyleType] = useState<WorkStyleArchetype | ''>('');
-  const [integrityFlags, setIntegrityFlags] = useState<Record<IntegrityFlagKey, boolean>>(EMPTY_INTEGRITY_FLAGS);
-  const [riskOverrideNote, setRiskOverrideNote] = useState('');
-  // FR-50.2: null until the BR-39 gate has cleared for the partner being
-  // edited (or when creating a new one) — that's when the checklist below
-  // is shown; once vetted, it never re-fires.
-  const [editingVettedAt, setEditingVettedAt] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) {
@@ -246,117 +214,27 @@ export function PartnersPage() {
     };
   }
 
-  // FR-50.2: the checklist only applies the first time a FINANCIAL/TECHNICAL
-  // partner moves to Active — once vetted (editingVettedAt set), it never
-  // re-fires, matching BR-39's "does not re-apply" behavior.
-  const showIntegrityChecklist = !editingVettedAt
-    && status === 'ACTIVE'
-    && (supportType === 'FINANCIAL' || supportType === 'TECHNICAL');
-
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const anyFlagChecked = INTEGRITY_CHECKLIST_QUESTIONS.some((question) => integrityFlags[question.key]);
-    if (showIntegrityChecklist && anyFlagChecked && !riskOverrideNote.trim()) {
+    if (form.showIntegrityChecklist && form.flagged && !form.values.riskOverrideNote.trim()) {
       crud.setError(tr('This partner has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.'));
       return false;
     }
-    const success = await crud.save({
-      name,
-      role,
-      organization,
-      email: email || undefined,
-      phone: phone || undefined,
-      strength,
-      supportType,
-      offerType: offerType || undefined,
-      status,
-      relatedVisionAreaId: optionalNumber(relatedVisionAreaId),
-      relatedDreamId: optionalNumber(relatedDreamId),
-      relatedGoalId: optionalNumber(relatedGoalId),
-      relatedStepId: optionalNumber(relatedStepId),
-      relatedTaskId: optionalNumber(relatedTaskId),
-      notes,
-      primaryMotivator: primaryMotivator || undefined,
-      flagDishonesty: integrityFlags.flagDishonesty,
-      flagAnger: integrityFlags.flagAnger,
-      flagPoorJudgment: integrityFlags.flagPoorJudgment,
-      flagOutsizedReward: integrityFlags.flagOutsizedReward,
-      flagFlatteryPressure: integrityFlags.flagFlatteryPressure,
-      flagGossip: integrityFlags.flagGossip,
-      flagDisregardBoundaries: integrityFlags.flagDisregardBoundaries,
-      riskOverrideNote: riskOverrideNote || undefined,
-      workStyleType: workStyleType || undefined,
-    });
+    const success = await crud.save(form.toRequest());
     if (success) {
-      setName('');
-      setRole('');
-      setOrganization('');
-      setEmail('');
-      setPhone('');
-      setStrength('');
-      setNotes('');
-      setPrimaryMotivator('');
-      setIntegrityFlags(EMPTY_INTEGRITY_FLAGS);
-      setRiskOverrideNote('');
-      setWorkStyleType('');
+      form.clearAfterSave();
     }
     return success;
   }
 
   function startEdit(partner: Partner) {
     crud.startEdit(partner.id);
-    setName(partner.name);
-    setRole(partner.role ?? '');
-    setOrganization(partner.organization ?? '');
-    setEmail(partner.email ?? '');
-    setPhone(partner.phone ?? '');
-    setStrength(partner.strength ?? '');
-    setSupportType(partner.supportType);
-    setOfferType(partner.offerType ?? '');
-    setStatus(partner.status);
-    setRelatedVisionAreaId(partner.relatedVisionAreaId ? String(partner.relatedVisionAreaId) : '');
-    setRelatedDreamId(partner.relatedDreamId ? String(partner.relatedDreamId) : '');
-    setRelatedGoalId(partner.relatedGoalId ? String(partner.relatedGoalId) : '');
-    setRelatedStepId(partner.relatedStepId ? String(partner.relatedStepId) : '');
-    setRelatedTaskId(partner.relatedTaskId ? String(partner.relatedTaskId) : '');
-    setNotes(partner.notes ?? '');
-    setPrimaryMotivator(partner.primaryMotivator ?? '');
-    setIntegrityFlags({
-      flagDishonesty: Boolean(partner.flagDishonesty),
-      flagAnger: Boolean(partner.flagAnger),
-      flagPoorJudgment: Boolean(partner.flagPoorJudgment),
-      flagOutsizedReward: Boolean(partner.flagOutsizedReward),
-      flagFlatteryPressure: Boolean(partner.flagFlatteryPressure),
-      flagGossip: Boolean(partner.flagGossip),
-      flagDisregardBoundaries: Boolean(partner.flagDisregardBoundaries),
-    });
-    setRiskOverrideNote(partner.riskOverrideNote ?? '');
-    setEditingVettedAt(partner.vettedAt ?? null);
-    setWorkStyleType(partner.workStyleType ?? '');
+    form.load(partner);
   }
 
   function cancelEdit() {
     crud.cancelEdit();
-    setName('');
-    setRole('');
-    setOrganization('');
-    setEmail('');
-    setPhone('');
-    setStrength('');
-    setSupportType('MENTOR');
-    setOfferType('');
-    setStatus('TO_CONTACT');
-    setRelatedVisionAreaId('');
-    setRelatedDreamId('');
-    setRelatedGoalId('');
-    setRelatedStepId('');
-    setRelatedTaskId('');
-    setNotes('');
-    setPrimaryMotivator('');
-    setIntegrityFlags(EMPTY_INTEGRITY_FLAGS);
-    setRiskOverrideNote('');
-    setEditingVettedAt(null);
-    setWorkStyleType('');
+    form.reset();
   }
 
   // Board drag/dropdown move. There is no status PATCH endpoint for partners,
@@ -365,44 +243,17 @@ export function PartnersPage() {
     if (!token || partner.status === nextStatus) {
       return;
     }
-    // FR-50.2: a FINANCIAL/TECHNICAL partner's first move to Active needs the
-    // checklist answered, which a silent drag can't collect — open the edit
-    // form (pre-set to Active) instead of completing the move directly.
+    // A financial or technical partner's first move to Active needs the integrity check answered, which a drag
+    // cannot collect: the edit form opens, set to Active, instead.
     const needsVetting = nextStatus === 'ACTIVE' && !partner.vettedAt
       && (partner.supportType === 'FINANCIAL' || partner.supportType === 'TECHNICAL');
     if (needsVetting) {
       startEdit(partner);
-      setStatus('ACTIVE');
+      form.setStatus('ACTIVE');
       return;
     }
     try {
-      await updatePartner(token, partner.id, {
-        name: partner.name,
-        role: partner.role,
-        organization: partner.organization,
-        email: partner.email,
-        phone: partner.phone,
-        strength: partner.strength,
-        supportType: partner.supportType,
-        offerType: partner.offerType ?? undefined,
-        relatedVisionAreaId: partner.relatedVisionAreaId,
-        relatedDreamId: partner.relatedDreamId,
-        relatedGoalId: partner.relatedGoalId,
-        relatedStepId: partner.relatedStepId,
-        relatedTaskId: partner.relatedTaskId,
-        status: nextStatus,
-        notes: partner.notes,
-        primaryMotivator: partner.primaryMotivator ?? undefined,
-        flagDishonesty: partner.flagDishonesty,
-        flagAnger: partner.flagAnger,
-        flagPoorJudgment: partner.flagPoorJudgment,
-        flagOutsizedReward: partner.flagOutsizedReward,
-        flagFlatteryPressure: partner.flagFlatteryPressure,
-        flagGossip: partner.flagGossip,
-        flagDisregardBoundaries: partner.flagDisregardBoundaries,
-        riskOverrideNote: partner.riskOverrideNote,
-        workStyleType: partner.workStyleType ?? undefined,
-      });
+      await updatePartner(token, partner.id, partnerRequestFrom(partner, nextStatus));
       await crud.reload();
     } catch (moveError) {
       crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update partner status.'));
@@ -438,7 +289,10 @@ export function PartnersPage() {
   // Column keys double as the server's sort fields, so they match Partner's JPA property names.
   const columns: DataTableColumn<Partner>[] = [
     { key: 'code', label: tr('Code'), sortValue: (partner) => partner.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (partner) => <RecordCode code={partner.code} /> },
-    { key: 'name', label: tr('Name'), sortValue: (partner) => partner.name, sx: { fontWeight: 500 }, render: (partner) => partner.name },
+    {
+      key: 'name', label: tr('Name'), sortValue: (partner) => partner.name, sx: { fontWeight: 500 },
+      render: (partner) => <button type="button" className="link-button row-title-link" onClick={() => drawer.open('partner', partner.id)}>{partner.name}</button>,
+    },
     {
       key: 'supportType',
       label: tr('Support'),
@@ -458,9 +312,7 @@ export function PartnersPage() {
       // V44 (FR-33): a partner still being approached with nothing planned says so.
       render: (partner) => (
         <>
-          {actionIsOpen(partner.action) ? <HelperActionSummary action={partner.action!} />
-            : partnerHasNoNextAction(partner) ? <span className="no-next-action">{tr('No next action')}</span>
-            : partner.action ? <HelperActionSummary action={partner.action} /> : '—'}
+          <PartnerNextAction partner={partner} />
           <FollowUpHistoryButton followUps={actionsBySource.get(`PARTNER:${partner.id}`) ?? []} sourceName={partner.name} />
         </>
       ),
@@ -473,170 +325,6 @@ export function PartnersPage() {
     },
   ];
 
-  const formFields = (
-    <>
-      <label>
-        {tr('Name')}
-        <Input value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
-      </label>
-      <label>
-        {tr('Role')}
-        <Input value={role} onChange={(event) => setRole(event.target.value)} />
-      </label>
-      <label>
-        {tr('Organization')}
-        <Input value={organization} onChange={(event) => setOrganization(event.target.value)} />
-      </label>
-      <label>
-        {tr('Email')}
-        <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-      </label>
-      <label>
-        {tr('Phone')}
-        <Input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-      </label>
-      <label>
-        {tr('Support Type')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Support Type" }} value={supportType} onChange={(event) => setSupportType(event.target.value as PartnerSupportType)}>
-            {(['MENTOR', 'EXPERT', 'ADVISOR', 'COLLEAGUE', 'FINANCIAL', 'TECHNICAL', 'EMOTIONAL', 'OTHER'] as const).map((value) => (
-              <MenuItem value={value} key={value}>{partnerSupportTypeLabels[value]}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </label>
-      <label>
-        {tr('Offer Type')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Offer Type" }} displayEmpty value={offerType} onChange={(event) => setOfferType(event.target.value as OfferType | '')}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {(['MONEY', 'SHARED_VISION', 'RECOGNITION', 'EXPERIENCE', 'OTHER'] as const).map((value) => (
-              <MenuItem value={value} key={value}>{offerTypeLabels[value]}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <span className="field-hint">{tr('What this partner most likely responds to in exchange for their help.')}</span>
-      </label>
-      <label>
-        {tr('Primary Motivator')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Primary Motivator" }} displayEmpty value={primaryMotivator} onChange={(event) => setPrimaryMotivator(event.target.value as PartnerMotivator | '')}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {(['FINANCIAL_GAIN', 'AVOIDING_LOSS', 'SHARED_VISION', 'RECOGNITION', 'OTHER'] as const).map((value) => (
-              <MenuItem value={value} key={value}>{partnerMotivatorLabels[value]}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <span className="field-hint">{tr('What drives this partner, as distinct from what you\'re offering them.')}</span>
-      </label>
-      <label>
-        {tr('Work Style')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Work Style" }} displayEmpty value={workStyleType} onChange={(event) => setWorkStyleType(event.target.value as WorkStyleArchetype | '')}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {(['DRIVER', 'CONNECTOR', 'STEADIER', 'PLANNER'] as const).map((value) => (
-              <MenuItem value={value} key={value}>{workStyleArchetypeLabels[value]}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <span className="field-hint">{tr('Your own estimate of their style (FR-49.3) — not a self-report from them.')}</span>
-      </label>
-      <label>
-        {tr('Status')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as PartnerStatus)}>
-            {(['TO_CONTACT', 'CONTACTED', 'AGREED', 'ACTIVE', 'WAITING', 'DECLINED', 'COMPLETED'] as const).map((value) => (
-              <MenuItem value={value} key={value}>{partnerStatusLabels[value]}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </label>
-      {showIntegrityChecklist && (
-        <div className="field-full diligence-checklist">
-          <strong>{tr('Before you move this partner to Active…')}</strong>
-          <p>
-            {tr('Check anything that concerns you. If nothing does, moving to Active needs no extra step. If something does, you\'ll need to record why you\'re proceeding anyway.')}
-          </p>
-          {INTEGRITY_CHECKLIST_QUESTIONS.map((question) => (
-            <div className="diligence-row" key={question.key}>
-              <span>{question.label}</span>
-              <ToggleButtonGroup
-                size="small"
-                exclusive
-                value={integrityFlags[question.key] ? 'yes' : 'no'}
-                onChange={(_event, value) => setIntegrityFlags((current) => ({
-                  ...current,
-                  [question.key]: value === 'yes',
-                }))}
-                aria-label={question.label}
-              >
-                <ToggleButton value="no">{tr('No concern')}</ToggleButton>
-                <ToggleButton value="yes">{tr('Flag it')}</ToggleButton>
-              </ToggleButtonGroup>
-            </div>
-          ))}
-          <label>
-            Why proceed anyway (required only if something is flagged above)
-            <Textarea value={riskOverrideNote} onChange={(event) => setRiskOverrideNote(event.target.value)} />
-          </label>
-        </div>
-      )}
-      <label>
-        {tr('Vision Area')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Vision Area" }} displayEmpty value={relatedVisionAreaId} onChange={(event) => setRelatedVisionAreaId(event.target.value)}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </label>
-      <label>
-        {tr('Dream')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Dream" }} displayEmpty value={relatedDreamId} onChange={(event) => setRelatedDreamId(event.target.value)}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </label>
-      <label>
-        {tr('Goal')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Goal" }} displayEmpty value={relatedGoalId} onChange={(event) => setRelatedGoalId(event.target.value)}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {goals.map((goal) => <MenuItem value={String(goal.id)} key={goal.id}>{goal.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </label>
-      <label>
-        {tr('Step')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Step" }} displayEmpty value={relatedStepId} onChange={(event) => setRelatedStepId(event.target.value)}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {steps.map((step) => <MenuItem value={String(step.id)} key={step.id}>{step.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </label>
-      <label>
-        {tr('Task')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Task" }} displayEmpty value={relatedTaskId} onChange={(event) => setRelatedTaskId(event.target.value)}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {tasks.map((task) => <MenuItem value={String(task.id)} key={task.id}>{task.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </label>
-      <label>
-        {tr('Strength')}
-        <Input value={strength} onChange={(event) => setStrength(event.target.value)} />
-      </label>
-      <label className="field-full">
-        {tr('Notes')}
-        <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} />
-      </label>
-    </>
-  );
-
   // A first-run page shows one clear invitation instead of an empty table;
   // once a search or filter is narrowing the list, the table's own "no
   // matches" row explains the emptiness better than this would.
@@ -647,12 +335,14 @@ export function PartnersPage() {
     <PageSection
       title={tr('Partners')}
       subtitle={tr('Track mentors, experts, advisors, and resources.')}
-      actions={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Create partner')}</Button>}
+      actions={<Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create partner')}</Button>}
     >
+      <JourneyHeader page="partners" token={token} />
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create partner')}
-        editTitle="Edit Partner"
+        createTitle={tr('New partner')}
+        editTitle={tr('Edit partner')}
         saving={crud.saving}
         creating={createOpen}
         onCreatingChange={setCreateOpen}
@@ -660,7 +350,7 @@ export function PartnersPage() {
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
       >
-        {formFields}
+        <PartnerFormFields key={crud.editingId ?? 'new'} form={form} visionAreas={visionAreas} dreams={dreams} goals={goals} steps={steps} tasks={tasks} />
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
       {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
@@ -746,6 +436,20 @@ export function PartnersPage() {
               : tr('No partners yet.')
           }
           rowClassName={(partner) => (partner.archived ? 'row-archived' : '')}
+          // V48 (FR-48-18): a card per partner on a phone.
+          mobileCard={(partner) => (
+            <div className="support-card">
+              <div className="support-card__head">
+                <button type="button" className="link-button support-card__title" onClick={() => drawer.open('partner', partner.id)}>{partner.name}</button>
+                <StatusBadge status={partner.status} />
+              </div>
+              <p className="support-card__story">
+                {[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}
+              </p>
+              <div className="support-card__next"><PartnerNextAction partner={partner} /></div>
+              <div className="support-card__actions">{renderPartnerActions(partner)}</div>
+            </div>
+          )}
           serverPaging={{
             page,
             rowsPerPage,
@@ -812,6 +516,7 @@ export function PartnersPage() {
           </CardContent>
         </Card>
       )}
+      {drawer.drawer}
       {acting && token && (
         <ActionDialog
           heading={tr('Take action with {name}', { name: acting.partner.name })}
@@ -839,11 +544,18 @@ export function PartnersPage() {
   );
 }
 
+/** The partner's next action, or that it has none while it is still being approached (V44). */
+function PartnerNextAction({ partner }: Readonly<{ partner: Partner }>) {
+  if (actionIsOpen(partner.action)) {
+    return <HelperActionSummary action={partner.action!} />;
+  }
+  if (partnerHasNoNextAction(partner)) {
+    return <span className="no-next-action">{tr('No next action')}</span>;
+  }
+  return partner.action ? <HelperActionSummary action={partner.action} /> : <>—</>;
+}
+
 /** V44 (FR-33): a partner still to contact, contacted or waiting, with no open next action. */
 export function partnerHasNoNextAction(partner: Partner): boolean {
   return !partner.archived && ['TO_CONTACT', 'CONTACTED', 'WAITING'].includes(partner.status) && !actionIsOpen(partner.action);
-}
-
-function optionalNumber(value: string) {
-  return value ? Number(value) : undefined;
 }

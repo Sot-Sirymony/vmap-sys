@@ -1,0 +1,219 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import IconButton from '@mui/material/IconButton';
+import { X } from 'lucide-react';
+import { getCommunicationMessage } from '../../api/communicationApi';
+import { getHelper } from '../../api/helperApi';
+import { getObstacle } from '../../api/obstacleApi';
+import { getPartner } from '../../api/partnerApi';
+import { getStory } from '../../api/storyApi';
+import { tr } from '../../i18n/translate';
+import type { CommunicationMessage, Helper, Obstacle, Partner, Story, SupportKind } from '../../types/vision';
+import { obstacleTypeLabels, partnerSupportTypeLabels, severityLabels } from '../../utils/enumLabels';
+import { HELPER_KIND_LABELS, helperCategoryFor, kindCanBePartner } from '../../utils/helperCategories';
+import { localIsoDate } from '../vision-map/tree/treeModel';
+import { Button } from '../common/Button';
+import { ErrorMessage } from '../common/ErrorMessage';
+import { Loading } from '../common/Loading';
+import { StatusBadge } from '../common/StatusBadge';
+import { LinkPartnerControl } from './LinkPartnerControl';
+import { MessageSendActions } from './MessageSendActions';
+import { StoryPanel } from './StoryPanel';
+import { showDay } from './storyLine';
+
+type Loaded =
+  | { kind: 'obstacle'; record: Obstacle }
+  | { kind: 'helper'; record: Helper }
+  | { kind: 'partner'; record: Partner }
+  | { kind: 'message'; record: CommunicationMessage };
+
+/** Translated when shown, so a language change applies at once. */
+export const SUPPORT_KIND_LABELS: Record<SupportKind, string> = {
+  obstacle: 'Obstacle',
+  helper: 'Helper',
+  partner: 'Partner',
+  message: 'Message',
+};
+
+/** Where a record of each kind is edited when the page showing the drawer does not edit it itself. */
+export function editPathFor(kind: SupportKind, id: number): string {
+  switch (kind) {
+    case 'obstacle':
+      return `/obstacles?edit=${id}`;
+    case 'helper':
+      return `/helpers?edit=${id}`;
+    case 'partner':
+      return `/partners/${id}`;
+    default:
+      return `/communication?edit=${id}`;
+  }
+}
+
+/**
+ * V48 (FR-48-04): an obstacle, helper, partner or message in the record
+ * drawer (BRD 41): what it is, what can be done next, and its story.
+ */
+export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, onChanged, extraActions }: Readonly<{
+  token: string;
+  kind: SupportKind;
+  id: number;
+  onClose: () => void;
+  onOpen: (kind: SupportKind, id: number) => void;
+  /** The page edits its own kind of record; other kinds open their own page. */
+  onEdit?: (kind: SupportKind, id: number) => boolean;
+  onChanged?: () => void;
+  extraActions?: (kind: SupportKind, id: number) => ReactNode;
+}>) {
+  const navigate = useNavigate();
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [story, setStory] = useState<Story | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const [record, nextStory] = await Promise.all([fetchRecord(token, kind, id), getStory(token, kind, id)]);
+      setLoaded(record);
+      setStory(nextStory);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : tr('Unable to load this record.'));
+    }
+  }, [token, kind, id]);
+
+  useEffect(() => {
+    setLoaded(null);
+    setStory(null);
+    void load();
+  }, [load]);
+
+  function changed() {
+    void load();
+    onChanged?.();
+  }
+
+  function edit() {
+    if (!onEdit?.(kind, id)) {
+      navigate(editPathFor(kind, id));
+    }
+  }
+
+  const title = loaded ? titleOf(loaded) : '';
+  return (
+    <article className="record-detail record-detail--drawer support-record" aria-labelledby="support-record-title">
+      <header className="record-topbar">
+        <span className="support-record__kind">{tr(SUPPORT_KIND_LABELS[kind])}</span>
+        <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={16} aria-hidden /></IconButton>
+      </header>
+      <h1 className="support-record__title" id="support-record-title">{title || '…'}</h1>
+      {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+      {!loaded && !error && <Loading />}
+      {loaded && (
+        <>
+          <Facts loaded={loaded} />
+          <div className="support-record__actions">
+            <Button variant="secondary" onClick={edit}>{tr('Edit')}</Button>
+            {loaded.kind === 'message' && (
+              <MessageSendActions token={token} message={loaded.record} onChanged={changed}
+                partnerEmail={story?.partners.find((partner) => partner.id === loaded.record.partnerId)?.email} />
+            )}
+            {loaded.kind === 'helper' && <HelperActions token={token} helper={loaded.record} story={story} onChanged={changed} />}
+            {loaded.kind === 'partner' && (
+              <Button variant="secondary" onClick={() => navigate(`/communication?create=message&partnerId=${loaded.record.id}`)}>
+                {tr('Write a message')}
+              </Button>
+            )}
+            {extraActions?.(kind, id)}
+          </div>
+          {story && <StoryPanel story={story} today={localIsoDate()} onOpen={onOpen} />}
+        </>
+      )}
+    </article>
+  );
+}
+
+/** FR-48-08: a helper offers Write a message when it stands for a partner, else Link to a partner when it can. */
+function HelperActions({ token, helper, story, onChanged }: Readonly<{ token: string; helper: Helper; story: Story | null; onChanged: () => void }>) {
+  const navigate = useNavigate();
+  if (helper.partnerId) {
+    const onOne = story?.helpers.filter((row) => row.helperId === helper.id && row.obstacleId) ?? [];
+    const obstacle = onOne.length === 1 ? `&obstacleId=${onOne[0].obstacleId}` : '';
+    return (
+      <Button variant="secondary" onClick={() => navigate(`/communication?create=message&partnerId=${helper.partnerId}&helperId=${helper.id}${obstacle}`)}>
+        {tr('Write a message')}
+      </Button>
+    );
+  }
+  return kindCanBePartner(helper.kind) ? <LinkPartnerControl token={token} helper={helper} onLinked={onChanged} /> : null;
+}
+
+function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
+  const rows: [string, ReactNode][] = [];
+  switch (loaded.kind) {
+    case 'obstacle': {
+      const obstacle = loaded.record;
+      rows.push([tr('Status'), <StatusBadge key="s" status={obstacle.status} />], [tr('Kind'), obstacleTypeLabels[obstacle.obstacleType]],
+        [tr('Severity'), severityLabels[obstacle.severity]]);
+      if (obstacle.description) rows.push([tr('Description'), obstacle.description]);
+      if (obstacle.solution) rows.push([tr('Solution'), obstacle.solution]);
+      break;
+    }
+    case 'helper': {
+      const helper = loaded.record;
+      rows.push([tr('Kind'), HELPER_KIND_LABELS[helper.kind]], [tr('Helps with'), helperCategoryFor(helper.category).label]);
+      if (helper.partnerId) {
+        // R-03: these come from the partner, so editing them edits the partner.
+        rows.push([tr('From partner'), helper.partnerName ?? '']);
+        if (helper.partnerEmail) rows.push([tr('Email'), helper.partnerEmail]);
+        if (helper.partnerStatus) rows.push([tr('Partner status'), <StatusBadge key="p" status={helper.partnerStatus} />]);
+      }
+      if (helper.details) rows.push([tr('Details'), helper.details]);
+      break;
+    }
+    case 'partner': {
+      const partner = loaded.record;
+      rows.push([tr('Status'), <StatusBadge key="s" status={partner.status} />], [tr('Support type'), partnerSupportTypeLabels[partner.supportType]]);
+      if (partner.role || partner.organization) rows.push([tr('Role'), [partner.role, partner.organization].filter(Boolean).join(' · ')]);
+      if (partner.email) rows.push([tr('Email'), partner.email]);
+      if (partner.phone) rows.push([tr('Phone'), partner.phone]);
+      break;
+    }
+    default: {
+      const message = loaded.record;
+      rows.push([tr('Status'), <StatusBadge key="s" status={message.status} />]);
+      if (message.sentOn) rows.push([tr('Sent'), showDay(message.sentOn)]);
+      if (message.followUpDate) rows.push([tr('Follow up'), showDay(message.followUpDate)]);
+      if (message.messageBody) rows.push([tr('Message'), <span key="b" className="support-record__body">{message.messageBody}</span>]);
+    }
+  }
+  return (
+    <dl className="support-record__facts">
+      {rows.map(([label, value]) => (
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+function titleOf(loaded: Loaded): string {
+  switch (loaded.kind) {
+    case 'obstacle':
+      return loaded.record.title;
+    case 'message':
+      return loaded.record.subject || tr('(No subject)');
+    default:
+      return loaded.record.name;
+  }
+}
+
+async function fetchRecord(token: string, kind: SupportKind, id: number): Promise<Loaded> {
+  switch (kind) {
+    case 'obstacle':
+      return { kind, record: await getObstacle(token, id) };
+    case 'helper':
+      return { kind, record: await getHelper(token, id) };
+    case 'partner':
+      return { kind, record: await getPartner(token, id) };
+    default:
+      return { kind: 'message', record: await getCommunicationMessage(token, id) };
+  }
+}

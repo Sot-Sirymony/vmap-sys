@@ -84,6 +84,8 @@ type DataTableProps<T> = {
   columns: DataTableColumn<T>[];
   /** Shown instead of the table when there are no rows. */
   emptyMessage: string;
+  /** V48 (FR-48-17): the button that leads on from an empty list. */
+  emptyAction?: ReactNode;
   rowClassName?: (row: T) => string;
   /**
    * Optional phone card (below the sm breakpoint). When given, it replaces
@@ -140,6 +142,7 @@ export function DataTable<T extends { id: number }>({
   rows,
   columns,
   emptyMessage,
+  emptyAction,
   rowClassName,
   mobileCard,
   defaultSortKey,
@@ -326,7 +329,7 @@ export function DataTable<T extends { id: number }>({
   const isNarrow = useMediaQuery('(max-width:599.95px)');
 
   if (rows.length === 0) {
-    return <EmptyState>{emptyMessage}</EmptyState>;
+    return <EmptyState action={emptyAction}>{emptyMessage}</EmptyState>;
   }
 
   const totalSelected = selection?.selectedIds.size ?? 0;

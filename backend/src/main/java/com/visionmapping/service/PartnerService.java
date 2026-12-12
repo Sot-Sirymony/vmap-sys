@@ -130,6 +130,9 @@ public class PartnerService {
     public PartnerResponse updatePartner(Long id, PartnerRequest request) {
         Partner entity = lookup.partner(id);
         entity.setName(request.name());
+        // V48 (FR-48-08, AC-48-13): one person, one name: the helpers standing for this partner follow a rename.
+        helperRepository.findByUser_IdAndPartner_Id(entity.getUser().getId(), entity.getId())
+                .forEach(helper -> helper.setName(entity.getName()));
         entity.setRole(request.role());
         entity.setOrganization(request.organization());
         entity.setEmail(request.email());

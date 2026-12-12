@@ -1,11 +1,13 @@
 import * as followUpApi from '../api/followUpApi';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
 import * as partnerApi from '../api/partnerApi';
+import * as storyApi from '../api/storyApi';
+import * as followUpsDueApi from '../api/followUpsDueApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import * as visionAreaApi from '../api/visionAreaApi';
@@ -18,6 +20,11 @@ vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/partnerApi');
+vi.mock('../api/storyApi');
+vi.mock('../api/followUpsDueApi');
+
+// V48: the page shows the journey header, which counts follow-ups due.
+beforeEach(() => vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]));
 vi.mock('../api/followUpApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
@@ -101,9 +108,12 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Prof. Chan');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Email/ }), 'chan@example.com');
-    await chooseOption(dialog, 'Support Type', 'Expert');
+    await chooseOption(dialog, 'Support type', 'Expert');
     await chooseOption(dialog, 'Status', 'Contacted');
-    await chooseOption(dialog, 'Offer Type', 'Recognition');
+    // V48 (FR-48-07): seven fields first; the rest wait behind More about them.
+    expect(within(dialog).getByRole('button', { name: /^More about them/ })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More about them/ }));
+    await chooseOption(dialog, 'Offer type', 'Recognition');
     await chooseOption(dialog, 'Vision Area', 'Career');
     await chooseOption(dialog, 'Dream', 'Become a researcher');
     await chooseOption(dialog, 'Goal', 'Prepare one concept note');
@@ -130,7 +140,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await screen.findByText('Health Fund', { selector: 'td, td *' });
     await userEvent.click(within(row('Health Fund')).getByRole('button', { name: 'Partner actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Partner' });
+    const dialog = await screen.findByRole('dialog', { name: 'Edit partner' });
     expect(within(dialog).queryByText('Before you move this partner to Active…')).not.toBeInTheDocument();
     await chooseOption(dialog, 'Status', 'Active');
     expect(within(dialog).getByText('Before you move this partner to Active…')).toBeInTheDocument();
@@ -153,7 +163,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await screen.findByText('Sok Dara', { selector: 'td, td *' });
     await userEvent.click(within(row('Sok Dara')).getByRole('button', { name: 'Partner actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Partner' });
+    const dialog = await screen.findByRole('dialog', { name: 'Edit partner' });
     expect(within(dialog).getByRole('combobox', { name: 'Status' })).toHaveTextContent('Active');
     expect(within(dialog).queryByText('Before you move this partner to Active…')).not.toBeInTheDocument();
   });
@@ -174,7 +184,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     const funderCard = screen.getByText('Health Fund').closest('article') as HTMLElement;
     await userEvent.click(within(funderCard).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Active' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Partner' });
+    const dialog = await screen.findByRole('dialog', { name: 'Edit partner' });
     expect(within(dialog).getByText('Before you move this partner to Active…')).toBeInTheDocument();
     expect(partnerApi.updatePartner).not.toHaveBeenCalled();
   });
@@ -251,5 +261,37 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     expect(screen.getByText('Motivation: Co-authorship')).toBeInTheDocument();
     expect(screen.getByText('In return: Credit')).toBeInTheDocument();
     expect(screen.getByText('Step #99')).toBeInTheDocument();
+  });
+
+  describe('getting unstuck (V48)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('opens a partner in the drawer from its name, and edits it there in the page form (FR-48-04)', async () => {
+      vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]);
+      vi.mocked(partnerApi.getPartner).mockResolvedValue({ ...mentor, email: 'mentor@example.org' });
+      vi.mocked(storyApi.getStory).mockResolvedValue({ kind: 'partner', id: 1, obstacles: [], helpers: [], partners: [{ id: 1, code: 'P-001', name: 'Dr. Mentor', status: 'TO_CONTACT' }], messages: [], contacts: [], actions: [] });
+      renderPage(<PartnersPage />, { route: '/partners', path: '/partners' });
+      expect(await screen.findByText('Partners: the people who can help. Start from Get help when you are stuck.')).toBeInTheDocument();
+      await userEvent.click(await screen.findByRole('button', { name: 'Dr. Mentor' }));
+      const drawer = await screen.findByRole('dialog', { name: 'Dr. Mentor' });
+      expect(within(drawer).getByText('No message to Dr. Mentor yet.')).toBeInTheDocument();
+      expect(within(drawer).getByText('mentor@example.org')).toBeInTheDocument();
+      await userEvent.click(within(drawer).getByRole('button', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit partner' });
+      expect(within(dialog).getByRole('textbox', { name: /^Name/ })).toHaveValue('Dr. Mentor');
+    });
+
+    it('shows each partner as a card on a phone (FR-48-18)', async () => {
+      vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]);
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true, media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+        addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+      }));
+      renderPage(<PartnersPage />);
+      expect(await screen.findByRole('button', { name: 'Dr. Mentor' })).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.getByText('Mentor · Research lead · NIPH')).toBeInTheDocument();
+      expect(screen.getAllByText('No next action').length).toBeGreaterThan(0);
+    });
   });
 });

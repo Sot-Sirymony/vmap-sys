@@ -52,6 +52,8 @@ public class HelperService {
 
     static final String PARTNER_ONLY_FOR_PEOPLE = "Only a person or an organization can be linked to a partner.";
     static final String NOT_FOUND_LABEL = "Helper";
+    static final String PARTNER_NAME_TOO_LONG = "A partner's name can be at most 180 characters.";
+    private static final int PARTNER_NAME_MAX = 180;
 
     /** D-38-8: the helper list's sortable columns. */
     static final Set<String> HELPER_SORTS = Set.of("code", "referenceCode", "name", "kind", "category", "createdAt", "updatedAt");
@@ -213,13 +215,51 @@ public class HelperService {
     }
 
     private void apply(Helper helper, HelperRequest request) {
+        Partner before = helper.getPartner();
         helper.setReferenceCode(blankToNull(request.referenceCode()));
         helper.setCategory(request.category());
         helper.setKind(request.kind());
         helper.setName(request.name().trim());
         helper.setDetails(blankToNull(request.details()));
         helper.setLinkUrl(blankToNull(request.linkUrl()));
-        helper.setPartner(partnerFor(request));
+        Partner partner = partnerFor(request);
+        helper.setPartner(partner);
+        if (partner == null) {
+            return;
+        }
+        // V48 (FR-48-08, Q-48-4): one person, one name. Renaming a helper that already stood for this partner
+        // renames the partner; a helper newly linked to a partner takes the partner's name.
+        if (before != null && before.getId().equals(partner.getId())) {
+            renamePartner(partner, helper.getName());
+        } else {
+            helper.setName(partner.getName());
+        }
+    }
+
+    /**
+     * V48 (FR-48-08, AC-48-14): links a person or organization helper to a partner, or to a new partner made
+     * from it when {@code partnerId} is null, so Write a message is offered. The helper takes the partner's name.
+     */
+    public HelperResponse linkPartner(Long id, @Nullable Long partnerId) {
+        Helper helper = helper(id);
+        if (!helper.getKind().canBePartner()) {
+            throw new BusinessRuleException(PARTNER_ONLY_FOR_PEOPLE);
+        }
+        Partner partner = partnerId == null ? newPartnerFor(helper.getName(), helper.getCategory(), helper.getDetails())
+                : lookup.partner(partnerId);
+        helper.setPartner(partner);
+        helper.setName(partner.getName());
+        return toResponse(helper, linkRepository.findActiveByHelperId(helper.getId()), true);
+    }
+
+    private static void renamePartner(Partner partner, String name) {
+        if (name.equals(partner.getName())) {
+            return;
+        }
+        if (name.length() > PARTNER_NAME_MAX) {
+            throw new BusinessRuleException(PARTNER_NAME_TOO_LONG);
+        }
+        partner.setName(name);
     }
 
     /** D-38-2: a chosen partner, a new one ("Also add as a partner"), or none. */
@@ -235,14 +275,21 @@ public class HelperService {
         if (!wantsNew) {
             return lookup.partner(request.partnerId());
         }
+        return newPartnerFor(request.name().trim(), request.category(), request.details());
+    }
+
+    private Partner newPartnerFor(String name, ObstacleType category, @Nullable String details) {
+        if (name.length() > PARTNER_NAME_MAX) {
+            throw new BusinessRuleException(PARTNER_NAME_TOO_LONG);
+        }
         AppUser user = lookup.currentUser();
         return partnerRepository.save(Partner.builder()
                 .code(nextCode("P", partnerRepository.findCodesByUserId(user.getId())))
                 .user(user)
-                .name(request.name().trim())
-                .supportType(SUPPORT_TYPE.getOrDefault(request.category(), PartnerSupportType.OTHER))
+                .name(name)
+                .supportType(SUPPORT_TYPE.getOrDefault(category, PartnerSupportType.OTHER))
                 .status(PartnerStatus.TO_CONTACT)
-                .notes(blankToNull(request.details()))
+                .notes(blankToNull(details))
                 .build());
     }
 
@@ -266,11 +313,14 @@ public class HelperService {
                 .referenceCode(helper.getReferenceCode())
                 .category(helper.getCategory())
                 .kind(helper.getKind())
-                .name(helper.getName())
+                // V48 (FR-48-08): a helper that stands for a partner reads the partner's current name and contact.
+                .name(partner == null ? helper.getName() : partner.getName())
                 .details(helper.getDetails())
                 .linkUrl(helper.getLinkUrl())
                 .partnerId(partner == null ? null : partner.getId())
                 .partnerName(partner == null ? null : partner.getName())
+                .partnerEmail(partner == null ? null : partner.getEmail())
+                .partnerStatus(partner == null ? null : partner.getStatus())
                 .partnerArchived(partner != null && partner.isArchived())
                 .archived(helper.isArchived())
                 .openObstacles((int) links.stream().filter(link -> OPEN.contains(link.getObstacle().getStatus())).count())

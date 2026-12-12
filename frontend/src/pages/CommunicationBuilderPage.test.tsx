@@ -6,6 +6,8 @@ import * as aiApi from '../api/aiApi';
 import * as aiDailyApi from '../api/aiDailyApi';
 import * as communicationApi from '../api/communicationApi';
 import * as dreamApi from '../api/dreamApi';
+import * as followUpsDueApi from '../api/followUpsDueApi';
+import * as storyApi from '../api/storyApi';
 import * as goalApi from '../api/goalApi';
 import * as partnerApi from '../api/partnerApi';
 import * as stepApi from '../api/stepApi';
@@ -14,7 +16,8 @@ import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists, emptyPage, pageOf } from '../test/apiMocks';
 import { aDream, aGoal, aPartner, aStep } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
-import type { CommunicationMessage } from '../types/vision';
+import { showDay } from '../components/support/storyLine';
+import type { CommunicationMessage, FollowUpDueRow } from '../types/vision';
 import { CommunicationBuilderPage } from './CommunicationBuilderPage';
 
 vi.mock('../api/aiApi');
@@ -22,6 +25,8 @@ vi.mock('../api/aiDailyApi');
 vi.mock('../api/communicationApi');
 vi.mock('../api/followUpApi');
 vi.mock('../api/dreamApi');
+vi.mock('../api/followUpsDueApi');
+vi.mock('../api/storyApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/partnerApi');
 vi.mock('../api/stepApi');
@@ -43,8 +48,13 @@ async function fill(dialog: HTMLElement, name: RegExp, text: string) {
 }
 
 async function openNewMessage() {
-  await userEvent.click(screen.getByRole('button', { name: 'Save message' }));
-  return screen.findByRole('dialog');
+  await userEvent.click(screen.getAllByRole('button', { name: 'Write a message' })[0]);
+  return screen.findByRole('dialog', { name: 'Write a message' });
+}
+
+/** V48 (FR-48-09): the method's other fields, and the links, wait behind a disclosure. */
+async function openSection(dialog: HTMLElement, name: 'Make it stronger' | 'Plan links and follow-up') {
+  await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(`^${name}`) }));
 }
 
 async function chooseOption(dialog: HTMLElement, name: string, option: string) {
@@ -65,6 +75,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     vi.mocked(communicationApi.updateCommunicationMessage).mockResolvedValue(request);
     vi.mocked(communicationApi.archiveCommunicationMessage).mockResolvedValue(undefined as never);
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ reason: 'OK' } as never);
+    vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]);
   });
   afterEach(() => setCurrentLanguage('en'));
 
@@ -114,7 +125,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     expect(await screen.findByText('Request for guidance', { selector: 'td, td *' })).toBeInTheDocument();
     expect(within(row('Request for guidance')).getAllByRole('cell').map((cell) => cell.textContent).slice(1, 5))
-      .toEqual(['Request for guidance', 'Dr. Mentor', 'SENT', '2026-11-20']);
+      .toEqual(['Request for guidance', 'Dr. Mentor', 'SENT', showDay('2026-11-20')]);
     expect(communicationApi.listCommunicationMessages).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { partnerId: '', status: '' });
   });
 
@@ -126,7 +137,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     expect(field(dialog, /^Audience/)).toHaveValue('Dr Lina');
     expect(field(dialog, /^Purpose/)).toHaveValue('Help with: No access');
     expect(field(dialog, /^Problem/)).toHaveValue('My access expired');
-    expect(field(dialog, /^Request/)).toHaveValue('Renew it');
+    expect(field(dialog, /^What you are asking for/)).toHaveValue('Renew it');
     expect(communicationApi.createCommunicationMessage).not.toHaveBeenCalled();
   });
 
@@ -160,11 +171,12 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
+    await openSection(dialog, 'Make it stronger');
     await fill(dialog, /^Audience/, 'Dr. Mentor');
     await fill(dialog, /^Purpose/, 'a concept note on maternal health');
-    await fill(dialog, /^Request/, 'Reviewing my draft methods.');
-    await fill(dialog, /^Expected Outcome/, 'Me submit a stronger proposal.');
-    await fill(dialog, /^Benefit to Partner/, 'Co-authorship on the paper.');
+    await fill(dialog, /^What you are asking for/, 'Reviewing my draft methods.');
+    await fill(dialog, /^Expected outcome/, 'Me submit a stronger proposal.');
+    await fill(dialog, /^Why it would help them/, 'Co-authorship on the paper.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Generate message' }));
 
     expect(field(dialog, /^Message/)).toHaveValue([
@@ -181,10 +193,11 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
-    await chooseOption(dialog, 'Partner', 'Dr. Mentor');
+    await chooseOption(dialog, 'To', 'Dr. Mentor');
+    await openSection(dialog, 'Make it stronger');
     await fill(dialog, /^Hook/, 'Your talk on stunting changed how I see the data.');
     await fill(dialog, /^Problem/, 'My sample is too small.');
-    await fill(dialog, /^Call to Action/, 'Could we meet for 20 minutes next week?');
+    await fill(dialog, /^Call to action/, 'Could we meet for 20 minutes next week?');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Generate message' }));
 
     // With no audience, the partner's name is used.
@@ -201,10 +214,11 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
+    await openSection(dialog, 'Make it stronger');
     await fill(dialog, /^Audience/, 'Dara');
     await fill(dialog, /^Hook/, 'Your charts were very clear.');
-    await fill(dialog, /^Request/, 'Send the draft two days earlier.');
-    await chooseOption(dialog, 'Generate tone', 'Constructive feedback');
+    await fill(dialog, /^What you are asking for/, 'Send the draft two days earlier.');
+    await chooseOption(dialog, 'Tone', 'Constructive feedback');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Generate message' }));
     expect(field(dialog, /^Message/)).toHaveValue(
       "Dear Dara,\n\nYour charts were very clear.\n\nOne thing I'd love to see change: send the draft two days earlier.\n\nBest regards",
@@ -215,13 +229,14 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
-    await chooseOption(dialog, 'Partner', 'Dr. Mentor');
+    await chooseOption(dialog, 'To', 'Dr. Mentor');
+    await openSection(dialog, 'Plan links and follow-up');
     await chooseOption(dialog, 'Dream', 'Become a researcher');
     await chooseOption(dialog, 'Status', 'Sent');
     await fill(dialog, /^Subject/, 'Quick question');
-    await userEvent.type(within(dialog).getByLabelText(/^Follow Up/), '2026-11-21');
+    await userEvent.type(within(dialog).getByLabelText(/^Follow up/), '2026-11-21');
     await fill(dialog, /^Message/, 'Hello');
-    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Save message' }).at(-1)!);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
 
     await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
       partnerId: 5, relatedDreamId: 1, subject: 'Quick question', status: 'SENT', followUpDate: '2026-11-21', messageBody: 'Hello',
@@ -233,7 +248,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     await userEvent.click(within(row('Request for guidance')).getByRole('button', { name: 'Message actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Message' });
+    const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
     expect(field(dialog, /^Subject/)).toHaveValue('Request for guidance');
     await chooseOption(dialog, 'Status', 'Followed Up');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -273,8 +288,8 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
-    await chooseOption(dialog, 'Partner', 'Dr. Mentor');
-    await fill(dialog, /^Request/, 'Review my methods');
+    await chooseOption(dialog, 'To', 'Dr. Mentor');
+    await fill(dialog, /^What you are asking for/, 'Review my methods');
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Draft with AI' }));
 
     expect(aiDailyApi.draftOutreach).toHaveBeenCalledWith('token', { partnerId: 5, relatedDreamId: null, purpose: '', request: 'Review my methods' }, 'en');
@@ -288,10 +303,10 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Draft with AI' }));
-    expect(within(dialog).getByText('Write what you are asking for in Request first.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Write what you are asking for first.')).toBeInTheDocument();
     expect(aiDailyApi.draftOutreach).not.toHaveBeenCalled();
 
-    await fill(dialog, /^Request/, 'Review my methods');
+    await fill(dialog, /^What you are asking for/, 'Review my methods');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Draft with AI' }));
     expect(await within(dialog).findByText('AI help is temporarily unavailable.')).toBeInTheDocument();
   });
@@ -335,11 +350,12 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     await userEvent.click(within(row('Request for guidance')).getByRole('button', { name: 'Message actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const editDialog = await screen.findByRole('dialog', { name: 'Edit Message' });
+    const editDialog = await screen.findByRole('dialog', { name: 'Edit message' });
     await userEvent.click(within(editDialog).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit Message' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit message' })).not.toBeInTheDocument());
     const dialog = await openNewMessage();
     expect(field(dialog, /^Subject/)).toHaveValue('');
+    await openSection(dialog, 'Plan links and follow-up');
     expect(within(dialog).getByRole('combobox', { name: 'Status' })).toHaveTextContent('Draft');
     expect(communicationApi.updateCommunicationMessage).not.toHaveBeenCalled();
   });
@@ -365,14 +381,147 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
   it('says when there are no messages yet', async () => {
     vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(emptyPage());
     renderPage(<CommunicationBuilderPage />);
-    expect(await screen.findByText('No messages yet.')).toBeInTheDocument();
+    // V48 (FR-48-17): the empty list says where messages come from, with the button.
+    expect(await screen.findByText('No messages yet. Messages start from a helper or partner: Write a message.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Write a message' })).toHaveLength(2);
   });
 
   it('shows the builder in Khmer (COV-NFR-08)', async () => {
     setCurrentLanguage('km');
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
-    expect(screen.getByRole('button', { name: 'រក្សាទុកសារ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'សរសេរសារ' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /ប្រធានបទ/ })).toBeInTheDocument();
+  });
+
+  it('writes the message from To, what you ask and why it helps them, with a suggested subject (V48, FR-48-09)', async () => {
+    renderPage(<CommunicationBuilderPage />);
+    await screen.findByText('Request for guidance', { selector: 'td, td *' });
+    const dialog = await openNewMessage();
+    const stronger = within(dialog).getByRole('button', { name: /^Make it stronger/ });
+    expect(stronger).toHaveAttribute('aria-expanded', 'false');
+    expect(within(dialog).queryByRole('textbox', { name: /^Hook/ })).not.toBeInTheDocument();
+    await chooseOption(dialog, 'To', 'Dr. Mentor');
+    await fill(dialog, /^What you are asking for/, 'A 20-minute review of my survey');
+    await fill(dialog, /^Why it would help them/, 'An early look at the data');
+    expect(field(dialog, /^Subject/)).toHaveValue('A 20-minute review of my survey');
+    const body = (field(dialog, /^Message/) as HTMLTextAreaElement).value;
+    expect(body).toContain('Dear Dr. Mentor,');
+    expect(body).toContain('an early look at the data');
+
+    // Typed by hand, the body is left alone until Generate message is chosen.
+    await userEvent.clear(field(dialog, /^Message/));
+    await fill(dialog, /^Message/, 'My own words');
+    await fill(dialog, /^Why it would help them/, ' too');
+    expect(field(dialog, /^Message/)).toHaveValue('My own words');
+
+    // Make it stronger stays as this user left it.
+    await userEvent.click(stronger);
+    expect(within(dialog).getByRole('textbox', { name: /^Hook/ })).toBeInTheDocument();
+    expect(within(dialog).getByText(/It feels like driving a new city without a map/)).toBeInTheDocument();
+    expect(Object.entries(localStorage).some(([key, value]) => key.startsWith('vms.message.stronger.') && value === 'true')).toBe(true);
+  });
+
+  it('opens a message to edit from the address, loading it when it is not on this page (V48, FR-48-04)', async () => {
+    vi.mocked(communicationApi.getCommunicationMessage).mockResolvedValue({ ...request, id: 99, subject: 'An older ask' });
+    renderPage(<CommunicationBuilderPage />, { route: '/communication?edit=99', path: '/communication' });
+    const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
+    expect(field(dialog, /^Subject/)).toHaveValue('An older ask');
+    expect(communicationApi.getCommunicationMessage).toHaveBeenCalledWith('token', 99);
+    expect(currentLocation()).toBe('/communication');
+  });
+
+  it('opens a message in the record drawer from its subject (V48, FR-48-04)', async () => {
+    vi.mocked(communicationApi.getCommunicationMessage).mockResolvedValue(request);
+    vi.mocked(storyApi.getStory).mockResolvedValue({ kind: 'message', id: 1, obstacles: [], helpers: [], partners: [], messages: [], contacts: [], actions: [] });
+    renderPage(<CommunicationBuilderPage />, { route: '/communication', path: '/communication' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Request for guidance' }));
+    await waitFor(() => expect(currentLocation()).toBe('/communication?open=1&openKind=message'));
+  });
+
+  describe('Follow-ups due (V48, FR-48-13)', () => {
+    const due: FollowUpDueRow[] = [
+      { type: 'MESSAGE', recordId: 1, who: 'Dr. Mentor', about: 'Request for guidance', since: '2026-11-20', partnerId: 5, messageId: 1 },
+      { type: 'HELPER_LINK', recordId: 7, who: 'Dr Sok', about: 'No budget', since: '2026-11-01', partnerId: 5, obstacleId: 44, helperId: 61 },
+      { type: 'PARTNER', recordId: 8, who: 'Ms Chan', about: null, since: '2026-10-30', partnerId: 8 },
+    ];
+    beforeEach(() => {
+      vi.mocked(aiApi.getAiStatus).mockResolvedValue({ reason: 'OFF' } as never);
+      vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue(due);
+      vi.mocked(followUpsDueApi.snoozeFollowUp).mockResolvedValue(undefined);
+      vi.mocked(followUpsDueApi.wakeFollowUp).mockResolvedValue(undefined);
+    });
+
+    it('lists who to follow up, since when, with Log contact for each partner', async () => {
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?tab=follow-ups', path: '/communication' });
+      const list = await screen.findByRole('region', { name: 'Follow-ups due' });
+      expect(screen.getByRole('tab', { name: 'Follow-ups due' })).toHaveAttribute('aria-selected', 'true');
+      expect(await screen.findByRole('link', { name: 'Follow-ups due (3)' })).toHaveAttribute('href', '/communication?tab=follow-ups');
+      expect(await within(list).findByText(`Follow-up was due ${showDay('2026-11-20')}`)).toBeInTheDocument();
+      expect(within(list).getByText(`Asked on ${showDay('2026-11-01')}`)).toBeInTheDocument();
+      expect(within(list).getByText(`Waiting since ${showDay('2026-10-30')}`)).toBeInTheDocument();
+      expect(within(list).getAllByRole('link', { name: 'Log contact' })[2]).toHaveAttribute('href', '/partners/8?log=1');
+      await userEvent.click(screen.getByRole('tab', { name: 'Messages' }));
+      expect(currentLocation()).toBe('/communication');
+    });
+
+    it('writes a follow-up linked to the first message and opens it to edit', async () => {
+      vi.mocked(communicationApi.createFollowUpDraft).mockResolvedValue({
+        ...request, id: 9, status: 'DRAFT', subject: 'Following up on Request for guidance', replyToMessageId: 1,
+      });
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?tab=follow-ups', path: '/communication' });
+      const list = await screen.findByRole('region', { name: 'Follow-ups due' });
+      await within(list).findByText('Dr. Mentor');
+      await userEvent.click(within(list).getAllByRole('button', { name: 'Write follow-up' })[0]);
+      expect(communicationApi.createFollowUpDraft).toHaveBeenCalledWith('token', 1, { messageBody: expect.stringContaining('Dr. Mentor') });
+      const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
+      expect(field(dialog, /^Subject/)).toHaveValue('Following up on Request for guidance');
+    });
+
+    it('writes a first follow-up to an asked helper, keeping the obstacle and helper links', async () => {
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?tab=follow-ups', path: '/communication' });
+      const list = await screen.findByRole('region', { name: 'Follow-ups due' });
+      await within(list).findByText('Dr Sok');
+      await userEvent.click(within(list).getAllByRole('button', { name: 'Write follow-up' })[1]);
+      const dialog = await screen.findByRole('dialog', { name: 'Write a message' });
+      expect(field(dialog, /^Subject/)).toHaveValue('Following up on No budget');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
+      await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
+        partnerId: 5, subject: 'Following up on No budget', relatedObstacleId: 44, relatedHelperId: 61,
+      })));
+    });
+
+    it('snoozes a row for 3 days, with Undo', async () => {
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?tab=follow-ups', path: '/communication' });
+      const list = await screen.findByRole('region', { name: 'Follow-ups due' });
+      await within(list).findByText('Ms Chan');
+      await userEvent.click(within(list).getByRole('button', { name: 'Snooze Ms Chan' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: '3 days' }));
+      const inThree = new Date();
+      inThree.setDate(inThree.getDate() + 3);
+      const until = `${inThree.getFullYear()}-${String(inThree.getMonth() + 1).padStart(2, '0')}-${String(inThree.getDate()).padStart(2, '0')}`;
+      expect(followUpsDueApi.snoozeFollowUp).toHaveBeenCalledWith('token', 'PARTNER', 8, until);
+      await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+      await waitFor(() => expect(followUpsDueApi.wakeFollowUp).toHaveBeenCalledWith('token', 'PARTNER', 8));
+    });
+
+    it('snoozes until a chosen date', async () => {
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?tab=follow-ups', path: '/communication' });
+      const list = await screen.findByRole('region', { name: 'Follow-ups due' });
+      await within(list).findByText('Ms Chan');
+      await userEvent.click(within(list).getByRole('button', { name: 'Snooze Ms Chan' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Choose a date' }));
+      const date = screen.getByLabelText('Snooze until');
+      await userEvent.clear(date);
+      await userEvent.type(date, '2027-01-15');
+      await userEvent.click(within(screen.getByRole('menu')).getByRole('button', { name: 'Snooze' }));
+      expect(followUpsDueApi.snoozeFollowUp).toHaveBeenCalledWith('token', 'PARTNER', 8, '2027-01-15');
+    });
+
+    it('says when nothing is due', async () => {
+      vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]);
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?tab=follow-ups', path: '/communication' });
+      expect(await screen.findByText('Nothing to follow up today.')).toBeInTheDocument();
+    });
   });
 });

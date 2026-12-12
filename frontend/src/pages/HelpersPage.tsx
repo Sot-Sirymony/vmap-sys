@@ -32,6 +32,9 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
+import { ColumnsChooser } from '../components/common/ColumnsChooser';
+import { JourneyHeader } from '../components/support/JourneyHeader';
+import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { HelperForm } from '../components/forms/HelperForm';
 import { HelperActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { useAuth } from '../context/AuthContext';
@@ -92,6 +95,21 @@ export function HelpersPage() {
   const [filters, setFilters] = useState<HelperFilters>(NO_FILTERS);
   const [storedView, setView] = useStoredState<HelperView>('vms.helpers.view', 'table');
   const view: HelperView = storedView === 'list' ? 'list' : 'table';
+  // V48 (FR-48-15): the extra columns, remembered in this browser.
+  const [shownColumns, setShownColumns] = useStoredState<string[]>('vms.helpers.columns', []);
+  // V48 (FR-48-04): helpers (and the story's other records) open in the record drawer.
+  const drawer = useSupportDrawer({
+    onEdit: (kind, id) => {
+      const target = kind === 'helper' ? helpers?.find((item) => item.id === id) : undefined;
+      if (target && !target.archived) {
+        setEditing({ kind: 'edit', helper: target });
+      }
+      return Boolean(target && !target.archived);
+    },
+    onChanged: () => void load(),
+  });
+  // V48 (FR-48-04): ?edit={id} opens a helper to edit, from the drawer or another page.
+  const editParam = searchParams.get('edit');
 
   const load = useCallback(async () => {
     if (!token) {
@@ -128,6 +146,23 @@ export function HelpersPage() {
       listPartners(token, 0, 500).then((page) => setPartners(page.content)).catch(() => setPartners([]));
     }
   }, [token]);
+
+  useEffect(() => {
+    if (!token || !editParam) {
+      return;
+    }
+    const id = Number(editParam);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('edit');
+      return next;
+    }, { replace: true });
+    const loaded = helpers?.find((item) => item.id === id);
+    (loaded ? Promise.resolve(loaded) : getHelper(token, id))
+      .then((helper) => setEditing({ kind: 'edit', helper }))
+      .catch(() => setError(tr('That helper could not be opened.')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, editParam]);
 
   /** D-38.1-6: a new history entry, so Back returns to the last filter. */
   function choose(next: HelperCategory | null) {
@@ -335,18 +370,42 @@ export function HelpersPage() {
     );
   }
 
-  const columns: DataTableColumn<Helper>[] = [
-    { key: 'code', label: tr('Helper ID'), sortValue: (helper) => helper.code, render: (helper) => <RecordCode code={helper.code} /> },
-    { key: 'referenceCode', label: tr('Code'), sortValue: (helper) => helper.referenceCode ?? '', render: (helper) => helper.referenceCode || '—' },
+  const helpSummary = (helper: Helper) => [
+    helper.toAsk > 0 ? tr('{count} to ask', { count: helper.toAsk }) : '',
+    helper.asked > 0 ? tr('{count} asked', { count: helper.asked }) : '',
+    helper.helping > 0 ? tr('{count} helping', { count: helper.helping }) : '',
+    helper.done > 0 ? tr('{count} done', { count: helper.done }) : '',
+  ].filter(Boolean).join(' · ') || tr('Not asked yet');
+
+  const renderActions = (helper: Helper) => (
+    <RowActionsMenu
+      label={tr('Actions for {name}', { name: helper.name })}
+      archived={helper.archived}
+      extraActions={[
+        { label: tr('Show obstacles'), onClick: () => void showObstacles(helper) },
+        ...(helper.partnerId ? [{ label: tr('Write a message'), onClick: () => writeMessage(helper) }] : []),
+      ]}
+      onEdit={() => setEditing({ kind: 'edit', helper })}
+      onArchive={() => archive(helper)}
+      onRestore={() => restore(helper)}
+      onDeletePermanently={() => void run(() => permanentlyDeleteHelper(token ?? '', helper.id), tr('{name} was deleted.', { name: helper.name }))}
+      confirmDelete={tr('The helper is removed from every obstacle. The obstacles stay. This cannot be undone.')}
+    />
+  );
+
+  // V48 (FR-48-15): name, category, kind, partner and help by default; the rest when chosen.
+  const allColumns: (DataTableColumn<Helper> & { optional?: boolean })[] = [
     {
       key: 'name',
       label: tr('Name'),
       sortValue: (helper) => helper.name.toLowerCase(),
       render: (helper) => (
         <>
-          {helper.linkUrl
-            ? <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer">{helper.name}</Link>
-            : helper.name}
+          <button type="button" className="link-button row-title-link" onClick={() => drawer.open('helper', helper.id)}>{helper.name}</button>
+          {helper.linkUrl && (
+            <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer" sx={{ ml: 1 }}
+              aria-label={tr('Open the link for {name}', { name: helper.name })}>{tr('Link')}</Link>
+          )}
           {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} sx={{ ml: 1 }} />}
         </>
       ),
@@ -359,58 +418,42 @@ export function HelpersPage() {
     }]),
     { key: 'kind', label: tr('Kind'), sortValue: (helper) => HELPER_KIND_LABELS[helper.kind], render: (helper) => HELPER_KIND_LABELS[helper.kind] },
     {
-      key: 'details',
-      label: tr('Details'),
-      className: 'helpers-col-details',
-      sortValue: (helper) => helper.details ?? '',
-      // Long details are cut to two lines so the table fits the screen; the full text shows on hover.
-      render: (helper) => (helper.details ? <span className="cell-clamp" title={helper.details}>{helper.details}</span> : '—'),
-    },
-    {
       key: 'partner',
       label: tr('Partner'),
       sortValue: (helper) => helper.partnerName ?? '',
       render: (helper) => (helper.partnerName ? `${helper.partnerName}${helper.partnerArchived ? ` ${tr('(archived)')}` : ''}` : '—'),
     },
     {
+      key: 'help',
+      label: tr('Help'),
+      sortValue: (helper) => helper.helping * 1000 + helper.asked * 10 + helper.toAsk,
+      render: (helper) => <span className="help-counts" aria-label={tr('Help counts for {name}', { name: helper.name })}>{helpSummary(helper)}</span>,
+    },
+    { key: 'code', label: tr('Helper ID'), optional: true, sortValue: (helper) => helper.code, render: (helper) => <RecordCode code={helper.code} /> },
+    { key: 'referenceCode', label: tr('Code'), optional: true, sortValue: (helper) => helper.referenceCode ?? '', render: (helper) => helper.referenceCode || '—' },
+    {
+      key: 'details',
+      label: tr('Details'),
+      optional: true,
+      className: 'helpers-col-details',
+      sortValue: (helper) => helper.details ?? '',
+      // Long details are cut to two lines so the table fits the screen; the full text shows on hover.
+      render: (helper) => (helper.details ? <span className="cell-clamp" title={helper.details}>{helper.details}</span> : '—'),
+    },
+    {
       key: 'openObstacles',
       label: tr('Open obstacles'),
+      optional: true,
       align: 'right',
       sortValue: (helper) => helper.openObstacles,
       render: (helper) => helper.openObstacles,
     },
-    {
-      key: 'help',
-      label: tr('Help'),
-      render: (helper) => (
-        <span className="help-counts" aria-label={tr('Help counts for {name}', { name: helper.name })}>
-          <span>{HELP_STATUS_LABELS.TO_ASK}: {helper.toAsk}</span>
-          <span>{HELP_STATUS_LABELS.ASKED}: {helper.asked}</span>
-          <span>{HELP_STATUS_LABELS.HELPING}: {helper.helping}</span>
-          <span>{HELP_STATUS_LABELS.DONE}: {helper.done}</span>
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      label: tr('Actions'),
-      render: (helper) => (
-        <RowActionsMenu
-          label={tr('Actions for {name}', { name: helper.name })}
-          archived={helper.archived}
-          extraActions={[
-            { label: tr('Show obstacles'), onClick: () => void showObstacles(helper) },
-            ...(helper.partnerId ? [{ label: tr('Write a message'), onClick: () => writeMessage(helper) }] : []),
-          ]}
-          onEdit={() => setEditing({ kind: 'edit', helper })}
-          onArchive={() => archive(helper)}
-          onRestore={() => restore(helper)}
-          onDeletePermanently={() => void run(() => permanentlyDeleteHelper(token ?? '', helper.id), tr('{name} was deleted.', { name: helper.name }))}
-          confirmDelete={tr('The helper is removed from every obstacle. The obstacles stay. This cannot be undone.')}
-        />
-      ),
-    },
+    { key: 'actions', label: tr('Actions'), render: renderActions },
   ];
+  const columns: DataTableColumn<Helper>[] = allColumns
+    .filter((column) => !column.optional || shownColumns.includes(column.key))
+    .map(({ optional: _optional, ...column }) => column);
+  const optionalColumns = allColumns.filter((column) => column.optional).map((column) => ({ key: column.key, label: String(column.label) }));
 
   const Icon = category?.icon ?? LifeBuoy;
   const total = counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : null;
@@ -432,8 +475,9 @@ export function HelpersPage() {
     <PageSection
       title={tr('Helpers')}
       subtitle={category ? category.hint : tr('The people and resources that can help you get past your obstacles.')}
-      actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
+      actions={<Button variant="secondary" onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
     >
+      <JourneyHeader page="helpers" token={token} reloadKey={helpers} />
       {obstacleId && (
         <Alert severity="info" role="status" action={
           <Button variant="secondary" onClick={() => setSearchParams({})}>{tr('Show all helpers')}</Button>
@@ -473,6 +517,7 @@ export function HelpersPage() {
           <ToggleButton value="table">{tr('Table')}</ToggleButton>
           <ToggleButton value="list">{tr('List')}</ToggleButton>
         </ToggleButtonGroup>
+        {view === 'table' && <ColumnsChooser options={optionalColumns} shown={shownColumns} onChange={setShownColumns} />}
       </div>
       {showFirstRun && (
         <EmptyState
@@ -501,12 +546,26 @@ export function HelpersPage() {
             <DataTable rows={shown} columns={columns}
               emptyMessage={activeFilters > 0 ? tr('No helpers match these filters.') : tr('No helpers here yet. Add one, or add them from an obstacle.')}
               rowClassName={(helper) => (helper.archived ? 'row-archived' : '')}
+              // V48 (FR-48-18): a card per helper on a phone.
+              mobileCard={(helper) => (
+                <div className="support-card">
+                  <div className="support-card__head">
+                    <button type="button" className="link-button support-card__title" onClick={() => drawer.open('helper', helper.id)}>{helper.name}</button>
+                    <span className="muted">{HELPER_KIND_LABELS[helper.kind]}</span>
+                  </div>
+                  <p className="support-card__story">
+                    {[helperCategoryFor(helper.category).label, helper.partnerName, helpSummary(helper)].filter(Boolean).join(' · ')}
+                  </p>
+                  <div className="support-card__actions">{renderActions(helper)}</div>
+                </div>
+              )}
               defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}-${JSON.stringify(filters)}`}
               selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (helper) => helper.name, actions: bulkActions }} />
           </CardContent>
         </Card>
       )}
 
+      {drawer.drawer}
       {acting && token && (
         <HelperActionDialog token={token} obstacleId={acting.obstacleId}
           helper={{ helperId: acting.helper.id, name: acting.helper.name, kind: acting.helper.kind }} kind={acting.kind}

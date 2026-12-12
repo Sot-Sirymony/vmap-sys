@@ -57,7 +57,8 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
   defaultStepId: number | null;
   owner: string;
   onClose: () => void;
-  onSaved: (log: ContactLog) => void;
+  /** moved: the save moved the partner from To contact to Contacted (V48, FR-48-14). */
+  onSaved: (log: ContactLog, moved: boolean) => void;
 }) {
   const [channel, setChannel] = useState<ContactChannel>('CALL');
   const [occurredOn, setOccurredOn] = useState(localDateIso());
@@ -87,7 +88,7 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
         owner,
         moveToContacted,
       });
-      onSaved(saved);
+      onSaved(saved, moveToContacted && partner.status === 'TO_CONTACT');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'));
     } finally {
@@ -264,10 +265,12 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
           defaultStepId={defaultStepId}
           owner={owner}
           onClose={() => setLogging(false)}
-          onSaved={(saved) => {
+          onSaved={(saved, moved) => {
             setLogging(false);
             const tasks = saved.points.filter((point) => point.taskId).length;
-            showToast(tasks > 0 ? tr('Contact logged; {count} task(s) added.', { count: tasks }) : tr('Contact logged.'));
+            const logged = tasks > 0 ? tr('Contact logged; {count} task(s) added.', { count: tasks }) : tr('Contact logged.');
+            // V48 (FR-48-14): say when the partner's status changed with it.
+            showToast(moved ? `${logged} ${tr('{name} is now Contacted.', { name: partner.name })}` : logged);
             void load();
             onChanged();
           }}

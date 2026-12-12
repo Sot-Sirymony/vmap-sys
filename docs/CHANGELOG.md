@@ -17,6 +17,35 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 48.0.0 — Getting unstuck: Obstacles, Helpers, Partners and Communication (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 48.0.0](VMS_BRD_V48.0.0.md), all three phases. No business rule changed. Migration
+`V119__getting_unstuck_ux.sql` (message `sent_on` and `reply_to_message_id`, helper link `asked_on`,
+`follow_up_snoozes`; linked helpers take their partner's name).
+
+- **Story drawer:** an obstacle, helper, partner or message opens on the right with a status line ("You asked Lina on
+  9 Dec. Follow up on Fri 13 Dec."), then its helpers, partners, messages, contacts and actions, each a link; Edit
+  opens the full form; `?open=&openKind=` in the address. New `GET …/{id}/story` for all four.
+- **Short forms:** obstacle (title, kind, where, severity, status; More details; Conflict opens on Resolved); partner
+  (7 fields; More about them); message (To, What you are asking for, Why it would help them, with the subject and
+  message written from them; Make it stronger with examples, remembered per user). **Get help** is the main button on
+  Obstacles; Create obstacle is now **Add without help**.
+- **Sending:** Copy message, Open in email (when there is an email and the link is short enough) and **I sent it**
+  (Sent, follow-up in 3 days, helper Asked, partner Contacted) with Undo, inline in the drawer and in the toast.
+  Change notes say which message and partner moved after a task or a logged contact.
+- **Follow-ups due:** a Communication tab listing overdue follow-ups, helpers asked 7+ days ago and Waiting partners
+  with no next action; Write follow-up (linked draft), Log contact, Snooze (3 days, 7 days, a date; Undo). The count
+  is in the journey header on the four pages and on the Dashboard.
+- **One person, one name:** a helper linked to a partner shows the partner's name; Link to a partner on unlinked
+  people helpers (`POST /helpers/{id}/partner`).
+- **Tables:** at most 6 default columns; a Columns chooser on Helpers; empty states with the next action; cards on
+  phones.
+- **Plain words:** no requirement codes in user text (a test scans every `tr()` string and the Khmer drafts);
+  `ObstaclesPage.tsx` split to 572 lines.
+- Docs: `UAT_V48.md`, `UX_TEST_GETTING_UNSTUCK.md`, the User Guide, `API.md`, `km-review-v48.csv` (125 Khmer drafts).
+
+---
+
 ## 47.0.0 — Vision Map Tree: a calmer, faster Tree (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 47.0.0](VMS_BRD_V47.0.0.md), all three phases, with the proposed answers to Q-47-2, Q-47-3, Q-47-5 and

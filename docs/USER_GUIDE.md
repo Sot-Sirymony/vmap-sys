@@ -971,3 +971,66 @@ Anything you need to act on can become a task or step in your plan, and stay lin
   had, newest first.
 - **On the Dashboard,** the Insights tabs list obstacles and partners with no next action, with **Convert**, **Create
   follow-up** and **Log contact** buttons.
+
+## Getting unstuck: Obstacles, Helpers, Partners and Messages (V48)
+
+These four pages work as one flow: **something is in the way → who can help → ask them → follow up**. The strip at
+the top of each page shows where you are in that flow, and **Follow-ups due (n)** when someone is waiting on you.
+
+### The story of a record
+
+Click an obstacle, helper, partner or message by its name to open its **story** on the right. The first line says
+where things stand, for example "You asked Dr Lina on 9 Dec. Follow up on Fri 13 Dec." Below it are the helpers, the
+partner, the messages, the contacts and the follow-up actions, each a link to its own story. **Edit** opens the full
+form. The address keeps the open record, so you can share or reload it.
+
+### Shorter forms
+
+- **New obstacle** asks only for the title, kind, where it is (step or task), severity and status. Everything else is
+  under **More details**. For a partner conflict, the **Conflict** section opens by itself when you choose Resolved.
+- **Get help** is the main button on Obstacles. **Add without help** records an obstacle without the guided dialog.
+- **New partner** has 7 fields. Offer type, motivator, work style, strength, links and notes are under **More about
+  them**.
+- **Write a message** asks for **To**, **What you are asking for** and **Why it would help them**. The subject and
+  message are written from your answers until you type in them yourself. **Make it stronger** adds the hook, the
+  problem, the expected outcome and the rest, each with an example; it remembers whether you like it open.
+
+### One person, one name
+
+A helper linked to a partner always shows the partner's name. Rename either, and both change. A person or
+organization helper that is not linked yet offers **Link to a partner** in its story; once linked, you can write them
+a message.
+
+### Sending a message
+
+In a message's story:
+
+- **Copy message** copies the subject and message, ready to paste into any app.
+- **Open in email** opens your email app with To, Subject and Body filled. It is offered only when the partner has an
+  email address and the message is short enough for an email link.
+- **I sent it** marks the message Sent with a follow-up in 3 days. Its helper moves from To ask to Asked and its
+  partner from To contact to Contacted. One line says what changed, with **Undo** for a few seconds.
+
+When a status changes because you completed a task (for example a "Send" task), a note says which message and
+partner changed.
+
+### Follow-ups due
+
+**Communication → Follow-ups due** lists, the longest waiting first:
+
+- messages whose follow-up date has passed,
+- helpers you asked 7 or more days ago,
+- Waiting partners with no next action.
+
+Each row offers **Write follow-up** (a new draft to the same person, linked to the first, starting "Following up
+on …"), **Log contact**, and **Snooze** (3 days, 7 days or a date you choose, with Undo). Snoozing changes no status.
+The Dashboard shows the count, with a link to this tab.
+
+### Columns and phones
+
+- On Helpers, **Columns** adds Helper ID, Code, Details or Open obstacles to the table. Your choice is kept in this
+  browser.
+- On a phone, each list shows cards instead of a table, and a message's story keeps **Copy message** and **Open in
+  email**.
+
+Coaches see a participant's story read-only, without Copy, Open in email, I sent it or Snooze.

@@ -39,6 +39,14 @@ import com.visionmapping.dto.response.PagedResponse;
 @Tag(name = "Partners", description = "People and resources that help")
 public class PartnerController {
 
+    private final com.visionmapping.service.StoryService storyService;
+
+    @Operation(summary = "Read the story of one of your partners: obstacles, helpers, partners, messages, contacts and actions (V48)")
+    @GetMapping("/{id}/story")
+    public ResponseEntity<com.visionmapping.dto.response.StoryResponse> story(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(storyService.story("partner", id));
+    }
+
     private final PartnerService service;
     private final com.visionmapping.service.PlanActionService planActionService;
 

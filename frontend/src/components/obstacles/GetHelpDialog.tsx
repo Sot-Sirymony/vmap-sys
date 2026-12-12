@@ -31,6 +31,7 @@ import { listTasks } from '../../api/taskApi';
 import { createFollowUp } from '../../api/followUpApi';
 import { useToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
+import { obstacleTypeHint } from '../../utils/obstacleTypeHints';
 import type {
   CommunicationStatus, GetHelpAnswer, GetHelpRuleResult, Goal, Helper, HelperKind, HelperMatches, Obstacle, ObstacleHelperLink,
   ObstacleType, Partner, Severity, TaskItem, VisionStep,
@@ -49,19 +50,6 @@ import {
 
 const OBSTACLE_TYPES = Object.keys(obstacleTypeLabels) as ObstacleType[];
 const SEVERITIES = Object.keys(severityLabels) as Severity[];
-
-/** D-39-3: one plain line per type, so the choice needs no knowledge of the method. */
-const TYPE_HINTS: Record<ObstacleType, string> = {
-  KNOWLEDGE: tr("You don't know how, or what to do."),
-  SKILL: tr("You know what to do, but can't do it well yet."),
-  TIME: tr("There isn't enough time for it."),
-  MONEY: tr("It needs money you don't have."),
-  MOTIVATION: tr('You keep putting it off.'),
-  PARTNER: tr("It's about someone you work with."),
-  SYSTEM: tr('A tool, process, rule or access is in the way.'),
-  DECISION: tr("You can't choose between options."),
-  OTHER: tr('Something else.'),
-};
 
 /** Q-39-1: the follow-up is three days out unless the participant changes it. */
 const FOLLOW_UP_DAYS = 3;
@@ -696,7 +684,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               onChange={(event) => setTitle(event.target.value)} slotProps={{ htmlInput: { maxLength: 220 } }}
               error={triedStep1 && titleMissing} helperText={triedStep1 && titleMissing ? tr('Write a short title.') : tr('One short line, e.g. "Not sure how to write the methods section".')} />
             <TextField select label={tr('What kind of blocker is it?')} value={obstacleType}
-              onChange={(event) => setObstacleType(event.target.value as ObstacleType)} helperText={TYPE_HINTS[obstacleType]}>
+              onChange={(event) => setObstacleType(event.target.value as ObstacleType)} helperText={obstacleTypeHint(obstacleType)}>
               {OBSTACLE_TYPES.map((type) => <MenuItem key={type} value={type}>{obstacleTypeLabels[type]}</MenuItem>)}
             </TextField>
             <TextField select label={tr('Which step does it block?')} value={stepId} required={needsStep}

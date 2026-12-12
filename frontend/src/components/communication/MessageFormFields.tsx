@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import FormControl from '@mui/material/FormControl';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import { tr } from '../../i18n/translate';
+import type { CommunicationStatus, Dream, Goal, NewMessageDraft, Partner, TaskItem } from '../../types/vision';
+import { communicationStatusLabels } from '../../utils/enumLabels';
+import type { MessageTone } from '../../utils/communicationMessageGenerator';
+import { HelpWithThis } from '../ai/page-assistant/PageAssistant';
+import { MESSAGE_FIELD_LABELS } from '../ai/page-assistant/pageHelp';
+import { Disclosure } from '../common/Disclosure';
+import { Input } from '../common/Input';
+import { Textarea } from '../common/Textarea';
+import { CommunicationHelpers } from './CommunicationHelpers';
+import { STRONGER_FIELDS, type MessageForm, type MessageTextField } from './useMessageForm';
+
+/** V48 (FR-48-09, FR-48-16): each Make it stronger field, with a one-line example. */
+const STRONGER: { field: MessageTextField; label: string; hint: string; short?: boolean }[] = [
+  { field: 'audience', label: 'Audience', hint: 'Who will read it, if not the partner by name. For example: "the grants team".', short: true },
+  { field: 'purpose', label: 'Purpose', hint: 'Why you are writing, in one line. For example: "to finish the survey design by March".' },
+  {
+    field: 'hook', label: 'Hook', short: true,
+    hint: 'Open with something specific to them, not a generic greeting. For example: "Your talk on rural clinics changed how I plan my study."',
+  },
+  { field: 'problem', label: 'Problem', hint: 'What is in the way. For example: "I cannot get the sample size right."' },
+  {
+    field: 'wordPicture', label: 'Word picture',
+    hint: 'A short scene that makes the ask concrete. For example: "It feels like driving a new city without a map."',
+  },
+  { field: 'socialProof', label: 'Social proof', hint: 'Why they can trust you: a past result or a reference. For example: "My last study was published in 2025."' },
+  {
+    field: 'valueComparison', label: 'Value comparison',
+    hint: 'Why it is worth more to them than it costs. For example: "One hour of your time saves me three months."',
+  },
+  { field: 'objectionsAndAnswers', label: 'Objections and answers', hint: 'The pushback you expect, and your answer. For example: "Busy? A 20-minute call is enough."' },
+  { field: 'expectedOutcome', label: 'Expected outcome', hint: 'What will be different after their help. For example: "a survey ready to send".' },
+  {
+    field: 'callToAction', label: 'Call to action',
+    hint: 'The one next step you ask for; it replaces the closing line. For example: "Could we talk on Thursday?"',
+  },
+];
+const STATUSES: CommunicationStatus[] = ['DRAFT', 'SENT', 'FOLLOWED_UP', 'REPLIED', 'CLOSED'];
+
+type Props = {
+  form: MessageForm;
+  token: string | null;
+  editingId: number | null;
+  partners: Partner[];
+  dreams: Dream[];
+  goals: Goal[];
+  tasks: TaskItem[];
+  progressText: string;
+  /** Make it stronger, open or closed, remembered for this user. */
+  strongerOpen: boolean;
+  onStrongerChange: (open: boolean) => void;
+  onNewMessage: (draft: NewMessageDraft) => void;
+  aiDraftError: string;
+};
+
+/**
+ * V48 (FR-48-09): "Write a message". To, what you are asking for, why it
+ * would help them, a suggested subject and the message written from those
+ * answers come first. Make it stronger holds the method's other fields;
+ * the plan links, status and follow-up date sit in their own section.
+ * Every stored field is still here.
+ */
+export function MessageFormFields(props: Readonly<Props>) {
+  const { form, token, editingId, partners, dreams, goals, tasks } = props;
+  const { values, set } = form;
+  const strongerFilled = STRONGER_FIELDS.some((field) => values[field].trim());
+  const linked = Boolean(values.relatedDreamId || values.relatedGoalId || values.relatedTaskId || values.followUpDate) || form.status !== 'DRAFT';
+  const [linksOpen, setLinksOpen] = useState(linked);
+  // Opens as last left, or when its fields hold something; the page remembers the choice (FR-48-09).
+  const [stronger, setStronger] = useState(props.strongerOpen || strongerFilled);
+  const toggleStronger = (open: boolean) => {
+    setStronger(open);
+    props.onStrongerChange(open);
+  };
+
+  const select = (label: string, value: string, onChange: (value: string) => void, options: { id: number; name: string }[]) => (
+    <label>
+      {tr(label)}
+      <FormControl fullWidth size="small">
+        <Select SelectDisplayProps={{ 'aria-label': tr(label) }} displayEmpty value={value} onChange={(event) => onChange(event.target.value)}>
+          <MenuItem value="">{tr('None')}</MenuItem>
+          {options.map((option) => <MenuItem value={String(option.id)} key={option.id}>{option.name}</MenuItem>)}
+        </Select>
+      </FormControl>
+    </label>
+  );
+
+  const textArea = (field: MessageTextField, label: string, hint: string, single = false) => (
+    <label className="field-full" htmlFor={`message-${field}`} key={field}>
+      {tr(label)}
+      <HelpWithThis compact area={`field:${field}`} itemId={editingId} label={tr(MESSAGE_FIELD_LABELS[field] ?? label)} />
+      {single
+        ? <Input value={values[field]} id={`message-${field}`} onChange={(event) => set(field)(event.target.value)} />
+        : <Textarea value={values[field]} id={`message-${field}`} onChange={(event) => set(field)(event.target.value)} />}
+      <span className="field-hint">{tr(hint)}</span>
+    </label>
+  );
+
+  return (
+    <>
+      <div className="field-full">
+        <HelpWithThis area="message" itemId={editingId} title={values.subject || tr('New message')} label={tr('your message')} />
+      </div>
+      {token && (
+        // V15 Phase 3 (AH-FR-44 to AH-FR-65): helpers that fill this form or open a new message or task.
+        <CommunicationHelpers token={token} messageId={editingId} status={form.status}
+          partnerName={form.partner?.name ?? null} progressText={props.progressText}
+          read={form.read} apply={form.apply} onRebuildWithTemplate={form.regenerate} onNewMessage={props.onNewMessage}
+          partnerStyle={form.partner?.workStyleType ?? null} partnerMotivator={form.partner?.primaryMotivator ?? null} />
+      )}
+      {select('To', values.partnerId, set('partnerId'), partners.map((partner) => ({ id: partner.id, name: partner.name })))}
+      {textArea('request', 'What you are asking for', 'The specific help you want, in a sentence or two.')}
+      {textArea('benefitToPartner', 'Why it would help them', 'What they gain: a result, a chance to teach, a shared goal.')}
+      {textArea('subject', 'Subject', 'Suggested from what you are asking for. Change it if you like.', true)}
+      <label className="field-full" htmlFor="message-messageBody">
+        {tr('Message')}
+        <HelpWithThis compact area="field:messageBody" itemId={editingId} label={tr(MESSAGE_FIELD_LABELS.messageBody)} />
+        <Textarea value={values.messageBody} id="message-messageBody" onChange={(event) => set('messageBody')(event.target.value)} />
+        <span className="field-hint">{tr('Written from your answers. Edit it freely; Generate message writes it again.')}</span>
+        {props.aiDraftError && <Alert severity="error" sx={{ mt: 1 }}>{props.aiDraftError}</Alert>}
+      </label>
+      <Disclosure label={tr('Make it stronger')} open={stronger} onToggle={toggleStronger}
+        hint={tr('Hook, problem, word picture, social proof and more; each adds to the message')}>
+        <label>
+          {tr('Tone')}
+          <FormControl fullWidth size="small">
+            <Select SelectDisplayProps={{ 'aria-label': tr('Tone') }} value={form.tone} onChange={(event) => form.chooseTone(event.target.value as MessageTone)}>
+              <MenuItem value="DEFAULT">{tr('Default tone')}</MenuItem>
+              <MenuItem value="CONSTRUCTIVE_FEEDBACK">{tr('Constructive feedback')}</MenuItem>
+            </Select>
+          </FormControl>
+        </label>
+        {STRONGER.map((item) => textArea(item.field, item.label, item.hint, item.short))}
+      </Disclosure>
+      <Disclosure label={tr('Plan links and follow-up')} open={linksOpen} onToggle={setLinksOpen}
+        hint={tr('Dream, goal, task, status and follow-up date')}>
+        {select('Dream', values.relatedDreamId, set('relatedDreamId'), dreams.map((dream) => ({ id: dream.id, name: dream.title })))}
+        {select('Goal', values.relatedGoalId, set('relatedGoalId'), goals.map((goal) => ({ id: goal.id, name: goal.title })))}
+        {select('Task', values.relatedTaskId, set('relatedTaskId'), tasks.map((task) => ({ id: task.id, name: task.title })))}
+        <label>
+          {tr('Status')}
+          <FormControl fullWidth size="small">
+            <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={form.status} onChange={(event) => form.setStatus(event.target.value as CommunicationStatus)}>
+              {STATUSES.map((value) => <MenuItem value={value} key={value}>{communicationStatusLabels[value]}</MenuItem>)}
+            </Select>
+          </FormControl>
+        </label>
+        <label>
+          {tr('Follow up')}
+          <Input type="date" value={values.followUpDate} onChange={(event) => set('followUpDate')(event.target.value)} />
+        </label>
+      </Disclosure>
+    </>
+  );
+}

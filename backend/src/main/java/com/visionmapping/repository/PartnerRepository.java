@@ -14,6 +14,9 @@ public interface PartnerRepository extends JpaRepository<Partner, Long>, CodedRe
 
     Page<Partner> findByUser_Id(Long userId, Pageable pageable);
 
+    /** V48 (FR-48-13): a user's active partners, for Follow-ups due. */
+    List<Partner> findByUser_IdAndArchivedFalse(Long userId);
+
     Page<Partner> findByUser_IdAndArchivedFalse(Long userId, Pageable pageable);
 
     /**
