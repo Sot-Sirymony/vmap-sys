@@ -19,6 +19,11 @@ public interface StreamlineReviewRepository extends JpaRepository<StreamlineRevi
 
     boolean existsByStep_IdAndUser_IdAndStatus(Long stepId, Long userId, StreamlineStatus status);
 
+    /** V46 (FR-46-03): the open review of a goal or a step, to continue it. */
+    Optional<StreamlineReview> findFirstByGoal_IdAndUser_IdAndStatus(Long goalId, Long userId, StreamlineStatus status);
+
+    Optional<StreamlineReview> findFirstByStep_IdAndUser_IdAndStatus(Long stepId, Long userId, StreamlineStatus status);
+
     long countByUser_IdAndStatus(Long userId, StreamlineStatus status);
 
     @Query("select r.code from StreamlineReview r where r.user.id = :userId")

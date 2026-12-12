@@ -46,6 +46,14 @@ public class StreamlineReviewController {
         return ApiResponses.createdAt("/streamline-reviews", created.id(), created);
     }
 
+    /** V46 (FR-46-02, FR-46-03): what a review would cover, and the open review if there is one. Creates nothing. */
+    @Operation(summary = "Preview a review of a goal or step before starting it")
+    @GetMapping("/preview")
+    public ResponseEntity<StreamlineResponses.Preview> preview(@RequestParam(required = false) @Positive Long goalId,
+                                                               @RequestParam(required = false) @Positive Long stepId) {
+        return ResponseEntity.ok(service.preview(goalId, stepId));
+    }
+
     @Operation(summary = "List reviews")
     @GetMapping
     public ResponseEntity<List<StreamlineResponses.ListItem>> list() {
@@ -144,17 +152,24 @@ public class StreamlineReviewController {
         return ResponseEntity.ok(service.completeStage(id, stage));
     }
 
-    @Operation(summary = "Mark a review stage as not needed")
+    @Operation(summary = "Skip a review stage, with a reason")
     @PostMapping(value = "/{id}/stages/{stage}/not-needed", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<StreamlineResponses.Review> notNeeded(@PathVariable @Positive Long id, @PathVariable @Min(1) @Max(5) int stage,
                                                 @Valid @RequestBody StreamlineRequests.NotNeeded request) {
         return ResponseEntity.ok(service.notNeeded(id, stage, request));
     }
 
-    @Operation(summary = "Abandon a review")
+    @Operation(summary = "Stop a review (abandon); what changed stays changed")
     @PostMapping("/{id}/abandon")
     public ResponseEntity<StreamlineResponses.Review> abandon(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(service.abandon(id));
+    }
+
+    /** V46 (FR-46-04): cancel a review in which nothing has been answered or changed yet. */
+    @Operation(summary = "Cancel an untouched review")
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<StreamlineResponses.Review> cancel(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.cancel(id));
     }
 
     /** V32 SF-FR-08 (D-32-7): drafts the current stage and every later one in one AI request. Suggestions only. */

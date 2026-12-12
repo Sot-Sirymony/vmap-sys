@@ -1,18 +1,23 @@
 import Alert from '@mui/material/Alert';
 import MuiButton from '@mui/material/Button';
 import Box from '@mui/material/Box';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Step from '@mui/material/Step';
 import StepButton from '@mui/material/StepButton';
 import Stepper from '@mui/material/Stepper';
+import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { Lock } from 'lucide-react';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../api/apiClient';
 import { listPartners } from '../api/partnerApi';
 import {
-  abandonStreamlineReview, adviseStreamlineSummary, bulkQuestionStreamline, completeStreamlineStage, deleteStreamlineItem, getParticipantStreamlineReview, getStreamlineReview, mergeStreamlineItem, repeatStreamlineItem, restoreStreamlineItem, setStreamlineTarget, simplifyStreamlineItem, skipStreamlineStage, updateStreamlineItem,
+  abandonStreamlineReview, adviseStreamlineSummary, bulkQuestionStreamline, cancelStreamlineReview, completeStreamlineStage, deleteStreamlineItem, getParticipantStreamlineReview, getStreamlineReview, listStreamlineCandidates, mergeStreamlineItem, repeatStreamlineItem, restoreStreamlineItem, setStreamlineTarget, simplifyStreamlineItem, skipStreamlineStage, updateStreamlineItem,
 } from '../api/streamlineApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
@@ -24,18 +29,21 @@ import {
   BeforeAfter,
   DeleteStage,
   QuestionStage,
+  rowId,
   SimplifyStage,
   SpeedStage,
+  type RowFailure,
   type StageActions,
 } from '../components/streamline/StreamlineStages';
+import { previewPath } from '../components/streamline/StreamlineStart';
 import { StreamlineSuggestionsPanel } from '../components/streamline/StreamlineSuggestionsPanel';
 import { PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
-import { days, hours, STAGE_INTROS, STAGE_NAMES, STAGE_PROMPTS, STATE_LABELS } from '../components/streamline/streamlineLabels';
+import { days, hours, NO_SPEED_DATA_REASON, PROGRESS_LABELS, STAGE_INTROS, STAGE_NAMES, STAGE_PROMPTS, STATE_LABELS, STATUS_LABELS } from '../components/streamline/streamlineLabels';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { surface } from '../design/surface';
 import { currentLanguage, tr } from '../i18n/translate';
-import type { StreamlineAdvice, StreamlineItem, StreamlineReview } from '../types/streamline';
+import type { StreamlineAdvice, StreamlineCandidate, StreamlineItem, StreamlineReview, StreamlineStage } from '../types/streamline';
 import { PageSection } from './PageSection';
 
 /** BR-27-8: the server refuses to empty a goal or step without confirmation; this is how the page recognises it. */
@@ -43,27 +51,67 @@ function needsEmptyConfirmation(error: unknown): boolean {
   return error instanceof ApiError && /no open (steps|tasks)/i.test(error.message);
 }
 
+/** V46 (FR-46-10): whether the AI panel is open is kept for the browser session. */
+const AI_OPEN_KEY = 'vms-streamline-ai-open';
+
+function readAiOpen(): boolean {
+  try {
+    return sessionStorage.getItem(AI_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeAiOpen(open: boolean) {
+  try {
+    sessionStorage.setItem(AI_OPEN_KEY, open ? '1' : '0');
+  } catch {
+    // A private window may refuse; the panel then starts closed, which is harmless.
+  }
+}
+
+/** V46 (FR-46-09): the page-level save status. */
+type SaveState = 'idle' | 'saving' | 'saved';
+
 /**
- * V27 (BRD 27): the Streamline review page — a five-stage stepper (question,
- * delete, simplify, speed up, automate) that unlocks in order (D-27-3), the
- * stage panels, AI suggestions (SR-FR-14) and the summary. A coach sees the
- * same page read-only (D-27-10).
+ * V27 (BRD 27): the Streamline review page — five stages that unlock in order
+ * (D-27-3), the stage panels, AI suggestions (SR-FR-14) and the summary. A
+ * coach sees the same page read-only (D-27-10).
+ *
+ * V46 (BRD 46): stage progress and Show what's left (FR-46-05, 06), a save
+ * status with errors on their row (FR-46-09), the AI panel and tips collapsed
+ * (FR-46-10, 11), Skip this stage (FR-46-12, 13), Cancel for an untouched
+ * review (FR-46-04), a finish screen (FR-46-14), the way back (FR-46-16), a
+ * phone stage header (FR-46-17) and a reassurance line (FR-46-19).
  */
 export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const params = useParams();
+  const navigate = useNavigate();
   const { token } = useAuth();
   const { showToast } = useToast();
+  const phone = useMediaQuery('(max-width:599.95px)');
   const reviewId = Number(coach ? params.reviewId : params.id);
   const participantId = Number(params.userId);
   const [review, setReview] = useState<StreamlineReview | null>(null);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [doneError, setDoneError] = useState('');
+  const [rowErrors, setRowErrors] = useState<Record<number, RowFailure>>({});
+  const [pending, setPending] = useState(0);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
   const [viewStage, setViewStage] = useState<number | null>(null);
+  const [showLeft, setShowLeft] = useState(false);
   const [skipOpen, setSkipOpen] = useState(false);
   const [skipReason, setSkipReason] = useState('');
   const [confirmEmpty, setConfirmEmpty] = useState<(() => Promise<StreamlineReview>) | null>(null);
-  const [abandonOpen, setAbandonOpen] = useState(false);
+  const [stopOpen, setStopOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [partners, setPartners] = useState<{ id: number; name: string }[]>([]);
+  const [aiOpen, setAiOpen] = useState(readAiOpen);
+  const [aiCount, setAiCount] = useState<number | null>(null);
+  const [tipsOpen, setTipsOpen] = useState<boolean | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [next, setNext] = useState<StreamlineCandidate | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -85,21 +133,55 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
     listPartners(token, 0, 100).then((page) => setPartners(page.content.map((partner) => ({ id: partner.id, name: partner.name })))).catch(() => setPartners([]));
   }, [token, coach]);
 
+  // FR-46-14: Streamline another offers the top suggestion once the review is completed.
+  const completed = review?.status === 'COMPLETED';
+  useEffect(() => {
+    if (!token || coach || !completed) return;
+    listStreamlineCandidates(token).then((candidates) => setNext(candidates[0] ?? null)).catch(() => setNext(null));
+  }, [token, coach, completed]);
+
   const readOnly = coach || !review || review.status !== 'OPEN';
 
-  /** Runs one review action and shows the updated review, or the server's reason. */
-  // Resolves after the review is updated; rejects on failure (after showing the error), so V30 bulk apply can stop.
-  const run = useCallback(async (action: () => Promise<StreamlineReview>, after?: (updated: StreamlineReview) => void) => {
+  /**
+   * Runs one review action and shows the updated review. FR-46-09: a failure on
+   * an item shows on its row with Try again; other failures show above the items.
+   * Resolves after the review is updated; rejects on failure, so V30 bulk apply can stop.
+   */
+  const run = useCallback(async (action: () => Promise<StreamlineReview>, options: {
+    after?: (updated: StreamlineReview) => void; itemId?: number; retry?: () => void;
+  } = {}) => {
     setActionError('');
+    setPending((count) => count + 1);
+    setSaveState('saving');
     try {
       const updated = await action();
       setReview(updated);
-      after?.(updated);
+      if (options.itemId !== undefined) {
+        const itemId = options.itemId;
+        setRowErrors((current) => {
+          if (!(itemId in current)) return current;
+          const rest = { ...current };
+          delete rest[itemId];
+          return rest;
+        });
+      }
+      options.after?.(updated);
     } catch (runError) {
-      setActionError(runError instanceof Error ? tr(runError.message) : tr('That did not work. Try again.'));
+      const message = runError instanceof Error ? tr(runError.message) : tr('That did not work. Try again.');
+      if (options.itemId !== undefined && options.retry) {
+        const failure: RowFailure = { message, retry: options.retry };
+        setRowErrors((current) => ({ ...current, [options.itemId as number]: failure }));
+      } else {
+        setActionError(message);
+      }
       throw runError;
+    } finally {
+      setPending((count) => count - 1);
     }
   }, []);
+  useEffect(() => {
+    if (pending === 0 && saveState === 'saving') setSaveState('saved');
+  }, [pending, saveState]);
   const quiet = (promise: Promise<void>) => promise.catch(() => undefined);
 
   const actions = useMemo<StageActions | null>(() => {
@@ -109,8 +191,10 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       showToast(tr('{code} {verb}. You can bring it back.', { code: item.code, verb }), {
         action: { label: tr('Undo'), onClick: () => void run(() => restoreStreamlineItem(token, id, item.id)) },
       });
+    const updateItem: StageActions['updateItem'] = (itemId, update) =>
+      run(() => updateStreamlineItem(token, id, itemId, update), { itemId, retry: () => void quiet(updateItem(itemId, update) as Promise<void>) });
     return {
-      updateItem: (itemId, update) => run(() => updateStreamlineItem(token, id, itemId, update)),
+      updateItem,
       bulkQuestion: (itemIds, answers) => quiet(run(() => bulkQuestionStreamline(token, id, { itemIds, ...answers }))),
       deleteItem: (item) => {
         const attempt = (confirm: boolean) => deleteStreamlineItem(token, id, item.id, confirm);
@@ -126,12 +210,12 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
             }
           });
       },
-      restoreItem: (item) => quiet(run(() => restoreStreamlineItem(token, id, item.id), () => showToast(tr('{code} is back.', { code: item.code })))),
+      restoreItem: (item) => quiet(run(() => restoreStreamlineItem(token, id, item.id), { after: () => showToast(tr('{code} is back.', { code: item.code })) })),
       mergeItem: (item, targetItemId) => {
         const attempt = (confirm: boolean) => mergeStreamlineItem(token, id, item.id, targetItemId, confirm);
         setActionError('');
         return attempt(false)
-          .then((updated) => { setReview(updated); undoToast(item, tr('merged')); })
+          .then((updated) => { setReview(updated); undoToast(item, tr('combined')); })
           .catch((mergeError) => {
             if (needsEmptyConfirmation(mergeError)) {
               setConfirmEmpty(() => () => attempt(true));
@@ -141,9 +225,9 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
             }
           });
       },
-      simplify: (item, body) => run(() => simplifyStreamlineItem(token, id, item.id, body)),
+      simplify: (item, body) => run(() => simplifyStreamlineItem(token, id, item.id, body), { itemId: item.id, retry: () => void quiet(run(() => simplifyStreamlineItem(token, id, item.id, body), { itemId: item.id })) }),
       setTarget: (value) => quiet(run(() => setStreamlineTarget(token, id, value))),
-      repeat: (item, cadence) => run(() => repeatStreamlineItem(token, id, item.id, cadence), () => showToast(tr('{code} will repeat.', { code: item.code }))),
+      repeat: (item, cadence) => run(() => repeatStreamlineItem(token, id, item.id, cadence), { after: () => showToast(tr('{code} will repeat.', { code: item.code })) }),
     };
   }, [token, review, run, showToast]);
 
@@ -160,15 +244,151 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
     };
   }, [actions]);
 
+  const stage = review ? viewStage ?? (review.status === 'OPEN' ? review.currentStage : 5) : 1;
+  // A new stage starts with the full list and no refusal.
+  useEffect(() => {
+    setShowLeft(false);
+    setDoneError('');
+  }, [stage]);
+
+  const toggleAi = useCallback(() => {
+    setAiOpen((open) => {
+      writeAiOpen(!open);
+      return !open;
+    });
+  }, []);
+
   if (error) return <PageSection title={tr('Streamline review')} subtitle=""><ErrorMessage message={error} onRetry={() => void load()} /></PageSection>;
   if (!review || !actions || !safeActions || !token) return <PageSection title={tr('Streamline review')} subtitle=""><Loading /></PageSection>;
 
   const names = STAGE_NAMES();
-  const states = STATE_LABELS();
-  const stage = viewStage ?? (review.status === 'OPEN' ? review.currentStage : 5);
+  const statuses = STATUS_LABELS();
+  const current: StreamlineStage = review.stages[stage - 1];
   const isCurrent = review.status === 'OPEN' && stage === review.currentStage;
-  const stageProps = { review, readOnly: readOnly || !review.stages[stage - 1].unlocked, actions: safeActions, partners };
+  const left = current.left ?? [];
+  const only = showLeft ? new Set(left) : null;
+  const stageProps = { review, readOnly: readOnly || !current.unlocked, actions: safeActions, partners, only, errors: rowErrors };
   const anchor = review.anchorType === 'GOAL' ? tr('Goal') : tr('Step');
+  const anchorPath = review.anchorType === 'GOAL' ? `/goals/${review.goalId}` : `/steps/${review.stepId}`;
+  const firstReview = !review.hasCompletedReview;
+  const tipsShown = tipsOpen ?? firstReview;
+  // FR-46-13: nothing in the scope has a start and a finish time.
+  const noSpeedData = stage === 4 && review.currentCycleDays === null && !review.items.some((item) => item.cycleTimeDays !== null);
+  const finished = review.status === 'COMPLETED';
+  const failedRows = Object.keys(rowErrors).length;
+
+  /** FR-46-06: a refused Done keeps the stage, shows only what is left, puts the reason by the button and focuses the first item left. */
+  function finishStage() {
+    if (!token || !review) return;
+    setDoneError('');
+    completeStreamlineStage(token, review.id, stage)
+      .then((updated) => { setReview(updated); setViewStage(null); })
+      .catch((refusal: unknown) => {
+        setDoneError(refusal instanceof Error ? tr(refusal.message) : tr('That did not work. Try again.'));
+        if (left.length > 0) {
+          setShowLeft(true);
+          window.setTimeout(() => document.getElementById(rowId(left[0]))?.focus(), 0);
+        }
+      });
+  }
+
+  function openSkip(reason = '') {
+    setSkipReason(reason);
+    setSkipOpen(true);
+  }
+
+  const stageList = (
+    <StageNavigation review={review} stage={stage} phone={phone} onChoose={(number) => setViewStage(number)} />
+  );
+
+  const stagePanel = (
+    <Box component="section" aria-labelledby="stage-title" sx={{ ...surface('card'), display: 'grid', gap: 2 }}>
+      <Box sx={{ display: 'grid', gap: 0.75 }}>
+        <Typography id="stage-title" variant="h2">{tr('Stage {number}: {name}', { number: stage, name: names[stage - 1] })}</Typography>
+        <Typography variant="body1">{STAGE_INTROS()[stage - 1]}</Typography>
+        {/* FR-46-19: until the first completed review. */}
+        {!coach && firstReview && review.status === 'OPEN' && (
+          <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }} data-testid="streamline-reassurance">
+            {tr('Your answers are saved as you go. You can leave and come back.')}
+          </Typography>
+        )}
+        {/* FR-46-11: the two prompts sit under Tips, open on a first review. */}
+        <Box>
+          <MuiButton size="small" variant="text" aria-expanded={tipsShown} aria-controls="streamline-tips" onClick={() => setTipsOpen(!tipsShown)}>
+            {tipsShown ? tr('Hide tips') : tr('Tips')}
+          </MuiButton>
+          <Box component="ul" id="streamline-tips" hidden={!tipsShown} sx={{ m: 0, pl: 2.5, color: 'var(--text-secondary)' }}>
+            {STAGE_PROMPTS()[stage - 1].map((prompt) => <Typography component="li" variant="body2" key={prompt}>{prompt}</Typography>)}
+          </Box>
+        </Box>
+        {current.state === 'NOT_NEEDED' && (
+          <Alert severity="info">{tr('Skipped: {reason}', { reason: current.reason ?? '' })}</Alert>
+        )}
+      </Box>
+
+      {/* FR-46-05: the count comes from the server's own rule. FR-46-09: the save status. Both are announced politely. */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+          {current.total !== undefined && (
+            <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="stage-progress">
+              {tr(PROGRESS_LABELS()[stage - 1], { handled: current.handled ?? 0, total: current.total })}
+              {!current.required && ` ${tr('(optional)')}`}
+            </Typography>
+          )}
+          {(left.length > 0 || showLeft) && (
+            <FormControlLabel control={<Switch size="small" checked={showLeft} onChange={(event) => setShowLeft(event.target.checked)} />}
+              label={tr("Show what's left")} />
+          )}
+        </Box>
+        {!coach && (
+          <Typography variant="body2" role="status" aria-live="polite" sx={{ color: 'var(--text-secondary)' }} data-testid="save-status">
+            {pending > 0 ? tr('Saving…') : failedRows > 0 ? tr('Some changes were not saved') : saveState === 'saved' ? tr('All changes saved') : ''}
+          </Typography>
+        )}
+      </Box>
+
+      {/* FR-46-10: one line above the items; the panel still loads by itself (D-30-5). */}
+      {isCurrent && !readOnly && (
+        <Box sx={{ display: 'grid', gap: 1 }}>
+          <Box sx={{ ...surface('inset'), p: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant="body2">
+              {aiCount !== null ? tr('{count} suggestions for this stage', { count: aiCount }) : tr('AI suggestions for this stage')}
+            </Typography>
+            <MuiButton size="small" variant="text" aria-expanded={aiOpen} aria-controls="streamline-ai-panel" onClick={toggleAi}>
+              {aiOpen ? tr('Hide') : tr('Show')}
+            </MuiButton>
+          </Box>
+          <Box id="streamline-ai-panel" hidden={!aiOpen}>
+            <StreamlineSuggestionsPanel token={token} review={review} stage={stage} actions={actions} onReview={setReview} onCount={setAiCount} />
+          </Box>
+        </Box>
+      )}
+      {actionError && <Alert severity="error" onClose={() => setActionError('')}>{actionError}</Alert>}
+
+      {/* FR-46-13: nothing to measure; offer the skip with a reason the user can edit. */}
+      {noSpeedData && isCurrent && !readOnly && (
+        <Alert severity="info" action={<Button variant="secondary" onClick={() => openSkip(NO_SPEED_DATA_REASON())}>{tr('Skip this stage')}</Button>}>
+          {tr('No task here has a start and a finish time yet, so there is nothing to measure. You can skip this stage.')}
+        </Alert>
+      )}
+
+      {showLeft && left.length === 0 && <Typography variant="body2">{tr('Nothing left in this stage.')}</Typography>}
+      {stage === 1 && <QuestionStage {...stageProps} />}
+      {stage === 2 && <DeleteStage {...stageProps} />}
+      {stage === 3 && <SimplifyStage {...stageProps} />}
+      {stage === 4 && <SpeedStage {...stageProps} />}
+      {stage === 5 && <AutomateStage {...stageProps} />}
+
+      {isCurrent && !readOnly && (
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', borderTop: '1px solid var(--divider)', pt: 2 }}>
+          <Button onClick={finishStage}>{stage === 5 ? tr('Finish the review') : tr('Done, next stage')}</Button>
+          <Button variant="secondary" onClick={() => openSkip()}>{tr('Skip this stage…')}</Button>
+          {/* FR-46-06, BR-46-09: the reason sits next to the button that caused it. */}
+          {doneError && <Alert severity="warning" role="alert" sx={{ flexBasis: '100%' }} data-testid="done-refused">{doneError}</Alert>}
+        </Box>
+      )}
+    </Box>
+  );
 
   const page = (
     <PageSection
@@ -177,79 +397,73 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         code: review.code,
         anchor,
         anchorCode: review.anchorCode,
-        status: review.status === 'OPEN' ? tr('Stage {stage} of 5', { stage: review.currentStage }) : review.status === 'COMPLETED' ? tr('Completed') : tr('Abandoned'),
+        status: review.status === 'OPEN' ? tr('Stage {stage} of 5', { stage: review.currentStage }) : statuses[review.status],
       })}
       actions={
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <MuiButton size="small" variant="outlined" component={Link} to={coach ? `/coach/participants/${participantId}` : '/streamline'}>{tr('All reviews')}</MuiButton>
-          {!coach && review.status === 'OPEN' && <Button variant="secondary" onClick={() => setAbandonOpen(true)}>{tr('Abandon')}</Button>}
+          {/* FR-46-04: Cancel while nothing changed; Stop this review once something has. */}
+          {!coach && review.status === 'OPEN' && (review.cancellable
+            ? <Button variant="secondary" onClick={() => setCancelOpen(true)}>{tr('Cancel this review')}</Button>
+            : <Button variant="secondary" onClick={() => setStopOpen(true)}>{tr('Stop this review')}</Button>)}
           {/* V30 (D-30-10): ask the AI about this review. */}
           {!coach && <PageHelpButton />}
         </Box>
       }
     >
+      {/* FR-46-16: the way back to the goal or step. */}
+      {!coach && (
+        <Typography variant="body2">
+          <Link to={anchorPath} data-testid="streamline-anchor-link">
+            {tr('{anchor} {code}: {title}', { anchor, code: review.anchorCode, title: review.anchorTitle })}
+          </Link>
+        </Typography>
+      )}
       {coach && <Alert severity="info">{tr("You are viewing a participant's review. Coaches can read it but not change it.")}</Alert>}
 
-      <Box sx={{ ...surface('card'), overflowX: 'auto' }}>
-        <Stepper nonLinear activeStep={stage - 1} alternativeLabel aria-label={tr('Stages')}>
-          {review.stages.map((item) => (
-            <Step key={item.number} completed={item.state !== 'PENDING'} disabled={!item.unlocked}>
-              <StepButton
-                onClick={() => item.unlocked && setViewStage(item.number)}
-                icon={item.unlocked ? undefined : <Lock size={18} aria-hidden="true" />}
-                // WCAG 2.5.3: the visible name, stage state included, is the accessible name.
-                optional={<Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>{item.unlocked ? states[item.state] : tr('Locked')}</Typography>}
-              >
-                {names[item.number - 1]}
-              </StepButton>
-            </Step>
-          ))}
-        </Stepper>
-      </Box>
-
-      {review.status !== 'OPEN' && <SummaryCard review={review} token={token} advice={!coach && review.status === 'COMPLETED'} />}
-
-      <Box component="section" aria-labelledby="stage-title" sx={{ ...surface('card'), display: 'grid', gap: 2 }}>
-        <Box sx={{ display: 'grid', gap: 0.5 }}>
-          <Typography id="stage-title" variant="h2">{tr('Stage {number}: {name}', { number: stage, name: names[stage - 1] })}</Typography>
-          <Typography variant="body1">{STAGE_INTROS()[stage - 1]}</Typography>
-          <Box component="ul" sx={{ m: 0, pl: 2.5, color: 'var(--text-secondary)' }}>
-            {STAGE_PROMPTS()[stage - 1].map((prompt) => <Typography component="li" variant="body2" key={prompt}>{prompt}</Typography>)}
-          </Box>
-          {review.stages[stage - 1].state === 'NOT_NEEDED' && (
-            <Alert severity="info">{tr('Marked not needed: {reason}', { reason: review.stages[stage - 1].reason ?? '' })}</Alert>
+      {finished ? (
+        <>
+          {/* FR-46-14: the finish screen — the summary first, then what to do next. */}
+          <SummaryCard review={review} token={token} advice={!coach} />
+          {!coach && (
+            <Box component="section" aria-label={tr('What next')} sx={{ ...surface('card'), display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }} data-testid="finish-actions">
+              <MuiButton variant="contained" component={Link} to={anchorPath}>{review.anchorType === 'GOAL' ? tr('Open the goal') : tr('Open the step')}</MuiButton>
+              {next && (
+                <Button variant="secondary" onClick={() => navigate(previewPath(next.anchorType === 'GOAL' ? { goalId: next.anchorId } : { stepId: next.anchorId }, 'RULE', next.reason))}>
+                  {tr('Streamline another: {title}', { title: next.title })}
+                </Button>
+              )}
+              <MuiButton variant="outlined" component={Link} to="/streamline">{tr('See all reviews')}</MuiButton>
+            </Box>
           )}
-        </Box>
-
-        {isCurrent && !readOnly && <StreamlineSuggestionsPanel token={token} review={review} stage={stage} actions={actions} onReview={setReview} />}
-        {actionError && <Alert severity="error" onClose={() => setActionError('')}>{actionError}</Alert>}
-
-        {stage === 1 && <QuestionStage {...stageProps} />}
-        {stage === 2 && <DeleteStage {...stageProps} />}
-        {stage === 3 && <SimplifyStage {...stageProps} />}
-        {stage === 4 && <SpeedStage {...stageProps} />}
-        {stage === 5 && <AutomateStage {...stageProps} />}
-
-        {isCurrent && !readOnly && (
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', borderTop: '1px solid var(--divider)', pt: 2 }}>
-            <Button onClick={() => void run(() => completeStreamlineStage(token, review.id, stage), () => setViewStage(null))}>
-              {stage === 5 ? tr('Finish the review') : tr('Done, next stage')}
-            </Button>
-            <Button variant="secondary" onClick={() => { setSkipReason(''); setSkipOpen(true); }}>{tr('Not needed…')}</Button>
+          <Box>
+            <MuiButton variant="text" aria-expanded={detailsOpen} aria-controls="streamline-stage-details" onClick={() => setDetailsOpen((open) => !open)}>
+              {detailsOpen ? tr('Hide the stages') : tr('See what you did in each stage')}
+            </MuiButton>
           </Box>
-        )}
-      </Box>
+          <Box id="streamline-stage-details" hidden={!detailsOpen} sx={{ display: 'grid', gap: 2 }}>
+            {detailsOpen && stageList}
+            {detailsOpen && stagePanel}
+          </Box>
+        </>
+      ) : (
+        <>
+          {stageList}
+          {review.status !== 'OPEN' && <SummaryCard review={review} token={token} advice={false} />}
+          {stagePanel}
+        </>
+      )}
 
       {skipOpen && (
-      <Modal onClose={() => setSkipOpen(false)} title={tr('Why is this stage not needed?')}>
+      <Modal onClose={() => setSkipOpen(false)} title={tr('Why skip this stage?')}>
         <Box component="form" sx={{ display: 'grid', gap: 2 }} onSubmit={(event) => {
           event.preventDefault();
           setSkipOpen(false);
-          void run(() => skipStreamlineStage(token, review.id, stage, skipReason), () => setViewStage(null));
+          void quiet(run(() => skipStreamlineStage(token, review.id, stage, skipReason), { after: () => setViewStage(null) }));
         }}>
           <TextField multiline minRows={2} label={tr('Reason (at least 10 characters)')} value={skipReason} onChange={(event) => setSkipReason(event.target.value)} autoFocus />
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button type="submit" disabled={skipReason.trim().length < 10}>{tr('Mark not needed')}</Button>
+            <Button type="submit" disabled={skipReason.trim().length < 10}>{tr('Skip this stage')}</Button>
             <Button variant="secondary" onClick={() => setSkipOpen(false)}>{tr('Cancel')}</Button>
           </Box>
         </Box>
@@ -264,19 +478,35 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         onClose={() => setConfirmEmpty(null)}
         danger
         onConfirm={() => {
-          const next = confirmEmpty;
+          const confirmed = confirmEmpty;
           setConfirmEmpty(null);
-          if (next) void run(next);
+          if (confirmed) void quiet(run(confirmed));
         }}
       />
       )}
-      {abandonOpen && (
+      {stopOpen && (
       <ConfirmDialog
-        title={tr('Abandon this review?')}
+        title={tr('Stop this review?')}
         message={tr('What you already changed stays changed. The review stops at stage {stage}.', { stage: review.currentStage })}
-        confirmLabel={tr('Abandon')}
-        onClose={() => setAbandonOpen(false)}
-        onConfirm={() => { setAbandonOpen(false); void run(() => abandonStreamlineReview(token, review.id)); }}
+        confirmLabel={tr('Stop this review')}
+        onClose={() => setStopOpen(false)}
+        onConfirm={() => { setStopOpen(false); void quiet(run(() => abandonStreamlineReview(token, review.id))); }}
+      />
+      )}
+      {cancelOpen && (
+      <ConfirmDialog
+        title={tr('Cancel this review?')}
+        message={tr('Nothing has changed yet, so the review is removed from your lists. You can start a new one at any time.')}
+        confirmLabel={tr('Cancel this review')}
+        cancelLabel={tr('Keep it')}
+        onClose={() => setCancelOpen(false)}
+        onConfirm={() => {
+          setCancelOpen(false);
+          void quiet(run(() => cancelStreamlineReview(token, review.id), { after: () => {
+            showToast(tr('Review cancelled.'));
+            navigate('/streamline');
+          } }));
+        }}
       />
       )}
     </PageSection>
@@ -285,15 +515,79 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   return coach ? page : <PageAssistantProvider page="STREAMLINE" itemId={review.id}>{page}</PageAssistantProvider>;
 }
 
+/**
+ * The five stages. On a laptop, a stepper; V46 (FR-46-17) below 600 px,
+ * "Stage 2 of 5: Delete" with previous and next and the stage list in a menu.
+ * Locked stages show as locked either way.
+ */
+function StageNavigation({ review, stage, phone, onChoose }: {
+  review: StreamlineReview; stage: number; phone: boolean; onChoose: (stage: number) => void;
+}) {
+  const names = STAGE_NAMES();
+  const states = STATE_LABELS();
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const label = (item: StreamlineStage) => (item.unlocked ? states[item.state] : tr('Locked'));
+  if (phone) {
+    const previous = review.stages[stage - 2];
+    const following = review.stages[stage];
+    return (
+      <Box sx={{ ...surface('card'), display: 'grid', gap: 1 }} role="navigation" aria-label={tr('Stages')} data-testid="phone-stages">
+        <Typography variant="subtitle1" component="p" sx={{ fontWeight: 600 }}>
+          {tr('Stage {number} of 5: {name}', { number: stage, name: names[stage - 1] })}
+          <Typography component="span" variant="body2" sx={{ color: 'var(--text-secondary)' }}> · {label(review.stages[stage - 1])}</Typography>
+        </Typography>
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'space-between' }}>
+          <MuiButton size="small" variant="outlined" startIcon={<ChevronLeft size={16} aria-hidden="true" />} disabled={!previous} onClick={() => onChoose(stage - 1)}>
+            {tr('Previous')}
+          </MuiButton>
+          <MuiButton size="small" variant="text" aria-haspopup="menu" aria-expanded={menu !== null} onClick={(event) => setMenu(event.currentTarget)}>
+            {tr('All stages')}
+          </MuiButton>
+          <MuiButton size="small" variant="outlined" endIcon={following && !following.unlocked ? <Lock size={14} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+            disabled={!following || !following.unlocked} onClick={() => onChoose(stage + 1)}>
+            {following && !following.unlocked ? tr('Next: Locked') : tr('Next')}
+          </MuiButton>
+        </Box>
+        <Menu anchorEl={menu} open={menu !== null} onClose={() => setMenu(null)}>
+          {review.stages.map((item) => (
+            <MenuItem key={item.number} disabled={!item.unlocked} selected={item.number === stage}
+              onClick={() => { setMenu(null); onChoose(item.number); }}>
+              {tr('Stage {number}: {name}', { number: item.number, name: names[item.number - 1] })} · {label(item)}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Box>
+    );
+  }
+  return (
+    <Box sx={{ ...surface('card'), overflowX: 'auto' }}>
+      <Stepper nonLinear activeStep={stage - 1} alternativeLabel aria-label={tr('Stages')}>
+        {review.stages.map((item) => (
+          <Step key={item.number} completed={item.state !== 'PENDING'} disabled={!item.unlocked}>
+            <StepButton
+              onClick={() => item.unlocked && onChoose(item.number)}
+              icon={item.unlocked ? undefined : <Lock size={18} aria-hidden="true" />}
+              // WCAG 2.5.3: the visible name, stage state included, is the accessible name.
+              optional={<Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>{label(item)}</Typography>}
+            >
+              {names[item.number - 1]}
+            </StepButton>
+          </Step>
+        ))}
+      </Stepper>
+    </Box>
+  );
+}
+
 /** BRD 27 §2.4: cut / added back / simpler / faster / automated. Counts, never percentages (Q-27-7). */
 function SummaryCard({ review, token, advice }: { review: StreamlineReview; token: string; advice: boolean }) {
   const { summary } = review;
   const cutCount = summary.deleted + summary.merged;
   return (
     <Box component="section" aria-label={tr('Summary')} sx={{ ...surface('card'), display: 'grid', gap: 1.5 }}>
-      <Typography variant="h2">{tr('Summary')}</Typography>
+      <Typography variant="h2">{review.status === 'COMPLETED' ? tr('Review finished') : tr('Summary')}</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: 1 }}>
-        <Stat label={tr('Cut')} value={tr('{deleted} deleted · {merged} merged · {kept} kept', { deleted: summary.deleted, merged: summary.merged, kept: summary.kept })} />
+        <Stat label={tr('Cut')} value={tr('{deleted} deleted · {merged} combined · {kept} kept', { deleted: summary.deleted, merged: summary.merged, kept: summary.kept })} />
         <Stat label={tr('Brought back')} value={tr('{count} of {cut}', { count: summary.addedBack, cut: cutCount })} />
         <Stat label={tr('Faster')} value={tr('{before} → target {target} · now {now}', { before: days(summary.cycleBefore), target: days(summary.cycleTarget), now: days(summary.cycleNow) })} />
         <Stat label={tr('Automated')} value={tr('{repeat} repeating · {remind} reminders · {delegate} delegated', { repeat: summary.repeating, remind: summary.reminders, delegate: summary.delegated })} />

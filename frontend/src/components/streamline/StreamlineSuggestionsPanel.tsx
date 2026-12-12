@@ -39,7 +39,7 @@ export function actionLabel(suggestion: StreamlineSuggestion): string {
     case 'ANSWER': return tr('Draft answer');
     case 'DELETE': return tr('Delete');
     case 'KEEP': return tr('Keep');
-    case 'MERGE': return tr('Merge');
+    case 'MERGE': return tr('Combine');
     case 'SIMPLIFY': return tr('Simplify');
     case 'LEVER': return suggestion.lever ? LEVER_LABELS()[suggestion.lever] : tr('Speed up');
     case 'REPEAT': return tr('Repeat: {cadence}', { cadence: suggestion.cadence ? CADENCE_LABELS()[suggestion.cadence] : '' });
@@ -164,13 +164,15 @@ function toCards(answer: StreamlineSuggestions): Card[] {
  * selected and Apply all run as one batch on the server that can be undone as
  * a whole (D-32-4, D-32-5); a single Apply works as before (D-32-6).
  */
-export function StreamlineSuggestionsPanel({ token, review, stage, actions, onReview }: {
+export function StreamlineSuggestionsPanel({ token, review, stage, actions, onReview, onCount }: {
   token: string;
   review: StreamlineReview;
   stage: number;
   actions: StageActions;
   /** V32: shows the review as a batch or an undo left it. */
   onReview: (review: StreamlineReview) => void;
+  /** V46 (FR-46-10): how many cards there are, for the one-line summary when the panel is closed. */
+  onCount?: (count: number | null) => void;
 }) {
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -257,6 +259,11 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
       void ask();
     }
   }, [status, savedAt, asked, busy, cards, ask]);
+
+  // V46 (FR-46-10): the closed panel still loads by itself (D-30-5) and shows the count.
+  useEffect(() => {
+    onCount?.(cards ? cards.length : null);
+  }, [cards, onCount]);
 
   const aiOff = status !== null && !status.available;
   // SF-FR-02: saved cards can still be applied without AI; with none, only the reason shows.

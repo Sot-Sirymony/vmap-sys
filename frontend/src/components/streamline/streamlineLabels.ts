@@ -42,8 +42,9 @@ export const LEVER_LABELS = (): Record<SpeedLever, string> => ({
   REMOVE_WAIT: tr('Remove a wait'),
   UNBLOCK_FIRST: tr('Unblock first'),
   PARALLEL: tr('Do in parallel'),
-  BATCH: tr('Batch'),
-  SHORTEN_LOOP: tr('Shorten the loop'),
+  // V46 (FR-46-15): plain words; the data values do not change.
+  BATCH: tr('Do similar tasks together'),
+  SHORTEN_LOOP: tr('Get feedback earlier'),
   CLOSER_DATE: tr('Set a closer date'),
 });
 
@@ -69,11 +70,32 @@ export const CADENCE_LABELS = (): Record<RepeatCadence, string> => ({
   MONTHLY: tr('Every month'),
 });
 
+/** V46 (FR-46-12, AC-46-12): a stage is Skipped; "Not needed" is only ever the verdict on an item. */
 export const STATE_LABELS = (): Record<StageState, string> => ({
   PENDING: tr('Not done'),
   DONE: tr('Done'),
-  NOT_NEEDED: tr('Not needed'),
+  NOT_NEEDED: tr('Skipped'),
 });
+
+/** V46 (FR-46-15): how a review's status reads. Abandoned reads "Stopped", as the button is "Stop this review". */
+export const STATUS_LABELS = (): Record<string, string> => ({
+  OPEN: tr('Open'),
+  COMPLETED: tr('Completed'),
+  ABANDONED: tr('Stopped'),
+  CANCELLED: tr('Cancelled'),
+});
+
+/** V46 (FR-46-05): what "handled" means in each stage, for "12 of 30 answered". */
+export const PROGRESS_LABELS = (): string[] => [
+  tr('{handled} of {total} answered'),
+  tr('{handled} of {total} decided'),
+  tr('{handled} of {total} simplified'),
+  tr('{handled} of {total} with a way to speed up'),
+  tr('{handled} of {total} with an automation choice'),
+];
+
+/** V46 (FR-46-13): the suggested reason for skipping stage 4 when nothing can be measured yet. */
+export const NO_SPEED_DATA_REASON = (): string => tr('Not enough finished tasks to measure yet');
 
 export const CANDIDATE_REASONS = (): Record<string, string> => ({
   MANY_STEPS: tr('Many open steps'),

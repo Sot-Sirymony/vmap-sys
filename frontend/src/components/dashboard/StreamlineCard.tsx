@@ -31,7 +31,7 @@ export function StreamlineCard({ token, streamline }: { token: string | null; st
     [tr('Open reviews'), String(streamline.openReviews)],
     [tr('Cut this quarter'), String(streamline.cutThisQuarter)],
     [tr('Brought back'), String(streamline.addedBackThisQuarter)],
-    [tr('Median days, start to done'), days(streamline.medianCycleDays)],
+    [tr('Usual days, start to done'), days(streamline.medianCycleDays)],
   ];
 
   return (
@@ -41,7 +41,7 @@ export function StreamlineCard({ token, streamline }: { token: string | null; st
       action={<Box component={Link} to="/streamline" sx={{ color: 'var(--primary)', fontSize: '0.8125rem', fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{tr('All reviews')}</Box>}
       table={
         <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', ...tabular }}>
-          <caption style={{ textAlign: 'left' }}>{tr('Median days from start to done, by week')}</caption>
+          <caption style={{ textAlign: 'left' }}>{tr('Usual days from start to done, by week')}</caption>
           <thead><tr><th scope="col">{tr('Week ending')}</th><th scope="col">{tr('Median')}</th><th scope="col">{tr('Tasks finished')}</th></tr></thead>
           <tbody>
             {trend.map((point) => (

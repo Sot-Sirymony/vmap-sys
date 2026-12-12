@@ -5,12 +5,17 @@ import { currentLocation, renderPage } from '../test/render';
 import type { StreamlineCandidate, StreamlineListItem } from '../types/streamline';
 
 vi.mock('../api/streamlineApi');
+vi.mock('../api/goalApi');
+vi.mock('../api/stepApi');
 // V30: the AI picks card asks for the AI status; answer it here instead of over the network.
 vi.mock('../api/aiApi', () => ({
   getAiStatus: vi.fn().mockResolvedValue({ available: false, reason: 'NO_CONSENT', consentGiven: false, dailyLimit: 20, messagesLeftToday: 20 }),
 }));
 
 const api = await import('../api/streamlineApi');
+const goalApi = await import('../api/goalApi');
+const stepApi = await import('../api/stepApi');
+const { ApiError } = await import('../api/apiClient');
 const { StreamlineListPage, StreamlineStartPage } = await import('./StreamlineListPage');
 const { StreamlineCard } = await import('../components/dashboard/StreamlineCard');
 const { CoachStreamlineCard } = await import('../components/streamline/CoachStreamlineCard');
@@ -19,7 +24,7 @@ const reviews: StreamlineListItem[] = [
   { id: 4, code: 'SR-004', anchorType: 'GOAL', goalId: 3, stepId: null, anchorTitle: 'Save a deposit', status: 'COMPLETED', currentStage: 5,
     startedAt: '2026-11-10T00:00:00Z', completedAt: '2026-11-12T00:00:00Z', deleted: 5, addedBack: 1, stepsBefore: 9, stepsAfter: 4, tasksBefore: 30, tasksAfter: 20 },
   { id: 5, code: 'SR-005', anchorType: 'STEP', goalId: null, stepId: 8, anchorTitle: 'Compare loans', status: 'OPEN', currentStage: 2,
-    startedAt: '2026-11-20T00:00:00Z', completedAt: null, deleted: 0, addedBack: 0, stepsBefore: 0, stepsAfter: 0, tasksBefore: 6, tasksAfter: 6 },
+    startedAt: '2026-11-20T00:00:00Z', completedAt: null, deleted: 0, addedBack: 0, stepsBefore: 0, stepsAfter: 0, tasksBefore: 6, tasksAfter: 6, stageLeft: 3 },
   { id: 6, code: 'SR-006', anchorType: 'STEP', goalId: null, stepId: 9, anchorTitle: 'Old idea', status: 'ABANDONED', currentStage: 3,
     startedAt: '2026-11-01T00:00:00Z', completedAt: null, deleted: 1, addedBack: 0, stepsBefore: 0, stepsAfter: 0, tasksBefore: 2, tasksAfter: 1 },
 ];
@@ -41,36 +46,55 @@ describe('StreamlineListPage (SR-FR-11)', () => {
       hoursRemoved: 0, faster: 0, slower: 0, same: 0, noData: 0 });
   });
 
-  it('lists reviews with their stage or result, and suggestion cards', async () => {
+  it('puts open reviews first as Continue cards, then past reviews, and suggestion cards (V46 FR-46-01)', async () => {
     renderPage(<StreamlineListPage />);
     expect(await screen.findByText('Save a deposit', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByText('Completed')).toBeInTheDocument();
-    expect(screen.getByText('Stage 2: Delete')).toBeInTheDocument();
-    expect(screen.getByText('Abandoned')).toBeInTheDocument();
+    // AC-46-01: "Stage 2 of 5: Delete · 3 left", one click to continue.
+    const card = screen.getByTestId('continue-card');
+    expect(card).toHaveTextContent('Compare loans');
+    expect(card).toHaveTextContent('Stage 2 of 5: Delete · 3 left');
+    expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/streamline/5');
+    const past = screen.getByRole('region', { name: 'Past reviews' });
+    expect(within(past).getByText('Completed')).toBeInTheDocument();
+    expect(within(past).getByText('Stopped')).toBeInTheDocument();
+    expect(within(past).queryByText('Compare loans')).not.toBeInTheDocument();
     expect(screen.getByText('Steps 9 → 4 · 5 cut · 1 brought back')).toBeInTheDocument();
     const cards = screen.getByRole('region', { name: 'Worth streamlining' });
     expect(within(cards).getByText(/Many open steps — 9 open steps/)).toBeInTheDocument();
   });
 
-  it('starts a review from a suggestion and opens it', async () => {
+  it('opens the start preview from a suggestion, keeping its rule; nothing starts yet (V46 FR-46-02)', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.startStreamlineReview).mockResolvedValue({ id: 12 } as never);
     renderPage(<StreamlineListPage />, { path: '/streamline', route: '/streamline' });
     const cards = await screen.findByRole('region', { name: 'Worth streamlining' });
     await user.click(within(cards).getAllByRole('button', { name: 'Run a Streamline review' })[1]);
-    // V45 (FR-45-01): the review records that it came from a suggestion card, and which rule.
-    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { stepId: 8, origin: 'RULE', originRule: 'REPEATED_WORK' });
-    // The page navigates once the start request resolves.
-    await waitFor(() => expect(currentLocation()).toBe('/streamline/12'));
+    await waitFor(() => expect(currentLocation()).toBe('/streamline/new?stepId=8&from=RULE&rule=REPEATED_WORK'));
+    expect(api.startStreamlineReview).not.toHaveBeenCalled();
   });
 
-  it('records a review started after the monthly review as such (V45 FR-45-01)', async () => {
+  it('records a preview opened after the monthly review as such (V45 FR-45-01)', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.startStreamlineReview).mockResolvedValue({ id: 13 } as never);
     renderPage(<StreamlineListPage />, { path: '/streamline', route: '/streamline?from=MONTHLY_REVIEW' });
     const cards = await screen.findByRole('region', { name: 'Worth streamlining' });
     await user.click(within(cards).getAllByRole('button', { name: 'Run a Streamline review' })[0]);
-    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: 3, origin: 'MONTHLY_REVIEW' });
+    await waitFor(() => expect(currentLocation()).toBe('/streamline/new?goalId=3&from=MONTHLY_REVIEW'));
+  });
+
+  it('chooses a goal or step from the page and opens its preview (V46 FR-46-18)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(goalApi.listGoals).mockResolvedValue([
+      { id: 3, code: 'G-003', title: 'Save a deposit', status: 'IN_PROGRESS', archived: false },
+      { id: 4, code: 'G-004', title: 'Finished goal', status: 'COMPLETED', archived: false },
+    ] as never);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([{ id: 8, code: 'S-008', title: 'Compare loans', status: 'NOT_STARTED', archived: false }] as never);
+    renderPage(<StreamlineListPage />, { path: '/streamline', route: '/streamline' });
+    await user.click(await screen.findByRole('button', { name: 'Choose a goal or step' }));
+    const list = await screen.findByRole('list', { name: 'Open goals and steps' });
+    expect(within(list).queryByText('Finished goal')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Search by title or code'), 'loans');
+    expect(within(list).queryByText('Save a deposit')).not.toBeInTheDocument();
+    await user.click(within(list).getByRole('button', { name: /Compare loans/ }));
+    await waitFor(() => expect(currentLocation()).toBe('/streamline/new?stepId=8&from=OTHER'));
   });
 
   it('shows the results of completed reviews (V45 FR-45-03)', async () => {
@@ -81,17 +105,14 @@ describe('StreamlineListPage (SR-FR-11)', () => {
     expect(screen.queryByRole('region', { name: 'Streamline report' })).not.toBeInTheDocument();
   });
 
-  it('hides a dismissed suggestion, and says why a review could not start', async () => {
+  it('hides a dismissed suggestion', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.startStreamlineReview).mockRejectedValue(new Error('This already has an open Streamline review. Finish or abandon it first.'));
     renderPage(<StreamlineListPage />);
     const cards = await screen.findByRole('region', { name: 'Worth streamlining' });
     await user.click(within(cards).getAllByRole('button', { name: 'Not now' })[0]);
     expect(within(cards).queryByText(/9 open steps/)).not.toBeInTheDocument();
     // V32 D-32-12: saved on the server with its rule, so it holds on every device.
     expect(api.dismissStreamlineCandidates).toHaveBeenCalledWith('token', [{ anchorType: 'GOAL', anchorId: 3, rule: 'MANY_STEPS' }]);
-    await user.click(within(cards).getByRole('button', { name: 'Run a Streamline review' }));
-    expect(await screen.findByText(/already has an open Streamline review/)).toBeInTheDocument();
   });
 
 
@@ -121,6 +142,8 @@ describe('StreamlineListPage (SR-FR-11)', () => {
     vi.mocked(api.listStreamlineCandidates).mockResolvedValue([]);
     renderPage(<StreamlineListPage />);
     expect(await screen.findByText(/No Streamline reviews yet/)).toBeInTheDocument();
+    // FR-46-18: the empty state offers a start instead of sending the user away.
+    expect(screen.getAllByRole('button', { name: 'Choose a goal or step' }).length).toBeGreaterThan(0);
   });
 
   it('shows the error when reviews cannot load', async () => {
@@ -130,31 +153,83 @@ describe('StreamlineListPage (SR-FR-11)', () => {
   });
 });
 
-describe('StreamlineStartPage (SR-FR-01)', () => {
-  it('starts a review of the goal in the address and opens it', async () => {
+describe('StreamlineStartPage (SR-FR-01, V46 FR-46-02 and FR-46-03)', () => {
+  const preview = { anchorType: 'GOAL' as const, anchorId: 3, anchorCode: 'G-003', anchorTitle: 'Save a deposit', steps: 6, tasks: 24,
+    estimatedHours: 40, minutes: 20, openReviewId: null, startable: true, reason: null };
+
+  it('previews the goal, then starts the review only when Start review is pressed (AC-46-02)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.previewStreamlineReview).mockResolvedValue(preview);
     vi.mocked(api.startStreamlineReview).mockResolvedValue({ id: 21 } as never);
     renderPage(<StreamlineStartPage />, { route: '/streamline/new?goalId=3&from=PLAN', path: '/streamline/new' });
+    const panel = await screen.findByTestId('streamline-preview');
+    expect(panel).toHaveTextContent('Save a deposit');
+    expect(panel).toHaveTextContent('6');
+    expect(panel).toHaveTextContent('24');
+    expect(panel).toHaveTextContent('About 20 minutes');
+    expect(api.startStreamlineReview).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Start review' }));
     await vi.waitFor(() => expect(currentLocation()).toBe('/streamline/21'));
-    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: 3, origin: 'PLAN', originRule: undefined });
+    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: 3, stepId: undefined, origin: 'PLAN', originRule: undefined });
   });
 
   it('keeps the rule of a suggestion card, and records an unknown start as Other (V45 FR-45-01)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.previewStreamlineReview).mockResolvedValue({ ...preview, anchorType: 'STEP', anchorId: 8 });
     vi.mocked(api.startStreamlineReview).mockResolvedValue({ id: 22 } as never);
     const { unmount } = renderPage(<StreamlineStartPage />, { route: '/streamline/new?stepId=8&from=RULE&rule=MANY_TASKS', path: '/streamline/new' });
-    await vi.waitFor(() => expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { stepId: 8, origin: 'RULE', originRule: 'MANY_TASKS' }));
+    await user.click(await screen.findByRole('button', { name: 'Start review' }));
+    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: undefined, stepId: 8, origin: 'RULE', originRule: 'MANY_TASKS' });
     unmount();
     renderPage(<StreamlineStartPage />, { route: '/streamline/new?stepId=8&from=SOMEWHERE', path: '/streamline/new' });
-    await vi.waitFor(() => expect(api.startStreamlineReview).toHaveBeenLastCalledWith('token', { stepId: 8, origin: 'OTHER', originRule: undefined }));
+    await user.click(await screen.findByRole('button', { name: 'Start review' }));
+    expect(api.startStreamlineReview).toHaveBeenLastCalledWith('token', { goalId: undefined, stepId: 8, origin: 'OTHER', originRule: undefined });
   });
 
-  it('explains why it could not start, with a way back to all reviews', async () => {
+  it('offers Continue review when one is already open (AC-46-03)', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.startStreamlineReview).mockRejectedValue(new Error('This step has no open tasks to streamline yet.'));
+    vi.mocked(api.previewStreamlineReview).mockResolvedValue({ ...preview, openReviewId: 9, startable: false });
+    renderPage(<StreamlineStartPage />, { route: '/streamline/new?goalId=3&from=PLAN', path: '/streamline/new' });
+    await user.click(await screen.findByRole('button', { name: 'Continue review' }));
+    expect(currentLocation()).toBe('/streamline/9');
+    expect(screen.queryByRole('button', { name: 'Start review' })).not.toBeInTheDocument();
+  });
+
+  it('turns a refused start into Continue review when another tab opened one first', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.previewStreamlineReview).mockResolvedValue(preview);
+    vi.mocked(api.startStreamlineReview).mockRejectedValue(new ApiError('This already has an open Streamline review.', 400, 'STREAMLINE_REVIEW_OPEN', undefined, undefined, 31));
+    renderPage(<StreamlineStartPage />, { route: '/streamline/new?goalId=3', path: '/streamline/new' });
+    await user.click(await screen.findByRole('button', { name: 'Start review' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue review' }));
+    expect(currentLocation()).toBe('/streamline/31');
+  });
+
+  it('explains why it cannot start, and Not now goes to all reviews when opened directly', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.previewStreamlineReview).mockResolvedValue({ ...preview, steps: 0, tasks: 0, minutes: 0, startable: false,
+      reason: 'This step has no open tasks to streamline yet.' });
     renderPage(<StreamlineStartPage />, { route: '/streamline/new?stepId=8', path: '/streamline/new' });
     expect(await screen.findByText('This step has no open tasks to streamline yet.')).toBeInTheDocument();
-    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { stepId: 8, origin: 'OTHER', originRule: undefined });
-    await user.click(screen.getByRole('button', { name: 'All reviews' }));
+    expect(screen.queryByRole('button', { name: 'Start review' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
     expect(currentLocation()).toBe('/streamline');
+  });
+
+  it('shows a failed start and a missing anchor', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.previewStreamlineReview).mockResolvedValue(preview);
+    vi.mocked(api.startStreamlineReview).mockRejectedValue(new Error('Could not start the review.'));
+    const { unmount } = renderPage(<StreamlineStartPage />, { route: '/streamline/new?goalId=3', path: '/streamline/new' });
+    await user.click(await screen.findByRole('button', { name: 'Start review' }));
+    expect(await screen.findByText('Could not start the review.')).toBeInTheDocument();
+    unmount();
+    vi.mocked(api.previewStreamlineReview).mockRejectedValue(new Error('Goal not found: 99'));
+    const second = renderPage(<StreamlineStartPage />, { route: '/streamline/new?goalId=99', path: '/streamline/new' });
+    expect(await screen.findByText('Goal not found: 99')).toBeInTheDocument();
+    second.unmount();
+    renderPage(<StreamlineStartPage />, { route: '/streamline/new', path: '/streamline/new' });
+    expect(screen.getByText('Choose a goal or a step to streamline (one, not both).')).toBeInTheDocument();
   });
 });
 
@@ -167,7 +242,7 @@ describe('StreamlineCard (SR-FR-13)', () => {
       cycleTrend: [{ weekEnd: '2026-11-17', medianDays: null, tasks: 1 }, { weekEnd: '2026-11-24', medianDays: 3.5, tasks: 4 }],
     }} />);
     expect(screen.getByText('Cut this quarter').nextSibling).toHaveTextContent('6');
-    expect(screen.getByText('Median days, start to done').nextSibling).toHaveTextContent('3.5 days');
+    expect(screen.getByText('Usual days, start to done').nextSibling).toHaveTextContent('3.5 days');
     expect(await screen.findAllByRole('button', { name: 'Run a Streamline review' })).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: /View as table/ }));
     expect(screen.getByRole('table')).toHaveTextContent('Tasks finished');

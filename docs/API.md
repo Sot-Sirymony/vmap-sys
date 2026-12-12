@@ -1388,8 +1388,9 @@ signed-in user; another user's review answers **404**.
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/api/streamline-reviews` | `{ goalId }` or `{ stepId }`, plus `origin`, `originRule` (V45) | Starts a review; **400** if one is already open for it, or it has nothing open. V45 (FR-45-01): `origin` is PLAN, RULE, AI_PICK, NUDGE, MONTHLY_REVIEW or OTHER (missing = OTHER); `originRule` (a candidate rule, e.g. MANY_STEPS) is kept only when `origin` is RULE |
-| GET | `/api/streamline-reviews` | | Your reviews, newest first, with steps and tasks before and after |
+| POST | `/api/streamline-reviews` | `{ goalId }` or `{ stepId }`, plus `origin`, `originRule` (V45) | Starts a review; **400** if one is already open for it, or it has nothing open. V46 (FR-46-03): the refusal for an open review has `code: "STREAMLINE_REVIEW_OPEN"` and `openReviewId`. V45 (FR-45-01): `origin` is PLAN, RULE, AI_PICK, NUDGE, MONTHLY_REVIEW or OTHER (missing = OTHER); `originRule` (a candidate rule, e.g. MANY_STEPS) is kept only when `origin` is RULE |
+| GET | `/api/streamline-reviews/preview?goalId=` or `?stepId=` | | V46 (FR-46-02, FR-46-03): what a review would cover; creates nothing. `{ anchorType, anchorId, anchorCode, anchorTitle, steps, tasks, estimatedHours, minutes, openReviewId, startable, reason }`. `minutes` is about 20 s per item plus 2 min per later stage, rounded to 5 (Q-46-2). `openReviewId` is set when one is already open. **404** for another user's goal or step; **400** without exactly one anchor |
+| GET | `/api/streamline-reviews` | | Your reviews, newest first, with steps and tasks before and after. V46: cancelled reviews are left out; each item has `stageLeft`, the items still left in an open review's current stage |
 | GET | `/api/streamline-reviews/candidates` | | Goals and steps worth streamlining (at most 5) |
 | GET | `/api/streamline-reviews/{id}` | | The review, its items, stages and summary |
 | GET | `/api/streamline-reviews/{id}/summary` | | The summary only |
@@ -1401,14 +1402,22 @@ signed-in user; another user's review answers **404**.
 | PUT | `/api/streamline-reviews/{id}/items/{itemId}/simplify` | `{ title, description, owner, estimatedHours, markSimple, note }` | Stage 3 |
 | PUT | `/api/streamline-reviews/{id}/target` | `{ targetCycleDays }` | Stage 4 |
 | POST | `/api/streamline-reviews/{id}/items/{itemId}/repeat` | `{ cadence }` | Stage 5; tasks only |
-| POST | `/api/streamline-reviews/{id}/stages/{n}/complete` | | Current stage only. Stage 1 needs every item answered; stage 2 needs every unclear item decided |
-| POST | `/api/streamline-reviews/{id}/stages/{n}/not-needed` | `{ reason }` | Reason of at least 10 characters, kept |
-| POST | `/api/streamline-reviews/{id}/abandon` | | Decisions already applied stay |
+| POST | `/api/streamline-reviews/{id}/stages/{n}/complete` | | Current stage only. Stage 1 needs every item answered; stage 2 needs every unclear item decided. V46 (FR-46-20): a refusal for items left is counted on the review (`refused_completions`) |
+| POST | `/api/streamline-reviews/{id}/stages/{n}/not-needed` | `{ reason }` | "Skip this stage" in the interface (V46). Reason of at least 10 characters, kept |
+| POST | `/api/streamline-reviews/{id}/abandon` | | "Stop this review" in the interface (V46). Decisions already applied stay |
+| POST | `/api/streamline-reviews/{id}/cancel` | | V46 (FR-46-04): only while nothing has been answered, decided or changed and no stage is done (**400** otherwise). Status becomes CANCELLED: kept, but left out of lists, counts and the export; the goal or step can be reviewed again at once. **404** for anyone else, coaches included |
 | POST | `/api/streamline-reviews/{id}/stages/{n}/suggestions?language=en` | | AI suggestions for an open stage. Subject to AI consent, the daily limit (**429**) and the monthly cap (**503**); changes nothing |
 | GET | `/api/coach/participants/{id}/streamline-reviews` and `/{reviewId}` | | A coach's read-only view |
 | GET | `/api/v1/streamline-results` | | V45 (FR-45-03): `{ completed, withResult, pending, cut, broughtBack, netRemoved, hoursRemoved, faster, slower, same, noData }` for your completed reviews. A review 90 days past completion uses its fixed result; `pending` reviews use live figures and are never faster or slower |
 | GET | `/api/v1/coach/participants/{id}/streamline-results` | | V45 (FR-45-04): the same for a participant; coach of the participant's active cohort only (**404** otherwise) |
 | GET | `/api/v1/admin/streamline-report?days=90` | `days` 30, 90 or 365 (anything else = 90) | V45 (FR-45-05): needs **View Streamline report** (**403** otherwise). Counts only: `{ days, users, started, completed, abandoned, origins: [{key, users, count, completed, hidden}], stages: [...], resultsHidden, reviewsWithResult, netRemoved, hoursRemoved, faster, slower, noData, methodHidden, itemsQuestioned, itemsNamed, reviewsWithHint }`. Any group of fewer than 5 users has `hidden: true` and null counts (D-23-3) |
+
+V46: each stage in a review response gains `handled`, `total`, `required` (stages 1 and 2) and `left` (item ids still
+to handle), from the same rule that decides whether the stage can be finished (NFR-46-04). Reviews gain
+`cancellable` and `hasCompletedReview`. Choosing source SELF without an owner saves the user's full name as the owner
+(FR-46-08); a later source other than SELF clears it. The report gains `cancelled`, `medianDaysToFinish` and
+`refusedPerCompleted` (the last two null when fewer than 5 users completed a review); `started` and `abandoned` leave
+cancelled reviews out. Status values now include CANCELLED.
 
 Review and list responses gain `origin` (V45). Items gain `ownerUnnamed`. The summary's `nothingBroughtBack` is
 replaced by `addBackHint` (V45, BR-45-05): true when items were cut and fewer than 1 in 10 came back.

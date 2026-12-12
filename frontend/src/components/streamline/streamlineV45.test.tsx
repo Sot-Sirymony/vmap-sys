@@ -96,11 +96,22 @@ describe('Streamline results card, V45 (FR-45-03, FR-45-04)', () => {
 });
 
 describe('Streamline report card, V45 (FR-45-05)', () => {
+  it('shows time to finish and refused completions for five users or more (V46 AC-46-17)', async () => {
+    vi.mocked(streamlineApi.getStreamlineReport).mockResolvedValue(report({ cancelled: 4, medianDaysToFinish: 2.5, refusedPerCompleted: 0.4 }));
+    renderPage(<StreamlineReportCard token="token" />);
+    const card = await screen.findByRole('region', { name: 'Streamline report' });
+    await waitFor(() => expect(card).toHaveTextContent('4 cancelled before anything changed'));
+    expect(within(card).getByTestId('report-ux')).toHaveTextContent('Usual time from start to finish: 2.5 days. "Done, next stage" refused 0.4 times per completed review.');
+  });
+
   it('shows counts, hides small groups and changes period', async () => {
     const user = userEvent.setup();
     renderPage(<StreamlineReportCard token="token" />);
     const card = await screen.findByRole('region', { name: 'Streamline report' });
-    await waitFor(() => expect(card).toHaveTextContent('20 reviews started by 12 users: 14 completed, 2 abandoned.'));
+    await waitFor(() => expect(card).toHaveTextContent('20 reviews started by 12 users: 14 completed, 2 stopped.'));
+    // V46 (FR-46-20): cancelled apart, and time to finish hidden for fewer than 5 users.
+    expect(card).toHaveTextContent('0 cancelled before anything changed');
+    expect(within(card).getByTestId('report-ux')).toHaveTextContent('Fewer than 5 users completed a review in this period.');
     const origins = within(card).getByRole('table', { name: 'Where reviews were started' });
     const plan = within(origins).getByRole('row', { name: /Goal or step menu/ });
     expect(within(plan).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['8', '11', '9']);

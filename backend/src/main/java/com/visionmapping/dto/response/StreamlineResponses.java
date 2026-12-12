@@ -21,7 +21,18 @@ public final class StreamlineResponses {
     private StreamlineResponses() {
     }
 
-    public record Stage(int number, StreamlineStageState state, String reason, boolean unlocked) {
+    /**
+     * One stage of a review. V46 (FR-46-05, NFR-46-04): handled and total come from
+     * the same server rule that decides whether the stage can be finished; left
+     * lists the items still to handle, in page order. required is true for stages
+     * 1 and 2, whose items must all be handled; in stages 3 to 5 the counts only
+     * show how far the user got.
+     */
+    public record Stage(int number, StreamlineStageState state, String reason, boolean unlocked,
+                        int handled, int total, boolean required, List<Long> left) {
+        public Stage {
+            left = Copies.list(left);
+        }
     }
 
     public record Item(
@@ -109,11 +120,47 @@ public final class StreamlineResponses {
             List<Item> items,
             Summary summary,
             // V45 (FR-45-01): where the review was started from; null before V45.
-            com.visionmapping.entity.enums.StreamlineOrigin origin) {
+            com.visionmapping.entity.enums.StreamlineOrigin origin,
+            // V46 (FR-46-04): open and nothing answered, decided or changed yet, so it can be cancelled.
+            boolean cancellable,
+            // V46 (FR-46-11, FR-46-19): the owner has finished a review before; tips start closed.
+            boolean hasCompletedReview) {
         public Review {
             stages = Copies.list(stages);
             items = Copies.list(items);
         }
+
+        /** The V45 shape, kept for callers that build a review without the V46 fields. */
+        @SuppressWarnings("java:S107")
+        public Review(Long id, String code, String anchorType, Long goalId, Long stepId, String anchorCode, String anchorTitle,
+                      StreamlineStatus status, int currentStage, List<Stage> stages, BigDecimal baselineCycleDays,
+                      BigDecimal targetCycleDays, BigDecimal currentCycleDays, BigDecimal waitingDays, BigDecimal blockedDays,
+                      Instant startedAt, Instant completedAt, List<Item> items, Summary summary,
+                      com.visionmapping.entity.enums.StreamlineOrigin origin) {
+            this(id, code, anchorType, goalId, stepId, anchorCode, anchorTitle, status, currentStage, stages, baselineCycleDays,
+                    targetCycleDays, currentCycleDays, waitingDays, blockedDays, startedAt, completedAt, items, summary, origin,
+                    false, false);
+        }
+    }
+
+    /**
+     * V46 (FR-46-02, FR-46-03): what a review of a goal or step would cover, before
+     * it starts. openReviewId is set when one is already open; startable is false
+     * (with a reason) when there is nothing to review. minutes is a rough guide
+     * (Q-46-2), never a promise.
+     */
+    public record Preview(
+            String anchorType,
+            Long anchorId,
+            String anchorCode,
+            String anchorTitle,
+            int steps,
+            int tasks,
+            BigDecimal estimatedHours,
+            int minutes,
+            Long openReviewId,
+            boolean startable,
+            String reason) {
     }
 
     public record ListItem(
@@ -133,7 +180,9 @@ public final class StreamlineResponses {
             int stepsAfter,
             int tasksBefore,
             int tasksAfter,
-            com.visionmapping.entity.enums.StreamlineOrigin origin) {
+            com.visionmapping.entity.enums.StreamlineOrigin origin,
+            // V46 (FR-46-01): for an open review, items still left in its current stage.
+            int stageLeft) {
     }
 
     /** §6.2: a goal or step worth streamlining, and why. */
@@ -231,7 +280,13 @@ public final class StreamlineResponses {
             boolean methodHidden,
             Long itemsQuestioned,
             Long itemsNamed,
-            Long reviewsWithHint) {
+            Long reviewsWithHint,
+            // V46 (FR-46-20): cancelled reviews are left out of started and abandoned and counted here.
+            long cancelled,
+            // V46 (FR-46-20): median days from start to finish, and refused "Done" per completed review;
+            // null (hidden) when the completed reviews come from fewer than 5 users.
+            BigDecimal medianDaysToFinish,
+            BigDecimal refusedPerCompleted) {
         public Report {
             origins = Copies.list(origins);
             stages = Copies.list(stages);

@@ -3,13 +3,15 @@ import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { dismissStreamlineCandidates, listStreamlineCandidates, listStreamlineReviews, startStreamlineReview } from '../api/streamlineApi';
+import MuiButton from '@mui/material/Button';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { dismissStreamlineCandidates, listStreamlineCandidates, listStreamlineReviews } from '../api/streamlineApi';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
-import { CANDIDATE_REASONS, STAGE_NAMES } from '../components/streamline/streamlineLabels';
+import { CANDIDATE_REASONS, STAGE_NAMES, STATUS_LABELS } from '../components/streamline/streamlineLabels';
+import { previewPath, StreamlineAnchorPicker, StreamlinePreviewPanel, type StreamlineAnchor } from '../components/streamline/StreamlineStart';
 import { RepeatingTasksCard } from '../components/streamline/RepeatingTasksCard';
 import { StreamlineReportCard } from '../components/streamline/StreamlineReportCard';
 import { StreamlineResultsCard } from '../components/streamline/StreamlineResultsCard';
@@ -107,7 +109,12 @@ export function StreamlineCandidates({ token, candidates, onStart, limit, title 
   );
 }
 
-/** V27 SR-FR-11: open and completed Streamline reviews, and goals or steps worth streamlining. */
+/**
+ * V27 SR-FR-11: Streamline reviews and goals or steps worth streamlining.
+ * V46: open reviews come first as Continue cards (FR-46-01), then suggestions,
+ * then Past reviews. Every start goes through the preview (FR-46-02), and the
+ * page itself offers Choose a goal or step (FR-46-18).
+ */
 export function StreamlineListPage() {
   const { token, user } = useAuth();
   const navigate = useNavigate();
@@ -117,8 +124,9 @@ export function StreamlineListPage() {
   const [reviews, setReviews] = useState<StreamlineListItem[] | null>(null);
   const [candidates, setCandidates] = useState<StreamlineCandidate[]>([]);
   const [error, setError] = useState('');
-  const [startError, setStartError] = useState('');
+  const [choosing, setChoosing] = useState(false);
   const names = STAGE_NAMES();
+  const statuses = STATUS_LABELS();
 
   useEffect(() => {
     if (!token) return;
@@ -126,95 +134,117 @@ export function StreamlineListPage() {
     listStreamlineCandidates(token).then(setCandidates).catch(() => setCandidates([]));
   }, [token]);
 
-  async function start(anchor: { goalId?: number; stepId?: number }, origin: StreamlineOrigin, originRule?: string) {
-    if (!token) return;
-    setStartError('');
-    try {
-      const review = await startStreamlineReview(token, fromMonthly
-        ? { ...anchor, origin: 'MONTHLY_REVIEW' }
-        : { ...anchor, origin, originRule: origin === 'RULE' ? originRule : undefined });
-      navigate(`/streamline/${review.id}`);
-    } catch (startFailure) {
-      setStartError(startFailure instanceof Error ? tr(startFailure.message) : tr('Could not start the review.'));
-    }
+  /** FR-46-02: every start opens the preview; the origin is recorded only when Start review is pressed. */
+  function preview(anchor: StreamlineAnchor, origin: StreamlineOrigin, originRule?: string) {
+    navigate(fromMonthly ? previewPath(anchor, 'MONTHLY_REVIEW') : previewPath(anchor, origin, originRule));
   }
+
+  const open = (reviews ?? []).filter((review) => review.status === 'OPEN');
+  const past = (reviews ?? []).filter((review) => review.status !== 'OPEN');
+  const chooseButton = <Button variant="secondary" onClick={() => setChoosing(true)}>{tr('Choose a goal or step')}</Button>;
 
   return (
     <PageSection
       title={tr('Streamline')}
-      subtitle={tr('Trim a goal or a step in five stages: question, delete, simplify, speed up, then automate. Start from the Streamline action on any goal or step.')}
+      subtitle={tr('Trim a goal or a step in five stages: question, delete, simplify, speed up, then automate.')}
+      actions={token ? chooseButton : undefined}
     >
-      {startError && <Alert severity="warning">{startError}</Alert>}
+      {/* FR-46-01: an open review is one click away, above everything else. */}
+      {open.length > 0 && (
+        <Box component="section" aria-labelledby="streamline-continue" sx={{ display: 'grid', gap: 1 }}>
+          <Typography id="streamline-continue" variant="subtitle2" component="h2">{tr('Continue where you left off')}</Typography>
+          {open.map((review) => (
+            <Box key={review.id} sx={{ ...surface('card'), display: 'flex', gap: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="continue-card">
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body1" sx={{ fontWeight: 600 }}>{review.anchorTitle}</Typography>
+                <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>
+                  {tr('Stage {number} of 5: {name}', { number: review.currentStage, name: names[review.currentStage - 1] })}
+                  {review.currentStage <= 2 && (review.stageLeft ?? 0) > 0 ? ` · ${tr('{count} left', { count: review.stageLeft ?? 0 })}` : ''}
+                </Typography>
+              </Box>
+              <MuiButton variant="contained" component={Link} to={`/streamline/${review.id}`}>{tr('Continue')}</MuiButton>
+            </Box>
+          ))}
+        </Box>
+      )}
       {/* V30 (D-30-4): AI picks first; the rule cards below still work without AI. */}
-      {token && <StreamlineAiPicks token={token} onStart={(pick) => void start(pick.anchorType === 'GOAL' ? { goalId: pick.anchorId } : { stepId: pick.anchorId }, 'AI_PICK')} />}
-      <StreamlineCandidates token={token} candidates={candidates} onStart={(candidate) => void start(candidate.anchorType === 'GOAL' ? { goalId: candidate.anchorId } : { stepId: candidate.anchorId }, 'RULE', candidate.reason)} />
+      {token && <StreamlineAiPicks token={token} onStart={(pick) => preview(pick.anchorType === 'GOAL' ? { goalId: pick.anchorId } : { stepId: pick.anchorId }, 'AI_PICK')} />}
+      <StreamlineCandidates token={token} candidates={candidates} onStart={(candidate) => preview(candidate.anchorType === 'GOAL' ? { goalId: candidate.anchorId } : { stepId: candidate.anchorId }, 'RULE', candidate.reason)} />
       {/* V45 (FR-45-03): what completed reviews achieved. */}
       {token && <StreamlineResultsCard token={token} />}
       {error && <ErrorMessage message={error} />}
       {!reviews && !error && <Loading />}
       {reviews && reviews.length === 0 && (
-        <EmptyState>{tr('No Streamline reviews yet. Open a goal or step and choose Streamline.')}</EmptyState>
+        // FR-46-18: start from here instead of being sent away.
+        <EmptyState action={token ? chooseButton : undefined} headline={tr('No Streamline reviews yet')}>
+          {tr('Choose a goal or step to see what a review would cover before you start.')}
+        </EmptyState>
       )}
-      {reviews && reviews.length > 0 && (
-        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1 }}>
-          {reviews.map((review) => (
-            <Box component="li" key={review.id}>
-              <Box component={Link} to={`/streamline/${review.id}`} sx={{ ...surface('card', { interactive: true }), display: 'flex', gap: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', color: 'inherit', textDecoration: 'none' }}>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body1" sx={{ fontWeight: 600 }}>{review.anchorTitle}</Typography>
-                  <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>
-                    {review.code} · {review.anchorType === 'GOAL' ? tr('Goal') : tr('Step')} · {new Date(review.startedAt).toLocaleDateString()}
-                  </Typography>
-                </Box>
-                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>
-                    {tr('Steps {before} → {after} · {cut} cut · {back} brought back', { before: review.stepsBefore, after: review.stepsAfter, cut: review.deleted, back: review.addedBack })}
-                  </Typography>
-                  <Chip size="small" label={review.status === 'OPEN' ? tr('Stage {number}: {name}', { number: review.currentStage, name: names[review.currentStage - 1] }) : review.status === 'COMPLETED' ? tr('Completed') : tr('Abandoned')}
-                    // Outlined chips draw the colour as text, and MUI's success green is a fill colour that fails 4.5:1 as text.
-                    color={review.status === 'OPEN' ? 'primary' : 'default'} variant="outlined" />
+      {past.length > 0 && (
+        <Box component="section" aria-labelledby="streamline-past" sx={{ display: 'grid', gap: 1 }}>
+          <Typography id="streamline-past" variant="subtitle2" component="h2">{tr('Past reviews')}</Typography>
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1 }}>
+            {past.map((review) => (
+              <Box component="li" key={review.id}>
+                <Box component={Link} to={`/streamline/${review.id}`} sx={{ ...surface('card', { interactive: true }), display: 'flex', gap: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', color: 'inherit', textDecoration: 'none' }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 600 }}>{review.anchorTitle}</Typography>
+                    <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>
+                      {review.code} · {review.anchorType === 'GOAL' ? tr('Goal') : tr('Step')} · {new Date(review.startedAt).toLocaleDateString()}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>
+                      {tr('Steps {before} → {after} · {cut} cut · {back} brought back', { before: review.stepsBefore, after: review.stepsAfter, cut: review.deleted, back: review.addedBack })}
+                    </Typography>
+                    {/* Outlined chips draw the colour as text, and MUI's success green is a fill colour that fails 4.5:1 as text. */}
+                    <Chip size="small" label={statuses[review.status]} color="default" variant="outlined" />
+                  </Box>
                 </Box>
               </Box>
-            </Box>
-          ))}
+            ))}
+          </Box>
         </Box>
       )}
       {token && <RepeatingTasksCard token={token} />}
       {/* V45 (FR-45-05): counts only, for holders of "View Streamline report". */}
       {token && can(user, 'VIEW_STREAMLINE_REPORT') && <StreamlineReportCard token={token} />}
+      {choosing && token && (
+        <StreamlineAnchorPicker token={token} onClose={() => setChoosing(false)}
+          onChoose={(anchor) => { setChoosing(false); preview(anchor, 'OTHER'); }} />
+      )}
     </PageSection>
   );
 }
 
-/** /streamline/new?goalId= or ?stepId=: starts a review and opens it (SR-FR-01). */
+/**
+ * /streamline/new?goalId= or ?stepId=: V46 (FR-46-02) the start preview. The
+ * review is created only when Start review is pressed (SR-FR-01), with the
+ * origin from the link (V45 FR-45-01).
+ */
 export function StreamlineStartPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!token) return;
-    const goalId = params.get('goalId');
-    const stepId = params.get('stepId');
-    // V45 (FR-45-01): where the link came from, and the rule of a suggestion card.
-    const from = params.get('from') as StreamlineOrigin | null;
-    const origin: StreamlineOrigin = from && ['PLAN', 'RULE', 'AI_PICK', 'NUDGE', 'MONTHLY_REVIEW'].includes(from) ? from : 'OTHER';
-    const originRule = origin === 'RULE' ? params.get('rule') ?? undefined : undefined;
-    let cancelled = false;
-    startStreamlineReview(token, { ...(goalId ? { goalId: Number(goalId) } : { stepId: Number(stepId) }), origin, originRule })
-      .then((review) => !cancelled && navigate(`/streamline/${review.id}`, { replace: true }))
-      .catch((startError: unknown) => !cancelled && setError(startError instanceof Error ? tr(startError.message) : tr('Could not start the review.')));
-    return () => {
-      cancelled = true;
-    };
-  }, [token, params, navigate]);
+  const goalId = Number(params.get('goalId')) || undefined;
+  const stepId = goalId ? undefined : Number(params.get('stepId')) || undefined;
+  const from = params.get('from') as StreamlineOrigin | null;
+  const origin: StreamlineOrigin = from && ['PLAN', 'RULE', 'AI_PICK', 'NUDGE', 'MONTHLY_REVIEW'].includes(from) ? from : 'OTHER';
+  const originRule = origin === 'RULE' ? params.get('rule') ?? undefined : undefined;
+  // Not now goes back to where the user came from, or to the Streamline page when the preview was opened directly.
+  const notNow = () => (location.key === 'default' ? navigate('/streamline') : navigate(-1));
 
   return (
-    <PageSection title={tr('Streamline')} subtitle="">
-      {error ? (
-        <Alert severity="warning" action={<Button variant="secondary" onClick={() => navigate('/streamline')}>{tr('All reviews')}</Button>}>{error}</Alert>
-      ) : <Loading />}
+    <PageSection title={tr('Streamline')} subtitle={tr('See what a review covers before you start.')}>
+      {!token || (!goalId && !stepId) ? (
+        <Alert severity="warning" action={<Button variant="secondary" onClick={() => navigate('/streamline')}>{tr('All reviews')}</Button>}>
+          {tr('Choose a goal or a step to streamline (one, not both).')}
+        </Alert>
+      ) : (
+        <StreamlinePreviewPanel token={token} anchor={{ goalId, stepId }} origin={origin} originRule={originRule}
+          onOpen={(id) => navigate(`/streamline/${id}`, { replace: true })} onNotNow={notNow} />
+      )}
     </PageSection>
   );
 }

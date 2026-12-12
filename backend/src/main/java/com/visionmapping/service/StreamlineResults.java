@@ -192,7 +192,10 @@ public class StreamlineResults {
         permissions.require(viewer, Permission.VIEW_STREAMLINE_REPORT, "You do not have permission to perform this action.");
         int period = REPORT_DAYS.contains(days) ? days : 90;
         Instant since = Instant.now(clock).minus(Duration.ofDays(period));
-        List<StreamlineReview> started = reviews.findByStartedAtGreaterThanEqual(since);
+        List<StreamlineReview> all = reviews.findByStartedAtGreaterThanEqual(since);
+        // V46 (FR-46-20): a cancelled review was a wrong click, not a start; it is counted on its own.
+        long cancelled = all.stream().filter(review -> review.getStatus() == StreamlineStatus.CANCELLED).count();
+        List<StreamlineReview> started = all.stream().filter(review -> review.getStatus() != StreamlineStatus.CANCELLED).toList();
         Set<Long> users = started.stream().map(StreamlineReviewService::ownerId).collect(Collectors.toSet());
         long completed = started.stream().filter(review -> review.getStatus() == StreamlineStatus.COMPLETED).count();
         long abandoned = started.stream().filter(review -> review.getStatus() == StreamlineStatus.ABANDONED).count();
@@ -240,13 +243,35 @@ public class StreamlineResults {
         long withHint = items.countCutPerCompletedReview(since).stream()
                 .filter(cutRow -> StreamlineReviewService.addBackHint(number(cutRow, 1), number(cutRow, 2))).count();
 
+        // V46 (FR-46-20): time to finish and refused "Done" presses, hidden like the method counts.
+        List<StreamlineReview> finished = started.stream()
+                .filter(review -> review.getStatus() == StreamlineStatus.COMPLETED && review.getCompletedAt() != null).toList();
+        boolean uxHidden = completedUsers.size() < MIN_GROUP || finished.isEmpty();
+        BigDecimal medianDays = uxHidden ? null : median(finished.stream()
+                .map(review -> BigDecimal.valueOf(Duration.between(review.getStartedAt(), review.getCompletedAt()).toMinutes())
+                        .divide(BigDecimal.valueOf(MINUTES_PER_DAY), 1, RoundingMode.HALF_UP))
+                .toList());
+        BigDecimal refused = uxHidden ? null : BigDecimal.valueOf(finished.stream().mapToLong(StreamlineReview::getRefusedCompletions).sum())
+                .divide(BigDecimal.valueOf(finished.size()), 1, RoundingMode.HALF_UP);
+
         return new StreamlineResponses.Report(period, users.size(), started.size(), completed, abandoned, origins, stages,
                 resultsHidden, resultsHidden ? null : (long) fixed.size(), net, hours,
                 resultsHidden ? null : outcomes.getOrDefault("FASTER", 0L),
                 resultsHidden ? null : outcomes.getOrDefault("SLOWER", 0L),
                 resultsHidden ? null : outcomes.getOrDefault("NO_DATA", 0L),
                 methodHidden, methodHidden ? null : number(owners, 1), methodHidden ? null : number(owners, 2),
-                methodHidden ? null : withHint);
+                methodHidden ? null : withHint, cancelled, medianDays, refused);
+    }
+
+    private static final long MINUTES_PER_DAY = 24L * 60;
+
+    /** The middle value, or the mean of the two middle values, to one decimal place. */
+    static BigDecimal median(List<BigDecimal> values) {
+        List<BigDecimal> sorted = values.stream().sorted().toList();
+        int middle = sorted.size() / 2;
+        BigDecimal value = sorted.size() % 2 == 1 ? sorted.get(middle)
+                : sorted.get(middle - 1).add(sorted.get(middle)).divide(BigDecimal.valueOf(2), 1, RoundingMode.HALF_UP);
+        return value.setScale(1, RoundingMode.HALF_UP);
     }
 
     /** NFR-45-04: a group with fewer than MIN_GROUP users shows no counts. */

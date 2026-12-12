@@ -1,4 +1,4 @@
-# UAT checklist – Streamline (V27, V30, V32, V45)
+# UAT checklist – Streamline (V27, V30, V32, V45, V46)
 
 One script for the whole Streamline feature (BRD 45, BR-45-07 and FR-45-11). It replaces `UAT_V27.md` and
 `UAT_V32.md` for sign-off, and adds the V30 criteria, which never had a script. Those two files are kept for history.
@@ -11,6 +11,7 @@ Sources of the criteria:
 | SAC | [30](VMS_BRD_V30.0.0.md) | Streamline AI: picks, auto-load, batch apply, drafts, advice, Ask |
 | SFC | [32.0.0](VMS_BRD_V32.0.0.md) | Saved suggestions, batch Undo, Draft all, reminders, nudge, dismissals |
 | AC-45 | [45.0.0](VMS_BRD_V45.0.0.md) | Origin, 90-day results, report, named owner, 1-in-10 hint, no repeat rule outside a review |
+| AC-46 | [46.0.0](VMS_BRD_V46.0.0.md) | User experience: continue card, start preview, cancel, stage progress, compact stage 1, finish screen, phone |
 
 ## Set-up
 
@@ -98,6 +99,35 @@ and dark, English and Khmer, and at 360px (case A11Y).
 | COACH-45 | Coach: Busy's participant page | **Streamline results** shows Busy's figures read-only; another user gets "not found" for `/api/v1/coach/participants/{id}/streamline-results` | `StreamlineResultsFlowTests.aCoachReads…` | ☐ |
 | AC-45-12 | This script | Every line has a recorded result and the reviewer signs below | – | ☐ |
 
+## 4a. Easier, faster, clearer (V46)
+
+The usability test that goes with this release is in [UX_TEST_STREAMLINE.md](UX_TEST_STREAMLINE.md).
+
+| ID | Steps | Expected | Automated test | Result |
+| --- | --- | --- | --- | --- |
+| AC-46-01 | Busy: start a review, finish stage 1, leave 3 items undecided in stage 2. Open **Streamline** | A **Continue where you left off** card comes first: "Stage 2 of 5: Delete · 3 left", with **Continue** | `StreamlineListPage.test.tsx`, `StreamlineUxFlowTests.ac46_06…` | ☐ |
+| AC-46-02 | A goal with 6 open steps and 24 open tasks: choose **Streamline** from its menu | A preview shows 6 steps, 24 tasks, the estimated hours and "About N minutes". No review exists until **Start review** | `StreamlineUxFlowTests.ac46_02…`, `StreamlineListPage.test.tsx` | ☐ |
+| AC-46-03 | That goal has an open review: choose **Streamline** again | The preview says so and offers **Continue review**, which opens it | `StreamlineUxFlowTests.ac46_03…`, `StreamlineListPage.test.tsx` | ☐ |
+| AC-46-04 | Start a review and change nothing. **Cancel this review** → confirm | Back on the Streamline page; the review is not in any list or card; the goal can be reviewed again at once. Admin: the report counts it under cancelled, not abandoned | `StreamlineUxFlowTests.ac46_04…`, `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-05 | Answer one item, reload the review | **Cancel** is gone; **Stop this review** is offered | `StreamlineUxFlowTests.ac46_05…`, `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-06 | Stage 1 with 30 items, 27 answered | It says "27 of 30 answered" | `StreamlineUxFlowTests.ac46_06…` | ☐ |
+| AC-46-07 | Same stage: **Done, next stage** | The stage stays; only the 3 unanswered items show (**Show what's left** is on); the reason is next to the button; focus is on the first of them | `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-08 | Turn the network off (DevTools → Offline) and change a verdict | That row says why, offers **Try again**, and the page status says "Some changes were not saved". Network on → **Try again** → "All changes saved" | `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-09 | An item: choose **Needed** and **Myself** | It counts as answered with no name typed; the row says "Saved as {your name}" | `StreamlineUxFlowTests.ac46_09…` | ☐ |
+| AC-46-10 | An item: choose **A partner** | The **Person's name** field and **This is a role, not a person** appear (V45 unchanged) | `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-11 | Select 5 items; bulk **Needed**, **Myself** | All five are answered with your name; no name field is shown for Myself | `StreamlineUxFlowTests.ac46_11…` | ☐ |
+| AC-46-12 | Read every stage | The stage action is **Skip this stage…**; a skipped stage reads **Skipped**; only the verdict says **Not needed**. Levers read **Do similar tasks together** and **Get feedback earlier**; stage 2 says **Combine with** | `StreamlineReviewPageV46.test.tsx`, `streamlineStages.test.tsx` | ☐ |
+| AC-46-13 | Stage with 6 AI suggestions, on a laptop | One line, "6 suggestions for this stage · Show", above the items; the items are visible without scrolling. **Show** opens the panel; it stays open for the session | `StreamlineReviewPage.test.tsx` | ☐ |
+| AC-46-14 | A step with no finished tasks: reach stage 4 | It explains there is nothing to measure and offers **Skip this stage** with "Not enough finished tasks to measure yet", which can be edited | `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-15 | Finish stage 5 | The finish screen: summary first, then **Open the goal**, **Streamline another** (when a suggestion exists) and **See all reviews**. The stages are under **See what you did in each stage** | `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-16 | Phone at 360 px: open a review at stage 2 | "Stage 2 of 5: Delete" with **Previous**, **All stages** and **Next: Locked**; no sideways scroll | `StreamlineReviewPageV46.test.tsx`, `e2e/streamline.e2e.ts` | ☐ |
+| AC-46-17 | Admin: **Streamline report** | Shows cancelled reviews apart, and "Usual time from start to finish" with refused "Done" per completed review; with fewer than 5 users those two say so instead | `StreamlineUxFlowTests.ac46_17…`, `streamlineV45.test.tsx` | ☐ |
+| AC-46-18 | Both rounds of the usability test | `UX_TEST_STREAMLINE.md` holds both results side by side | – | ☐ |
+| FR-46-16 | Open any review | A link to its goal or step ("Goal G-003: Save a deposit") sits above the stages | `StreamlineReviewPageV46.test.tsx` | ☐ |
+| FR-46-18 | Streamline page with no reviews: **Choose a goal or step**, type part of a title | Only matching open goals and steps show; choosing one opens its preview | `StreamlineListPage.test.tsx` | ☐ |
+| FR-46-11 | A user with one completed review opens a new one | **Tips** is closed and the "saved as you go" line is gone; on a first review both show | `StreamlineReviewPageV46.test.tsx` | ☐ |
+| AC-46-19 | Coach: open a participant's review | Progress counts and the new layout show; no Cancel, Skip, Done or save status. `POST /api/v1/streamline-reviews/{id}/cancel` as the coach answers 404 | `StreamlineReviewPageV46.test.tsx`, `StreamlineUxFlowTests.ac46_05…` | ☐ |
+
 ## 5. Every release
 
 | ID | Steps | Expected | Automated test | Result |
@@ -106,6 +136,8 @@ and dark, English and Khmer, and at 360px (case A11Y).
 | CI | CI on the release commit | Frontend (`npx vitest run --testTimeout=20000`, `npm run build`) and backend (`mvn verify`, coverage ≥ 94% lines) pass; SonarCloud gate passes | CI | ☐ |
 | MOVE | Before upgrading, dismiss a suggestion in one browser; after, open the Streamline page there | Still hidden, now on every device | `StreamlineListPage.test.tsx` | ☐ |
 | KM | Khmer reviewer checks `docs/km-review-v45.csv` (V45 strings, plus the V27, V30 and V32 Streamline strings never reviewed) | Drafts approved or corrected | – | ☐ |
+| KM-46 | Khmer reviewer checks `docs/km-review-v46.csv`, above all the renamed labels (Skip this stage, Stop this review, Combine with) | Drafts approved or corrected; the Khmer labels are as plain as the English | – | ☐ |
+| MEASURE-46 | 30 days after release | Report KPI-01, 02, 04 and 05 from BRD 46 §11 using the Streamline report; confirm the targets (Q-46-4) | – | ☐ |
 | MEASURE | 30 days after release | Report KPI-01 to KPI-08 from BRD 45 §11 using the Streamline report; confirm the targets (Q-45-4) | – | ☐ |
 
 ## Sign-off

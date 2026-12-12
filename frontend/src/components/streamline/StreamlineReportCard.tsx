@@ -76,8 +76,11 @@ export function StreamlineReportCard({ token }: { token: string }) {
       {report && (
         <>
           <Typography variant="body2">
-            {tr('{started} reviews started by {users} users: {completed} completed, {abandoned} abandoned.',
+            {tr('{started} reviews started by {users} users: {completed} completed, {abandoned} stopped.',
               { started: report.started, users: report.users, completed: report.completed, abandoned: report.abandoned })}
+            {' '}
+            {/* V46 (FR-46-20): wrong clicks are not starts. */}
+            {tr('{cancelled} cancelled before anything changed (not counted as started).', { cancelled: report.cancelled ?? 0 })}
           </Typography>
           {rows(tr('Where reviews were started'), (row) => origins[row.key] ?? row.key, report.origins, true)}
           {rows(tr('How far reviews got'), (row) => tr('Stage {number}: {name}', { number: row.key, name: stages[Number(row.key) - 1] }), report.stages, false)}
@@ -90,6 +93,20 @@ export function StreamlineReportCard({ token }: { token: string }) {
                 {tr('{reviews} reviews: {net} items removed, {hours} estimated hours removed; {faster} faster, {slower} slower, {noData} not enough data.', {
                   reviews: count(report.reviewsWithResult), net: count(report.netRemoved), hours: hours(report.hoursRemoved),
                   faster: count(report.faster), slower: count(report.slower), noData: count(report.noData),
+                })}
+              </Typography>
+            )}
+          </Box>
+          {/* V46 (FR-46-20, KPI-02, KPI-04): is the review getting easier? Hidden like the method counts. */}
+          <Box sx={{ ...surface('inset'), p: 1.25, display: 'grid', gap: 0.5 }} data-testid="report-ux">
+            <Typography variant="subtitle2" component="h3">{tr('How easy reviews are')}</Typography>
+            {report.medianDaysToFinish === null || report.medianDaysToFinish === undefined ? (
+              <Typography variant="body2">{tr('Fewer than 5 users completed a review in this period.')}</Typography>
+            ) : (
+              <Typography variant="body2">
+                {tr('Usual time from start to finish: {days}. "Done, next stage" refused {refused} times per completed review.', {
+                  days: tr('{days} days', { days: Number(report.medianDaysToFinish).toFixed(1) }),
+                  refused: Number(report.refusedPerCompleted ?? 0).toFixed(1),
                 })}
               </Typography>
             )}

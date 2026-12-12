@@ -14,9 +14,11 @@ type ConfirmDialogProps = {
   onClose: () => void;
   /** Style the confirm button as a destructive (red) action. */
   danger?: boolean;
+  /** The label of the button that closes without acting; "Cancel" when left out. */
+  cancelLabel?: string;
 };
 
-export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, danger = false }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, danger = false, cancelLabel }: ConfirmDialogProps) {
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>{title}</DialogTitle>
@@ -25,7 +27,7 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button type="button" variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button>
-        <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
+        <Button type="button" variant="secondary" onClick={onClose}>{cancelLabel ?? tr('Cancel')}</Button>
       </DialogActions>
     </Dialog>
   );

@@ -56,6 +56,7 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     vi.mocked(api.dismissStreamlineSuggestion).mockResolvedValue(undefined);
     vi.mocked(api.listStreamlineBatches).mockResolvedValue([]);
     vi.mocked(api.getStreamlineDrafts).mockResolvedValue({ stages: [], canDraftAll: true, unavailableReason: null });
+    vi.mocked(api.listStreamlineCandidates).mockResolvedValue([]);
   });
 
   it('shows the five stages in order with the later ones locked (D-27-3)', async () => {
@@ -117,14 +118,14 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     await waitFor(() => expect(api.deleteStreamlineItem).toHaveBeenLastCalledWith('token', 9, 1, true));
   });
 
-  it('needs a reason of at least 10 characters to mark a stage not needed', async () => {
+  it('needs a reason of at least 10 characters to skip a stage (V46 FR-46-12)', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getStreamlineReview).mockResolvedValue(review());
     vi.mocked(api.skipStreamlineStage).mockResolvedValue(review({ currentStage: 2 }));
     renderReview();
 
-    await user.click(await screen.findByRole('button', { name: 'Not needed…' }));
-    const confirm = screen.getByRole('button', { name: 'Mark not needed' });
+    await user.click(await screen.findByRole('button', { name: 'Skip this stage…' }));
+    const confirm = screen.getByRole('button', { name: 'Skip this stage' });
     await user.type(screen.getByLabelText(/Reason/), 'too short');
     expect(confirm).toBeDisabled();
     await user.type(screen.getByLabelText(/Reason/), ' really');
@@ -152,6 +153,9 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     renderReview();
 
     // V30 D-30-5: the suggestions load by themselves; nothing is applied until the user chooses.
+    // V46 (FR-46-10, AC-46-13): the panel is one line above the items until the user opens it.
+    expect(await screen.findByText('1 suggestions for this stage')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show' }));
     const card = await screen.findByTestId('ai-suggestion');
     expect(api.deleteStreamlineItem).not.toHaveBeenCalled();
     await user.click(within(card).getByRole('button', { name: 'Apply' }));
@@ -168,6 +172,9 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     renderReview();
 
     expect(await screen.findByText('0 of 3')).toBeInTheDocument();
+    // V46 (FR-46-14): the finish screen leads with the summary and what to do next.
+    expect(screen.getByRole('heading', { name: 'Review finished' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the goal' })).toHaveAttribute('href', '/goals/3');
     expect(screen.getByTestId('add-back-hint')).toHaveTextContent('You cut 3 and brought back 0.');
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });

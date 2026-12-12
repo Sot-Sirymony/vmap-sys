@@ -8,6 +8,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import { Button } from '../common/Button';
 import { tr } from '../../i18n/translate';
 import { surface } from '../../design/surface';
@@ -49,7 +50,39 @@ export type StageActions = {
   repeat: (item: StreamlineItem, cadence: RepeatCadence) => Done;
 };
 
-type StageProps = { review: StreamlineReview; readOnly: boolean; actions: StageActions; partners: { id: number; name: string }[] };
+/** V46 (FR-46-09): a save that failed on one row, with a way to try it again. */
+export type RowFailure = { message: string; retry: () => void };
+
+type StageProps = {
+  review: StreamlineReview;
+  readOnly: boolean;
+  actions: StageActions;
+  partners: { id: number; name: string }[];
+  /** V46 (FR-46-06): when set, only these items show (Show what's left). */
+  only?: Set<number> | null;
+  /** V46 (FR-46-09): failed saves, by item id, shown on their row. */
+  errors?: Record<number, RowFailure>;
+};
+
+/** V46 (FR-46-06): the id a row is focused by when Done is refused. */
+export function rowId(itemId: number): string {
+  return `streamline-row-${itemId}`;
+}
+
+/** V46 (FR-46-06): the items to show, filtered to what is left when asked. */
+function shownItems(items: StreamlineItem[], only: Set<number> | null | undefined): StreamlineItem[] {
+  return only ? items.filter((item) => only.has(item.id)) : items;
+}
+
+/** V46 (FR-46-09): a failed save on its row: why, and Try again. The typed value stays in the field. */
+function RowError({ failure }: { failure?: RowFailure }) {
+  if (!failure) return null;
+  return (
+    <Alert severity="error" role="alert" action={<Button variant="secondary" onClick={failure.retry}>{tr('Try again')}</Button>}>
+      {failure.message}
+    </Alert>
+  );
+}
 
 const rowSx = {
   display: 'grid',
@@ -87,8 +120,9 @@ function ItemTitle({ item }: { item: StreamlineItem }) {
 
 // ---------- Stage 1: question ----------
 
-export function QuestionStage({ review, readOnly, actions }: StageProps) {
+export function QuestionStage({ review, readOnly, actions, only, errors }: StageProps) {
   const items = activeItems(review);
+  const shown = shownItems(items, only);
   const [selected, setSelected] = useState<number[]>([]);
   const [bulkSource, setBulkSource] = useState<RequirementSource | ''>('');
   const [bulkOwner, setBulkOwner] = useState('');
@@ -98,6 +132,8 @@ export function QuestionStage({ review, readOnly, actions }: StageProps) {
   const toggle = (id: number) => setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
   const selectTasksOf = (stepId: number) =>
     setSelected((current) => Array.from(new Set([...current, ...items.filter((item) => item.parentStepId === stepId).map((item) => item.id)])));
+  // V46 (FR-46-08): Myself needs no typed name; the server saves the user's own name.
+  const bulkNeedsName = needsNamedOwner(bulkSource || null);
 
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
@@ -119,22 +155,24 @@ export function QuestionStage({ review, readOnly, actions }: StageProps) {
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-            <TextField select size="small" label={tr('Who asked for it')} value={bulkSource} sx={{ minWidth: 170 }}
-              onChange={(event) => setBulkSource(event.target.value as RequirementSource)}>
-              {(Object.keys(sources) as RequirementSource[]).map((key) => <MenuItem key={key} value={key}>{sources[key]}</MenuItem>)}
-            </TextField>
-            <TextField size="small" label={tr('Name')} value={bulkOwner} onChange={(event) => setBulkOwner(event.target.value)} sx={{ minWidth: 140 }} />
             <TextField select size="small" label={tr('Verdict')} value={bulkVerdict} sx={{ minWidth: 150 }}
               onChange={(event) => setBulkVerdict(event.target.value as StreamlineVerdict)}>
               {(Object.keys(verdicts) as StreamlineVerdict[]).map((key) => <MenuItem key={key} value={key}>{verdicts[key]}</MenuItem>)}
             </TextField>
+            <TextField select size="small" label={tr('Who asked for it')} value={bulkSource} sx={{ minWidth: 170 }}
+              onChange={(event) => setBulkSource(event.target.value as RequirementSource)}>
+              {(Object.keys(sources) as RequirementSource[]).map((key) => <MenuItem key={key} value={key}>{sources[key]}</MenuItem>)}
+            </TextField>
+            {bulkNeedsName && (
+              <TextField size="small" label={tr("Person's name")} value={bulkOwner} onChange={(event) => setBulkOwner(event.target.value)} sx={{ minWidth: 140 }} />
+            )}
             <Button
               variant="secondary"
-              disabled={selected.length === 0 || (!bulkSource && !bulkOwner && !bulkVerdict)}
+              disabled={selected.length === 0 || (!bulkSource && !bulkVerdict)}
               onClick={() => {
                 void actions.bulkQuestion(selected, {
                   requirementSource: bulkSource || undefined,
-                  requirementOwner: bulkOwner || undefined,
+                  requirementOwner: bulkNeedsName && bulkOwner ? bulkOwner : undefined,
                   verdict: bulkVerdict || undefined,
                 });
                 setSelected([]);
@@ -146,68 +184,95 @@ export function QuestionStage({ review, readOnly, actions }: StageProps) {
         </Box>
       )}
       <Box>
-        {items.map((item) => (
-          <Box key={item.id} sx={rowSx} data-testid={`question-${item.code}`}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
-                {!readOnly && (
-                  <Checkbox checked={selected.includes(item.id)} onChange={() => toggle(item.id)} slotProps={{ input: { 'aria-label': tr('Select {code}', { code: item.code }) } }} />
-                )}
-                <ItemTitle item={item} />
-              </Box>
-              {!readOnly && item.kind === 'STEP' && items.some((other) => other.parentStepId === item.stepId) && (
-                <Button variant="secondary" onClick={() => selectTasksOf(item.stepId as number)}>{tr('Select its tasks')}</Button>
-              )}
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '180px 160px 1fr auto' }, gap: 1, alignItems: 'center' }}>
-              <TextField select size="small" label={tr('Who asked for it')} value={item.requirementSource ?? ''} disabled={readOnly}
-                onChange={(event) => void actions.updateItem(item.id, { requirementSource: event.target.value as RequirementSource })}>
-                {(Object.keys(sources) as RequirementSource[]).map((key) => <MenuItem key={key} value={key}>{sources[key]}</MenuItem>)}
-              </TextField>
-              {/* V45 (FR-45-06): a partner, mentor, coach or organisation is a named person, not a team or a role. */}
-              <TextField size="small" label={needsNamedOwner(item.requirementSource) ? tr("Person's name") : tr('Name')}
-                key={`${item.id}-${item.requirementOwner ?? ''}`} defaultValue={item.requirementOwner ?? ''} disabled={readOnly}
-                helperText={item.requirementSource === 'NOT_SURE' ? tr('Not needed when you are not sure')
-                  : item.ownerUnnamed ? tr('Name needed: a role or organisation is not a person') : undefined}
-                onBlur={(event) => event.target.value !== (item.requirementOwner ?? '') && void actions.updateItem(item.id, { requirementOwner: event.target.value })} />
-              <TextField size="small" label={tr('Why is it needed?')} defaultValue={item.whyNeeded ?? ''} disabled={readOnly}
-                onBlur={(event) => event.target.value !== (item.whyNeeded ?? '') && void actions.updateItem(item.id, { whyNeeded: event.target.value })} />
-              <ToggleButtonGroup exclusive size="small" value={item.verdict} disabled={readOnly} aria-label={tr('Verdict for {code}', { code: item.code })}
-                onChange={(_, value: StreamlineVerdict | null) => value && void actions.updateItem(item.id, { verdict: value })}>
-                {(Object.keys(verdicts) as StreamlineVerdict[]).map((key) => <ToggleButton key={key} value={key}>{verdicts[key]}</ToggleButton>)}
-              </ToggleButtonGroup>
-            </Box>
-            {needsNamedOwner(item.requirementSource) && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                <FormControlLabel
-                  control={<Checkbox size="small" checked={!!item.ownerUnnamed} disabled={readOnly}
-                    onChange={(event) => void actions.updateItem(item.id, { ownerUnnamed: event.target.checked })} />}
-                  label={tr('This is a role, not a person')}
-                />
-                <UnnamedChip item={item} />
-              </Box>
-            )}
-          </Box>
+        {shown.map((item) => (
+          <QuestionRow key={item.id} item={item} readOnly={readOnly} actions={actions} failure={errors?.[item.id]}
+            selected={selected.includes(item.id)} onToggle={() => toggle(item.id)}
+            onSelectTasks={item.kind === 'STEP' && items.some((other) => other.parentStepId === item.stepId) ? () => selectTasksOf(item.stepId as number) : undefined} />
         ))}
       </Box>
     </Box>
   );
 }
 
+/**
+ * V46 (FR-46-07): the compact stage 1 row. The verdict comes first, then the
+ * source; the person's name only when the source needs one (V45), with the
+ * role tick box under it; "Why is it needed?" under Add a reason.
+ */
+function QuestionRow({ item, readOnly, actions, failure, selected, onToggle, onSelectTasks }: {
+  item: StreamlineItem; readOnly: boolean; actions: StageActions; failure?: RowFailure;
+  selected: boolean; onToggle: () => void; onSelectTasks?: () => void;
+}) {
+  const sources = SOURCE_LABELS();
+  const verdicts = VERDICT_LABELS();
+  const [whyOpen, setWhyOpen] = useState(!!item.whyNeeded);
+  const named = needsNamedOwner(item.requirementSource);
+  return (
+    <Box sx={rowSx} id={rowId(item.id)} tabIndex={-1} data-testid={`question-${item.code}`}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+          {!readOnly && (
+            <Checkbox checked={selected} onChange={onToggle} slotProps={{ input: { 'aria-label': tr('Select {code}', { code: item.code }) } }} />
+          )}
+          <ItemTitle item={item} />
+        </Box>
+        {!readOnly && onSelectTasks && <Button variant="secondary" onClick={onSelectTasks}>{tr('Select its tasks')}</Button>}
+      </Box>
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+        <ToggleButtonGroup exclusive size="small" value={item.verdict} disabled={readOnly} aria-label={tr('Verdict for {code}', { code: item.code })}
+          onChange={(_, value: StreamlineVerdict | null) => value && void actions.updateItem(item.id, { verdict: value })}>
+          {(Object.keys(verdicts) as StreamlineVerdict[]).map((key) => <ToggleButton key={key} value={key}>{verdicts[key]}</ToggleButton>)}
+        </ToggleButtonGroup>
+        <TextField select size="small" label={tr('Who asked for it')} value={item.requirementSource ?? ''} disabled={readOnly} sx={{ minWidth: 170 }}
+          onChange={(event) => void actions.updateItem(item.id, { requirementSource: event.target.value as RequirementSource })}>
+          {(Object.keys(sources) as RequirementSource[]).map((key) => <MenuItem key={key} value={key}>{sources[key]}</MenuItem>)}
+        </TextField>
+        {/* V45 (FR-45-06): a partner, mentor, coach or organisation is a named person, not a team or a role. */}
+        {named && (
+          <TextField size="small" label={tr("Person's name")} sx={{ minWidth: 180 }}
+            key={`${item.id}-${item.requirementOwner ?? ''}`} defaultValue={item.requirementOwner ?? ''} disabled={readOnly}
+            helperText={item.ownerUnnamed ? tr('Name needed: a role or organisation is not a person') : undefined}
+            onBlur={(event) => event.target.value !== (item.requirementOwner ?? '') && void actions.updateItem(item.id, { requirementOwner: event.target.value })} />
+        )}
+        {!named && item.requirementSource === 'SELF' && item.requirementOwner && (
+          <Typography variant="body2" sx={{ color: 'var(--text-secondary)' }}>{tr('Saved as {name}', { name: item.requirementOwner })}</Typography>
+        )}
+      </Box>
+      {named && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <FormControlLabel
+            control={<Checkbox size="small" checked={!!item.ownerUnnamed} disabled={readOnly}
+              onChange={(event) => void actions.updateItem(item.id, { ownerUnnamed: event.target.checked })} />}
+            label={tr('This is a role, not a person')}
+          />
+          <UnnamedChip item={item} />
+        </Box>
+      )}
+      {whyOpen ? (
+        <TextField size="small" label={tr('Why is it needed?')} defaultValue={item.whyNeeded ?? ''} disabled={readOnly} autoFocus={!item.whyNeeded && !readOnly}
+          onBlur={(event) => event.target.value !== (item.whyNeeded ?? '') && void actions.updateItem(item.id, { whyNeeded: event.target.value })} />
+      ) : !readOnly && (
+        <Box><Button variant="secondary" onClick={() => setWhyOpen(true)} aria-label={tr('Add a reason for {code}', { code: item.code })}>{tr('Add a reason')}</Button></Box>
+      )}
+      <RowError failure={failure} />
+    </Box>
+  );
+}
+
 // ---------- Stage 2: delete ----------
 
-export function DeleteStage({ review, readOnly, actions }: StageProps) {
+export function DeleteStage({ review, readOnly, actions, only, errors }: StageProps) {
   // Not needed first, then Not sure; V45 (FR-45-07): an Unnamed owner is questioned like Not sure.
   const rank = (item: StreamlineItem) => (item.verdict === 'NOT_NEEDED' ? 0
     : item.verdict === 'NOT_SURE' || !item.verdict || item.ownerUnnamed || item.requirementSource === 'NOT_SURE' ? 1 : 2);
-  const items = [...activeItems(review)].sort((a, b) => rank(a) - rank(b));
+  const items = [...shownItems(activeItems(review), only)].sort((a, b) => rank(a) - rank(b));
   const cut = review.items.filter((item) => item.archivedAt && !item.archivedWithParent && item.decision !== 'KEEP');
   const verdicts = VERDICT_LABELS();
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <Box>
         {items.map((item) => (
-          <DeleteRow key={item.id} item={item} review={review} readOnly={readOnly} actions={actions} verdictLabel={item.verdict ? verdicts[item.verdict] : tr('No verdict')} />
+          <DeleteRow key={item.id} item={item} review={review} readOnly={readOnly} actions={actions} failure={errors?.[item.id]} verdictLabel={item.verdict ? verdicts[item.verdict] : tr('No verdict')} />
         ))}
       </Box>
       {cut.length > 0 && (
@@ -217,10 +282,10 @@ export function DeleteStage({ review, readOnly, actions }: StageProps) {
             <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, py: 0.5, flexWrap: 'wrap' }}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <ItemTitle item={item} />
-                <Chip size="small" label={item.decision === 'MERGE' ? tr('Merged') : tr('Deleted')} />
+                <Chip size="small" label={item.decision === 'MERGE' ? tr('Combined') : tr('Deleted')} />
                 {item.restoredAt && <Chip size="small" color="success" label={tr('Brought back')} />}
               </Box>
-              {!readOnly && item.archived && review.status !== 'ABANDONED' && (
+              {!readOnly && item.archived && review.status === 'OPEN' && (
                 <Button variant="secondary" onClick={() => void actions.restoreItem(item)}>{tr('Restore')}</Button>
               )}
             </Box>
@@ -231,12 +296,12 @@ export function DeleteStage({ review, readOnly, actions }: StageProps) {
   );
 }
 
-function DeleteRow({ item, review, readOnly, actions, verdictLabel }: { item: StreamlineItem; review: StreamlineReview; readOnly: boolean; actions: StageActions; verdictLabel: string }) {
+function DeleteRow({ item, review, readOnly, actions, verdictLabel, failure }: { item: StreamlineItem; review: StreamlineReview; readOnly: boolean; actions: StageActions; verdictLabel: string; failure?: RowFailure }) {
   const [mergeTarget, setMergeTarget] = useState('');
   const targets = activeItems(review).filter((other) => other.kind === item.kind && other.id !== item.id);
   const needsReason = item.decision === 'KEEP' && item.verdict === 'NOT_NEEDED';
   return (
-    <Box sx={rowSx} data-testid={`delete-${item.code}`}>
+    <Box sx={rowSx} id={rowId(item.id)} tabIndex={-1} data-testid={`delete-${item.code}`}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
           <ItemTitle item={item} />
@@ -250,11 +315,11 @@ function DeleteRow({ item, review, readOnly, actions, verdictLabel }: { item: St
             <Button variant="secondary" onClick={() => void actions.updateItem(item.id, { keep: true })}>{tr('Keep')}</Button>
             {targets.length > 0 && (
               <>
-                <TextField select size="small" label={tr('Merge into')} value={mergeTarget} sx={{ minWidth: 180 }}
+                <TextField select size="small" label={tr('Combine with')} value={mergeTarget} sx={{ minWidth: 180 }}
                   onChange={(event) => setMergeTarget(event.target.value)}>
                   {targets.map((target) => <MenuItem key={target.id} value={String(target.id)}>{target.code} · {target.title}</MenuItem>)}
                 </TextField>
-                <Button variant="secondary" disabled={!mergeTarget} onClick={() => void actions.mergeItem(item, Number(mergeTarget))}>{tr('Merge')}</Button>
+                <Button variant="secondary" disabled={!mergeTarget} onClick={() => void actions.mergeItem(item, Number(mergeTarget))}>{tr('Combine')}</Button>
               </>
             )}
           </Box>
@@ -264,26 +329,27 @@ function DeleteRow({ item, review, readOnly, actions, verdictLabel }: { item: St
         <TextField size="small" label={tr('Why keep it, if it is not needed?')} defaultValue={item.keepReason ?? ''} disabled={readOnly} required
           onBlur={(event) => event.target.value !== (item.keepReason ?? '') && void actions.updateItem(item.id, { keepReason: event.target.value })} />
       )}
+      <RowError failure={failure} />
     </Box>
   );
 }
 
 // ---------- Stage 3: simplify ----------
 
-export function SimplifyStage({ review, readOnly, actions }: StageProps) {
+export function SimplifyStage({ review, readOnly, actions, only, errors }: StageProps) {
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <BeforeAfter review={review} />
       <Box>
-        {activeItems(review).map((item) => (
-          <SimplifyRow key={item.id} item={item} readOnly={readOnly} actions={actions} />
+        {shownItems(activeItems(review), only).map((item) => (
+          <SimplifyRow key={item.id} item={item} readOnly={readOnly} actions={actions} failure={errors?.[item.id]} />
         ))}
       </Box>
     </Box>
   );
 }
 
-function SimplifyRow({ item, readOnly, actions }: { item: StreamlineItem; readOnly: boolean; actions: StageActions }) {
+function SimplifyRow({ item, readOnly, actions, failure }: { item: StreamlineItem; readOnly: boolean; actions: StageActions; failure?: RowFailure }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(item.title);
   const [estimate, setEstimate] = useState(item.estimatedHours === null ? '' : String(item.estimatedHours));
@@ -291,7 +357,7 @@ function SimplifyRow({ item, readOnly, actions }: { item: StreamlineItem; readOn
   const [markSimple, setMarkSimple] = useState(false);
   const [note, setNote] = useState(item.simplifyNote ?? '');
   return (
-    <Box sx={rowSx} data-testid={`simplify-${item.code}`}>
+    <Box sx={rowSx} id={rowId(item.id)} tabIndex={-1} data-testid={`simplify-${item.code}`}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
           <ItemTitle item={item} />
@@ -325,6 +391,7 @@ function SimplifyRow({ item, readOnly, actions }: { item: StreamlineItem; readOn
           <Box sx={{ gridColumn: '1 / -1' }}><Button type="submit">{tr('Save')}</Button></Box>
         </Box>
       )}
+      <RowError failure={failure} />
     </Box>
   );
 }
@@ -350,15 +417,15 @@ export function BeforeAfter({ review }: { review: StreamlineReview }) {
 
 // ---------- Stage 4: speed up ----------
 
-export function SpeedStage({ review, readOnly, actions }: StageProps) {
+export function SpeedStage({ review, readOnly, actions, only, errors }: StageProps) {
   const [target, setTarget] = useState(review.targetCycleDays === null ? '' : String(review.targetCycleDays));
   const levers = LEVER_LABELS();
   const hints = LEVER_HINTS();
-  const items = [...activeItems(review)].sort((a, b) =>
+  const items = [...shownItems(activeItems(review), only)].sort((a, b) =>
     (Number(b.cycleTimeDays ?? 0) + Number(b.waitingDays ?? 0) + Number(b.blockedDays ?? 0))
     - (Number(a.cycleTimeDays ?? 0) + Number(a.waitingDays ?? 0) + Number(a.blockedDays ?? 0)));
   const stats: [string, string][] = [
-    [tr('Median days from start to done'), review.currentCycleDays === null ? tr('Not enough finished tasks yet') : days(review.currentCycleDays)],
+    [tr('Usual days from start to done'), review.currentCycleDays === null ? tr('Not enough finished tasks yet') : days(review.currentCycleDays)],
     [tr('Waiting, in total'), days(review.waitingDays)],
     [tr('Blocked, in total'), days(review.blockedDays)],
   ];
@@ -380,7 +447,7 @@ export function SpeedStage({ review, readOnly, actions }: StageProps) {
       </Box>
       <Box>
         {items.map((item) => (
-          <Box key={item.id} sx={rowSx} data-testid={`speed-${item.code}`}>
+          <Box key={item.id} sx={rowSx} id={rowId(item.id)} tabIndex={-1} data-testid={`speed-${item.code}`}>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
               <ItemTitle item={item} />
               {item.kind === 'TASK' && (
@@ -401,6 +468,7 @@ export function SpeedStage({ review, readOnly, actions }: StageProps) {
                 );
               })}
             </Box>
+            <RowError failure={errors?.[item.id]} />
           </Box>
         ))}
       </Box>
@@ -436,29 +504,29 @@ function RemindFields({ item, actions, cadences }: { item: StreamlineItem; actio
   );
 }
 
-export function AutomateStage({ review, readOnly, actions, partners }: StageProps) {
+export function AutomateStage({ review, readOnly, actions, partners, only, errors }: StageProps) {
   const labels = AUTOMATION_LABELS();
   const cadences = CADENCE_LABELS();
-  const items = [...activeItems(review)].sort((a, b) => Number(b.repeatCandidate) - Number(a.repeatCandidate));
+  const items = [...shownItems(activeItems(review), only)].sort((a, b) => Number(b.repeatCandidate) - Number(a.repeatCandidate));
   return (
     <Box sx={{ display: 'grid', gap: 0 }}>
       <Typography variant="body2" sx={{ color: 'var(--text-secondary)', mb: 1 }}>
         {tr('"Remind me" shows the item on your Today page on its days, and in your daily reminder email when reminders are on (Account settings). A repeating task is created by the app once the current one is due.')}
       </Typography>
       {items.map((item) => (
-        <AutomateRow key={item.id} item={item} readOnly={readOnly} actions={actions} labels={labels} cadences={cadences} partners={partners} />
+        <AutomateRow key={item.id} item={item} readOnly={readOnly} actions={actions} labels={labels} cadences={cadences} partners={partners} failure={errors?.[item.id]} />
       ))}
     </Box>
   );
 }
 
-function AutomateRow({ item, readOnly, actions, labels, cadences, partners }: {
+function AutomateRow({ item, readOnly, actions, labels, cadences, partners, failure }: {
   item: StreamlineItem; readOnly: boolean; actions: StageActions; labels: Record<AutomationChoice, string>;
-  cadences: Record<RepeatCadence, string>; partners: { id: number; name: string }[];
+  cadences: Record<RepeatCadence, string>; partners: { id: number; name: string }[]; failure?: RowFailure;
 }) {
   const [cadence, setCadence] = useState<RepeatCadence>('WEEKLY');
   return (
-    <Box sx={rowSx} data-testid={`automate-${item.code}`}>
+    <Box sx={rowSx} id={rowId(item.id)} tabIndex={-1} data-testid={`automate-${item.code}`}>
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <ItemTitle item={item} />
         {item.repeatCandidate && <Chip size="small" color="primary" variant="outlined" label={tr('Done before: a repeat candidate')} />}
@@ -490,6 +558,7 @@ function AutomateRow({ item, readOnly, actions, labels, cadences, partners }: {
         </Box>
       )}
       {!readOnly && item.automation === 'REMIND' && <RemindFields item={item} actions={actions} cadences={cadences} />}
+      <RowError failure={failure} />
     </Box>
   );
 }

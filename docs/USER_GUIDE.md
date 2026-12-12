@@ -313,6 +313,44 @@ across all users for the last 30, 90 or 365 days. It shows where reviews were st
 results and how often the method was followed. It never shows plan text, codes or names, and any group of fewer
 than 5 users is hidden.
 
+### An easier Streamline review (V46)
+
+- **Pick up where you left off.** An open review sits at the top of the Streamline page in a **Continue where you
+  left off** card, with its stage and how many items are left. Finished and stopped reviews are under **Past
+  reviews**.
+- **See before you start.** Choosing **Streamline** on a goal or step (or a suggestion card) now opens a preview: how
+  many steps and tasks it covers, the estimated hours and roughly how long the review takes. Nothing is created until
+  you press **Start review**. If the goal or step already has an open review, the preview offers **Continue review**.
+  You can also start from the Streamline page itself with **Choose a goal or step**.
+- **Started by mistake?** While you have not answered or changed anything, **Cancel this review** removes it from
+  your lists, and you can start again at once. Once you have changed something, use **Stop this review** (it was
+  called Abandon): what you changed stays changed.
+- **Know what is left.** Each stage says how far you are ("12 of 30 answered"). Turn on **Show what's left** to see
+  only the items still to do. If you press **Done, next stage** too early, the page shows the items left, puts the
+  reason next to the button and moves you to the first one.
+- **A shorter stage 1.** Each row starts with the verdict, then who asked for it. Choose **Myself** and your name is
+  saved for you. The person's name is asked for only when a partner, mentor, coach or organisation asked for it. Add
+  a "why" with **Add a reason**.
+- **Your answers are saved as you go.** The page says "Saving…" and then "All changes saved". If a save fails, the
+  row says why and offers **Try again**; what you typed stays.
+- **Calmer screens.** AI suggestions show as one line ("6 suggestions for this stage · Show") until you open them, and
+  the page remembers your choice until you close the browser. The two tips for each stage are under **Tips**, open on
+  your first review and closed after that.
+- **Plain words.** **Skip this stage…** (with a reason) replaces "Not needed…"; a skipped stage reads **Skipped**.
+  "Not needed" now only ever means the verdict on an item. Other new names: **Usual days from start to done**, **Get
+  feedback earlier**, **Do similar tasks together** and **Combine with** (was Merge into). The data is the same, so
+  exports and older reviews are unchanged.
+- **Nothing to measure in stage 4?** When no task has a start and a finish time yet, the stage says so and offers
+  **Skip this stage** with a reason you can edit.
+- **Finishing.** The finish screen shows your summary first, then **Open the goal** (or step), **Streamline another**
+  (the top suggestion, if there is one) and **See all reviews**. The stage details are under **See what you did in
+  each stage**. Every review also links back to its goal or step at the top.
+- **On a phone** the stage bar becomes "Stage 2 of 5: Delete" with **Previous**, **Next** and **All stages**.
+
+For the product owner: the **Streamline report** now counts cancelled reviews apart (they are not counted as started
+or abandoned), and, when at least 5 users completed a review, shows the usual days from start to finish and how often
+"Done, next stage" was refused per completed review.
+
 ## Add Partners
 
 Open `Partners` to create mentors, experts, advisors, colleagues, or resources. Partners can be linked to a Vision Area, Dream, Goal, Step, or Task.

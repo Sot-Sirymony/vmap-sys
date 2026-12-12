@@ -43,7 +43,11 @@ test('a full Streamline review of a goal, start to summary', async ({ page }) =>
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, seed.email);
 
-  await page.goto(`/streamline/new?goalId=${seed.goalId}`);
+  // V46 (FR-46-02): the menu link opens a preview; nothing starts until Start review.
+  await page.goto(`/streamline/new?goalId=${seed.goalId}&from=PLAN`);
+  await expect(page.getByTestId('streamline-preview')).toContainText(/About \d+ minutes/);
+  await expectNoAccessibilityViolations(page);
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page.getByRole('heading', { name: 'Stage 1: Question' })).toBeVisible();
   await settle(page);
   await expectNoAccessibilityViolations(page);
@@ -54,8 +58,8 @@ test('a full Streamline review of a goal, start to summary', async ({ page }) =>
   await page.getByRole('checkbox', { name: /Select all/ }).check();
   const bulk = page.getByRole('group', { name: 'Answer several at once' });
   await bulk.getByRole('combobox', { name: 'Who asked for it' }).click();
+  // V46 (FR-46-08): Myself needs no typed name.
   await page.getByRole('option', { name: 'Myself' }).click();
-  await bulk.getByLabel('Name').fill('Me');
   await bulk.getByRole('combobox', { name: 'Verdict' }).click();
   await page.getByRole('option', { name: 'Needed', exact: true }).click();
   await bulk.getByRole('button', { name: 'Apply to selected' }).click();
@@ -68,11 +72,11 @@ test('a full Streamline review of a goal, start to summary', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Stage 3: Simplify' })).toBeVisible();
   await page.getByRole('button', { name: 'Done, next stage' }).click();
 
-  // Stage 4: marked Not needed, with a reason.
+  // Stage 4: nothing finished yet, so the stage offers Skip with a suggested reason (V46 FR-46-13).
   await expect(page.getByRole('heading', { name: 'Stage 4: Speed up' })).toBeVisible();
-  await page.getByRole('button', { name: 'Not needed…' }).click();
-  await page.getByLabel(/Reason/).fill('Nothing here has finished yet to measure.');
-  await page.getByRole('button', { name: 'Mark not needed' }).click();
+  await page.getByRole('button', { name: 'Skip this stage', exact: true }).click();
+  await expect(page.getByLabel(/Reason/)).toHaveValue('Not enough finished tasks to measure yet');
+  await page.getByRole('dialog').getByRole('button', { name: 'Skip this stage' }).click();
 
   // Stage 5: make the task repeat weekly, then finish.
   await expect(page.getByRole('heading', { name: 'Stage 5: Automate' })).toBeVisible();
@@ -81,16 +85,37 @@ test('a full Streamline review of a goal, start to summary', async ({ page }) =>
   await expect(page.getByText(/will repeat\./)).toBeVisible();
   await page.getByRole('button', { name: 'Finish the review' }).click();
 
+  // V46 (FR-46-14): the finish screen.
   const summary = page.getByRole('region', { name: 'Summary' });
   await expect(summary).toBeVisible();
   await expect(summary).toContainText('1 repeating');
-  await expect(page.getByText('Completed').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review finished' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open the goal' })).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  await page.getByRole('button', { name: 'See what you did in each stage' }).click();
   await expectNoAccessibilityViolations(page);
 
   // The review is listed, and the phone layout does not scroll sideways.
   await page.goto('/streamline');
   await expect(page.getByText(/Save a deposit/).first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
+  await settle(page);
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+});
+
+test('the phone stage header and the start preview at 360 px (V46 FR-46-17, AC-46-16)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await signIn(page, seed.email);
+  await page.goto(`/streamline/${openId}`);
+  const stages = page.getByTestId('phone-stages');
+  await expect(stages).toContainText(/Stage \d of 5:/);
+  await expect(page.getByRole('tablist', { name: 'Stages' })).toHaveCount(0);
+  await settle(page);
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+  await page.goto(`/streamline/new?goalId=${seed.goalId}`);
+  await expect(page.getByTestId('streamline-preview')).toBeVisible();
   await settle(page);
   await expectNoSidewaysScroll(page);
   await expectNoAccessibilityViolations(page);

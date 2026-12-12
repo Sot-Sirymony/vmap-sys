@@ -127,6 +127,11 @@ public class StreamlineReview extends BaseAuditableEntity {
     @Column(name = "origin_rule", length = 30)
     private String originRule;
 
+    /** V46 (FR-46-20): how often "Done, next stage" was refused because items were left. */
+    @Builder.Default
+    @Column(name = "refused_completions", nullable = false)
+    private int refusedCompletions = 0;
+
     public boolean isOpen() {
         return status == StreamlineStatus.OPEN;
     }
@@ -164,14 +169,9 @@ public class StreamlineReview extends BaseAuditableEntity {
      * reason of at least {@link #MIN_REASON} characters, which is kept.
      */
     public void finishStage(int stage, StreamlineStageState state, @Nullable String reason) {
-        if (!isOpen()) {
-            throw new BusinessRuleException("This review is closed.");
-        }
-        if (stage != currentStage) {
-            throw new BusinessRuleException("Finish stage " + currentStage + " first. The stages go in order.");
-        }
+        requireCurrent(stage);
         if (state == StreamlineStageState.NOT_NEEDED && (reason == null || reason.strip().length() < MIN_REASON)) {
-            throw new BusinessRuleException("Say in a few words why this stage is not needed (at least " + MIN_REASON + " characters).");
+            throw new BusinessRuleException("Say in a few words why you skip this stage (at least " + MIN_REASON + " characters).");
         }
         String kept = state == StreamlineStageState.NOT_NEEDED ? reason.strip() : null;
         switch (stage) {
@@ -184,6 +184,16 @@ public class StreamlineReview extends BaseAuditableEntity {
         }
         if (stage < STAGES) {
             currentStage = stage + 1;
+        }
+    }
+
+    /** D-27-3: only the current stage of an open review can be finished. */
+    public void requireCurrent(int stage) {
+        if (!isOpen()) {
+            throw new BusinessRuleException("This review is closed.");
+        }
+        if (stage != currentStage) {
+            throw new BusinessRuleException("Finish stage " + currentStage + " first. The stages go in order.");
         }
     }
 

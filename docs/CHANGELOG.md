@@ -17,6 +17,31 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 46.0.0 — Streamline: an easier, faster, clearer review (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 46.0.0](VMS_BRD_V46.0.0.md), all three phases, with the proposed answers to Q-46-2, Q-46-3, Q-46-5 and
+Q-46-6. No stage rule changed (BR-46-02).
+
+- **Data (V118):** review status CANCELLED; `streamline_reviews.refused_completions`.
+- **Backend:** `GET /api/v1/streamline-reviews/preview` (counts, hours, minutes, open review); `POST …/{id}/cancel`
+  (untouched reviews only); the start refusal names the open review (`STREAMLINE_REVIEW_OPEN`, `openReviewId`); one
+  server rule for what is left in each stage, giving each stage `handled`, `total`, `required` and `left`, and used by
+  stage completion; refused completions counted (not rolled back); Myself saves the user's full name as owner (item,
+  bulk and AI batch); cancelled reviews left out of lists, coach lists, the export and the report's started and
+  abandoned counts; report `cancelled`, `medianDaysToFinish`, `refusedPerCompleted` (hidden under 5 users).
+- **Frontend:** start preview for every start (menus, suggestion cards, AI picks, nudge, monthly link); Continue cards
+  and Past reviews; Choose a goal or step; Cancel this review / Stop this review; stage progress and Show what's left;
+  refused Done keeps the stage, filters to what is left, puts the reason by the button and focuses the first item;
+  compact stage 1 row; save status with row errors and Try again; AI panel and tips collapsed; Skip this stage
+  (stage 4 offers it with a suggested reason when nothing can be measured); finish screen; link back to the goal or
+  step; phone stage header below 600 px; plain words (FR-46-15). Report card shows the new counts.
+- **Tests:** `StreamlineUxFlowTests`, `StreamlineRulesV46Test`, `StreamlineReviewPageV46.test.tsx`, updated list,
+  review, stage, report and API contract tests; `e2e/streamline.e2e.ts` follows the preview and adds a 360 px check.
+- **Docs:** [UX_TEST_STREAMLINE.md](UX_TEST_STREAMLINE.md) (five-user test, both rounds), V46 cases in
+  [UAT_STREAMLINE.md](UAT_STREAMLINE.md), user guide, API, `km-review-v46.csv`.
+- **Still to do:** round 1 of the usability test must be run on a 45.0.0 build (the baseline, BR-46-03); round 2 on
+  this build; UAT; Khmer review; named product owner (Q-46-1) and KPI targets (Q-46-4).
+
 ## 45.0.0 — Streamline: prove the impact, follow the method more closely (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 45.0.0](VMS_BRD_V45.0.0.md), with the proposed answers to Q-45-2, Q-45-3, Q-45-5 and Q-45-6.

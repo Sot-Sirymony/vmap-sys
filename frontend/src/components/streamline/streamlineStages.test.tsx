@@ -91,7 +91,7 @@ describe('Streamline stage 4: speed up', () => {
     const levers = screen.getByRole('group', { name: 'Ways to speed up T-001' });
     await user.click(within(levers).getByRole('button', { name: 'Do in parallel' }));
     expect(act.updateItem).toHaveBeenCalledWith(2, { speedLevers: ['BATCH', 'PARALLEL'] });
-    await user.click(within(levers).getByRole('button', { name: 'Batch' }));
+    await user.click(within(levers).getByRole('button', { name: 'Do similar tasks together' }));
     expect(act.updateItem).toHaveBeenCalledWith(2, { speedLevers: [] });
 
     await user.type(screen.getByLabelText('Target days from start to done'), '2.5');

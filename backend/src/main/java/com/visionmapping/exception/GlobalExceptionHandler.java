@@ -152,6 +152,15 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
+    /** V46 (FR-46-03): the goal or step already has an open review; the answer names it so the page can continue it. */
+    @ExceptionHandler(StreamlineOpenException.class)
+    public ResponseEntity<ProblemDetail> handleStreamlineOpen(StreamlineOpenException exception, HttpServletRequest request) {
+        ProblemDetail problem = Problems.of(HttpStatus.BAD_REQUEST, exception.getMessage(), request.getRequestURI(),
+                StreamlineOpenException.CODE, null, null);
+        problem.setProperty("openReviewId", exception.getOpenReviewId());
+        return Problems.answer(problem);
+    }
+
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ProblemDetail> handleBusinessRule(
             BusinessRuleException exception,

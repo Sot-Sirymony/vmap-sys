@@ -1,6 +1,7 @@
 // V27 (BRD 27): the Streamline review — question, delete, simplify, speed up, automate.
 
-export type StreamlineStatus = 'OPEN' | 'COMPLETED' | 'ABANDONED';
+/** V46 (FR-46-04): CANCELLED is a review closed before anything changed; it leaves the lists. */
+export type StreamlineStatus = 'OPEN' | 'COMPLETED' | 'ABANDONED' | 'CANCELLED';
 export type StageState = 'PENDING' | 'DONE' | 'NOT_NEEDED';
 export type RequirementSource = 'SELF' | 'PARTNER' | 'MENTOR' | 'COACH' | 'ORGANISATION' | 'NOT_SURE';
 export type StreamlineVerdict = 'NEEDED' | 'NOT_SURE' | 'NOT_NEEDED';
@@ -11,7 +12,19 @@ export type RepeatCadence = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 /** V45 (FR-45-01): where a review was started from; null for reviews before V45. */
 export type StreamlineOrigin = 'PLAN' | 'RULE' | 'AI_PICK' | 'NUDGE' | 'MONTHLY_REVIEW' | 'OTHER';
 
-export type StreamlineStage = { number: number; state: StageState; reason: string | null; unlocked: boolean };
+export type StreamlineStage = {
+  number: number;
+  state: StageState;
+  reason: string | null;
+  unlocked: boolean;
+  /** V46 (FR-46-05): items handled and in play, from the server's own completion rule. */
+  handled?: number;
+  total?: number;
+  /** V46: stages 1 and 2 need every item handled; 3 to 5 only show how far the user got. */
+  required?: boolean;
+  /** V46 (FR-46-06): the ids of the items still left, in page order. */
+  left?: number[];
+};
 
 export type StreamlineItem = {
   id: number;
@@ -94,6 +107,25 @@ export type StreamlineReview = {
   items: StreamlineItem[];
   summary: StreamlineSummary;
   origin?: StreamlineOrigin | null;
+  /** V46 (FR-46-04): open and nothing answered, decided or changed yet. */
+  cancellable?: boolean;
+  /** V46 (FR-46-11, FR-46-19): the owner has finished a review before. */
+  hasCompletedReview?: boolean;
+};
+
+/** V46 (FR-46-02, FR-46-03): what a review would cover, before it starts. */
+export type StreamlinePreview = {
+  anchorType: 'GOAL' | 'STEP';
+  anchorId: number;
+  anchorCode: string;
+  anchorTitle: string;
+  steps: number;
+  tasks: number;
+  estimatedHours: number;
+  minutes: number;
+  openReviewId: number | null;
+  startable: boolean;
+  reason: string | null;
 };
 
 export type StreamlineListItem = {
@@ -114,6 +146,8 @@ export type StreamlineListItem = {
   tasksBefore: number;
   tasksAfter: number;
   origin?: StreamlineOrigin | null;
+  /** V46 (FR-46-01): for an open review, items still left in its current stage. */
+  stageLeft?: number;
 };
 
 export type StreamlineCandidate = {
@@ -290,4 +324,9 @@ export type StreamlineReport = {
   itemsQuestioned: number | null;
   itemsNamed: number | null;
   reviewsWithHint: number | null;
+  /** V46 (FR-46-20): left out of started and abandoned. */
+  cancelled?: number;
+  /** V46 (FR-46-20): null when the completed reviews come from fewer than 5 users. */
+  medianDaysToFinish?: number | null;
+  refusedPerCompleted?: number | null;
 };

@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import type {
-  RepeatCadence, RequirementSource, StreamlineAdvice, StreamlineOrigin, StreamlineReport, StreamlineResults, StreamlineBatchAction, StreamlineBatchResult, StreamlineBatchView, StreamlineDraftAll, StreamlineDrafts, StreamlineUndoResult, StreamlineCandidate, StreamlineItemUpdate, StreamlineListItem, StreamlinePicks, StreamlineRepeatRule, StreamlineReview, StreamlineSimplify, StreamlineSuggestions, StreamlineVerdict,
+  RepeatCadence, RequirementSource, StreamlineAdvice, StreamlineOrigin, StreamlinePreview, StreamlineReport, StreamlineResults, StreamlineBatchAction, StreamlineBatchResult, StreamlineBatchView, StreamlineDraftAll, StreamlineDrafts, StreamlineUndoResult, StreamlineCandidate, StreamlineItemUpdate, StreamlineListItem, StreamlinePicks, StreamlineRepeatRule, StreamlineReview, StreamlineSimplify, StreamlineSuggestions, StreamlineVerdict,
 } from '../types/streamline';
 
 // V27 (BRD 27): the Streamline review API.
@@ -21,6 +21,17 @@ export function listStreamlineCandidates(token: string) {
 /** V45 (FR-45-01): origin says where the review was started from; originRule is the rule card's rule. */
 export function startStreamlineReview(token: string, anchor: { goalId?: number; stepId?: number; origin?: StreamlineOrigin; originRule?: string }) {
   return send<StreamlineReview>(token, base, 'POST', anchor);
+}
+
+/** V46 (FR-46-02): what a review of a goal or step would cover, and the open review if there is one. Creates nothing. */
+export function previewStreamlineReview(token: string, anchor: { goalId?: number; stepId?: number }) {
+  const query = anchor.goalId ? `goalId=${anchor.goalId}` : `stepId=${anchor.stepId}`;
+  return apiClient<StreamlinePreview>(`${base}/preview?${query}`, { token });
+}
+
+/** V46 (FR-46-04): cancel a review in which nothing has been answered or changed. */
+export function cancelStreamlineReview(token: string, id: number) {
+  return send<StreamlineReview>(token, `${base}/${id}/cancel`, 'POST');
 }
 
 /** V45 (FR-45-03): what my completed reviews achieved. */

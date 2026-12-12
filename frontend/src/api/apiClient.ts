@@ -21,6 +21,8 @@ type ApiErrorResponse = {
   code?: string;
   triesLeft?: number;
   action?: string;
+  // V46 (FR-46-03): the open Streamline review that stopped a new one from starting.
+  openReviewId?: number;
 };
 
 /** A request the server refused. `status` lets callers tell 401, 409 and the rest apart. */
@@ -32,14 +34,17 @@ export class ApiError extends Error {
   readonly triesLeft?: number;
   /** V20: on STEP_UP_REQUIRED, which code the server wants. */
   readonly action?: string;
+  /** V46 (FR-46-03): the open Streamline review that stopped a new one from starting. */
+  readonly openReviewId?: number;
 
-  constructor(message: string, status: number, code?: string, triesLeft?: number, action?: string) {
+  constructor(message: string, status: number, code?: string, triesLeft?: number, action?: string, openReviewId?: number) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.triesLeft = triesLeft;
     this.action = action;
+    this.openReviewId = openReviewId;
   }
 }
 
@@ -48,8 +53,8 @@ export const TWO_FACTOR_SETUP_REQUIRED = 'TWO_FACTOR_SETUP_REQUIRED';
 
 /** V20: the ApiError for a refused file download, so pages can act on its code like any other request. */
 export async function apiErrorFrom(response: Response): Promise<ApiError> {
-  const { message, code, triesLeft, action } = await readError(response);
-  return new ApiError(message, response.status, code, triesLeft, action);
+  const { message, code, triesLeft, action, openReviewId } = await readError(response);
+  return new ApiError(message, response.status, code, triesLeft, action, openReviewId);
 }
 
 /**
@@ -271,13 +276,13 @@ async function sendRequest<T>(path: string, options: RequestOptions = {}): Promi
 
   if (!response.ok) {
     reportSessionEnded(response, retryToken ?? options.token);
-    const { message, reference, code, triesLeft, action } = await readError(response);
+    const { message, reference, code, triesLeft, action, openReviewId } = await readError(response);
     reportFailure({ method, path, status: response.status, message, reference });
     if (code === TWO_FACTOR_SETUP_REQUIRED) {
       // V21 (TF-FR-34): an admin or coach past their date; the app opens the setup page.
       window.dispatchEvent(new Event(TWO_FACTOR_SETUP_REQUIRED));
     }
-    throw new ApiError(message, response.status, code, triesLeft, action);
+    throw new ApiError(message, response.status, code, triesLeft, action, openReviewId);
   }
 
   if (response.status === 204) {
@@ -320,7 +325,7 @@ export function problemMessage(body: { detail?: string; message?: string; title?
 }
 
 /** The message to show, and the server's reference for this error when it sent one. */
-async function readError(response: Response): Promise<{ message: string; reference?: string; code?: string; triesLeft?: number; action?: string }> {
+async function readError(response: Response): Promise<{ message: string; reference?: string; code?: string; triesLeft?: number; action?: string; openReviewId?: number }> {
   const fallback = `Request failed with status ${response.status}`;
   const text = await response.text();
   if (!text) {
@@ -339,6 +344,7 @@ async function readError(response: Response): Promise<{ message: string; referen
       code: error.code,
       triesLeft: error.triesLeft,
       action: error.action,
+      openReviewId: error.openReviewId,
     };
   } catch {
     return { message: text };

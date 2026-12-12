@@ -21,6 +21,8 @@ import com.visionmapping.entity.enums.StreamlineVerdict;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
+import com.visionmapping.exception.StageIncompleteException;
+import com.visionmapping.exception.StreamlineOpenException;
 import com.visionmapping.repository.StreamlineItemRepository;
 import com.visionmapping.repository.StreamlineReviewRepository;
 import com.visionmapping.repository.TaskItemRepository;
@@ -47,6 +49,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -102,37 +105,25 @@ public class StreamlineReviewService {
     /** SR-FR-01 / BR-27-2: one open review per goal or step. The scope is captured now. */
     public StreamlineResponses.Review start(StreamlineRequests.Start request) {
         if ((request.goalId() == null) == (request.stepId() == null)) {
-            throw new BusinessRuleException("Choose a goal or a step to streamline (one, not both).");
+            throw new BusinessRuleException(ONE_ANCHOR);
         }
         AppUser user = lookup.currentUser();
         Goal goal = request.goalId() == null ? null : lookup.goal(request.goalId());
         VisionStep step = request.stepId() == null ? null : lookup.step(request.stepId());
         if ((goal != null && goal.isArchived()) || (step != null && step.isArchived())) {
-            throw new BusinessRuleException("Restore it before streamlining it.");
+            throw new BusinessRuleException(RESTORE_FIRST);
         }
-        boolean open = goal != null
-                ? reviews.existsByGoal_IdAndUser_IdAndStatus(goal.getId(), user.getId(), StreamlineStatus.OPEN)
-                : reviews.existsByStep_IdAndUser_IdAndStatus(step.getId(), user.getId(), StreamlineStatus.OPEN);
-        if (open) {
-            throw new BusinessRuleException("This already has an open Streamline review. Finish or abandon it first.");
+        // V46 (FR-46-03): the refusal names the open review, so the page can continue it.
+        Optional<StreamlineReview> open = openReview(goal, step, user.getId());
+        if (open.isPresent()) {
+            throw new StreamlineOpenException("This already has an open Streamline review. Continue it, or stop it first.",
+                    open.get().getId());
         }
-        List<VisionStep> steps = goal != null
-                ? stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()).stream()
-                        .sorted(Comparator.comparing(VisionStep::getSequenceNumber, Comparator.nullsLast(Comparator.naturalOrder()))
-                                .thenComparing(VisionStep::getId))
-                        .toList()
-                : List.of();
-        List<TaskItem> tasks = new ArrayList<>();
-        for (VisionStep scopeStep : goal != null ? steps : List.of(step)) {
-            tasks.addAll(taskRepository.findByStep_IdAndUser_IdAndArchivedFalse(scopeStep.getId(), user.getId()).stream()
-                    .sorted(Comparator.comparing(TaskItem::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder()))
-                            .thenComparing(TaskItem::getId))
-                    .toList());
-        }
+        Scope scope = scope(goal, step, user.getId());
+        List<VisionStep> steps = scope.steps();
+        List<TaskItem> tasks = scope.tasks();
         if (steps.isEmpty() && tasks.isEmpty()) {
-            throw new BusinessRuleException(goal != null
-                    ? "This goal has no open steps to streamline yet."
-                    : "This step has no open tasks to streamline yet.");
+            throw new BusinessRuleException(nothingToReview(goal));
         }
         Instant now = Instant.now(clock);
         StreamlineReview review = reviews.save(StreamlineReview.builder()
@@ -164,6 +155,86 @@ public class StreamlineReviewService {
         return view(review);
     }
 
+    static final String ONE_ANCHOR = "Choose a goal or a step to streamline (one, not both).";
+    static final String RESTORE_FIRST = "Restore it before streamlining it.";
+    /** Q-46-2: seconds per item in stage 1, and minutes for each later stage. */
+    static final int SECONDS_PER_ITEM = 20;
+    static final int MINUTES_PER_LATER_STAGE = 2;
+
+    private record Scope(List<VisionStep> steps, List<TaskItem> tasks) {
+        private Scope {
+            steps = com.visionmapping.util.Copies.list(steps);
+            tasks = com.visionmapping.util.Copies.list(tasks);
+        }
+    }
+
+    /** D-27-2: a goal's steps and their tasks, or one step's tasks, in page order. Archived ones are left out. */
+    private Scope scope(@Nullable Goal goal, @Nullable VisionStep step, Long userId) {
+        List<VisionStep> steps = goal != null
+                ? stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), userId).stream()
+                        .sorted(Comparator.comparing(VisionStep::getSequenceNumber, Comparator.nullsLast(Comparator.naturalOrder()))
+                                .thenComparing(VisionStep::getId))
+                        .toList()
+                : List.of();
+        List<TaskItem> tasks = new ArrayList<>();
+        for (VisionStep scopeStep : goal != null ? steps : List.of(step)) {
+            tasks.addAll(taskRepository.findByStep_IdAndUser_IdAndArchivedFalse(scopeStep.getId(), userId).stream()
+                    .sorted(Comparator.comparing(TaskItem::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(TaskItem::getId))
+                    .toList());
+        }
+        return new Scope(steps, tasks);
+    }
+
+    private Optional<StreamlineReview> openReview(@Nullable Goal goal, @Nullable VisionStep step, Long userId) {
+        return goal != null
+                ? reviews.findFirstByGoal_IdAndUser_IdAndStatus(goal.getId(), userId, StreamlineStatus.OPEN)
+                : reviews.findFirstByStep_IdAndUser_IdAndStatus(step.getId(), userId, StreamlineStatus.OPEN);
+    }
+
+    private static String nothingToReview(@Nullable Goal goal) {
+        return goal != null ? "This goal has no open steps to streamline yet." : "This step has no open tasks to streamline yet.";
+    }
+
+    /**
+     * V46 (FR-46-02, FR-46-03): what a review would cover, before anything is
+     * created. Says so when a review is already open. Another user's goal or
+     * step answers 404 (NFR-46-05).
+     */
+    @Transactional(readOnly = true)
+    public StreamlineResponses.Preview preview(@Nullable Long goalId, @Nullable Long stepId) {
+        if ((goalId == null) == (stepId == null)) {
+            throw new BusinessRuleException(ONE_ANCHOR);
+        }
+        Long userId = lookup.userId();
+        Goal goal = goalId == null ? null : lookup.goal(goalId);
+        VisionStep step = stepId == null ? null : lookup.step(stepId);
+        String type = goal != null ? "GOAL" : "STEP";
+        Long anchorId = goal != null ? goal.getId() : step.getId();
+        String code = goal != null ? goal.getCode() : step.getCode();
+        String title = goal != null ? goal.getTitle() : step.getTitle();
+        Long openId = openReview(goal, step, userId).map(StreamlineReview::getId).orElse(null);
+        if ((goal != null && goal.isArchived()) || (step != null && step.isArchived())) {
+            return new StreamlineResponses.Preview(type, anchorId, code, title, 0, 0, BigDecimal.ZERO.setScale(2), 0, openId, false,
+                    RESTORE_FIRST);
+        }
+        Scope scope = scope(goal, step, userId);
+        int count = scope.steps().size() + scope.tasks().size();
+        boolean empty = count == 0;
+        return new StreamlineResponses.Preview(type, anchorId, code, title, scope.steps().size(), scope.tasks().size(),
+                hours(scope.steps(), scope.tasks()), empty ? 0 : minutes(count), openId, !empty && openId == null,
+                empty ? nothingToReview(goal) : null);
+    }
+
+    /**
+     * Q-46-2: about 20 seconds per item in stage 1 and 2 minutes for each later
+     * stage, rounded to the nearest 5 minutes (at least 5). A rough guide only.
+     */
+    static int minutes(int items) {
+        double raw = items * SECONDS_PER_ITEM / 60.0 + MINUTES_PER_LATER_STAGE * (StreamlineReview.STAGES - 1);
+        return Math.max(5, (int) Math.round(raw / 5) * 5);
+    }
+
     public StreamlineResponses.Review get(Long id) {
         return view(own(id));
     }
@@ -176,7 +247,10 @@ public class StreamlineReviewService {
     /** D-27-10: the same list for a coach, read-only (the caller checks the coach's access). */
     @Transactional(readOnly = true)
     public List<StreamlineResponses.ListItem> listFor(Long userId) {
-        return reviews.findByUser_IdOrderByStartedAtDescIdDesc(userId).stream().map(this::listItem).toList();
+        // V46 (FR-46-04): a cancelled review leaves the lists.
+        return reviews.findByUser_IdOrderByStartedAtDescIdDesc(userId).stream()
+                .filter(review -> review.getStatus() != StreamlineStatus.CANCELLED)
+                .map(this::listItem).toList();
     }
 
     /** D-27-10: one review for a coach, read-only. */
@@ -199,7 +273,7 @@ public class StreamlineReviewService {
         if (question) {
             review.requireUnlocked(1);
             applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
-                    request.ownerUnnamed());
+                    request.ownerUnnamed(), selfName(review));
             if (request.partnerId() != null) {
                 item.setPartner(lookup.partner(request.partnerId()));
             }
@@ -281,13 +355,21 @@ public class StreamlineReviewService {
                 throw new ResourceNotFoundException("Item not found in this review: " + id);
             }
             applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
-                    request.ownerUnnamed());
+                    request.ownerUnnamed(), selfName(review));
         }
         return view(review);
     }
 
+    /** V46 (FR-46-08, Q-46-6): the owner saved for "Myself" is the user's full name, so exports and coaches read clearly. */
+    private static String selfName(StreamlineReview review) {
+        String name = review.getUser().getFullName();
+        return name == null || name.isBlank() ? "Me" : name.strip();
+    }
+
     private static void applyQuestion(StreamlineItem item, @Nullable String owner, @Nullable RequirementSource source,
-                                      @Nullable String why, @Nullable StreamlineVerdict verdict, @Nullable Boolean ownerUnnamed) {
+                                      @Nullable String why, @Nullable StreamlineVerdict verdict, @Nullable Boolean ownerUnnamed,
+                                      String selfName) {
+        RequirementSource before = item.getRequirementSource();
         if (owner != null) {
             item.setRequirementOwner(blankToNull(owner));
             // V45 (FR-45-08): typing a name clears "Unnamed" unless the same request says it is a role.
@@ -302,6 +384,12 @@ public class StreamlineReviewService {
             item.setRequirementSource(source);
             if (source != RequirementSource.PARTNER) {
                 item.setPartner(null);
+            }
+            // V46 (FR-46-08): Myself fills the owner, so nothing has to be typed; a name typed in the same request wins.
+            if (owner == null && source == RequirementSource.SELF) {
+                item.setRequirementOwner(selfName);
+            } else if (owner == null && before == RequirementSource.SELF && selfName.equals(item.getRequirementOwner())) {
+                item.setRequirementOwner(null);
             }
         }
         // V45 (BR-45-03): "Me" and "Not sure" need no named person, so they are never Unnamed.
@@ -335,8 +423,8 @@ public class StreamlineReviewService {
     /** Undo for a delete or merge; counts as "added back" (D-27-5). A step brings back the tasks archived with it. */
     public StreamlineResponses.Review restoreItem(Long reviewId, Long itemId) {
         StreamlineReview review = own(reviewId);
-        if (review.getStatus() == StreamlineStatus.ABANDONED) {
-            throw new BusinessRuleException("This review was abandoned. Restore the item from its own page.");
+        if (review.getStatus() == StreamlineStatus.ABANDONED || review.getStatus() == StreamlineStatus.CANCELLED) {
+            throw new BusinessRuleException("This review was stopped. Restore the item from its own page.");
         }
         StreamlineItem item = item(review, itemId);
         if (item.getArchivedAt() == null || item.isArchivedWithParent()) {
@@ -527,39 +615,114 @@ public class StreamlineReviewService {
 
     // ---------- Stages ----------
 
-    /** D-27-3: finish the current stage. Stage 1 and 2 have completion rules (BR-27-4, BR-27-7). */
+    /**
+     * D-27-3: finish the current stage. Stage 1 and 2 have completion rules
+     * (BR-27-4, BR-27-7), the same rule that gives the stage's progress count
+     * (V46 NFR-46-04). A refusal for items left is counted on the review
+     * (FR-46-20), so it is not rolled back.
+     */
+    @Transactional(noRollbackFor = StageIncompleteException.class)
     public StreamlineResponses.Review completeStage(Long reviewId, int stage) {
         StreamlineReview review = own(reviewId);
+        review.requireCurrent(stage);
         List<StreamlineItem> all = items.findByReview_IdOrderByIdAsc(review.getId());
-        List<StreamlineItem> active = all.stream().filter(item -> item.getArchivedAt() == null || item.getRestoredAt() != null).toList();
-        if (stage == 1) {
-            List<String> missing = active.stream().filter(Predicate.not(StreamlineReviewService::questioned)).map(StreamlineItem::code).toList();
-            if (!missing.isEmpty()) {
-                throw new BusinessRuleException("Answer who asked for it and whether it is needed for: " + String.join(", ", missing)
-                        + ". A name is needed unless the source is \"Not sure\".");
+        List<StreamlineItem> active = active(all);
+        if (requiredStage(stage)) {
+            List<StreamlineItem> left = left(stage, active);
+            if (!left.isEmpty()) {
+                review.setRefusedCompletions(review.getRefusedCompletions() + 1);
+                List<String> codes = left.stream().map(item -> stage == 2 && item.getDecision() == StreamlineDecision.KEEP
+                        ? item.code() + " (say why you keep it)" : item.code()).toList();
+                throw new StageIncompleteException(stage == 1
+                        ? "Answer who asked for it and whether it is needed for: " + String.join(", ", codes)
+                                + ". A name is needed for a partner, mentor, coach or organisation."
+                        : "Delete, merge or keep: " + String.join(", ", codes) + ".");
             }
         }
         if (stage == 2) {
-            List<String> undecided = new ArrayList<>();
-            for (StreamlineItem item : active) {
-                if (item.getDecision() == null) {
-                    if (item.getVerdict() == StreamlineVerdict.NEEDED) {
-                        item.setDecision(StreamlineDecision.KEEP);
-                    } else {
-                        undecided.add(item.code());
-                    }
-                } else if (item.getDecision() == StreamlineDecision.KEEP && item.getVerdict() == StreamlineVerdict.NOT_NEEDED
-                        && (item.getKeepReason() == null || item.getKeepReason().isBlank())) {
-                    undecided.add(item.code() + " (say why you keep it)");
-                }
-            }
-            if (!undecided.isEmpty()) {
-                throw new BusinessRuleException("Delete, merge or keep: " + String.join(", ", undecided) + ".");
-            }
+            // BR-27-7: an item judged Needed and not decided is kept.
+            active.stream().filter(item -> item.getDecision() == null && item.getVerdict() == StreamlineVerdict.NEEDED)
+                    .forEach(item -> item.setDecision(StreamlineDecision.KEEP));
         }
         review.finishStage(stage, StreamlineStageState.DONE, null);
         afterStage(review, stage, all);
         return view(review);
+    }
+
+    /** Items still in play: not cut, or cut and brought back. */
+    private static List<StreamlineItem> active(List<StreamlineItem> all) {
+        return all.stream().filter(item -> item.getArchivedAt() == null || item.getRestoredAt() != null).toList();
+    }
+
+    /** Stages 1 and 2 must have every item handled before they can be done. */
+    static boolean requiredStage(int stage) {
+        return stage == 1 || stage == 2;
+    }
+
+    /**
+     * V46 (FR-46-05, NFR-46-04): the one rule for what is left in a stage. Stage 1:
+     * not yet questioned; stage 2: not yet decided (Needed counts as kept); stage 3
+     * to 5: not yet simplified, sped up or given an automation choice.
+     */
+    static List<StreamlineItem> left(int stage, List<StreamlineItem> active) {
+        Predicate<StreamlineItem> handled = switch (stage) {
+            case 1 -> StreamlineReviewService::questioned;
+            case 2 -> Predicate.not(StreamlineReviewService::undecided);
+            case 3 -> StreamlineItem::isSimplified;
+            case 4 -> item -> item.getSpeedLevers() != null && !item.getSpeedLevers().isBlank();
+            default -> item -> item.getAutomation() != null;
+        };
+        return active.stream().filter(Predicate.not(handled)).toList();
+    }
+
+    /** BR-27-7: an item with no decision that was not judged Needed, or kept against a Not needed verdict with no reason. */
+    private static boolean undecided(StreamlineItem item) {
+        if (item.getDecision() == null) {
+            return item.getVerdict() != StreamlineVerdict.NEEDED;
+        }
+        return item.getDecision() == StreamlineDecision.KEEP && item.getVerdict() == StreamlineVerdict.NOT_NEEDED
+                && (item.getKeepReason() == null || item.getKeepReason().isBlank());
+    }
+
+    /**
+     * V46 (FR-46-04, BR-46-04): a review started by mistake can be cancelled while
+     * nothing has been answered, decided or changed and no stage is done. It is
+     * kept (BR-12) but leaves the lists and counts, and the goal or step is free
+     * for a new review at once (Q-46-3).
+     */
+    public StreamlineResponses.Review cancel(Long reviewId) {
+        StreamlineReview review = own(reviewId);
+        if (!review.isOpen()) {
+            throw new BusinessRuleException("This review is already closed.");
+        }
+        if (!cancellable(review, items.findByReview_IdOrderByIdAsc(review.getId()))) {
+            throw new BusinessRuleException("You have already answered or changed something, so this review can't be cancelled. "
+                    + "Use Stop this review instead: what you changed stays changed.");
+        }
+        review.setStatus(StreamlineStatus.CANCELLED);
+        suggestionSets.deleteByReviewId(review.getId());
+        return view(review);
+    }
+
+    /** FR-46-04: open, at stage 1 with nothing done, no target set, and no item touched. */
+    static boolean cancellable(StreamlineReview review, List<StreamlineItem> all) {
+        if (!review.isOpen() || review.getCurrentStage() != 1 || review.getTargetCycleDays() != null) {
+            return false;
+        }
+        for (int stage = 1; stage <= StreamlineReview.STAGES; stage++) {
+            if (review.stageState(stage) != StreamlineStageState.PENDING) {
+                return false;
+            }
+        }
+        return all.stream().allMatch(StreamlineReviewService::untouched);
+    }
+
+    private static boolean untouched(StreamlineItem item) {
+        return item.getRequirementSource() == null && item.getRequirementOwner() == null && item.getWhyNeeded() == null
+                && item.getVerdict() == null && item.getDecision() == null && item.getArchivedAt() == null && !item.isSimplified()
+                && (item.getSpeedLevers() == null || item.getSpeedLevers().isBlank()) && item.getAutomation() == null
+                && item.getPartner() == null && item.getDelegatePartner() == null && item.getKeepReason() == null
+                && !item.isOwnerUnnamed();
     }
 
     /** D-27-3: a stage marked Not needed keeps its reason. */
@@ -869,8 +1032,11 @@ public class StreamlineReviewService {
         BigDecimal waiting = delays.values().stream().map(CycleTimeCalculator.Delays::waitingDays).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal blocked = delays.values().stream().map(CycleTimeCalculator.Delays::blockedDays).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<StreamlineResponses.Stage> stages = new ArrayList<>();
+        List<StreamlineItem> active = active(all);
         for (int stage = 1; stage <= StreamlineReview.STAGES; stage++) {
-            stages.add(new StreamlineResponses.Stage(stage, review.stageState(stage), review.stageReason(stage), review.isUnlocked(stage)));
+            List<StreamlineItem> left = left(stage, active);
+            stages.add(new StreamlineResponses.Stage(stage, review.stageState(stage), review.stageReason(stage), review.isUnlocked(stage),
+                    active.size() - left.size(), active.size(), requiredStage(stage), left.stream().map(StreamlineItem::getId).toList()));
         }
         BigDecimal cycleNow = currentCycle(review, tasks);
         return new StreamlineResponses.Review(review.getId(), review.getCode(), review.getGoal() != null ? "GOAL" : "STEP",
@@ -878,7 +1044,7 @@ public class StreamlineReviewService {
                 review.getGoal() != null ? review.getGoal().getCode() : review.getStep().getCode(), review.anchorTitle(),
                 review.getStatus(), review.getCurrentStage(), stages, review.getBaselineCycleDays(), review.getTargetCycleDays(),
                 cycleNow, waiting, blocked, review.getStartedAt(), review.getCompletedAt(), itemViews, summary(review, all, cycleNow),
-                review.getOrigin());
+                review.getOrigin(), cancellable(review, all), reviews.countByUser_IdAndStatus(userId, StreamlineStatus.COMPLETED) > 0);
     }
 
     private StreamlineResponses.Item itemView(StreamlineItem item, Map<Long, CycleTimeCalculator.Delays> delays, Set<String> repeated,
@@ -999,7 +1165,8 @@ public class StreamlineReviewService {
         return new StreamlineResponses.ListItem(review.getId(), review.getCode(), review.getGoal() != null ? "GOAL" : "STEP",
                 review.getGoal() == null ? null : review.getGoal().getId(), review.getStep() == null ? null : review.getStep().getId(),
                 review.anchorTitle(), review.getStatus(), review.getCurrentStage(), review.getStartedAt(), review.getCompletedAt(),
-                deleted, addedBack, review.getBaselineSteps(), stepsAfter, review.getBaselineTasks(), tasksAfter, review.getOrigin());
+                deleted, addedBack, review.getBaselineSteps(), stepsAfter, review.getBaselineTasks(), tasksAfter, review.getOrigin(),
+                review.isOpen() ? left(review.getCurrentStage(), active(all)).size() : 0);
     }
 
     // ---------- Export ----------
@@ -1013,6 +1180,9 @@ public class StreamlineReviewService {
         Map<Long, String> outcomes = results.findByUser_Id(userId).stream()
                 .collect(Collectors.toMap(result -> result.getReview().getId(), com.visionmapping.entity.StreamlineReviewResult::outcome));
         for (StreamlineReview review : reviews.findByUser_IdOrderByStartedAtDescIdDesc(userId)) {
+            if (review.getStatus() == StreamlineStatus.CANCELLED) {
+                continue;
+            }
             for (StreamlineItem item : items.findByReview_IdOrderByIdAsc(review.getId())) {
                 rows.add(List.of(review.getCode(), review.anchorTitle(), review.getStatus().name(), item.code(), item.title(),
                         value(item.getRequirementSource()), value(item.getVerdict()), value(item.getDecision()),
