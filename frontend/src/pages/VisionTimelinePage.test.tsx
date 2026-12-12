@@ -22,6 +22,11 @@ vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 
+async function chooseZoom(name: string) {
+  await userEvent.click(screen.getByRole('button', { name: /^Zoom:/ }));
+  await userEvent.click(screen.getByRole('menuitemradio', { name }));
+}
+
 function renderTimeline(route = '/vision-map/timeline') {
   return renderPage(<VisionTimelinePage />, { route, path: '/vision-map/timeline' });
 }
@@ -73,14 +78,15 @@ describe('VisionTimelinePage (BRD 16.0.0: the full timeline)', () => {
     renderTimeline();
     const timeline = within(await screen.findByRole('region', { name: 'Timeline of all dreams' }));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quarter' }));
+    await chooseZoom('Quarter');
     expect(currentLocation()).toContain('zoom=quarter');
 
     await userEvent.click(timeline.getByRole('button', { name: 'Expand Become a researcher' }));
-    expect(currentLocation()).toContain('open=dream-1');
+    expect(currentLocation()).toContain('rows=dream-1');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expand all' }));
-    expect(currentLocation()).toContain('open=all');
+    await userEvent.click(screen.getByRole('button', { name: 'Fold' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Expand all' }));
+    expect(currentLocation()).toContain('rows=all');
     expect(timeline.getByRole('button', { name: /^Task T-001 Search PubMed/ })).toBeInTheDocument();
   });
 
@@ -91,11 +97,36 @@ describe('VisionTimelinePage (BRD 16.0.0: the full timeline)', () => {
     expect(timeline.queryByRole('button', { name: /^Dream D-001/ })).not.toBeInTheDocument();
   });
 
-  it('opens a bar on its dream map with the record to edit (TL-FR-27)', async () => {
-    renderTimeline('/vision-map/timeline?open=all');
+  it('opens a step in the record drawer, here on the Timeline (FR-49-12)', async () => {
+    renderTimeline('/vision-map/timeline?rows=all');
     const timeline = within(await screen.findByRole('region', { name: 'Timeline of all dreams' }));
     await userEvent.click(timeline.getByRole('button', { name: /^Step S-001 Search literature/ }));
-    expect(currentLocation()).toBe('/dreams/1?view=timeline&edit=step-20');
+    expect(currentLocation()).toBe('/vision-map/timeline?rows=all&open=20&openKind=step');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    // The open rows are kept while the drawer is open (the modal drawer hides the page behind it).
+    expect(timeline.getByRole('button', { name: /^Task T-001 Search PubMed/, hidden: true })).toBeInTheDocument();
+  });
+
+  it('opens a dream bar on its map, where the dream is edited (TL-FR-27)', async () => {
+    renderTimeline();
+    const timeline = within(await screen.findByRole('region', { name: 'Timeline of all dreams' }));
+    await userEvent.click(timeline.getByRole('button', { name: /^Dream D-001 Become a researcher/ }));
+    expect(currentLocation()).toBe('/dreams/1?view=timeline&edit=dream-1');
+  });
+
+  it('keeps the quick filters and Table in the link, and offers New dream as the page action (FR-49-02, FR-49-04)', async () => {
+    renderTimeline();
+    await screen.findByRole('region', { name: 'Timeline of all dreams' });
+    await userEvent.click(screen.getByRole('button', { name: 'Needs attention' }));
+    expect(currentLocation()).toContain('quick=attention');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide completed' }));
+    expect(currentLocation()).toContain('done=hide');
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }));
+    expect(currentLocation()).toContain('as=table');
+    expect(screen.getByRole('table', { name: 'Timeline of all dreams' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'New dream' }));
+    expect(currentLocation()).toBe('/dreams?create=dream');
   });
 
   it('offers to create a dream when there are none (TL-FR-06)', async () => {
@@ -112,7 +143,9 @@ describe('VisionTimelinePage (BRD 16.0.0: the full timeline)', () => {
     expect(timeline.getByRole('button', { name: /^Weekly review on 20 Nov 2026/ })).toBeInTheDocument();
     expect(timeline.getByRole('button', { name: /^Follow up on 25 Nov 2026: Ask for data/ })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Reviews' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View options' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Reviews' }));
+    await userEvent.keyboard('{Escape}');
     expect(currentLocation()).toContain('hide=review');
     expect(timeline.queryByRole('button', { name: /review on/ })).not.toBeInTheDocument();
     expect(timeline.getByRole('button', { name: /^Milestone on/ })).toBeInTheDocument();
@@ -121,26 +154,36 @@ describe('VisionTimelinePage (BRD 16.0.0: the full timeline)', () => {
   it('explains the colours and marks in a legend (TL-FR-22)', async () => {
     renderTimeline();
     await screen.findByRole('region', { name: 'Timeline of all dreams' });
-    await userEvent.click(screen.getByRole('button', { name: 'Legend' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Legend' }));
     expect(screen.getByText('Dashed end: date worked out, not entered')).toBeInTheDocument();
-    expect(screen.getByText('Red end: overdue')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Hide legend' }));
-    await waitFor(() => expect(screen.queryByText('Red end: overdue')).not.toBeInTheDocument());
+    // FR-49-06: red means late only; today has its own mark.
+    expect(screen.getByText('Red end and "Late": past its date, not completed')).toBeInTheDocument();
+    expect(screen.getByText('Line marked "Today": today')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'View options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Hide legend' }));
+    await waitFor(() => expect(screen.queryByText('Dashed end: date worked out, not entered')).not.toBeInTheDocument());
   });
 
   it('shows how busy each period is in the long zooms (TL-FR-35)', async () => {
-    renderTimeline('/vision-map/timeline?open=all');
+    renderTimeline('/vision-map/timeline?rows=all');
     await screen.findByRole('region', { name: 'Timeline of all dreams' });
     expect(screen.queryByText('Busy (unfinished work)')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Quarter' }));
+    await chooseZoom('Quarter');
     expect(screen.getByText('Busy (unfinished work)')).toBeInTheDocument();
+    // FR-49-02: the busy band can be turned off in View options.
+    await userEvent.click(screen.getByRole('button', { name: 'View options' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Busy band (Quarter and Year)' }));
+    expect(screen.queryByText('Busy (unfinished work)')).not.toBeInTheDocument();
+    localStorage.removeItem('vision-map:timeline-busy');
   });
 
   it('prints the timeline (TL-FR-38)', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     renderTimeline();
     await screen.findByRole('region', { name: 'Timeline of all dreams' });
-    await userEvent.click(screen.getByRole('button', { name: 'Print' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View options' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Print' }));
     expect(print).toHaveBeenCalled();
     print.mockRestore();
   });

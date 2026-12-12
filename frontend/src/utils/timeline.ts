@@ -72,6 +72,10 @@ export type TimelineFilters = {
   status?: string;
   /** TL-FR-26: when false, completed rows are hidden (their parents stay if they lead to other rows). */
   showCompleted?: boolean;
+  /** V49 (FR-49-04): only late or blocked rows (and their parents). */
+  attention?: boolean;
+  /** V49 (FR-49-04): only unfinished rows ending from `today` to `weekEnd`. */
+  dueThisWeek?: { today: number; weekEnd: number };
 };
 
 const DAY_MS = 86_400_000;
@@ -303,14 +307,16 @@ export function buildDreamTimeline(
  * shown without its ancestry. The dream row always stays.
  */
 export function filterTimelineRows(rows: TimelineRow[], filters: TimelineFilters): TimelineRow[] {
-  const { priority = '', status = '', showCompleted = true } = filters;
-  if (!priority && !status && showCompleted) {
+  const { priority = '', status = '', showCompleted = true, attention = false, dueThisWeek } = filters;
+  if (!priority && !status && showCompleted && !attention && !dueThisWeek) {
     return rows;
   }
   const matches = (row: TimelineRow) =>
     (!priority || row.priority === priority)
     && (!status || row.status === status)
-    && (showCompleted || !isCompleted(row.status));
+    && (showCompleted || !isCompleted(row.status))
+    && (!attention || row.overdueDays > 0 || row.blocked)
+    && (!dueThisWeek || (!isCompleted(row.status) && row.end >= dueThisWeek.today && row.end <= dueThisWeek.weekEnd));
   const byKey = new Map(rows.map((row) => [row.key, row]));
   const keep = new Set<string>();
   for (const row of rows) {

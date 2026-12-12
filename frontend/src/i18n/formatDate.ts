@@ -3,7 +3,8 @@ import { currentLanguage } from './translate';
 const KM_WEEKDAYS = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
 
-type DateParts = { weekday?: boolean; year?: boolean };
+/** `weekday: 'short'` gives "Fri, Dec 20" (V49, FR-49-11). */
+type DateParts = { weekday?: boolean | 'short'; year?: boolean };
 
 /**
  * NFR-03: a date in the current language. Browsers often ship without Khmer
@@ -17,6 +18,9 @@ export function formatDate(date: Date, { weekday = false, year = false }: DatePa
       parts.push(`${date.getFullYear()}`);
     }
     return (weekday ? `ថ្ងៃ${KM_WEEKDAYS[date.getDay()]} ` : '') + parts.join(' ');
+  }
+  if (weekday === 'short') {
+    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
   }
   return date.toLocaleDateString('en-US', {
     month: weekday ? 'long' : 'short',

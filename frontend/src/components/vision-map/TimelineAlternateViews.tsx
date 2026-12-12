@@ -11,7 +11,9 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { Button } from '../common/Button';
 import { useI18n } from '../../i18n/I18nContext';
-import { fromDay, type TimelineKind, type TimelineMarker, type TimelineRow } from '../../utils/timeline';
+import type { TimelineKind, TimelineMarker, TimelineRow, UndatedRow } from '../../utils/timeline';
+import { weekEndDay } from './timeline/timelineScale';
+import { KIND_LABEL, shortDay } from './timeline/timelineText';
 
 /** What both views need from the timeline that hosts them. */
 type SharedProps = {
@@ -75,99 +77,106 @@ export function TimelineTable({ rows, kindLabel, statusLabel, formatDay, onOpen,
   );
 }
 
-type AgendaEntry = { key: string; day: number; what: string; row?: TimelineRow; marker?: TimelineMarker };
+type AgendaGroup = 'late' | 'earlier' | 'week' | 'next' | 'later';
+type AgendaEntry = { key: string; day: number; row?: TimelineRow; marker?: TimelineMarker };
 
-function monthKey(day: number) {
-  return fromDay(day).slice(0, 7);
-}
+const GROUP_TITLE: Record<Exclude<AgendaGroup, 'earlier'>, string> = {
+  late: 'Late',
+  week: 'This week',
+  next: 'Next week',
+  later: 'Later',
+};
 
 /**
- * TL-FR-44 to TL-FR-46: on a phone, the timeline as a list by month. Each
- * month lists what starts, ends or is due in it, plus the marks that fall in
- * it. Past months are folded behind one button so the list opens on now.
+ * V49 (FR-49-14): on a phone, the timeline as a list grouped by when things
+ * are due: Late first, then This week, Next week and Later, then Undated.
+ * Each row says its date in words ("Due Fri, Dec 20 · 2 days late"); a tap
+ * opens the record drawer, where its dates can be changed. Past items that
+ * are not late (completed, or a worked-out date) are folded behind one button.
  */
 export function TimelineAgenda({
-  rows, markers, markerText, today, kindLabel, statusLabel, formatDay, onOpen, renderActions, locale,
-}: SharedProps & { markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; locale: string }) {
+  rows, markers, markerText, today, statusLabel, onOpen, renderActions, undated = [],
+}: Omit<SharedProps, 'kindLabel' | 'formatDay'> & { markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[] }) {
   const { t } = useI18n();
-  const [showPast, setShowPast] = useState(false);
+  const [showEarlier, setShowEarlier] = useState(false);
+  const weekEnd = weekEndDay(today);
 
-  const months = useMemo(() => {
-    const entries: AgendaEntry[] = [];
-    for (const row of rows) {
-      const hasOwnStart = !row.startWorkedOut && row.start !== row.end;
-      if (hasOwnStart) entries.push({ key: `${row.key}-start`, day: row.start, what: t('Starts'), row });
-      if (!row.endWorkedOut) entries.push({ key: `${row.key}-end`, day: row.end, what: row.kind === 'task' ? t('Due') : t('Ends'), row });
-    }
-    for (const marker of markers) {
-      entries.push({ key: marker.key, day: marker.day, what: '', marker });
-    }
-    entries.sort((a, b) => a.day - b.day || a.key.localeCompare(b.key));
-    const grouped = new Map<string, AgendaEntry[]>();
-    for (const entry of entries) {
-      const key = monthKey(entry.day);
-      grouped.set(key, [...(grouped.get(key) ?? []), entry]);
-    }
-    return [...grouped.entries()];
-  }, [rows, markers, t]);
+  const groups = useMemo(() => {
+    const result: Record<AgendaGroup, AgendaEntry[]> = { late: [], earlier: [], week: [], next: [], later: [] };
+    const place = (entry: AgendaEntry, late: boolean) => {
+      if (late) result.late.push(entry);
+      else if (entry.day < today) result.earlier.push(entry);
+      else if (entry.day <= weekEnd) result.week.push(entry);
+      else if (entry.day <= weekEnd + 7) result.next.push(entry);
+      else result.later.push(entry);
+    };
+    for (const row of rows) place({ key: row.key, day: row.end, row }, row.overdueDays > 0);
+    for (const marker of markers) place({ key: marker.key, day: marker.day, marker }, false);
+    for (const list of Object.values(result)) list.sort((a, b) => a.day - b.day || a.key.localeCompare(b.key));
+    return result;
+  }, [rows, markers, today, weekEnd]);
 
-  const current = monthKey(today);
-  const past = months.filter(([key]) => key < current);
-  const shown = showPast ? months : months.filter(([key]) => key >= current);
-  const monthTitle = (key: string) => {
-    const [year, month] = key.split('-').map(Number);
-    return new Date(year, month - 1, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
-  };
-
-  if (months.length === 0) {
+  const nothing = rows.length === 0 && markers.length === 0 && undated.length === 0;
+  if (nothing) {
     return <Typography variant="body2" color="text.secondary">{t('Nothing with a date yet.')}</Typography>;
   }
 
+  const whenText = (row: TimelineRow) => {
+    const date = shortDay(row.end);
+    const parts = [row.kind === 'task' ? t('Due {date}', { date }) : t('Ends {date}', { date })];
+    if (row.overdueDays > 0) parts.push(t('{days} day(s) late', { days: row.overdueDays }));
+    return parts.join(' · ');
+  };
+
+  const entryItem = (entry: AgendaEntry) => (
+    <Box component="li" key={entry.key} sx={{ display: 'flex', gap: 1.5, px: 1.5, py: 1, borderTop: 1, borderColor: 'divider', minWidth: 0 }}>
+      {entry.row ? (
+        <Box sx={{ minWidth: 0, display: 'grid', gap: 0.25 }}>
+          <Link component="button" type="button" onClick={() => onOpen(entry.row!)} sx={{ textAlign: 'left', fontSize: 14, overflowWrap: 'anywhere' }}>
+            {t(KIND_LABEL[entry.row.kind])} {entry.row.code} · {entry.row.title}
+          </Link>
+          <Typography variant="caption" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Box component="span" sx={entry.row.overdueDays > 0 ? { color: 'error.main', fontWeight: 600 } : undefined}>{whenText(entry.row)}</Box>
+            <Box component="span" sx={{ color: 'text.secondary' }}>{statusLabel(entry.row)} · {entry.row.progress}%</Box>
+            {entry.row.blocked && (
+              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                <Ban size={12} aria-hidden="true" />{t('Blocked')}
+              </Box>
+            )}
+          </Typography>
+        </Box>
+      ) : (
+        <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{entry.marker ? markerText(entry.marker) : ''}</Typography>
+      )}
+      {entry.row && renderActions && <Box sx={{ ml: 'auto', flex: 'none' }}>{renderActions(entry.row)}</Box>}
+    </Box>
+  );
+
+  const section = (key: string, title: string, children: ReactNode) => (
+    <Box component="section" key={key} aria-label={title} sx={{ border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', overflow: 'hidden' }}>
+      <Typography component="h3" variant="subtitle2" sx={{ px: 1.5, py: 1, bgcolor: 'action.hover' }}>{title}</Typography>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>{children}</Box>
+    </Box>
+  );
+
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
-      {past.length > 0 && (
-        <Button variant="secondary" onClick={() => setShowPast((value) => !value)}>
-          {showPast ? t('Hide earlier months') : t('Show earlier months ({count})', { count: past.length })}
+      {(['late', 'week', 'next', 'later'] as const).map((group) => (groups[group].length > 0
+        ? section(group, `${t(GROUP_TITLE[group])} (${groups[group].length})`, groups[group].map(entryItem))
+        : null))}
+      {undated.length > 0 && section('undated', `${t('Undated')} (${undated.length})`, undated.map((item) => (
+        <Box component="li" key={item.key} sx={{ px: 1.5, py: 1, borderTop: 1, borderColor: 'divider' }}>
+          <Link component="button" type="button" onClick={() => onOpen(item as unknown as TimelineRow)} sx={{ textAlign: 'left', fontSize: 14, overflowWrap: 'anywhere' }}>
+            {t(KIND_LABEL[item.kind])} {item.code} · {item.title}
+          </Link>
+        </Box>
+      )))}
+      {groups.earlier.length > 0 && (
+        <Button variant="secondary" onClick={() => setShowEarlier((value) => !value)}>
+          {showEarlier ? t('Hide earlier') : t('Show earlier ({count})', { count: groups.earlier.length })}
         </Button>
       )}
-      {shown.length === 0 && <Typography variant="body2" color="text.secondary">{t('Nothing planned from this month on.')}</Typography>}
-      {shown.map(([key, entries]) => (
-        <Box component="section" key={key} aria-label={monthTitle(key)} sx={{ border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', overflow: 'hidden' }}>
-          <Typography component="h3" variant="subtitle2" sx={{ px: 1.5, py: 1, bgcolor: 'action.hover' }}>
-            {monthTitle(key)}{key === current ? ` · ${t('This month')}` : ''}
-          </Typography>
-          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {entries.map((entry) => (
-              <Box component="li" key={entry.key} sx={{ display: 'flex', gap: 1.5, px: 1.5, py: 1, borderTop: 1, borderColor: 'divider', minWidth: 0 }}>
-                <Typography variant="caption" sx={{ width: 64, flex: 'none', fontWeight: 600, color: entry.day < today ? 'text.secondary' : 'text.primary' }}>
-                  {formatDay(entry.day).split(' ').slice(0, 2).join(' ')}
-                </Typography>
-                {entry.row ? (
-                  <Box sx={{ minWidth: 0, display: 'grid', gap: 0.25 }}>
-                    <Link component="button" type="button" onClick={() => onOpen(entry.row!)} sx={{ textAlign: 'left', fontSize: 14, overflowWrap: 'anywhere' }}>
-                      {entry.what}: {kindLabel(entry.row.kind)} {entry.row.code} · {entry.row.title}
-                    </Link>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                      <span>{statusLabel(entry.row)} · {entry.row.progress}%</span>
-                      {entry.row.overdueDays > 0 && entry.what !== t('Starts') && (
-                        <Box component="span" sx={{ color: 'error.main', fontWeight: 600 }}>{t('Overdue by {days} day(s)', { days: entry.row.overdueDays })}</Box>
-                      )}
-                      {entry.row.blocked && (
-                        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-                          <Ban size={12} aria-hidden="true" />{t('Blocked')}
-                        </Box>
-                      )}
-                    </Typography>
-                  </Box>
-                ) : (
-                  <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{entry.marker ? markerText(entry.marker) : ''}</Typography>
-                )}
-                {entry.row && renderActions && <Box sx={{ ml: 'auto', flex: 'none' }}>{renderActions(entry.row)}</Box>}
-              </Box>
-            ))}
-          </Box>
-        </Box>
-      ))}
+      {showEarlier && groups.earlier.length > 0 && section('earlier', t('Earlier'), groups.earlier.map(entryItem))}
     </Box>
   );
 }

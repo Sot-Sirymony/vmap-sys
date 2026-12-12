@@ -15,6 +15,9 @@ import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../compone
 import { Loading } from '../components/common/Loading';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { PlanTimeline, type TimelineZoom } from '../components/vision-map/VisionMapTimeline';
+import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
+import { ZOOMS } from '../components/vision-map/timeline/timelineScale';
+import type { QuickFilter } from '../components/vision-map/tree/treeModel';
 import { useAuth } from '../context/AuthContext';
 import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
@@ -26,7 +29,6 @@ import { MARKER_TYPES, buildPlanTimeline, editLinkFor, expandedForDream, fromDay
 import { PageSection } from './PageSection';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 
-const ZOOMS: TimelineZoom[] = ['week', 'month', 'quarter', 'year'];
 
 /**
  * V16 (BRD 16.0.0, TL-FR-32 to TL-FR-37): every dream on one calendar,
@@ -52,10 +54,18 @@ export function VisionTimelinePage() {
   const showArchived = searchParams.get('archived') === 'true';
   const zoomParam = searchParams.get('zoom') as TimelineZoom | null;
   const zoom: TimelineZoom = zoomParam && ZOOMS.includes(zoomParam) ? zoomParam : 'month';
-  const showCompleted = searchParams.get('done') !== 'hide';
+  // FR-49-04: the quick filters live in the address like the rest of this page's view (TL-FR-36).
+  const quick: QuickFilter[] = [
+    ...(searchParams.get('quick') ?? '').split(',').filter((value): value is QuickFilter => value === 'attention' || value === 'week'),
+    ...(searchParams.get('done') === 'hide' ? ['hideCompleted' as const] : []),
+  ];
+  const asTable = searchParams.get('as') === 'table';
   const at = searchParams.get('at');
   const focus = Number(searchParams.get('focus')) || null;
-  const openParam = searchParams.get('open');
+  // The open rows are `rows`; `open` now names the record in the drawer (FR-49-12).
+  // An older link's `open=all` or `open=dream-1,…` still opens rows.
+  const legacyRows = searchParams.get('open');
+  const openParam = searchParams.get('rows') ?? (legacyRows && !/^\d+$/.test(legacyRows) ? legacyRows : null);
   const hiddenMarkers = (searchParams.get('hide') ?? '').split(',')
     .filter((value): value is TimelineMarkerType => MARKER_TYPES.includes(value as TimelineMarkerType));
 
@@ -121,11 +131,13 @@ export function VisionTimelinePage() {
     const everything = allParents.keys.length > 0 && allParents.keys.every((key) => next.has(key));
     // A very long list would make an unwieldy link; past that, the view is kept but not linked.
     const value = everything ? 'all' : next.size === 0 ? '' : next.size <= 150 ? [...next].join(',') : null;
-    setParams({ open: value === '' ? null : value, focus: null });
+    setParams({ rows: value === '' ? null : value, focus: null, ...(legacyRows && !/^\d+$/.test(legacyRows) ? { open: null } : {}) });
   }
 
   const markers = useTimelineMarkers(token, shownDreams, goals, steps, tasks);
-  const reschedule = useTimelineReschedule(token, steps, tasks, load);
+  const reschedule = useTimelineReschedule(token, steps, tasks, load, { goals, dreams });
+  // FR-49-12: goals, steps and tasks open in the record drawer, here on the Timeline.
+  const drawer = usePlanRecordDrawer(() => void load());
   const timelineActions = useTimelineActions({ token, steps, goals, dreams, onChanged: load });
   const hasDreams = dreams.length > 0;
 
@@ -135,6 +147,10 @@ export function VisionTimelinePage() {
       subtitle={tr('Every dream on one calendar, grouped by vision area. Open a dream to see its goals, steps and tasks.')}
       actions={(
         <>
+          {/* FR-49-02: New dream is this page's own action, not a timeline control. */}
+          {hasDreams && (
+            <Button onClick={() => navigate(visionAreaId ? `/dreams?create=dream&parent=${visionAreaId}` : '/dreams?create=dream')}>{tr('New dream')}</Button>
+          )}
           <Button variant="secondary" onClick={() => navigate('/vision-map/report')}>{tr('Management report')}</Button>
           <Button variant="secondary" onClick={() => navigate('/vision-map')}>{tr('Back to the Vision Map')}</Button>
         </>
@@ -193,8 +209,14 @@ export function VisionTimelinePage() {
           onExpandedChange={changeExpanded}
           zoom={zoom}
           onZoomChange={(next) => setParams({ zoom: next === 'month' ? null : next })}
-          showCompleted={showCompleted}
-          onShowCompletedChange={(next) => setParams({ done: next ? null : 'hide' })}
+          defaultZoom="month"
+          quick={quick}
+          onQuickChange={(next) => setParams({
+            quick: next.filter((item) => item !== 'hideCompleted').join(',') || null,
+            done: next.includes('hideCompleted') ? 'hide' : null,
+          })}
+          asTable={asTable}
+          onAsTableChange={(next) => setParams({ as: next ? 'table' : null })}
           initialCentre={at ? toDay(at) : null}
           onCentreChange={(day) => setParams({ at: fromDay(day) })}
           focusKey={focus ? `dream-${focus}` : null}
@@ -202,15 +224,15 @@ export function VisionTimelinePage() {
           hiddenMarkers={hiddenMarkers}
           onHiddenMarkersChange={(next) => setParams({ hide: next.join(',') })}
           printable
-          onOpen={(target) => navigate(editLinkFor(target))}
+          onOpen={(target) => (target.kind === 'dream' ? navigate(editLinkFor(target)) : drawer.open(target.kind, target.id))}
           onReschedule={reschedule}
           onQuickAdd={timelineActions.addChild}
           onArchive={timelineActions.archive}
           onRestore={timelineActions.restore}
-          onAddDream={() => navigate(visionAreaId ? `/dreams?create=dream&parent=${visionAreaId}` : '/dreams?create=dream')}
         />
       )}
       {timelineActions.dialogs}
+      {drawer.drawer}
     </PageSection>
   );
 }

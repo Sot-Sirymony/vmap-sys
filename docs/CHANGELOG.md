@@ -17,6 +17,37 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 49.0.0 — Vision Map Timeline: see when, spot what's late, fix dates easily (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 49.0.0](VMS_BRD_V49.0.0.md), all three phases, with the proposed answers to Q-49-2, Q-49-3, Q-49-4
+and Q-49-6. No business rule or date rule changed; no migration and no backend change.
+
+- **One home:** the Map tab's dream list offers Cards and Table only; a stored Timeline choice falls back to Cards
+  with a one-time note and **Open the Timeline**. A dream's **View full timeline** is now **See with other dreams**.
+- **Calm toolbar:** ‹ Today ›, Zoom (adds **This month** and **Fit plan**), Calendar / Table, the Tree's quick filters
+  (Needs attention, Due this week, Hide completed; Nothing matches with Clear filters), Date problems, Move dates, Fold
+  and ⋯ View options (marks, busy band, legend, keys, print). New dream is the Timeline tab's page action.
+- **Bars explain themselves:** a tooltip on hover and focus, and the same sentences as the bar's accessible
+  description ("End date worked out from its last task", "Runs 4 day(s) past its goal", "2 day(s) late"). Red means
+  late only, always with "Late"; the today line is the accent colour with its label.
+- **Undated banner** above the chart, with a date field per goal or step saved in place.
+- **Date problems:** late items, items ending after their parent, steps out of order; fixes Move to, Extend {parent}
+  to and Open; grouped, 20 per group then Show more. Read-only on a shared plan.
+- **Move dates mode** with a status bar and Done, kept for the session. Steps and goals can be dragged whole; a confirm
+  offers Move all / Move only / Cancel; all or nothing (put back if one is refused), with one Undo.
+- **Readable messages:** "Moved {title} to Fri, Dec 20." in the user's language.
+- **Drawer:** on the Timeline tab, goals, steps and tasks open in the record drawer; the open rows moved to `rows=`
+  (old `open=` row links still work).
+- **Remembered view:** per dream in this browser (zoom, quick filters, Calendar / Table, open rows, marks); This month
+  first for a dream, Month for the Timeline tab.
+- **Phone agenda:** Late, This week, Next week, Later, Undated; dates in words; Show earlier.
+- **Keys:** T, + / -, M, F, listed in View options → Keys.
+- **Split:** `VisionMapTimeline.tsx` (1,368 lines) into `timeline/` (view, toolbar, row, legend, scale, text, Date
+  problems, undated banner, drag and label-width hooks); none over 800 lines. A missing `.sr-only` style was added.
+- Docs: `UAT_V49.md`, `UX_TEST_TIMELINE.md`, the User Guide (Timeline), `km-review-v49.csv` (86 Khmer drafts).
+
+---
+
 ## 48.0.0 — Getting unstuck: Obstacles, Helpers, Partners and Communication (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 48.0.0](VMS_BRD_V48.0.0.md), all three phases. No business rule changed. Migration

@@ -1034,3 +1034,86 @@ The Dashboard shows the count, with a link to this tab.
   email**.
 
 Coaches see a participant's story read-only, without Copy, Open in email, I sent it or Snooze.
+
+## Timeline (V49)
+
+The Timeline shows your goals, steps and tasks on a calendar. There are two ways to see it:
+
+- **In a dream:** choose **Tree / Timeline** above the map. **See with other dreams** opens the Timeline tab with
+  this dream open.
+- **The Timeline tab** (at the top of the Vision Map) shows every dream, grouped by vision area. **New dream** is at
+  the top of the page.
+
+### The toolbar
+
+| Control | What it does |
+| --- | --- |
+| **‹ Today ›** | Go to today, or one period back or forward |
+| **Zoom** | This month (today's month fills the width), Week, Month, Quarter, Year, or Fit plan (everything shown fits) |
+| **Calendar / Table** | The chart, or the same rows as a table |
+| **Needs attention · Due this week · Hide completed** | Quick filters, as on the Tree. The parents of what matches stay. If nothing matches, **Clear filters** brings everything back |
+| **Date problems (n)** | Shown when something is late or does not fit (see below) |
+| **Move dates** | Turns on dragging (see below) |
+| **Fold** | Expand all or Collapse all |
+| **⋯ View options** | Which marks to show (commitment, milestones, reviews, follow-ups), the busy band in Quarter and Year, the legend, the keys, and Print |
+
+A dream's Timeline remembers its zoom, filters, Calendar or Table, open rows and marks in this browser. The Timeline
+tab keeps them in the address, so a link opens the same view.
+
+### Reading a bar
+
+Point at a bar, or move to it with the keyboard, and a note says what it is and what its marks mean, for example:
+"Step S-004 · Tue, Dec 3 – Fri, Dec 20 · End date worked out from its last task · Runs 4 day(s) past its goal". You
+do not need the legend, but it is in View options.
+
+- A **dashed end** means the date was worked out, not entered.
+- A **striped part** means it runs past what it belongs to.
+- A **red end** and the word **Late** mean it is past its date and not completed. Red means nothing else.
+- The **Today** line has its own colour and label.
+
+Select a bar to open it. Goals, steps and tasks open in the record details panel, where every field can be changed.
+
+### Items with no date
+
+When something has no date, a line above the chart says how many. Choose **Show**, pick a date beside a goal or
+step, and **Save date**. It joins the chart at once.
+
+### Date problems
+
+**Date problems (n)** lists:
+
+- **Late:** past its date and not completed. Pick a new date and choose **Move to …**.
+- **Ends after what it belongs to:** for example a step that ends after its goal. Choose **Move to …** (the
+  parent's end) or **Extend {goal} to …**.
+- **Steps out of order:** a step that ends before the step numbered before it. Choose **Move to …**.
+
+Every fix is an ordinary date change: it is checked like a form save, and **Undo** is offered for 10 seconds.
+**Open** shows the record instead.
+
+### Moving dates
+
+Press **Move dates** (or the **M** key). A bar explains how it works, and **Done** turns it off. It stays on until
+you close the browser.
+
+- Drag a task to move it, or drag either end to change its start or due date.
+- Drag a step's or goal's end to change its target date.
+- Drag a step or goal by its middle to move it whole. You are asked whether its tasks (and a goal's steps) move too:
+  **Move all**, **Move only {title}** or **Cancel**. If any date cannot move, nothing moves, and the message says
+  which one and why.
+- With a bar focused, **Shift + ← →** moves it a day, **Enter** saves and **Esc** cancels.
+
+After a move, a message says where it went, for example "Moved Book the venue to Fri, Dec 20.", with **Undo**.
+
+### Keys
+
+**T** today · **+** / **-** zoom in or out · **M** Move dates on or off · **F** the quick filters · **↑ ↓** move
+between bars · **→ ←** open or close a row · **Page Up / Page Down** move the calendar. The list is in View options
+→ Keys.
+
+### On a phone
+
+The Timeline is a list grouped into **Late**, **This week**, **Next week**, **Later** and **Undated**. Each row says
+its date in words, for example "Due Fri, Dec 20 · 2 day(s) late". Tap a row to open it and change its dates there.
+Earlier items that are not late are under **Show earlier**.
+
+A shared, view-only plan shows the same notes and Date problems, without fixes or ways to change dates.

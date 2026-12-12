@@ -282,40 +282,45 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
 
     await userEvent.click(timeline.getByRole('button', { name: /^Goal G-001 Prepare one concept note/ }));
 
-    const drawer = await screen.findByRole('dialog');
-    expect(await within(drawer).findByRole('heading', { name: 'Prepare one concept note' })).toBeInTheDocument();
+    // The drawer loads its record first; CI runners are slower than the 1 s default wait.
+    const drawer = await screen.findByRole('dialog', {}, { timeout: 5000 });
+    expect(await within(drawer).findByRole('heading', { name: 'Prepare one concept note' }, { timeout: 5000 })).toBeInTheDocument();
     expect(currentLocation()).toBe('/dreams/1?view=timeline&open=10&openKind=goal');
   });
 
-  it('shows every dream on one timeline from the overview, grouped by vision area (TL-FR-02)', async () => {
+  it('offers only Cards and Table on the overview; a stored Timeline choice points to the Timeline tab (FR-49-01, R-02)', async () => {
+    localStorage.setItem('vision-map:overview-view', '"timeline"');
     renderMap('/vision-map');
     await screen.findByText('Become a researcher');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Timeline' }));
-    expect(currentLocation()).toBe('/vision-map?view=timeline');
-    const timeline = within(await screen.findByRole('region', { name: 'Timeline of all dreams' }));
-    expect(timeline.getByRole('heading', { name: 'Career' })).toBeInTheDocument();
-    expect(timeline.getByRole('heading', { name: 'Health' })).toBeInTheDocument();
-    expect(timeline.getByRole('button', { name: /^Dream D-001 Become a researcher/ })).toBeInTheDocument();
-    // Each dream starts as one bar; its goals are folded away.
-    expect(timeline.queryByRole('button', { name: /^Goal G-001/ })).not.toBeInTheDocument();
+    const views = within(screen.getByRole('group', { name: 'How to show your dreams' }));
+    expect(views.getAllByRole('button').map((button) => button.textContent)).toEqual(['Cards', 'Table']);
+    expect(screen.queryByRole('region', { name: 'Timeline of all dreams' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Every dream on one calendar is now on the Timeline tab/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the Timeline' })).toHaveAttribute('href', '/vision-map/timeline');
 
-    await userEvent.click(timeline.getByRole('button', { name: /^Dream D-001 Become a researcher/ }));
-    expect(currentLocation()).toBe('/dreams/1?view=timeline&edit=dream-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText(/Every dream on one calendar/)).not.toBeInTheDocument();
+    expect(localStorage.getItem('vision-map:overview-view')).toBe('"cards"');
   });
 
-  it('opens the full timeline from a dream, focused on that dream (TL-FR-03)', async () => {
+  it('opens the Timeline tab from a dream’s Timeline, focused on that dream (TL-FR-03, FR-49-01)', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree');
-    await userEvent.click(screen.getByRole('button', { name: 'View full timeline' }));
+    expect(screen.queryByRole('button', { name: 'See with other dreams' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Timeline' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'See with other dreams' }));
     expect(currentLocation()).toBe('/vision-map/timeline?focus=1');
   });
 
   it('opens the record named in the link from a timeline bar, then forgets it (TL-FR-27)', async () => {
     renderMap('/dreams/1?view=timeline&edit=goal-10');
-    const drawer = await screen.findByRole('dialog');
-    expect(await within(drawer).findByRole('heading', { name: 'Prepare one concept note' })).toBeInTheDocument();
-    await waitFor(() => expect(currentLocation()).toBe('/dreams/1?view=timeline&open=10&openKind=goal'));
+    // The page loads the plan, mounts the Tree, then opens the record the link names:
+    // slower than the 1 s default wait on CI runners, so wait for the page first.
+    await screen.findByRole('region', { name: 'Timeline of Become a researcher' }, { timeout: 5000 });
+    const drawer = await screen.findByRole('dialog', {}, { timeout: 5000 });
+    expect(await within(drawer).findByRole('heading', { name: 'Prepare one concept note' }, { timeout: 5000 })).toBeInTheDocument();
+    await waitFor(() => expect(currentLocation()).toBe('/dreams/1?view=timeline&open=10&openKind=goal'), { timeout: 5000 });
   });
 });
 

@@ -3,6 +3,7 @@ import { RecordCode } from '../components/common/RecordCode';
 import { ChartGantt, LayoutGrid, ListTree, MoonStar, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
+import Alert from '@mui/material/Alert';
 import { archiveDream, getDreamArchiveImpact, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listSteps } from '../api/stepApi';
@@ -33,7 +34,7 @@ import { DreamWizard } from '../components/forms/DreamWizard';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
-import { PlanTimeline, VisionMapTimeline } from '../components/vision-map/VisionMapTimeline';
+import { VisionMapTimeline } from '../components/vision-map/VisionMapTimeline';
 import { VisionMapTree } from '../components/vision-map/VisionMapTree';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -51,15 +52,15 @@ import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { progressTone } from '../utils/progressTone';
 import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
-import { editLinkFor, parseEditTarget, type TimelineKind } from '../utils/timeline';
+import { parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 
 /** V16 (TL-FR-01): how one dream is shown. */
 type DreamView = 'tree' | 'timeline';
-/** V38.16: how the overview shows the dreams. */
-type OverviewView = 'cards' | 'table' | 'timeline';
+/** V38.16: how the overview shows the dreams. V49 (FR-49-01): every dream on a calendar is the Timeline tab. */
+type OverviewView = 'cards' | 'table';
 const PRIORITY_ORDER: Record<string, number> = { LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
-const isOverviewView = (value: unknown): value is OverviewView => value === 'cards' || value === 'table' || value === 'timeline';
+const isOverviewView = (value: unknown): value is OverviewView => value === 'cards' || value === 'table';
 
 /** Per-dream rollup for the overview cards. */
 type DreamStats = { goals: number; steps: number; tasks: number; progress: number };
@@ -105,8 +106,10 @@ export function DreamDetailPage() {
   const [storedView, setStoredView] = useStoredState<DreamView>('vision-map:dream-view', 'tree');
   const dreamView: DreamView = urlView === 'timeline' || urlView === 'tree' ? urlView : storedView;
   const [editRequest, setEditRequest] = useState<{ kind: 'dream' | 'goal' | 'step' | 'task'; id: number; nonce: number } | null>(null);
-  // TL-FR-02: the overview as cards or as one timeline of every dream. V38.16: or as a table.
+  // TL-FR-02: the overview as cards. V38.16: or as a table. V49 (FR-49-01, R-02): a stored
+  // "timeline" choice falls back to cards, with a one-time note pointing to the Timeline tab.
   const [storedOverviewView, setStoredOverviewView] = useStoredState<OverviewView | DreamView>('vision-map:overview-view', 'cards');
+  const movedTimeline = storedOverviewView === 'timeline';
   const overviewView: OverviewView = isOverviewView(urlView) ? urlView
     : isOverviewView(storedOverviewView) ? storedOverviewView : 'cards';
   // A bar on the overview or full timeline arrives here as ?edit=goal-10 (TL-FR-27),
@@ -226,7 +229,7 @@ export function DreamDetailPage() {
   const singleDreamList = useMemo(() => (selectedDream ? [selectedDream] : []), [selectedDream]);
   const dreamMarkers = useTimelineMarkers(token, singleDreamList, goals, steps, tasks, Boolean(selectedDream) && dreamView === 'timeline');
   // TL-FR-39 to TL-FR-41: dragged dates save like a form, then reload the map.
-  const reschedule = useTimelineReschedule(token, steps, tasks, load);
+  const reschedule = useTimelineReschedule(token, steps, tasks, load, { goals, dreams });
   // Add, archive and restore right on the timeline; Edit opens the tree's forms.
   const timelineActions = useTimelineActions({
     token,
@@ -236,7 +239,6 @@ export function DreamDetailPage() {
     onChanged: load,
     onDreamArchived: (dreamId) => { if (selectedDream?.id === dreamId) navigate('/vision-map'); },
   });
-  const overviewMarkers = useTimelineMarkers(token, areaDreams, goals, steps, tasks, overviewMode && overviewView === 'timeline');
 
   // V38.7: the actions on each dream card of the overview.
   const { showToast } = useToast();
@@ -514,33 +516,18 @@ export function DreamDetailPage() {
           >
             <ToggleButton value="cards"><LayoutGrid size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Cards')}</ToggleButton>
             <ToggleButton value="table"><Table2 size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Table')}</ToggleButton>
-            <ToggleButton value="timeline"><ChartGantt size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
           </ToggleButtonGroup>
-          <Button
-            variant="secondary"
-            onClick={() => navigate(`/vision-map/timeline${filterVisionAreaId ? `?visionAreaId=${filterVisionAreaId}` : ''}`)}
-          >
-            {tr('View full timeline')}
-          </Button>
           <Button onClick={() => openNewDream(filterVisionAreaId)}>{tr('New dream')}</Button>
         </Box>
       )}
       {overviewMode && cardError && <ErrorMessage message={cardError} />}
-      {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'timeline' && (
-        <PlanTimeline
-          areas={visionAreas}
-          dreams={areaDreams}
-          goals={goals}
-          steps={steps}
-          tasks={tasks}
-          markers={overviewMarkers}
-          onOpen={(target) => navigate(editLinkFor(target))}
-          onReschedule={reschedule}
-          onQuickAdd={timelineActions.addChild}
-          onArchive={timelineActions.archive}
-          onRestore={timelineActions.restore}
-          onAddDream={() => openNewDream(filterVisionAreaId)}
-        />
+      {overviewMode && movedTimeline && (
+        <Alert severity="info" sx={{ mb: 2 }} onClose={() => setStoredOverviewView('cards')}>
+          {tr('Every dream on one calendar is now on the Timeline tab.')}{' '}
+          <Link component={RouterLink} to={`/vision-map/timeline${filterVisionAreaId ? `?visionAreaId=${filterVisionAreaId}` : ''}`}>
+            {tr('Open the Timeline')}
+          </Link>
+        </Alert>
       )}
       {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'table' && (
         <Card className="dreams-table">
@@ -627,7 +614,9 @@ export function DreamDetailPage() {
             <ToggleButton value="tree"><ListTree size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Tree')}</ToggleButton>
             <ToggleButton value="timeline"><ChartGantt size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
           </ToggleButtonGroup>
-          <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('View full timeline')}</Button>
+          {dreamView === 'timeline' && (
+            <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
+          )}
           {wide && (
             <Button variant="secondary" aria-expanded={!panelClosedFor.includes(selectedDream.id)} aria-controls="map-dream-panel"
               onClick={() => setPanelClosedFor(panelClosedFor.includes(selectedDream.id)
@@ -650,7 +639,6 @@ export function DreamDetailPage() {
             onQuickAdd={timelineActions.addChild}
             onArchive={timelineActions.archive}
             onRestore={timelineActions.restore}
-            onAddDream={() => openNewDream(selectedDream.visionAreaId)}
             priorityFilter={filterPriority}
             statusFilter={filterStatus}
             onOpen={(kind, id) => setEditRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }))}

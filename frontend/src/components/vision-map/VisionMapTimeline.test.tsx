@@ -31,6 +31,9 @@ function asPhone() {
 describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    // V49 (FR-49-13): each dream's view is kept in this browser; start every test fresh.
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('moves between rows with the keyboard and folds with left and right (TL-FR-29)', async () => {
@@ -67,7 +70,7 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
 
   it('lists every row as a table, with worked-out dates marked (TL-FR-47)', async () => {
     const onOpen = renderTimeline();
-    await userEvent.click(screen.getByRole('button', { name: 'Show as table' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }));
 
     const table = within(screen.getByRole('table', { name: 'Timeline of Become a researcher' }));
     const rows = table.getAllByRole('row').slice(1);
@@ -79,25 +82,25 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
     await userEvent.click(table.getByRole('button', { name: 'Search literature' }));
     expect(onOpen).toHaveBeenCalledWith('step', 20);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show as calendar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Calendar' }));
     expect(screen.getByRole('region', { name: 'Timeline of Become a researcher' })).toBeInTheDocument();
   });
 
-  it('shows a phone a month-by-month agenda that opens on this month (TL-FR-44)', async () => {
+  it('shows a phone an agenda by when things are due, and opens a row (FR-49-14)', async () => {
     asPhone();
     const onOpen = renderTimeline();
 
     expect(screen.queryByRole('region', { name: 'Timeline of Become a researcher' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Week' })).not.toBeInTheDocument();
-    const december = within(screen.getByRole('region', { name: 'December 2026' }));
-    expect(december.getByRole('button', { name: 'Due: Task T-002 · Summarise findings' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'October 2026' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Zoom/ })).not.toBeInTheDocument();
+    const later = within(screen.getByRole('region', { name: 'Later (4)' }));
+    expect(later.getByRole('button', { name: 'Task T-002 · Summarise findings' })).toBeInTheDocument();
+    expect(later.getByText('Due Thu, Dec 10')).toBeInTheDocument();
+    // The completed task ended in October: folded under Show earlier.
+    expect(screen.queryByRole('button', { name: 'Task T-001 · Search PubMed' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show earlier (1)' }));
+    expect(within(screen.getByRole('region', { name: 'Earlier' })).getByRole('button', { name: 'Task T-001 · Search PubMed' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show earlier months (1)' }));
-    const october = within(screen.getByRole('region', { name: 'October 2026' }));
-    expect(october.getByRole('button', { name: 'Starts: Task T-001 · Search PubMed' })).toBeInTheDocument();
-
-    await userEvent.click(december.getByRole('button', { name: 'Due: Task T-002 · Summarise findings' }));
+    await userEvent.click(later.getByRole('button', { name: 'Task T-002 · Summarise findings' }));
     expect(onOpen).toHaveBeenCalledWith('task', 31);
   });
 
@@ -110,17 +113,17 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
       return { onReschedule, onQuickAdd, region: within(screen.getByRole('region', { name: 'Timeline of Become a researcher' })) };
     }
 
-    it('offers Edit dates only where dates can be saved, and keeps it off at first (TL-FR-42)', () => {
+    it('offers Move dates only where dates can be saved, and keeps it off at first (TL-FR-42, FR-49-09)', () => {
       const { unmount } = renderPage(<VisionMapTimeline dream={dream} goals={goals} steps={steps} tasks={tasks} onOpen={vi.fn()} today={TODAY} />);
-      expect(screen.queryByRole('switch', { name: 'Edit dates' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Move dates' })).not.toBeInTheDocument();
       unmount();
       renderEditable();
-      expect(screen.getByRole('switch', { name: 'Edit dates' })).not.toBeChecked();
+      expect(screen.getByRole('button', { name: 'Move dates' })).toHaveAttribute('aria-pressed', 'false');
     });
 
     it('moves a task a day at a time with Shift and the arrows, then saves on Enter (TL-FR-43)', async () => {
       const { onReschedule, region } = renderEditable();
-      await userEvent.click(screen.getByRole('switch', { name: 'Edit dates' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
       await userEvent.click(region.getByRole('button', { name: 'Expand Search literature' }));
       const bar = region.getByRole('button', { name: /^Task T-002 Summarise findings/ });
       bar.focus();
@@ -137,7 +140,7 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
 
     it('drags the end of a step to change its target date (TL-FR-39)', async () => {
       const { onReschedule, region } = renderEditable();
-      await userEvent.click(screen.getByRole('switch', { name: 'Edit dates' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
       const bar = region.getByRole('button', { name: /^Step S-001 Search literature/ });
       const handle = bar.querySelector('[data-handle="end"]') as HTMLElement;
       // jsdom has no PointerEvent; a MouseEvent with a pointer id is enough here.
@@ -158,7 +161,7 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
     it('puts a refused change back and says why (TL-FR-40)', async () => {
       const refuse = vi.fn().mockRejectedValue(new Error('The step must end on or before its goal (31 Mar 2027).'));
       const { region } = renderEditable(refuse);
-      await userEvent.click(screen.getByRole('switch', { name: 'Edit dates' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
       const bar = region.getByRole('button', { name: /^Step S-001 Search literature/ });
       bar.focus();
       await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}{Enter}');
@@ -181,13 +184,13 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
       expect(region.getByRole('img', { name: /^Goal G-001 Prepare a concept note/ })).toBeInTheDocument();
       expect(region.queryByRole('button', { name: /^Goal G-001/ })).not.toBeInTheDocument();
       expect(region.queryByRole('button', { name: 'Prepare a concept note' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('switch', { name: 'Edit dates' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Move dates' })).not.toBeInTheDocument();
     });
   });
 
   describe('row actions: add, edit, archive and restore', () => {
     function renderWithActions(rowTasks = tasks) {
-      const handlers = { onOpen: vi.fn(), onQuickAdd: vi.fn(), onArchive: vi.fn(), onRestore: vi.fn(), onAddDream: vi.fn() };
+      const handlers = { onOpen: vi.fn(), onQuickAdd: vi.fn(), onArchive: vi.fn(), onRestore: vi.fn() };
       renderPage(<VisionMapTimeline dream={dream} goals={goals} steps={steps} tasks={rowTasks} today={TODAY} {...handlers} />);
       return { ...handlers, region: within(screen.getByRole('region', { name: 'Timeline of Become a researcher' })) };
     }
@@ -223,10 +226,9 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
       expect(onRestore).toHaveBeenCalledWith(expect.objectContaining({ kind: 'task', id: 31 }));
     });
 
-    it('offers New dream in the toolbar', async () => {
-      const { onAddDream } = renderWithActions();
-      await userEvent.click(screen.getByRole('button', { name: 'New dream' }));
-      expect(onAddDream).toHaveBeenCalled();
+    it('keeps New dream off the timeline toolbar (FR-49-02)', () => {
+      renderWithActions();
+      expect(screen.queryByRole('button', { name: 'New dream' })).not.toBeInTheDocument();
     });
   });
 
@@ -239,6 +241,16 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
       targetDate: '2026-11-30',
     });
     const shortGoal = aGoal({ id: 11, dreamId: 2, code: 'G-002', title: 'Ship draft', targetDate: '2026-11-30' });
+
+    /** These tests start at a fixed zoom; a dream's Timeline opens on This month otherwise (Q-49-6). */
+    function startAt(zoom: string, dreamId = 2) {
+      localStorage.setItem(`vision-map:timeline-view:${dreamId}`, JSON.stringify({ zoom, quick: [], table: false, expanded: null, hidden: [] }));
+    }
+
+    async function chooseZoom(name: string) {
+      await userEvent.click(screen.getByRole('button', { name: /^Zoom:/ }));
+      await userEvent.click(screen.getByRole('menuitemradio', { name }));
+    }
 
     function mockTimelineWidth(width = 1200) {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
@@ -253,6 +265,7 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
 
     it('extends month, quarter and year calendars to fill the full container width', async () => {
       mockTimelineWidth(1200);
+      startAt('month');
       const shortStep = aStep({ id: 21, goalId: 11, code: 'S-002', title: 'Outline', targetDate: '2026-11-20' });
       const shortTask = aTask({ id: 32, stepId: 21, code: 'T-003', title: 'Write bullets', startDate: '2026-11-10', dueDate: '2026-11-20' });
 
@@ -270,12 +283,12 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
       expect(within(region).getAllByText('Ship draft')).toHaveLength(2);
 
       // Quarter and Year zoom also fill at least 1200 px of the scroll viewport.
-      await userEvent.click(screen.getByRole('button', { name: 'Quarter' }));
+      await chooseZoom('Quarter');
       expect(Number.parseFloat(getComputedStyle(canvas).width)).toBeGreaterThanOrEqual(1200);
       expect(within(region).getByText('Q4 2026')).toBeInTheDocument();
       expect(within(region).getByText('Q1 2027')).toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Year' }));
+      await chooseZoom('Year');
       expect(Number.parseFloat(getComputedStyle(canvas).width)).toBeGreaterThanOrEqual(1200);
       expect(within(region).getByText('2026')).toBeInTheDocument();
       expect(within(region).getAllByText('Q4').length).toBeGreaterThanOrEqual(1);
@@ -283,10 +296,11 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
 
     it('keeps a short schedule centred instead of jumping into trailing empty months when switching to Week', async () => {
       mockTimelineWidth(1200);
+      startAt('month');
       renderPage(<VisionMapTimeline dream={shortDream} goals={[shortGoal]} steps={[]} tasks={[]} onOpen={vi.fn()} today={TODAY} />);
       const region = screen.getByRole('region', { name: 'Timeline of One-month sprint' });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Week' }));
+      await chooseZoom('Week');
       // Today is Nov 15 (45 days from Oct 1); at 34 px/day and visibleTrack 900 px, scrollLeft centres on Nov 15.
       expect(region.scrollLeft).toBe(45 * 34 - 900 / 2);
       // Week view shades weekends and steps left/right via period navigation buttons.

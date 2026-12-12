@@ -2,12 +2,16 @@ import { act, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as dreamApi from '../api/dreamApi';
+import * as goalApi from '../api/goalApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import { ToastProvider } from '../context/ToastContext';
-import { aStep, aTask } from '../test/builders';
+import { aDream, aGoal, aStep, aTask } from '../test/builders';
 import { useTimelineReschedule } from './useTimelineReschedule';
 
+vi.mock('../api/dreamApi');
+vi.mock('../api/goalApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 
@@ -32,7 +36,8 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
       stepId: 20, title: 'Search PubMed', owner: 'Mony', progressPercent: 40, startDate: '2026-12-03', dueDate: '2026-12-12',
     }));
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Moved Search PubMed to 2026-12-12.')).toBeInTheDocument();
+    // FR-49-11: the date in words, not 2026-12-12.
+    expect(screen.getByText('Moved Search PubMed to Sat, Dec 12.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(taskApi.updateTask).toHaveBeenLastCalledWith('token', 30, expect.objectContaining({ startDate: '2026-12-01', dueDate: '2026-12-10' }));
@@ -48,5 +53,77 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
     vi.mocked(stepApi.updateStep).mockRejectedValue(new Error('Too late for its goal.'));
     const { result } = renderHook(() => useTimelineReschedule('token', [step], [task], vi.fn()), { wrapper });
     await expect(result.current({ kind: 'step', id: 20, targetDate: '2027-12-31' })).rejects.toThrow('Too late for its goal.');
+  });
+
+  describe('V49: goals, dreams and moving a step whole', () => {
+    const goal = aGoal({ id: 10, dreamId: 1, title: 'Prepare a concept note', targetDate: '2027-03-31' });
+    const dream = aDream({ id: 1, title: 'Become a researcher', targetDate: '2027-06-30' });
+    const second = aTask({ id: 31, stepId: 20, title: 'Summarise', startDate: undefined, dueDate: '2026-12-20' });
+
+    beforeEach(() => {
+      vi.mocked(goalApi.updateGoal).mockResolvedValue(goal);
+      vi.mocked(dreamApi.updateDream).mockResolvedValue(dream);
+    });
+
+    it('saves a goal’s and a dream’s target date (FR-49-07, FR-49-08)', async () => {
+      const { result } = renderHook(() => useTimelineReschedule('token', [step], [task], vi.fn(), { goals: [goal], dreams: [dream] }), { wrapper });
+      await act(() => result.current({ kind: 'goal', id: 10, targetDate: '2027-04-30' }));
+      expect(goalApi.updateGoal).toHaveBeenCalledWith('token', 10, expect.objectContaining({ title: 'Prepare a concept note', targetDate: '2027-04-30' }));
+      await act(() => result.current({ kind: 'dream', id: 1, targetDate: '2027-07-31' }));
+      expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 1, expect.objectContaining({ title: 'Become a researcher', targetDate: '2027-07-31' }));
+    });
+
+    it('moves a step and its tasks later, step first, and one Undo puts all back child first (FR-49-10)', async () => {
+      const reload = vi.fn().mockResolvedValue(undefined);
+      const { result } = renderHook(() => useTimelineReschedule('token', [step], [task, second], reload, { goals: [goal] }), { wrapper });
+      await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: 5, withChildren: true }));
+
+      expect(vi.mocked(stepApi.updateStep).mock.calls[0][2]).toEqual(expect.objectContaining({ targetDate: '2027-02-05' }));
+      const taskCalls = vi.mocked(taskApi.updateTask).mock.calls;
+      expect(taskCalls[0][2]).toEqual(expect.objectContaining({ startDate: '2026-12-06', dueDate: '2026-12-15' }));
+      // A task with no start date of its own keeps none.
+      expect(taskCalls[1][2]).toEqual(expect.objectContaining({ startDate: undefined, dueDate: '2026-12-25' }));
+      expect(vi.mocked(stepApi.updateStep).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(taskApi.updateTask).mock.invocationCallOrder[0]);
+      expect(screen.getByText('Moved Search literature and 2 item(s) under it 5 day(s) later.')).toBeInTheDocument();
+
+      vi.clearAllMocks();
+      vi.mocked(taskApi.updateTask).mockResolvedValue(task);
+      vi.mocked(stepApi.updateStep).mockResolvedValue(step);
+      await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      await vi.waitFor(() => expect(stepApi.updateStep).toHaveBeenCalledWith('token', 20, expect.objectContaining({ targetDate: '2027-01-31' })));
+      expect(vi.mocked(taskApi.updateTask).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(stepApi.updateStep).mock.invocationCallOrder[0]);
+    });
+
+    it('moves only the step when asked, earlier', async () => {
+      const { result } = renderHook(() => useTimelineReschedule('token', [step], [task], vi.fn()), { wrapper });
+      await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: -3, withChildren: false }));
+      expect(stepApi.updateStep).toHaveBeenCalledWith('token', 20, expect.objectContaining({ targetDate: '2027-01-28' }));
+      expect(taskApi.updateTask).not.toHaveBeenCalled();
+      expect(screen.getByText('Moved Search literature 3 day(s) earlier.')).toBeInTheDocument();
+    });
+
+    it('moves a goal with its steps and tasks earlier, tasks first, goal last', async () => {
+      const { result } = renderHook(() => useTimelineReschedule('token', [step], [task], vi.fn(), { goals: [goal] }), { wrapper });
+      await act(() => result.current({ kind: 'shift', target: 'goal', id: 10, days: -2, withChildren: true }));
+      expect(goalApi.updateGoal).toHaveBeenCalledWith('token', 10, expect.objectContaining({ targetDate: '2027-03-29' }));
+      const order = [
+        vi.mocked(taskApi.updateTask).mock.invocationCallOrder[0],
+        vi.mocked(stepApi.updateStep).mock.invocationCallOrder[0],
+        vi.mocked(goalApi.updateGoal).mock.invocationCallOrder[0],
+      ];
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+    });
+
+    it('changes nothing when one move is refused, and names it (R-01)', async () => {
+      vi.mocked(taskApi.updateTask).mockResolvedValueOnce(task).mockRejectedValueOnce(new Error('The due date is after the step.'));
+      const reload = vi.fn().mockResolvedValue(undefined);
+      const { result } = renderHook(() => useTimelineReschedule('token', [step], [task, second], reload), { wrapper });
+      await expect(result.current({ kind: 'shift', target: 'step', id: 20, days: 5, withChildren: true }))
+        .rejects.toThrow('Summarise could not move: The due date is after the step. Nothing was changed.');
+      // The step and the first task were put back, newest first.
+      expect(taskApi.updateTask).toHaveBeenLastCalledWith('token', 30, expect.objectContaining({ startDate: '2026-12-01', dueDate: '2026-12-10' }));
+      expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ targetDate: '2027-01-31' }));
+      expect(reload).toHaveBeenCalled();
+    });
   });
 });
