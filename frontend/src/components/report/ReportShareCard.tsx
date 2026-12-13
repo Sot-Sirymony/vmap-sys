@@ -147,7 +147,7 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
                     {link.lastViewedAt ? ` · ${tr('last viewed {date}', { date: reportDate(link.lastViewedAt.slice(0, 10)) })}` : ''}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" component="p">
-                    {link.sections.map((section) => tr(SECTION_LABELS[section])).join(', ')}
+                    {tr('Sections: {sections}', { sections: link.sections.map((section) => tr(SECTION_LABELS[section])).join(', ') })}
                   </Typography>
                 </Box>
                 {link.open && (
@@ -193,6 +193,8 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
                   parts: seen.join(', '), date: reportDate(dayAfter(days)),
                 })}
               </Alert>
+              {/* V51 FR-51-14: the once-only rule is said before the link is made. */}
+              <Alert severity="warning">{tr('You can copy this link only once, now. If you lose it, stop it and make a new one.')}</Alert>
               {error && <Alert severity="error">{error}</Alert>}
             </>
           )}

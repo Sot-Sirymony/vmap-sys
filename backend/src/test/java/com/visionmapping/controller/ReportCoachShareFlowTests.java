@@ -70,6 +70,11 @@ class ReportCoachShareFlowTests {
                 Map.of("sections", List.of("COMMENTARY"))).andExpect(status().isOk()));
         assertThat(shared.get("shared").asBoolean()).isTrue();
         assertThat(shared.get("sections")).extracting(JsonNode::asText).containsExactly("COMMENTARY");
+        // V51 FR-51-03: the Reports list and the report say the coach can see it.
+        JsonNode listed = read(send(get("/api/reports/saved"), participant, Map.of()).andExpect(status().isOk())).get("content").get(0);
+        assertThat(listed.get("sharing").get("coach").asBoolean()).isTrue();
+        assertThat(listed.get("sharing").get("openLinks").asInt()).isZero();
+        assertThat(read(send(get("/api/reports/saved/" + id), participant, Map.of())).get("sharing").get("coach").asBoolean()).isTrue();
 
         String base = "/api/coach/participants/" + participantId + "/reports";
         JsonNode list = read(send(get(base), cohort.coachToken, Map.of()).andExpect(status().isOk()));

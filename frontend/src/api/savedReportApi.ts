@@ -1,7 +1,8 @@
 import { apiClient, fetchAllPages } from './apiClient';
 import { fetchReportFile, fileOptions, type DeckOptions, type ReportFilter, type ReportFormat } from './reportApi';
 import type {
-  CoachShareStatus, CommentaryDraft, ReportExport, ReportReminderStatus, ReportRow, ReportSection, ReportShare, SavedReport, SavedReportCommentary, SharedReport,
+  CoachShareStatus, CommentaryDraft, ReportExport, ReportReminderStatus, ReportRow, ReportSection, ReportSeries, ReportShare, ReportTrend, SavedReport,
+  SavedReportCommentary, SharedReport,
 } from '../types/vision';
 
 /**
@@ -71,9 +72,28 @@ export function saveReportCommentary(token: string, id: number, commentary: Save
   return apiClient<SavedReport>(`/reports/saved/${id}/commentary`, { token, method: 'PUT', body: JSON.stringify(commentary) });
 }
 
-/** RM-FR-28 rule-based, or RM-FR-29 AI, suggestions for the sections still empty. */
-export function draftReportCommentary(token: string, id: number, language: string, mode: 'RULES' | 'AI' = 'RULES') {
-  return apiClient<CommentaryDraft>(`/reports/saved/${id}/commentary-draft?language=${language}&mode=${mode}`, { token, method: 'POST' });
+/**
+ * RM-FR-28 rule-based, or RM-FR-29 AI, suggestions for the sections still empty. V51 FR-51-11: every asks the rules
+ * for all four sections, for Replace with a suggestion.
+ */
+export function draftReportCommentary(token: string, id: number, language: string, mode: 'RULES' | 'AI' = 'RULES', every = false) {
+  return apiClient<CommentaryDraft>(`/reports/saved/${id}/commentary-draft?language=${language}&mode=${mode}${every ? '&every=true' : ''}`,
+    { token, method: 'POST' });
+}
+
+/** V51 FR-51-01: the user's report series, newest first. */
+export function listReportSeries(token: string, includeArchived = false) {
+  return apiClient<ReportSeries[]>(`/reports/saved/series?includeArchived=${includeArchived}`, { token });
+}
+
+/** V51 FR-51-04: a series' final reports by period, from their frozen figures. */
+export function getReportSeriesTrend(token: string, seriesId: number) {
+  return apiClient<ReportTrend>(`/reports/saved/series/${seriesId}/trend`, { token });
+}
+
+/** V51 R-01: move a report to another series on the same scope, or (null) start a new series with it. */
+export function moveReportToSeries(token: string, id: number, seriesId: number | null) {
+  return apiClient<SavedReport>(`/reports/saved/${id}/series`, { token, method: 'PUT', body: JSON.stringify({ seriesId }) });
 }
 
 /** RM-FR-50: whether this report is shared with the participant's coach. */

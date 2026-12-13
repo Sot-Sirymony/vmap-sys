@@ -3,6 +3,9 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.SavedReportCommentaryRequest;
 import com.visionmapping.dto.request.SavedReportRequest;
 import com.visionmapping.dto.request.SavedReportSectionsRequest;
+import com.visionmapping.dto.request.SavedReportSeriesRequest;
+import com.visionmapping.dto.response.ReportSeriesResponse;
+import com.visionmapping.dto.response.ReportTrendResponse;
 import com.visionmapping.service.report.ReportSection;
 import com.visionmapping.dto.response.CommentaryDraftResponse;
 import com.visionmapping.dto.response.ReportRowsResponse;
@@ -76,6 +79,27 @@ public class SavedReportController {
         return ResponseEntity.ok(service.page(status, includeArchived, q, pageable));
     }
 
+    /** V51 FR-51-01: the participant's report series, newest first. */
+    @Operation(summary = "List report series")
+    @GetMapping("/series")
+    public ResponseEntity<List<ReportSeriesResponse>> series(@RequestParam(defaultValue = "false") boolean includeArchived) {
+        return ResponseEntity.ok(service.series(includeArchived));
+    }
+
+    /** V51 FR-51-04: a series' final reports by period, from their frozen figures. */
+    @Operation(summary = "Get a report series' trend")
+    @GetMapping("/series/{seriesId}/trend")
+    public ResponseEntity<ReportTrendResponse> trend(@PathVariable @Positive Long seriesId) {
+        return ResponseEntity.ok(service.trend(seriesId));
+    }
+
+    /** V51 R-01: move a report to another series on the same scope, or start a new one. */
+    @Operation(summary = "Move a report to another series")
+    @PutMapping(value = "/{id}/series", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<SavedReportResponse> moveToSeries(@PathVariable @Positive Long id, @Valid @RequestBody SavedReportSeriesRequest request) {
+        return ResponseEntity.ok(service.moveToSeries(id, request.seriesId()));
+    }
+
     @Operation(summary = "Create a saved report")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<SavedReportResponse> create(@Valid @RequestBody SavedReportRequest request) {
@@ -131,9 +155,10 @@ public class SavedReportController {
     @PostMapping("/{id}/commentary-draft")
     public ResponseEntity<CommentaryDraftResponse> commentaryDraft(@PathVariable @Positive Long id,
                                                    @RequestParam(defaultValue = "en") @Pattern(regexp = "en|km") String language,
-                                                   @RequestParam(defaultValue = "RULES") @Pattern(regexp = "RULES|AI") String mode) {
-        // RM-FR-28 fixed rules, or RM-FR-29 Draft with AI.
-        return ResponseEntity.ok(actions.commentaryDraft(id, language, mode));
+                                                   @RequestParam(defaultValue = "RULES") @Pattern(regexp = "RULES|AI") String mode,
+                                                   @RequestParam(defaultValue = "false") boolean every) {
+        // RM-FR-28 fixed rules, or RM-FR-29 Draft with AI; V51 FR-51-11: every=true suggests for written sections too (rules only).
+        return ResponseEntity.ok(actions.commentaryDraft(id, language, mode, every));
     }
 
     @Operation(summary = "Make a report final")

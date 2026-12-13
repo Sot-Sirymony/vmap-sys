@@ -12,4 +12,7 @@ public interface ReportShareLinkRepository extends JpaRepository<ReportShareLink
     Optional<ReportShareLink> findByIdAndReport_IdAndUser_Id(Long id, Long reportId, Long userId);
 
     Optional<ReportShareLink> findByTokenHash(String tokenHash);
+
+    /** V51 FR-51-03: every link of the participant's, for the Shared column of the Reports list. */
+    List<ReportShareLink> findByUser_Id(Long userId);
 }

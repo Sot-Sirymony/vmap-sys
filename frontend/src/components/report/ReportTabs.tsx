@@ -14,10 +14,12 @@ import { ReportExportTab } from './ReportExportTab';
 import { ReportSummary } from './ReportSummary';
 import { tr } from '../../i18n/translate';
 
-export type ReportTab = 'summary' | 'details' | 'export';
+export type ReportTab = 'summary' | 'commentary' | 'details' | 'export' | 'sharing';
 
-export function reportTabFrom(value: string | null, exportTab = true): ReportTab {
+/** V51 FR-51-08, FR-51-14: savedTabs adds a saved report's Commentary and Sharing tabs. */
+export function reportTabFrom(value: string | null, exportTab = true, savedTabs = false): ReportTab {
   if (value === 'details') return value;
+  if ((value === 'commentary' || value === 'sharing') && savedTabs) return value;
   return value === 'export' && exportTab ? value : 'summary';
 }
 
@@ -29,7 +31,7 @@ export function reportTabFrom(value: string | null, exportTab = true): ReportTab
  */
 export function ReportTabs({
   report, filter, tab, onTabChange, loadRows, reloadKey, token, download, exportNote, aboveSummary, comparisonHint, sections,
-  onSectionsChange, defaultLanguage, belowExport, onDownloaded, exportPointer, compareChooser, onOpenRecord,
+  onSectionsChange, defaultLanguage, belowExport, onDownloaded, exportPointer, compareChooser, onOpenRecord, commentaryPanel, sharingPanel,
 }: Readonly<{
   report: ManagementReport | null;
   filter: ReportFilter;
@@ -59,8 +61,13 @@ export function ReportTabs({
   compareChooser?: ReactNode;
   /** V50 FR-50-14: opens a "needs attention" task, step or goal in the record drawer. */
   onOpenRecord?: (kind: 'task' | 'step' | 'goal', id: number) => void;
+  /** V51 FR-51-08: a saved report's Commentary tab, where the words are written. */
+  commentaryPanel?: ReactNode;
+  /** V51 FR-51-14: a saved report's Sharing tab, Who can see this. */
+  sharingPanel?: ReactNode;
 }>) {
   const exportTab = !exportPointer;
+  const savedTabs = Boolean(commentaryPanel || sharingPanel);
   const navigate = useNavigate();
   const empty = report !== null && report.goals.length === 0;
   const emptyState = (
@@ -77,10 +84,13 @@ export function ReportTabs({
   return (
     <>
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs value={tab} onChange={(_event, value: string) => onTabChange(reportTabFrom(value, exportTab))} aria-label={tr('Report views')}>
+        <Tabs value={tab} onChange={(_event, value: string) => onTabChange(reportTabFrom(value, exportTab, savedTabs))} aria-label={tr('Report views')}
+          variant="scrollable" scrollButtons={false}>
           <Tab value="summary" label={tr('Summary')} id="report-tab-summary" aria-controls="report-panel-summary" />
+          {commentaryPanel && <Tab value="commentary" label={tr('Commentary')} id="report-tab-commentary" aria-controls="report-panel-commentary" />}
           <Tab value="details" label={tr('Details')} id="report-tab-details" aria-controls="report-panel-details" />
           {exportTab && <Tab value="export" label={tr('Export')} id="report-tab-export" aria-controls="report-panel-export" />}
+          {sharingPanel && <Tab value="sharing" label={tr('Sharing')} id="report-tab-sharing" aria-controls="report-panel-sharing" />}
         </Tabs>
       </Box>
       {exportPointer}
@@ -98,6 +108,11 @@ export function ReportTabs({
           </Stack>
         )}
       </Box>
+      {commentaryPanel && (
+        <Box role="tabpanel" id="report-panel-commentary" aria-labelledby="report-tab-commentary" hidden={tab !== 'commentary'}>
+          {tab === 'commentary' && commentaryPanel}
+        </Box>
+      )}
       <Box role="tabpanel" id="report-panel-details" aria-labelledby="report-tab-details" hidden={tab !== 'details'}>
         {tab === 'details' && (empty ? emptyState : report && (
           <ReportDetailsTab loadRows={loadRows} showDream={report.scope.kind !== 'DREAM'} reloadKey={reloadKey} />
@@ -111,6 +126,11 @@ export function ReportTabs({
               disabledReason={empty ? tr('Add goals to a dream first; there is nothing to export yet.') : ''} />
           )}
           {tab === 'export' && belowExport && <Box sx={{ mt: 2 }}>{belowExport}</Box>}
+        </Box>
+      )}
+      {sharingPanel && (
+        <Box role="tabpanel" id="report-panel-sharing" aria-labelledby="report-tab-sharing" hidden={tab !== 'sharing'}>
+          {tab === 'sharing' && sharingPanel}
         </Box>
       )}
     </>

@@ -17,6 +17,9 @@ public interface ReportCoachShareRepository extends JpaRepository<ReportCoachSha
 
     List<ReportCoachShare> findByUser_IdAndCoach_IdOrderByCreatedAtDescIdDesc(Long userId, Long coachId);
 
+    /** V51 FR-51-03: the participant's reports shared with a coach, for the Shared column. */
+    List<ReportCoachShare> findByUser_Id(Long userId);
+
     /** Unshare at once (RM-FR-50), on archive (RM-FR-51), or when the participant leaves their cohort. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from ReportCoachShare s where s.report.id = :reportId")

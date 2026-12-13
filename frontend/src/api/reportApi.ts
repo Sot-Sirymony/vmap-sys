@@ -92,6 +92,22 @@ export async function downloadManagementReport(
  * Content-Disposition, which is built from the scope or a cleaned report
  * name, never from raw free text.
  */
+/**
+ * V51 FR-51-16: the file name from Content-Disposition. A name in another script (Khmer) comes as
+ * filename*=UTF-8''…, which is preferred; an ASCII name as filename="…".
+ */
+export function fileNameFrom(disposition: string): string | null {
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded.trim());
+    } catch {
+      // A malformed name: fall back to the plain one.
+    }
+  }
+  return /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? null;
+}
+
 export async function fetchReportFile(path: string, token: string, format: ReportFormat) {
   const response = await authorizedFetch(path, { method: 'GET' }, token);
   if (!response.ok) {
@@ -106,6 +122,6 @@ export async function fetchReportFile(path: string, token: string, format: Repor
     throw new Error(message);
   }
   const disposition = response.headers.get('Content-Disposition') ?? '';
-  const fileName = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `Management_Report.${format}`;
+  const fileName = fileNameFrom(disposition) ?? `Management_Report.${format}`;
   return { blob: await response.blob(), fileName };
 }

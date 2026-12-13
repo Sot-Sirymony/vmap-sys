@@ -4,6 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.response.ReportReminderResponse;
+import com.visionmapping.dto.response.ReportSeriesResponse;
+import com.visionmapping.dto.response.ReportTrendResponse;
+import com.visionmapping.entity.ReportCoachShare;
+import com.visionmapping.entity.ReportShareLink;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.service.report.ExecutiveSummary;
 import com.visionmapping.service.report.ReportReminders;
@@ -88,6 +96,8 @@ public class SavedReportService {
     static final String ALREADY_FINAL = "This report is already final.";
     static final String SCOPE_GONE = "The vision area or dream this report covers no longer exists.";
     static final String BAD_COMPARISON = "Choose a final report on the same scope to compare with.";
+    static final String SERIES_NOT_FOUND = "Series not found.";
+    static final String BAD_SERIES = "Choose a series of reports on the same scope.";
 
     private final SavedReportRepository repository;
     private final ReportExportRepository exports;
@@ -119,12 +129,13 @@ public class SavedReportService {
     @Transactional(readOnly = true)
     public List<SavedReportResponse> list(@Nullable String status, boolean includeArchived, @Nullable String query) {
         String needle = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        Map<Long, SavedReportResponse.Sharing> sharing = sharingByReport();
         return repository.findByUser_IdOrderByUpdatedAtDesc(lookup.userId()).stream()
                 .filter(report -> includeArchived || !report.isArchived())
                 .filter(report -> status == null || status.isBlank() || status.equalsIgnoreCase(report.getStatus()))
                 .filter(report -> needle.isEmpty() || report.getName().toLowerCase(Locale.ROOT).contains(needle)
                         || report.getCode().toLowerCase(Locale.ROOT).contains(needle))
-                .map(report -> toResponse(report, null, null))
+                .map(report -> toResponse(report, null, null, null, sharing.getOrDefault(report.getId(), SavedReportResponse.Sharing.NONE)))
                 .toList();
     }
 
@@ -148,11 +159,13 @@ public class SavedReportService {
     @Transactional(readOnly = true)
     public SavedReportResponse get(Long id, @Nullable String language) {
         SavedReport report = owned(id);
+        SavedReportResponse.Sharing sharing = sharingOf(report);
         if (report.isFinal()) {
             Decoded decoded = decode(report);
-            return toResponse(report, new Built(decoded.snapshot().report(), decoded.snapshot().summary()), decoded.verified(), language);
+            return toResponse(report, new Built(decoded.snapshot().report(), decoded.snapshot().summary()), decoded.verified(), language,
+                    sharing);
         }
-        return toResponse(report, content(report), null, language);
+        return toResponse(report, content(report), null, language, sharing);
     }
 
     /** RM-FR-13, RM-FR-15: the Details rows, from the snapshot once final. */
@@ -267,7 +280,8 @@ public class SavedReportService {
         // Checks the scope is the participant's and the period is valid, and gives the default name.
         Built built = content(report);
         report.setName(isBlank(request.name()) ? defaultName(built.report(), ReportText.of(language)) : request.name().strip());
-        return toResponse(repository.save(report), built, null);
+        report.setSeriesId(sameScopeSeries(report));
+        return toResponse(startSeriesIfNone(repository.save(report)), built, null);
     }
 
     /** RM-FR-18, RM-FR-23: a draft's settings change freely; a final report may only be renamed. */
@@ -280,8 +294,15 @@ public class SavedReportService {
             rename(report, request.name());
             return get(id);
         }
+        String scopeBefore = scopeKey(report);
         applySettings(report, request);
         rename(report, request.name());
+        if (!scopeBefore.equals(scopeKey(report))) {
+            // FR-51-01: a report on a new scope joins that scope's series, or starts one.
+            leaveSeries(report);
+            report.setSeriesId(sameScopeSeries(report));
+            startSeriesIfNone(report);
+        }
         return toResponse(report, content(report), null);
     }
 
@@ -310,10 +331,29 @@ public class SavedReportService {
      */
     @Transactional(readOnly = true)
     public CommentaryDraftResponse commentaryDraft(Long id, @Nullable String language) {
+        return commentaryDraft(id, language, false);
+    }
+
+    /**
+     * V51 FR-51-11: with {@code every} true, a suggestion for every section,
+     * written or not, for "Replace with a suggestion". Still saves nothing.
+     */
+    @Transactional(readOnly = true)
+    public CommentaryDraftResponse commentaryDraft(Long id, @Nullable String language, boolean every) {
         SavedReport report = editable(id);
         Built content = content(report);
-        return suggestions(report, ReportCommentaryDrafter.draft(content.report(), ReportText.of(languageOf(report, language)),
-                content.summary().comparison()));
+        ReportCommentaryDrafter.Draft draft = ReportCommentaryDrafter.draft(content.report(), ReportText.of(languageOf(report, language)),
+                content.summary().comparison());
+        if (every) {
+            return new CommentaryDraftResponse(emptyToNull(draft.highlights()), emptyToNull(draft.risks()),
+                    emptyToNull(draft.decisionsNeeded()), emptyToNull(draft.nextFocus()));
+        }
+        return suggestions(report, draft);
+    }
+
+    @Nullable
+    private static String emptyToNull(String text) {
+        return text == null || text.isEmpty() ? null : text;
     }
 
     /**
@@ -436,6 +476,8 @@ public class SavedReportService {
                 .goalNotes(source.getGoalNotes())
                 .sections(source.getSections())
                 .compareToReportId(source.isFinal() ? source.getId() : source.getCompareToReportId())
+                // FR-51-01: a report made from another joins its series.
+                .seriesId(source.getSeriesId() == null ? source.getId() : source.getSeriesId())
                 .build();
         Built built = content(copy);
         copy.setName(defaultName(built.report(), ReportText.of(copy.getLanguage())));
@@ -474,7 +516,202 @@ public class SavedReportService {
         if (report.isFinal()) {
             throw new StateConflictException(FINAL_NOT_DELETED);
         }
+        // FR-51-19: the rest of the series is unaffected.
+        leaveSeries(report);
         repository.delete(report);
+    }
+
+    // ---------- series (V51) ----------
+
+    /**
+     * V51 FR-51-01: the participant's series, the one with the newest report
+     * first. Archived reports count only when asked for; a series with none
+     * left is not listed.
+     */
+    @Transactional(readOnly = true)
+    public List<ReportSeriesResponse> series(boolean includeArchived) {
+        Map<Long, SavedReportResponse.Sharing> sharing = sharingByReport();
+        Map<Long, List<SavedReport>> bySeries = new LinkedHashMap<>();
+        repository.findByUser_IdOrderByUpdatedAtDesc(lookup.userId()).stream()
+                .filter(report -> includeArchived || !report.isArchived())
+                .forEach(report -> bySeries.computeIfAbsent(seriesOf(report), key -> new ArrayList<>()).add(report));
+        List<ReportSeriesResponse> result = new ArrayList<>();
+        bySeries.forEach((seriesId, members) -> {
+            SavedReport latest = members.stream().max(Comparator.comparing(SavedReport::getCreatedAt, Comparator.nullsFirst(Comparator.naturalOrder()))
+                    .thenComparing(SavedReport::getId)).orElseThrow();
+            int finals = (int) members.stream().filter(SavedReport::isFinal).count();
+            result.add(new ReportSeriesResponse(seriesId, latest.getScopeKind(), latest.getScopeLabel(), cadence(members), members.size(), finals,
+                    toResponse(latest, null, null, null, sharing.getOrDefault(latest.getId(), SavedReportResponse.Sharing.NONE))));
+        });
+        result.sort(Comparator.comparing((ReportSeriesResponse entry) -> entry.latest().updatedAt(),
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return result;
+    }
+
+    /**
+     * V51 FR-51-04, NFR-51-03: the series' final reports (archived ones
+     * left out, Q-51-3: never reports in progress), in period order, from
+     * their frozen figures only. Another user's series answers 404.
+     */
+    @Transactional(readOnly = true)
+    public ReportTrendResponse trend(Long seriesId) {
+        List<SavedReport> members = repository.findByUser_IdAndSeriesId(lookup.userId(), seriesId);
+        if (members.isEmpty()) {
+            throw new ResourceNotFoundException(SERIES_NOT_FOUND);
+        }
+        SavedReport newest = members.stream().max(Comparator.comparing(SavedReport::getId)).orElseThrow();
+        List<ReportTrendResponse.Point> points = members.stream()
+                .filter(SavedReport::isFinal)
+                .filter(report -> !report.isArchived())
+                .sorted(Comparator.comparing(SavedReport::getPeriodTo, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(SavedReport::getFinalizedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(this::trendPoint)
+                .toList();
+        return new ReportTrendResponse(seriesId, newest.getScopeKind(), newest.getScopeLabel(), points);
+    }
+
+    private ReportTrendResponse.Point trendPoint(SavedReport report) {
+        Decoded decoded = decode(report);
+        ManagementReportResponse.Headline headline = decoded.snapshot().summary().headline();
+        Map<String, Long> health = headline.goalsByHealth();
+        return new ReportTrendResponse.Point(report.getId(), report.getCode(), report.getName(), report.getPeriodKind(), report.getPeriodFrom(),
+                report.getPeriodTo(), report.getFinalizedAt(), decoded.verified(), headline.overallProgress(),
+                health.getOrDefault("GREEN", 0L), health.getOrDefault("AMBER", 0L), health.getOrDefault("RED", 0L),
+                health.getOrDefault("DONE", 0L) + health.getOrDefault("DONE_OPEN_WORK", 0L),
+                headline.overdueTasks(), headline.blockedTasks());
+    }
+
+    /**
+     * V51 R-01, Q-51-2: move a report to another series on the same scope,
+     * or (seriesId null) start a new series with it. Allowed on a final
+     * report: grouping never changes the report itself.
+     */
+    public SavedReportResponse moveToSeries(Long id, @Nullable Long seriesId) {
+        SavedReport report = owned(id);
+        if (seriesId != null) {
+            List<SavedReport> target = repository.findByUser_IdAndSeriesId(lookup.userId(), seriesId);
+            if (target.isEmpty() || target.stream().noneMatch(other -> scopeKey(other).equals(scopeKey(report)))) {
+                throw new BusinessRuleException(BAD_SERIES);
+            }
+            if (seriesId.equals(seriesOf(report))) {
+                return toResponse(report, null, null, null, sharingOf(report));
+            }
+        }
+        leaveSeries(report);
+        report.setSeriesId(seriesId == null ? report.getId() : seriesId);
+        return toResponse(report, null, null, null, sharingOf(report));
+    }
+
+    /**
+     * MONTHLY, WEEKLY or QUARTERLY when every report's period is that long;
+     * MIXED for several; OTHER otherwise. Read from the final reports when
+     * there are any, since a report in progress may cover a period still running.
+     */
+    static String cadence(List<SavedReport> members) {
+        List<SavedReport> finals = members.stream().filter(SavedReport::isFinal).toList();
+        Set<String> kinds = new TreeSet<>();
+        (finals.isEmpty() ? members : finals).forEach(report -> kinds.add(cadenceOf(report)));
+        if (kinds.size() == 1) {
+            return kinds.iterator().next();
+        }
+        return "MIXED";
+    }
+
+    private static String cadenceOf(SavedReport report) {
+        String kind = report.getPeriodKind();
+        if (kind.endsWith("_WEEK")) {
+            return "WEEKLY";
+        }
+        if (kind.endsWith("_MONTH")) {
+            return "MONTHLY";
+        }
+        if (kind.endsWith("_QUARTER")) {
+            return "QUARTERLY";
+        }
+        if (report.getPeriodFrom() == null || report.getPeriodTo() == null) {
+            return "OTHER";
+        }
+        long days = ChronoUnit.DAYS.between(report.getPeriodFrom(), report.getPeriodTo()) + 1;
+        if (days >= 6 && days <= 8) {
+            return "WEEKLY";
+        }
+        if (days >= 28 && days <= 31) {
+            return "MONTHLY";
+        }
+        return days >= 89 && days <= 92 ? "QUARTERLY" : "OTHER";
+    }
+
+    private static Long seriesOf(SavedReport report) {
+        return report.getSeriesId() == null ? report.getId() : report.getSeriesId();
+    }
+
+    private static String scopeKey(SavedReport report) {
+        return report.getScopeKind() + ":" + report.getAreaId() + ":" + report.getDreamId();
+    }
+
+    /** FR-51-01: the series of the participant's most recently changed report on the same scope, or null for none. */
+    @Nullable
+    private Long sameScopeSeries(SavedReport report) {
+        String scope = scopeKey(report);
+        return repository.findByUser_IdOrderByUpdatedAtDesc(lookup.userId()).stream()
+                .filter(other -> !other.getId().equals(report.getId()))
+                .filter(other -> scopeKey(other).equals(scope))
+                .map(SavedReportService::seriesOf)
+                .findFirst().orElse(null);
+    }
+
+    private static SavedReport startSeriesIfNone(SavedReport report) {
+        if (report.getSeriesId() == null) {
+            report.setSeriesId(report.getId());
+        }
+        return report;
+    }
+
+    /**
+     * A series is named after one of its own reports, so two series never
+     * share an id. When the report that names its series leaves it, the rest
+     * take the id of their earliest report.
+     */
+    private void leaveSeries(SavedReport report) {
+        if (report.getId() == null || !report.getId().equals(report.getSeriesId())) {
+            return;
+        }
+        List<SavedReport> rest = repository.findByUser_IdAndSeriesId(lookup.userId(), report.getId()).stream()
+                .filter(other -> !other.getId().equals(report.getId()))
+                .toList();
+        rest.stream().map(SavedReport::getId).min(Comparator.naturalOrder())
+                .ifPresent(newId -> rest.forEach(other -> other.setSeriesId(newId)));
+    }
+
+    /** FR-51-03: open links (count and views) and coach shares, per report, in two queries. */
+    private Map<Long, SavedReportResponse.Sharing> sharingByReport() {
+        Long userId = lookup.userId();
+        Instant now = Instant.now(clock);
+        Map<Long, int[]> links = new HashMap<>();
+        for (ReportShareLink link : shareLinks.findByUser_Id(userId)) {
+            if (link.isOpenAt(now)) {
+                int[] counts = links.computeIfAbsent(link.getReport().getId(), key -> new int[2]);
+                counts[0]++;
+                counts[1] += link.getViewCount();
+            }
+        }
+        Set<Long> coach = new HashSet<>();
+        for (ReportCoachShare share : coachShares.findByUser_Id(userId)) {
+            coach.add(share.getReport().getId());
+        }
+        Map<Long, SavedReportResponse.Sharing> result = new HashMap<>();
+        links.forEach((reportId, counts) -> result.put(reportId, new SavedReportResponse.Sharing(counts[0], counts[1], coach.contains(reportId))));
+        coach.forEach(reportId -> result.putIfAbsent(reportId, new SavedReportResponse.Sharing(0, 0, true)));
+        return result;
+    }
+
+    private SavedReportResponse.Sharing sharingOf(SavedReport report) {
+        Long userId = lookup.userId();
+        Instant now = Instant.now(clock);
+        List<ReportShareLink> open = shareLinks.findByReport_IdAndUser_IdOrderByCreatedAtDescIdDesc(report.getId(), userId).stream()
+                .filter(link -> link.isOpenAt(now)).toList();
+        return new SavedReportResponse.Sharing(open.size(), open.stream().mapToInt(ReportShareLink::getViewCount).sum(),
+                coachShares.findByReport_IdAndUser_Id(report.getId(), userId).isPresent());
     }
 
     // ---------- rules ----------
@@ -528,14 +765,18 @@ public class SavedReportService {
     }
 
     /**
-     * RM-FR-38: "{Report name}_{yyyy-MM-dd}.ext" with only letters, digits,
-     * dash and underscore, at most 80 characters before the date; the scope's
+     * RM-FR-38 as changed by V51 FR-51-16 (Q-51-4): "{Report name}_{yyyy-MM-dd}.ext"
+     * keeping letters, combining marks and digits of any script (so a Khmer
+     * name keeps its vowel signs), dash and underscore; spaces become "_";
+     * everything else, including characters unsafe on Windows, macOS or
+     * Linux, is dropped. At most 80 characters before the date; the scope's
      * name when nothing safe is left.
      */
     static String fileName(SavedReport saved, ManagementReport report, String extension) {
-        String safe = saved.getName().strip().replaceAll("\\s+", "_").replaceAll("[^A-Za-z0-9_-]", "").replaceAll("_+", "_");
-        if (safe.length() > 80) {
-            safe = safe.substring(0, 80);
+        String safe = Normalizer.normalize(saved.getName().strip(), Normalizer.Form.NFC)
+                .replaceAll("\\s+", "_").replaceAll("[^\\p{L}\\p{M}\\p{N}_-]", "").replaceAll("_+", "_");
+        if (safe.codePointCount(0, safe.length()) > 80) {
+            safe = safe.substring(0, safe.offsetByCodePoints(0, 80));
         }
         if (safe.replace("_", "").replace("-", "").isEmpty()) {
             return ManagementReportService.fileName(report, extension);
@@ -703,6 +944,12 @@ public class SavedReportService {
 
     /** V50: with the Summary's opening sentences in the given language, or the report's own. */
     private SavedReportResponse toResponse(SavedReport report, @Nullable Built built, @Nullable Boolean verified, @Nullable String language) {
+        return toResponse(report, built, verified, language, null);
+    }
+
+    /** V51: with who can see the report (FR-51-03), or without it (null) where the page does not need it. */
+    private SavedReportResponse toResponse(SavedReport report, @Nullable Built built, @Nullable Boolean verified, @Nullable String language,
+                                           @Nullable SavedReportResponse.Sharing sharing) {
         ManagementReportResponse summary = built == null ? null
                 : ExecutiveSummary.attach(built.report(), built.summary(), language == null || language.isBlank() ? report.getLanguage() : language);
         ReportFilters filters = filtersOf(report);
@@ -713,7 +960,7 @@ public class SavedReportService {
                         filters.healths().stream().sorted().map(Enum::name).toList(), filters.includeCompleted()),
                 commentaryOf(report),
                 report.getLanguage(), report.getCompareToReportId(), sectionsOf(report).stream().map(Enum::name).toList(), report.getFinalizedAt(), report.getCreatedAt(), report.getUpdatedAt(),
-                verified, summary);
+                verified, summary, report.getSeriesId() == null ? report.getId() : report.getSeriesId(), sharing);
     }
 
     @Nullable

@@ -134,6 +134,14 @@ public class SavedReport extends BaseAuditableEntity {
     @Column(name = "finalized_at")
     private Instant finalizedAt;
 
+    /**
+     * V51 FR-51-01: the series this report belongs to, the id of the series'
+     * first report. Set on save; null only for a moment while a new report
+     * that starts its own series is first stored.
+     */
+    @Column(name = "series_id")
+    private Long seriesId;
+
     public boolean isFinal() {
         return FINAL.equals(status);
     }

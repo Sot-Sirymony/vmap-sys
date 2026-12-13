@@ -13,7 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** V19 RM-FR-16, RM-FR-21, RM-FR-38: default names, the next period, and safe file names. */
+/** V19 RM-FR-16, RM-FR-21, RM-FR-38: default names, the next period, and safe file names; V51 FR-51-16 and series cadence. */
 class SavedReportRulesTest {
 
     // A Wednesday in November.
@@ -54,8 +54,33 @@ class SavedReportRulesTest {
         ManagementReport report = report("DREAM", "Publish a study");
         assertThat(SavedReportService.fileName(saved("November report: Q4 / draft!"), report, "xlsx"))
                 .isEqualTo("November_report_Q4_draft_2026-11-18.xlsx");
-        assertThat(SavedReportService.fileName(saved("របាយការណ៍"), report, "pptx")).isEqualTo("Management_Report_Dream_1_2026-11-18.pptx");
+        // V51 FR-51-16, AC-51-11: Khmer letters and vowel signs stay; spaces become "_".
+        assertThat(SavedReportService.fileName(saved("របាយការណ៍ ខែធ្នូ"), report, "pdf")).isEqualTo("របាយការណ៍_ខែធ្នូ_2026-11-18.pdf");
+        // Characters unsafe on Windows, macOS or Linux are dropped.
+        assertThat(SavedReportService.fileName(saved("a<b>c:d\"e/f\\g|h?i*j"), report, "pdf")).isEqualTo("abcdefghij_2026-11-18.pdf");
+        assertThat(SavedReportService.fileName(saved("?!/"), report, "pptx")).isEqualTo("Management_Report_Dream_1_2026-11-18.pptx");
         assertThat(SavedReportService.fileName(saved("a".repeat(100)), report, "xlsx")).isEqualTo("a".repeat(80) + "_2026-11-18.xlsx");
+        // Symbols such as emoji are not letters, so they go; 80 characters, never half of one.
+        assertThat(SavedReportService.fileName(saved("😀".repeat(90) + "x"), report, "xlsx")).isEqualTo("x_2026-11-18.xlsx");
+        assertThat(SavedReportService.fileName(saved("ខ".repeat(90)), report, "xlsx")).isEqualTo("ខ".repeat(80) + "_2026-11-18.xlsx");
+    }
+
+    @Test
+    void aSeriesCadenceComesFromItsPeriods() {
+        assertThat(SavedReportService.cadence(List.of(period("THIS_MONTH", null, null), period("LAST_MONTH", null, null)))).isEqualTo("MONTHLY");
+        assertThat(SavedReportService.cadence(List.of(period("CUSTOM", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31)),
+                period("THIS_MONTH", null, null)))).isEqualTo("MONTHLY");
+        assertThat(SavedReportService.cadence(List.of(period("LAST_WEEK", null, null),
+                period("CUSTOM", LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 15))))).isEqualTo("WEEKLY");
+        assertThat(SavedReportService.cadence(List.of(period("THIS_QUARTER", null, null),
+                period("CUSTOM", LocalDate.of(2026, 7, 1), LocalDate.of(2026, 9, 30))))).isEqualTo("QUARTERLY");
+        assertThat(SavedReportService.cadence(List.of(period("THIS_WEEK", null, null), period("THIS_MONTH", null, null)))).isEqualTo("MIXED");
+        assertThat(SavedReportService.cadence(List.of(period("CUSTOM", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 10))))).isEqualTo("OTHER");
+        assertThat(SavedReportService.cadence(List.of(period("CUSTOM", null, null)))).isEqualTo("OTHER");
+    }
+
+    private static SavedReport period(String kind, LocalDate from, LocalDate to) {
+        return SavedReport.builder().periodKind(kind).periodFrom(from).periodTo(to).build();
     }
 
     private static SavedReport saved(String name) {

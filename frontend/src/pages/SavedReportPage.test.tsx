@@ -8,7 +8,7 @@ import * as visionAreaApi from '../api/visionAreaApi';
 import { currentLocation, renderPage } from '../test/render';
 import { saveBlob } from '../utils/saveBlob';
 import type { ManagementReport, SavedReport } from '../types/vision';
-import { SavedReportPage, filterOf } from './SavedReportPage';
+import { SavedReportPage, commentaryGoals, filterOf } from './SavedReportPage';
 
 vi.mock('../api/savedReportApi');
 vi.mock('../api/aiApi');
@@ -44,8 +44,20 @@ const saved = (overrides: Partial<SavedReport> = {}): SavedReport => ({
   verified: null, report: summary, ...overrides,
 });
 
-function open() {
-  renderPage(<SavedReportPage />, { route: '/vision-map/reports/3', path: '/vision-map/reports/:id' });
+function open(query = '') {
+  return renderPage(<SavedReportPage />, { route: `/vision-map/reports/3${query}`, path: '/vision-map/reports/:id' });
+}
+
+/** V51 FR-51-05: the actions other than the main one are under ⋯. */
+async function menuItem(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+  await userEvent.click(screen.getByRole('menuitem', { name }));
+}
+
+/** V51 FR-51-11: one Suggest text menu. */
+async function suggestFrom(commentary: HTMLElement, choice: string) {
+  await userEvent.click(within(commentary).getByRole('button', { name: 'Suggest text' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: choice }));
 }
 
 /** V50 FR-50-01: a report in progress changes its settings from Change on the scope line. */
@@ -70,7 +82,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
   afterEach(() => localStorage.clear());
 
   it('shows a draft with live figures, editable commentary and settings, and saves the commentary on leaving a field (RM-FR-27)', async () => {
-    open();
+    open('?tab=commentary');
     expect(await screen.findByText('In progress · figures update until you finalise')).toBeInTheDocument();
     expect(savedReportApi.getSavedReport).toHaveBeenCalledWith('token', 3, 'en');
     await openControls();
@@ -81,15 +93,17 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await userEvent.tab();
     await waitFor(() => expect(savedReportApi.saveReportCommentary).toHaveBeenCalledWith('token', 3,
       expect.objectContaining({ highlights: '- Survey done', risks: '- Venue may cancel' })));
-    expect(await within(commentary).findByText('Saved')).toBeInTheDocument();
+    expect(await within(commentary).findByText(/^Saved \d\d:\d\d$/)).toBeInTheDocument();
   });
 
   it('fills only empty sections with suggestions, marked until edited (RM-FR-28)', async () => {
     vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValue({ highlights: '- Completed 2 task(s)', risks: null, nextFocus: '- Call' });
-    open();
+    open('?tab=commentary');
     const commentary = await screen.findByRole('region', { name: 'Commentary' });
-    await userEvent.click(within(commentary).getByRole('button', { name: 'Suggest a draft' }));
+    expect(within(commentary).getByText('Suggestions fill empty sections only. You can edit every word.')).toBeInTheDocument();
+    await suggestFrom(commentary, 'From your plan (no AI)');
     expect(await within(commentary).findByDisplayValue('- Completed 2 task(s)')).toBeInTheDocument();
+    expect(savedReportApi.draftReportCommentary).toHaveBeenCalledWith('token', 3, 'en', 'RULES');
     expect(within(commentary).getByDisplayValue('- Venue may cancel')).toBeInTheDocument();
     expect(within(commentary).getAllByText('Suggested')).toHaveLength(2);
     await userEvent.type(within(commentary).getByLabelText('Highlights'), '!');
@@ -97,22 +111,25 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
   });
 
   it('offers Draft with AI only while AI can run, and fills empty sections from it (RM-FR-29)', async () => {
-    open();
+    open('?tab=commentary');
     const commentary = await screen.findByRole('region', { name: 'Commentary' });
     await waitFor(() => expect(aiApi.getAiStatus).toHaveBeenCalled());
-    expect(within(commentary).queryByRole('button', { name: 'Draft with AI' })).not.toBeInTheDocument();
+    await userEvent.click(within(commentary).getByRole('button', { name: 'Suggest text' }));
+    expect(screen.getByRole('menuitem', { name: 'From your plan (no AI)' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'With AI (uses your AI allowance)' })).not.toBeInTheDocument();
   });
 
   it('asks the AI for a draft and shows why when it cannot (RM-FR-29)', async () => {
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: true } as never);
     vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValueOnce({ highlights: '- Venue work started' })
       .mockRejectedValueOnce(new Error('You have used today\'s AI requests. They reset tomorrow.'));
-    open();
+    open('?tab=commentary');
     const commentary = await screen.findByRole('region', { name: 'Commentary' });
-    await userEvent.click(await within(commentary).findByRole('button', { name: 'Draft with AI' }));
+    await waitFor(() => expect(aiApi.getAiStatus).toHaveBeenCalled());
+    await suggestFrom(commentary, 'With AI (uses your AI allowance)');
     expect(await within(commentary).findByDisplayValue('- Venue work started')).toBeInTheDocument();
     expect(savedReportApi.draftReportCommentary).toHaveBeenCalledWith('token', 3, expect.any(String), 'AI');
-    await userEvent.click(within(commentary).getByRole('button', { name: 'Draft with AI' }));
+    await suggestFrom(commentary, 'With AI (uses your AI allowance)');
     expect(await screen.findByText('You have used today\'s AI requests. They reset tomorrow.')).toBeInTheDocument();
   });
 
@@ -123,7 +140,9 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Finalise and fix the figures' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(/The figures will be fixed on Nov 17, 2026/)).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise and fix the figures' }));
+    // FR-51-13: not previewed yet, so the check warns; Finalise anyway still freezes.
+    expect(within(dialog).getByText('You have not previewed it as your reader will see it.')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise anyway' }));
     expect(await screen.findByText(/Final · figures fixed on/)).toBeInTheDocument();
     expect(savedReportApi.finalizeSavedReport).toHaveBeenCalledWith('token', 3, 'en');
     expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
@@ -138,13 +157,19 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
       commentary: { nothingNeeded: true, goalNotes: { 5: 'On schedule' } } }));
     vi.mocked(savedReportApi.renameSavedReport).mockResolvedValue(saved({ status: 'FINAL', name: 'Q4 review' }));
     open();
-    expect(await screen.findByText('This report could not be verified. Its stored figures may have been changed.')).toBeInTheDocument();
+    // FR-51-18, AC-51-13: what happened, what stays off, and what to do next.
+    const warning = await screen.findByText(/We could not confirm these figures are unchanged since Nov 17, 2026\. Sharing is off for this report\./);
+    expect(within(warning.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'New report from this' })).toBeInTheDocument();
     expect(screen.getByText('Nothing needed this period.')).toBeInTheDocument();
     expect(screen.getByText('On schedule')).toBeInTheDocument();
-    const name = screen.getByRole('textbox', { name: 'Report name' });
+    // FR-51-06: rename in a dialog.
+    expect(screen.queryByRole('textbox', { name: 'Report name' })).not.toBeInTheDocument();
+    await menuItem('Rename');
+    const dialog = screen.getByRole('dialog', { name: 'Rename report' });
+    const name = within(dialog).getByRole('textbox', { name: 'Report name' });
     await userEvent.clear(name);
     await userEvent.type(name, 'Q4 review');
-    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(savedReportApi.renameSavedReport).toHaveBeenCalledWith('token', 3, 'Q4 review'));
   });
 
@@ -160,11 +185,18 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await waitFor(() => expect(savedReportApi.updateSavedReport).toHaveBeenCalledWith('token', 3,
       expect.objectContaining({ dreamId: 7, period: 'LAST_MONTH', name: 'November progress' })));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
-    expect(await screen.findByRole('button', { name: 'Restore' })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Delete this report in progress?' })).getByRole('button', { name: 'Delete' }));
+    // FR-51-19: archive says the report stays in its series.
+    await menuItem('Archive');
+    const archive = screen.getByRole('dialog', { name: 'Archive this report?' });
+    expect(archive).toHaveTextContent('It stays in its series, marked archived, and you can restore it at any time.');
+    await userEvent.click(within(archive).getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(savedReportApi.archiveSavedReport).toHaveBeenCalledWith('token', 3));
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Restore' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete report in progress' }));
+    const remove = screen.getByRole('dialog', { name: 'Delete this report in progress?' });
+    expect(remove).toHaveTextContent('Other reports in its series are not affected.');
+    await userEvent.click(within(remove).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(currentLocation()).toBe('/vision-map/reports'));
   });
 
@@ -187,8 +219,12 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
       expect.objectContaining({ dreamId: 7, compareToReportId: 1 })));
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Compare with' })).toHaveValue('1'));
 
+    // FR-51-07: a new scope asks first, since it drops the comparison.
     await userEvent.click(screen.getByRole('combobox', { name: 'Report on' }));
     await userEvent.click(screen.getByRole('option', { name: 'All dreams' }));
+    const guard = screen.getByRole('dialog', { name: 'Change what this report covers?' });
+    expect(guard).toHaveTextContent('This drops the comparison with September. Change anyway?');
+    await userEvent.click(within(guard).getByRole('button', { name: 'Change anyway' }));
     await waitFor(() => expect(savedReportApi.updateSavedReport).toHaveBeenLastCalledWith('token', 3,
       expect.objectContaining({ compareToReportId: null })));
   });
@@ -218,6 +254,12 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.revokeReportShare).mockResolvedValue({ ...open, sections: [], open: false, revokedAt: '2026-11-20T09:00:00Z' });
     renderPage(<SavedReportPage />, { route: '/vision-map/reports/3', path: '/vision-map/reports/:id' });
 
+    // AC-51-10: no share card above the report; FR-51-14: Share or download opens Who can see this.
+    await screen.findByText(/Final · figures fixed on/);
+    expect(screen.queryByRole('region', { name: 'Share' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Share or download' }));
+    const who = await screen.findByRole('region', { name: 'Who can see this' });
+    expect(within(who).getByText('Only you.')).toBeInTheDocument();
     const card = await screen.findByRole('region', { name: 'Share' });
     expect(within(card).getByText('No share links yet.')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Create share link' }));
@@ -226,6 +268,8 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Details / Report rows' }));
     expect(within(dialog).getByRole('status')).toHaveTextContent(
       'The reviewer will see: Headline and period figures, Commentary, Goal health, Details / Report rows, What changed.');
+    // FR-51-14, AC-51-08: the once-only rule is said before the link is made.
+    expect(within(dialog).getByText('You can copy this link only once, now. If you lose it, stop it and make a new one.')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create link' }));
     expect(savedReportApi.createReportShare).toHaveBeenCalledWith('token', 3, 90, ['COMMENTARY', 'GOAL_HEALTH', 'DETAILS', 'CHANGES']);
     const ready = await screen.findByRole('dialog', { name: 'Link ready' });
@@ -234,12 +278,13 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     expect(await within(card).findByText(/3 view\(s\) · last viewed Nov 19, 2026/)).toBeInTheDocument();
+    expect(within(who).getByText('Anyone with one of your 1 open link(s).')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Stop link made Nov 18, 2026' }));
     expect(savedReportApi.revokeReportShare).toHaveBeenCalledWith('token', 3, 21);
 
     // RM-FR-51: archiving warns that open links stop.
     vi.mocked(savedReportApi.archiveSavedReport).mockResolvedValue({ ...final, archived: true });
-    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    await menuItem('Archive');
     const confirm = screen.getByRole('dialog', { name: 'Archive this report?' });
     expect(confirm).toHaveTextContent('Its 1 open share link(s) will stop working at once.');
     await userEvent.click(within(confirm).getByRole('button', { name: 'Archive' }));
@@ -252,24 +297,31 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
       { id: 2, format: 'pdf', language: 'km', createdAt: '2026-11-18T09:30:00Z' },
       { id: 1, format: 'xlsx', language: 'en', createdAt: '2026-11-17T08:00:00Z' },
     ]);
-    const { unmount } = renderPage(<SavedReportPage />, { route: '/vision-map/reports/3?tab=export', path: '/vision-map/reports/:id' });
+    vi.mocked(savedReportApi.finalizeSavedReport).mockResolvedValue(saved({ status: 'FINAL', finalizedAt: '2026-11-17T09:00:00Z' }));
+    const { unmount } = open('?tab=sharing');
+    // FR-51-15, AC-51-09: a report in progress says to finalise first.
+    const who = await screen.findByRole('region', { name: 'Who can see this' });
+    expect(within(who).getByText(/Only you\. Share once the report is final/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Share' })).not.toBeInTheDocument();
+    // FR-51-17: language names in the user's language, with the time.
     const history = await screen.findByRole('region', { name: 'Download history' });
     expect((await within(history).findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/^PDF · ខ្មែរ · Nov 18, 2026/), expect.stringMatching(/^Excel · English · Nov 17, 2026/)]);
-    expect(screen.queryByRole('region', { name: 'Share' })).not.toBeInTheDocument();
+      expect.stringMatching(/^PDF · Khmer · Nov 18, 2026 \d\d:\d\d$/), expect.stringMatching(/^Excel · English · Nov 17, 2026/)]);
+    await userEvent.click(within(who).getByRole('button', { name: 'Finalise' }));
+    expect(screen.getByRole('dialog', { name: 'Finalise and fix the figures?' })).toBeInTheDocument();
     unmount();
 
     vi.mocked(savedReportApi.getSavedReport).mockResolvedValue(saved({ status: 'FINAL', finalizedAt: '2026-11-17T09:00:00Z', verified: false }));
-    open();
+    open('?tab=sharing');
     const card = await screen.findByRole('region', { name: 'Share' });
     expect(within(card).getByRole('button', { name: 'Create share link' })).toBeDisabled();
-    expect(within(card).getByText('This report could not be verified, so it cannot be shared.')).toBeInTheDocument();
+    expect(within(card).getByText('Sharing is off for this report because its figures could not be confirmed.')).toBeInTheDocument();
   });
 
   it('opens the new report made from this one (RM-FR-21)', async () => {
     vi.mocked(savedReportApi.copySavedReport).mockResolvedValue(saved({ id: 9 }));
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'New report from this' }));
+    await menuItem('New report from this');
     await waitFor(() => expect(currentLocation()).toBe('/vision-map/reports/9'));
   });
 
@@ -288,12 +340,13 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(within(panel).getByRole('button', { name: 'Share link' })).toBeDisabled();
     expect(within(panel).getByText('Finalise first to share a link or with your coach.')).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('button', { name: 'Suggest a draft' }));
-    expect(await screen.findByDisplayValue('- Completed 2 task(s)')).toBeInTheDocument();
+    // The Summary shows the words read-only (FR-51-08).
+    expect(await screen.findByText('- Completed 2 task(s)')).toBeInTheDocument();
 
-    // R-03: the panel can be hidden, and comes back from the page actions.
+    // R-03: the panel can be hidden; V51 FR-51-05: Continue preparing brings it back.
     await userEvent.click(within(panel).getByRole('button', { name: 'Hide steps' }));
     expect(screen.queryByRole('complementary', { name: 'Prepare a report' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Prepare: 2 of 4 steps done' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue preparing' }));
     expect(screen.getByRole('complementary', { name: 'Prepare a report' })).toBeInTheDocument();
   });
 
@@ -307,12 +360,12 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Finalise and fix the figures?' });
     expect(dialog).toHaveTextContent('Finalise first, then the file downloads. The figures will be fixed on Nov 17, 2026.');
     expect(savedReportApi.downloadSavedReport).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise and fix the figures' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise anyway' }));
     await waitFor(() => expect(savedReportApi.downloadSavedReport).toHaveBeenCalledWith('token', 3, 'pdf', 'en', { sections: ['COMMENTARY'] }));
     expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'November_progress.pdf');
     expect(await screen.findByText('Downloaded November_progress.pdf.')).toBeInTheDocument();
-    expect(within(screen.getByRole('complementary', { name: 'Prepare a report' })).getByRole('listitem', { name: 'Step 4: Send, done' }))
-      .toBeInTheDocument();
+    // A final report's main action is Share or download; the four steps are for a report in progress.
+    expect(screen.getByRole('button', { name: 'Share or download' })).toBeInTheDocument();
   });
 
   it('fr50_10: Preview as reader shows the reviewer\'s view and makes no link (AC-50-06)', async () => {
@@ -355,5 +408,142 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
       filters: { priorities: ['HIGH'], owner: 'Dara', healths: ['RED'], includeCompleted: false } })))
       .toEqual({ areaId: 2, period: 'CUSTOM', from: '2026-11-01', to: '2026-11-05', priorities: ['HIGH'], owner: 'Dara', healths: ['RED'],
         includeCompleted: false });
+  });
+});
+
+describe('SavedReportPage V51 (BRD 51.0.0)', () => {
+  const goals = [
+    { ...summary.goals[0], goalId: 5, goalTitle: 'Collect the data', health: 'GREEN' },
+    { ...summary.goals[0], goalId: 6, goalTitle: 'Book the venue', health: 'AMBER' },
+    { ...summary.goals[0], goalId: 8, goalTitle: 'Write the paper', health: 'GREEN' },
+  ] as ManagementReport['goals'];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(savedReportApi.getSavedReport).mockResolvedValue(saved({ report: { ...summary, goals } }));
+    vi.mocked(savedReportApi.listSavedReports).mockResolvedValue([]);
+    vi.mocked(savedReportApi.listReportShares).mockResolvedValue([]);
+    vi.mocked(savedReportApi.listReportExports).mockResolvedValue([]);
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
+    vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([]);
+    vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false } as never);
+    vi.mocked(savedReportApi.getCoachShare).mockResolvedValue({ available: false, shared: false, sections: [] });
+    vi.mocked(savedReportApi.saveReportCommentary).mockImplementation(async (_token, _id, commentary) => saved({ commentary }));
+  });
+  afterEach(() => localStorage.clear());
+
+  it('fr51_09_10: writes in one column with prompts, and offers goal notes only where needed (AC-51-04)', async () => {
+    open('?tab=commentary');
+    const commentary = await screen.findByRole('region', { name: 'Commentary' });
+    expect(within(commentary).getByText('What went well this period? Name what was finished or moved forward.')).toBeInTheDocument();
+    const notes = within(commentary).getByRole('region', { name: 'Goal notes (optional)' });
+    // Only the at-risk goal shows at first.
+    expect(within(notes).getByLabelText('Book the venue · At risk')).toBeInTheDocument();
+    expect(within(notes).queryByLabelText(/Collect the data/)).not.toBeInTheDocument();
+    await userEvent.selectOptions(within(notes).getByRole('combobox', { name: 'Add a note for another goal' }), '8');
+    await userEvent.click(within(notes).getByRole('button', { name: 'Add note' }));
+    expect(within(notes).getByLabelText('Write the paper')).toBeInTheDocument();
+    // FR-51-09: a count shows near the 2,000-character limit.
+    const highlights = within(commentary).getByLabelText('Highlights');
+    await userEvent.click(highlights);
+    await userEvent.paste('x'.repeat(1700));
+    expect(within(commentary).getByText('1,700 of 2,000 characters')).toBeInTheDocument();
+  });
+
+  it('fr51_11: replaces a written section with a suggestion from the plan (AC-51-05)', async () => {
+    vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValue({ risks: '- 1 goal at risk' });
+    open('?tab=commentary');
+    const commentary = await screen.findByRole('region', { name: 'Commentary' });
+    await userEvent.click(within(commentary).getByRole('button', { name: 'Replace Risks and issues with a suggestion' }));
+    expect(await within(commentary).findByDisplayValue('- 1 goal at risk')).toBeInTheDocument();
+    expect(savedReportApi.draftReportCommentary).toHaveBeenCalledWith('token', 3, 'en', 'RULES', true);
+    expect(within(commentary).getByText('Suggested')).toBeInTheDocument();
+  });
+
+  it('fr51_12: a failed save says Not saved with Try again, and leaving asks first (AC-51-06)', async () => {
+    vi.mocked(savedReportApi.saveReportCommentary).mockRejectedValueOnce(new Error('Network down'))
+      .mockImplementation(async (_token, _id, commentary) => saved({ commentary }));
+    open('?tab=commentary');
+    const commentary = await screen.findByRole('region', { name: 'Commentary' });
+    await userEvent.type(within(commentary).getByLabelText('Highlights'), 'Done');
+    await userEvent.tab();
+    expect(await within(commentary).findByText('Not saved.')).toBeInTheDocument();
+    // Unsaved words: closing the tab asks first.
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+    // And so does a link inside the app.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await userEvent.click(screen.getAllByRole('link')[0]);
+    expect(confirm).toHaveBeenCalledWith('Your latest words are not saved yet. Leave anyway?');
+    expect(currentLocation()).toBe('/vision-map/reports/3?tab=commentary');
+    confirm.mockRestore();
+    await userEvent.click(within(commentary).getByRole('button', { name: 'Try again' }));
+    expect(await within(commentary).findByText(/^Saved \d\d:\d\d$/)).toBeInTheDocument();
+    const after = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
+  it('fr51_13: the finalise check warns about empty words and a missing comparison, with links (AC-51-07)', async () => {
+    vi.mocked(savedReportApi.getSavedReport).mockResolvedValue(saved({ seriesId: 1,
+      commentary: { nothingNeeded: false, goalNotes: {} }, report: { ...summary, comparison: null } }));
+    vi.mocked(savedReportApi.listSavedReports).mockResolvedValue([
+      saved({ id: 1, seriesId: 1, name: 'October', status: 'FINAL', finalizedAt: '2026-10-31T09:00:00Z' })]);
+    open();
+    await waitFor(() => expect(savedReportApi.listSavedReports).toHaveBeenCalled());
+    const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Finalise and fix the figures' }));
+    const dialog = screen.getByRole('dialog', { name: 'Finalise and fix the figures?' });
+    expect(within(dialog).getByText('Your commentary is empty.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Not compared with your last final report, so What changed stays empty.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Choose a comparison' })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Write it' }));
+    expect(await screen.findByRole('tab', { name: 'Commentary', selected: true })).toBeInTheDocument();
+  });
+
+  it('r01: moves a report to another series on the same scope, or to a series of its own', async () => {
+    vi.mocked(savedReportApi.getSavedReport).mockResolvedValue(saved({ seriesId: 3 }));
+    vi.mocked(savedReportApi.listSavedReports).mockResolvedValue([
+      saved({ id: 1, seriesId: 1, name: 'October', status: 'FINAL', createdAt: '2026-10-31T09:00:00Z' }),
+      saved({ id: 2, seriesId: 1, name: 'September', status: 'FINAL', createdAt: '2026-09-30T09:00:00Z' }),
+      saved({ id: 4, seriesId: 4, name: 'Everything', scopeKind: 'ALL', dreamId: null }),
+    ]);
+    vi.mocked(savedReportApi.moveReportToSeries).mockResolvedValue(saved({ seriesId: 1 }));
+    open();
+    await waitFor(() => expect(savedReportApi.listSavedReports).toHaveBeenCalled());
+    await menuItem('Move to series');
+    const dialog = screen.getByRole('dialog', { name: 'Move to series' });
+    const choice = within(dialog).getByRole('combobox', { name: 'Series' });
+    expect(within(choice).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Choose a series', 'October and 1 other(s)', 'A new series of its own']);
+    await userEvent.selectOptions(choice, '1');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(savedReportApi.moveReportToSeries).toHaveBeenCalledWith('token', 3, 1));
+    expect(await screen.findByText('Moved to another series.')).toBeInTheDocument();
+  });
+
+  it('fr51_10: names why a goal is offered a note (Q-51-6)', () => {
+    const report = {
+      ...summary,
+      goals: [
+        { ...summary.goals[0], goalId: 1, goalTitle: 'A', health: 'RED' },
+        { ...summary.goals[0], goalId: 2, goalTitle: 'B', health: 'GREEN' },
+        { ...summary.goals[0], goalId: 3, goalTitle: 'C', health: 'GREEN' },
+        { ...summary.goals[0], goalId: 4, goalTitle: 'D', health: 'GREEN' },
+        { ...summary.goals[0], goalId: 5, goalTitle: 'E', health: 'GREEN' },
+        { ...summary.goals[0], goalId: 6, goalTitle: 'F', health: 'GREEN' },
+      ],
+      comparison: {
+        reportId: 1, code: 'R-001', name: 'Oct', asOf: '2026-10-31', totalChanges: 1,
+        headline: { overallProgress: 0, totalTasks: 0, completedTasks: 0, overdueTasks: 0, blockedTasks: 0, openBlockers: 0, dueSoonTasks: 0 },
+        goals: [{ goalId: 2, isNew: true }, { goalId: 3, isNew: false, healthBefore: 'RED' }, { goalId: 4, isNew: false, targetBefore: '2026-12-01' }],
+        removed: [],
+        changes: [{ kind: 'NEW_BLOCKER', itemType: 'GOAL', itemId: 5, title: 'E', renamed: false }],
+      },
+    } as ManagementReport;
+    expect(commentaryGoals(report).map((goal) => goal.why)).toEqual([
+      'Off track', 'New since the last report', 'Changed since the last report', 'Target date changed', 'New blocker', '']);
+    expect(commentaryGoals(null)).toEqual([]);
   });
 });

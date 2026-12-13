@@ -107,7 +107,12 @@ public class ReportActionsService {
 
     /** RM-FR-28 fixed rules, or RM-FR-29 Draft with AI. */
     public CommentaryDraftResponse commentaryDraft(Long id, @Nullable String language, String mode) {
-        return "AI".equals(mode) ? aiDrafts.draft(id, language) : savedReports.commentaryDraft(id, language);
+        return commentaryDraft(id, language, mode, false);
+    }
+
+    /** V51 FR-51-11: every asks the rules for all four sections, for Replace with a suggestion. */
+    public CommentaryDraftResponse commentaryDraft(Long id, @Nullable String language, String mode, boolean every) {
+        return "AI".equals(mode) ? aiDrafts.draft(id, language) : savedReports.commentaryDraft(id, language, every);
     }
 
     /** RM-FR-47: a shared report opened through its link, limited per link. */

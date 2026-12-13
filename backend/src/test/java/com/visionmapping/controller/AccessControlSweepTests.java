@@ -596,6 +596,8 @@ class AccessControlSweepTests {
             case "batchId" -> ownerIds.get("streamline-batches");
             case "reviewId" -> ownerIds.get("reviews");
             case "helperId" -> ownerIds.get("helpers");
+            // V51 FR-51-04: a report series is named after its first report.
+            case "seriesId" -> ownerIds.get("reports/saved");
             case "id" -> ownerIds.get(pattern.substring("/api/".length(), pattern.indexOf("/{id}")));
             default -> null;
         };

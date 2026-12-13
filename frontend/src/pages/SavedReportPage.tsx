@@ -1,18 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { MoreHorizontal, X } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { getAiStatus } from '../api/aiApi';
 import { listDreams } from '../api/dreamApi';
 import type { ReportFilter, ReportFormat } from '../api/reportApi';
 import {
   archiveSavedReport, copySavedReport, deleteSavedReport, downloadSavedReport, draftReportCommentary, finalizeSavedReport,
-  getSavedReport, getSavedReportRows, listSavedReports, renameSavedReport, restoreSavedReport, saveReportCommentary, saveReportSections,
-  updateSavedReport,
+  getSavedReport, getSavedReportRows, listSavedReports, moveReportToSeries, renameSavedReport, restoreSavedReport, saveReportCommentary,
+  saveReportSections, updateSavedReport,
 } from '../api/savedReportApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import { Button } from '../components/common/Button';
@@ -20,24 +28,28 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
-import { ReportCommentaryCard, type CommentarySection, type SaveState } from '../components/report/ReportCommentaryCard';
+import { Select } from '../components/common/Select';
+import {
+  ReportCommentaryCard, SECTION_LABELS, type CommentaryGoal, type CommentarySection, type SaveState, type SuggestMode,
+} from '../components/report/ReportCommentaryCard';
 import { ReportComparePicker, comparableReports } from '../components/report/ReportComparePicker';
 import { ReportControls } from '../components/report/ReportControls';
-import { PrepareReportPanel, stepsDone, type PrepareSteps } from '../components/report/PrepareReportPanel';
+import { FinaliseCheckDialog } from '../components/report/FinaliseCheckDialog';
+import { PrepareReportPanel, type PrepareSteps } from '../components/report/PrepareReportPanel';
 import { ReportPreviewDialog } from '../components/report/ReportPreviewDialog';
 import { ReportScopeLine } from '../components/report/ReportScopeLine';
+import { WhoCanSeeThisPanel } from '../components/report/WhoCanSeeThisPanel';
+import { timeOf } from '../components/report/ReportExportHistory';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
 import { useStoredState } from '../hooks/useStoredState';
+import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
 import { saveBlob } from '../utils/saveBlob';
 import { PREPARE_PARAM } from '../utils/prepareReport';
-import { ReportExportHistory } from '../components/report/ReportExportHistory';
-import { ReportCoachShareCard } from '../components/report/ReportCoachShareCard';
-import { ReportShareCard } from '../components/report/ReportShareCard';
 import { ReportTabs, reportTabFrom, type ReportTab } from '../components/report/ReportTabs';
 import { useAuth } from '../context/AuthContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useI18n } from '../i18n/I18nContext';
-import type { Dream, ReportSection, SavedReport, SavedReportCommentary, VisionArea } from '../types/vision';
+import type { Dream, ManagementReport, ReportSection, SavedReport, SavedReportCommentary, VisionArea } from '../types/vision';
 import { periodLabel, reportDate } from '../utils/managementReport';
 import { PageSection } from './PageSection';
 import { ReportStatusChip } from './SavedReportsPage';
@@ -61,13 +73,15 @@ export function filterOf(saved: SavedReport): ReportFilter {
   return filter;
 }
 
-type Pending = 'finalize' | 'delete' | 'archive' | null;
+type Pending = 'finalize' | 'delete' | 'archive' | 'rename' | 'move' | null;
 
 /** V50 FR-50-09: the steps a user marked done, remembered per report in this browser. */
 type StoredSteps = { covers?: boolean; checked?: boolean; sent?: boolean };
 
 /** V50 R-03: whether the four-step panel was hidden. */
 export const STEPS_HIDDEN_KEY = 'vision-map:report-steps-hidden';
+
+const SECTIONS: CommentarySection[] = ['highlights', 'risks', 'decisionsNeeded', 'nextFocus'];
 
 /** True when any commentary section or goal note has text. */
 function hasWords(commentary: SavedReportCommentary) {
@@ -76,14 +90,40 @@ function hasWords(commentary: SavedReportCommentary) {
 }
 
 /**
+ * V51 FR-51-10, Q-51-6: the goals offered a note first: off track, at risk,
+ * new or changed since the compared report, or with a new blocker on the goal.
+ */
+export function commentaryGoals(report: ManagementReport | null): CommentaryGoal[] {
+  const comparison = report?.comparison;
+  const newBlocker = new Set((comparison?.changes ?? []).filter((change) => change.kind === 'NEW_BLOCKER' && change.itemType === 'GOAL')
+    .map((change) => change.itemId));
+  return (report?.goals ?? []).map((goal) => {
+    const before = comparison?.goals.find((entry) => entry.goalId === goal.goalId);
+    let why = '';
+    if (goal.health === 'RED') why = tr('Off track');
+    else if (goal.health === 'AMBER') why = tr('At risk');
+    else if (before?.isNew) why = tr('New since the last report');
+    else if (before?.healthBefore && before.healthBefore !== goal.health) why = tr('Changed since the last report');
+    else if (before?.targetBefore) why = tr('Target date changed');
+    else if (newBlocker.has(goal.goalId)) why = tr('New blocker');
+    return { goalId: goal.goalId, goalTitle: goal.goalTitle, why };
+  });
+}
+
+/**
  * V19 (BRD 19.0.0, RM-FR-16 to RM-FR-31): one saved report. A report in
  * progress (stored as DRAFT) shows live figures; its scope, period, filters
  * and commentary can change, and the commentary saves as the participant
  * types. Finalise fixes the figures; a final report is read-only except its
  * name.
- * V50 (BRD 50.0.0): the four-step Prepare a report panel (FR-50-09) beside
- * the report, Preview as reader (FR-50-10), plain state words (FR-50-08), the
- * scope line (FR-50-01) and needs-attention items in the drawer (FR-50-14).
+ * V50 (BRD 50.0.0): the four-step Prepare a report panel (FR-50-09), Preview
+ * as reader (FR-50-10), plain state words (FR-50-08), the scope line (FR-50-01).
+ * V51 (BRD 51.0.0): the report comes first. A header with the state line, one
+ * main action and a ⋯ menu (FR-51-05); rename in a dialog (FR-51-06); a guard
+ * on scope changes (FR-51-07); Commentary and Sharing tabs (FR-51-08,
+ * FR-51-14); safe saving (FR-51-12); a finalise check (FR-51-13); a plain
+ * verification message (FR-51-18); archive and delete that say what happens
+ * (FR-51-19).
  */
 export function SavedReportPage() {
   const { token } = useAuth();
@@ -92,11 +132,12 @@ export function SavedReportPage() {
   const { id: idParam } = useParams();
   const id = Number(idParam);
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = reportTabFrom(searchParams.get('tab'));
+  const tab = reportTabFrom(searchParams.get('tab'), true, true);
   const phone = useMediaQuery('(max-width:599.95px)');
   const [storedSteps, setStoredSteps] = useStoredState<StoredSteps>(`vision-map:report-steps:${id}`, {});
   const [stepsHidden, setStepsHidden] = useStoredState<boolean>(STEPS_HIDDEN_KEY, false);
   const [stepsOpenOnPhone, setStepsOpenOnPhone] = useState(false);
+  const [sharingOpenOnPhone, setSharingOpenOnPhone] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [downloading, setDownloading] = useState<ReportFormat | null>(null);
   const [sendAfterFinalise, setSendAfterFinalise] = useState<ReportFormat | null>(null);
@@ -110,9 +151,13 @@ export function SavedReportPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [name, setName] = useState('');
+  const [moveTo, setMoveTo] = useState('');
+  const [scopeChange, setScopeChange] = useState<ReportFilter | null>(null);
   const [commentary, setCommentary] = useState<SavedReportCommentary | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [savedAt, setSavedAt] = useState('');
   const [suggested, setSuggested] = useState<Set<CommentarySection>>(new Set());
   const [suggesting, setSuggesting] = useState(false);
   const [aiOn, setAiOn] = useState(false);
@@ -123,10 +168,17 @@ export function SavedReportPage() {
   const lastSaved = useRef('');
   const debounced = useDebouncedValue(commentary, AUTOSAVE_MS);
   const isDraft = saved?.status === 'DRAFT';
+  // FR-51-12: typed words not yet stored.
+  const dirty = Boolean(isDraft && commentary && JSON.stringify(commentary) !== lastSaved.current);
+  const confirmLeave = useUnsavedChangesPrompt(dirty, tr('Your latest words are not saved yet. Leave anyway?'));
 
   function show(report: SavedReport) {
     setSaved(report);
     setName(report.name);
+    if (report.sharing) {
+      setOpenLinks(report.sharing.openLinks);
+      setCoachShared(report.sharing.coach);
+    }
   }
 
   useEffect(() => {
@@ -147,9 +199,9 @@ export function SavedReportPage() {
         setDreams(dreamData.filter((dream) => !dream.archived));
       })
       .catch(() => undefined);
-    // RM-FR-32: the final reports a draft can be compared with.
+    // RM-FR-32: the final reports a draft can be compared with; V51: the series it could move to.
     void listSavedReports(token, true).then((list) => active && setOthers(list)).catch(() => undefined);
-    // RM-FR-29: Draft with AI shows only while AI can run for this participant.
+    // RM-FR-29: With AI shows only while AI can run for this participant.
     void getAiStatus(token).then((status) => active && setAiOn(Boolean(status.available))).catch(() => undefined);
     return () => {
       active = false;
@@ -171,6 +223,7 @@ export function SavedReportPage() {
     try {
       await saveReportCommentary(token, id, value);
       lastSaved.current = JSON.stringify(value);
+      setSavedAt(timeOf(new Date().toISOString()));
       setSaveState('saved');
     } catch {
       setSaveState('error');
@@ -196,12 +249,23 @@ export function SavedReportPage() {
     }
   }
 
-  /** RM-FR-18, RM-FR-32: a draft's settings; a comparison holds only within one scope, so a new scope drops it. */
-  function changeSettings(next: ReportFilter, compareToReportId = saved?.compareToReportId) {
+  function sameScope(next: ReportFilter) {
+    return (next.dreamId ?? null) === (saved?.dreamId ?? null) && (next.areaId ?? null) === (saved?.areaId ?? null);
+  }
+
+  /**
+   * RM-FR-18, RM-FR-32: a draft's settings; a comparison holds only within one scope, so a new scope drops it.
+   * V51 FR-51-07: when a comparison is set, a new scope asks first.
+   */
+  function changeSettings(next: ReportFilter, compareToReportId = saved?.compareToReportId, confirmed = false) {
     if (!token || !saved) return;
-    const sameScope = (next.dreamId ?? null) === (saved.dreamId ?? null) && (next.areaId ?? null) === (saved.areaId ?? null);
+    if (!sameScope(next) && saved.compareToReportId && !confirmed) {
+      setScopeChange(next);
+      return;
+    }
+    setScopeChange(null);
     void run(async () => show(await updateSavedReport(token, id, {
-      ...next, name: saved.name, compareToReportId: sameScope ? compareToReportId : null,
+      ...next, name: saved.name, compareToReportId: sameScope(next) ? compareToReportId : null,
     })));
   }
 
@@ -213,6 +277,7 @@ export function SavedReportPage() {
 
   function rename() {
     if (!token || !name.trim()) return;
+    setPending(null);
     void run(async () => show(await renameSavedReport(token, id, name.trim())));
   }
 
@@ -262,23 +327,45 @@ export function SavedReportPage() {
     setStoredSteps({ ...storedSteps, ...changes });
   }
 
-  /** Brings a part of the page into view and moves focus to it. */
-  function reveal(elementId: string) {
-    const element = document.getElementById(elementId);
+  function goToTab(next: ReportTab) {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'summary') params.delete('tab'); else params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  }
+
+  /** Brings a part of the page into view and moves focus to it, after the tab it is on has drawn. */
+  function reveal(elementId: string, onTab?: ReportTab) {
     setStepsOpenOnPhone(false);
-    element?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    element?.querySelector<HTMLElement>('textarea, button, input')?.focus();
+    if (onTab && onTab !== tab) goToTab(onTab);
+    setTimeout(() => {
+      const element = document.getElementById(elementId);
+      element?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      element?.querySelector<HTMLElement>('textarea, button, input')?.focus();
+    }, 0);
+  }
+
+  function openSharing() {
+    if (phone) setSharingOpenOnPhone(true);
+    else reveal('report-panel-sharing', 'sharing');
+  }
+
+  function continuePreparing() {
+    if (phone) setStepsOpenOnPhone(true);
+    else {
+      setStepsHidden(false);
+      setTimeout(() => document.getElementById('prepare-report-title')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);
+    }
   }
 
   function copy() {
-    if (!token) return;
+    if (!token || !confirmLeave()) return;
     void run(async () => navigate(`/vision-map/reports/${(await copySavedReport(token, id)).id}`));
   }
 
-  /** RM-FR-51: archiving stops the report's share links and coach share, so it asks first when any are on. */
+  /** RM-FR-51, V51 FR-51-19: archiving says what stops and that the report stays in its series. */
   function archive(confirmed = false) {
     if (!token || !saved) return;
-    if (!saved.archived && (openLinks > 0 || coachShared) && !confirmed) {
+    if (!saved.archived && !confirmed) {
       setPending('archive');
       return;
     }
@@ -289,13 +376,24 @@ export function SavedReportPage() {
   function remove() {
     if (!token) return;
     setPending(null);
+    lastSaved.current = JSON.stringify(commentary);
     void run(async () => {
       await deleteSavedReport(token, id);
       navigate('/vision-map/reports');
     });
   }
 
-  async function suggest(mode: 'RULES' | 'AI' = 'RULES') {
+  function move() {
+    if (!token) return;
+    setPending(null);
+    void run(async () => {
+      show(await moveReportToSeries(token, id, moveTo === 'NEW' ? null : Number(moveTo)));
+      setNotice(tr('Moved to another series.'));
+    });
+  }
+
+  /** RM-FR-28, RM-FR-29, V51 FR-51-11: fills the empty sections only. */
+  async function suggest(mode: SuggestMode = 'RULES') {
     if (!token || !commentary) return;
     setSuggesting(true);
     setError('');
@@ -303,15 +401,19 @@ export function SavedReportPage() {
       const draft = await draftReportCommentary(token, id, language, mode);
       const next = { ...commentary };
       const marked = new Set(suggested);
-      (['highlights', 'risks', 'decisionsNeeded', 'nextFocus'] as CommentarySection[]).forEach((section) => {
+      let filled = 0;
+      SECTIONS.forEach((section) => {
         const text = draft[section];
         if (text && !next[section]?.trim()) {
           next[section] = text;
           marked.add(section);
+          filled += 1;
         }
       });
       setCommentary(next);
       setSuggested(marked);
+      setNotice(filled ? tr('Suggested text was added to {count} empty section(s).', { count: filled })
+        : tr('No empty section had a suggestion. Use Replace with a suggestion on a section to change its text.'));
     } catch (suggestError) {
       setError(suggestError instanceof Error ? tr(suggestError.message) : tr('Unable to suggest a draft.'));
     } finally {
@@ -319,16 +421,52 @@ export function SavedReportPage() {
     }
   }
 
+  /** V51 FR-51-11: a suggestion from the plan in place of a section's own text. */
+  async function replace(section: CommentarySection) {
+    if (!token || !commentary) return;
+    setSuggesting(true);
+    setError('');
+    try {
+      const text = (await draftReportCommentary(token, id, language, 'RULES', true))[section];
+      if (text) {
+        setCommentary({ ...commentary, [section]: text });
+        setSuggested(new Set(suggested).add(section));
+      } else {
+        setNotice(tr('There is no suggestion for {section} from your plan yet.', { section: tr(SECTION_LABELS[section]) }));
+      }
+    } catch (suggestError) {
+      setError(suggestError instanceof Error ? tr(suggestError.message) : tr('Unable to suggest a draft.'));
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  const report = saved?.report ?? null;
+  const goals = useMemo(() => commentaryGoals(report), [report]);
+  // R-01: the other series on this report's scope it could move to.
+  const seriesChoices = useMemo(() => {
+    if (!saved) return [];
+    const byId = new Map<number, SavedReport[]>();
+    others.filter((other) => other.id !== saved.id && other.scopeKind === saved.scopeKind && (other.areaId ?? null) === (saved.areaId ?? null)
+      && (other.dreamId ?? null) === (saved.dreamId ?? null) && other.seriesId && other.seriesId !== saved.seriesId)
+      .forEach((other) => byId.set(other.seriesId as number, [...(byId.get(other.seriesId as number) ?? []), other]));
+    return [...byId.entries()].map(([seriesId, members]) => ({
+      seriesId,
+      label: tr('{name} and {count} other(s)', {
+        name: [...members].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0].name, count: members.length - 1,
+      }),
+    }));
+  }, [others, saved]);
+
   if (error && !saved) return <PageSection title={tr('Report')} subtitle=""><ErrorMessage message={error} /></PageSection>;
   if (!saved || !commentary || !token) return <Loading />;
 
-  const report = saved.report ?? null;
   const filter = filterOf(saved);
-  const goals = (report?.goals ?? []).map((goal) => ({ goalId: goal.goalId, goalTitle: goal.goalTitle }));
   const scopeName = saved.scopeKind === 'ALL' ? tr('All dreams') : saved.scopeLabel ?? '';
   const period = report ? periodLabel(report.period) : '';
+  const unverified = saved.verified === false;
   const shareBlock = saved.archived ? tr('Restore this report before you share it.')
-    : saved.verified === false ? tr('This report could not be verified, so it cannot be shared.') : '';
+    : unverified ? tr('Sharing is off for this report because its figures could not be confirmed.') : '';
   const steps: PrepareSteps = {
     covers: !isDraft || Boolean(storedSteps.covers),
     words: hasWords(commentary),
@@ -336,6 +474,9 @@ export function SavedReportPage() {
     sent: Boolean(storedSteps.sent) || openLinks > 0 || coachShared,
   };
   const canShare: true | string = isDraft ? tr('Finalise first to share a link or with your coach.') : shareBlock || true;
+  // FR-51-13: whether the series has a final report to compare with (null: nothing to check).
+  const seriesHasFinal = others.some((other) => other.id !== saved.id && other.status === 'FINAL'
+    && (other.seriesId ?? other.id) === (saved.seriesId ?? saved.id));
   const panel = (
     <PrepareReportPanel
       steps={steps}
@@ -347,7 +488,7 @@ export function SavedReportPage() {
       canShare={canShare}
       suggesting={suggesting}
       onCoversConfirmed={() => markStep({ covers: true })}
-      onWrite={() => reveal('report-commentary')}
+      onWrite={() => reveal('report-commentary', 'commentary')}
       onSuggest={() => void suggest()}
       onPreview={() => {
         setStepsOpenOnPhone(false);
@@ -356,28 +497,102 @@ export function SavedReportPage() {
       }}
       onFinalise={() => setPending('finalize')}
       onDownload={send}
-      onShareLink={() => reveal('report-share-link')}
-      onShareCoach={() => reveal('report-share-coach')}
+      onShareLink={() => (phone ? setSharingOpenOnPhone(true) : reveal('report-share-link', 'sharing'))}
+      onShareCoach={() => (phone ? setSharingOpenOnPhone(true) : reveal('report-share-coach', 'sharing'))}
       onHide={phone ? () => setStepsOpenOnPhone(false) : () => setStepsHidden(true)}
     />
   );
-  const showPanel = !saved.archived;
+  const showPanel = !saved.archived && isDraft;
+  const whoCanSee = (
+    <WhoCanSeeThisPanel token={token} reportId={saved.id} isDraft={isDraft} archived={saved.archived} blockReason={shareBlock}
+      openLinks={openLinks} coachShared={coachShared} onOpenLinks={countOpenLinks} onCoachShared={setCoachShared}
+      downloadsKey={String(downloads)} onDownload={(format) => void download(format)} downloading={downloading} onFinalise={() => {
+        setSharingOpenOnPhone(false);
+        setPending('finalize');
+      }} busy={busy} />
+  );
+  const editor = (
+    <Box id="report-commentary" sx={{ scrollMarginTop: 80 }}>
+      <ReportCommentaryCard
+        commentary={commentary}
+        goals={goals}
+        editable={isDraft}
+        onChange={(next, edited) => {
+          setCommentary(next);
+          if (edited && suggested.has(edited)) {
+            const marked = new Set(suggested);
+            marked.delete(edited);
+            setSuggested(marked);
+          }
+        }}
+        onBlur={() => void saveCommentary(commentary)}
+        onSuggest={(mode) => void suggest(mode)}
+        aiOn={aiOn}
+        onReplace={(section) => void replace(section)}
+        suggested={suggested}
+        saveState={saveState}
+        savedAt={savedAt}
+        onRetry={() => void saveCommentary(commentary)}
+        suggesting={suggesting}
+      />
+    </Box>
+  );
+  // FR-51-08: the Summary keeps the words, read-only; an empty report in progress points to the Commentary tab.
+  const summaryWords = isDraft && !hasWords(commentary) ? (
+    <Alert severity="info" action={<Button variant="text" onClick={() => reveal('report-commentary', 'commentary')}>{tr('Write your words')}</Button>}>
+      {tr('No commentary yet. Your reader sees your words first.')}
+    </Alert>
+  ) : (
+    <ReportCommentaryCard commentary={commentary} goals={goals} editable={false} />
+  );
+  const archiveMessage = [
+    openLinks > 0 ? tr('Its {count} open share link(s) will stop working at once. Restoring the report does not reopen them.', { count: openLinks }) : '',
+    coachShared ? tr('Your coach will no longer see it. Restoring the report does not share it again.') : '',
+    tr('It stays in its series, marked archived, and you can restore it at any time.'),
+  ].filter(Boolean).join(' ');
+  const comparedName = others.find((other) => other.id === saved.compareToReportId)?.name ?? tr('the report you chose');
+
+  function menuAction(action: () => void) {
+    return () => {
+      setMenu(null);
+      action();
+    };
+  }
 
   return (
     <PageSection
       title={saved.name}
       subtitle={`${saved.code} · ${scopeName}${period ? ` · ${period}` : ''}`}
       actions={(
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-          <Button variant="secondary" onClick={() => navigate('/vision-map/reports')}>{tr('All reports')}</Button>
-          {showPanel && (phone || stepsHidden) && (
-            <Button onClick={() => (phone ? setStepsOpenOnPhone(true) : setStepsHidden(false))}>
-              {tr('Prepare: {done} of 4 steps done', { done: stepsDone(steps) })}
-            </Button>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          {!phone && <Button variant="text" onClick={() => confirmLeave() && navigate('/vision-map/reports')}>{tr('All reports')}</Button>}
+          {/* FR-51-05: one main action. */}
+          {isDraft ? (
+            !saved.archived && <Button onClick={continuePreparing}>{tr('Continue preparing')}</Button>
+          ) : (
+            <Button onClick={openSharing}>{tr('Share or download')}</Button>
           )}
-          <Button variant="secondary" onClick={copy} disabled={busy}>{tr('New report from this')}</Button>
-          <Button variant="secondary" onClick={() => archive()} disabled={busy}>{saved.archived ? tr('Restore') : tr('Archive')}</Button>
-          {isDraft && <Button variant="danger" onClick={() => setPending('delete')} disabled={busy}>{tr('Delete')}</Button>}
+          <IconButton aria-label={tr('More actions')} aria-haspopup="menu" aria-expanded={Boolean(menu)} onClick={(event) => setMenu(event.currentTarget)}
+            disabled={busy}>
+            <MoreHorizontal size={20} aria-hidden="true" />
+          </IconButton>
+          <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
+            {phone && <MenuItem onClick={menuAction(() => confirmLeave() && navigate('/vision-map/reports'))}>{tr('All reports')}</MenuItem>}
+            <MenuItem onClick={menuAction(() => {
+              setName(saved.name);
+              setPending('rename');
+            })}>{tr('Rename')}</MenuItem>
+            <MenuItem onClick={menuAction(copy)}>{tr('New report from this')}</MenuItem>
+            <MenuItem onClick={menuAction(() => {
+              setMoveTo('');
+              setPending('move');
+            })}>{tr('Move to series')}</MenuItem>
+            <Divider />
+            <MenuItem onClick={menuAction(() => archive())}>{saved.archived ? tr('Restore') : tr('Archive')}</MenuItem>
+            {isDraft && (
+              <MenuItem onClick={menuAction(() => setPending('delete'))} sx={{ color: 'error.main' }}>{tr('Delete report in progress')}</MenuItem>
+            )}
+          </Menu>
         </Stack>
       )}
     >
@@ -388,6 +603,7 @@ export function SavedReportPage() {
         <Stack spacing={2} sx={{ minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <ReportStatusChip status={saved.status} />
+            {saved.archived && <Typography variant="body2" component="span">{tr('Archived')}</Typography>}
             {saved.status === 'FINAL' && saved.finalizedAt ? (
               <Typography variant="body2" role="status">
                 {tr('Final · figures fixed on {date}', { date: reportDate(saved.finalizedAt.slice(0, 10)) })}
@@ -395,64 +611,45 @@ export function SavedReportPage() {
             ) : (
               <Typography variant="body2" role="status">{tr('In progress · figures update until you finalise')}</Typography>
             )}
-            <Box component="form" sx={{ display: 'flex', gap: 1, ml: { md: 'auto' }, alignItems: 'center', flexWrap: 'wrap' }}
-              onSubmit={(event) => { event.preventDefault(); rename(); }}>
-              <Box sx={{ width: { xs: '100%', sm: 280 } }}>
-                <Input aria-label={tr('Report name')} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
-              </Box>
-              <Button type="submit" variant="secondary" disabled={busy || !name.trim() || name.trim() === saved.name}>{tr('Rename')}</Button>
-            </Box>
           </Box>
-          {saved.verified === false && (
-            <Alert severity="warning">{tr('This report could not be verified. Its stored figures may have been changed.')}</Alert>
+          {unverified && (
+            // FR-51-18: what happened, what stays off, and what to do next.
+            <Alert severity="warning" action={<Button variant="text" onClick={copy} disabled={busy}>{tr('New report from this')}</Button>}>
+              {tr('We could not confirm these figures are unchanged since {date}. Sharing is off for this report. Make a new report from your plan to share current figures.', {
+                date: reportDate((saved.finalizedAt ?? saved.updatedAt).slice(0, 10)),
+              })}
+            </Alert>
           )}
-          <ReportScopeLine
-            scope={scopeName}
-            period={period}
-            asOf={report ? reportDate(report.asOf) : undefined}
-            filter={filter}
-            editable={isDraft}
-            onChange={(next) => changeSettings(next)}
-            controls={(
-              <ReportControls value={filter} onChange={(next) => changeSettings(next)} areas={areas} dreams={dreams} owners={report?.owners ?? []}>
-                <ReportComparePicker reports={comparableReports(others, filter, saved.id)} value={saved.compareToReportId}
-                  onChange={(compareTo) => changeSettings(filter, compareTo ?? null)} emptyLabel={tr('The latest final report')} />
-              </ReportControls>
-            )}
-          />
+          <Box id="report-scope-line" sx={{ scrollMarginTop: 80 }}>
+            <ReportScopeLine
+              scope={scopeName}
+              period={period}
+              asOf={report ? reportDate(report.asOf) : undefined}
+              filter={filter}
+              editable={isDraft}
+              onChange={(next) => changeSettings(next)}
+              controls={(
+                <ReportControls value={filter} onChange={(next) => changeSettings(next)} areas={areas} dreams={dreams} owners={report?.owners ?? []}>
+                  <ReportComparePicker reports={comparableReports(others, filter, saved.id)} value={saved.compareToReportId}
+                    onChange={(compareTo) => changeSettings(filter, compareTo ?? null)} emptyLabel={tr('The latest final report')} />
+                </ReportControls>
+              )}
+            />
+          </Box>
 
           {error && <ErrorMessage message={error} />}
           {notice && <Alert severity="success" role="status" onClose={() => setNotice('')}>{notice}</Alert>}
 
-          {saved.status === 'FINAL' && (
-            // RM-FR-46: only a final report can be shared (RMC-18).
-            <Box id="report-share-link" sx={{ scrollMarginTop: 80 }}>
-              <ReportShareCard token={token} reportId={saved.id} onOpenLinks={countOpenLinks} reloadKey={`${saved.archived}`}
-                disabledReason={shareBlock} />
-            </Box>
-          )}
-          {saved.status === 'FINAL' && (
-            // RM-FR-50: a final report can be shared with the participant's coach.
-            <Box id="report-share-coach" sx={{ scrollMarginTop: 80 }}>
-              <ReportCoachShareCard token={token} reportId={saved.id} onShared={setCoachShared} reloadKey={`${saved.archived}`}
-                disabledReason={shareBlock} />
-            </Box>
-          )}
-
+          {/* FR-51-05, AC-51-10: the report tabs come straight after the header. */}
           <ReportTabs
             report={report}
             filter={filter}
             tab={tab}
-            onTabChange={(next: ReportTab) => {
-              const params = new URLSearchParams(searchParams);
-              if (next === 'summary') params.delete('tab'); else params.set('tab', next);
-              setSearchParams(params, { replace: true });
-            }}
+            onTabChange={goToTab}
             loadRows={(rowsLanguage) => getSavedReportRows(token, id, rowsLanguage)}
             reloadKey={`${saved.id}|${saved.updatedAt}|${saved.status}`}
             token={token}
             download={(format, fileLanguage, deck) => downloadSavedReport(token, id, format, fileLanguage, deck)}
-            belowExport={<ReportExportHistory token={token} reportId={saved.id} reloadKey={String(downloads)} />}
             onDownloaded={() => {
               setDownloads((count) => count + 1);
               markStep({ sent: true });
@@ -464,29 +661,9 @@ export function SavedReportPage() {
             onOpenRecord={(kind, recordId) => recordDrawer.open(kind, recordId)}
             exportNote={isDraft ? tr('These files show the live figures of a report in progress and are marked DRAFT.')
               : tr('These files show the figures fixed on {date}.', { date: reportDate((saved.finalizedAt ?? '').slice(0, 10) || saved.updatedAt.slice(0, 10)) })}
-            aboveSummary={(
-              <Box id="report-commentary" sx={{ scrollMarginTop: 80 }}>
-                <ReportCommentaryCard
-                  commentary={commentary}
-                  goals={goals}
-                  editable={isDraft}
-                  onChange={(next, edited) => {
-                    setCommentary(next);
-                    if (edited && suggested.has(edited)) {
-                      const marked = new Set(suggested);
-                      marked.delete(edited);
-                      setSuggested(marked);
-                    }
-                  }}
-                  onBlur={() => void saveCommentary(commentary)}
-                  onSuggest={() => void suggest()}
-                  onSuggestAi={aiOn ? () => void suggest('AI') : undefined}
-                  suggested={suggested}
-                  saveState={saveState}
-                  suggesting={suggesting}
-                />
-              </Box>
-            )}
+            aboveSummary={summaryWords}
+            commentaryPanel={editor}
+            sharingPanel={whoCanSee}
           />
         </Stack>
         {showPanel && !stepsHidden && !phone && <Box sx={{ position: { lg: 'sticky' }, top: { lg: 16 } }}>{panel}</Box>}
@@ -498,28 +675,97 @@ export function SavedReportPage() {
           <Box sx={{ p: 1 }}>{panel}</Box>
         </Dialog>
       )}
+      {/* FR-51-20: on a phone Who can see this opens full screen. */}
+      {phone && (
+        <Dialog open={sharingOpenOnPhone} onClose={() => setSharingOpenOnPhone(false)} fullScreen aria-labelledby="who-can-see-title">
+          <Box sx={{ p: 1, display: 'grid', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <IconButton aria-label={tr('Close')} onClick={() => setSharingOpenOnPhone(false)}><X size={20} aria-hidden="true" /></IconButton>
+            </Box>
+            {sharingOpenOnPhone && whoCanSee}
+          </Box>
+        </Dialog>
+      )}
       {previewing && <ReportPreviewDialog token={token} reportId={saved.id} onClose={() => setPreviewing(false)} />}
       {recordDrawer.drawer}
 
       {pending === 'finalize' && (
-        <ConfirmDialog
-          title={tr('Finalise and fix the figures?')}
-          message={`${sendAfterFinalise ? `${tr('Finalise first, then the file downloads.')} ` : ''}${tr('The figures will be fixed on {date}. You can still archive it or make a new report from it.', { date: reportDate(report?.asOf ?? new Date().toISOString().slice(0, 10)) })}`}
-          confirmLabel={tr('Finalise and fix the figures')}
-          onConfirm={finalize}
+        <FinaliseCheckDialog
+          checks={{ words: hasWords(commentary), comparison: seriesHasFinal ? Boolean(report?.comparison) : null, previewed: steps.checked }}
+          fixedOn={reportDate(report?.asOf ?? new Date().toISOString().slice(0, 10))}
+          sendAfter={Boolean(sendAfterFinalise)}
+          onFinalise={finalize}
           onClose={() => {
             setPending(null);
             setSendAfterFinalise(null);
           }}
+          onWrite={() => {
+            setPending(null);
+            reveal('report-commentary', 'commentary');
+          }}
+          onCompare={() => {
+            setPending(null);
+            reveal('report-scope-line');
+          }}
+          onPreview={() => {
+            setPending(null);
+            setPreviewing(true);
+            markStep({ checked: true });
+          }}
+        />
+      )}
+      {pending === 'rename' && (
+        // FR-51-06: rename in a small dialog; a final report can still be renamed.
+        <Dialog open onClose={() => setPending(null)} aria-labelledby="rename-title" maxWidth="xs" fullWidth>
+          <Box component="form" onSubmit={(event) => { event.preventDefault(); rename(); }}>
+            <DialogTitle id="rename-title">{tr('Rename report')}</DialogTitle>
+            <DialogContent>
+              <label>
+                {tr('Report name')}
+                <Input value={name} maxLength={120} autoFocus onChange={(event) => setName(event.target.value)} />
+              </label>
+            </DialogContent>
+            <DialogActions sx={{ px: 3, pb: 2 }}>
+              <Button type="submit" disabled={!name.trim() || name.trim() === saved.name}>{tr('Save')}</Button>
+              <Button variant="secondary" onClick={() => setPending(null)}>{tr('Cancel')}</Button>
+            </DialogActions>
+          </Box>
+        </Dialog>
+      )}
+      {pending === 'move' && (
+        // R-01, Q-51-2: grouping never changes the report itself.
+        <Dialog open onClose={() => setPending(null)} aria-labelledby="move-title" maxWidth="xs" fullWidth>
+          <DialogTitle id="move-title">{tr('Move to series')}</DialogTitle>
+          <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
+            <Typography variant="body2">{tr('Reports on the same scope are grouped into a series. Moving changes only the grouping, never the report.')}</Typography>
+            <label>
+              {tr('Series')}
+              <Select value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
+                <option value="">{tr('Choose a series')}</option>
+                {seriesChoices.map((choice) => <option key={choice.seriesId} value={choice.seriesId}>{choice.label}</option>)}
+                <option value="NEW">{tr('A new series of its own')}</option>
+              </Select>
+            </label>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={move} disabled={!moveTo}>{tr('Move')}</Button>
+            <Button variant="secondary" onClick={() => setPending(null)}>{tr('Cancel')}</Button>
+          </DialogActions>
+        </Dialog>
+      )}
+      {scopeChange && (
+        <ConfirmDialog
+          title={tr('Change what this report covers?')}
+          message={tr('This drops the comparison with {name}. Change anyway?', { name: comparedName })}
+          confirmLabel={tr('Change anyway')}
+          onConfirm={() => changeSettings(scopeChange, saved.compareToReportId, true)}
+          onClose={() => setScopeChange(null)}
         />
       )}
       {pending === 'archive' && (
         <ConfirmDialog
           title={tr('Archive this report?')}
-          message={[
-            openLinks > 0 ? tr('Its {count} open share link(s) will stop working at once. Restoring the report does not reopen them.', { count: openLinks }) : '',
-            coachShared ? tr('Your coach will no longer see it. Restoring the report does not share it again.') : '',
-          ].filter(Boolean).join(' ')}
+          message={archiveMessage}
           confirmLabel={tr('Archive')}
           onConfirm={() => archive(true)}
           onClose={() => setPending(null)}
@@ -528,7 +774,7 @@ export function SavedReportPage() {
       {pending === 'delete' && (
         <ConfirmDialog
           title={tr('Delete this report in progress?')}
-          message={tr('The report and its commentary are removed for good. This cannot be undone.')}
+          message={tr('The report and its commentary are removed for good. Other reports in its series are not affected. This cannot be undone.')}
           confirmLabel={tr('Delete')}
           danger
           onConfirm={remove}

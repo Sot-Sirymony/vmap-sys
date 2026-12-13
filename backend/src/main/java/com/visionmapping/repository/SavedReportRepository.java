@@ -16,6 +16,9 @@ public interface SavedReportRepository extends JpaRepository<SavedReport, Long> 
 
     long countByUser_Id(Long userId);
 
+    /** V51 FR-51-04: a series' reports, for its trend. */
+    List<SavedReport> findByUser_IdAndSeriesId(Long userId, Long seriesId);
+
     @Query("select r.code from SavedReport r where r.user.id = :userId")
     List<String> findCodesByUserId(@Param("userId") Long userId);
 }

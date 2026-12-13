@@ -2484,7 +2484,46 @@ export type SavedReport = {
   // RM-NFR-04: null for a draft; false when a final report's snapshot failed its check.
   verified?: boolean | null;
   report?: ManagementReport | null;
+  // V51 FR-51-01: the series it belongs to (the id of the series' first report).
+  seriesId?: number | null;
+  // V51 FR-51-03: who can see it now; open links only, their views added up.
+  sharing?: ReportSharing | null;
 };
+
+/** V51 FR-51-03: who can see a report. A stopped or expired link does not count. */
+export type ReportSharing = { openLinks: number; views: number; coach: boolean };
+
+/** V51 FR-51-01: one series of reports, with its newest report. */
+export type ReportSeries = {
+  seriesId: number;
+  scopeKind: 'ALL' | 'AREA' | 'DREAM';
+  scopeLabel?: string | null;
+  cadence: 'MONTHLY' | 'WEEKLY' | 'QUARTERLY' | 'MIXED' | 'OTHER';
+  reports: number;
+  finals: number;
+  latest: SavedReport;
+};
+
+/** V51 FR-51-04: one final report's frozen figures, in period order. */
+export type ReportTrendPoint = {
+  reportId: number;
+  code: string;
+  name: string;
+  periodKind: ReportPeriodKind;
+  periodFrom?: string | null;
+  periodTo?: string | null;
+  finalizedAt?: string | null;
+  verified: boolean;
+  overallProgress: number;
+  onTrack: number;
+  atRisk: number;
+  offTrack: number;
+  done: number;
+  overdueTasks: number;
+  blockedTasks: number;
+};
+
+export type ReportTrend = { seriesId: number; scopeKind: 'ALL' | 'AREA' | 'DREAM'; scopeLabel?: string | null; points: ReportTrendPoint[] };
 
 /** V19 RM-FR-25: one download of a saved report. */
 export type ReportExport = { id: number; format: 'xlsx' | 'pptx' | 'pdf'; language: string; createdAt: string };

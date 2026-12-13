@@ -579,6 +579,35 @@ V17 phase 4, break it down (BRD 17.0.0, BL-FR-25 to BL-FR-29):
   daily limit and monthly cap as other AI calls. Another user's task answers
   404 before AI is checked.
 
+V51, saved reports (BRD 51.0.0):
+- Every saved report response (`GET /reports/saved`, `GET /reports/saved/{id}`,
+  …) now carries `seriesId` (the id of the series' first report) and, in the
+  list and on one report, `sharing: { openLinks, views, coach }`: open links
+  only (a stopped or expired link does not count), their views added up, and
+  whether the coach can see it (FR-51-01, FR-51-03).
+- `GET /reports/saved/series?includeArchived=false`: the user's series, the
+  one changed most recently first: `[{ seriesId, scopeKind, scopeLabel,
+  cadence, reports, finals, latest }]`. cadence is MONTHLY, WEEKLY, QUARTERLY,
+  MIXED or OTHER, read from the final reports' periods (all reports while none
+  is final). latest is the newest report, without figures, with `sharing`.
+- `GET /reports/saved/series/{seriesId}/trend`: the series' final reports
+  (archived ones left out) in period order: `{ seriesId, scopeKind,
+  scopeLabel, points: [{ reportId, code, name, periodKind, periodFrom,
+  periodTo, finalizedAt, verified, overallProgress, onTrack, atRisk, offTrack,
+  done, overdueTasks, blockedTasks }] }`, from each frozen snapshot, never
+  recomputed. An unknown or another user's series = 404.
+- `PUT /reports/saved/{id}/series` `{ "seriesId": 12 }` moves a report to
+  another series on the same scope; `{ "seriesId": null }` starts a new series
+  with it. A series on another scope, or not the user's = 400. Allowed on a
+  final report: the report itself does not change.
+- `POST /reports/saved/{id}/commentary-draft?…&every=true` (rules only):
+  suggestions for all four sections, written or not, for "Replace with a
+  suggestion". Saves nothing.
+- File downloads: a name that is not plain ASCII (a Khmer report name) is sent
+  as `Content-Disposition: attachment; filename*=UTF-8''…` (RFC 6266). Names
+  keep letters, combining marks and digits of any script, `-` and `_`; spaces
+  become `_`; at most 80 characters before `_{yyyy-MM-dd}` (RM-FR-38 changed).
+
 V50, the Management Report as a briefing (BRD 50.0.0, FR-50-02, FR-50-10):
 - `GET /reports/management?…&language=en|km` (default `en`; anything else =
   400): the Summary now also carries `executiveSummary`, the 2 to 4 opening

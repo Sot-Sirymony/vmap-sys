@@ -17,6 +17,45 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 51.0.0 — Saved reports: write, finalise, share and look back with ease (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 51.0.0](VMS_BRD_V51.0.0.md), all three phases, with the proposed answers to Q-51-2 (automatic series
+plus **Move to series**), Q-51-3 (the trend uses final reports only), Q-51-4 (file names keep any script) and Q-51-6
+(goal notes also offer goals with a new blocker on the goal). No figure, freeze, verification, share-link or coach
+rule changed (BR-51-02).
+
+- **Series** (FR-51-01, R-01): migration `V120__report_series.sql` adds `management_reports.series_id`, filled with one
+  series per scope. **New report from this** joins its source's series; any other report joins the series on the same
+  scope, or starts one. A series is always named after one of its own reports, so ids never clash when a report leaves.
+  `GET /reports/saved/series` and `PUT /reports/saved/{id}/series`.
+- **Trend** (FR-51-04, NFR-51-03): `GET /reports/saved/series/{seriesId}/trend` reads each final report's frozen figures
+  (overall progress, on track / at risk / off track, overdue, blocked); unverified points are marked. A chart with a
+  text summary and Show as table, plus a table by period.
+- **Reports list** (FR-51-02, FR-51-03): series cards, then **All reports** with five columns (name, period, state,
+  shared, last changed) and more under **Columns**; filters by state, scope and Shared. Report responses carry
+  `sharing` (open links, their views, coach).
+- **Report page** (FR-51-05 to FR-51-07): state line, one main action (**Continue preparing** / **Share or download**)
+  and a ⋯ menu (Rename, New report from this, Move to series, Archive/Restore, Delete report in progress); rename in a
+  dialog; changing the scope asks before it drops a comparison. The report tabs follow the header.
+- **Writing** (FR-51-08 to FR-51-12): a **Commentary** tab; one column in reading order with a prompt per section and a
+  count near 2,000 characters; goal notes only for goals off track, at risk, new or changed, or with a new blocker,
+  plus **Add a note for another goal**; one **Suggest text** menu (from your plan / with AI) and **Replace with a
+  suggestion** (`commentary-draft?every=true`); "Saved hh:mm" or "Not saved." with **Try again**; leaving with unsaved
+  words asks first.
+- **Finalise check** (FR-51-13): commentary, comparison (when the series has a final report) and preview, each with a
+  link; **Finalise anyway** freezes as before.
+- **Who can see this** (FR-51-14, FR-51-15): a **Sharing** tab with one sentence on who can see the report, links,
+  coach, downloads and their history; the once-only rule is said before a link is made; a report in progress offers
+  **Finalise**.
+- **Files and messages** (FR-51-16 to FR-51-19): file names keep letters, marks and digits of any script (RM-FR-38
+  changed), sent as `filename*=UTF-8''…`; download history in the user's language with the time; a plain verification
+  message with **New report from this**; archive and delete say what happens to the series.
+- **Phone** (FR-51-20): series cards one per row, one main action and ⋯, Who can see this full screen.
+- Docs: `UAT_V51.md`, `UX_TEST_SAVED_REPORTS.md`, the User Guide (Reports), API (series, trend, sharing),
+  `km-review-v51.csv` (95 Khmer drafts).
+
+---
+
 ## 50.0.0 — Management Report: from "how is my plan?" to a report someone can read (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 50.0.0](VMS_BRD_V50.0.0.md), all three phases, with the proposed answers to Q-50-2, Q-50-3, Q-50-4 and

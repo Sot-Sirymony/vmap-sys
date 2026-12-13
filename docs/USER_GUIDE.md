@@ -410,6 +410,45 @@ Useful review notes:
 - lessons learned
 - next actions
 
+## Reports: write, finalise, share and look back (V51)
+
+V51 makes your reports easier to write and share, and turns the Reports tab into a history. Nothing about the
+figures, freezing or sharing rules changed.
+
+**Reports tab.** Reports on the same dream, area or "all dreams" form a **series**, such as your monthly report on one
+dream. Each series has a card: what it covers, how often (monthly, weekly…), how many reports, the newest one with its
+state, and who can see it. Press **Continue** (in progress) or **Open** (final). **Trend** shows how the series moved
+across its final reports: overall progress as a line with a one-sentence summary, and a table of progress, goals on
+track / at risk / off track, overdue and blocked tasks by period. The figures are the ones fixed when each report was
+finalised.
+
+Below the cards, **All reports** lists every report with its name, period, state, **Shared** ("Link · 3 view(s)",
+"Coach", "Link and coach", "Not shared") and last change. **Columns** adds the code, what it covers, what it is
+compared with and when it was finalised. Filter by state, scope or sharing, or search.
+
+**One report.** The header says the state ("In progress · figures update until you finalise" or "Final · figures fixed
+on …") and has one main button: **Continue preparing** (opens the four steps) or **Share or download**. Everything
+else is under **⋯**: Rename, New report from this, Move to series, Archive or Restore, and Delete (in progress only).
+Changing what a report covers asks first when it would drop the comparison.
+
+**Writing.** Open the **Commentary** tab. The four sections come one under another, each with a short question to
+answer. **Suggest text** fills empty sections from your plan, or with AI when it is on; a section you already wrote
+offers **Replace with a suggestion**. Goal notes show only goals that are off track, at risk or changed since the last
+report; **Add a note for another goal** adds any other. The app saves as you type and says "Saved 12:04". If a save
+fails it says **Not saved.** with **Try again**, and asks before you leave the page with unsaved words.
+
+**Finalising.** Before fixing the figures, the app checks three things: your words are written, the report is
+compared with your last final report (when you have one), and you previewed it as your reader. Each missing one has a
+link to fix it; **Finalise anyway** is always there.
+
+**Who can see this.** The **Sharing** tab (or **Share or download**) shows in one sentence who can see the report,
+then your share links (state, dates, views, sections, **Stop**), sharing with your coach, download buttons and the
+download history. A share link can be copied only once, when you make it; the app says so before you make it. A
+report in progress cannot be shared yet: finalise it first.
+
+**Files.** File names keep your report's name in any language, Khmer included, with `_` for spaces and the date at
+the end.
+
 ## Management Report and Reports (V50)
 
 V50 makes the report read like a short briefing and gives one path from "how is my plan?" to a report someone can
