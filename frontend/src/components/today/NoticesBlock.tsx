@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
+import { tr } from '../../i18n/translate';
+import { Button } from '../common/Button';
+
+export type Notice = { id: string; text: string; actionLabel: string; onAction: () => void };
+
+/** FR-52-03: at most three show; the rest wait behind "{n} more". */
+export const NOTICES_SHOWN = 3;
+
+/**
+ * V52 (FR-52-03): one line per notice, most important first, each with its
+ * own action and Hide for today. Nothing shows when there is nothing to say.
+ */
+export function NoticesBlock({ notices, onHide }: Readonly<{ notices: Notice[]; onHide: (id: string) => void }>) {
+  const [all, setAll] = useState(false);
+  if (notices.length === 0) return null;
+  const shown = all ? notices : notices.slice(0, NOTICES_SHOWN);
+  const more = notices.length - shown.length;
+  return (
+    <Card component="section" aria-label={tr('Notices')} data-testid="today-notices" variant="outlined">
+      <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
+        <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+          {shown.map((notice) => (
+            <Box component="li" key={notice.id}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 0.5, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
+              <Typography variant="body2" sx={{ flex: '1 1 14rem' }}>{notice.text}</Typography>
+              <Button variant="secondary" onClick={notice.onAction}>{notice.actionLabel}</Button>
+              <Button variant="text" onClick={() => onHide(notice.id)} aria-label={tr('Hide for today: {text}', { text: notice.text })}>
+                {tr('Hide for today')}
+              </Button>
+            </Box>
+          ))}
+        </Box>
+        {more > 0 && <Button variant="text" onClick={() => setAll(true)}>{tr('{count} more', { count: more })}</Button>}
+      </CardContent>
+    </Card>
+  );
+}

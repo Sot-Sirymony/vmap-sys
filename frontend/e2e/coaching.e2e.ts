@@ -63,6 +63,8 @@ test('admin, coach and participant run a cohort end to end', async ({ browser })
     // The participant reads it on Today and shares journals from Account.
     await signIn(page, participantEmail);
     await page.goto('/today');
+    // V52 (FR-52-03): a coach comment is one notice line; Read opens it.
+    await page.getByRole('button', { name: 'Read', exact: true }).click();
     await expect(page.getByText('Welcome to the pilot!')).toBeVisible();
     await page.getByRole('button', { name: 'Mark as read' }).click();
     await expect(page.getByText('All read')).toBeVisible();

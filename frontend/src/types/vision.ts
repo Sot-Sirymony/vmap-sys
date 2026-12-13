@@ -997,12 +997,13 @@ export type FearEntryRequest = Pick<FearEntry, 'fear' | 'worstCase' | 'likelihoo
 export type AttitudeCheckIn = {
   id: number;
   checkInDate: string;
-  score: number;
+  /** V52 (FR-52-14): empty when only a note was saved. */
+  score?: number | null;
   note?: string | null;
 };
 
 export type AttitudeCheckInRequest = {
-  score: number;
+  score?: number;
   note?: string;
 };
 
@@ -1051,6 +1052,8 @@ export type Habit = {
   checkedOnDate: boolean;
   currentStreak: number;
   archived: boolean;
+  /** V52 (FR-52-15): the seven days ending on the date, oldest first. */
+  lastSevenDays?: boolean[];
 };
 
 // FR-67: everything the Today page shows.
@@ -1066,6 +1069,8 @@ export type DailyPlanItem = {
   overdue: boolean;
   dreamId: number;
   dreamTitle: string;
+  /** V52 (FR-52-06): what Undo puts back after a tick. */
+  progressPercent?: number;
 };
 
 export type DailyPlan = {
@@ -1078,6 +1083,16 @@ export type DailyPlan = {
   undatedStepCount: number;
   /** V32 D-32-9: Streamline "Remind me" items due today. */
   streamlineReminders?: { kind: 'STEP' | 'TASK'; id: number; code: string; title: string; cadence: 'DAILY' | 'WEEKLY' | 'MONTHLY' }[];
+  /** V52 (FR-52-04): due before the date, oldest first. */
+  late?: DailyPlanItem[];
+  /** V52 (FR-52-04): due on the date, most important first. */
+  dueToday?: DailyPlanItem[];
+  /** V52 (FR-52-04): completed on the date. */
+  doneToday?: DailyPlanItem[];
+  /** V52 (FR-52-16): the first open item due after the date. */
+  nextDue?: DailyPlanItem | null;
+  /** V52 (FR-52-18): the date's Daily review, while the day is closed. */
+  dailyReviewId?: number | null;
 };
 
 // FR-59.1: what kind of thing a gratitude entry is about.

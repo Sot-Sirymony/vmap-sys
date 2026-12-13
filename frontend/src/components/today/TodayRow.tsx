@@ -1,0 +1,167 @@
+import { useState, type MouseEvent } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+import { Link } from 'react-router';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Checkbox from '@mui/material/Checkbox';
+import Drawer from '@mui/material/Drawer';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
+import { PriorityBadge } from '../common/PriorityBadge';
+import { TintedChip } from '../common/TintedChip';
+import { tr } from '../../i18n/translate';
+import { statusColors } from '../../theme';
+import type { DailyPlanItem } from '../../types/vision';
+import { priorityLabels, workStatusLabels } from '../../utils/enumLabels';
+import { addDaysIso, lateText, nextMondayIso } from './todayModel';
+import type { RowError } from './useTodayDay';
+
+export type RowActions = {
+  onDone: (item: DailyPlanItem) => void;
+  onStart: (item: DailyPlanItem) => void;
+  onMove: (item: DailyPlanItem, date: string) => void;
+  onBlocked: (item: DailyPlanItem) => void;
+  onOpen: (item: DailyPlanItem) => void;
+};
+
+type Props = RowActions & {
+  item: DailyPlanItem;
+  today: string;
+  userName?: string;
+  done?: boolean;
+  busy?: boolean;
+  error?: RowError;
+  /** FR-52-19: Tomorrow's list offers Move only. */
+  moveOnly?: boolean;
+};
+
+type Choice = { key: string; label: string; run: () => void };
+
+/**
+ * V52 (FR-52-05 to FR-52-09): one step or task on Today. The tick (44 px)
+ * finishes it; the title opens the record drawer (BRD 41); ⋯ offers Start,
+ * Move to…, I'm blocked and Open details, as a bottom sheet on a phone.
+ */
+export function TodayRow({ item, today, userName, done = false, busy = false, error, moveOnly = false, onDone, onStart, onMove, onBlocked, onOpen }: Readonly<Props>) {
+  const phone = useMediaQuery('(max-width:599.95px)');
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState(addDaysIso(today, 1));
+  const late = !done && item.dueDate && item.dueDate < today ? lateText(item.dueDate, today) : '';
+  const ownerShown = item.owner && userName && item.owner.trim().toLowerCase() !== userName.trim().toLowerCase();
+  const statusShown = !done && (item.status === 'IN_PROGRESS' || item.status === 'BLOCKED' || item.status === 'WAITING');
+
+  const close = () => {
+    setAnchor(null);
+    setSheet(false);
+  };
+  const choices: Choice[] = [
+    ...(!moveOnly && (item.status === 'NOT_STARTED' || item.status === 'WAITING')
+      ? [{ key: 'start', label: tr('Start'), run: () => onStart(item) }] : []),
+    { key: 'tomorrow', label: tr('Move to tomorrow'), run: () => onMove(item, addDaysIso(today, 1)) },
+    { key: 'week', label: tr('Move to next week'), run: () => onMove(item, nextMondayIso(today)) },
+    { key: 'pick', label: tr('Move to… pick a date'), run: () => setPicking(true) },
+    ...(!moveOnly && item.status !== 'BLOCKED' ? [{ key: 'blocked', label: tr("I'm blocked"), run: () => onBlocked(item) }] : []),
+    { key: 'open', label: tr('Open details'), run: () => onOpen(item) },
+  ];
+  const choose = (choice: Choice) => {
+    close();
+    choice.run();
+  };
+  const openMenu = (event: MouseEvent<HTMLElement>) => {
+    if (phone) setSheet(true);
+    else setAnchor(event.currentTarget);
+  };
+
+  return (
+    <Box component="li" data-testid={`today-row-${item.kind}-${item.id}`} sx={{ listStyle: 'none', py: 0.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+        {moveOnly ? <Box sx={{ width: 12 }} /> : <Checkbox
+          checked={done}
+          disabled={done || busy}
+          onChange={() => onDone(item)}
+          sx={{ width: 44, height: 44 }}
+          slotProps={{ input: { 'aria-label': tr('Complete {title}', { title: item.title }) } }}
+        />}
+        <Box sx={{ flex: 1, minWidth: 0, pt: 0.75 }}>
+          <Box
+            component="button"
+            type="button"
+            onClick={() => onOpen(item)}
+            sx={{
+              all: 'unset', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', overflowWrap: 'anywhere',
+              textDecoration: done ? 'line-through' : 'none', color: done ? 'text.secondary' : 'text.primary',
+              '&:hover': { textDecoration: 'underline' },
+              '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+            }}
+          >
+            {item.title}
+          </Box>
+          <Typography variant="caption" color="text.secondary" component="div">
+            {item.kind === 'STEP' ? tr('Step') : tr('Task')} {item.code}
+            {ownerShown ? ` · ${item.owner}` : ''}
+            {item.dreamId ? <> · <Link to={`/dreams/${item.dreamId}`}>{item.dreamTitle}</Link></> : null}
+          </Typography>
+          {!done && (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 0.5 }}>
+              <PriorityBadge priority={tr(priorityLabels[item.priority])} />
+              {late && <TintedChip label={late} hue={statusColors.WAITING} />}
+              {statusShown && <TintedChip label={tr(workStatusLabels[item.status])} hue={statusColors[item.status]} />}
+            </Box>
+          )}
+        </Box>
+        {!done && (
+          <IconButton aria-label={tr('More actions for {title}', { title: item.title })} onClick={openMenu} disabled={busy}
+            sx={{ width: 44, height: 44 }}>
+            <MoreHorizontal size={18} />
+          </IconButton>
+        )}
+      </Box>
+      {error && (
+        <Alert severity="error" sx={{ ml: 5.5, mt: 0.5 }} action={<Button variant="text" onClick={error.retry}>{tr('Try again')}</Button>}>
+          {error.message}
+        </Alert>
+      )}
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close}>
+        {choices.map((choice) => <MenuItem key={choice.key} onClick={() => choose(choice)}>{choice.label}</MenuItem>)}
+      </Menu>
+      <Drawer anchor="bottom" open={sheet} onClose={close}>
+        <Typography variant="subtitle2" sx={{ px: 2, pt: 2 }}>{item.title}</Typography>
+        <List aria-label={tr('More actions for {title}', { title: item.title })}>
+          {choices.map((choice) => (
+            <ListItemButton key={choice.key} onClick={() => choose(choice)} sx={{ minHeight: 48 }}>
+              <ListItemText primary={choice.label} />
+            </ListItemButton>
+          ))}
+        </List>
+      </Drawer>
+      {picking && (
+        <Modal title={tr('Move {title}', { title: item.title })} onClose={() => setPicking(false)}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <TextField type="date" size="small" label={tr('New date')} value={picked}
+              onChange={(event) => setPicked(event.target.value)}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: today } }} />
+            <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+              <Button variant="secondary" onClick={() => setPicking(false)}>{tr('Cancel')}</Button>
+              <Button disabled={!picked} onClick={() => {
+                setPicking(false);
+                onMove(item, picked);
+              }}>{tr('Move')}</Button>
+            </Stack>
+          </Stack>
+        </Modal>
+      )}
+    </Box>
+  );
+}

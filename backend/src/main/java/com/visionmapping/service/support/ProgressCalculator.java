@@ -10,6 +10,7 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Objects;
 import org.springframework.lang.Nullable;
@@ -41,24 +42,27 @@ public class ProgressCalculator {
     /** V38.9: helper actions follow the tasks and steps; null in unit tests that do not need it. */
     @Nullable
     private final PlanActionSync planActionSync;
+    /** V52: stamps when a step completes through its tasks. */
+    private final Clock clock;
 
     public ProgressCalculator(VisionStepRepository visionStepRepository, TaskItemRepository taskItemRepository) {
-        this(visionStepRepository, taskItemRepository, null);
+        this(visionStepRepository, taskItemRepository, null, Clock.systemDefaultZone());
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public ProgressCalculator(VisionStepRepository visionStepRepository, TaskItemRepository taskItemRepository,
-                              @Nullable PlanActionSync planActionSync) {
+                              @Nullable PlanActionSync planActionSync, Clock clock) {
         this.visionStepRepository = visionStepRepository;
         this.taskItemRepository = taskItemRepository;
         this.planActionSync = planActionSync;
+        this.clock = clock;
     }
 
     public void recalculateStep(VisionStep step) {
         Objects.requireNonNull(step, "step");
         ProgressRollup tasks = taskItemRepository.rollUpForStep(step.getId(), step.getUser().getId());
         if (!tasks.isEmpty()) {
-            step.applyRollup(average(tasks), tasks.allComplete());
+            step.applyRollup(average(tasks), tasks.allComplete(), clock);
         }
         if (planActionSync != null) {
             planActionSync.afterStepChanged(step.getId());

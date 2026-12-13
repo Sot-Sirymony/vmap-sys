@@ -232,7 +232,7 @@ export function JournalPage() {
                 <Stack spacing={0.5}>
                   {attitudes.map((checkIn) => (
                     <Typography variant="body2" key={checkIn.id}>
-                      <strong>{checkIn.checkInDate}</strong> · {t('{score} of 5', { score: checkIn.score })}{checkIn.note ? ` · ${checkIn.note}` : ''}
+                      <strong>{checkIn.checkInDate}</strong> · {(checkIn.score ? t('{score} of 5', { score: checkIn.score }) : t('No score'))}{checkIn.note ? ` · ${checkIn.note}` : ''}
                     </Typography>
                   ))}
                 </Stack>

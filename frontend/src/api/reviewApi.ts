@@ -56,3 +56,8 @@ export function saveReviewRhythm(token: string, dreamId: number, rhythm: ReviewR
 export function listDueReviews(token: string) {
   return apiClient<DueReview[]>('/reviews/due', { token });
 }
+
+/** V52 (FR-52-18): one review, for Edit after the day is closed. */
+export function getReview(token: string, id: number) {
+  return apiClient<Review>(`/reviews/${id}`, { token });
+}

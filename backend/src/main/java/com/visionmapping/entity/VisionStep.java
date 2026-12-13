@@ -15,6 +15,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
 import lombok.AccessLevel;
@@ -87,6 +89,15 @@ public class VisionStep extends BaseAuditableEntity {
     @Setter(AccessLevel.NONE)
     private BigDecimal progressPercent;
 
+    /**
+     * V52 (FR-52-22): when the step became Completed, so Today can list it
+     * under "Done today". Cleared when it leaves Completed; empty for steps
+     * completed before V52 (A-02).
+     */
+    @Column(name = "completed_at")
+    @Setter(AccessLevel.NONE)
+    private Instant completedAt;
+
     @Column(name = "manual_progress_override", nullable = false)
     private boolean manualProgressOverride;
 
@@ -146,8 +157,18 @@ public class VisionStep extends BaseAuditableEntity {
      * A status the participant chose. Rules that need other records (a complex
      * step needs tasks, a goal needs its steps done) are checked by the service.
      */
-    public void changeStatus(WorkStatus newStatus) {
+    public void changeStatus(WorkStatus newStatus, Clock clock) {
         status = Objects.requireNonNull(newStatus, "status");
+        stampCompletion(clock);
+    }
+
+    /** V52: keeps the first completion time while Completed; any other status has none. */
+    private void stampCompletion(Clock clock) {
+        if (status != WorkStatus.COMPLETED) {
+            completedAt = null;
+        } else if (completedAt == null) {
+            completedAt = Instant.now(Objects.requireNonNull(clock, "clock"));
+        }
     }
 
     /**
@@ -170,13 +191,14 @@ public class VisionStep extends BaseAuditableEntity {
         progressCustom = false;
     }
 
-    public void applyRollup(BigDecimal averageProgress, boolean allChildrenComplete) {
+    public void applyRollup(BigDecimal averageProgress, boolean allChildrenComplete, Clock clock) {
         Objects.requireNonNull(averageProgress, "averageProgress");
         if (!progressCustom) {
             progressPercent = averageProgress;
         }
         if (allChildrenComplete) {
             status = WorkStatus.COMPLETED;
+            stampCompletion(clock);
         }
     }
 

@@ -34,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class HabitService {
 
+    private static final int DAYS_SHOWN = 7;
+
     static final int MAX_ACTIVE_HABITS = 3;
 
     private final EntityLookup lookup;
@@ -115,7 +117,18 @@ public class HabitService {
 
     private HabitResponse toResponse(Habit habit, LocalDate date) {
         List<LocalDate> dates = habit.getId() == null ? List.of() : habitCheckRepository.findDatesByHabitId(habit.getId());
-        return new HabitResponse(habit.getId(), habit.getName(), dates.contains(date), currentStreak(dates, date), habit.isArchived());
+        return new HabitResponse(habit.getId(), habit.getName(), dates.contains(date), currentStreak(dates, date), habit.isArchived(),
+                lastSevenDays(dates, date));
+    }
+
+    /** V52 (FR-52-15): kept or not on each of the seven days ending on the date, oldest first. */
+    static List<Boolean> lastSevenDays(List<LocalDate> checkedDates, LocalDate date) {
+        Set<LocalDate> checked = new HashSet<>(checkedDates);
+        List<Boolean> week = new java.util.ArrayList<>(DAYS_SHOWN);
+        for (int back = DAYS_SHOWN - 1; back >= 0; back--) {
+            week.add(checked.contains(date.minusDays(back)));
+        }
+        return week;
     }
 
     private Habit habit(Long id) {

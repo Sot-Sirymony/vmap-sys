@@ -255,7 +255,7 @@ public class AiCoachService {
             List<AttitudeCheckIn> checkIns = attitudeCheckInRepository.findTop30ByUser_IdOrderByCheckInDateDesc(id).stream()
                     .filter(checkIn -> !checkIn.getCheckInDate().isBefore(today.minusDays(14))).toList();
             lines(out, "Attitude check-ins, last two weeks (1 low to 5 high)", checkIns.stream()
-                    .map(checkIn -> checkIn.getCheckInDate() + ": " + checkIn.getScore()).toList());
+                    .map(checkIn -> checkIn.getCheckInDate() + ": " + checkIn.scoreText()).toList());
             lines(out, "Recent fears", fearEntryRepository.findByUser_IdAndArchivedFalse(id).stream()
                     .sorted(Comparator.comparing(FearEntry::getId).reversed()).limit(3)
                     .map(fear -> clip(fear.getFear())).toList());

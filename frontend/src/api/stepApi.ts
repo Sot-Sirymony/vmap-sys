@@ -95,3 +95,8 @@ export function setStepProgress(token: string, id: number, progressPercent: numb
 export function clearStepCustomProgress(token: string, id: number) {
   return apiClient<VisionStep>(`/steps/${id}/progress`, { method: 'DELETE', token });
 }
+
+/** V52: one step, for Move on Today. */
+export function getStep(token: string, id: number) {
+  return apiClient<VisionStep>(`/steps/${id}`, { token });
+}

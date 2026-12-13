@@ -25,7 +25,13 @@ const TIMES = [15, 30, 60, 120];
  * best next step from their own plan, with up to two alternatives. Only a
  * suggestion; it opens the item, it never changes it. Hidden while AI is off.
  */
-export function NextStepCard({ token }: { token: string | null }) {
+export function NextStepCard({ token, onPick, bare = false }: {
+  token: string | null;
+  /** V52 (FR-52-11): a pick opens that item's drawer instead of a list page. */
+  onPick?: (kind: 'STEP' | 'TASK', id: number) => void;
+  /** V52: inside the Help me choose panel, without its own card frame. */
+  bare?: boolean;
+}) {
   const { language } = useI18n();
   const [visible, setVisible] = useState(false);
   const [minutes, setMinutes] = useState(30);
@@ -60,10 +66,7 @@ export function NextStepCard({ token }: { token: string | null }) {
     }
   }
 
-  return (
-    <Card>
-      <CardHeader title={tr('What should I do now?')} subheader={tr('Say how much time you have, and get the best next step from your plan.')} />
-      <CardContent>
+  const body = (
         <Stack spacing={1.5}>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <ToggleButtonGroup
@@ -86,7 +89,11 @@ export function NextStepCard({ token }: { token: string | null }) {
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 {index === 0 && <Chip size="small" color="primary" label={tr('Best next step')} />}
                 <Chip size="small" variant="outlined" label={pick.itemType === 'TASK' ? tr('Task') : tr('Step')} />
-                <Link component={RouterLink} to={pick.itemType === 'TASK' ? '/tasks' : '/steps'} sx={{ fontWeight: 600 }}>{pick.title}</Link>
+                {onPick ? (
+                  <Link component="button" type="button" onClick={() => onPick(pick.itemType === 'TASK' ? 'TASK' : 'STEP', pick.itemId)} sx={{ fontWeight: 600 }}>{pick.title}</Link>
+                ) : (
+                  <Link component={RouterLink} to={pick.itemType === 'TASK' ? '/tasks' : '/steps'} sx={{ fontWeight: 600 }}>{pick.title}</Link>
+                )}
                 {pick.minutes && <Typography variant="caption" color="text.secondary">{tr('about {count} min', { count: pick.minutes })}</Typography>}
               </Box>
               {pick.reason && <Typography variant="body2" color="text.secondary">{pick.reason}</Typography>}
@@ -98,7 +105,14 @@ export function NextStepCard({ token }: { token: string | null }) {
             </Typography>
           )}
         </Stack>
-      </CardContent>
+  );
+  if (bare) {
+    return body;
+  }
+  return (
+    <Card>
+      <CardHeader title={tr('What should I do now?')} subheader={tr('Say how much time you have, and get the best next step from your plan.')} />
+      <CardContent>{body}</CardContent>
     </Card>
   );
 }

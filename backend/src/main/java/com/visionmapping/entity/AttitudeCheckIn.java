@@ -37,9 +37,15 @@ public class AttitudeCheckIn extends BaseAuditableEntity {
     @Column(name = "check_in_date", nullable = false)
     private LocalDate checkInDate;
 
-    @Column(nullable = false)
+    /** V52 (FR-52-14): empty when only a note was saved. */
+    @Column
     private Integer score;
 
     @Column(length = 1000)
     private String note;
+
+    /** The score for a text summary, or "no score" when only a note was saved (V52). */
+    public String scoreText() {
+        return score == null ? "no score" : score.toString();
+    }
 }

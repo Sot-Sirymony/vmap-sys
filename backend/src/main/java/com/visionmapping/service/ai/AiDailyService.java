@@ -129,7 +129,7 @@ public class AiDailyService {
             List<AttitudeCheckIn> moods = attitudeCheckInRepository.findTop30ByUser_IdOrderByCheckInDateDesc(user.getId()).stream()
                     .filter(checkIn -> !checkIn.getCheckInDate().isBefore(today.minusDays(7))).toList();
             section(out, "Attitude check-ins (1 low to 5 high)", moods.stream()
-                    .map(checkIn -> checkIn.getCheckInDate() + ": " + checkIn.getScore()
+                    .map(checkIn -> checkIn.getCheckInDate() + ": " + checkIn.scoreText()
                             + (checkIn.getNote() == null ? "" : " | " + clip(checkIn.getNote())))
                     .toList());
             return out.toString();

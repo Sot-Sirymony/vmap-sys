@@ -950,9 +950,9 @@ the server's date is rejected for check-ins and habit checks.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/daily-plan?date=` | Due and overdue steps and tasks, attitude, habits, weekly review prompt |
+| GET | `/api/daily-plan?date=&tz=` | Due and overdue steps and tasks, attitude, habits, weekly review prompt. V52: also `late` (due before the date, oldest first), `dueToday` (most important first), `doneToday` (steps and tasks completed on the date, in the `tz` time zone, else the reminder time zone, else the server's), `nextDue` (first open item due after the date, or null) and `dailyReviewId` (the date's Daily review, or null). Each item carries `progressPercent`; each habit `lastSevenDays` (seven booleans, oldest first). `items` is kept for older clients |
 | GET | `/api/attitude-checkins` | Last 30 check-ins |
-| PUT | `/api/attitude-checkins/{date}` | Save the day's score (1 to 5) and note |
+| PUT | `/api/attitude-checkins/{date}` | Save the day's score (1 to 5) and note. V52: the score is optional, so a note can be saved on its own |
 | GET, POST | `/api/habits?date=` | List habits, or add one (at most 3 active) |
 | PUT | `/api/habits/{id}?date=` | Rename |
 | PUT, DELETE | `/api/habits/{id}/checks/{date}` | Mark or unmark a day |

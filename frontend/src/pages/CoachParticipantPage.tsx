@@ -201,7 +201,7 @@ function JournalsCard({ detail }: { detail: CoachParticipantDetail }) {
             {(detail.attitudeCheckIns ?? []).length === 0 && <Typography variant="body2">{tr('No check-ins yet.')}</Typography>}
             {(detail.attitudeCheckIns ?? []).slice(-14).reverse().map((checkIn) => (
               <Typography key={checkIn.id} variant="body2">
-                {checkIn.checkInDate} · {tr('{score} of 5', { score: checkIn.score })}{checkIn.note ? ` · ${checkIn.note}` : ''}
+                {checkIn.checkInDate} · {(checkIn.score ? tr('{score} of 5', { score: checkIn.score }) : tr('No score'))}{checkIn.note ? ` · ${checkIn.note}` : ''}
               </Typography>
             ))}
             {/* V34 (D-34-11): inner blockers, read-only, only when journals are shared. */}

@@ -13,4 +13,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long>, UserScope
     /** V31 v1 step 3 (DC-FR-50): whether a review of this kind for this dream was done since a time. */
     boolean existsByUser_IdAndRelatedDream_IdAndReviewTypeAndArchivedFalseAndReviewDateGreaterThanEqual(Long userId, Long dreamId,
             ReviewType reviewType, java.time.LocalDateTime since);
+
+    /** V52 (FR-52-18): the day's Daily review, if one was saved (reviewDate within [from, to)). */
+    Optional<Review> findFirstByUser_IdAndReviewTypeAndArchivedFalseAndReviewDateGreaterThanEqualAndReviewDateLessThanOrderByReviewDateDesc(
+            Long userId, ReviewType reviewType, java.time.LocalDateTime from, java.time.LocalDateTime to);
 }

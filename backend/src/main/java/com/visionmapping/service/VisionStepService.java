@@ -92,6 +92,8 @@ public class VisionStepService {
                 .progressPercent(ZERO)
                 .manualProgressOverride(false)
                 .build();
+        // V52: a step created as Completed is stamped as done now.
+        entity.changeStatus(request.status(), clock);
         entity.setStartsAfter(startsAfter(request.startsAfterStepId(), goal, null));
         VisionStep saved = visionStepRepository.save(entity);
         progress.recalculateGoal(goal);
@@ -122,7 +124,7 @@ public class VisionStepService {
             entity.setOverdueReschedules(entity.getOverdueReschedules() + 1);
         }
         entity.setTargetDate(request.targetDate());
-        entity.changeStatus(request.status());
+        entity.changeStatus(request.status(), clock);
         if (request.resources() != null) {
             entity.setResources(blankToNull(request.resources()));
         }
@@ -171,7 +173,7 @@ public class VisionStepService {
 
     public VisionStepResponse updateStepStatus(Long id, WorkStatus status, ProgressOverride override) {
         VisionStep entity = lookup.step(id);
-        entity.changeStatus(status);
+        entity.changeStatus(status, clock);
         validateComplexStep(entity);
         if (override.isManual()) {
             entity.setManualProgressOverride(true);

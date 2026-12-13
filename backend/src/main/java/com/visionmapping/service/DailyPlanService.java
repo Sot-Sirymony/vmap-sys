@@ -17,7 +17,12 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
+import java.time.Clock;
+import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import org.springframework.data.domain.PageRequest;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -38,6 +43,7 @@ public class DailyPlanService {
 
     private static final List<WorkStatus> NOT_ACTIONABLE = List.of(WorkStatus.COMPLETED, WorkStatus.PAUSED);
     private static final int WEEKLY_REVIEW_INTERVAL_DAYS = 7;
+    private static final int NEXT_DUE_CANDIDATES = 5;
 
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
@@ -47,18 +53,87 @@ public class DailyPlanService {
     private final ReviewRepository reviewRepository;
     private final HabitService habitService;
     private final StreamlineReminders streamlineReminders;
+    private final Clock clock;
 
     public DailyPlanResponse planFor(LocalDate date) {
+        return planFor(date, null);
+    }
+
+    /**
+     * V52 (FR-52-22): {@code timeZone} is the browser's zone, so "Done today"
+     * covers the user's own calendar day. Without it (or when it is not a
+     * known zone) the reminder zone is used, then the server's.
+     */
+    public DailyPlanResponse planFor(LocalDate date, @Nullable String timeZone) {
         Long userId = lookup.userId();
         List<Item> items = itemsFor(userId, date);
         AttitudeCheckInResponse attitude = attitudeCheckInRepository.findByUser_IdAndCheckInDate(userId, date)
                 .map(mapper::toResponse)
                 .orElse(null);
         LocalDate lastWeeklyReview = lastWeeklyReview(userId);
+        List<Item> late = items.stream().filter(Item::overdue)
+                .sorted(Comparator.comparing(Item::dueDate)
+                        .thenComparing(Comparator.comparing(Item::priority).reversed())
+                        .thenComparing(Item::title))
+                .toList();
+        List<Item> dueToday = items.stream().filter(item -> !item.overdue()).toList();
         return new DailyPlanResponse(date, items, attitude, habitService.listHabits(date, ArchiveFilter.ACTIVE_ONLY),
                 weeklyReviewDue(lastWeeklyReview, date), lastWeeklyReview,
                 visionStepRepository.countByUser_IdAndArchivedFalseAndTargetDateIsNull(userId),
-                streamlineReminders.dueFor(userId, date));
+                streamlineReminders.dueFor(userId, date),
+                late, dueToday, doneOn(userId, date, zoneFor(timeZone)), nextDue(userId, date),
+                dailyReviewId(userId, date));
+    }
+
+    /** V52 (FR-52-04): steps and tasks completed on the date, earliest first. */
+    private List<Item> doneOn(Long userId, LocalDate date, ZoneId zone) {
+        Instant from = date.atStartOfDay(zone).toInstant();
+        Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
+        return Stream.concat(
+                        visionStepRepository.findCompletedBetween(userId, from, to).stream()
+                                .map(step -> new Done(step.getCompletedAt(), toItem(step, date))),
+                        taskItemRepository.findCompletedBetween(userId, from, to).stream()
+                                .map(task -> new Done(task.getCompletedAt(), toItem(task, date))))
+                .sorted(Comparator.comparing(Done::at))
+                .map(Done::item)
+                .toList();
+    }
+
+    private record Done(Instant at, Item item) {
+    }
+
+    /** V52 (FR-52-16): the earliest open item due after the date; on a tie, the most important. */
+    @Nullable
+    private Item nextDue(Long userId, LocalDate date) {
+        PageRequest firstFew = PageRequest.of(0, NEXT_DUE_CANDIDATES);
+        return Stream.concat(
+                        visionStepRepository.findDueAfter(userId, date, NOT_ACTIONABLE, firstFew).stream().map(step -> toItem(step, date)),
+                        taskItemRepository.findDueAfter(userId, date, NOT_ACTIONABLE, firstFew).stream().map(task -> toItem(task, date)))
+                .min(Comparator.comparing(Item::dueDate)
+                        .thenComparing(Comparator.comparing(Item::priority).reversed())
+                        .thenComparing(Item::title))
+                .orElse(null);
+    }
+
+    @Nullable
+    private Long dailyReviewId(Long userId, LocalDate date) {
+        return reviewRepository
+                .findFirstByUser_IdAndReviewTypeAndArchivedFalseAndReviewDateGreaterThanEqualAndReviewDateLessThanOrderByReviewDateDesc(
+                        userId, ReviewType.DAILY, date.atStartOfDay(), date.plusDays(1).atStartOfDay())
+                .map(Review::getId)
+                .orElse(null);
+    }
+
+    private ZoneId zoneFor(@Nullable String timeZone) {
+        String chosen = timeZone != null && !timeZone.isBlank() ? timeZone : lookup.currentUser().getReminderTimeZone();
+        if (chosen != null) {
+            try {
+                return ZoneId.of(chosen);
+            } catch (DateTimeException unknown) {
+                // Falls through to the server's zone.
+            }
+        }
+        return clock.getZone();
     }
 
     /** Takes the user explicitly because the reminder job runs with nobody signed in. */
@@ -91,12 +166,19 @@ public class DailyPlanService {
     private Item toItem(VisionStep step, LocalDate date) {
         Dream dream = step.getGoal().getDream();
         return new Item(Kind.STEP, step.getId(), step.getCode(), step.getTitle(), step.getOwner(), step.getPriority(),
-                step.getTargetDate(), step.getStatus(), step.getTargetDate().isBefore(date), dream.getId(), dream.getTitle());
+                step.getTargetDate(), step.getStatus(), isBefore(step.getTargetDate(), date), dream.getId(), dream.getTitle(),
+                step.getProgressPercent());
     }
 
     private Item toItem(TaskItem task, LocalDate date) {
         Dream dream = task.getStep().getGoal().getDream();
         return new Item(Kind.TASK, task.getId(), task.getCode(), task.getTitle(), task.getOwner(), task.getPriority(),
-                task.getDueDate(), task.getStatus(), task.getDueDate().isBefore(date), dream.getId(), dream.getTitle());
+                task.getDueDate(), task.getStatus(), isBefore(task.getDueDate(), date), dream.getId(), dream.getTitle(),
+                task.getProgressPercent());
+    }
+
+    /** A done step may have no date (V52 Done today); it is never late. */
+    private static boolean isBefore(@Nullable LocalDate due, LocalDate date) {
+        return due != null && due.isBefore(date);
     }
 }

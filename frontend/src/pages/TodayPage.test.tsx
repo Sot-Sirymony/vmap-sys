@@ -1,30 +1,67 @@
 import { listFollowUps } from '../api/followUpApi';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDailyPlan, saveAttitudeCheckIn } from '../api/dailyPlanApi';
-import { updateStepStatus } from '../api/stepApi';
-import { updateTaskStatus } from '../api/taskApi';
-import type { DailyPlan } from '../types/vision';
+import { getAiStatus } from '../api/aiApi';
+import { listSlippingSteps } from '../api/aiPlanApi';
+import { listMyCoachComments } from '../api/cohortApi';
+import { markBlocked } from '../api/blockApi';
+import { getObstacle } from '../api/obstacleApi';
+import { archiveHabit, restoreHabit } from '../api/habitApi';
+import { createReview } from '../api/reviewApi';
+import { getStep, updateStep, updateStepStatus } from '../api/stepApi';
+import { getTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { ToastProvider } from '../context/ToastContext';
+import type { DailyPlan, DailyPlanItem, TaskItem, VisionStep } from '../types/vision';
+import { localDateIso } from '../utils/localDate';
+import { addDaysIso, nextMondayIso } from '../components/today/todayModel';
 import { TodayPage } from './TodayPage';
 
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token' }) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { fullName: 'Me' } }) }));
 vi.mock('../context/ThemeModeContext', () => ({
   useThemeSettings: () => ({ settings: { highContrast: false }, resolvedMode: 'light' }),
 }));
 vi.mock('../api/dailyPlanApi', () => ({ getDailyPlan: vi.fn(), saveAttitudeCheckIn: vi.fn() }));
-vi.mock('../api/habitApi', () => ({ archiveHabit: vi.fn(), createHabit: vi.fn(), setHabitChecked: vi.fn() }));
-vi.mock('../api/stepApi', () => ({ updateStepStatus: vi.fn() }));
-vi.mock('../api/taskApi', () => ({ updateTaskStatus: vi.fn() }));
+vi.mock('../api/habitApi', () => ({ archiveHabit: vi.fn(), createHabit: vi.fn(), setHabitChecked: vi.fn(), restoreHabit: vi.fn() }));
+vi.mock('../api/stepApi', () => ({ updateStepStatus: vi.fn(), getStep: vi.fn(), updateStep: vi.fn() }));
+vi.mock('../api/taskApi', () => ({ updateTaskStatus: vi.fn(), getTask: vi.fn(), updateTask: vi.fn() }));
 vi.mock('../api/followUpApi', () => ({ listFollowUps: vi.fn().mockResolvedValue([]) }));
+vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn() }));
+vi.mock('../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn() }));
+vi.mock('../api/cohortApi', () => ({ listMyCoachComments: vi.fn() }));
+vi.mock('../api/blockApi', () => ({ markBlocked: vi.fn() }));
+vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn() }));
+vi.mock('../api/reviewApi', () => ({ createReview: vi.fn(), getReview: vi.fn(), updateReview: vi.fn() }));
+vi.mock('../components/obstacles/GetHelpDialog', () => ({
+  GetHelpDialog: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
+}));
+vi.mock('../components/ai/NextStepCard', () => ({
+  NextStepCard: ({ onPick }: { onPick: (kind: string, id: number) => void }) => (
+    <button type="button" onClick={() => onPick('TASK', 7)}>Pick Call the bank</button>
+  ),
+}));
+vi.mock('../components/ai/SlippingStepsCard', () => ({ SlippingStepsCard: () => <div>Rescue panel</div> }));
+vi.mock('../components/common/CoachCommentsCard', () => ({ CoachCommentsCard: () => <div>Coach comments</div> }));
+vi.mock('../components/record-detail/RecordDetail', () => ({
+  RecordDetail: ({ kind, id }: { kind: string; id: number }) => <div data-testid="record-drawer">{kind} {id}</div>,
+}));
+
+const TODAY = localDateIso();
+
+const task: DailyPlanItem = { kind: 'TASK', id: 7, code: 'T-007', title: 'Call the bank', owner: 'Me', priority: 'CRITICAL', dueDate: TODAY, status: 'NOT_STARTED', overdue: false, dreamId: 1, dreamTitle: 'Own a home', progressPercent: 40 };
+const lateStep: DailyPlanItem = { kind: 'STEP', id: 3, code: 'S-003', title: 'Compare loans', owner: 'Dara', priority: 'HIGH', dueDate: addDaysIso(TODAY, -3), status: 'IN_PROGRESS', overdue: true, dreamId: 1, dreamTitle: 'Own a home', progressPercent: 0 };
+const doneTask: DailyPlanItem = { ...task, id: 9, code: 'T-009', title: 'Open an account', status: 'COMPLETED' };
 
 const plan: DailyPlan = {
-  date: '2026-11-01',
-  items: [
-    { kind: 'TASK', id: 7, code: 'T-007', title: 'Call the bank', owner: 'Me', priority: 'CRITICAL', dueDate: '2026-11-01', status: 'NOT_STARTED', overdue: false, dreamId: 1, dreamTitle: 'Own a home' },
-    { kind: 'STEP', id: 3, code: 'S-003', title: 'Compare loans', owner: 'Me', priority: 'HIGH', dueDate: '2026-10-30', status: 'IN_PROGRESS', overdue: true, dreamId: 1, dreamTitle: 'Own a home' },
-  ],
+  date: TODAY,
+  items: [task, lateStep],
+  late: [lateStep],
+  dueToday: [task],
+  doneToday: [doneTask],
+  nextDue: null,
+  dailyReviewId: null,
   attitude: null,
   habits: [],
   weeklyReviewDue: true,
@@ -33,84 +70,280 @@ const plan: DailyPlan = {
 };
 
 function renderPage() {
-  return render(<MemoryRouter><TodayPage /></MemoryRouter>);
+  return render(<MemoryRouter><ToastProvider><TodayPage /></ToastProvider></MemoryRouter>);
 }
 
-describe('TodayPage', () => {
+describe('TodayPage (V52)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     vi.mocked(getDailyPlan).mockResolvedValue(plan);
+    vi.mocked(listFollowUps).mockResolvedValue([]);
+    vi.mocked(getAiStatus).mockResolvedValue({ reason: 'OFF' } as never);
+    vi.mocked(listSlippingSteps).mockResolvedValue([]);
+    vi.mocked(listMyCoachComments).mockResolvedValue([]);
   });
 
-  it('shows due work, marks what is overdue, and prompts the weekly review', async () => {
+  it('puts the day summary first, then the late and due-today groups (FR-52-01, FR-52-04)', async () => {
     renderPage();
 
-    expect(await screen.findByText('Call the bank')).toBeInTheDocument();
-    expect(screen.getByText('Overdue since 2026-10-30')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start review' })).toBeInTheDocument();
+    const summary = await screen.findByTestId('day-summary');
+    expect(summary).toHaveTextContent('1 to do');
+    expect(summary).toHaveTextContent('1 late');
+    expect(summary).toHaveTextContent('1 done');
+    expect(screen.getByRole('region', { name: 'Late (1)' })).toHaveTextContent('Compare loans');
+    expect(screen.getByRole('region', { name: 'Due today (1)' })).toHaveTextContent('Call the bank');
+    expect(screen.getByText('3 days late')).toBeInTheDocument();
+    // FR-52-05: the owner shows only when it is not the user.
+    expect(screen.getByTestId('today-row-STEP-3')).toHaveTextContent('Dara');
+    expect(screen.getByTestId('today-row-TASK-7')).not.toHaveTextContent('· Me');
   });
 
-  it('completes a step and a task through their own endpoints', async () => {
+  it('keeps Done today folded until it is opened', async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Complete Compare loans' }));
-    await waitFor(() => expect(updateStepStatus).toHaveBeenCalledWith('token', 3, 'COMPLETED'));
-
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Complete Call the bank' }));
-    await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 7, 'COMPLETED'));
+    const toggle = await screen.findByRole('button', { name: 'Done today (1)' });
+    expect(screen.queryByText('Open an account')).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(screen.getByText('Open an account')).toBeInTheDocument();
   });
 
-  it('saves the attitude score as soon as it is tapped', async () => {
+  it('shows notices as one line each, three at most, and hides one for today (FR-52-03)', async () => {
+    vi.mocked(listMyCoachComments).mockResolvedValue([{ id: 1, body: 'Well done', createdAt: '2026-12-01T00:00:00Z' } as never]);
+    vi.mocked(listSlippingSteps).mockResolvedValue([{ stepId: 4 } as never, { stepId: 5 } as never]);
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, undatedStepCount: 2 });
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '4' }));
+    const notices = await screen.findByTestId('today-notices');
+    await waitFor(() => expect(notices).toHaveTextContent('Your coach wrote to you.'));
+    await waitFor(() => expect(notices).toHaveTextContent('2 steps keep slipping.'));
+    expect(notices).toHaveTextContent('Your weekly review is due');
+    expect(notices).not.toHaveTextContent('2 steps have no date');
+    await userEvent.click(within(notices).getByRole('button', { name: '1 more' }));
+    expect(notices).toHaveTextContent('2 steps have no date, so they cannot appear here.');
 
-    await waitFor(() => expect(saveAttitudeCheckIn).toHaveBeenCalledWith('token', expect.any(String), { score: 4, note: undefined }));
+    await userEvent.click(within(notices).getByRole('button', { name: /Hide for today: Your weekly review is due/ }));
+    expect(notices).not.toHaveTextContent('Your weekly review is due');
+
+    await userEvent.click(within(notices).getByRole('button', { name: 'Get ideas' }));
+    expect(await screen.findByText('Rescue panel')).toBeInTheDocument();
   });
 
-  it('shows a save failure instead of swallowing it', async () => {
+  it('ticks at once, moves the row to Done today and offers Undo (FR-52-06)', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    vi.mocked(updateTaskStatus).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
+    vi.mocked(getTask).mockResolvedValue({ id: 7, stepId: 2, title: 'Call the bank', status: 'COMPLETED', progressPercent: 100 } as TaskItem);
+    vi.mocked(updateTask).mockResolvedValue({} as TaskItem);
+    renderPage();
+
+    const box = await screen.findByRole('checkbox', { name: 'Complete Call the bank' });
+    await userEvent.click(box);
+    await userEvent.click(box);
+    expect(screen.getByTestId('day-summary')).toHaveTextContent('2 done');
+    expect(updateTaskStatus).toHaveBeenCalledTimes(1);
+    expect(updateTaskStatus).toHaveBeenCalledWith('token', 7, 'COMPLETED');
+    expect(getDailyPlan).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish({}));
+    expect(await screen.findByText('Done: Call the bank')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith('token', 7, expect.objectContaining({ status: 'NOT_STARTED', progressPercent: 40 })));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Due today (1)' })).toHaveTextContent('Call the bank'));
+  });
+
+  it('puts a refused tick back with the reason and Try again on the row (FR-52-09)', async () => {
     vi.mocked(updateStepStatus).mockRejectedValueOnce(new Error('A complex step must have at least one task before it can be completed.'));
     renderPage();
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Complete Compare loans' }));
 
-    expect(await screen.findByText(/complex step must have at least one task/)).toBeInTheDocument();
+    const row = screen.getByTestId('today-row-STEP-3');
+    expect(await within(row).findByText(/complex step must have at least one task/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Late (1)' })).toHaveTextContent('Compare loans');
+    vi.mocked(updateStepStatus).mockResolvedValueOnce({} as VisionStep);
+    await userEvent.click(within(row).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(updateStepStatus).toHaveBeenCalledTimes(2));
   });
 
-  it('lists the Streamline reminders due today (D-32-9)', async () => {
-    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, streamlineReminders: [
-      { kind: 'TASK', id: 7, code: 'T-007', title: 'Send the weekly report', cadence: 'WEEKLY' },
-    ] });
+  it('moves a late step to next week and can undo it (FR-52-07)', async () => {
+    const saved = { id: 3, goalId: 2, title: 'Compare loans', owner: 'Dara', sequenceNumber: 1, complex: false, priority: 'HIGH', targetDate: lateStep.dueDate, status: 'IN_PROGRESS' } as VisionStep;
+    vi.mocked(getStep).mockResolvedValue(saved);
+    vi.mocked(updateStep).mockResolvedValue(saved);
     renderPage();
 
-    const card = await screen.findByTestId('streamline-reminders');
-    expect(card).toHaveTextContent('Reminders');
-    expect(card).toHaveTextContent('Task T-007 · Send the weekly report');
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Compare loans' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Move to next week' }));
+
+    await waitFor(() => expect(updateStep).toHaveBeenCalledWith('token', 3, expect.objectContaining({ targetDate: nextMondayIso(TODAY) })));
+    expect(screen.queryByRole('region', { name: /^Late/ })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(updateStep).toHaveBeenLastCalledWith('token', 3, expect.objectContaining({ targetDate: lateStep.dueDate })));
+    expect(await screen.findByRole('region', { name: 'Late (1)' })).toBeInTheDocument();
   });
 
-  it('lists open follow-ups due in the next three days with their source (V42, FU-FR-13)', async () => {
-    const today = new Date();
-    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  it('starts an item from the row menu', async () => {
+    vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Call the bank' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Start' }));
+
+    await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 7, 'IN_PROGRESS'));
+    expect(within(screen.getByTestId('today-row-TASK-7')).getByText('In Progress')).toBeInTheDocument();
+  });
+
+  it("flags an item as blocked, needs a reason, then opens Get help with the kind chosen (FR-52-08)", async () => {
+    vi.mocked(markBlocked).mockResolvedValue({ itemType: 'TASK', itemId: 7, obstacleId: 55, obstacleCreated: true });
+    vi.mocked(getObstacle).mockResolvedValue({ id: 55, title: 'Need a partner', obstacleType: 'PARTNER' } as never);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Call the bank' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: "I'm blocked" }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Mark as blocked' })).toBeDisabled();
+
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /What is missing/ }));
+    const options = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(options).not.toContain('System');
+    await userEvent.click(screen.getByRole('option', { name: 'Partner' }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Why is it blocked/ }), 'The bank wants a guarantor');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mark as blocked' }));
+
+    await waitFor(() => expect(markBlocked).toHaveBeenCalledWith('token', expect.objectContaining({ itemType: 'TASK', itemId: 7, obstacleType: 'PARTNER', reason: 'The bank wants a guarantor' })));
+    expect(await screen.findByTestId('get-help')).toHaveTextContent('Get help for PARTNER');
+    expect(within(screen.getByTestId('today-row-TASK-7')).getByText('Blocked')).toBeInTheDocument();
+  });
+
+  it('opens the record drawer from the title (FR-52-05)', async () => {
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Call the bank' }));
+    expect(await screen.findByTestId('record-drawer')).toHaveTextContent('task 7');
+  });
+
+  it('offers Help me choose only with AI on, and a pick opens its drawer (FR-52-11)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ reason: 'ON' } as never);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Help me choose' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Pick Call the bank' }));
+    expect(await screen.findByTestId('record-drawer')).toHaveTextContent('task 7');
+  });
+
+  it('shows the next due item on an empty day and starts it early (FR-52-16)', async () => {
+    const next = { ...task, id: 8, title: 'Visit the house', dueDate: addDaysIso(TODAY, 2) };
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, items: [], late: [], dueToday: [], doneToday: [], nextDue: next });
+    vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
+    renderPage();
+
+    const empty = await screen.findByTestId('today-empty');
+    expect(empty).toHaveTextContent('Nothing is due today.');
+    expect(empty).toHaveTextContent('Next due: Visit the house');
+    await userEvent.click(within(empty).getByRole('button', { name: 'Start it early' }));
+    await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 8, 'IN_PROGRESS'));
+  });
+
+  it('links to the first dream when the plan is empty', async () => {
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, items: [], late: [], dueToday: [], doneToday: [] });
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Create your first dream' })).toBeInTheDocument();
+  });
+
+  it('suggests Move dates when more than five items are late (FR-52-20)', async () => {
+    const many = Array.from({ length: 6 }, (_, index) => ({ ...lateStep, id: 100 + index, title: `Late ${index}` }));
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, late: many });
+    renderPage();
+
+    expect(await screen.findByText('Lots of late items? Move the ones that can wait.')).toBeInTheDocument();
+  });
+
+  it('saves the attitude score with its word, and a note on its own (FR-52-14)', async () => {
+    vi.mocked(saveAttitudeCheckIn).mockResolvedValue({ id: 1, checkInDate: TODAY, score: null, note: 'Slow start' });
+    renderPage();
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Attitude note' }), 'Slow start');
+    await userEvent.tab();
+    await waitFor(() => expect(saveAttitudeCheckIn).toHaveBeenCalledWith('token', TODAY, { score: undefined, note: 'Slow start' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+
+    vi.mocked(saveAttitudeCheckIn).mockResolvedValue({ id: 1, checkInDate: TODAY, score: 4, note: 'Slow start' });
+    await userEvent.click(screen.getByRole('button', { name: '4 Good' }));
+    await waitFor(() => expect(saveAttitudeCheckIn).toHaveBeenLastCalledWith('token', TODAY, { score: 4, note: 'Slow start' }));
+  });
+
+  it('archives a habit only after a confirm, with Undo (FR-52-15)', async () => {
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, habits: [
+      { id: 5, name: 'Walk', checkedOnDate: true, currentStreak: 2, archived: false, lastSevenDays: [false, false, false, false, false, true, true] },
+    ] });
+    vi.mocked(archiveHabit).mockResolvedValue(undefined);
+    vi.mocked(restoreHabit).mockResolvedValue(undefined);
+    renderPage();
+
+    expect(await screen.findByRole('img', { name: /Last 7 days: .*kept/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for Walk' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    expect(archiveHabit).not.toHaveBeenCalled();
+    expect(screen.getByText('Its history is kept.')).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(archiveHabit).toHaveBeenCalledWith('token', 5));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(restoreHabit).toHaveBeenCalledWith('token', 5));
+  });
+
+  it('joins follow-ups and Streamline reminders in Also today, each with Done (FR-52-13)', async () => {
     const base = { sourceType: 'MESSAGE' as const, sourceId: 8, sourceLabel: 'Ask Dr Lim', sourceArchived: false, kind: 'TASK' as const,
       status: 'NOT_STARTED' as const, recordArchived: false, createdAt: '2026-12-01T00:00:00Z' };
     vi.mocked(listFollowUps).mockResolvedValue([
-      { ...base, id: 1, recordId: 12, title: 'Follow up with Dr Lim', date: iso, open: true },
-      { ...base, id: 2, recordId: 13, title: 'Already done', date: iso, open: false },
+      { ...base, id: 1, recordId: 12, title: 'Follow up with Dr Lim', date: TODAY, open: true },
+      { ...base, id: 2, recordId: 13, title: 'Already done', date: TODAY, open: false },
       { ...base, id: 3, recordId: 14, title: 'Far away', date: '2099-01-01', open: true },
     ]);
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, streamlineReminders: [
+      { kind: 'TASK', id: 21, code: 'T-021', title: 'Send the weekly report', cadence: 'WEEKLY' },
+    ] });
+    vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
     renderPage();
-    const card = await screen.findByTestId('follow-ups-due');
-    expect(card).toHaveTextContent('Follow up with Dr Lim');
-    expect(card).toHaveTextContent('From message: Ask Dr Lim');
-    expect(card).not.toHaveTextContent('Already done');
-    expect(card).not.toHaveTextContent('Far away');
+
+    const block = await screen.findByTestId('also-today');
+    await waitFor(() => expect(block).toHaveTextContent('Follow up with Dr Lim'));
+    expect(block).toHaveTextContent('From message: Ask Dr Lim');
+    expect(block).toHaveTextContent('Send the weekly report');
+    expect(block).not.toHaveTextContent('Already done');
+    expect(block).not.toHaveTextContent('Far away');
+    await userEvent.click(within(block).getByRole('button', { name: 'Mark Send the weekly report done' }));
+    await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 21, 'COMPLETED'));
   });
 
-  it('links to the steps that have no date', async () => {
-    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, undatedStepCount: 2 });
+  it('closes the day with answers drafted from the day, then shows tomorrow (FR-52-18, FR-52-19)', async () => {
+    vi.mocked(createReview).mockResolvedValue({ id: 77, reviewType: 'DAILY', reviewDate: `${TODAY}T18:00:00`, archived: false });
     renderPage();
 
-    expect(await screen.findByText('2 steps have no date, so they cannot appear here.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Set dates' })).toBeInTheDocument();
+    const block = await screen.findByTestId('close-the-day');
+    await userEvent.click(within(block).getByRole('button', { name: 'Close the day' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('textbox', { name: 'What did I complete today?' })).toHaveValue('- Open an account (T-009)');
+    expect(within(dialog).getByRole('textbox', { name: 'What is delayed?' })).toHaveValue('- Compare loans (S-003)');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save and close the day' }));
+
+    await waitFor(() => expect(createReview).toHaveBeenCalledWith('token', expect.objectContaining({ reviewType: 'DAILY', completedTasks: '- Open an account (T-009)' })));
+    expect(await screen.findByText('Day closed.')).toBeInTheDocument();
+    await waitFor(() => expect(getDailyPlan).toHaveBeenCalledWith('token', addDaysIso(TODAY, 1)));
+  });
+
+  it('moves to the new date when the page comes back after midnight (FR-52-17)', async () => {
+    renderPage();
+    await screen.findByTestId('day-summary');
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${addDaysIso(TODAY, 1)}T00:10:00`));
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    vi.useRealTimers();
+
+    expect(await screen.findByText('It is a new day.')).toBeInTheDocument();
+    await waitFor(() => expect(getDailyPlan).toHaveBeenLastCalledWith('token', addDaysIso(TODAY, 1)));
   });
 });

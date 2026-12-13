@@ -90,7 +90,9 @@ public class CoachRiskSignals {
     private static OptionalDouble average(List<AttitudeCheckIn> checkIns, LocalDate from, LocalDate to) {
         return checkIns.stream()
                 .filter(checkIn -> !checkIn.getCheckInDate().isBefore(from) && !checkIn.getCheckInDate().isAfter(to))
-                .mapToInt(AttitudeCheckIn::getScore)
+                .map(AttitudeCheckIn::getScore)
+                .filter(java.util.Objects::nonNull)
+                .mapToInt(Integer::intValue)
                 .average();
     }
 }

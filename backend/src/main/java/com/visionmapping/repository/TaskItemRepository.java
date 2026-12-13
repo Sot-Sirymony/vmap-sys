@@ -46,4 +46,23 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
     /** FR-77: the last time the user touched a task. */
     @Query("select max(t.updatedAt) from TaskItem t where t.user.id = :userId")
     java.time.Instant findLastUpdatedAt(@Param("userId") Long userId);
+
+    /** V52 (FR-52-22): work completed within a day (from inclusive, to exclusive), for "Done today". */
+    @Query("""
+            select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false and i.status = com.visionmapping.entity.enums.WorkStatus.COMPLETED
+              and i.completedAt >= :from and i.completedAt < :to
+            order by i.completedAt
+            """)
+    List<TaskItem> findCompletedBetween(@Param("userId") Long userId, @Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
+    /** V52 (FR-52-16): the first open work due after a date, for an empty day's "Next due". */
+    @Query("""
+            select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false
+              and i.dueDate > :date and i.status not in :excluded
+            order by i.dueDate, i.id
+            """)
+    List<TaskItem> findDueAfter(@Param("userId") Long userId, @Param("date") LocalDate date,
+                                @Param("excluded") List<WorkStatus> excluded, org.springframework.data.domain.Pageable page);
 }

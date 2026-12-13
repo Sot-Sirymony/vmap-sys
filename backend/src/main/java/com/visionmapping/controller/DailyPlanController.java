@@ -27,7 +27,9 @@ public class DailyPlanController {
 
     @Operation(summary = "Get the plan for a day")
     @GetMapping
-    public ResponseEntity<DailyPlanResponse> get(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ResponseEntity.ok(service.planFor(date));
+    public ResponseEntity<DailyPlanResponse> get(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                                 @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 60) String tz) {
+        // V52 (FR-52-22): tz is the browser's time zone, so "Done today" is the user's own day.
+        return ResponseEntity.ok(service.planFor(date, tz));
     }
 }

@@ -225,7 +225,7 @@ public class AiContextBuilder {
         }
         out.append("\nRecent attitude check-ins (1 low to 5 high):\n");
         for (AttitudeCheckIn checkIn : checkIns) {
-            out.append("- ").append(checkIn.getCheckInDate()).append(": ").append(checkIn.getScore());
+            out.append("- ").append(checkIn.getCheckInDate()).append(": ").append(checkIn.scoreText());
             if (checkIn.getNote() != null && !checkIn.getNote().isBlank()) {
                 out.append(" | ").append(clip(checkIn.getNote()));
             }

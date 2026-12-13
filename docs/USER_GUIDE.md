@@ -70,6 +70,46 @@ and the status bars open from **Show …** buttons.
 
 Every status also has its word, so you never need to rely on colour alone.
 
+## Today: your day in five minutes (V52)
+
+**Today** (in the sidebar under Home) is the page for the day. It always reads in the same order:
+
+1. **The day in numbers.** Under the date: "4 to do · 2 late · 3 done" and a thin bar for how much of today is done.
+   Tap a number to jump to that group. On a phone the line stays at the top while you scroll. **Tomorrow** shows what
+   is due tomorrow; after 17:00 there is also **Close the day**.
+2. **Notices.** One line each, most important first: a new comment from your coach (**Read**), your weekly review
+   (**Start review**), steps that keep slipping (**Get ideas**), steps with no date (**Set dates**). Three show; the
+   rest wait behind "{n} more". **Hide for today** hides a notice on this device until tomorrow.
+3. **Your day.** **Late** (oldest first), **Due today** (most important first) and **Done today** (folded; tap it to
+   open). A late item says "3 days late", or "Late since 1 Dec" after a week. When more than five items are late,
+   a link to **Move dates** on the Timeline helps you move the ones that can wait.
+   - **Tick** an item to finish it. It moves to Done today at once and "Done: {title}" offers **Undo** for 10
+     seconds; Undo puts back its earlier status and progress. If the app cannot finish it (for example a complex step
+     with no tasks), the item goes back and the reason shows under it with **Try again**.
+   - **The title** opens the item's details on the right.
+   - **⋯** (a sheet from the bottom on a phone): **Start**, **Move to tomorrow**, **Move to next week** (next Monday),
+     **Move to… pick a date** (each with Undo), **I'm blocked** and **Open details**.
+   - **I'm blocked** asks what is missing (knowledge, skill, time, money, decision, partner or motivation) and why.
+     The item is saved as Blocked with your reason, an obstacle is recorded, and **Get help** opens with that kind
+     already chosen.
+   - **Help me choose** (when AI is on) asks how much time you have and suggests the best next item; a suggestion
+     opens that item.
+   - Nothing due? Today shows the next item due and **Start it early**, or a link to your first dream.
+4. **Also today.** Follow-ups due in the next three days and the reminders you asked Streamline for, each with
+   **Done**.
+5. **Check-in.** How your attitude is today: 1 Low, 2 Flat, 3 Steady, 4 Good, 5 Great. A tap saves it. The note saves
+   when you leave the box, even without a score, and says **Saved**.
+6. **Habits.** Up to three. Tick (a large target), your streak and the last seven days as dots. **⋯ → Archive** asks
+   first, keeps the history and offers Undo.
+7. **Close the day.** Five short questions (what you completed, what moved forward, what is delayed, what is blocked,
+   the next action tomorrow), already drafted from your day. Change anything and save: it becomes today's Daily
+   review on **Reviews**, the block says **Day closed** with **Edit**, and **Tomorrow** opens.
+
+Left open overnight, Today notices the new date when you come back, says "It is a new day." and loads it.
+
+Note: steps finished before V52 do not appear under Done today (the app started recording when a step is finished
+with V52).
+
 ## Create a Vision Map
 
 1. Open `Vision Areas`.

@@ -88,3 +88,8 @@ export function permanentlyDeleteTask(token: string, id: number) {
 export function getTaskActivity(token: string, id: number) {
   return apiClient<TaskActivity>(`/tasks/${id}/activity`, { token });
 }
+
+/** V52: one task, for Undo and Move on Today. */
+export function getTask(token: string, id: number) {
+  return apiClient<TaskItem>(`/tasks/${id}`, { token });
+}

@@ -22,3 +22,8 @@ export function archiveHabit(token: string, id: number) {
     token,
   });
 }
+
+/** V52 (FR-52-15): Undo of an archive. */
+export function restoreHabit(token: string, id: number) {
+  return apiClient<void>(`/habits/${id}/restore`, { method: 'POST', token });
+}

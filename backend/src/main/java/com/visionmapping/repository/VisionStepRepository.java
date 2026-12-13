@@ -46,4 +46,23 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     /** Steps from before FR-64 that still have no date, shown as a prompt on Today. */
     long countByUser_IdAndArchivedFalseAndTargetDateIsNull(Long userId);
+
+    /** V52 (FR-52-22): work completed within a day (from inclusive, to exclusive), for "Done today". */
+    @Query("""
+            select i from VisionStep i join fetch i.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false and i.status = com.visionmapping.entity.enums.WorkStatus.COMPLETED
+              and i.completedAt >= :from and i.completedAt < :to
+            order by i.completedAt
+            """)
+    List<VisionStep> findCompletedBetween(@Param("userId") Long userId, @Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
+    /** V52 (FR-52-16): the first open work due after a date, for an empty day's "Next due". */
+    @Query("""
+            select i from VisionStep i join fetch i.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false
+              and i.targetDate > :date and i.status not in :excluded
+            order by i.targetDate, i.id
+            """)
+    List<VisionStep> findDueAfter(@Param("userId") Long userId, @Param("date") LocalDate date,
+                                @Param("excluded") List<WorkStatus> excluded, org.springframework.data.domain.Pageable page);
 }

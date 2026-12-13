@@ -74,13 +74,19 @@ function describeBody(body: BodyInit | null | undefined): string {
 // V33: an empty last page, so functions that read every page of a paged list stop after one request.
 const fetchMock = vi.fn(async () => new Response('{"content":[],"last":true}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
 
+// V52: getDailyPlan sends the browser's time zone; one fixed zone keeps the snapshot the same on every machine.
+const machineZone = process.env.TZ;
+
 beforeAll(() => {
+  process.env.TZ = 'UTC';
   vi.stubGlobal('fetch', fetchMock);
   URL.createObjectURL = vi.fn(() => 'blob:sample');
   URL.revokeObjectURL = vi.fn();
 });
 
 afterAll(() => {
+  if (machineZone === undefined) delete process.env.TZ;
+  else process.env.TZ = machineZone;
   vi.unstubAllGlobals();
 });
 

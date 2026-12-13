@@ -17,8 +17,8 @@ test('a day on Today: attitude, habit, and finishing due work', async ({ page })
   await expect(page.getByText('Call the bank')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start review' })).toBeVisible();
 
-  await page.getByRole('button', { name: '4', exact: true }).click();
-  await expect(page.getByRole('button', { name: '4', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '4 Good', exact: true }).click();
+  await expect(page.getByRole('button', { name: '4 Good', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByLabel('New habit').fill('Read');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
@@ -27,7 +27,9 @@ test('a day on Today: attitude, habit, and finishing due work', async ({ page })
   await expect(page.getByText('1 day')).toBeVisible();
 
   await page.getByRole('checkbox', { name: 'Complete Call the bank' }).click();
-  await expect(page.getByText('Call the bank')).toHaveCount(0);
+  // V52 (FR-52-06): it moves to Done today at once, with Undo.
+  await expect(page.getByRole('checkbox', { name: 'Complete Call the bank' })).toBeChecked();
+  await expect(page.getByText('Done: Call the bank')).toBeVisible();
   // The backend completes a step when its last task finishes.
   await expect.poll(async () => (await api<{ status: string }>(seed.token, `/steps/${seed.stepId}`)).status).toBe('COMPLETED');
 });
@@ -106,7 +108,7 @@ test('Khmer applies across the app and survives a reload', async ({ page }) => {
   await page.goto('/modules');
   await expect(page.getByText('មើលឃើញក្តីស្រមៃរបស់អ្នកឱ្យច្បាស់')).toBeVisible();
   await page.goto('/today');
-  await expect(page.getByText('អាទិភាព', { exact: true })).toBeVisible();
+  await expect(page.getByText('ថ្ងៃរបស់អ្នក', { exact: true })).toBeVisible();
   await settle(page);
 });
 
@@ -122,12 +124,12 @@ test('NFR-01: the whole daily check-in fits a phone and takes a handful of taps'
 
   await page.goto('/today');
   await expect(page.getByText('Call the bank')).toBeVisible();
-  await tap(page.getByRole('button', { name: '4', exact: true }));
+  await tap(page.getByRole('button', { name: '4 Good', exact: true }));
   await tap(page.getByRole('checkbox', { name: 'Read', exact: true }));
   await tap(page.getByRole('checkbox', { name: 'Complete Call the bank' }));
-  await expect(page.getByText('Call the bank')).toHaveCount(0);
+  await expect(page.getByText('Done: Call the bank')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Read', exact: true })).toBeChecked();
-  await expect(page.getByRole('button', { name: '4', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '4 Good', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expectNoSidewaysScroll(page);
 
   // Three taps on one screen: an attitude score, each habit, each due item.

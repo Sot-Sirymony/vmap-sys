@@ -29,9 +29,12 @@ const MAX_REASON = 1000;
  * what is missing and why. The server saves the Blocked status through the
  * normal rules and records an obstacle on the item, reusing an open one.
  */
-export function MarkBlockedDialog({ token, target, onClose, onSaved }: {
+export function MarkBlockedDialog({ token, target, onClose, onSaved, types = TYPES, title = 'Mark as blocked' }: {
   token: string;
   target: BlockTarget;
+  /** V52 (FR-52-08): Today asks only the seven kinds of what is missing. */
+  types?: ObstacleType[];
+  title?: string;
   onClose: () => void;
   onSaved: (result: MarkBlockedResult) => void;
 }) {
@@ -59,7 +62,7 @@ export function MarkBlockedDialog({ token, target, onClose, onSaved }: {
   }
 
   return (
-    <Modal title={tr('Mark as blocked')} onClose={onClose}>
+    <Modal title={tr(title)} onClose={onClose}>
       <form onSubmit={(event) => void submit(event)}>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -67,7 +70,7 @@ export function MarkBlockedDialog({ token, target, onClose, onSaved }: {
           </Typography>
           <TextField select size="small" required label={tr('What is missing?')} value={obstacleType}
             onChange={(event) => setObstacleType(event.target.value as ObstacleType)}>
-            {TYPES.map((type) => <MenuItem key={type} value={type}>{tr(obstacleTypeLabels[type])}</MenuItem>)}
+            {types.map((type) => <MenuItem key={type} value={type}>{tr(obstacleTypeLabels[type])}</MenuItem>)}
           </TextField>
           {suggestion && (
             <Typography variant="body2" color="text.secondary">

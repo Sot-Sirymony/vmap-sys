@@ -192,11 +192,11 @@ class CoreEntityRulesTest {
         void aStepTakesTheAverageAndCompletesWhenAllTasksAreComplete() {
             VisionStep step = VisionStep.builder().status(WorkStatus.IN_PROGRESS).progressPercent(BigDecimal.ZERO).build();
 
-            step.applyRollup(new BigDecimal("50.00"), false);
+            step.applyRollup(new BigDecimal("50.00"), false, FIRST_CLOCK);
             assertThat(step.getProgressPercent()).isEqualByComparingTo("50");
             assertThat(step.getStatus()).isEqualTo(WorkStatus.IN_PROGRESS);
 
-            step.applyRollup(new BigDecimal("100.00"), true);
+            step.applyRollup(new BigDecimal("100.00"), true, FIRST_CLOCK);
             assertThat(step.getStatus()).isEqualTo(WorkStatus.COMPLETED);
         }
 

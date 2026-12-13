@@ -17,6 +17,36 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 52.0.0 — Today: a calm, quick daily page (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 52.0.0](VMS_BRD_V52_Not%20Yet%20Impl.0.0.md), all three phases, with the proposed answers to Q-52-2
+(Dashboard stays the home page), Q-52-3 (no Focus list; BRD 55), Q-52-4 (Hide for today on the device only) and
+Q-52-7 (Close the day in the header from 17:00, no setting). No due rule, status rule, progress formula, AI rule, coach
+rule or D-23-3 changed (BR-52-02).
+
+- **Data** (FR-52-22, FR-52-14): migration `V121__today_ux.sql` adds `vision_steps.completed_at` (set when a step
+  becomes Completed, cleared when it leaves; not backfilled, R-05) and makes `attitude_checkins.score` optional so a
+  note saves on its own. Coach risk signals and AI context skip or say "no score".
+- **API** (FR-52-22): `GET /daily-plan` adds `late`, `dueToday`, `doneToday`, `nextDue`, `dailyReviewId`, item
+  `progressPercent`, habit `lastSevenDays` and an optional `tz` (the browser's time zone, for Done today). `items`
+  stays for the reminder email and older clients.
+- **Page order** (FR-52-01 to 05, 12, 16, 20): day summary (sticky on a phone), one Notices block (coach comment,
+  weekly review, steps that keep slipping, undated steps; three shown, Hide for today), Your day in Late / Due today /
+  Done today, rows with a 44 px tick, the title opening the record drawer, owner only when not you, calm late wording
+  ("3 days late", "Late since …"), an empty day with the next due item and Start it early, and a Move dates hint past
+  five late items.
+- **Acting on a row** (FR-52-06 to 11, 13 to 15): optimistic tick with Undo (10 s, restores status and progress), one
+  request per row, errors under the row with Try again, only the changed row updates; ⋯ menu (bottom sheet on a
+  phone) with Start, Move to tomorrow / next week / a date (with Undo), I'm blocked (seven kinds, reason required,
+  then Get help opens with the kind chosen) and Open details; Help me choose (AI on) in a panel whose picks open the
+  drawer; Also today joins follow-ups and Streamline reminders with Done; Check-in words (Low, Flat, Steady, Good,
+  Great); habits with a week of dots and Archive behind ⋯ with confirm and Undo.
+- **Finishing the day** (FR-52-17 to 19, 21): It is a new day (on return after midnight), Close the day drafted from
+  the day (no AI) saved as a Daily review with Edit, and a Tomorrow panel with Move on each row.
+- **Docs**: `UAT_V52.md`, `UX_TEST_TODAY.md`, user guide (Today), API (daily plan), `km-review-v52.csv` (65 strings).
+- **Tests**: `TodayUxFlowTests`, `TodayUxEntityRulesTest`, `TodayPage.test.tsx` (18 cases); the API contract test
+  pins TZ to UTC; e2e Today flows updated.
+
 ## 51.0.0 — Saved reports: write, finalise, share and look back with ease (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 51.0.0](VMS_BRD_V51.0.0.md), all three phases, with the proposed answers to Q-51-2 (automatic series

@@ -1,8 +1,18 @@
 import { apiClient } from './apiClient';
 import type { AttitudeCheckIn, AttitudeCheckInRequest, DailyPlan, Page } from '../types/vision';
 
+/** V52 (FR-52-22): the browser's time zone, so "Done today" is the user's own day. */
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export function getDailyPlan(token: string, date: string) {
-  return apiClient<DailyPlan>(`/daily-plan?date=${date}`, { token });
+  const zone = browserTimeZone();
+  return apiClient<DailyPlan>(`/daily-plan?date=${date}${zone ? `&tz=${encodeURIComponent(zone)}` : ''}`, { token });
 }
 
 export function listAttitudeCheckIns(token: string) {
