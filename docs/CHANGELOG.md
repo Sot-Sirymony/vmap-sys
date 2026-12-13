@@ -17,6 +17,43 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 50.0.0 — Management Report: from "how is my plan?" to a report someone can read (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 50.0.0](VMS_BRD_V50.0.0.md), all three phases, with the proposed answers to Q-50-2, Q-50-3, Q-50-4 and
+Q-50-6. No figure, health rule, freeze rule, verification or sharing rule changed; no migration.
+
+- **Executive summary on screen** (FR-50-02): `executiveSummary` on the report responses (live, saved, shared, coach),
+  in the reader's language, from the same server code the deck and PDF use (`ExecutiveSummary`). It is never stored in
+  a snapshot, so existing final reports still verify.
+- **Briefing order** (FR-50-03, FR-50-16): In short → your words → What changed (or "Compare with your last final
+  report…" with the chooser) → Needs attention and Goal health → key numbers → This period → Charts → goal table. The
+  shared and coach views and the PDF follow the same order.
+- **Health in words** (FR-50-04): "1 at risk · 1 off track"; **What do these mean?** explains each health.
+- **Charts once** (FR-50-05): Progress by goal and Open tasks by priority are drawn once, under **Charts**, closed by
+  default and remembered in this browser (Q-50-6).
+- **Dates** (FR-50-06): goal table target dates use the user's date format.
+- **Scope line** (FR-50-01): "Reporting on … · … · as of …" with **Change**; extra filters behind **More filters** and
+  shown as removable chips.
+- **Reports tab and plain states** (FR-50-07, FR-50-08): Saved reports → **Reports**; in progress first with
+  **Continue**, then final; Draft shown as **In progress** (stored value unchanged), "figures fixed on {date}",
+  **Finalise and fix the figures**; a 30-day note about the rename.
+- **Prepare a report** (FR-50-09, FR-50-12): replaces Save as report; makes a report in progress from the current view
+  with last time's sections and language and opens a four-step panel (What it covers, Your words, Check, Send); Send
+  before Finalise asks to finalise, then downloads.
+- **Preview as reader** (FR-50-10): `GET /reports/saved/{id}/preview` shows the reviewer's view with the chosen sections;
+  no link is made.
+- **One export place** (FR-50-11): the live report has no Export tab; a line points to Prepare a report.
+- **Reminder that helps** (FR-50-13): **Prepare this month's report** everywhere (copy of the latest final report, or
+  the first report), plus **Not this time** until the next period.
+- **Drawer links** (FR-50-14): Needs attention tasks, steps and goals open in the record drawer.
+- **Phone** (FR-50-15): tiles two per row, goal table as cards, the four steps full screen.
+- Split: `ReportSummary.tsx` into the briefing order and `ReportSummaryParts.tsx`; new `ReportScopeLine`,
+  `PrepareReportPanel`, `ReportPreviewDialog`, `utils/prepareReport.ts`.
+- Docs: `UAT_V50.md`, `UX_TEST_REPORT.md`, the User Guide (Management Report and Reports), API (executive summary,
+  preview), `km-review-v50.csv` (78 Khmer drafts).
+
+---
+
 ## 49.0.0 — Vision Map Timeline: see when, spot what's late, fix dates easily (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 49.0.0](VMS_BRD_V49.0.0.md), all three phases, with the proposed answers to Q-49-2, Q-49-3, Q-49-4

@@ -57,6 +57,18 @@ class ReportSnapshotCodecTest {
 
     /** V38.5: a report saved before blockers had helpers still reads, with no helpers and a zero count. */
     @Test
+    void v50_theOpeningSentencesAreNeverPartOfTheStoredJson() throws Exception {
+        Snapshot snapshot = sample();
+        assertThat(codec.json(snapshot)).doesNotContain("executiveSummary");
+        ManagementReportResponse withSentences = ExecutiveSummary.attach(snapshot.report(), snapshot.summary(), "en");
+        assertThat(withSentences.executiveSummary()).containsExactly("0 goal(s) on track, 0 at risk, 1 off track, 0 done.",
+                "1 task(s) overdue.", "1 item(s) need a decision or support.");
+        // The sentences travel with a comparison, and the Summary without them is the stored one.
+        assertThat(withSentences.withComparison(null).executiveSummary()).hasSize(3);
+        assertThat(withSentences.withExecutiveSummary(null)).isEqualTo(snapshot.summary());
+    }
+
+    @Test
     void aSnapshotSavedBeforeHelpersReadsWithNone() throws Exception {
         String json = codec.json(sample()).replace(",\"helpers\":[]", "").replace(",\"blockersWithoutHelper\":1", "");
         assertThat(json).doesNotContain("\"helpers\"", "blockersWithoutHelper");

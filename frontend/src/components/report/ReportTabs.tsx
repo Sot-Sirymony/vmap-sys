@@ -16,18 +16,20 @@ import { tr } from '../../i18n/translate';
 
 export type ReportTab = 'summary' | 'details' | 'export';
 
-export function reportTabFrom(value: string | null): ReportTab {
-  return value === 'export' || value === 'details' ? value : 'summary';
+export function reportTabFrom(value: string | null, exportTab = true): ReportTab {
+  if (value === 'details') return value;
+  return value === 'export' && exportTab ? value : 'summary';
 }
 
 /**
  * V18 MR-FR-02, V19 RM-FR-13: the report's Summary, Details and Export tabs,
- * shared by the live report and saved reports. The Summary can show content
- * above it, such as a saved report's commentary.
+ * shared by the live report and saved reports. V50: the Summary is a
+ * briefing; a saved report's commentary sits right after the executive
+ * summary (FR-50-03), and the live report has no Export tab (FR-50-11).
  */
 export function ReportTabs({
   report, filter, tab, onTabChange, loadRows, reloadKey, token, download, exportNote, aboveSummary, comparisonHint, sections,
-  onSectionsChange, defaultLanguage, belowExport, onDownloaded,
+  onSectionsChange, defaultLanguage, belowExport, onDownloaded, exportPointer, compareChooser, onOpenRecord,
 }: Readonly<{
   report: ManagementReport | null;
   filter: ReportFilter;
@@ -48,7 +50,17 @@ export function ReportTabs({
   /** V19 RM-FR-25: shown under the Export tab, e.g. a saved report's download history. */
   belowExport?: ReactNode;
   onDownloaded?: () => void;
+  /**
+   * V50 FR-50-11: the live report has no Export tab; this line (with a way to Prepare a report) shows in its place,
+   * so every file comes from a stored report.
+   */
+  exportPointer?: ReactNode;
+  /** V50 FR-50-03: the compare chooser shown on the Summary when there is no comparison. */
+  compareChooser?: ReactNode;
+  /** V50 FR-50-14: opens a "needs attention" task, step or goal in the record drawer. */
+  onOpenRecord?: (kind: 'task' | 'step' | 'goal', id: number) => void;
 }>) {
+  const exportTab = !exportPointer;
   const navigate = useNavigate();
   const empty = report !== null && report.goals.length === 0;
   const emptyState = (
@@ -65,20 +77,23 @@ export function ReportTabs({
   return (
     <>
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs value={tab} onChange={(_event, value: string) => onTabChange(reportTabFrom(value))} aria-label={tr('Report views')}>
+        <Tabs value={tab} onChange={(_event, value: string) => onTabChange(reportTabFrom(value, exportTab))} aria-label={tr('Report views')}>
           <Tab value="summary" label={tr('Summary')} id="report-tab-summary" aria-controls="report-panel-summary" />
           <Tab value="details" label={tr('Details')} id="report-tab-details" aria-controls="report-panel-details" />
-          <Tab value="export" label={tr('Export')} id="report-tab-export" aria-controls="report-panel-export" />
+          {exportTab && <Tab value="export" label={tr('Export')} id="report-tab-export" aria-controls="report-panel-export" />}
         </Tabs>
       </Box>
+      {exportPointer}
 
       <Box role="tabpanel" id="report-panel-summary" aria-labelledby="report-tab-summary" hidden={tab !== 'summary'}>
         {tab === 'summary' && (
           <Stack spacing={2}>
-            {aboveSummary}
+            {(empty || !report) && aboveSummary}
             {empty && emptyState}
             {report && !empty && (
-              <ReportSummary report={report} filter={filter} onShowDetails={() => onTabChange('details')} comparisonHint={comparisonHint} />
+              // V50 FR-50-03: the user's words come right after the executive summary.
+              <ReportSummary report={report} filter={filter} onShowDetails={() => onTabChange('details')} comparisonHint={comparisonHint}
+                compareChooser={compareChooser} yourWords={aboveSummary} onOpenRecord={onOpenRecord} />
             )}
           </Stack>
         )}
@@ -88,14 +103,16 @@ export function ReportTabs({
           <ReportDetailsTab loadRows={loadRows} showDream={report.scope.kind !== 'DREAM'} reloadKey={reloadKey} />
         ))}
       </Box>
-      <Box role="tabpanel" id="report-panel-export" aria-labelledby="report-tab-export" hidden={tab !== 'export'}>
-        {tab === 'export' && (
-          <ReportExportTab token={token} filter={filter} download={download} note={exportNote} sections={sections}
-            onSectionsChange={onSectionsChange} defaultLanguage={defaultLanguage} onDownloaded={onDownloaded}
-            disabledReason={empty ? tr('Add goals to a dream first; there is nothing to export yet.') : ''} />
-        )}
-        {tab === 'export' && belowExport && <Box sx={{ mt: 2 }}>{belowExport}</Box>}
-      </Box>
+      {exportTab && (
+        <Box role="tabpanel" id="report-panel-export" aria-labelledby="report-tab-export" hidden={tab !== 'export'}>
+          {tab === 'export' && (
+            <ReportExportTab token={token} filter={filter} download={download} note={exportNote} sections={sections}
+              onSectionsChange={onSectionsChange} defaultLanguage={defaultLanguage} onDownloaded={onDownloaded}
+              disabledReason={empty ? tr('Add goals to a dream first; there is nothing to export yet.') : ''} />
+          )}
+          {tab === 'export' && belowExport && <Box sx={{ mt: 2 }}>{belowExport}</Box>}
+        </Box>
+      )}
     </>
   );
 }

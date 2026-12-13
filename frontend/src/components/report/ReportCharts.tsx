@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -7,8 +7,8 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import { ChartTooltipContent } from '../dashboard/ChartTooltipContent';
 import { chartPrimary, statusColors } from '../../theme';
-import type { ManagementReport, ObstacleType, Priority, WorkStatus } from '../../types/vision';
-import { obstacleTypeLabels, priorityLabels, workStatusLabels } from '../../utils/enumLabels';
+import type { ManagementReport, ObstacleType, WorkStatus } from '../../types/vision';
+import { obstacleTypeLabels, workStatusLabels } from '../../utils/enumLabels';
 import { tr } from '../../i18n/translate';
 
 /**
@@ -102,61 +102,7 @@ export function TasksByStatusChart({ report }: Readonly<{ report: ManagementRepo
 
 const percentTick = (value: number) => `${value}%`;
 
-/** MR-FR-08: progress (%) per goal, in the goal health table's order. One series, so no legend. */
-export function GoalProgressChart({ report }: Readonly<{ report: ManagementReport }>) {
-  const data = report.goals.map((goal) => ({ name: goal.goalTitle, progress: Number(goal.progress) }));
-  return (
-    <ReportChartCard
-      title={tr('Progress by goal')}
-      summary={tr('Overall progress is {percent}% across {goals} goal(s).', { percent: report.headline.overallProgress, goals: report.goals.length })}
-      headers={[tr('Goal'), tr('Progress')]}
-      rows={data.map((row, index) => ({ label: `${index + 1}. ${row.name}`, values: [`${row.progress}%`] }))}
-      height={Math.max(160, data.length * 32 + 40)}
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
-          <CartesianGrid horizontal={false} />
-          <XAxis type="number" domain={[0, 100]} tickFormatter={percentTick} tickLine={false} axisLine={false} />
-          <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width={160} />
-          <RechartsTooltip content={<ChartTooltipContent />} />
-          <Bar dataKey="progress" name={tr('Progress %')} radius={4} fill={chartPrimary} />
-        </BarChart>
-      </ResponsiveContainer>
-    </ReportChartCard>
-  );
-}
-
-/** MR-FR-09: open tasks by priority, on track and overdue. Two series, so a legend names them. */
-export function PriorityChart({ report }: Readonly<{ report: ManagementReport }>) {
-  const data = report.openTasksByPriority.map((row) => ({
-    key: row.priority,
-    name: tr(priorityLabels[row.priority as Priority]),
-    onTrack: row.onTrack,
-    overdue: row.overdue,
-  }));
-  const open = data.reduce((sum, row) => sum + row.onTrack + row.overdue, 0);
-  const urgent = data.filter((row) => row.key === 'HIGH' || row.key === 'CRITICAL').reduce((sum, row) => sum + row.onTrack + row.overdue, 0);
-  return (
-    <ReportChartCard
-      title={tr('Open tasks by priority')}
-      summary={tr('{open} open task(s), {urgent} of them high or critical.', { open, urgent })}
-      headers={[tr('Priority'), tr('On track'), tr('Overdue')]}
-      rows={data.map((row) => ({ label: row.name, values: [row.onTrack, row.overdue] }))}
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ left: 0, right: 16 }}>
-          <CartesianGrid vertical={false} />
-          <XAxis dataKey="name" tickLine={false} axisLine={false} />
-          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
-          <RechartsTooltip content={<ChartTooltipContent />} />
-          <Legend />
-          <Bar dataKey="onTrack" name={tr('On track')} stackId="open" fill={chartPrimary} />
-          <Bar dataKey="overdue" name={tr('Overdue')} stackId="open" fill={statusColors.DECLINED} radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
-    </ReportChartCard>
-  );
-}
+// V50 FR-50-05: Progress by goal and Open tasks by priority are drawn once, as the bars in ReportSummary.
 
 /** MR-FR-10: open blockers by kind, plus Blocked tasks. One series. */
 export function BlockersChart({ report }: Readonly<{ report: ManagementReport }>) {

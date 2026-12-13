@@ -11,7 +11,7 @@ import { ReportDetailsTab } from './ReportDetailsTab';
 import { ReportSummary } from './ReportSummary';
 
 /**
- * V19 (RM-FR-47, RM-FR-50): a shared final report, read-only, with only the
+ * V19 (RM-FR-47, RM-FR-50): a shared final report (or, V50 FR-50-10, the owner's preview of one), read-only, with only the
  * sections the participant chose and no links into the plan. Used by the
  * public share link and by the coach view.
  */
@@ -42,18 +42,18 @@ export function SharedReportView({ shared, reloadKey, action, error, sharedLine,
           </Typography>
           {shared.finalizedAt && (
             <Typography variant="body2" role="status">
-              {tr('Final · frozen {date}', { date: reportDate(shared.finalizedAt.slice(0, 10)) })}
+              {tr('Final · figures fixed on {date}', { date: reportDate(shared.finalizedAt.slice(0, 10)) })}
             </Typography>
           )}
         </Box>
         {action}
       </Box>
       {error && <Alert severity="error">{error}</Alert>}
-      {shared.commentary && (
+      {/* V50 FR-50-16: the briefing order: the opening sentences, the participant's words, what changed, health, numbers. */}
+      <ReportSummary report={report} filter={{}} shared yourWords={shared.commentary && (
         <ReportCommentaryCard commentary={shared.commentary} editable={false}
           goals={report.goals.map((goal) => ({ goalId: goal.goalId, goalTitle: goal.goalTitle }))} />
-      )}
-      <ReportSummary report={report} filter={{}} shared />
+      )} />
       {shared.rows && (
         // The Details table is its own "Details" card.
         <ReportDetailsTab loadRows={() => Promise.resolve(shared.rows ?? [])} showDream={report.scope.kind !== 'DREAM'}

@@ -63,7 +63,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { to: '/vision-areas', label: tr('Vision Areas'), icon: Compass },
       { to: '/dreams', label: tr('Dreams'), icon: MoonStar },
-      // V37 (D-37-3): Timeline, Management Report and Saved reports are tabs on this page.
+      // V37 (D-37-3): Timeline, Management Report and Reports are tabs on this page.
       { to: '/vision-map', label: tr('Vision Map'), icon: Network },
       { to: '/plan', label: tr('Plan checklist'), icon: ListChecks },
     ],
@@ -133,7 +133,7 @@ export const visionMapTabs: NavItem[] = [
   // V18 (MR-FR-01): plan health and documents to share.
   { to: '/vision-map/report', label: tr('Management Report'), icon: FileBarChart },
   // V19 (RM-FR-17): reports saved from it, draft and final.
-  { to: '/vision-map/reports', label: tr('Saved reports'), icon: FolderClock },
+  { to: '/vision-map/reports', label: tr('Reports'), icon: FolderClock },
 ];
 
 /** V37 (D-37-4): the account menu at the foot of the sidebar, before Log out. */

@@ -240,16 +240,9 @@ public final class ManagementReportDeckWriter {
         notes(slide, text.get(Key.NOTES_SUMMARY));
     }
 
-    /** MR-FR-24 (2): three sentences built by fixed rules. */
+    /** MR-FR-24 (2): three sentences built by fixed rules; V50 the same ones the screen shows (NFR-50-05). */
     List<String> headlineSentences() {
-        Map<String, Long> health = summary.headline().goalsByHealth();
-        long overdue = summary.headline().overdueTasks();
-        int support = supportItems().size();
-        return List.of(
-                text.format(Key.SENTENCE_HEALTH, health.getOrDefault("GREEN", 0L), health.getOrDefault("AMBER", 0L),
-                        health.getOrDefault("RED", 0L), health.getOrDefault("DONE", 0L) + health.getOrDefault("DONE_OPEN_WORK", 0L)),
-                overdue == 0 ? text.get(Key.SENTENCE_NOTHING_OVERDUE) : text.format(Key.SENTENCE_OVERDUE, overdue),
-                support == 0 ? text.get(Key.SENTENCE_NO_SUPPORT) : text.format(Key.SENTENCE_SUPPORT, support));
+        return ExecutiveSummary.sentences(report, summary, text);
     }
 
     private void progressSlide() {

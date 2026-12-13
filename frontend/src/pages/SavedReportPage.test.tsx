@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
 import * as dreamApi from '../api/dreamApi';
 import * as savedReportApi from '../api/savedReportApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { currentLocation, renderPage } from '../test/render';
+import { saveBlob } from '../utils/saveBlob';
 import type { ManagementReport, SavedReport } from '../types/vision';
 import { SavedReportPage, filterOf } from './SavedReportPage';
 
@@ -13,6 +14,7 @@ vi.mock('../api/savedReportApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/visionAreaApi');
+vi.mock('../utils/saveBlob');
 
 const summary = {
   scope: { kind: 'DREAM', dreamId: 7, label: 'Publish a study' },
@@ -46,6 +48,12 @@ function open() {
   renderPage(<SavedReportPage />, { route: '/vision-map/reports/3', path: '/vision-map/reports/:id' });
 }
 
+/** V50 FR-50-01: a report in progress changes its settings from Change on the scope line. */
+async function openControls() {
+  const line = await screen.findByRole('region', { name: 'What the report covers' });
+  await userEvent.click(within(line).getByRole('button', { name: 'Change' }));
+}
+
 describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -59,10 +67,13 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.getCoachShare).mockResolvedValue({ available: false, shared: false, sections: [] });
     vi.mocked(savedReportApi.saveReportCommentary).mockImplementation(async (_token, _id, commentary) => saved({ commentary }));
   });
+  afterEach(() => localStorage.clear());
 
   it('shows a draft with live figures, editable commentary and settings, and saves the commentary on leaving a field (RM-FR-27)', async () => {
     open();
-    expect(await screen.findByText('Draft · figures update until you finalise')).toBeInTheDocument();
+    expect(await screen.findByText('In progress · figures update until you finalise')).toBeInTheDocument();
+    expect(savedReportApi.getSavedReport).toHaveBeenCalledWith('token', 3, 'en');
+    await openControls();
     expect(screen.getByRole('combobox', { name: 'Report on' })).toBeInTheDocument();
     const commentary = screen.getByRole('region', { name: 'Commentary' });
     const highlights = within(commentary).getByLabelText('Highlights');
@@ -109,14 +120,14 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.finalizeSavedReport).mockResolvedValue(saved({ status: 'FINAL', finalizedAt: '2026-11-17T09:00:00Z',
       periodFrom: '2026-11-01', periodTo: '2026-11-17', verified: true }));
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Finalise' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalise and fix the figures' }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(/Figures will be frozen as of/)).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise' }));
-    expect(await screen.findByText(/Final · frozen/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/The figures will be fixed on Nov 17, 2026/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise and fix the figures' }));
+    expect(await screen.findByText(/Final · figures fixed on/)).toBeInTheDocument();
     expect(savedReportApi.finalizeSavedReport).toHaveBeenCalledWith('token', 3, 'en');
-    expect(screen.queryByRole('combobox', { name: 'Report on' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete draft' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     const commentary = screen.getByRole('region', { name: 'Commentary' });
     expect(within(commentary).getByText('- Venue may cancel')).toBeInTheDocument();
     expect(within(commentary).queryByRole('textbox')).not.toBeInTheDocument();
@@ -143,6 +154,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.archiveSavedReport).mockResolvedValue(saved({ archived: true }));
     vi.mocked(savedReportApi.deleteSavedReport).mockResolvedValue(undefined);
     open();
+    await openControls();
     await userEvent.click(await screen.findByRole('combobox', { name: 'Period' }));
     await userEvent.click(screen.getByRole('option', { name: 'Last month' }));
     await waitFor(() => expect(savedReportApi.updateSavedReport).toHaveBeenCalledWith('token', 3,
@@ -151,8 +163,8 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(await screen.findByRole('button', { name: 'Restore' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete draft' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Delete this report in progress?' })).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(currentLocation()).toBe('/vision-map/reports'));
   });
 
@@ -166,6 +178,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.updateSavedReport).mockResolvedValue(saved({ compareToReportId: 1 }));
     open();
     expect(await screen.findByText('Finalise this report to compare the next one with it.')).toBeInTheDocument();
+    await openControls();
     const picker = await screen.findByRole('combobox', { name: 'Compare with' });
     await waitFor(() => expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual([
       'The latest final report', 'October (R-002, Oct 31, 2026)', 'September (R-001, Sep 30, 2026)']));
@@ -191,7 +204,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(within(include).getByRole('checkbox', { name: 'Blockers' })).not.toBeChecked();
     await userEvent.click(within(include).getByRole('checkbox', { name: 'Blockers' }));
     expect(savedReportApi.saveReportSections).toHaveBeenCalledWith('token', 3, ['SUMMARY', 'DETAILS', 'BLOCKERS']);
-    expect(screen.getByText(/These files show the figures frozen on/)).toBeInTheDocument();
+    expect(screen.getByText(/These files show the figures fixed on/)).toBeInTheDocument();
   });
 
   it('rmFr46: shares a final report after showing what the reviewer sees, shows the link once, and stops it (RM-FR-48)', async () => {
@@ -258,6 +271,80 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'New report from this' }));
     await waitFor(() => expect(currentLocation()).toBe('/vision-map/reports/9'));
+  });
+
+  it('fr50_09: prepares in four steps, each saying done or to do, in any order (AC-50-04)', async () => {
+    vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValue({ highlights: '- Completed 2 task(s)' });
+    renderPage(<SavedReportPage />, { route: '/vision-map/reports/3?prepare=1', path: '/vision-map/reports/:id' });
+    const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
+    expect(within(panel).getByText('1 of 4 steps done')).toBeInTheDocument();
+    expect(within(panel).getByRole('listitem', { name: 'Step 1: What it covers, to do' })).toHaveTextContent('Publish a study · This month');
+    // The risks note already counts as the user's words.
+    expect(within(panel).getByRole('listitem', { name: 'Step 2: Your words, done' })).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: 'This is right' }));
+    expect(within(panel).getByRole('listitem', { name: 'Step 1: What it covers, done' })).toBeInTheDocument();
+    expect(within(panel).getByText('2 of 4 steps done')).toBeInTheDocument();
+    // Sharing needs the figures fixed first.
+    expect(within(panel).getByRole('button', { name: 'Share link' })).toBeDisabled();
+    expect(within(panel).getByText('Finalise first to share a link or with your coach.')).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Suggest a draft' }));
+    expect(await screen.findByDisplayValue('- Completed 2 task(s)')).toBeInTheDocument();
+
+    // R-03: the panel can be hidden, and comes back from the page actions.
+    await userEvent.click(within(panel).getByRole('button', { name: 'Hide steps' }));
+    expect(screen.queryByRole('complementary', { name: 'Prepare a report' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Prepare: 2 of 4 steps done' }));
+    expect(screen.getByRole('complementary', { name: 'Prepare a report' })).toBeInTheDocument();
+  });
+
+  it('fr50_09: Send → PDF finalises first, then downloads, and the step is done (AC-50-05)', async () => {
+    const final = saved({ status: 'FINAL', finalizedAt: '2026-11-17T09:00:00Z', verified: true, sections: ['COMMENTARY'] });
+    vi.mocked(savedReportApi.finalizeSavedReport).mockResolvedValue(final);
+    vi.mocked(savedReportApi.downloadSavedReport).mockResolvedValue({ blob: new Blob(['%PDF']), fileName: 'November_progress.pdf' });
+    open();
+    const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'PDF' }));
+    const dialog = screen.getByRole('dialog', { name: 'Finalise and fix the figures?' });
+    expect(dialog).toHaveTextContent('Finalise first, then the file downloads. The figures will be fixed on Nov 17, 2026.');
+    expect(savedReportApi.downloadSavedReport).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise and fix the figures' }));
+    await waitFor(() => expect(savedReportApi.downloadSavedReport).toHaveBeenCalledWith('token', 3, 'pdf', 'en', { sections: ['COMMENTARY'] }));
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'November_progress.pdf');
+    expect(await screen.findByText('Downloaded November_progress.pdf.')).toBeInTheDocument();
+    expect(within(screen.getByRole('complementary', { name: 'Prepare a report' })).getByRole('listitem', { name: 'Step 4: Send, done' }))
+      .toBeInTheDocument();
+  });
+
+  it('fr50_10: Preview as reader shows the reviewer\'s view and makes no link (AC-50-06)', async () => {
+    vi.mocked(savedReportApi.previewSavedReport).mockResolvedValue({
+      name: 'November progress', code: 'R-003', sharedBy: 'Dara', language: 'en', finalizedAt: null, expiresAt: null,
+      sections: ['COMMENTARY', 'GOAL_HEALTH', 'CHANGES'], commentary: saved().commentary, rows: null,
+      report: { ...summary, attention: [], owners: [], executiveSummary: ['1 goal(s) on track, 0 at risk, 0 off track, 0 done.'] },
+    });
+    open();
+    const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Preview as reader' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Preview as reader' });
+    const reader = await within(dialog).findByTestId('reader-preview');
+    expect(within(reader).getByText('Dara shared this report with you')).toBeInTheDocument();
+    expect(within(reader).getByTestId('executive-summary')).toHaveTextContent('1 goal(s) on track');
+    expect(within(reader).queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument();
+    expect(savedReportApi.previewSavedReport).toHaveBeenCalledWith('token', 3, ['COMMENTARY', 'GOAL_HEALTH', 'CHANGES']);
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Details / Report rows' }));
+    await waitFor(() => expect(savedReportApi.previewSavedReport).toHaveBeenLastCalledWith('token', 3,
+      ['COMMENTARY', 'GOAL_HEALTH', 'DETAILS', 'CHANGES']));
+    expect(savedReportApi.createReportShare).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close the preview' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(within(panel).getByRole('listitem', { name: 'Step 3: Check, done' })).toBeInTheDocument();
+  });
+
+  it('fr50_10: says why the preview could not load', async () => {
+    vi.mocked(savedReportApi.previewSavedReport).mockRejectedValue(new Error('Report not found.'));
+    open();
+    const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Preview as reader' }));
+    expect(await within(screen.getByRole('dialog')).findByText('Report not found.')).toBeInTheDocument();
   });
 
   it('shows why a report could not open, and maps saved settings back to the controls', async () => {

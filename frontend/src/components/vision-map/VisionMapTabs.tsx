@@ -5,7 +5,7 @@ import { activeNavTo, visionMapTabs } from '../layout/nav-items';
 
 /**
  * V37 (D-37-3): one tab bar for the Vision Map pages: Map, Timeline,
- * Management Report and Saved reports. Each tab is a link to its own page,
+ * Management Report and Reports (named Saved reports before V50, FR-50-07). Each tab is a link to its own page,
  * so routes and bookmarks are unchanged. A dream tree (/dreams/{id}) and a
  * saved report (/vision-map/reports/{id}) mark the tab they belong to.
  */

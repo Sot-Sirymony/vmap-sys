@@ -56,7 +56,7 @@ describe('SharedReportPage (V19 RM-FR-47)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'November progress' })).toBeInTheDocument();
     expect(getSharedReport).toHaveBeenCalledWith('abc123');
     expect(screen.getByText('Dara shared this report with you')).toBeInTheDocument();
-    expect(screen.getByText('Final · frozen Nov 30, 2026')).toBeInTheDocument();
+    expect(screen.getByText('Final · figures fixed on Nov 30, 2026')).toBeInTheDocument();
     expect(screen.getByText('- Booked the hall')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Goal health' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument();

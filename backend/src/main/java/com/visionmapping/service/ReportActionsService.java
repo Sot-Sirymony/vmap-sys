@@ -8,6 +8,7 @@ import com.visionmapping.dto.response.ReportShareResponse;
 import com.visionmapping.dto.response.SharedReportResponse;
 import com.visionmapping.service.ManagementReportService.ReportFile;
 import com.visionmapping.service.ai.ReportCommentaryAiService;
+import com.visionmapping.service.report.ExecutiveSummary;
 import com.visionmapping.service.report.ReportExtras;
 import com.visionmapping.service.report.ReportSection;
 import com.visionmapping.service.support.RequestRateLimiter;
@@ -39,10 +40,15 @@ public class ReportActionsService {
 
     /** The live summary, or (RM-FR-32) compared with one of the participant's final reports on the same scope. */
     public ManagementReportResponse summary(ReportQuery query) {
-        if (query.compareTo() == null) {
-            return reports.summary(query.toScope());
-        }
-        return savedReports.live(query.toScope(), query.compareTo()).summary();
+        return summary(query, "en");
+    }
+
+    /** V50 FR-50-02: the Summary with its opening sentences in the given language, as the files start with. */
+    public ManagementReportResponse summary(ReportQuery query, @Nullable String language) {
+        ManagementReportService.Built built = query.compareTo() == null
+                ? reports.live(query.toScope())
+                : savedReports.live(query.toScope(), query.compareTo());
+        return ExecutiveSummary.attach(built.report(), built.summary(), language == null ? "en" : language);
     }
 
     /** The live report as Excel; the chosen sections and a Changes sheet when asked (V19 RM-FR-39, RM-FR-40). */

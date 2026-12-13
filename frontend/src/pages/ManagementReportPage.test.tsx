@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as reportApi from '../api/reportApi';
 import * as savedReportApi from '../api/savedReportApi';
@@ -13,6 +13,7 @@ vi.mock('../api/reportApi');
 vi.mock('../api/savedReportApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/visionAreaApi');
+vi.mock('../components/record-detail/RecordDetail', () => ({ RecordDetail: () => <p>Record drawer</p> }));
 
 const report = (overrides: Partial<ManagementReport> = {}): ManagementReport => ({
   scope: { kind: 'ALL', areaId: null, dreamId: null, label: null },
@@ -68,7 +69,7 @@ const report = (overrides: Partial<ManagementReport> = {}): ManagementReport => 
 const areas = [{ id: 3, name: 'Career', archived: false }] as VisionArea[];
 const dreams = [{ id: 7, title: 'Publish a study', archived: false }, { id: 8, title: 'Old dream', archived: true }] as Dream[];
 
-describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
+describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(savedReportApi.listSavedReports).mockResolvedValue([]);
@@ -76,13 +77,24 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
     vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue(areas);
     vi.mocked(dreamApi.listDreams).mockResolvedValue(dreams);
   });
+  afterEach(() => localStorage.clear());
 
-  it('opens on the Summary tab for all dreams, with the scope and date (MRC-01)', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
-    expect(await screen.findByText(/All dreams · This month · as of/)).toBeInTheDocument();
-    expect(reportApi.getManagementReport).toHaveBeenCalledWith('token', {});
+  const open = (route = '/vision-map/report') => renderPage(<ManagementReportPage />, { route, path: '/vision-map/report' });
+  const scopeLine = () => screen.findByRole('region', { name: 'What the report covers' });
+  /** FR-50-01: the controls open from Change on the scope line. */
+  async function openControls(more = false) {
+    await userEvent.click(within(await scopeLine()).getByRole('button', { name: 'Change' }));
+    if (more) await userEvent.click(screen.getByRole('button', { name: 'More filters' }));
+  }
+
+  it('opens on the Summary tab for all dreams, with one scope line (MRC-01, FR-50-01)', async () => {
+    open();
+    expect(await scopeLine()).toHaveTextContent(/Reporting on All dreams · This month · as of Nov 16, 2026/);
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenCalledWith('token', {}, 'en'));
     expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('41.5%')).toBeInTheDocument();
+    expect(await screen.findByText('41.5%')).toBeInTheDocument();
+    // The controls stay closed until Change.
+    expect(screen.queryByRole('combobox', { name: 'Report on' })).not.toBeInTheDocument();
     // Tiles link to exactly the rows they count.
     expect(screen.getByRole('link', { name: /Overdue tasks/ })).toHaveAttribute('href', '/tasks?overdue=true');
     expect(screen.getByRole('link', { name: /Blocked tasks/ })).toHaveAttribute('href', '/tasks?status=BLOCKED');
@@ -91,49 +103,74 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
 
   it('says how many open blockers have no helper yet and links to the obstacles in scope (V38.5)', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ blockersWithoutHelper: 3 }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=1', path: '/vision-map/report' });
+    open('/vision-map/report?dreamId=1');
     expect(await screen.findByText('3 open blocker(s) have no helper yet.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add helpers' })).toHaveAttribute('href', '/obstacles?dreamId=1');
   });
 
   it('says nothing about helpers when every open blocker has one (V38.5)', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ blockersWithoutHelper: 0 }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
-    await screen.findByText(/All dreams · This month · as of/);
+    open();
+    await screen.findByText('41.5%');
     expect(screen.queryByText(/have no helper yet/)).not.toBeInTheDocument();
   });
 
-  it('lays the Summary out as the prototype: header, six tiles, two charts, goal health beside needs attention', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
-    expect(await screen.findByRole('heading', { name: 'Summary', level: 2 })).toBeInTheDocument();
-    expect(screen.getByText(/Generated/)).toBeInTheDocument();
-    const tiles = screen.getByRole('region', { name: 'Key metrics' });
-    expect(within(tiles).getByText('Across 2 active goal(s)')).toBeInTheDocument();
-    expect(within(tiles).getByText('0 on track, 1 at risk, 1 off track')).toBeInTheDocument();
-    expect(within(tiles).getByText('2 money, 1 knowledge')).toBeInTheDocument();
-    expect(within(tiles).getByText('View overdue tasks')).toBeInTheDocument();
-    expect(within(tiles).getByText(/^Due by /)).toBeInTheDocument();
-    const charts = screen.getByRole('region', { name: 'Progress and task charts' });
-    expect(within(charts).getByRole('region', { name: 'Progress by goal' })).toHaveTextContent('1 of 3 goal(s) are above 70%; the lowest is Collect the data at 20%.');
-    expect(within(charts).getByText('High priority (8 on track, 3 overdue)')).toBeInTheDocument();
-    // The other charts and the full goal table wait under More detail.
-    expect(screen.queryByRole('region', { name: 'Tasks by status' })).not.toBeInTheDocument();
+  it('fr50_02_03: reads as a briefing: the executive summary, then attention, health, numbers; charts wait under Charts', async () => {
+    vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
+      executiveSummary: ['0 goal(s) on track, 1 at risk, 1 off track, 1 done.', '5 task(s) overdue.', 'Nothing needs a decision right now.'],
+    }));
+    open();
+    const summary = await screen.findByTestId('executive-summary');
+    expect(summary).toHaveTextContent('0 goal(s) on track, 1 at risk, 1 off track, 1 done. 5 task(s) overdue. Nothing needs a decision right now.');
+    const order = ['In short', 'Needs attention', 'Goal health', 'Key metrics', 'This period']
+      .map((name) => screen.getByRole('region', { name }));
+    order.slice(1).forEach((region, index) => {
+      // eslint-disable-next-line no-bitwise
+      expect(order[index].compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    // AC-50-03: no comparison yet, so a line offers one, with a chooser that says why it is empty.
+    expect(screen.getByText('Compare with your last final report to see what changed.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Compare with' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'No final report on this scope yet' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Progress by goal' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Generated/)).not.toBeInTheDocument();
   });
 
-  it('summarises each chart in words and offers the same numbers as a table (MRC-03, MR-FR-13)', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
-    const progress = await screen.findByRole('region', { name: 'Progress by goal' });
+  it('fr50_04: health in words, with what the words mean', async () => {
+    open();
+    const tiles = await screen.findByRole('region', { name: 'Key metrics' });
+    expect(within(tiles).getByText('1 at risk · 1 off track')).toBeInTheDocument();
+    expect(within(tiles).getByText('Across 2 active goal(s)')).toBeInTheDocument();
+    expect(within(tiles).getByText('2 money, 1 knowledge')).toBeInTheDocument();
+    expect(within(tiles).getByText(/^Due by /)).toBeInTheDocument();
+    const meaning = screen.getByRole('button', { name: 'What do these mean?' });
+    expect(meaning).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(meaning);
+    const words = screen.getByRole('region', { name: 'What the health words mean' });
+    expect(within(words).getByText('Overdue, or a blocked task or a critical blocker.')).toBeInTheDocument();
+    expect(within(words).getByText('Overdue work, an open blocker, or more than 20 points behind schedule.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide the meanings' }));
+    expect(screen.queryByRole('region', { name: 'What the health words mean' })).not.toBeInTheDocument();
+  });
+
+  it('fr50_05: each chart once under Charts, in words and as a table, and Charts stays open next time (MRC-03, Q-50-6)', async () => {
+    const { unmount } = open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Charts' }));
+    expect(screen.getAllByRole('region', { name: 'Progress by goal' })).toHaveLength(1);
+    expect(screen.getAllByRole('region', { name: 'Open tasks by priority' })).toHaveLength(1);
+    const progress = screen.getByRole('region', { name: 'Progress by goal' });
+    expect(progress).toHaveTextContent('1 of 3 goal(s) are above 70%; the lowest is Collect the data at 20%.');
     await userEvent.click(within(progress).getByRole('button', { name: 'Show as table' }));
     const redRow = within(progress).getByRole('cell', { name: 'Collect the data' }).closest('tr') as HTMLElement;
     expect(within(redRow).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Collect the data', '20%', 'Off track']);
 
-    const priority = screen.getAllByRole('region', { name: 'Open tasks by priority' })[0];
+    const priority = screen.getByRole('region', { name: 'Open tasks by priority' });
     expect(within(priority).getByText('4 of 5 overdue task(s) are high or critical priority.')).toBeInTheDocument();
+    expect(within(priority).getByText('High priority (8 on track, 3 overdue)')).toBeInTheDocument();
     await userEvent.click(within(priority).getByRole('button', { name: 'Show as table' }));
     const highRow = within(priority).getByRole('cell', { name: 'High' }).closest('tr') as HTMLElement;
     expect(within(highRow).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['High', '8', '3']);
 
-    await userEvent.click(screen.getByRole('button', { name: 'More detail: all charts and the goal table' }));
     const status = screen.getByRole('region', { name: 'Tasks by status' });
     expect(within(status).getByText('12 of 40 tasks are completed.')).toBeInTheDocument();
     await userEvent.click(within(status).getByRole('button', { name: 'Show as table' }));
@@ -146,15 +183,15 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
     expect(within(blockers).getByText('2 blocked task(s) and 3 open blocker(s) on steps or tasks.')).toBeInTheDocument();
     await userEvent.click(within(blockers).getByRole('button', { name: 'Show as table' }));
     expect(within(blockers).getByRole('cell', { name: 'Money' })).toBeInTheDocument();
+    unmount();
 
-    const detailedProgress = screen.getAllByRole('region', { name: 'Progress by goal' })[1];
-    await userEvent.click(within(detailedProgress).getByRole('button', { name: 'Show as table' }));
-    expect(within(detailedProgress).getByRole('cell', { name: '1. Collect the data' })).toBeInTheDocument();
+    open();
+    expect(await screen.findByRole('button', { name: 'Hide charts' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('shows the 12-week trend in words and as a table, or says there is no history yet (MR-FR-14)', async () => {
-    const { unmount } = renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
-    await userEvent.click(await screen.findByRole('button', { name: 'More detail: all charts and the goal table' }));
+    const { unmount } = open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Charts' }));
     const trend = screen.getByRole('region', { name: 'Progress over the last 12 weeks' });
     expect(within(trend).getByText('Average task progress went from 20% to 42% over 3 week(s).')).toBeInTheDocument();
     await userEvent.click(within(trend).getByRole('button', { name: 'Show as table' }));
@@ -163,14 +200,13 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
     unmount();
 
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ trend: [] }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
-    await userEvent.click(await screen.findByRole('button', { name: 'More detail: all charts and the goal table' }));
-    const empty = screen.getByRole('region', { name: 'Progress over the last 12 weeks' });
+    open();
+    const empty = await screen.findByRole('region', { name: 'Progress over the last 12 weeks' });
     expect(within(empty).getByText('No progress history yet. It builds up as tasks move.')).toBeInTheDocument();
   });
 
-  it('rates each goal with a label, not colour alone, and lists what needs attention (MRC-04, MR-FR-12)', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
+  it('rates each goal with a label, not colour alone; needs attention opens tasks in the drawer (MRC-04, FR-50-14)', async () => {
+    open();
     const health = await screen.findByRole('region', { name: 'Goal health' });
     expect(within(screen.getByTestId('goal-health-1')).getByText('Off track')).toBeInTheDocument();
     expect(within(health).getByText('At risk')).toBeInTheDocument();
@@ -180,54 +216,58 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
 
     const attention = screen.getByRole('region', { name: 'Needs attention' });
     expect(within(attention).getByRole('link', { name: /Resolve\s*: No budget/ })).toHaveAttribute('href', '/obstacles?goalId=1');
-    expect(within(attention).getByRole('link', { name: /Open task\s*: Print forms/ })).toHaveAttribute('href', '/tasks?stepId=4');
     expect(within(attention).getByText('Critical blocker · Collect the data › Run the survey')).toBeInTheDocument();
 
-    // The next action is in the full goal table under More detail.
-    await userEvent.click(screen.getByRole('button', { name: 'More detail: all charts and the goal table' }));
+    // FR-50-06: the goal table, with dates in the user's format.
     const details = screen.getByRole('region', { name: 'Goal details' });
     const redRow = within(details).getByText('Collect the data').closest('tr') as HTMLElement;
     expect(within(redRow).getByText('Call the hall manager')).toBeInTheDocument();
+    expect(within(redRow).getByText('Nov 1, 2026')).toBeInTheDocument();
+    expect(within(details).queryByText('2026-11-01')).not.toBeInTheDocument();
+
+    await userEvent.click(within(attention).getByRole('button', { name: /Open task\s*: Print forms/ }));
+    await waitFor(() => expect(currentLocation()).toBe('/vision-map/report?open=11&openKind=task'));
+    expect(await screen.findByText('Record drawer')).toBeInTheDocument();
   });
 
   it('reports on one dream or one vision area, kept in the URL (MRC-02)', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
       scope: { kind: 'DREAM', dreamId: 7, label: 'Publish a study' },
     }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=7', path: '/vision-map/report' });
-    expect(await screen.findByText(/Publish a study · This month · as of/)).toBeInTheDocument();
-    expect(reportApi.getManagementReport).toHaveBeenCalledWith('token', { dreamId: 7 });
+    open('/vision-map/report?dreamId=7');
+    expect(await scopeLine()).toHaveTextContent(/Reporting on Publish a study · This month · as of/);
+    expect(reportApi.getManagementReport).toHaveBeenCalledWith('token', { dreamId: 7 }, 'en');
     // One dream: the goal table has no Dream column, and tiles link within the dream.
-    await userEvent.click(screen.getByRole('button', { name: 'More detail: all charts and the goal table' }));
-    const details = screen.getByRole('region', { name: 'Goal details' });
+    const details = await screen.findByRole('region', { name: 'Goal details' });
     expect(within(details).queryByRole('columnheader', { name: /Dream/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Overdue tasks/ })).toHaveAttribute('href', '/tasks?overdue=true&dreamId=7');
 
+    await openControls();
     await userEvent.click(screen.getByRole('combobox', { name: 'Report on' }));
     await userEvent.click(screen.getByRole('option', { name: 'One vision area' }));
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { areaId: 3 }));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { areaId: 3 }, 'en'));
     await userEvent.click(screen.getByRole('combobox', { name: 'Report on' }));
     await userEvent.click(screen.getByRole('option', { name: 'All dreams' }));
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', {}));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', {}, 'en'));
   });
 
-  it('explains what to add when there is nothing to report, and shows the Export tab (MR-FR-05)', async () => {
+  it('explains what to add when there is nothing to report; there is no Export tab (MR-FR-05, FR-50-11)', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ goals: [], attention: [], unplacedObstacles: 0 }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
+    open('/vision-map/report?tab=export');
     expect(await screen.findByText('Nothing to report yet')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Export' }));
-    expect(screen.getByRole('button', { name: 'Export to Excel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Export to PowerPoint' })).toBeDisabled();
+    expect(screen.queryByRole('tab', { name: 'Export' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/To send this, use Prepare a report\./)).toBeInTheDocument();
   });
 
   it('rmFr01: says why each goal has its health, in words under the label', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
+    open();
     await screen.findByRole('region', { name: 'Goal health' });
     expect(within(screen.getByTestId('goal-health-1')).getByText('Target date passed 15 day(s) ago · Critical blocker: No budget')).toBeInTheDocument();
     expect(within(screen.getByTestId('goal-health-2')).getByText('Progress 45% with 70% of the time gone')).toBeInTheDocument();
   });
 
-  it('rmFr02: a completed goal with open tasks is "Done – open work" and needs finishing or reopening', async () => {
+  it('rmFr02: a completed goal with open tasks is "Done – open work" and opens in the drawer', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
       goals: [{ goalId: 5, goalCode: 'G-005', goalTitle: 'Build the team', dreamId: 7, dreamTitle: 'Publish a study',
         health: 'DONE_OPEN_WORK', progress: 100, targetDate: null, overdueTasks: 0, blockedItems: 0, nextAction: 'Hire',
@@ -235,17 +275,18 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
       attention: [{ kind: 'REOPEN_OR_FINISH', itemType: 'GOAL', itemId: 5, title: 'Build the team', context: 'Publish a study',
         stepId: null, goalId: 5 }],
     }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
+    open();
     const health = await screen.findByRole('region', { name: 'Goal health' });
     expect(within(health).getByText('Done – open work')).toBeInTheDocument();
     expect(within(health).getByText('Completed, but 2 task(s) are still open')).toBeInTheDocument();
     const attention = screen.getByRole('region', { name: 'Needs attention' });
     expect(within(attention).getByText(/Reopen or finish/)).toBeInTheDocument();
-    expect(within(attention).getByRole('link', { name: /Open goal\s*: Build the team/ })).toHaveAttribute('href', '/tasks?goalId=5');
+    await userEvent.click(within(attention).getByRole('button', { name: /Open goal\s*: Build the team/ }));
+    await waitFor(() => expect(currentLocation()).toBe('/vision-map/report?open=5&openKind=goal'));
   });
 
   it('rmFr08: shows what happened in the period, and notes when status figures are today\'s', async () => {
-    const { unmount } = renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
+    const { unmount } = open();
     const period = await screen.findByRole('region', { name: 'This period' });
     expect(within(period).getByText('This period: This month')).toBeInTheDocument();
     expect(within(period).getByText('Tasks completed').nextSibling).toHaveTextContent('9');
@@ -257,22 +298,23 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
       period: { kind: 'LAST_MONTH', from: '2026-10-01', to: '2026-10-31', statusAsOfToday: true, closedBeforeRecording: true },
     }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?period=LAST_MONTH', path: '/vision-map/report' });
+    open('/vision-map/report?period=LAST_MONTH');
     const past = await screen.findByRole('region', { name: 'This period' });
     expect(within(past).getByText(/Status figures are as of today/)).toBeInTheDocument();
     expect(within(past).getByText(/before the app recorded when blockers were closed/)).toBeInTheDocument();
-    expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { period: 'LAST_MONTH' });
-    expect(screen.getByText(/All dreams · Last month · as of/)).toBeInTheDocument();
+    expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { period: 'LAST_MONTH' }, 'en');
+    expect(await scopeLine()).toHaveTextContent(/Reporting on All dreams · Last month · as of/);
   });
 
   it('rmFr06: picks a preset at once, and a custom period only when its dates are valid', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=7', path: '/vision-map/report' });
+    open('/vision-map/report?dreamId=7');
     await screen.findByRole('region', { name: 'This period' });
-    expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7 });
+    expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7 }, 'en');
+    await openControls();
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Period' }));
     await userEvent.click(screen.getByRole('option', { name: 'This quarter' }));
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7, period: 'THIS_QUARTER' }));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7, period: 'THIS_QUARTER' }, 'en'));
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Period' }));
     await userEvent.click(screen.getByRole('option', { name: 'Custom dates' }));
@@ -287,29 +329,37 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
     await userEvent.type(screen.getByLabelText('To'), '2026-11-12');
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
     await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token',
-      { dreamId: 7, period: 'CUSTOM', from: '2026-11-10', to: '2026-11-12' }));
+      { dreamId: 7, period: 'CUSTOM', from: '2026-11-10', to: '2026-11-12' }, 'en'));
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Period' }));
     await userEvent.click(screen.getByRole('option', { name: 'This month' }));
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7 }));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7 }, 'en'));
   });
 
-  it('rmFr10: filters by priority, owner, health and completed goals in the URL, and resets them', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report', path: '/vision-map/report' });
+  it('rmFr10: More filters by priority, owner, health and completed goals, shown as chips that remove themselves', async () => {
+    open();
     await screen.findByRole('region', { name: 'This period' });
+    await openControls(true);
     await userEvent.click(screen.getByRole('combobox', { name: 'Priority' }));
     await userEvent.click(screen.getByRole('option', { name: 'Critical' }));
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { priorities: ['CRITICAL'] }));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { priorities: ['CRITICAL'] }, 'en'));
     await userEvent.click(screen.getByRole('combobox', { name: 'Owner' }));
     await userEvent.click(screen.getByRole('option', { name: 'Sok' }));
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { priorities: ['CRITICAL'], owner: 'Sok' }));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { priorities: ['CRITICAL'], owner: 'Sok' }, 'en'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Include completed goals' }));
     await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token',
-      { priorities: ['CRITICAL'], owner: 'Sok', includeCompleted: false }));
+      { priorities: ['CRITICAL'], owner: 'Sok', includeCompleted: false }, 'en'));
     expect(currentLocation()).toBe('/vision-map/report?priority=CRITICAL&owner=Sok&completed=0');
+
+    const chips = screen.getByRole('group', { name: 'Filters in use' });
+    expect(within(chips).getByText('Priority: Critical')).toBeInTheDocument();
+    expect(within(chips).getByText('Completed goals left out')).toBeInTheDocument();
+    await userEvent.click(within(chips).getByLabelText('Remove Owner: Sok'));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token',
+      { priorities: ['CRITICAL'], includeCompleted: false }, 'en'));
     await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', {}));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', {}, 'en'));
   });
 
   it('rmFr13: the Details tab lists the rows with search and quick filters', async () => {
@@ -320,7 +370,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
       { goalId: 1, stepId: 4, taskId: 12, dream: 'Publish a study', goal: 'Collect the data', step: 'Run the survey', task: 'Book room',
         issues: [], progress: 100, priority: 'LOW', due: null, nextAction: '', completed: true, blocked: false, overdue: false, dueSoon: false },
     ]);
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?tab=details', path: '/vision-map/report' });
+    open('/vision-map/report?tab=details');
     const details = await screen.findByRole('region', { name: 'Details' });
     expect(await within(details).findByRole('link', { name: 'Print forms' })).toHaveAttribute('href', '/tasks?stepId=4');
     expect(within(details).getByText('Blocked: Printer broken')).toBeInTheDocument();
@@ -334,20 +384,38 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
     expect(within(details).queryByText('Print forms')).not.toBeInTheDocument();
   });
 
-  it('rmFr16: Save as report keeps the scope, period and filters and opens the saved draft', async () => {
-    vi.mocked(savedReportApi.createSavedReport).mockResolvedValue({ id: 42 } as never);
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=7&period=LAST_MONTH', path: '/vision-map/report' });
+  it('fr50_09_12: Prepare a report keeps the scope, takes last time\'s sections and language, and opens the four steps', async () => {
+    vi.mocked(savedReportApi.listSavedReports).mockResolvedValue([
+      { id: 3, status: 'FINAL', language: 'km', sections: ['COMMENTARY', 'CHANGES'], createdAt: '2026-10-31T09:00:00Z', scopeKind: 'ALL' },
+      { id: 2, status: 'FINAL', language: 'en', sections: [], createdAt: '2026-09-30T09:00:00Z', scopeKind: 'ALL' },
+    ] as never);
+    vi.mocked(savedReportApi.createSavedReport).mockResolvedValue({ id: 42, sections: [] } as never);
+    vi.mocked(savedReportApi.saveReportSections).mockResolvedValue({} as never);
+    open('/vision-map/report?dreamId=7&period=LAST_MONTH');
     await screen.findByRole('region', { name: 'This period' });
-    await userEvent.click(screen.getByRole('button', { name: 'Save as report' }));
-    await waitFor(() => expect(currentLocation()).toBe('/vision-map/reports/42'));
-    expect(savedReportApi.createSavedReport).toHaveBeenCalledWith('token', { dreamId: 7, period: 'LAST_MONTH', language: 'en' });
+    expect(screen.queryByRole('button', { name: 'Save as report' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Prepare a report' })[0]);
+    await waitFor(() => expect(currentLocation()).toBe('/vision-map/reports/42?prepare=1'));
+    expect(savedReportApi.createSavedReport).toHaveBeenCalledWith('token',
+      { dreamId: 7, period: 'LAST_MONTH', language: 'km', compareToReportId: undefined });
+    expect(savedReportApi.saveReportSections).toHaveBeenCalledWith('token', 42, ['COMMENTARY', 'CHANGES']);
+  });
+
+  it('says why a report could not be prepared', async () => {
+    vi.mocked(savedReportApi.createSavedReport).mockRejectedValue(new Error('You have 200 reports, the most allowed.'));
+    open();
+    await screen.findByRole('region', { name: 'This period' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Prepare a report' })[0]);
+    expect(await screen.findByText('You have 200 reports, the most allowed.')).toBeInTheDocument();
   });
 
   it('rmFr32: compares with a final report on the same scope, kept in the URL, and shows what changed (RMC-12, RMC-13)', async () => {
     vi.mocked(savedReportApi.listSavedReports).mockResolvedValue([
-      { id: 4, code: 'R-004', name: 'October', status: 'FINAL', scopeKind: 'DREAM', dreamId: 7, areaId: null, finalizedAt: '2026-10-31T09:00:00Z' },
-      { id: 5, code: 'R-005', name: 'Other dream', status: 'FINAL', scopeKind: 'DREAM', dreamId: 9, areaId: null, finalizedAt: '2026-10-31T09:00:00Z' },
-      { id: 6, code: 'R-006', name: 'Draft', status: 'DRAFT', scopeKind: 'DREAM', dreamId: 7, areaId: null },
+      { id: 4, code: 'R-004', name: 'October', status: 'FINAL', scopeKind: 'DREAM', dreamId: 7, areaId: null, finalizedAt: '2026-10-31T09:00:00Z',
+        createdAt: '2026-10-31T09:00:00Z', sections: [] },
+      { id: 5, code: 'R-005', name: 'Other dream', status: 'FINAL', scopeKind: 'DREAM', dreamId: 9, areaId: null, finalizedAt: '2026-10-31T09:00:00Z',
+        createdAt: '2026-10-30T09:00:00Z', sections: [] },
+      { id: 6, code: 'R-006', name: 'Draft', status: 'DRAFT', scopeKind: 'DREAM', dreamId: 7, areaId: null, createdAt: '2026-10-01T09:00:00Z', sections: [] },
     ] as never);
     const changes = Array.from({ length: 16 }, (_, index) => ({
       kind: 'TASK_COMPLETED' as const, itemType: 'TASK' as const, itemId: 100 + index, title: `Task ${index}`, context: 'Goal › Step',
@@ -374,56 +442,62 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13)', () => {
         totalChanges: 25,
       },
     }));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=7', path: '/vision-map/report' });
+    open('/vision-map/report?dreamId=7');
+    await openControls();
 
     const picker = await screen.findByRole('combobox', { name: 'Compare with' });
     expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual([
       "Don't compare", 'October (R-004, Oct 31, 2026)']);
     await userEvent.selectOptions(picker, '4');
     await waitFor(() => expect(currentLocation()).toContain('compareTo=4'));
-    expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7, compareTo: 4 });
+    expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { dreamId: 7, compareTo: 4 }, 'en');
 
     // RM-FR-33: each tile shows its change, and says it in words.
     expect(screen.getByText('up 12 points')).toBeInTheDocument();
     expect(screen.getByText('2 fewer overdue tasks')).toBeInTheDocument();
     expect(screen.getByText('1 more open blockers')).toBeInTheDocument();
     expect(screen.getAllByText('no change since the compared report').length).toBeGreaterThan(0);
-    // RM-FR-34: a Change column, in the full goal table.
-    await userEvent.click(screen.getByRole('button', { name: 'More detail: all charts and the goal table' }));
+    // RM-FR-34: a Change column in the goal table.
     const health = screen.getByRole('region', { name: 'Goal details' });
     expect(within(health).getByText('At risk → Off track · +12 points · Target Oct 15, 2026 → Nov 1, 2026 · (renamed)')).toBeInTheDocument();
     expect(within(health).getByText('New')).toBeInTheDocument();
     // RM-FR-35: up to 15 lines, most important first, and the rest on the Details tab.
     const changed = screen.getByRole('region', { name: 'What changed' });
-    expect(within(changed).getByText('Since October (R-004), frozen Oct 31, 2026')).toBeInTheDocument();
+    expect(within(changed).getByText('Since October (R-004), figures fixed on Oct 31, 2026')).toBeInTheDocument();
     expect(within(changed).getAllByRole('listitem')).toHaveLength(15 + 2);
     expect(within(changed).getByText(/Collect the data \(renamed\) · At risk → Off track/)).toBeInTheDocument();
     expect(within(changed).getByText(/Print forms · Nov 10, 2026 → Nov 24, 2026/)).toBeInTheDocument();
     expect(within(changed).getByText(/No budget · Critical/)).toBeInTheDocument();
     expect(within(changed).getByText('Archived', { exact: false })).toBeInTheDocument();
     expect(within(changed).getByText('Filtered goal')).toBeInTheDocument();
+    // What changed comes before what needs attention.
+    // eslint-disable-next-line no-bitwise
+    expect(changed.compareDocumentPosition(screen.getByRole('region', { name: 'Needs attention' })) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy();
+    expect(screen.queryByText('Compare with your last final report to see what changed.')).not.toBeInTheDocument();
     await userEvent.click(within(changed).getByRole('button', { name: 'and 10 more: see the Details tab' }));
     await waitFor(() => expect(currentLocation()).toContain('tab=details'));
 
-    // Saving keeps the comparison; a new scope drops it.
-    vi.mocked(savedReportApi.createSavedReport).mockResolvedValue({ id: 42 } as never);
-    await userEvent.click(screen.getByRole('button', { name: 'Save as report' }));
+    // Preparing a report keeps the comparison.
+    vi.mocked(savedReportApi.createSavedReport).mockResolvedValue({ id: 42, sections: [] } as never);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Prepare a report' })[0]);
     await waitFor(() => expect(savedReportApi.createSavedReport).toHaveBeenCalledWith('token',
-      { dreamId: 7, compareTo: 4, compareToReportId: 4, language: 'en' }));
+      expect.objectContaining({ dreamId: 7, compareTo: 4, compareToReportId: 4 })));
   });
 
   it('rmFr32: a new scope drops the comparison', async () => {
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=7&compareTo=4', path: '/vision-map/report' });
+    open('/vision-map/report?dreamId=7&compareTo=4');
     await screen.findByRole('region', { name: 'This period' });
-    expect(screen.getByRole('combobox', { name: 'Compare with' })).toBeDisabled();
+    await openControls();
+    expect(screen.getAllByRole('combobox', { name: 'Compare with' })[0]).toBeDisabled();
     await userEvent.click(screen.getByRole('combobox', { name: 'Report on' }));
     await userEvent.click(screen.getByRole('option', { name: 'All dreams' }));
-    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', {}));
+    await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', {}, 'en'));
   });
 
   it('shows why the report could not load', async () => {
     vi.mocked(reportApi.getManagementReport).mockRejectedValue(new Error('Dream not found'));
-    renderPage(<ManagementReportPage />, { route: '/vision-map/report?dreamId=99', path: '/vision-map/report' });
+    open('/vision-map/report?dreamId=99');
     expect(await screen.findByText('Dream not found')).toBeInTheDocument();
   });
 });

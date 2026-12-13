@@ -1,5 +1,6 @@
 package com.visionmapping.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.visionmapping.util.Copies;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,7 +37,9 @@ public record ManagementReportResponse(
         Filters filters,
         List<String> owners,
         // V19 RM-FR-32 to RM-FR-37: the changes since an earlier final report, or null when not compared.
-        Comparison comparison
+        Comparison comparison,
+        // V50 FR-50-02: the opening sentences, as the files start with, in the reader's language; never stored in a snapshot.
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<String> executiveSummary
 ) {
 
     public ManagementReportResponse {
@@ -47,12 +50,28 @@ public record ManagementReportResponse(
         attention = Copies.list(attention);
         trend = Copies.list(trend);
         owners = Copies.list(owners);
+        executiveSummary = Copies.list(executiveSummary);
+    }
+
+    /** The Summary as stored and compared: the same, without the sentences. */
+    public ManagementReportResponse(Scope scope, LocalDate asOf, Period period, PeriodFigures periodFigures, Headline headline,
+                                    Map<String, Long> tasksByStatus, List<PriorityCount> openTasksByPriority, Map<String, Long> blockersByKind,
+                                    long unplacedObstacles, long blockersWithoutHelper, List<GoalHealthRow> goals, List<AttentionItem> attention,
+                                    List<DashboardSummaryResponse.TrendPoint> trend, Filters filters, List<String> owners, Comparison comparison) {
+        this(scope, asOf, period, periodFigures, headline, tasksByStatus, openTasksByPriority, blockersByKind, unplacedObstacles,
+                blockersWithoutHelper, goals, attention, trend, filters, owners, comparison, null);
+    }
+
+    /** V50: the same Summary with its opening sentences. */
+    public ManagementReportResponse withExecutiveSummary(List<String> sentences) {
+        return new ManagementReportResponse(scope, asOf, period, periodFigures, headline, tasksByStatus, openTasksByPriority,
+                blockersByKind, unplacedObstacles, blockersWithoutHelper, goals, attention, trend, filters, owners, comparison, sentences);
     }
 
     /** The same Summary, compared with an earlier report (or not, for null). */
     public ManagementReportResponse withComparison(Comparison value) {
         return new ManagementReportResponse(scope, asOf, period, periodFigures, headline, tasksByStatus, openTasksByPriority,
-                blockersByKind, unplacedObstacles, blockersWithoutHelper, goals, attention, trend, filters, owners, value);
+                blockersByKind, unplacedObstacles, blockersWithoutHelper, goals, attention, trend, filters, owners, value, executiveSummary);
     }
 
     /**

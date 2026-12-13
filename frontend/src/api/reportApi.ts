@@ -39,8 +39,11 @@ function query(filter: ReportFilter) {
   return text ? `?${text}` : '';
 }
 
-export function getManagementReport(token: string, filter: ReportFilter) {
-  return apiClient<ManagementReport>(`/reports/management${query(filter)}`, { token });
+/** V50 FR-50-02: language sets the executive summary's language (English when left out). */
+export function getManagementReport(token: string, filter: ReportFilter, language?: string) {
+  const text = query(filter);
+  const suffix = language ? `${text ? '&' : '?'}language=${language}` : '';
+  return apiClient<ManagementReport>(`/reports/management${text}${suffix}`, { token });
 }
 
 /** V19 RM-FR-13: the Details tab's rows for the same scope, period and filters, issues in the given language. */

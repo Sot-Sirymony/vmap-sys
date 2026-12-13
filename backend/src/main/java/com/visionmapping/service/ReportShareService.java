@@ -20,6 +20,7 @@ import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.service.ManagementReportService.Built;
 import com.visionmapping.service.ManagementReportService.ReportFile;
+import com.visionmapping.service.report.ExecutiveSummary;
 import com.visionmapping.service.report.ReportExtras;
 import com.visionmapping.service.report.ReportSection;
 import com.visionmapping.service.report.ReportText;
@@ -140,12 +141,23 @@ public class ReportShareService {
      */
     SharedReportResponse sharedView(SavedReport report, Set<ReportSection> sections, @Nullable Instant expiresAt) {
         Built content = savedReports.content(report);
-        ManagementReportResponse summary = shared(content.summary(), sections);
+        // V50 FR-50-02: the opening sentences, in the report's language, as its files start with.
+        ManagementReportResponse summary = ExecutiveSummary.attach(content.report(), shared(content.summary(), sections), report.getLanguage());
         return new SharedReportResponse(report.getName(), report.getCode(), firstName(report.getUser().getFullName()), report.getLanguage(),
                 report.getFinalizedAt(), expiresAt, sections.stream().map(Enum::name).toList(), summary,
                 sections.contains(ReportSection.COMMENTARY) ? savedReports.commentaryOf(report) : null,
                 sections.contains(ReportSection.DETAILS)
                         ? ReportRowsMapper.toResponse(reports.rows(content.report(), report.getLanguage())).rows() : null);
+    }
+
+    /**
+     * V50 FR-50-10: the shared view of the participant's own report, in
+     * progress or final, with the chosen sections, exactly as a reviewer or
+     * coach would see it. Makes no link and counts no visit (NFR-50-03).
+     */
+    @Transactional(readOnly = true)
+    public SharedReportResponse preview(Long reportId, @Nullable List<ReportSection> sections) {
+        return sharedView(savedReports.owned(reportId), chosen(sections), null);
     }
 
     /** RM-FR-48, RM-FR-50: only a final, unarchived, verified report can be shared, by link or with a coach. */

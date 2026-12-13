@@ -43,8 +43,9 @@ public class ManagementReportController {
 
     @Operation(summary = "Get the management report summary, compared with a final report when asked")
     @GetMapping("/management")
-    public ResponseEntity<ManagementReportResponse> summary(@Valid @ModelAttribute ReportQuery query) {
-        return ResponseEntity.ok(actions.summary(query));
+    public ResponseEntity<ManagementReportResponse> summary(@Valid @ModelAttribute ReportQuery query,
+                                                            @RequestParam(defaultValue = "en") @Pattern(regexp = "en|km") String language) {
+        return ResponseEntity.ok(actions.summary(query, language));
     }
 
     @Operation(summary = "Get the management report's rows")

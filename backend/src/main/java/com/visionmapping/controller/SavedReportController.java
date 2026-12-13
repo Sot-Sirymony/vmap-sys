@@ -7,6 +7,7 @@ import com.visionmapping.service.report.ReportSection;
 import com.visionmapping.dto.response.CommentaryDraftResponse;
 import com.visionmapping.dto.response.ReportRowsResponse;
 import com.visionmapping.dto.response.SavedReportResponse;
+import com.visionmapping.dto.response.SharedReportResponse;
 import com.visionmapping.mapper.ReportRowsMapper;
 import com.visionmapping.dto.request.CoachShareRequest;
 import com.visionmapping.dto.request.ReportShareRequest;
@@ -84,8 +85,20 @@ public class SavedReportController {
 
     @Operation(summary = "Get a saved report")
     @GetMapping("/{id}")
-    public ResponseEntity<SavedReportResponse> get(@PathVariable @Positive Long id) {
-        return ResponseEntity.ok(service.get(id));
+    public ResponseEntity<SavedReportResponse> get(@PathVariable @Positive Long id,
+                                                   @RequestParam(required = false) @Pattern(regexp = "en|km") String language) {
+        return ResponseEntity.ok(service.get(id, language));
+    }
+
+    /**
+     * V50 FR-50-10: what a reviewer or coach would see with these sections,
+     * for a report in progress or final; no link is made (NFR-50-03).
+     */
+    @Operation(summary = "Preview a report as its reader sees it")
+    @GetMapping("/{id}/preview")
+    public ResponseEntity<SharedReportResponse> preview(@PathVariable @Positive Long id,
+                                                        @RequestParam(required = false) List<ReportSection> sections) {
+        return ResponseEntity.ok(shares.preview(id, sections));
     }
 
     @Operation(summary = "Update a saved report")

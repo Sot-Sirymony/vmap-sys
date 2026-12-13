@@ -15,7 +15,7 @@ describe('VisionMapTabs (V37 D-37-3)', () => {
       ['Map', '/vision-map'],
       ['Timeline', '/vision-map/timeline'],
       ['Management Report', '/vision-map/report'],
-      ['Saved reports', '/vision-map/reports'],
+      ['Reports', '/vision-map/reports'],
     ]);
     expect(tabs.getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   });
@@ -23,8 +23,8 @@ describe('VisionMapTabs (V37 D-37-3)', () => {
   it.each([
     ['/vision-map/timeline', 'Timeline'],
     ['/vision-map/report', 'Management Report'],
-    ['/vision-map/reports', 'Saved reports'],
-    ['/vision-map/reports/12', 'Saved reports'],
+    ['/vision-map/reports', 'Reports'],
+    ['/vision-map/reports/12', 'Reports'],
     ['/dreams/4', 'Map'],
   ])('marks the right tab on %s', (path, name) => {
     const tabs = tabsAt(path);

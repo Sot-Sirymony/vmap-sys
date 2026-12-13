@@ -1,7 +1,7 @@
 import { apiClient, fetchAllPages } from './apiClient';
 import { fetchReportFile, fileOptions, type DeckOptions, type ReportFilter, type ReportFormat } from './reportApi';
 import type {
-  CoachShareStatus, CommentaryDraft, ReportExport, ReportReminderStatus, ReportRow, ReportSection, ReportShare, SavedReport, SavedReportCommentary,
+  CoachShareStatus, CommentaryDraft, ReportExport, ReportReminderStatus, ReportRow, ReportSection, ReportShare, SavedReport, SavedReportCommentary, SharedReport,
 } from '../types/vision';
 
 /**
@@ -40,8 +40,15 @@ export function createSavedReport(token: string, settings: SavedReportSettings) 
   return apiClient<SavedReport>('/reports/saved', { token, method: 'POST', body: JSON.stringify(body(settings)) });
 }
 
-export function getSavedReport(token: string, id: number) {
-  return apiClient<SavedReport>(`/reports/saved/${id}`, { token });
+/** V50 FR-50-02: language sets the executive summary's language (the report's own when left out). */
+export function getSavedReport(token: string, id: number, language?: string) {
+  return apiClient<SavedReport>(`/reports/saved/${id}${language ? `?language=${language}` : ''}`, { token });
+}
+
+/** V50 FR-50-10: what a reviewer or coach would see with these sections; makes no link. */
+export function previewSavedReport(token: string, id: number, sections: ReportSection[]) {
+  const query = sections.length ? `?sections=${sections.join(',')}` : '';
+  return apiClient<SharedReport>(`/reports/saved/${id}/preview${query}`, { token });
 }
 
 /** RM-FR-18, RM-FR-23: a draft's settings, or a final report's name only. */

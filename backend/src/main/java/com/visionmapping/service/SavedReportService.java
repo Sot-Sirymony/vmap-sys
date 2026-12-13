@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.response.ReportReminderResponse;
 import com.visionmapping.entity.AppUser;
+import com.visionmapping.service.report.ExecutiveSummary;
 import com.visionmapping.service.report.ReportReminders;
 import com.visionmapping.dto.request.SavedReportCommentaryRequest;
 import com.visionmapping.dto.request.SavedReportRequest;
@@ -140,12 +141,18 @@ public class SavedReportService {
     /** RM-FR-18, RM-FR-20: a draft with live figures, or a final report from its snapshot only. */
     @Transactional(readOnly = true)
     public SavedReportResponse get(Long id) {
+        return get(id, null);
+    }
+
+    /** V50 FR-50-02: as {@link #get(Long)}, with the opening sentences in the given language (the report's own when null). */
+    @Transactional(readOnly = true)
+    public SavedReportResponse get(Long id, @Nullable String language) {
         SavedReport report = owned(id);
         if (report.isFinal()) {
             Decoded decoded = decode(report);
-            return toResponse(report, decoded.snapshot().summary(), decoded.verified());
+            return toResponse(report, new Built(decoded.snapshot().report(), decoded.snapshot().summary()), decoded.verified(), language);
         }
-        return toResponse(report, content(report).summary(), null);
+        return toResponse(report, content(report), null, language);
     }
 
     /** RM-FR-13, RM-FR-15: the Details rows, from the snapshot once final. */
@@ -260,7 +267,7 @@ public class SavedReportService {
         // Checks the scope is the participant's and the period is valid, and gives the default name.
         Built built = content(report);
         report.setName(isBlank(request.name()) ? defaultName(built.report(), ReportText.of(language)) : request.name().strip());
-        return toResponse(repository.save(report), built.summary(), null);
+        return toResponse(repository.save(report), built, null);
     }
 
     /** RM-FR-18, RM-FR-23: a draft's settings change freely; a final report may only be renamed. */
@@ -275,7 +282,7 @@ public class SavedReportService {
         }
         applySettings(report, request);
         rename(report, request.name());
-        return toResponse(report, content(report).summary(), null);
+        return toResponse(report, content(report), null);
     }
 
     /** RM-FR-26, RM-FR-27, RM-FR-30: the commentary, saved as the participant types. */
@@ -389,7 +396,7 @@ public class SavedReportService {
         report.setSnapshotVersion(encoded.version());
         report.setStatus(SavedReport.FINAL);
         report.setFinalizedAt(Instant.now(clock));
-        return toResponse(report, built.summary(), true);
+        return toResponse(report, built, true);
     }
 
     /**
@@ -432,7 +439,7 @@ public class SavedReportService {
                 .build();
         Built built = content(copy);
         copy.setName(defaultName(built.report(), ReportText.of(copy.getLanguage())));
-        return toResponse(repository.save(copy), built.summary(), null);
+        return toResponse(repository.save(copy), built, null);
     }
 
     /**
@@ -690,7 +697,14 @@ public class SavedReportService {
         return language == null || language.isBlank() ? report.getLanguage() : language;
     }
 
-    private SavedReportResponse toResponse(SavedReport report, @Nullable ManagementReportResponse summary, @Nullable Boolean verified) {
+    private SavedReportResponse toResponse(SavedReport report, @Nullable Built built, @Nullable Boolean verified) {
+        return toResponse(report, built, verified, null);
+    }
+
+    /** V50: with the Summary's opening sentences in the given language, or the report's own. */
+    private SavedReportResponse toResponse(SavedReport report, @Nullable Built built, @Nullable Boolean verified, @Nullable String language) {
+        ManagementReportResponse summary = built == null ? null
+                : ExecutiveSummary.attach(built.report(), built.summary(), language == null || language.isBlank() ? report.getLanguage() : language);
         ReportFilters filters = filtersOf(report);
         return new SavedReportResponse(report.getId(), report.getCode(), report.getName(), report.getStatus(), report.isArchived(),
                 report.getScopeKind(), report.getAreaId(), report.getDreamId(), report.getScopeLabel(), report.getPeriodKind(),

@@ -2373,6 +2373,8 @@ export type ManagementReport = {
   owners: string[];
   // V19 RM-FR-32 to RM-FR-37: the changes since an earlier final report, or null when not compared.
   comparison?: ReportComparison | null;
+  // V50 FR-50-02: the opening sentences the files start with, in the reader's language.
+  executiveSummary?: string[] | null;
 };
 
 /** V19 RM-FR-35: the kind of one What changed line, most important first. */

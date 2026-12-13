@@ -74,18 +74,20 @@ public final class ManagementReportPdfWriter {
             writer.document.addSubject(text.asOfLine(report));
             writer.document.open();
             writer.cover(cover);
+            // V50 FR-50-16: the briefing order: the opening sentences, the user's words, what changed, health, then numbers.
+            writer.executiveSummary();
             if (extras.includes(ReportSection.COMMENTARY) && extras.hasCommentary()) {
                 writer.commentary();
             }
-            writer.figures();
-            if (extras.includes(ReportSection.SUMMARY)) {
-                writer.breakdown();
+            if (extras.includes(ReportSection.CHANGES) && summary.comparison() != null) {
+                writer.changes();
             }
             if (extras.includes(ReportSection.GOAL_HEALTH)) {
                 writer.goals();
             }
-            if (extras.includes(ReportSection.CHANGES) && summary.comparison() != null) {
-                writer.changes();
+            writer.figures();
+            if (extras.includes(ReportSection.SUMMARY)) {
+                writer.breakdown();
             }
             if (extras.includes(ReportSection.BLOCKERS)) {
                 writer.list(Key.SLIDE_BLOCKERS, ReportLists.blockers(report, text), Key.NO_BLOCKERS);
@@ -125,6 +127,14 @@ public final class ManagementReportPdfWriter {
             status.setColor(DRAFT);
         }
         add(paragraph(cover.status(), status, 4, 8));
+    }
+
+    /** V50 FR-50-02: the same opening sentences the screen and the deck show (NFR-50-05). */
+    private void executiveSummary() {
+        heading(Key.SLIDE_SUMMARY);
+        for (String sentence : ExecutiveSummary.sentences(report, summary, text)) {
+            add(paragraph(sentence, fonts.getBody(), 0, 2));
+        }
     }
 
     /** RM-FR-31: the four sections (empty ones left out) and the goal notes. */

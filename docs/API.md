@@ -579,6 +579,24 @@ V17 phase 4, break it down (BRD 17.0.0, BL-FR-25 to BL-FR-29):
   daily limit and monthly cap as other AI calls. Another user's task answers
   404 before AI is checked.
 
+V50, the Management Report as a briefing (BRD 50.0.0, FR-50-02, FR-50-10):
+- `GET /reports/management?…&language=en|km` (default `en`; anything else =
+  400): the Summary now also carries `executiveSummary`, the 2 to 4 opening
+  sentences the PDF and the deck start with (goal health, overdue work,
+  support needed), built by one server source (NFR-50-05). The same field is
+  on `GET /reports/saved/{id}` (above), on the public shared view and on the
+  coach's view (in the report's language). It is never stored in a final
+  report's snapshot, so stored figures and their checksums are unchanged.
+- `GET /reports/saved/{id}/preview?sections=COMMENTARY,GOAL_HEALTH,…`: the
+  owner's own report, in progress or final, exactly as a reviewer or coach
+  would see it with those sections (the `GET /public/reports/{token}` shape:
+  no attention list, no owners, goals only with GOAL_HEALTH). No sections =
+  the share defaults. Makes no link and counts no visit. Another user's
+  report = 404.
+- The PDF now follows the briefing order: the opening sentences, your words,
+  what changed, goal health, then the figures (FR-50-16). No content was added
+  or removed beyond the opening sentences.
+
 V18 phase 1, the Management Report (BRD 18.0.0, MR-FR-03 to MR-FR-13):
 - `GET /reports/management?areaId=` or `?dreamId=` (neither = all dreams; both
   = 400 "Choose either a vision area or a dream, not both."; another user's id =
@@ -700,6 +718,8 @@ V19 phase 2, filters, Details rows and saved reports (BRD 19.0.0, RM-FR-10 to RM
 - `GET /reports/saved/{id}`: the report, its commentary and `report` (the
   Summary: live for a DRAFT, frozen for a FINAL). `verified` is null for a
   draft and false when a final report's snapshot fails its checksum.
+  V50: optional `language=en|km` sets the language of `report.executiveSummary`
+  (the report's own language when left out).
 - `PUT /reports/saved/{id}`: a draft's settings; a final report's name only
   (anything else = 409). `PUT /reports/saved/{id}/commentary`: `highlights`,
   `risks`, `decisionsNeeded`, `nextFocus` (each up to 2,000 characters),

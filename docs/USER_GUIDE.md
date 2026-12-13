@@ -410,6 +410,48 @@ Useful review notes:
 - lessons learned
 - next actions
 
+## Management Report and Reports (V50)
+
+V50 makes the report read like a short briefing and gives one path from "how is my plan?" to a report someone can
+read. Nothing about the figures, health rules, freezing or sharing changed.
+
+**Reading the report.** Under the tabs, one line says what the report covers: "Reporting on **All dreams** · **This
+month** · as of 13 Dec". **Change** opens the choices: what to report on, the period, what to compare with, and
+**More filters** (priority, owner, goal health, completed goals). Filters in use show as small chips; press × on a chip
+to remove it.
+
+The Summary then reads top to bottom:
+1. **In short**: two to four sentences, the same ones your PDF and PowerPoint start with.
+2. **What changed** since your last final report, or a line offering to compare with one.
+3. **Needs attention** and **Goal health**. A task, step or goal opens in the side drawer, so you stay on the report.
+4. The key numbers. Goal health is in words ("3 on track · 2 at risk · 1 off track"); **What do these mean?** explains
+   each word.
+5. **Charts** (closed until you open them; the app remembers if you left them open), then the goal table. Target dates
+   use your date format.
+
+On a phone the report is one column, tiles sit two to a row and the goal table becomes cards.
+
+**Preparing a report.** The live report has no Export tab. Press **Prepare a report**: it makes a report **in
+progress** from what you are looking at, with last time's sections and file language, and opens it with four steps:
+1. **What it covers**: check the scope and period (**This is right**, or Change above the report).
+2. **Your words**: highlights, risks, decisions needed, next focus. **Suggest a draft** fills the empty ones.
+3. **Check**: **Preview as reader** shows exactly what your manager or coach will see, with the sections you tick. It
+   makes no link.
+4. **Send**: **Finalise and fix the figures**, then download a PDF, PowerPoint or Excel file, make a share link, or
+   share with your coach. If you choose a file before finalising, the app asks you to finalise first, then the file
+   downloads.
+
+Each step says **Done** or **To do**; you can do them in any order. **Hide steps** tucks the panel away; the page's
+**Prepare: n of 4 steps done** button brings it back. On a phone the steps open full screen.
+
+**Reports tab** (was "Saved reports"). Reports **in progress** come first, each with **Continue**; final ones follow,
+newest first. "Draft" is now called **In progress**, and a final report's figures are "fixed on" its date.
+
+**Reminder.** When your weekly or monthly reminder is due, the notice offers **Prepare this month's report** (or this
+week's): it copies your latest final report for the new period (same scope, sections and language, compared with it)
+and opens the four steps. With no final report yet, it starts your first one. **Not this time** hides it until the next
+period.
+
 ## Management Report (V18)
 
 Open `Management Report` in the sidebar (under Timeline), or use the `Management report` button on the Vision Map or
@@ -785,7 +827,7 @@ The sidebar groups pages by what you are doing:
 
 - Click a group name to open or fold it. The group of the page you are on always stays open. The app remembers which
   groups you opened, on this device.
-- **Timeline**, **Management Report** and **Saved reports** are tabs at the top of the Vision Map.
+- **Timeline**, **Management Report** and **Reports** (called Saved reports before V50) are tabs at the top of the Vision Map.
 - **Account**, **Security**, **Appearance**, **Import / Export** and **Issue Reports** are in your account menu: click
   your name at the bottom of the sidebar.
 - **Ask the coach**, at the top of the sidebar, opens the Dream Coach.

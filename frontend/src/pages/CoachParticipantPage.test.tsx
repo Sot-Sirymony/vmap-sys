@@ -54,7 +54,7 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     open();
     const card = await screen.findByRole('region', { name: 'Shared reports' });
     expect(await within(card).findByRole('link', { name: 'R-002 · October progress' })).toHaveAttribute('href', '/coach/participants/11/reports/4');
-    expect(within(card).getByText(/All dreams · Final · frozen/)).toBeInTheDocument();
+    expect(within(card).getByText(/All dreams · Final · figures fixed on/)).toBeInTheDocument();
   });
 
   it('says when nothing is shared, and why the list could not load (V19 RM-FR-50)', async () => {

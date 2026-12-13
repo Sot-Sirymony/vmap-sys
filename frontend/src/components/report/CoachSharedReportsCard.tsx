@@ -41,7 +41,7 @@ export function CoachSharedReportsCard({ token, userId }: Readonly<{ token: stri
                 </Link>
                 <Typography variant="caption" color="text.secondary" component="p">
                   {[report.scopeLabel ?? tr('All dreams'),
-                    report.finalizedAt ? tr('Final · frozen {date}', { date: reportDate(report.finalizedAt.slice(0, 10)) }) : '',
+                    report.finalizedAt ? tr('Final · figures fixed on {date}', { date: reportDate(report.finalizedAt.slice(0, 10)) }) : '',
                     tr('shared {date}', { date: reportDate(report.sharedAt.slice(0, 10)) })].filter(Boolean).join(' · ')}
                 </Typography>
               </Box>
