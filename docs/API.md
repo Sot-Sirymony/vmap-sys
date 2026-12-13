@@ -972,9 +972,13 @@ the server's date is rejected for check-ins and habit checks.
 | GET | `/api/modules` | All modules in order, with status for this user |
 | GET | `/api/modules/{number}` | Content, saved rows, and what is missing. **400** while locked |
 | PUT | `/api/modules/{number}/completion` | Save `{ "rows": [...] }`. Data-proven modules send an empty list |
-| GET | `/api/plan-status/{dreamId}` | The eight plan stages and `planReady`. The `STRENGTHS` stage (V8.1) and the `INNER` stage (V35, after `STRENGTHS`: done when an active inner blocker is linked to this dream or to all dreams; a count only, never the text) never affect `planReady` |
+| GET | `/api/plan-status/{dreamId}` | The eight plan stages and `planReady`. The `STRENGTHS` stage (V8.1) and the `INNER` stage (V35, after `STRENGTHS`: done when an active inner blocker is linked to this dream or to all dreams; a count only, never the text) never affect `planReady`. V54 (FR-54-10) adds `coreDone`, `coreTotal`, `extrasDone`, `extrasTotal`, `reachedGoals` (completed goals: `id`, `code`, `title`, `goalId`, `date`), and on each stage `group` (`CORE` or `EXTRA`), `state` (`DONE`, `TODO`, `NOTHING_NEEDED`), `numbers` (e.g. `goals`, `steps`, `goalsWithoutSteps`, `undatedSteps`, `innerBlockers`, `uncoveredGaps`, `started`), `missing` (up to 10 goals without steps or steps without a date: `id`, `code`, `title`, `goalId`), `nothingNeededNote` and `nothingNeededOn`. `label` and `detail` stay one release (NFR-54-05); `DATES` is now labelled "Dates". Opening the status also clears a "nothing needed" choice that a real obstacle or partner has replaced |
+| GET | `/api/plan-status` | V54 (FR-54-02): every active dream as `{ dreamId, title, coreDone, coreTotal, planReady, updatedAt }`, for the dream switcher |
+| PUT | `/api/plan-status/{dreamId}/nothing-needed` | V54 (FR-54-09): `{ "row": "RESOURCES\|PEOPLE", "note": "optional, ≤ 500" }`. The row becomes `NOTHING_NEEDED` and done, and counts towards complete plans (Q-54-3). Returns the plan status. 404 for another user's dream |
+| DELETE | `/api/plan-status/{dreamId}/nothing-needed?row=` | V54: takes the choice back (204) |
 | GET, POST | `/api/milestones` | List with `?dreamId=`, or add one |
 | DELETE | `/api/milestones/{id}` | Archive |
+| POST | `/api/milestones/{id}/restore` | V54 (FR-54-14): Undo after Remove; 404 for another user's milestone |
 
 ## Strengths and Gaps (V8.1)
 

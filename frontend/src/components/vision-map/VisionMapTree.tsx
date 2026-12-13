@@ -56,6 +56,8 @@ type VisionMapTreeProps = {
   statusFilter?: string;
   /** FR-47-04: clears the page's own filters, for "Clear filters" when nothing matches. */
   onClearPageFilters?: () => void;
+  /** V54 (FR-54-05): See them on the Plan checklist opens the tree folded to one level (?fold=). */
+  initialFold?: FoldChoice;
   /**
    * V16 (TL-FR-27): asks the tree to open one record for editing, so the
    * timeline edits in the same place. A new `nonce` repeats the request.
@@ -89,7 +91,7 @@ function helpSeen(): boolean {
  */
 export function VisionMapTree({
   dream, visionAreaName, goals, steps, tasks, token, onDataChange, onDreamPermanentlyDeleted,
-  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null,
+  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, initialFold,
 }: VisionMapTreeProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -224,6 +226,15 @@ export function VisionMapTree({
   function fold(choice: FoldChoice) {
     setCollapsed(foldKeys(choice, index));
   }
+
+  // V54: the asked-for fold, once the plan's goals have loaded.
+  const initialFoldDone = useRef(false);
+  useEffect(() => {
+    if (initialFold && !initialFoldDone.current && goals.length > 0) {
+      initialFoldDone.current = true;
+      fold(initialFold);
+    }
+  }, [initialFold, goals.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleCollapsed(key: string) {
     setCollapsed(collapsed.has(key) ? collapsedList.filter((item) => item !== key) : [...collapsedList, key]);

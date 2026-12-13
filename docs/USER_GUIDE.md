@@ -862,18 +862,34 @@ There are two places to plan a dream. **Build my plan builds it. The plan checkl
 | Open it from | **Build my plan** on the Vision Map or a dream | **Plan checklist** in the sidebar, or the link beside Build my plan |
 | Use it to | Build or add to a dream's plan in one guided place | See what the plan has and still needs, record milestones, download the PDF |
 
-**On the Plan checklist:**
+**On the Plan checklist (V54):**
 
-- Pick a dream. **Build my plan** opens its builder. If you left a draft unfinished, the button says **Continue Build
-  my plan** and shows when the draft was saved. Drafts are kept for 14 days after their last change.
-- **Do this next** opens Build my plan at the right stage: the dream statement at Clarify, inner blockers at Inner
-  blockers, goals at Goals, steps at Steps, dates at Dates, and resources and people at Steps (gaps, helpers and
-  risks). Strengths and gaps opens the Strengths page. Prefer the old page? Use the "or open the … page" link under
-  the button.
-- The **Inner blockers** row is ticked when you've named at least one inner blocker for this dream or for all dreams.
-  It shows only a count, never what you wrote, and it never changes whether the plan counts as ready.
+- Pick a dream at the top. Each dream shows "Core 3 of 4" or "Core plan ready". Without a dream chosen, the page opens
+  on the dream you changed most recently that still needs work. **Build my plan** opens its builder. If you left a
+  draft unfinished, it says **Continue Build my plan** with "Draft saved {date}" under it. **⋯ → Download PDF** saves
+  the plan as "{dream title}_plan_{date}.pdf".
+- The summary says **Core plan 2 of 4** with a bar, and **Make it stronger 1 of 4**.
+- **Core plan** has Dream statement, Goals, Steps and Dates. These four decide whether the plan is ready. **Make it
+  stronger** has Strengths and gaps, Inner blockers, Resources needed and People. They help, but they never hold back
+  a ready plan.
+- Every row shows Done, To do or Nothing needed, one line about it, and one action: **Write it**, **Add goals**,
+  **Add steps**, **Fix dates**, **Open strengths**, **Take the 2-minute check**, **Record what is missing** or
+  **Link a partner**. Done rows have **See them**. The first open core row says **Do this next**. Prefer the old page?
+  Use the "or open the … page" link under the button.
+- On Steps and Dates, **Show what is missing** names the goals without steps or the steps without a date (up to 10,
+  then "and 5 more"). Choose a name to open it in a side panel, or **Fix in Build my plan** to go straight to that
+  stage and goal.
+- On **Resources needed** and **People**, choose **Nothing needed for now** if the plan truly needs no more. Add a
+  note if you like. The row counts as done (it also counts towards complete plans), shows the date, and **Change**
+  takes it back. If you later record an obstacle or link a partner, that record makes the row done instead.
+- The **Inner blockers** row shows only a count, never what you wrote.
+- **Ask the assistant** in the card header opens the plan assistant on the row you are on, or on the whole plan.
+- When the four core rows are done: "Your core plan is ready." with **Go to Today** and **See the timeline**.
+- **Milestones:** dates are shown in your language, newest first. When a goal of this dream is completed, the card
+  suggests "Goal reached: …" with **Add as a milestone** (it fills in the form) or **Not now**. Remove a milestone with
+  **⋯ → Remove**, and **Undo** brings it back.
 
-**After Save my plan** in the builder, choose **See your plan checklist** to see what the plan still needs.
+**After Add plan** in the builder, choose **See your plan checklist** to see what the plan still needs.
 
 ## Gaps or inner blockers? (V36)
 

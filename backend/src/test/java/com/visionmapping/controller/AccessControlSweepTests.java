@@ -368,6 +368,9 @@ class AccessControlSweepTests {
                     || route.pattern().equals("/api/inner-blockers/{id}/habit")) {
                 path += "?date=" + DATE;
             }
+            if (route.method() == HttpMethod.DELETE && route.pattern().endsWith("/nothing-needed")) {
+                path += "?row=PEOPLE";
+            }
             int expected = ADMIN_ONLY_ACTIONS.containsKey(route.key()) ? 403 : 404;
             MockHttpServletResponse response = perform(route, path, otherToken, bodyFor(route));
             if (response.getStatus() != expected) {
@@ -635,6 +638,10 @@ class AccessControlSweepTests {
                 case "issue-reports", "inner-blockers" -> "RESOLVED";
                 default -> "IN_PROGRESS";
             }));
+        }
+        // V54 (FR-54-09): "Nothing needed for now" on another user's dream.
+        if (pattern.endsWith("/nothing-needed")) {
+            return json(Map.of("row", "PEOPLE"));
         }
         // V38.9: a task for a helper on another user's obstacle.
         if (pattern.endsWith("/action")) {

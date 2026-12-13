@@ -40,10 +40,20 @@ public class MilestoneService {
     }
 
     public void archive(Long id) {
-        milestoneRepository.findById(id)
+        own(id).setArchived(true);
+    }
+
+    /** V54 (FR-54-14): Undo after Remove. */
+    public MilestoneResponse restore(Long id) {
+        Milestone entity = own(id);
+        entity.setArchived(false);
+        return toResponse(entity);
+    }
+
+    private Milestone own(Long id) {
+        return milestoneRepository.findById(id)
                 .filter(entity -> entity.getUser().getId().equals(lookup.userId()))
-                .orElseThrow(() -> new ResourceNotFoundException("Milestone not found: " + id))
-                .setArchived(true);
+                .orElseThrow(() -> new ResourceNotFoundException("Milestone not found: " + id));
     }
 
     private static MilestoneResponse toResponse(Milestone entity) {

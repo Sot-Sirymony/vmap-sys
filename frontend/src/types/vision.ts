@@ -780,11 +780,35 @@ export type ModuleContentRequest = {
 };
 
 // FR-73: one dream's progress through the guided plan.
+// V54 (FR-54-10): rows also carry their group, state, numbers and missing items; the page writes the sentences.
+// The old label and detail stay one release (NFR-54-05).
+export type PlanRowState = 'DONE' | 'TODO' | 'NOTHING_NEEDED';
+export type PlanItemRef = { id: number; code?: string | null; title: string; goalId?: number | null; date?: string | null };
+export type PlanStatusStage = {
+  key: string;
+  label: string;
+  done: boolean;
+  detail: string;
+  group?: 'CORE' | 'EXTRA';
+  state?: PlanRowState;
+  numbers?: Record<string, number>;
+  missing?: PlanItemRef[];
+  nothingNeededNote?: string | null;
+  nothingNeededOn?: string | null;
+};
 export type PlanStatus = {
   dreamId: number;
-  stages: { key: string; label: string; done: boolean; detail: string }[];
+  stages: PlanStatusStage[];
   planReady: boolean;
+  coreDone?: number;
+  coreTotal?: number;
+  extrasDone?: number;
+  extrasTotal?: number;
+  /** FR-54-15: completed goals of this dream, offered as milestones. */
+  reachedGoals?: PlanItemRef[];
 };
+/** V54 (FR-54-02): one dream in the Plan checklist's switcher. */
+export type PlanSummary = { dreamId: number; title: string; coreDone: number; coreTotal: number; planReady: boolean; updatedAt?: string | null };
 
 // FR-74: a result reached on the way to a dream.
 export type Milestone = {

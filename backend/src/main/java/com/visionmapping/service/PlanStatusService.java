@@ -1,7 +1,13 @@
 package com.visionmapping.service;
 
 import com.visionmapping.dto.response.PlanStatusResponse;
+import com.visionmapping.dto.request.PlanNothingNeededRequest;
+import com.visionmapping.dto.response.PlanStatusResponse.PlanItem;
 import com.visionmapping.dto.response.PlanStatusResponse.Stage;
+import com.visionmapping.dto.response.PlanStatusResponse.Summary;
+import com.visionmapping.entity.PlanNothingNeeded;
+import com.visionmapping.entity.enums.WorkStatus;
+import com.visionmapping.repository.PlanNothingNeededRepository;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.VisionStep;
@@ -12,8 +18,16 @@ import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.util.Copies;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -24,11 +38,24 @@ import org.springframework.transaction.annotation.Transactional;
  * nothing, because the plan's real content is the dream's own goals and steps.
  * Resources and people are shown but do not hold back planReady: a first plan
  * is allowed to say what it still needs.
+ *
+ * <p>V54 (BRD 54): rows carry their group (core or extra), a state, numbers and
+ * the missing goals and steps by name, so the page writes every sentence in the
+ * user's language. Resources needed and People can also be "Nothing needed for
+ * now" by the user's choice; that counts towards complete plans (Q-54-3), and a
+ * real obstacle or partner added later replaces the choice.
  */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class PlanStatusService {
+
+    /** FR-54-07: at most this many missing items are named per row; the count says how many more. */
+    static final int MISSING_LIMIT = 10;
+    private static final int CORE_TOTAL = 4;
+    private static final int EXTRAS_TOTAL = 4;
+    private static final String RESOURCES = "RESOURCES";
+    private static final String PEOPLE = "PEOPLE";
 
     private final EntityLookup lookup;
     private final DreamRepository dreamRepository;
@@ -38,18 +65,65 @@ public class PlanStatusService {
     private final PartnerRepository partnerRepository;
     private final StrengthsProfileService strengthsProfileService;
     private final InnerBlockerRepository innerBlockerRepository;
+    private final PlanNothingNeededRepository nothingNeededRepository;
+    private final Clock clock;
 
+    /** Also clears a "Nothing needed for now" choice that a real record has replaced (AC-54-09). */
+    @Transactional
     public PlanStatusResponse statusFor(Long dreamId) {
-        return evaluate(lookup.dream(dreamId), lookup.userId());
+        Dream dream = lookup.dream(dreamId);
+        Long userId = lookup.userId();
+        PlanStatusResponse status = evaluate(dream, userId);
+        for (PlanNothingNeeded choice : nothingNeededRepository.findByUser_IdAndDream_Id(userId, dream.getId())) {
+            boolean replaced = status.stages().stream()
+                    .anyMatch(stage -> stage.key().equals(choice.getRowKey()) && PlanStatusResponse.DONE.equals(stage.state()));
+            if (replaced) {
+                nothingNeededRepository.delete(choice);
+            }
+        }
+        return status;
+    }
+
+    /** V54 (FR-54-02, NFR-54-01): every active dream's core count, in one request, for the dream switcher. */
+    public List<Summary> summaries() {
+        Long userId = lookup.userId();
+        return dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                .map(dream -> {
+                    Core core = core(dream, userId);
+                    return new Summary(dream.getId(), dream.getTitle(), core.done(), CORE_TOTAL, core.ready(), dream.getUpdatedAt());
+                })
+                .toList();
+    }
+
+    /** V54 (FR-54-09): marks Resources needed or People as "Nothing needed for now" for this dream. */
+    @Transactional
+    public PlanStatusResponse chooseNothingNeeded(Long dreamId, PlanNothingNeededRequest request) {
+        Dream dream = lookup.dream(dreamId);
+        Long userId = lookup.userId();
+        PlanNothingNeeded choice = nothingNeededRepository.findByUser_IdAndDream_IdAndRowKey(userId, dream.getId(), request.row())
+                .orElseGet(() -> PlanNothingNeeded.builder().user(lookup.currentUser()).dream(dream).rowKey(request.row()).build());
+        String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
+        choice.setNote(note);
+        choice.setChosenOn(LocalDate.now(clock));
+        nothingNeededRepository.save(choice);
+        return evaluate(dream, userId);
+    }
+
+    /** V54 (FR-54-09): Change takes the choice back; the row is To do again until a record exists. */
+    @Transactional
+    public void clearNothingNeeded(Long dreamId, String row) {
+        Dream dream = lookup.dream(dreamId);
+        nothingNeededRepository.findByUser_IdAndDream_IdAndRowKey(lookup.userId(), dream.getId(), row)
+                .ifPresent(nothingNeededRepository::delete);
     }
 
     public boolean anyPlanReady() {
         Long userId = lookup.userId();
         return dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
-                .anyMatch(dream -> evaluate(dream, userId).planReady());
+                .anyMatch(dream -> core(dream, userId).ready());
     }
 
-    /** FR-75: dreams with goals, steps, dates and resources all in place. */
+    /** FR-75: dreams with goals, steps, dates and resources all in place (V54 Q-54-3: or nothing needed). */
     public long countCompletePlans() {
         return countCompletePlans(lookup.userId());
     }
@@ -59,54 +133,148 @@ public class PlanStatusService {
         return dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
                 .map(dream -> evaluate(dream, userId))
                 .filter(status -> status.planReady() && status.stages().stream()
-                        .anyMatch(stage -> stage.key().equals("RESOURCES") && stage.done()))
+                        .anyMatch(stage -> stage.key().equals(RESOURCES) && stage.done()))
                 .count();
     }
 
-    private PlanStatusResponse evaluate(Dream dream, Long userId) {
-        List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId);
+    /** The four core rows only: what the switcher and planReady need, without the extras' queries. */
+    private Core core(Dream dream, Long userId) {
+        Tree tree = tree(dream, userId);
+        boolean statementDone = statementDone(dream);
+        int done = (statementDone ? 1 : 0) + (tree.goalsDone() ? 1 : 0) + (tree.stepsDone() ? 1 : 0) + (tree.datesDone() ? 1 : 0);
+        return new Core(done, done == CORE_TOTAL);
+    }
+
+    private Tree tree(Dream dream, Long userId) {
+        List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId).stream()
+                .sorted(Comparator.comparing(Goal::getId)).toList();
         List<VisionStep> steps = new ArrayList<>();
-        long goalsWithoutSteps = 0;
+        List<Goal> goalsWithoutSteps = new ArrayList<>();
         for (Goal goal : goals) {
-            List<VisionStep> goalSteps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), userId);
+            List<VisionStep> goalSteps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), userId).stream()
+                    .sorted(Comparator.comparing((VisionStep step) -> step.getSequenceNumber() == null ? Integer.MAX_VALUE : step.getSequenceNumber())
+                            .thenComparing(VisionStep::getId))
+                    .toList();
             steps.addAll(goalSteps);
             if (goalSteps.isEmpty()) {
-                goalsWithoutSteps++;
+                goalsWithoutSteps.add(goal);
             }
         }
-        long undatedSteps = steps.stream().filter(step -> step.getTargetDate() == null).count();
+        List<VisionStep> undatedSteps = steps.stream().filter(step -> step.getTargetDate() == null).toList();
+        return new Tree(goals, steps, goalsWithoutSteps, undatedSteps);
+    }
 
-        boolean statementDone = hasText(dream.getWhyImportant()) && hasText(dream.getSuccessDefinition());
-        boolean goalsDone = !goals.isEmpty();
-        boolean stepsDone = goalsDone && goalsWithoutSteps == 0;
-        boolean datesDone = stepsDone && undatedSteps == 0;
-        boolean resourcesDone = obstacleRepository.existsForDreamTree(userId, dream.getId());
-        boolean peopleDone = partnerRepository.existsAnyPartnerForDream(userId, dream.getId());
+    private PlanStatusResponse evaluate(Dream dream, Long userId) {
+        Tree tree = tree(dream, userId);
+        List<Goal> goals = tree.goals();
+        long goalsWithoutSteps = tree.goalsWithoutSteps().size();
+        long undatedSteps = tree.undatedSteps().size();
+
+        boolean statementDone = statementDone(dream);
+        boolean goalsDone = tree.goalsDone();
+        boolean stepsDone = tree.stepsDone();
+        boolean datesDone = tree.datesDone();
+        boolean resourcesRecorded = obstacleRepository.existsForDreamTree(userId, dream.getId());
+        boolean peopleLinked = partnerRepository.existsAnyPartnerForDream(userId, dream.getId());
+        Map<String, PlanNothingNeeded> choices = nothingNeededRepository.findByUser_IdAndDream_Id(userId, dream.getId()).stream()
+                .collect(Collectors.toMap(PlanNothingNeeded::getRowKey, Function.identity(), (first, second) -> first));
         // V8.1 BR-63: shown after the statement, but like resources and people it never holds back planReady.
         StrengthsProfileService.ProfileState strengths = strengthsProfileService.stateFor(userId, dream.getId());
         // V35 (D-35-6, BR-35-2): a count only, never the text, and never part of planReady.
         long innerBlockers = innerBlockerRepository.countActiveForDream(userId, dream.getId());
 
         List<Stage> stages = List.of(
-                new Stage("STATEMENT", "Dream statement", statementDone,
-                        statementDone ? "Why it matters and what success looks like are written." : "Write why it matters and what success looks like."),
-                new Stage("STRENGTHS", "Strengths and gaps", strengths.complete(), strengthsDetail(strengths)),
-                new Stage("INNER", "Inner blockers", innerBlockers > 0,
+                row("STATEMENT", "Dream statement", PlanStatusResponse.CORE, statementDone,
+                        statementDone ? "Why it matters and what success looks like are written." : "Write why it matters and what success looks like.",
+                        Map.of(), List.of(), null),
+                row("STRENGTHS", "Strengths and gaps", PlanStatusResponse.EXTRA, strengths.complete(), strengthsDetail(strengths),
+                        numbers("uncoveredGaps", strengths.uncoveredGaps(), "started", strengths.started() ? 1 : 0), List.of(), null),
+                row("INNER", "Inner blockers", PlanStatusResponse.EXTRA, innerBlockers > 0,
                         innerBlockers > 0 ? count(innerBlockers, "inner blocker") + " named."
-                                : "Name what might hold you back inside, with one short practice."),
-                new Stage("GOALS", "Goals", goalsDone,
-                        goalsDone ? count(goals.size(), "goal") + " in place." : "Add the major results this dream needs."),
-                new Stage("STEPS", "Steps", stepsDone,
-                        stepsDone ? count(steps.size(), "step") + " in place."
-                                : goalsDone ? count(goalsWithoutSteps, "goal") + " still without steps." : "Add goals first."),
-                new Stage("DATES", "Owners and dates", datesDone,
-                        datesDone ? "Every step has an owner and a date."
-                                : undatedSteps > 0 ? count(undatedSteps, "step") + " still without a date." : "Add steps first."),
-                new Stage("RESOURCES", "Resources needed", resourcesDone,
-                        resourcesDone ? "What is missing has been recorded." : "Record what is missing as an obstacle on this dream."),
-                new Stage("PEOPLE", "People", peopleDone,
-                        peopleDone ? "A partner is linked to this dream or one of its goals." : "Link a partner or mentor to this dream or one of its goals."));
-        return new PlanStatusResponse(dream.getId(), stages, statementDone && goalsDone && stepsDone && datesDone);
+                                : "Name what might hold you back inside, with one short practice.",
+                        numbers("innerBlockers", innerBlockers), List.of(), null),
+                row("GOALS", "Goals", PlanStatusResponse.CORE, goalsDone,
+                        goalsDone ? count(goals.size(), "goal") + " in place." : "Add the major results this dream needs.",
+                        numbers("goals", goals.size()), List.of(), null),
+                row("STEPS", "Steps", PlanStatusResponse.CORE, stepsDone,
+                        stepsDone ? count(tree.steps().size(), "step") + " in place."
+                                : goalsDone ? count(goalsWithoutSteps, "goal") + " still without steps." : "Add goals first.",
+                        numbers("steps", tree.steps().size(), "goals", goals.size(), "goalsWithoutSteps", goalsWithoutSteps),
+                        tree.goalsWithoutSteps().stream().limit(MISSING_LIMIT)
+                                .map(goal -> new PlanItem(goal.getId(), goal.getCode(), goal.getTitle(), goal.getId(), goal.getTargetDate())).toList(),
+                        null),
+                // V54 (FR-54-06): every saved step has an owner, so this row only ever checks dates.
+                row("DATES", "Dates", PlanStatusResponse.CORE, datesDone,
+                        datesDone ? "Every step has a date."
+                                : undatedSteps > 0 ? count(undatedSteps, "step") + " still without a date." : "Add steps first.",
+                        numbers("steps", tree.steps().size(), "undatedSteps", undatedSteps),
+                        tree.undatedSteps().stream().limit(MISSING_LIMIT)
+                                .map(step -> new PlanItem(step.getId(), step.getCode(), step.getTitle(), step.getGoal().getId(), null)).toList(),
+                        null),
+                row(RESOURCES, "Resources needed", PlanStatusResponse.EXTRA, resourcesRecorded,
+                        resourcesRecorded ? "What is missing has been recorded." : "Record what is missing as an obstacle on this dream.",
+                        Map.of(), List.of(), resourcesRecorded ? null : choices.get(RESOURCES)),
+                row(PEOPLE, "People", PlanStatusResponse.EXTRA, peopleLinked,
+                        peopleLinked ? "A partner is linked to this dream or one of its goals." : "Link a partner or mentor to this dream or one of its goals.",
+                        Map.of(), List.of(), peopleLinked ? null : choices.get(PEOPLE)));
+
+        int coreDone = (int) stages.stream().filter(stage -> PlanStatusResponse.CORE.equals(stage.group()) && stage.done()).count();
+        int extrasDone = (int) stages.stream().filter(stage -> PlanStatusResponse.EXTRA.equals(stage.group()) && stage.done()).count();
+        List<PlanItem> reached = goals.stream()
+                .filter(goal -> goal.getStatus() == WorkStatus.COMPLETED)
+                .map(goal -> new PlanItem(goal.getId(), goal.getCode(), goal.getTitle(), goal.getId(),
+                        goal.getUpdatedAt() == null ? null : LocalDate.ofInstant(goal.getUpdatedAt(), clock.getZone())))
+                .toList();
+        return new PlanStatusResponse(dream.getId(), stages, statementDone && goalsDone && stepsDone && datesDone,
+                coreDone, CORE_TOTAL, extrasDone, EXTRAS_TOTAL, reached);
+    }
+
+    /** A row: done by the plan, or (Resources needed and People only) by the user's "Nothing needed for now". */
+    private static Stage row(String key, String label, String group, boolean recorded, String detail,
+                             Map<String, Long> numbers, List<PlanItem> missing, @Nullable PlanNothingNeeded choice) {
+        if (choice != null) {
+            return new Stage(key, label, true, "Nothing needed for now.", group, PlanStatusResponse.NOTHING_NEEDED, numbers, missing,
+                    choice.getNote(), choice.getChosenOn());
+        }
+        return new Stage(key, label, recorded, detail, group, recorded ? PlanStatusResponse.DONE : PlanStatusResponse.TODO,
+                numbers, missing, null, null);
+    }
+
+    private static Map<String, Long> numbers(Object... pairs) {
+        Map<String, Long> map = new LinkedHashMap<>();
+        for (int index = 0; index < pairs.length; index += 2) {
+            map.put((String) pairs[index], ((Number) pairs[index + 1]).longValue());
+        }
+        return map;
+    }
+
+    private static boolean statementDone(Dream dream) {
+        return hasText(dream.getWhyImportant()) && hasText(dream.getSuccessDefinition());
+    }
+
+    private record Core(int done, boolean ready) {
+    }
+
+    private record Tree(List<Goal> goals, List<VisionStep> steps, List<Goal> goalsWithoutSteps, List<VisionStep> undatedSteps) {
+
+        Tree {
+            goals = Copies.list(goals);
+            steps = Copies.list(steps);
+            goalsWithoutSteps = Copies.list(goalsWithoutSteps);
+            undatedSteps = Copies.list(undatedSteps);
+        }
+
+        boolean goalsDone() {
+            return !goals.isEmpty();
+        }
+
+        boolean stepsDone() {
+            return goalsDone() && goalsWithoutSteps.isEmpty();
+        }
+
+        boolean datesDone() {
+            return stepsDone() && undatedSteps.isEmpty();
+        }
     }
 
     private static String strengthsDetail(StrengthsProfileService.ProfileState strengths) {

@@ -155,6 +155,16 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     expect(screen.getByText('No match')).toBeInTheDocument();
   });
 
+  it('opens folded to the level the Plan checklist asks for (V54 FR-54-05)', () => {
+    renderPage(
+      <VisionMapTree dream={dream} visionAreaName="Career" goals={[note, tools]} steps={[literature, rationale]}
+        tasks={[venue, library, outline]} token="token" onDataChange={vi.fn().mockResolvedValue(undefined)} initialFold="goalsOnly" />,
+      { auth: { user: ME } },
+    );
+    expect(shown('Prepare one concept note')).toBe(true);
+    expect(shown('Search literature')).toBe(false);
+  });
+
   it('folds the whole Tree, and keeps the fold for this dream (AC-47-03, FR-47-02)', async () => {
     const { unmount } = renderTree();
     await userEvent.click(tool('Fold'));

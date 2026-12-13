@@ -80,6 +80,8 @@ public class AccountService {
             "contact_logs",
             // V48: snoozed rows of Follow-ups due.
             "follow_up_snoozes",
+            // V54: "Nothing needed for now" choices on the Plan checklist.
+            "plan_nothing_needed",
             "report_exports",
             "report_share_links",
             "report_coach_shares",

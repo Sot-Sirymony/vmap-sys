@@ -193,6 +193,96 @@ class ModulesAndPlanFlowTests {
     }
 
     @Test
+    void v54RowsCarryGroupsNumbersAndMissingItemsAndTheSwitcherCountsTheCore() throws Exception {
+        String token = registerAndToken("plan-v54");
+        long dreamId = dream(token, "ACTIVE", null);
+        long goalWithSteps = goal(token, dreamId, false);
+        long stepId = step(token, goalWithSteps);
+        long bareGoal = goal(token, dreamId, false);
+        jdbcTemplate.update("update vision_steps set target_date = null where id = ?", stepId);
+
+        mockMvc.perform(get("/api/plan-status/" + dreamId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.coreDone").value(2))
+                .andExpect(jsonPath("$.coreTotal").value(4))
+                .andExpect(jsonPath("$.extrasTotal").value(4))
+                .andExpect(jsonPath("$.stages[0].group").value("CORE"))
+                .andExpect(jsonPath("$.stages[1].group").value("EXTRA"))
+                .andExpect(jsonPath("$.stages[4].key").value("STEPS"))
+                .andExpect(jsonPath("$.stages[4].state").value("TODO"))
+                .andExpect(jsonPath("$.stages[4].numbers.goalsWithoutSteps").value(1))
+                .andExpect(jsonPath("$.stages[4].missing[0].id").value(bareGoal))
+                .andExpect(jsonPath("$.stages[5].label").value("Dates"))
+                .andExpect(jsonPath("$.stages[5].numbers.undatedSteps").value(1))
+                .andExpect(jsonPath("$.stages[5].missing[0].id").value(stepId))
+                .andExpect(jsonPath("$.stages[5].missing[0].goalId").value(goalWithSteps));
+
+        mockMvc.perform(get("/api/plan-status").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].dreamId").value(dreamId))
+                .andExpect(jsonPath("$[0].coreDone").value(2))
+                .andExpect(jsonPath("$[0].planReady").value(false));
+
+        // FR-54-15: a completed goal is offered as a milestone.
+        jdbcTemplate.update("update goals set status = 'COMPLETED' where id = ?", bareGoal);
+        mockMvc.perform(get("/api/plan-status/" + dreamId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.reachedGoals[0].id").value(bareGoal));
+    }
+
+    @Test
+    void nothingNeededForNowIsDoneUntilARecordReplacesItAndCountsAsACompletePlan() throws Exception {
+        String token = registerAndToken("plan-nothing");
+        long dreamId = dream(token, "ACTIVE", null);
+        step(token, goal(token, dreamId, false));
+
+        send(put("/api/plan-status/" + dreamId + "/nothing-needed"), token, Map.of("row", "SOMETHING")).andExpect(status().isBadRequest());
+        String stranger = registerAndToken("plan-nothing-stranger");
+        send(put("/api/plan-status/" + dreamId + "/nothing-needed"), stranger, Map.of("row", "PEOPLE")).andExpect(status().isNotFound());
+
+        send(put("/api/plan-status/" + dreamId + "/nothing-needed"), token, Map.of("row", "RESOURCES", "note", "  Savings cover it  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stages[6].state").value("NOTHING_NEEDED"))
+                .andExpect(jsonPath("$.stages[6].done").value(true))
+                .andExpect(jsonPath("$.stages[6].nothingNeededNote").value("Savings cover it"))
+                .andExpect(jsonPath("$.stages[6].nothingNeededOn").value(TODAY.toString()));
+        // Q-54-3: it counts towards complete plans (FR-75).
+        mockMvc.perform(get("/api/progress-metrics").param("date", TODAY.toString()).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.metrics[1].value").value("1"));
+
+        send(put("/api/plan-status/" + dreamId + "/nothing-needed"), token, Map.of("row", "PEOPLE")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/plan-status/" + dreamId + "/nothing-needed").param("row", "PEOPLE")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/plan-status/" + dreamId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.stages[7].state").value("TODO"));
+
+        // AC-54-09: a partner linked later makes People done by the record and clears the choice.
+        send(put("/api/plan-status/" + dreamId + "/nothing-needed"), token, Map.of("row", "PEOPLE")).andExpect(status().isOk());
+        send(post("/api/partners"), token, Map.of("name", "Sokha", "supportType", "MENTOR", "status", "TO_CONTACT", "relatedDreamId", dreamId))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/api/plan-status/" + dreamId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.stages[7].state").value("DONE"))
+                .andExpect(jsonPath("$.stages[7].nothingNeededOn").doesNotExist());
+        assertThat(jdbcTemplate.queryForObject("select count(*) from plan_nothing_needed where dream_id = ? and row_key = 'PEOPLE'",
+                Long.class, dreamId)).isZero();
+    }
+
+    @Test
+    void aRemovedMilestoneCanBeRestored() throws Exception {
+        String token = registerAndToken("milestone-undo");
+        long dreamId = dream(token, "ACTIVE", null);
+        long id = id(send(post("/api/milestones"), token, Map.of("dreamId", dreamId, "title", "M", "achievedOn", TODAY.toString())));
+        mockMvc.perform(delete("/api/milestones/" + id).header("Authorization", "Bearer " + token)).andExpect(status().isNoContent());
+        String stranger = registerAndToken("milestone-undo-stranger");
+        mockMvc.perform(post("/api/milestones/" + id + "/restore").header("Authorization", "Bearer " + stranger)).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/milestones/" + id + "/restore").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("M"));
+        mockMvc.perform(get("/api/milestones").param("dreamId", String.valueOf(dreamId)).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
     void milestonesBelongToTheirDreamAndOwner() throws Exception {
         String token = registerAndToken("milestone");
         String stranger = registerAndToken("milestone-stranger");

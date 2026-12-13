@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FoldChoice } from '../components/vision-map/tree/treeModel';
 import { RecordCode } from '../components/common/RecordCode';
 import { ChartGantt, LayoutGrid, ListTree, MoonStar, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
@@ -662,6 +663,7 @@ export function DreamDetailPage() {
           priorityFilter={filterPriority}
           statusFilter={filterStatus}
           onClearPageFilters={() => setUrlFilters({ priority: '', status: '' })}
+          initialFold={foldFromUrl(location.search)}
         />
         </Box>
         </Box>
@@ -695,4 +697,10 @@ export function DreamDetailPage() {
       )}
     </PageSection>
   );
+}
+
+/** V54 (FR-54-05): ?fold=goalsOnly or ?fold=downToSteps from the Plan checklist's See them. */
+function foldFromUrl(search: string): FoldChoice | undefined {
+  const value = new URLSearchParams(search).get('fold');
+  return value === 'goalsOnly' || value === 'downToSteps' ? value : undefined;
 }

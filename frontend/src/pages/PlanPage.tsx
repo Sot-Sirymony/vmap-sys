@@ -1,5 +1,5 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Circle, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MoreHorizontal, PartyPopper } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -8,109 +8,118 @@ import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import FormControl from '@mui/material/FormControl';
 import IconButton from '@mui/material/IconButton';
+import InputLabel from '@mui/material/InputLabel';
+import LinearProgress from '@mui/material/LinearProgress';
+import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
+import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { downloadPlanPdf } from '../api/accountApi';
 import { listDreams } from '../api/dreamApi';
-import { archiveMilestone, createMilestone, getPlanStatus, listMilestones } from '../api/planApi';
+import {
+  archiveMilestone, chooseNothingNeeded, clearNothingNeeded, createMilestone, getPlanStatus, listMilestones, listPlanSummaries,
+  restoreMilestone,
+} from '../api/planApi';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
-import type { Dream, Milestone, PlanStatus } from '../types/vision';
+import { useToast } from '../context/ToastContext';
+import type { AssistantSection, Dream, Milestone, PlanDraft, PlanStatus, PlanSummary } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
 import { saveBlob } from '../utils/saveBlob';
 import { useI18n } from '../i18n/I18nContext';
 import { PageSection } from './PageSection';
 import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/plan-assistant/PlanAssistant';
-import type { AssistantSection, PlanDraft, PlanStage } from '../types/vision';
-import Link from '@mui/material/Link';
-import { Link as RouterLink } from 'react-router';
 import { getPlanDraft } from '../api/aiPlanApi';
 import { formatDate } from '../i18n/formatDate';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
+import { ChecklistRow } from '../components/plan-checklist/ChecklistRow';
+import { MilestonesCard } from '../components/plan-checklist/MilestonesCard';
+import { NothingNeededDialog } from '../components/plan-checklist/NothingNeededDialog';
+import { coreLabel, dreamThatNeedsWork, planPdfName, rowsOf, stateOf } from '../components/plan-checklist/checklistText';
 
+export { builderPath, stagePath } from '../components/plan-checklist/checklistActions';
+
+/** The rows the plan assistant has a section for (FR-54-11); others use the whole plan. */
 const PLAN_SECTIONS = new Set<string>(['STATEMENT', 'GOALS', 'STEPS', 'DATES', 'RESOURCES', 'PEOPLE']);
-// V11 Phase 7: the page itself is the plan assistant's default topic.
-const WHOLE_PLAN = { section: 'WHOLE' as const };
-
-/** The page each stage was done on before V35; still linked under Do this next (D-35-4). */
-export function stagePath(key: string, dreamId: number) {
-  switch (key) {
-    case 'STRENGTHS':
-      return `/strengths?dreamId=${dreamId}`;
-    case 'INNER':
-      return '/assessment';
-    case 'DATES':
-      return '/steps';
-    case 'RESOURCES':
-      return '/obstacles?create=obstacle';
-    case 'PEOPLE':
-      return '/partners?create=partner';
-    default:
-      return `/dreams/${dreamId}`;
-  }
-}
-
-/** The name of that page, for the "or open the … page" link. */
-const OLD_PAGE: Record<string, string> = {
-  STATEMENT: 'Vision Map', INNER: 'Assessment', GOALS: 'Vision Map', STEPS: 'Vision Map', DATES: 'Steps',
-  RESOURCES: 'Obstacles', PEOPLE: 'Partners',
-};
-
-/** V35 (D-35-4): the Build my plan stage for each checklist row; Strengths and gaps has none. */
-const BUILDER_STAGE: Record<string, PlanStage> = {
-  STATEMENT: 'CLARIFY', INNER: 'INNER', GOALS: 'GOALS', STEPS: 'STEPS', DATES: 'DATES', RESOURCES: 'STEPS', PEOPLE: 'STEPS',
-};
-
-export function builderPath(key: string, dreamId: number): string | null {
-  const stage = BUILDER_STAGE[key];
-  return stage ? `/dreams/${dreamId}/build?stage=${stage}` : null;
-}
+const READY_SEEN = (dreamId: number) => `vms-plan-ready-seen-${dreamId}`;
 
 /**
- * FR-73 and FR-74: walks one dream from statement to people. V35 renames it
- * the Plan checklist: it checks the plan, and Build my plan builds it. Do this
- * next opens the builder at the matching stage where it can (D-35-4), with the
- * older page still linked. Milestones record what has been reached.
+ * FR-73 and FR-74: one dream's plan, checked. V35 named it the Plan checklist;
+ * Build my plan builds the plan, this page checks it. V54 (BRD 54) gives it a
+ * summary, two groups (Core plan and Make it stronger), sentences in the
+ * user's language, the missing goals and steps by name, an action on every
+ * row, "Nothing needed for now" on Resources needed and People, one assistant
+ * button, the dream that needs work first, and milestones with Undo.
  */
 export function PlanPage() {
   const { t } = useI18n();
   const { token } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [dreams, setDreams] = useState<Dream[] | null>(null);
+  const [summaries, setSummaries] = useState<PlanSummary[]>([]);
   const [status, setStatus] = useState<PlanStatus | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [error, setError] = useState('');
-  const [title, setTitle] = useState('');
-  const [achievedOn, setAchievedOn] = useState(() => localDateIso());
-  const [actionError, setActionError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [pdfError, setPdfError] = useState('');
+  const [rowError, setRowError] = useState<{ key: string; message: string } | null>(null);
   // V11 Phase 7: bumped after each load, so the plan assistant reads the section check again.
   const [version, setVersion] = useState(0);
   // V35 (D-35-3): an unfinished Build my plan draft for the selected dream.
   const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [topic, setTopic] = useState<AssistantSection>('WHOLE');
+  const [nothingFor, setNothingFor] = useState<'RESOURCES' | 'PEOPLE' | null>(null);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  const [drawerKind, setDrawerKind] = useState<'goal' | 'step'>('goal');
 
+  // FR-54-02: archived dreams are not listed.
+  const activeDreams = useMemo(() => dreams?.filter((dream) => !dream.archived) ?? null, [dreams]);
   const requestedId = Number(searchParams.get('dreamId'));
-  const dreamId = dreams?.some((dream) => dream.id === requestedId) ? requestedId : dreams?.[0]?.id;
+  const dreamId = activeDreams?.some((dream) => dream.id === requestedId)
+    ? requestedId
+    : dreamThatNeedsWork(summaries.filter((summary) => activeDreams?.some((dream) => dream.id === summary.dreamId)))
+      ?? activeDreams?.[0]?.id;
+
+  // R-02: the dream chosen for the user is put in the address, so it stays put while the plan changes.
+  const pinned = useRef(false);
+  useEffect(() => {
+    if (!pinned.current && activeDreams && dreamId) {
+      pinned.current = true;
+      if (dreamId !== requestedId) {
+        setSearchParams({ dreamId: String(dreamId) }, { replace: true });
+      }
+    }
+  }, [activeDreams, dreamId, requestedId, setSearchParams]);
+
+  const loadSummaries = useCallback(() => {
+    if (!token) return Promise.resolve();
+    // The switcher's states are a help, not a must: a failure leaves the plain titles.
+    return listPlanSummaries(token).then((found) => setSummaries(found ?? []), () => undefined);
+  }, [token]);
 
   useEffect(() => {
     if (!token) {
       return;
     }
-    listDreams(token)
-      .then(setDreams)
-      .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : t('Unable to load your dreams.')));
-  }, [token]);
+    Promise.all([listDreams(token), loadSummaries()])
+      .then(([found]) => setDreams(found))
+      .catch((failure: unknown) => setError(failure instanceof Error ? failure.message : t('Unable to load your dreams.')));
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadDream = useCallback(async () => {
     if (!token || !dreamId) {
       return;
     }
-    setError('');
+    setLoadError('');
     try {
       const [nextStatus, nextMilestones, nextDraft] = await Promise.all([getPlanStatus(token, dreamId), listMilestones(token, dreamId),
         // The draft is a hint only: a failure leaves the page working without it.
@@ -119,173 +128,232 @@ export function PlanPage() {
       setMilestones(nextMilestones);
       setDraft(nextDraft);
       setVersion((current) => current + 1);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : t('Unable to load this plan.'));
+      // FR-54-13: the ready moment is celebrated once per dream, then a calm line.
+      if (nextStatus.planReady && !localStorage.getItem(READY_SEEN(dreamId))) {
+        localStorage.setItem(READY_SEEN(dreamId), '1');
+        setCelebrate(true);
+      }
+    } catch (failure) {
+      setLoadError(failure instanceof Error ? failure.message : t('Unable to load this plan.'));
     }
-  }, [token, dreamId]);
+  }, [token, dreamId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    setExpanded(null);
+    setCelebrate(false);
+    setRowError(null);
     void loadDream();
   }, [loadDream]);
 
-  async function handleAddMilestone(event: FormEvent) {
-    event.preventDefault();
-    if (!token || !dreamId || !title.trim()) {
-      return;
-    }
-    setActionError('');
-    try {
-      await createMilestone(token, { dreamId, title: title.trim(), achievedOn });
-      setTitle('');
-      await loadDream();
-    } catch (saveError) {
-      setActionError(saveError instanceof Error ? saveError.message : t('Unable to save this milestone.'));
-    }
+  const reload = useCallback(async () => {
+    await Promise.all([loadDream(), loadSummaries()]);
+  }, [loadDream, loadSummaries]);
+
+  const recordDrawer = useRecordDrawer(drawerKind, () => void reload());
+
+  async function handleAddMilestone(title: string, achievedOn: string) {
+    if (!token || !dreamId) return;
+    await createMilestone(token, { dreamId, title, achievedOn });
+    await loadDream();
   }
 
-  async function handleRemoveMilestone(id: number) {
-    if (!token) {
-      return;
-    }
-    setActionError('');
-    try {
-      await archiveMilestone(token, id);
-      await loadDream();
-    } catch (removeError) {
-      setActionError(removeError instanceof Error ? removeError.message : t('Unable to remove this milestone.'));
-    }
+  async function handleRemoveMilestone(milestone: Milestone) {
+    if (!token) return;
+    await archiveMilestone(token, milestone.id);
+    await loadDream();
+    showToast(t('Removed "{title}".', { title: milestone.title }), {
+      action: {
+        label: t('Undo'),
+        onClick: () => void restoreMilestone(token, milestone.id).then(() => loadDream(),
+          () => showToast(t('Unable to restore this milestone.'), { kind: 'error' })),
+      },
+    });
   }
 
   async function handleDownloadPdf() {
+    setMenu(null);
     if (!token || !dreamId) {
       return;
     }
-    setActionError('');
+    setPdfError('');
     try {
-      saveBlob(await downloadPlanPdf(token, dreamId), `dream-plan-${dreamId}.pdf`);
+      saveBlob(await downloadPlanPdf(token, dreamId), planPdfName(selectedTitle, localDateIso()));
     } catch (downloadError) {
-      setActionError(downloadError instanceof Error ? downloadError.message : t('Unable to download this plan.'));
+      setPdfError(downloadError instanceof Error ? downloadError.message : t('Unable to download this plan.'));
     }
   }
 
-  const nextStageKey = status?.stages.find((stage) => !stage.done)?.key;
-  const selectedTitle = dreams?.find((dream) => dream.id === dreamId)?.title ?? '';
+  async function saveNothingNeeded(note: string) {
+    if (!token || !dreamId || !nothingFor) return;
+    setStatus(await chooseNothingNeeded(token, dreamId, nothingFor, note));
+    setNothingFor(null);
+    void loadSummaries();
+  }
+
+  async function changeNothingNeeded(row: 'RESOURCES' | 'PEOPLE') {
+    if (!token || !dreamId) return;
+    setRowError(null);
+    try {
+      await clearNothingNeeded(token, dreamId, row);
+      await reload();
+    } catch (failure) {
+      setRowError({ key: row, message: failure instanceof Error ? failure.message : t('Unable to save this choice.') });
+    }
+  }
+
+  function focusRow(key: string) {
+    setTopic(PLAN_SECTIONS.has(key) ? (key as AssistantSection) : 'WHOLE');
+  }
+
+  const selectedTitle = activeDreams?.find((dream) => dream.id === dreamId)?.title ?? '';
+  const current = useMemo(() => ({ section: topic }), [topic]);
+  const loaded = status && status.dreamId === dreamId ? status : null;
+  const coreRows = loaded ? rowsOf(loaded.stages, 'CORE') : [];
+  const extraRows = loaded ? rowsOf(loaded.stages, 'EXTRA') : [];
+  const firstOpenCore = coreRows.find((stage) => stateOf(stage) === 'TODO')?.key;
+  const coreDone = loaded?.coreDone ?? coreRows.filter((stage) => stateOf(stage) !== 'TODO').length;
+  const coreTotal = loaded?.coreTotal ?? 4;
+  const extrasDone = loaded?.extrasDone ?? extraRows.filter((stage) => stateOf(stage) !== 'TODO').length;
+  const extrasTotal = loaded?.extrasTotal ?? 4;
+  const summaryOf = (id: number) => summaries.find((summary) => summary.dreamId === id);
+
+  function rows(list: typeof coreRows) {
+    return list.map((stage) => (
+      <ChecklistRow key={stage.key} stage={stage} dreamId={dreamId as number} primary={stage.key === firstOpenCore}
+        expanded={expanded === stage.key}
+        onToggle={() => { setExpanded(expanded === stage.key ? null : stage.key); focusRow(stage.key); }}
+        onOpenItem={(kind, id) => { setDrawerKind(kind); recordDrawer.open(id); }}
+        onNothingNeeded={() => setNothingFor(stage.key as 'RESOURCES' | 'PEOPLE')}
+        onChange={() => void changeNothingNeeded(stage.key as 'RESOURCES' | 'PEOPLE')}
+        onFocusRow={() => focusRow(stage.key)}
+        error={rowError?.key === stage.key ? rowError.message : undefined} />
+    ));
+  }
 
   return (
     <PageSection
       title={t('Plan checklist')}
-      subtitle={t("See what one dream's plan has and what it still needs.")}
-      actions={dreamId ? (
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          {/* V35 (D-35-3): the builder for the selected dream, or its unfinished draft. */}
-          <Button onClick={() => navigate(`/dreams/${dreamId}/build`)}
-            aria-label={t(draft ? 'Continue Build my plan for {dream}' : 'Build my plan for {dream}', { dream: selectedTitle })}>
-            {draft ? t('Continue Build my plan') : t('Build my plan')}
-          </Button>
-          <Button variant="secondary" onClick={() => void handleDownloadPdf()}>{t('Download PDF')}</Button>
-        </Box>
-      ) : undefined}
+      subtitle={t("See what one dream's plan has and what it still needs. Build my plan builds it; this checklist checks it.")}
     >
-      {/* V35 (D-35-2): one line that tells the two planning places apart. */}
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('Build my plan builds it. The plan checklist checks it.')}</Typography>
-      {draft && dreamId && draft.dreamId === dreamId && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {t('Draft saved {date}. It is kept for 14 days after its last change.', { date: formatDate(new Date(draft.updatedAt), { year: true }) })}
-        </Alert>
-      )}
-      {error && <ErrorMessage message={error} onRetry={() => void loadDream()} />}
+      {error && <ErrorMessage message={error} onRetry={() => window.location.reload()} />}
       {!dreams && !error && <Loading />}
-      {dreams && dreams.length === 0 && (
+      {activeDreams && activeDreams.length === 0 && (
         <EmptyState action={<Button onClick={() => navigate('/dreams?create=dream')}>{t('Create your first dream')}</Button>}>
           {t('A plan starts from a dream.')}
         </EmptyState>
       )}
-      {dreams && dreams.length > 0 && dreamId && token && (
-        <PlanAssistantProvider token={token} surface="PLAN" dreamId={dreamId} current={WHOLE_PLAN} version={version}
-          onPlanChanged={() => void loadDream()}>
+      {activeDreams && activeDreams.length > 0 && dreamId && token && (
+        <PlanAssistantProvider token={token} surface="PLAN" dreamId={dreamId} current={current} version={version}
+          onPlanChanged={() => void reload()}>
         <Stack spacing={2}>
-          {actionError && <Alert severity="error">{actionError}</Alert>}
-          <label>
-            {t('Dream')}
-            <FormControl fullWidth size="small">
-              <Select
+          {/* FR-54-01: one line with the dream switcher, Build my plan and ⋯. */}
+          <Box sx={{ display: 'flex', gap: 1.5, alignItems: { xs: 'stretch', sm: 'flex-start' }, flexDirection: { xs: 'column', sm: 'row' } }}>
+            <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+              <InputLabel id="plan-dream-label">{t('Dream')}</InputLabel>
+              <Select labelId="plan-dream-label" label={t('Dream')}
                 SelectDisplayProps={{ 'aria-label': t('Dream') }}
                 value={String(dreamId)}
                 onChange={(event) => setSearchParams({ dreamId: event.target.value })}
               >
-                {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
+                {activeDreams.map((dream) => {
+                  const summary = summaryOf(dream.id);
+                  return (
+                    <MenuItem value={String(dream.id)} key={dream.id}>
+                      {summary ? `${dream.title} · ${coreLabel(summary)}` : dream.title}
+                    </MenuItem>
+                  );
+                })}
               </Select>
             </FormControl>
-          </label>
-
-          {status && status.dreamId === dreamId && (
-            <Card>
-              <CardHeader
-                title={t('Your plan')}
-                subheader={status.planReady ? t('The core of this plan is written. Keep adding what it still needs.') : t('Work through these in order.')}
-              />
-              <CardContent>
-                <Stack spacing={1.5}>
-                  {status.stages.map((stage) => (
-                    <Box key={stage.key} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                      <Box sx={{ mt: 0.25, flexShrink: 0 }}>
-                        {stage.done ? <CheckCircle2 size={18} aria-label={t('Done')} /> : <Circle size={18} aria-label={t('Not done')} />}
-                      </Box>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{t(stage.label)}</Typography>
-                        <Typography variant="body2" color="text.secondary">{t(stage.detail)}</Typography>
-                      </Box>
-                      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        {PLAN_SECTIONS.has(stage.key) && <HelpWithSectionButton section={stage.key as AssistantSection} />}
-                        {stage.key === nextStageKey && (
-                          <Box sx={{ display: 'grid', gap: 0.5, justifyItems: 'end' }}>
-                            <Button variant="secondary"
-                              onClick={() => navigate(builderPath(stage.key, dreamId) ?? stagePath(stage.key, dreamId))}>
-                              {t('Do this next')}
-                            </Button>
-                            {builderPath(stage.key, dreamId) && (
-                              // D-35-4: the page this was done on before stays one click away.
-                              <Link component={RouterLink} to={stagePath(stage.key, dreamId)} variant="caption">
-                                {t('or open the {page} page', { page: t(OLD_PAGE[stage.key]) })}
-                              </Link>
-                            )}
-                          </Box>
-                        )}
-                      </Box>
-                    </Box>
-                  ))}
-                </Stack>
-              </CardContent>
-            </Card>
-          )}
+            <Box sx={{ display: 'grid', gap: 0.25, justifyItems: { xs: 'stretch', sm: 'end' } }}>
+              {/* V35 (D-35-3): the builder for the selected dream, or its unfinished draft. */}
+              <Button onClick={() => navigate(`/dreams/${dreamId}/build`)}
+                aria-label={t(draft ? 'Continue Build my plan for {dream}' : 'Build my plan for {dream}', { dream: selectedTitle })}>
+                {draft ? t('Continue Build my plan') : t('Build my plan')}
+              </Button>
+              {draft && draft.dreamId === dreamId && (
+                <Typography variant="caption" color="text.secondary">
+                  {t('Draft saved {date}', { date: formatDate(new Date(draft.updatedAt), { year: true }) })}
+                </Typography>
+              )}
+            </Box>
+            <IconButton aria-label={t('More actions')} onClick={(event) => setMenu(event.currentTarget)} sx={{ alignSelf: { xs: 'flex-end', sm: 'flex-start' } }}>
+              <MoreHorizontal size={18} />
+            </IconButton>
+            <Menu anchorEl={menu} open={menu !== null} onClose={() => setMenu(null)}>
+              <MenuItem onClick={() => void handleDownloadPdf()}>{t('Download PDF')}</MenuItem>
+            </Menu>
+          </Box>
+          {pdfError && <Alert severity="error">{pdfError}</Alert>}
 
           <Card>
-            <CardHeader title={t('Milestones')} subheader={t('Results you have reached on the way to this dream')}
-              action={<HelpWithSectionButton section="MILESTONES" />} />
+            <CardHeader title={t('Your plan')}
+              action={<HelpWithSectionButton section={topic} label={t('Ask the assistant')} />} />
             <CardContent>
-              <Stack spacing={1.5}>
-                {milestones.length === 0 && <EmptyState>{t('No milestones yet. Your first one goes here when you reach it.')}</EmptyState>}
-                {milestones.map((milestone) => (
-                  <Box key={milestone.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="body2" sx={{ flex: 1 }}>
-                      <strong>{milestone.achievedOn}</strong> · {milestone.title}
+              {loadError && <ErrorMessage message={loadError} onRetry={() => void loadDream()} />}
+              {!loaded && !loadError && (
+                <Stack spacing={1.5} aria-busy="true" aria-label={t('Loading this plan')}>
+                  {[0, 1, 2, 3].map((index) => <Skeleton key={index} variant="rounded" height={44} />)}
+                </Stack>
+              )}
+              {loaded && (
+                <Stack spacing={2}>
+                  {/* FR-54-03: the summary, announced when it changes. */}
+                  <Box role="status" aria-live="polite">
+                    <Typography variant="subtitle2">{t('Core plan {done} of {total}', { done: coreDone, total: coreTotal })}</Typography>
+                    <LinearProgress variant="determinate" value={(coreDone / coreTotal) * 100}
+                      aria-label={t('Core plan {done} of {total}', { done: coreDone, total: coreTotal })} sx={{ my: 0.75, height: 8, borderRadius: 'var(--style-radius-control)' }} />
+                    <Typography variant="body2" color="text.secondary">
+                      {t('Make it stronger {done} of {total}', { done: extrasDone, total: extrasTotal })}
                     </Typography>
-                    <IconButton size="small" aria-label={t('Remove {name}', { name: milestone.title })} onClick={() => void handleRemoveMilestone(milestone.id)}>
-                      <X size={14} />
-                    </IconButton>
                   </Box>
-                ))}
-                <Box component="form" onSubmit={(event) => void handleAddMilestone(event)} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  <Box sx={{ flex: 1, minWidth: 180 }}>
-                    <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t('What did you reach?')} aria-label={t('Milestone')} />
+
+                  {/* FR-54-13: the core plan is ready; what comes next. */}
+                  {loaded.planReady && (
+                    celebrate ? (
+                      <Alert severity="success" icon={<PartyPopper size={20} />}
+                        action={(
+                          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                            <Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>
+                            <Button variant="text" onClick={() => navigate('/vision-map/timeline')}>{t('See the timeline')}</Button>
+                          </Box>
+                        )}>
+                        {t('Your core plan is ready.')}
+                      </Alert>
+                    ) : (
+                      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Typography variant="body2" sx={{ flex: 1 }}>{t('Your core plan is ready.')}</Typography>
+                        <Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>
+                        <Button variant="text" onClick={() => navigate('/vision-map/timeline')}>{t('See the timeline')}</Button>
+                      </Box>
+                    )
+                  )}
+
+                  <Box component="section" aria-labelledby="checklist-core">
+                    <Typography id="checklist-core" variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
+                      {t('Core plan')} · {coreDone}/{coreTotal}
+                    </Typography>
+                    <Box component="ul" sx={{ m: 0, p: 0 }}>{rows(coreRows)}</Box>
                   </Box>
-                  <Input type="date" value={achievedOn} onChange={(event) => setAchievedOn(event.target.value)} aria-label={t('Date reached')} required />
-                  <Button type="submit" variant="secondary" disabled={!title.trim()}>{t('Add')}</Button>
-                </Box>
-              </Stack>
+                  {extraRows.length > 0 && (
+                    <Box component="section" aria-labelledby="checklist-extra">
+                      <Typography id="checklist-extra" variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
+                        {t('Make it stronger')} · {extrasDone}/{extrasTotal}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">{t('These make your plan stronger. They never hold back a ready plan.')}</Typography>
+                      <Box component="ul" sx={{ m: 0, p: 0 }}>{rows(extraRows)}</Box>
+                    </Box>
+                  )}
+                </Stack>
+              )}
             </CardContent>
           </Card>
+
+          <MilestonesCard key={dreamId} dreamId={dreamId} milestones={milestones} reachedGoals={loaded?.reachedGoals ?? []}
+            onAdd={handleAddMilestone} onRemove={handleRemoveMilestone} onFocusCard={() => setTopic('MILESTONES')} />
         </Stack>
+        {nothingFor && <NothingNeededDialog row={nothingFor} onSave={saveNothingNeeded} onClose={() => setNothingFor(null)} />}
+        {recordDrawer.drawer}
         </PlanAssistantProvider>
       )}
     </PageSection>

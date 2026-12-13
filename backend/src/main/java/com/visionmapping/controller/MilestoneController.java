@@ -51,4 +51,10 @@ public class MilestoneController {
         service.archive(id);
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Restore an archived milestone (V54 Undo)")
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<MilestoneResponse> restore(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.restore(id));
+    }
 }

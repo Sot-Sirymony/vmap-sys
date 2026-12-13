@@ -17,6 +17,33 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 54.0.0 — Plan checklist: see what your plan has, what it still needs, and fix it in one tap (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 54.0.0](VMS_BRD_V54.0.0.md), all three phases, with the product owner's answer to Q-54-3 ("Nothing
+needed for now" on Resources needed counts towards complete plans, FR-75) and the proposed answers to Q-54-2 (extras
+after the core), Q-54-4 (inner blockers as a count), Q-54-5 (no health group) and Q-54-6 (open on the dream that
+needs work). What makes the core rows done, `planReady`, inner blocker privacy and D-23-3 are unchanged (BR-54-02).
+
+- **Data** (FR-54-09): migration `V122__plan_checklist_nothing_needed.sql` adds `plan_nothing_needed` (one choice per
+  dream and row, with an optional note and the date). An obstacle or partner added later makes the row done and
+  clears the choice. Covered by account deletion and the access sweep.
+- **API** (FR-54-10, FR-54-02, FR-54-14): plan status rows carry `group`, `state`, `numbers`, `missing` (up to 10 goals
+  or steps by name) and the choice. The status also has core and extra counts and `reachedGoals`. `label` and
+  `detail` stay one release; DATES is labelled "Dates". New: `GET /plan-status` (the switcher's core counts in one
+  request), `PUT`/`DELETE /plan-status/{dreamId}/nothing-needed`, `POST /milestones/{id}/restore`.
+- **Page** (FR-54-01 to 08, 11, 12): a header line (switcher, Build my plan with "Draft saved", ⋯ Download PDF).
+  "Core plan {n} of 4" with a bar and "Make it stronger {n} of 4". Core plan and Make it stronger groups. Each row has
+  a state word, a detail written in the user's language and its own action (Do this next on the first open core row,
+  See them on done rows). Show what is missing names the items, opens the record drawer and offers Fix in Build my
+  plan (stage and goal). One Ask the assistant button follows the row. Skeleton rows while loading; errors where they
+  happen.
+- **Progress** (FR-54-13 to 16): "Your core plan is ready." with Go to Today and See the timeline, celebrated once per
+  dream. Milestone dates in the user's language, ⋯ → Remove with Undo, and a "Goal reached" suggestion. The PDF is
+  named `{dream title}_plan_{date}.pdf`, keeping Khmer letters.
+- **Links**: Build my plan opens the goal named by `?goalId=`; the vision map folds to `?fold=goalsOnly|downToSteps`.
+- **Docs** (FR-54-18, 19): `UAT_V54.md`, `UX_TEST_PLAN_CHECKLIST.md`, the user guide, API.md and `km-review-v54.csv`
+  (46 Khmer drafts).
+
 ## 53.0.0 — Build my plan: from dream to a plan you trust (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 53.0.0](VMS_BRD_V53.0.0.md), all three phases, with the proposed answers to Q-53-2 (inner blockers

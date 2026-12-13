@@ -145,6 +145,22 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(await screen.findByText('Build my plan builds it. The plan checklist checks it.')).toBeInTheDocument();
   });
 
+  it('opens the goal a Plan checklist link names (V54 FR-54-07)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
+    vi.mocked(listGoals).mockResolvedValue([
+      { id: 3, dreamId: 5, title: 'Check my credit', priority: 'HIGH', archived: false } as Goal,
+      { id: 4, dreamId: 5, title: 'Open an account', priority: 'HIGH', archived: false } as Goal,
+    ]);
+    vi.mocked(getPlanDraft).mockResolvedValue({
+      dreamId: 5, stage: 'GOALS', updatedAt: '', expiresAt: '',
+      content: { goals: [{ key: 'g1', title: 'Save a deposit', priority: 'HIGH', moonshot: false, edited: false, steps: [] }] },
+    });
+    renderPage(false, '?stage=STEPS&goalId=4');
+    expect(await screen.findByRole('heading', { name: '3. Steps' })).toBeInTheDocument();
+    expect(await screen.findByText(/^Goal 2 of 3/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^2\. Open an account/ })).toHaveAttribute('aria-current', 'step');
+  });
+
   it('picks up a saved draft where the participant left off, with the plan so far folded (PB-FR-30, FR-53-13)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     vi.mocked(listGoals).mockResolvedValue([{ id: 3, dreamId: 5, title: 'Check my credit', priority: 'HIGH', archived: false } as Goal]);

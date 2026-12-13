@@ -153,6 +153,12 @@ export function PlanBuilderPage() {
         const start = currentStage(requestedStage ?? draft?.stage ?? (fromCoach ? 'GOALS' : 'DREAM'));
         setStage(start);
         setFurthest(Math.max(STAGES.findIndex((item) => item.id === start), draft?.stage ? STAGES.findIndex((item) => item.id === currentStage(draft.stage)) : 0));
+        // V54 (FR-54-07): the Plan checklist's Fix in Build my plan names the goal to open.
+        const goalId = Number(searchParams.get('goalId'));
+        const linkedGoal = goalId ? startContent.goals.find((goal) => goal.existingId === goalId) : undefined;
+        if (linkedGoal) {
+          setActiveGoal(linkedGoal.key);
+        }
         // V53 (AC-53-05): ?stage=INNER opens Your dream at the inner blockers panel.
         if (requestedStage === 'INNER') {
           setFocus({ target: { stage: 'DREAM', itemKey: 'dream', field: 'inner' }, seq: 1 });
