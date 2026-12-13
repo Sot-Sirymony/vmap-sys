@@ -65,4 +65,23 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
             """)
     List<TaskItem> findDueAfter(@Param("userId") Long userId, @Param("date") LocalDate date,
                                 @Param("excluded") List<WorkStatus> excluded, org.springframework.data.domain.Pageable page);
+
+    /**
+     * V55 (FR-55-01 to 05): open work in motion: due by {@code until} (late, due,
+     * waiting, stuck or coming up), or In progress whatever its date.
+     */
+    @Query("""
+            select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false and i.status not in :excluded
+              and (i.dueDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS)
+            """)
+    List<TaskItem> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until,
+                                @Param("excluded") List<WorkStatus> excluded);
+
+    /** V55 (FR-55-07): the user's own items by id, with the dream they serve, for Focus. */
+    @Query("""
+            select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false and i.id in :ids
+            """)
+    List<TaskItem> findOwnWithDream(@Param("userId") Long userId, @Param("ids") java.util.Collection<Long> ids);
 }

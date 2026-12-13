@@ -31,4 +31,13 @@ public interface FollowUpActionRepository extends JpaRepository<FollowUpAction, 
             order by f.createdAt asc, f.id asc
             """)
     List<FollowUpAction> findAllForUser(@Param("userId") Long userId);
+
+    /** V55 (FR-55-05): follow-up actions from a message that created these tasks or steps. */
+    @Query("""
+            select a from FollowUpAction a left join a.task t left join a.step s
+            where a.user.id = :userId and a.sourceType = com.visionmapping.entity.enums.FollowUpSourceType.MESSAGE
+              and (t.id in :taskIds or s.id in :stepIds)
+            """)
+    List<FollowUpAction> findFromMessagesFor(@Param("userId") Long userId, @Param("taskIds") java.util.Collection<Long> taskIds,
+                                             @Param("stepIds") java.util.Collection<Long> stepIds);
 }

@@ -75,4 +75,15 @@ public interface CommunicationMessageRepository extends JpaRepository<Communicat
     /** V38.10: the messages acted on by a step of this goal. */
     @org.springframework.data.jpa.repository.Query("select x from CommunicationMessage x join x.actionStep s where s.goal.id = :goalId")
     java.util.List<com.visionmapping.entity.CommunicationMessage> findActedOnByStepsOfGoal(@org.springframework.data.repository.query.Param("goalId") Long goalId);
+
+    /** V55 (FR-55-05): sent messages with a follow-up date, on these tasks or with these ids. */
+    @Query("""
+            select m from CommunicationMessage m left join m.relatedTask t
+            where m.user.id = :userId and m.archived = false and m.followUpDate is not null
+              and m.status in (com.visionmapping.entity.enums.CommunicationStatus.SENT,
+                               com.visionmapping.entity.enums.CommunicationStatus.FOLLOWED_UP)
+              and (t.id in :taskIds or m.id in :messageIds)
+            """)
+    List<CommunicationMessage> findOpenFollowUps(@Param("userId") Long userId, @Param("taskIds") java.util.Collection<Long> taskIds,
+                                                 @Param("messageIds") java.util.Collection<Long> messageIds);
 }

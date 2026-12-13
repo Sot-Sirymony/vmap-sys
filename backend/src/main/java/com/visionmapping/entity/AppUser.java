@@ -103,6 +103,15 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "plan_hours_per_week", precision = 5, scale = 1)
     private java.math.BigDecimal planHoursPerWeek;
 
+    /** V55 (FR-55-12): Today blocks the user hid, as a comma list (CHECK_IN, HABITS, ALSO_TODAY, WEEK, WHY). */
+    @Column(name = "today_hidden_blocks", length = 120)
+    private String todayHiddenBlocks;
+
+    /** V55 (FR-55-13): when on, / after sign-in opens Today. */
+    @Column(name = "start_on_today", nullable = false)
+    @Builder.Default
+    private boolean startOnToday = false;
+
     // V9 (D-8): fear and attitude journals stay private from the coach until shared.
     @Builder.Default
     @Column(name = "share_journals_with_coach", nullable = false)

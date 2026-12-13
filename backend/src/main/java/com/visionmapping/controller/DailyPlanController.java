@@ -1,6 +1,13 @@
 package com.visionmapping.controller;
 
+import com.visionmapping.dto.request.DailyFocusRequest;
 import com.visionmapping.dto.response.DailyPlanResponse;
+import com.visionmapping.dto.response.DailyPlanResponse.ItemRef;
+import com.visionmapping.dto.response.DailyPlanResponse.Kind;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.visionmapping.service.DailyPlanService;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
@@ -31,5 +38,14 @@ public class DailyPlanController {
                                                  @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 60) String tz) {
         // V52 (FR-52-22): tz is the browser's time zone, so "Done today" is the user's own day.
         return ResponseEntity.ok(service.planFor(date, tz));
+    }
+
+    @Operation(summary = "Save the day's Focus (V55, up to three items)")
+    @PutMapping(value = "/{date}/focus", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> saveFocus(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                          @Valid @RequestBody DailyFocusRequest request) {
+        service.saveFocus(date, request.items().stream()
+                .map(ref -> new ItemRef(Kind.valueOf(ref.kind()), ref.id(), null)).toList());
+        return ResponseEntity.noContent().build();
     }
 }

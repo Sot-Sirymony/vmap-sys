@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/layout/AppLayout';
 import { Loading } from './components/common/Loading';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { StartOnToday } from './components/today/StartOnToday';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -99,7 +100,8 @@ export function App() {
         <Route path="/shared-report/:token" element={<SharedReportPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
-            <Route index element={<DashboardPage />} />
+            {/* V55 (FR-55-13): Start on Today opens Today first, once per session. */}
+            <Route index element={<StartOnToday><DashboardPage /></StartOnToday>} />
             <Route path="/today" element={<TodayPage />} />
             <Route path="/journal" element={<JournalPage />} />
             <Route path="/assessment" element={<AssessmentPage />} />

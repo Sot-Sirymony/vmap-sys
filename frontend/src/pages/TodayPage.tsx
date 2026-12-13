@@ -8,10 +8,11 @@ import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { X } from 'lucide-react';
+import { MoreHorizontal, Plus, X } from 'lucide-react';
 import { getAiStatus } from '../api/aiApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
+import { getTodayPreferences } from '../api/dailyPlanApi';
 import { getObstacle } from '../api/obstacleApi';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
@@ -23,23 +24,31 @@ import { SlippingStepsCard } from '../components/ai/SlippingStepsCard';
 import { MarkBlockedDialog } from '../components/ai/MarkBlockedDialog';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
+import { AddToTodayDialog } from '../components/today/AddToTodayDialog';
 import { AlsoToday } from '../components/today/AlsoToday';
 import { CheckInBlock } from '../components/today/CheckInBlock';
 import { CloseDayDialog } from '../components/today/CloseDayDialog';
+import { CustomiseTodayDialog, rememberStartOnToday } from '../components/today/CustomiseTodayDialog';
+import { DayLoad } from '../components/today/DayLoad';
 import { DayGroup } from '../components/today/DayGroup';
 import { DaySummary } from '../components/today/DaySummary';
 import { HabitsBlock } from '../components/today/HabitsBlock';
 import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
+import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { TodayRow } from '../components/today/TodayRow';
 import { TomorrowPanel } from '../components/today/TomorrowPanel';
-import { addDaysIso, dayText, EVENING_HOUR, hiddenNotices, hideNotice, itemKey } from '../components/today/todayModel';
+import {
+  addDaysIso, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf, planInviteHidden,
+  type DayGroupName,
+} from '../components/today/todayModel';
+import { WeekStrip } from '../components/today/WeekStrip';
 import { useTodayDay } from '../components/today/useTodayDay';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
-import type { DailyPlanItem, Obstacle, ObstacleType } from '../types/vision';
+import type { DailyPlanItem, Obstacle, ObstacleType, TodayBlock, TodayPreferences } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
 import { PageSection } from './PageSection';
 
@@ -50,7 +59,14 @@ const MANY_LATE = 5;
 
 type Panel = 'coach' | 'slipping' | 'choose' | 'tomorrow' | null;
 
+/** FR-55-12: everything shows until the user hides it. */
+const DEFAULT_PREFERENCES: TodayPreferences = { hiddenBlocks: [], startOnToday: false };
+
 /**
+ * V55 (BRD 55) adds Plan my day, Focus, Stuck, Waiting on others, In
+ * progress, Coming up, the day's load, Add to today, This week and Customise
+ * Today. Each item shows once, in the first group that fits (FR-55-03).
+ *
  * FR-67, rebuilt in V52 (BRD 52): the one page for the day, built to take
  * under five minutes on a phone (BRD 8 NFR-01). The order never changes
  * (FR-52-02): summary, notices, Your day (Late, Due today, Done today), Also
@@ -75,6 +91,13 @@ export function TodayPage() {
   const [blocking, setBlocking] = useState<DailyPlanItem | null>(null);
   const [helpWith, setHelpWith] = useState<Obstacle | null>(null);
   const [closing, setClosing] = useState(false);
+  // V55: Plan my day, Add to today, Customise Today and the hidden blocks.
+  const [planning, setPlanning] = useState(false);
+  const [inviteHidden, setInviteHidden] = useState(() => planInviteHidden(date));
+  const [adding, setAdding] = useState(false);
+  const [customising, setCustomising] = useState(false);
+  const [preferences, setPreferences] = useState<TodayPreferences>(DEFAULT_PREFERENCES);
+  const shows = (block: TodayBlock) => !preferences.hiddenBlocks.includes(block);
 
   // V15 (AH-FR-26): "Add as a habit" opens here with the habit name filled.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -93,7 +116,12 @@ export function TodayPage() {
     listMyCoachComments(token).then((rows) => setUnreadComments(rows.filter((row) => !row.readAt).length)).catch(() => setUnreadComments(0));
     listSlippingSteps(token).then((rows) => setSlipping(rows.length)).catch(() => setSlipping(0));
     getAiStatus(token).then((status) => setAiOn(status.reason !== 'OFF')).catch(() => setAiOn(false));
-  }, [token]);
+    // FR-55-12: the user's own blocks; if this fails, everything shows.
+    getTodayPreferences(token).then((saved) => {
+      setPreferences(saved);
+      rememberStartOnToday(user?.id, saved.startOnToday);
+    }).catch(() => setPreferences(DEFAULT_PREFERENCES));
+  }, [token, user?.id]);
 
   // FR-52-17 (BR-52-14): back on the page after midnight, Today moves to the new date.
   useEffect(() => {
@@ -103,6 +131,7 @@ export function TodayPage() {
       if (now !== date) {
         setDate(now);
         setHidden(hiddenNotices(now));
+        setInviteHidden(planInviteHidden(now));
         setNewDay(true);
       }
     };
@@ -151,25 +180,54 @@ export function TodayPage() {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);
   }, [drawer]);
 
+  /** FR-55-04: Get help opens with the item's obstacle (BRD 39). */
+  const getHelp = (item: DailyPlanItem) => {
+    const obstacleId = item.details?.obstacleId;
+    if (!token || !obstacleId) return;
+    getObstacle(token, obstacleId).then(setHelpWith)
+      .catch(() => showToast(tr('Unable to open Get help.'), { kind: 'error' }));
+  };
+  /** FR-55-05: Follow up opens the partner message, or the record when there is none. */
+  const followUp = (item: DailyPlanItem) => {
+    const messageId = item.details?.followUpMessageId;
+    if (messageId) navigate(`/communication?edit=${messageId}`);
+    else openItem(item);
+  };
+
   const rowActions = {
     onDone: day.complete,
     onStart: day.start,
     onMove: day.move,
     onBlocked: (item: DailyPlanItem) => setBlocking(item),
     onOpen: openItem,
+    onUnblock: day.unblock,
+    onGetHelp: getHelp,
+    onFollowUp: followUp,
   };
-  const renderRow = (item: DailyPlanItem, done = false) => (
-    <TodayRow key={itemKey(item)} item={item} today={date} userName={user?.fullName} done={done}
+  const renderRow = (item: DailyPlanItem, group: DayGroupName) => (
+    <TodayRow key={itemKey(item)} item={item} today={date} userName={user?.fullName} done={group === 'doneToday'}
+      group={group} showWhy={shows('WHY')}
       busy={day.busy.has(itemKey(item))} error={day.rowErrors[itemKey(item)]} {...rowActions} />
   );
 
   const subtitle = dayText(date, true);
   const evening = new Date().getHours() >= EVENING_HOUR;
   const dayClosed = Boolean(plan?.dailyReviewId);
-  const nothingDue = plan && groups.late.length === 0 && groups.dueToday.length === 0;
+  const counts = dayCounts(groups, date);
+  const inMotion = groups.focus.length + groups.stuck.length + groups.waiting.length + groups.late.length
+    + groups.dueToday.length + groups.inProgress.length + groups.comingUp.length;
+  const focusTotal = day.focusDone + groups.focus.length;
+  const nothingDue = plan && inMotion === 0 && focusTotal === 0;
+  const load = loadOf(groups);
+  // FR-55-06: the invitation, on the first visit of a day, until a Focus is saved or Not today.
+  const invite = plan && !plan.focusPlanned && focusTotal === 0 && !inviteHidden && inMotion > 0;
 
   return (
-    <PageSection title={t('Today')} subtitle={subtitle}>
+    <PageSection title={t('Today')} subtitle={subtitle} actions={plan ? (
+      <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
+        <MoreHorizontal size={18} />
+      </IconButton>
+    ) : undefined}>
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
       {!plan && !day.loadError && <Loading />}
       {plan && token && (
@@ -178,7 +236,7 @@ export function TodayPage() {
             <Alert severity="info" role="status" onClose={() => setNewDay(false)}>{tr('It is a new day.')}</Alert>
           )}
           <Box>
-            <DaySummary toDo={groups.dueToday.length} late={groups.late.length} done={groups.doneToday.length} />
+            <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
               <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>
               {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
@@ -191,8 +249,27 @@ export function TodayPage() {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography id="your-day-heading" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Your day')}</Typography>
+                <Button variant="secondary" startIcon={<Plus size={16} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
                 {aiOn && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
               </Box>
+              {invite && (
+                <Box data-testid="plan-invite" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 1, p: 1,
+                  border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)' }}>
+                  <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }}>{tr('Plan your day · 1 minute')}</Typography>
+                  <Button onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
+                  <Button variant="text" onClick={() => {
+                    hidePlanInvite(date);
+                    setInviteHidden(true);
+                  }}>{tr('Not today')}</Button>
+                </Box>
+              )}
+              {!nothingDue && (
+                <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
+                  dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
+                  onMove={day.move}
+                  onHoursSaved={(dailyHours) => day.setPlan((current) => (current
+                    ? { ...current, load: { plannedHours: load.plannedHours, unestimated: load.unestimated, dailyHours } } : current))} />
+              )}
               {nothingDue ? (
                 <Box sx={{ mt: 1 }} data-testid="today-empty">
                   <EmptyState>{tr('Nothing is due today.')}</EmptyState>
@@ -219,21 +296,49 @@ export function TodayPage() {
                       {tr('Lots of late items? Move the ones that can wait.')} <Link to="/vision-map/timeline">{tr('Move dates')}</Link>
                     </Alert>
                   )}
+                  <DayGroup id="today-focus" title={tr('Focus')} count={groups.focus.length}
+                    extra={focusTotal > 0 ? (
+                      <>
+                        <Typography variant="caption" color="text.secondary" aria-live="polite">
+                          {tr('{done} of {total} done', { done: day.focusDone, total: focusTotal })}
+                        </Typography>
+                        <Button variant="text" onClick={() => setPlanning(true)}>{tr('Change')}</Button>
+                      </>
+                    ) : undefined}>
+                    {groups.focus.map((item) => renderRow(item, 'focus'))}
+                  </DayGroup>
+                  {focusTotal > 0 && groups.focus.length === 0 && day.focusDone === focusTotal && (
+                    <Alert severity="success" sx={{ mt: 1 }} role="status">{tr('Focus done. Anything else is a bonus.')}</Alert>
+                  )}
+                  <DayGroup id="today-stuck" title={tr('Stuck')} count={groups.stuck.length}>
+                    {groups.stuck.map((item) => renderRow(item, 'stuck'))}
+                  </DayGroup>
+                  <DayGroup id="today-waiting" title={tr('Waiting on others')} count={groups.waiting.length}>
+                    {groups.waiting.map((item) => renderRow(item, 'waiting'))}
+                  </DayGroup>
                   <DayGroup id="today-late" title={tr('Late')} count={groups.late.length}>
-                    {groups.late.map((item) => renderRow(item))}
+                    {groups.late.map((item) => renderRow(item, 'late'))}
                   </DayGroup>
                   <DayGroup id="today-due" title={tr('Due today')} count={groups.dueToday.length}>
-                    {groups.dueToday.map((item) => renderRow(item))}
+                    {groups.dueToday.map((item) => renderRow(item, 'dueToday'))}
+                  </DayGroup>
+                  <DayGroup id="today-in-progress" title={tr('In progress')} count={groups.inProgress.length} collapsible
+                    label={tr(groups.inProgress.length === 1 ? '1 in progress' : '{count} in progress', { count: groups.inProgress.length })}>
+                    {groups.inProgress.map((item) => renderRow(item, 'inProgress'))}
+                  </DayGroup>
+                  <DayGroup id="today-coming-up" title={tr('Coming up')} count={groups.comingUp.length} collapsible
+                    label={tr('{count} coming up this week', { count: groups.comingUp.length })}>
+                    {groups.comingUp.map((item) => renderRow(item, 'comingUp'))}
                   </DayGroup>
                 </>
               )}
               <DayGroup id="today-done" title={tr('Done today')} count={groups.doneToday.length} collapsible>
-                {groups.doneToday.map((item) => renderRow(item, true))}
+                {groups.doneToday.map((item) => renderRow(item, 'doneToday'))}
               </DayGroup>
             </CardContent>
           </Card>
 
-          <AlsoToday
+          {shows('ALSO_TODAY') && <AlsoToday
             followUps={followUpsDue}
             reminders={plan.streamlineReminders ?? []}
             onOpen={(kind, id) => openItem({ kind, id })}
@@ -241,12 +346,16 @@ export function TodayPage() {
               await day.completeRecord(kind, id, title);
               void followUps.reload();
             }}
-          />
+          />}
 
-          <CheckInBlock token={token} date={date} attitude={plan.attitude}
-            onSaved={(saved) => day.setPlan((current) => (current ? { ...current, attitude: saved } : current))} />
+          {shows('CHECK_IN') && <CheckInBlock token={token} date={date} attitude={plan.attitude}
+            onSaved={(saved) => day.setPlan((current) => (current ? { ...current, attitude: saved } : current))} />}
 
-          <HabitsBlock token={token} date={date} habits={plan.habits} initialName={suggestedHabit} onChanged={() => void day.load()} />
+          {(shows('HABITS') || suggestedHabit) && (
+            <HabitsBlock token={token} date={date} habits={plan.habits} initialName={suggestedHabit} onChanged={() => void day.load()} />
+          )}
+
+          {shows('WEEK') && <WeekStrip week={plan.week ?? []} today={date} />}
 
           <Card component="section" aria-label={tr('Close the day')} data-testid="close-the-day">
             <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
@@ -310,12 +419,41 @@ export function TodayPage() {
         <GetHelpDialog token={token} obstacle={helpWith} defaultOwner={user?.fullName ?? ''}
           onClose={() => setHelpWith(null)} onChanged={() => void day.load()} />
       )}
+      {planning && plan && (
+        <PlanMyDayDialog date={date} groups={groups} yesterdayFocus={plan.yesterdayFocus ?? []} dailyHours={plan.load?.dailyHours}
+          onSave={async (items) => {
+            await day.saveFocus(items);
+            showToast(items.length ? tr('Your focus is set.') : tr('Focus cleared.'));
+          }}
+          onClose={() => setPlanning(false)} />
+      )}
+      {adding && token && (
+        <AddToTodayDialog token={token} today={date} owner={user?.fullName ?? tr('Me')}
+          todayStepIds={[...groups.focus, ...groups.late, ...groups.dueToday, ...groups.inProgress]
+            .map((item) => item.details?.stepId ?? (item.kind === 'STEP' ? item.id : 0)).filter(Boolean)}
+          canFocus={groups.focus.length < FOCUS_LIMIT}
+          onAdded={async (task, addToFocus) => {
+            showToast(tr('Added to today: {title}', { title: task.title }));
+            if (addToFocus) await day.saveFocus([...groups.focus, { kind: 'TASK', id: task.id }]);
+            else await day.load();
+          }}
+          onClose={() => setAdding(false)} />
+      )}
+      {customising && token && (
+        <CustomiseTodayDialog token={token} userId={user?.id} preferences={preferences}
+          onSaved={(saved) => {
+            setPreferences(saved);
+            setCustomising(false);
+            showToast(tr('Today is set up your way.'));
+          }}
+          onClose={() => setCustomising(false)} />
+      )}
       {closing && token && plan && (
         <CloseDayDialog token={token} date={date} reviewId={plan.dailyReviewId}
           day={{
             done: groups.doneToday,
             late: groups.late,
-            blocked: [...groups.late, ...groups.dueToday].filter((item) => item.status === 'BLOCKED'),
+            blocked: [...groups.stuck, ...groups.focus, ...groups.late, ...groups.dueToday].filter((item) => item.status === 'BLOCKED'),
             movedOrStarted: day.movedOrStarted,
             firstTomorrow: plan.nextDue && plan.nextDue.dueDate === addDaysIso(date, 1) ? plan.nextDue : null,
           }}

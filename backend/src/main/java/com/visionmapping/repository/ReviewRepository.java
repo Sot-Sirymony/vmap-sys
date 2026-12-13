@@ -17,4 +17,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long>, UserScope
     /** V52 (FR-52-18): the day's Daily review, if one was saved (reviewDate within [from, to)). */
     Optional<Review> findFirstByUser_IdAndReviewTypeAndArchivedFalseAndReviewDateGreaterThanEqualAndReviewDateLessThanOrderByReviewDateDesc(
             Long userId, ReviewType reviewType, java.time.LocalDateTime from, java.time.LocalDateTime to);
+
+    /** V55 (FR-55-11): the week's reviews of one type, for the closed-day marks. */
+    java.util.List<Review> findByUser_IdAndReviewTypeAndArchivedFalseAndReviewDateGreaterThanEqualAndReviewDateLessThan(
+            Long userId, ReviewType reviewType, java.time.LocalDateTime from, java.time.LocalDateTime to);
 }

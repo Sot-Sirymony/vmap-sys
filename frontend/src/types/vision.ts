@@ -1095,7 +1095,50 @@ export type DailyPlanItem = {
   dreamTitle: string;
   /** V52 (FR-52-06): what Undo puts back after a tick. */
   progressPercent?: number;
+  /** V55: the row's extra facts; null on a done item. */
+  details?: DailyPlanItemDetails | null;
 };
+
+/** V55: hours and the dream's why for every row; started date, blocker and follow-up where they apply. */
+export type DailyPlanItemDetails = {
+  estimatedHours?: number | null;
+  startedOn?: string | null;
+  blockerReason?: string | null;
+  nextAction?: string | null;
+  helpers: number;
+  helpersAsked: number;
+  obstacleId?: number | null;
+  followUpDate?: string | null;
+  followUpMessageId?: number | null;
+  dreamWhy?: string | null;
+  stepId?: number | null;
+};
+
+/** V55: a step or task by reference. */
+export type DailyPlanItemRef = { kind: 'STEP' | 'TASK'; id: number; title: string };
+
+/** V55 (FR-55-03): the groups beyond Late, Due today and Done today. */
+export type DailyPlanGroups = {
+  focus: DailyPlanItem[];
+  focusDone: number;
+  focusTotal: number;
+  stuck: DailyPlanItem[];
+  waiting: DailyPlanItem[];
+  inProgress: DailyPlanItem[];
+  comingUp: DailyPlanItem[];
+};
+
+/** V55 (FR-55-08): the day's load; dailyHours is null with no hours a week set. */
+export type DailyPlanLoad = { plannedHours: number; unestimated: number; dailyHours?: number | null };
+
+/** V55 (FR-55-11): one day of the week strip. */
+export type DailyPlanWeekDay = { date: string; done: number; closed: boolean; items: DailyPlanItemRef[] };
+
+/** V55 (FR-55-12): the Today blocks that can be hidden. */
+export type TodayBlock = 'CHECK_IN' | 'HABITS' | 'ALSO_TODAY' | 'WEEK' | 'WHY';
+
+/** V55 (FR-55-12, FR-55-13): Customise Today, stored on the server. */
+export type TodayPreferences = { hiddenBlocks: TodayBlock[]; startOnToday: boolean };
 
 export type DailyPlan = {
   date: string;
@@ -1117,6 +1160,14 @@ export type DailyPlan = {
   nextDue?: DailyPlanItem | null;
   /** V52 (FR-52-18): the date's Daily review, while the day is closed. */
   dailyReviewId?: number | null;
+  /** V55 (FR-55-03): Focus, Stuck, Waiting, In progress, Coming up; each item once. */
+  groups?: DailyPlanGroups | null;
+  load?: DailyPlanLoad | null;
+  week?: DailyPlanWeekDay[];
+  /** V55 (FR-55-06): whether a Focus was saved for the date. */
+  focusPlanned?: boolean;
+  /** V55 (BR-55-13): yesterday's unfinished Focus items. */
+  yesterdayFocus?: DailyPlanItemRef[];
 };
 
 // FR-59.1: what kind of thing a gratitude entry is about.

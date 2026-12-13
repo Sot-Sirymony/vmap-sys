@@ -62,7 +62,7 @@ export function InterfaceTextPage() {
   const matches = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const sources = [...new Set([...Object.keys(km), ...changeBySource.keys()])].sort((a, b) => a.localeCompare(b));
-    return sources.filter((source) => {
+    const found = sources.filter((source) => {
       if (changedOnly && !changeBySource.has(source)) {
         return false;
       }
@@ -72,6 +72,9 @@ export function InterfaceTextPage() {
       const shown = changeBySource.get(source)?.text ?? defaultText(language, source);
       return source.toLowerCase().includes(needle) || shown.toLowerCase().includes(needle);
     });
+    // An exact match comes first, so a short word like "Today" is never hidden past the first rows.
+    const exact = found.filter((source) => source.toLowerCase() === needle);
+    return needle && exact.length ? [...exact, ...found.filter((source) => source.toLowerCase() !== needle)] : found;
   }, [search, changedOnly, changeBySource, language]);
 
   /** Keeps the cached changes for this device in step, when editing the language in use. */

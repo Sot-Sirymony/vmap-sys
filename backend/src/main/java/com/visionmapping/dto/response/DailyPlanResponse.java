@@ -25,7 +25,18 @@ public record DailyPlanResponse(
         // V52 (FR-52-16): the first open item due after the date, or null.
         Item nextDue,
         // V52 (FR-52-18): the date's Daily review, or null while the day is not closed.
-        Long dailyReviewId
+        Long dailyReviewId,
+        // V55 (FR-55-03): the groups in motion. Each item is in one group only: Focus, Stuck,
+        // Waiting, Late, Due today, In progress, Coming up. Late and dueToday above no longer hold
+        // Focus, Stuck or Waiting items (BR-55-05); `items` stays every item due, as before.
+        Groups groups,
+        // V55 (FR-55-08): the day's load.
+        Load load,
+        // V55 (FR-55-11): Monday to Sunday of the date's week.
+        List<WeekDay> week,
+        // V55 (FR-55-06, BR-55-13): whether a Focus was saved for the date, and yesterday's unfinished Focus items.
+        boolean focusPlanned,
+        List<ItemRef> yesterdayFocus
 ) {
 
     public DailyPlanResponse {
@@ -35,6 +46,51 @@ public record DailyPlanResponse(
         late = Copies.list(late);
         dueToday = Copies.list(dueToday);
         doneToday = Copies.list(doneToday);
+        week = Copies.list(week);
+        yesterdayFocus = Copies.list(yesterdayFocus);
+    }
+
+    /** V55 (FR-55-03): the groups beyond Late, Due today and Done today, plus Focus's done count. */
+    public record Groups(List<Item> focus, int focusDone, int focusTotal, List<Item> stuck, List<Item> waiting,
+                         List<Item> inProgress, List<Item> comingUp) {
+
+        public Groups {
+            focus = Copies.list(focus);
+            stuck = Copies.list(stuck);
+            waiting = Copies.list(waiting);
+            inProgress = Copies.list(inProgress);
+            comingUp = Copies.list(comingUp);
+        }
+    }
+
+    /**
+     * V55 (FR-55-08): estimated hours of Focus, Late and Due today (not Stuck or
+     * Waiting); how many of them have no estimate; and the daily share of the
+     * user's hours a week (hours ÷ 5, Q-55-3), or null when none is set.
+     */
+    public record Load(java.math.BigDecimal plannedHours, int unestimated, java.math.BigDecimal dailyHours) {
+    }
+
+    /** V55 (FR-55-11): one day of the week strip: what was done, and whether the day was closed. */
+    public record WeekDay(LocalDate date, int done, boolean closed, List<ItemRef> items) {
+
+        public WeekDay {
+            items = Copies.list(items);
+        }
+    }
+
+    /** A step or task by reference, with its title. */
+    public record ItemRef(Kind kind, Long id, String title) {
+    }
+
+    /**
+     * V55: what a row needs beyond the basics. Hours and the dream's why for
+     * every row; the start date for In progress; the blocker, helper counts and
+     * obstacle for Stuck; the next action and earliest follow-up for Waiting.
+     */
+    public record Details(java.math.BigDecimal estimatedHours, LocalDate startedOn, String blockerReason, String nextAction,
+                          int helpers, int helpersAsked, Long obstacleId, LocalDate followUpDate, Long followUpMessageId,
+                          String dreamWhy, Long stepId) {
     }
 
     /** V32 (D-32-9): one Streamline "Remind me" item due today. */
@@ -61,7 +117,13 @@ public record DailyPlanResponse(
             Long dreamId,
             String dreamTitle,
             // V52 (FR-52-06): what Undo puts back after a tick.
-            java.math.BigDecimal progressPercent
+            java.math.BigDecimal progressPercent,
+            // V55: the row's extra facts; null on a done item.
+            Details details
     ) {
+
+        public Item withDetails(Details next) {
+            return new Item(kind, id, code, title, owner, priority, dueDate, status, overdue, dreamId, dreamTitle, progressPercent, next);
+        }
     }
 }

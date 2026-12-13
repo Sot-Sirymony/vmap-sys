@@ -639,6 +639,10 @@ class AccessControlSweepTests {
                 default -> "IN_PROGRESS";
             }));
         }
+        // V55 (NFR-55-05): a Focus that names another user's task.
+        if (pattern.endsWith("/focus")) {
+            return json(Map.of("items", List.of(Map.of("kind", "TASK", "id", ownerIds.get("tasks")))));
+        }
         // V54 (FR-54-09): "Nothing needed for now" on another user's dream.
         if (pattern.endsWith("/nothing-needed")) {
             return json(Map.of("row", "PEOPLE"));

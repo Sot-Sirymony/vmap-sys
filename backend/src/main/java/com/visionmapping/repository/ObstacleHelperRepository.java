@@ -63,4 +63,8 @@ public interface ObstacleHelperRepository extends JpaRepository<ObstacleHelper, 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from ObstacleHelper l where l.helper.id = :helperId")
     int deleteByHelperId(@Param("helperId") Long helperId);
+
+    /** V55 (FR-55-04): every helper link on these obstacles. */
+    @Query("select h from ObstacleHelper h where h.obstacle.id in :obstacleIds")
+    List<ObstacleHelper> findByObstacleIds(@Param("obstacleIds") Collection<Long> obstacleIds);
 }

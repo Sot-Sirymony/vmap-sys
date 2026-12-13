@@ -23,7 +23,7 @@ import { tr } from '../../i18n/translate';
 import { statusColors } from '../../theme';
 import type { DailyPlanItem } from '../../types/vision';
 import { priorityLabels, workStatusLabels } from '../../utils/enumLabels';
-import { addDaysIso, lateText, nextMondayIso } from './todayModel';
+import { addDaysIso, dayText, lateText, nextMondayIso, whyLine, type DayGroupName } from './todayModel';
 import type { RowError } from './useTodayDay';
 
 export type RowActions = {
@@ -43,6 +43,15 @@ type Props = RowActions & {
   error?: RowError;
   /** FR-52-19: Tomorrow's list offers Move only. */
   moveOnly?: boolean;
+  /** V55: the group the row is in, which decides its extra line and buttons. */
+  group?: DayGroupName;
+  /** FR-55-10: the why line on Focus rows, unless hidden in Customise Today. */
+  showWhy?: boolean;
+  /** FR-55-04: Unblock and Get help on a Stuck row. */
+  onUnblock?: (item: DailyPlanItem) => void;
+  onGetHelp?: (item: DailyPlanItem) => void;
+  /** FR-55-05: Follow up on a Waiting row. */
+  onFollowUp?: (item: DailyPlanItem) => void;
 };
 
 type Choice = { key: string; label: string; run: () => void };
@@ -52,7 +61,10 @@ type Choice = { key: string; label: string; run: () => void };
  * finishes it; the title opens the record drawer (BRD 41); ⋯ offers Start,
  * Move to…, I'm blocked and Open details, as a bottom sheet on a phone.
  */
-export function TodayRow({ item, today, userName, done = false, busy = false, error, moveOnly = false, onDone, onStart, onMove, onBlocked, onOpen }: Readonly<Props>) {
+export function TodayRow({
+  item, today, userName, done = false, busy = false, error, moveOnly = false, group, showWhy = true,
+  onDone, onStart, onMove, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp,
+}: Readonly<Props>) {
   const phone = useMediaQuery('(max-width:599.95px)');
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -60,7 +72,12 @@ export function TodayRow({ item, today, userName, done = false, busy = false, er
   const [picked, setPicked] = useState(addDaysIso(today, 1));
   const late = !done && item.dueDate && item.dueDate < today ? lateText(item.dueDate, today) : '';
   const ownerShown = item.owner && userName && item.owner.trim().toLowerCase() !== userName.trim().toLowerCase();
-  const statusShown = !done && (item.status === 'IN_PROGRESS' || item.status === 'BLOCKED' || item.status === 'WAITING');
+  // V55: Stuck, Waiting and In progress rows say so by their group heading.
+  const statusShown = !done && (item.status === 'IN_PROGRESS' || item.status === 'BLOCKED' || item.status === 'WAITING')
+    && !(group === 'stuck' || group === 'waiting' || group === 'inProgress');
+  const details = item.details;
+  const why = !done && group === 'focus' && showWhy ? whyLine(item) : '';
+  const early = group === 'comingUp';
 
   const close = () => {
     setAnchor(null);
@@ -68,7 +85,7 @@ export function TodayRow({ item, today, userName, done = false, busy = false, er
   };
   const choices: Choice[] = [
     ...(!moveOnly && (item.status === 'NOT_STARTED' || item.status === 'WAITING')
-      ? [{ key: 'start', label: tr('Start'), run: () => onStart(item) }] : []),
+      ? [{ key: 'start', label: early ? tr('Start early') : tr('Start'), run: () => onStart(item) }] : []),
     { key: 'tomorrow', label: tr('Move to tomorrow'), run: () => onMove(item, addDaysIso(today, 1)) },
     { key: 'week', label: tr('Move to next week'), run: () => onMove(item, nextMondayIso(today)) },
     { key: 'pick', label: tr('Move to… pick a date'), run: () => setPicking(true) },
@@ -118,6 +135,55 @@ export function TodayRow({ item, today, userName, done = false, busy = false, er
               <PriorityBadge priority={tr(priorityLabels[item.priority])} />
               {late && <TintedChip label={late} hue={statusColors.WAITING} />}
               {statusShown && <TintedChip label={tr(workStatusLabels[item.status])} hue={statusColors[item.status]} />}
+              {group === 'waiting' && details?.followUpDate && (
+                <TintedChip label={tr('Follow up {date}', { date: dayText(details.followUpDate, 'short') })} hue={statusColors.WAITING} />
+              )}
+              {group === 'inProgress' && (
+                <Typography variant="caption" color="text.secondary">
+                  {details?.startedOn ? `${tr('Started {date}', { date: dayText(details.startedOn) })} · ` : ''}
+                  {tr('{percent}% done', { percent: Math.round(Number(item.progressPercent ?? 0)) })}
+                </Typography>
+              )}
+              {early && item.dueDate && (
+                <Typography variant="caption" color="text.secondary">{tr('Due {date}', { date: dayText(item.dueDate, 'short') })}</Typography>
+              )}
+            </Box>
+          )}
+          {why && (
+            <Typography variant="caption" component="div" sx={{ mt: 0.5, overflowWrap: 'anywhere' }} data-testid="why-line">
+              <Link to={`/dreams/${item.dreamId}`}>{why}</Link>
+            </Typography>
+          )}
+          {!done && group === 'stuck' && (
+            <Box sx={{ mt: 0.5 }}>
+              {details?.blockerReason && (
+                <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{details.blockerReason}</Typography>
+              )}
+              {details && details.helpers > 0 && (
+                <Typography variant="caption" color="text.secondary" component="div">
+                  {tr(details.helpers === 1 ? '1 helper · {asked} asked' : '{count} helpers · {asked} asked', { count: details.helpers, asked: details.helpersAsked })}
+                </Typography>
+              )}
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+                {details?.obstacleId && onGetHelp && <Button variant="secondary" disabled={busy} onClick={() => onGetHelp(item)}>{tr('Get help')}</Button>}
+                {onUnblock && <Button variant="text" disabled={busy} onClick={() => onUnblock(item)}>{tr('Unblock')}</Button>}
+              </Box>
+            </Box>
+          )}
+          {!done && group === 'waiting' && (
+            <Box sx={{ mt: 0.5 }}>
+              {details?.nextAction && (
+                <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{tr('Next: {action}', { action: details.nextAction })}</Typography>
+              )}
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+                {onFollowUp && <Button variant="secondary" disabled={busy} onClick={() => onFollowUp(item)}>{tr('Follow up')}</Button>}
+                <Button variant="text" disabled={busy} onClick={openMenu}>{tr('Still waiting → Move')}</Button>
+              </Box>
+            </Box>
+          )}
+          {!done && early && !moveOnly && (
+            <Box sx={{ mt: 0.5 }}>
+              <Button variant="text" disabled={busy} onClick={() => onStart(item)}>{tr('Start early')}</Button>
             </Box>
           )}
         </Box>

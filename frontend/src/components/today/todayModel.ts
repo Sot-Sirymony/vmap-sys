@@ -1,6 +1,6 @@
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
-import type { DailyPlan, DailyPlanItem } from '../../types/vision';
+import type { DailyPlan, DailyPlanItem, Priority } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
 
 /** "TASK-7" or "STEP-3": one row on Today. */
@@ -46,12 +46,128 @@ export function lateText(dueDate: string, today: string): string {
   return tr('Late since {date}', { date: dayText(dueDate) });
 }
 
-/** FR-52-04: the three groups, from the new fields, or from `items` on an older server. */
-export function groupsOf(plan: DailyPlan): { late: DailyPlanItem[]; dueToday: DailyPlanItem[]; doneToday: DailyPlanItem[] } {
+/**
+ * V55 (FR-55-03): the groups of Your day, in the order they show. Each item
+ * is in one group only, the first that fits: Focus, Stuck, Waiting on others,
+ * Late, Due today, In progress, Coming up. Done today is apart (BRD 52).
+ */
+export const DAY_GROUPS = ['focus', 'stuck', 'waiting', 'late', 'dueToday', 'inProgress', 'comingUp', 'doneToday'] as const;
+export type DayGroupName = typeof DAY_GROUPS[number];
+export type DayGroups = Record<DayGroupName, DailyPlanItem[]>;
+
+export const EMPTY_GROUPS: DayGroups = { focus: [], stuck: [], waiting: [], late: [], dueToday: [], inProgress: [], comingUp: [], doneToday: [] };
+
+/** FR-52-04, FR-55-03: the groups, from the new fields, or from `items` on an older server. */
+export function groupsOf(plan: DailyPlan): DayGroups {
   const late = plan.late ?? plan.items.filter((item) => item.overdue)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const dueToday = plan.dueToday ?? plan.items.filter((item) => !item.overdue);
-  return { late, dueToday, doneToday: plan.doneToday ?? [] };
+  const more = plan.groups;
+  return {
+    focus: more?.focus ?? [],
+    stuck: more?.stuck ?? [],
+    waiting: more?.waiting ?? [],
+    late,
+    dueToday,
+    inProgress: more?.inProgress ?? [],
+    comingUp: more?.comingUp ?? [],
+    doneToday: plan.doneToday ?? [],
+  };
+}
+
+/** True when a not-done item is due before the date. */
+export function isLate(item: DailyPlanItem, today: string): boolean {
+  return Boolean(item.dueDate) && item.dueDate < today && item.status !== 'COMPLETED';
+}
+
+/**
+ * FR-55-03: where an item belongs after its status changed on Today (outside
+ * Focus): Stuck, Waiting, Late, Due today, In progress or Coming up.
+ */
+export function groupFor(item: DailyPlanItem, today: string): DayGroupName {
+  if (item.status === 'BLOCKED') return 'stuck';
+  if (item.status === 'WAITING') return 'waiting';
+  if (isLate(item, today)) return 'late';
+  if (item.dueDate === today) return 'dueToday';
+  if (item.status === 'IN_PROGRESS') return 'inProgress';
+  return 'comingUp';
+}
+
+/**
+ * FR-52-01, FR-55-04, FR-55-05: the numbers of the summary. Focus items count
+ * as to do or late; Stuck and Waiting are not work the user can do now
+ * (BR-55-05), so they have their own counts.
+ */
+export function dayCounts(groups: DayGroups, today: string) {
+  const focusLate = groups.focus.filter((item) => isLate(item, today)).length;
+  return {
+    toDo: groups.dueToday.length + groups.focus.length - focusLate,
+    late: groups.late.length + focusLate,
+    done: groups.doneToday.length,
+    stuck: groups.stuck.length,
+    waiting: groups.waiting.length,
+  };
+}
+
+const PRIORITY_RANK: Record<Priority, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
+/** FR-55-06: Plan my day lists the oldest late first, then by priority, then by title. */
+export function byLatenessThenPriority(a: DailyPlanItem, b: DailyPlanItem): number {
+  const due = (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999');
+  if (due !== 0) return due;
+  return (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) || a.title.localeCompare(b.title);
+}
+
+/** FR-55-08: Move some offers the lowest priority first. */
+export function lowestPriorityFirst(a: DailyPlanItem, b: DailyPlanItem): number {
+  return (PRIORITY_RANK[b.priority] ?? 9) - (PRIORITY_RANK[a.priority] ?? 9) || a.title.localeCompare(b.title);
+}
+
+/**
+ * FR-55-08: estimated hours of Focus, Late and Due today (not Stuck or
+ * Waiting); items without an estimate are counted, never guessed.
+ */
+export function loadOf(groups: DayGroups): { plannedHours: number; unestimated: number } {
+  let plannedHours = 0;
+  let unestimated = 0;
+  for (const item of [...groups.focus, ...groups.late, ...groups.dueToday]) {
+    const hours = item.details?.estimatedHours;
+    if (hours != null && hours > 0) plannedHours += Number(hours);
+    else unestimated += 1;
+  }
+  return { plannedHours: Math.round(plannedHours * 10) / 10, unestimated };
+}
+
+/** FR-55-10: the why line, up to 120 characters; empty when the dream has no why. */
+export function whyLine(item: DailyPlanItem): string {
+  const why = item.details?.dreamWhy?.trim();
+  if (!why || !item.dreamTitle) return '';
+  const text = tr('For {dream}: {why}', { dream: item.dreamTitle, why });
+  return text.length > 120 ? `${text.slice(0, 119).trimEnd()}…` : text;
+}
+
+/** FR-55-06: "Not today" hides the Plan my day invitation on this device until the date changes. */
+const PLAN_INVITE_KEY = 'vms.today.planInviteHidden';
+
+export function planInviteHidden(date: string): boolean {
+  try {
+    return window.localStorage.getItem(PLAN_INVITE_KEY) === date;
+  } catch {
+    return false;
+  }
+}
+
+export function hidePlanInvite(date: string) {
+  try {
+    window.localStorage.setItem(PLAN_INVITE_KEY, date);
+  } catch {
+    // Private mode: hidden for this visit only.
+  }
+}
+
+/** FR-55-13: the last known Start on Today choice for this user, so / can open Today at once. */
+export function startOnTodayKey(userId: number | null | undefined): string {
+  return `vms.today.startOnToday.${userId ?? 'anonymous'}`;
 }
 
 /** FR-52-01: the day in numbers, and done ÷ (done + to do + late) as a percent. */

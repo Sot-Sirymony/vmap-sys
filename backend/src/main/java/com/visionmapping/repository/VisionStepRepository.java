@@ -65,4 +65,23 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
             """)
     List<VisionStep> findDueAfter(@Param("userId") Long userId, @Param("date") LocalDate date,
                                 @Param("excluded") List<WorkStatus> excluded, org.springframework.data.domain.Pageable page);
+
+    /**
+     * V55 (FR-55-01 to 05): open work in motion: due by {@code until} (late, due,
+     * waiting, stuck or coming up), or In progress whatever its date.
+     */
+    @Query("""
+            select i from VisionStep i join fetch i.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false and i.status not in :excluded
+              and (i.targetDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS)
+            """)
+    List<VisionStep> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until,
+                                @Param("excluded") List<WorkStatus> excluded);
+
+    /** V55 (FR-55-07): the user's own items by id, with the dream they serve, for Focus. */
+    @Query("""
+            select i from VisionStep i join fetch i.goal g join fetch g.dream
+            where i.user.id = :userId and i.archived = false and i.id in :ids
+            """)
+    List<VisionStep> findOwnWithDream(@Param("userId") Long userId, @Param("ids") java.util.Collection<Long> ids);
 }

@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getDailyPlan, saveAttitudeCheckIn } from '../api/dailyPlanApi';
+import { getDailyPlan, getTodayPreferences, saveAttitudeCheckIn } from '../api/dailyPlanApi';
 import { getAiStatus } from '../api/aiApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
@@ -23,7 +23,10 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', use
 vi.mock('../context/ThemeModeContext', () => ({
   useThemeSettings: () => ({ settings: { highContrast: false }, resolvedMode: 'light' }),
 }));
-vi.mock('../api/dailyPlanApi', () => ({ getDailyPlan: vi.fn(), saveAttitudeCheckIn: vi.fn() }));
+vi.mock('../api/dailyPlanApi', () => ({
+  getDailyPlan: vi.fn(), saveAttitudeCheckIn: vi.fn(), saveDailyFocus: vi.fn(),
+  getTodayPreferences: vi.fn(), saveTodayPreferences: vi.fn(),
+}));
 vi.mock('../api/habitApi', () => ({ archiveHabit: vi.fn(), createHabit: vi.fn(), setHabitChecked: vi.fn(), restoreHabit: vi.fn() }));
 vi.mock('../api/stepApi', () => ({ updateStepStatus: vi.fn(), getStep: vi.fn(), updateStep: vi.fn() }));
 vi.mock('../api/taskApi', () => ({ updateTaskStatus: vi.fn(), getTask: vi.fn(), updateTask: vi.fn() }));
@@ -82,6 +85,7 @@ describe('TodayPage (V52)', () => {
     vi.mocked(getAiStatus).mockResolvedValue({ reason: 'OFF' } as never);
     vi.mocked(listSlippingSteps).mockResolvedValue([]);
     vi.mocked(listMyCoachComments).mockResolvedValue([]);
+    vi.mocked(getTodayPreferences).mockResolvedValue({ hiddenBlocks: [], startOnToday: false });
   });
 
   it('puts the day summary first, then the late and due-today groups (FR-52-01, FR-52-04)', async () => {
@@ -199,6 +203,9 @@ describe('TodayPage (V52)', () => {
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: 'More actions for Call the bank' }));
+    // V55 (FR-55-04): read again after saving, the item is under Stuck.
+    const blocked = { ...task, status: 'BLOCKED' as const, details: { helpers: 0, helpersAsked: 0, blockerReason: 'The bank wants a guarantor', obstacleId: 55 } };
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, dueToday: [], groups: { focus: [], focusDone: 0, focusTotal: 0, stuck: [blocked], waiting: [], inProgress: [], comingUp: [] } });
     await userEvent.click(screen.getByRole('menuitem', { name: "I'm blocked" }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: 'Mark as blocked' })).toBeDisabled();
@@ -212,7 +219,7 @@ describe('TodayPage (V52)', () => {
 
     await waitFor(() => expect(markBlocked).toHaveBeenCalledWith('token', expect.objectContaining({ itemType: 'TASK', itemId: 7, obstacleType: 'PARTNER', reason: 'The bank wants a guarantor' })));
     expect(await screen.findByTestId('get-help')).toHaveTextContent('Get help for PARTNER');
-    expect(within(screen.getByTestId('today-row-TASK-7')).getByText('Blocked')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Stuck (1)' })).toHaveTextContent('The bank wants a guarantor'));
   });
 
   it('opens the record drawer from the title (FR-52-05)', async () => {

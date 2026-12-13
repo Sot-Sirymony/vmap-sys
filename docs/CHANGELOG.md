@@ -17,6 +17,39 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 55.0.0 — Today, part two: plan the day, see what is in motion, and keep going (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 55.0.0](VMS_BRD_V55.0.0.md), all three phases, with the proposed answers to the open questions: Q-55-2
+(Focus is optional), Q-55-3 (hours a week ÷ 5 working days), Q-55-4 (the week starts on Monday), Q-55-5 (Stuck and
+Waiting look 7 days ahead) and Q-55-6 (Start on Today off by default). Status rules, progress, what counts as due, AI
+and coach rules and D-23-3 are unchanged (BR-55-02); Focus never changes an item (BR-55-04).
+
+- **Data** (FR-55-14): migration `V123__today_focus_and_preferences.sql` adds `daily_focus` (user, date, kind, item,
+  position 0–2; one row per item and day) and, on `app_users`, `today_hidden_blocks` and `start_on_today` (default
+  false). Covered by account deletion and the access sweep.
+- **API** (FR-55-14): `GET /daily-plan` adds `groups` (Focus, Stuck, Waiting, In progress, Coming up; each item once,
+  first match wins), `load`, `week`, `focusPlanned`, `yesterdayFocus` and per-item `details` (hours, start date,
+  blocker reason, helpers and asked, obstacle, next action, earliest follow-up and its message, the dream's why, the
+  step). `late` and `dueToday` no longer hold Focus, Stuck or Waiting items; `items` is unchanged. New:
+  `PUT /daily-plan/{date}/focus` (up to three of the user's own items, else 400 or 404) and
+  `GET`/`PUT /today-preferences`.
+- **In motion** (FR-55-01 to 05): Stuck (reason, "2 helpers · 1 asked", Get help, Unblock with Undo), Waiting on
+  others (next action, "Follow up {date}", Follow up, Still waiting → Move), In progress (folded, start date and %),
+  Coming up (folded, Start early with Undo). The summary adds "· {n} stuck" and "· {n} waiting"; Focus items count as
+  to do or late.
+- **Plan the day** (FR-55-06 to 09): the "Plan your day · 1 minute" invitation with Not today; Plan my day in three
+  parts (glance, Pick up to 3 with yesterday's unfinished Focus ticked first, Does it fit?) and Start my day; the
+  Focus group with "{n} of {m} done", Change and "Focus done. Anything else is a bonus."; the day's load with Move
+  some and Set hours a week; Add to today (title, step with recent steps first, hours, Add to my focus).
+- **Make it yours** (FR-55-10 to 13, 15): the why line on Focus rows; This week (Monday to Sunday, done per day and
+  closed days, a past day opens its list, no streaks or red); Customise Today (⋯ in the header) with five blocks
+  and Start on Today, stored on the server; `/` opens Today once per sign-in when Start on Today is on. On a phone,
+  Plan my day is full screen with Next, and Add to today is a bottom sheet with the step search on top.
+- **Tests**: `TodayInMotionFlowTests` (groups, details, load, week; focus order, limit, 404, yesterday's focus;
+  preferences), the access sweep, `TodayPage.v55.test.tsx`, `StartOnToday.test.tsx`, `todayModel.v55.test.ts`.
+- **Docs**: [UAT_V55.md](UAT_V55.md), [UX_TEST_TODAY_2.md](UX_TEST_TODAY_2.md), the user guide (Today, part two),
+  [API.md](API.md) and [km-review-v55.csv](km-review-v55.csv) (71 new Khmer strings, drafts awaiting review).
+
 ## 54.0.0 — Plan checklist: see what your plan has, what it still needs, and fix it in one tap (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 54.0.0](VMS_BRD_V54.0.0.md), all three phases, with the product owner's answer to Q-54-3 ("Nothing

@@ -110,6 +110,36 @@ Left open overnight, Today notices the new date when you come back, says "It is 
 Note: steps finished before V52 do not appear under Done today (the app started recording when a step is finished
 with V52).
 
+## Today, part two: plan the day and see what is in motion (V55)
+
+V55 adds to Today. Everything above still works the same way.
+
+- **Plan my day.** On your first visit of the day, Your day shows "Plan your day · 1 minute" with **Plan my day** and
+  **Not today** (hides it until tomorrow). Plan my day has three parts: your day at a glance, **Pick up to 3** (late
+  items first, then by priority; yesterday's unfinished focus items are already ticked, untick any you like) and
+  **Does it fit?** (the hours of your picks against your hours a day). **Start my day** saves your Focus. On a phone
+  each part has its own screen with **Next**.
+- **Focus.** Your picks show first, in your order, with "{n} of {m} done" and **Change**. Each shows "For {dream}:
+  {why it matters}". When all are done: "Focus done. Anything else is a bonus." Focus never changes an item's
+  priority, status or dates. An item you move to another day leaves the Focus.
+- **Each item shows once**, in the first group that fits: Focus, **Stuck** (blocked, due within a week or late, with
+  the reason, "2 helpers · 1 asked", **Get help** and **Unblock** with Undo), **Waiting on others** (with the next
+  action, "Follow up {date}", **Follow up** and **Still waiting → Move**), Late, Due today, **In progress** (folded;
+  start date and %) and **Coming up** (folded; due in the next 7 days, with **Start early** and Undo). Stuck and
+  waiting items are not counted as to do; the summary adds "· {n} stuck · {n} waiting".
+- **The day's load.** "About 7 h planned today · you have about 3 h a day" counts the estimated hours of Focus, Late
+  and Due today against your hours a week ÷ 5. Items without an estimate are counted, not guessed. Over your hours:
+  **Move some** lists the other items lowest priority first, each with **Tomorrow** and **Next week** (with Undo). No
+  hours a week yet? **Set hours a week** right there.
+- **Add to today** (in the Your day header): a title, the step it belongs to (your recent steps first, then search),
+  hours if you know them, and **Add to my focus**. It creates a task due today, owned by you, priority Medium. On a
+  phone it opens from the bottom.
+- **This week.** Monday to Sunday: what you finished each day and a mark on days you closed. Tap a past day to see
+  its list. No streaks, no red.
+- **Customise Today** (⋯ next to the page title): show or hide the why line, Also today, Check-in, Habits and This
+  week, and turn on **Start on Today** to open Today first after you sign in (the Dashboard stays in the sidebar).
+  Your choices follow you to every device. A hidden block keeps its data.
+
 ## Create a Vision Map
 
 1. Open `Vision Areas`.

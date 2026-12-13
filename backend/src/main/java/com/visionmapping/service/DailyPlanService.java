@@ -3,6 +3,9 @@ package com.visionmapping.service;
 import com.visionmapping.dto.response.AttitudeCheckInResponse;
 import com.visionmapping.dto.response.DailyPlanResponse;
 import com.visionmapping.dto.response.DailyPlanResponse.Item;
+import com.visionmapping.dto.response.DailyPlanResponse.ItemRef;
+import com.visionmapping.exception.BusinessRuleException;
+import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.dto.response.DailyPlanResponse.Kind;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Review;
@@ -53,6 +56,7 @@ public class DailyPlanService {
     private final ReviewRepository reviewRepository;
     private final HabitService habitService;
     private final StreamlineReminders streamlineReminders;
+    private final TodayInMotion inMotion;
     private final Clock clock;
 
     public DailyPlanResponse planFor(LocalDate date) {
@@ -71,18 +75,32 @@ public class DailyPlanService {
                 .map(mapper::toResponse)
                 .orElse(null);
         LocalDate lastWeeklyReview = lastWeeklyReview(userId);
-        List<Item> late = items.stream().filter(Item::overdue)
-                .sorted(Comparator.comparing(Item::dueDate)
-                        .thenComparing(Comparator.comparing(Item::priority).reversed())
-                        .thenComparing(Item::title))
-                .toList();
-        List<Item> dueToday = items.stream().filter(item -> !item.overdue()).toList();
+        ZoneId zone = zoneFor(timeZone);
+        // V55 (FR-55-03): Late and Due today leave out what is in Focus, Stuck or Waiting.
+        TodayInMotion.Day day = inMotion.build(lookup.currentUser(), date, zone);
         return new DailyPlanResponse(date, items, attitude, habitService.listHabits(date, ArchiveFilter.ACTIVE_ONLY),
                 weeklyReviewDue(lastWeeklyReview, date), lastWeeklyReview,
                 visionStepRepository.countByUser_IdAndArchivedFalseAndTargetDateIsNull(userId),
                 streamlineReminders.dueFor(userId, date),
-                late, dueToday, doneOn(userId, date, zoneFor(timeZone)), nextDue(userId, date),
-                dailyReviewId(userId, date));
+                day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
+                dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus());
+    }
+
+    /**
+     * V55 (FR-55-06, FR-55-07): saves the day's Focus, up to three of the
+     * user's own steps or tasks in order. Another user's item answers 404
+     * (NFR-55-05). Focus never changes an item (BR-55-04).
+     */
+    @Transactional
+    public void saveFocus(LocalDate date, List<ItemRef> items) {
+        List<ItemRef> distinct = items.stream().distinct().toList();
+        if (distinct.size() > 3) {
+            throw new BusinessRuleException("Choose up to three items to focus on.");
+        }
+        if (inMotion.ownedCount(lookup.userId(), distinct) != distinct.size()) {
+            throw new ResourceNotFoundException("Item not found");
+        }
+        inMotion.saveFocus(lookup.currentUser(), date, distinct);
     }
 
     /** V52 (FR-52-04): steps and tasks completed on the date, earliest first. */
@@ -167,14 +185,14 @@ public class DailyPlanService {
         Dream dream = step.getGoal().getDream();
         return new Item(Kind.STEP, step.getId(), step.getCode(), step.getTitle(), step.getOwner(), step.getPriority(),
                 step.getTargetDate(), step.getStatus(), isBefore(step.getTargetDate(), date), dream.getId(), dream.getTitle(),
-                step.getProgressPercent());
+                step.getProgressPercent(), null);
     }
 
     private Item toItem(TaskItem task, LocalDate date) {
         Dream dream = task.getStep().getGoal().getDream();
         return new Item(Kind.TASK, task.getId(), task.getCode(), task.getTitle(), task.getOwner(), task.getPriority(),
                 task.getDueDate(), task.getStatus(), isBefore(task.getDueDate(), date), dream.getId(), dream.getTitle(),
-                task.getProgressPercent());
+                task.getProgressPercent(), null);
     }
 
     /** A done step may have no date (V52 Done today); it is never late. */

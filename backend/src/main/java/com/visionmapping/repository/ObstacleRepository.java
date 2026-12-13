@@ -64,4 +64,15 @@ public interface ObstacleRepository extends JpaRepository<Obstacle, Long>, UserS
               and o.status in (com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)
             """)
     long countOtherOpenOnTask(@Param("taskId") Long taskId, @Param("obstacleId") Long obstacleId);
+
+    /** V55 (FR-55-04): open obstacles on these tasks or steps, for the Stuck group's helper status. */
+    @Query("""
+            select o from Obstacle o left join fetch o.relatedTask t left join fetch o.relatedStep s
+            where o.user.id = :userId and o.archived = false
+              and o.status in (com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)
+              and (t.id in :taskIds or s.id in :stepIds)
+            order by o.id
+            """)
+    java.util.List<Obstacle> findOpenForItems(@Param("userId") Long userId, @Param("taskIds") java.util.Collection<Long> taskIds,
+                                              @Param("stepIds") java.util.Collection<Long> stepIds);
 }

@@ -82,6 +82,8 @@ public class AccountService {
             "follow_up_snoozes",
             // V54: "Nothing needed for now" choices on the Plan checklist.
             "plan_nothing_needed",
+            // V55: the day's Focus items on Today.
+            "daily_focus",
             "report_exports",
             "report_share_links",
             "report_coach_shares",
