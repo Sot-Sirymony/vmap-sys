@@ -101,6 +101,28 @@ class PlanBuilderDraftFlowTests {
     }
 
     @Test
+    void theSixStageNamesAreSavedAndOldOnesOpenWhereTheirContentNowIs() throws Exception {
+        String user = register(email("draft-stages"));
+        long dreamId = dream(user);
+        // V53 (FR-53-20): a new stage name is kept.
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("WHEN", List.of(newGoal("Save a deposit", List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value("WHEN"));
+        // FR-53-01: an old name is stored as the V53 stage that holds its content.
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("INNER", List.of(newGoal("Save a deposit", List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value("DREAM"));
+        // NFR-53-03: a draft stored before V53 at SCHEDULE opens at When with its content (AC-53-04).
+        jdbcTemplate.update("update plan_builder_drafts set stage = 'SCHEDULE' where dream_id = ?", dreamId);
+        mockMvc.perform(get("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + user))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value("WHEN"))
+                .andExpect(jsonPath("$.content.goals[0].title").value("Save a deposit"));
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("SOMEWHERE", List.of()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void addSavesNewGoalsStepsAndTasksTogetherUnderNewAndExistingGoals() throws Exception {
         String user = consented(email("add"));
         long dreamId = dream(user);

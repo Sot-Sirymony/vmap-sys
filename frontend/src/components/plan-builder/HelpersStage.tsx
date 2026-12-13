@@ -27,6 +27,7 @@ import {
   riskFromSuggestion, updateHelper, updateRisk,
 } from './draftModel';
 import { ItemCard, Prompts, twoColumns } from './parts';
+import { fieldId } from './problems';
 import { whoCouldHelp } from '../../utils/helperCategories';
 import { useAiAction } from './useAiAction';
 
@@ -82,18 +83,14 @@ export function HelpersStage({ dream, content, onChange, token, language, aiRead
   const helpers = content.helpers ?? [];
   const risks = content.risks ?? [];
   const items = planItems(content);
-  const targets = [{ key: '', label: tr('The whole dream') }, ...items.map((item) => ({
-    key: item.key, label: item.kind === 'GOAL' ? item.title : `— ${item.title}`,
-  }))];
-  const linkValue = (key?: string | null) => (key && targets.some((target) => target.key === key) ? key : '');
-  // V17 BL-FR-37: a risk sits on a step, or on a new step made for it under a goal; never on the whole dream.
-  const riskTargets: Target[] = [
-    { key: '', label: tr('Choose a step') },
-    ...items.map((item) => (item.kind === 'GOAL'
-      ? { key: `${NEW_STEP_FOR_RISK}${item.key}`, label: tr('A new step for this risk, in: {goal}', { goal: item.title }) }
-      : { key: item.key, label: `— ${item.title}` })),
-  ];
-  const riskLinkValue = (key?: string | null) => (key && riskTargets.some((target) => target.key === key) ? key : '');
+  const targets = helperTargets(content);
+  const riskTargetList = riskTargets(content);
+  // V53 (FR-53-12): helpers and risks tied to a step show under that step; the rest are edited here.
+  const stepKeys = new Set(items.filter((item) => item.kind === 'STEP').map((item) => item.key));
+  const onStep = (key?: string | null) => !!key && stepKeys.has(key);
+  const titleOf = (key?: string | null) => items.find((item) => item.key === key)?.title ?? '';
+  const here = { helpers: helpers.filter((helper) => !onStep(helper.linkKey)), risks: risks.filter((risk) => !onStep(risk.linkKey)) };
+  const elsewhere = { helpers: helpers.filter((helper) => onStep(helper.linkKey)), risks: risks.filter((risk) => onStep(risk.linkKey)) };
 
   const suggest = () => ai.run('helpers', async () => {
     const answer = await suggestHelpersAndRisks(token, dream.id, language, {
@@ -124,10 +121,29 @@ export function HelpersStage({ dream, content, onChange, token, language, aiRead
       {ai.error && <Alert severity="error">{ai.error}</Alert>}
       <SuggestionRating key={ai.requestId ?? 'none'} token={token} requestId={ai.requestId} />
 
-      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{tr('Helpers')}</Typography>
-      {helpers.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No helpers yet.')}</Typography>}
-      {helpers.map((helper) => (
-        <HelperCard key={helper.key} helper={helper} targets={targets} linkValue={linkValue(helper.linkKey)}
+      {(elsewhere.helpers.length > 0 || elsewhere.risks.length > 0) && (
+        <Box>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('On the steps')}</Typography>
+          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+            {elsewhere.helpers.map((helper) => (
+              <Typography component="li" variant="body2" key={helper.key}>
+                {tr('Helper')}: {helper.partnerName || helper.name || helper.role || tr('Untitled')} · {titleOf(helper.linkKey)}
+              </Typography>
+            ))}
+            {elsewhere.risks.map((risk) => (
+              <Typography component="li" variant="body2" key={risk.key}>
+                {tr('Risk')}: {risk.title || tr('Untitled')} · {titleOf(risk.linkKey)}
+              </Typography>
+            ))}
+          </Box>
+          <Typography variant="caption" color="text.secondary">{tr('Change these under their step, in More details.')}</Typography>
+        </Box>
+      )}
+
+      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{tr('Helpers for the dream or a goal')}</Typography>
+      {here.helpers.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No helpers yet.')}</Typography>}
+      {here.helpers.map((helper) => (
+        <HelperCard key={helper.key} helper={helper} targets={targets} linkValue={targetValue(targets, helper.linkKey)}
           onChange={(patch) => onChange((current) => updateHelper(current, helper.key, patch))}
           onRemove={() => onChange((current) => removeHelper(current, helper.key))} />
       ))}
@@ -137,10 +153,10 @@ export function HelpersStage({ dream, content, onChange, token, language, aiRead
         </Button>
       </Box>
 
-      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{tr('Risks')}</Typography>
-      {risks.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No risks yet.')}</Typography>}
-      {risks.map((risk) => (
-        <RiskCard key={risk.key} risk={risk} helpers={helpers} targets={riskTargets} linkValue={riskLinkValue(risk.linkKey)}
+      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{tr('Risks not on a step yet')}</Typography>
+      {here.risks.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No risks yet.')}</Typography>}
+      {here.risks.map((risk) => (
+        <RiskCard key={risk.key} risk={risk} helpers={helpers} targets={riskTargetList} linkValue={targetValue(riskTargetList, risk.linkKey)}
           onChange={(patch) => onChange((current) => updateRisk(current, risk.key, patch))}
           onRemove={() => onChange((current) => removeRisk(current, risk.key))} />
       ))}
@@ -194,21 +210,43 @@ export function HelpersStage({ dream, content, onChange, token, language, aiRead
   );
 }
 
-type Target = { key: string; label: string };
+export type Target = { key: string; label: string };
+
+/** Where a helper can point: the whole dream, a goal or a step. */
+export function helperTargets(content: PlanDraftContent): Target[] {
+  return [{ key: '', label: tr('The whole dream') }, ...planItems(content).map((item) => ({
+    key: item.key, label: item.kind === 'GOAL' ? item.title : `— ${item.title}`,
+  }))];
+}
+
+/** V17 BL-FR-37: a risk sits on a step, or on a new step made for it under a goal; never on the whole dream. */
+export function riskTargets(content: PlanDraftContent): Target[] {
+  return [
+    { key: '', label: tr('Choose a step') },
+    ...planItems(content).map((item) => (item.kind === 'GOAL'
+      ? { key: `${NEW_STEP_FOR_RISK}${item.key}`, label: tr('A new step for this risk, in: {goal}', { goal: item.title }) }
+      : { key: item.key, label: `— ${item.title}` })),
+  ];
+}
+
+/** The select's value: the key when it is one of the choices, otherwise none. */
+export function targetValue(targets: Target[], key?: string | null) {
+  return key && targets.some((target) => target.key === key) ? key : '';
+}
 
 /** V17 BL-FR-37: the server reads "newstep:{goalKey}" as "make a new step for this risk under that goal". */
 export const NEW_STEP_FOR_RISK = 'newstep:';
 
-function TargetSelect({ targets, value, onChange }: { targets: Target[]; value: string; onChange: (key: string | null) => void }) {
+function TargetSelect({ targets, value, onChange, id }: { targets: Target[]; value: string; onChange: (key: string | null) => void; id?: string }) {
   return (
-    <TextField select size="small" label={tr('For')} value={value} onChange={(event) => onChange(event.target.value || null)}>
+    <TextField select size="small" label={tr('For')} value={value} id={id} onChange={(event) => onChange(event.target.value || null)}>
       {targets.map((target) => <MenuItem key={target.key || 'dream'} value={target.key}>{target.label}</MenuItem>)}
     </TextField>
   );
 }
 
 /** PB-FR-23: link a matching partner, or add a new contact to reach. */
-function HelperCard({ helper, targets, linkValue, onChange, onRemove }: {
+export function HelperCard({ helper, targets, linkValue, onChange, onRemove }: {
   helper: DraftHelper;
   targets: Target[];
   linkValue: string;
@@ -227,7 +265,7 @@ function HelperCard({ helper, targets, linkValue, onChange, onRemove }: {
   return (
     <ItemCard title={helper.role} fromAi={helper.requestId != null} edited={helper.edited} onRemove={onRemove}>
       <Box sx={twoColumns}>
-        <TextField size="small" label={tr('Role')} value={helper.role} onChange={(event) => onChange({ role: event.target.value })} />
+        <TextField size="small" label={tr('Role')} value={helper.role} id={fieldId(helper.key, 'role')} onChange={(event) => onChange({ role: event.target.value })} />
         <TextField select size="small" label={tr('Kind of support')} value={helper.supportType}
           onChange={(event) => onChange({ supportType: event.target.value })}>
           {SUPPORT_TYPES.map((type) => <MenuItem key={type} value={type}>{label(type)}</MenuItem>)}
@@ -252,7 +290,7 @@ function HelperCard({ helper, targets, linkValue, onChange, onRemove }: {
 }
 
 /** PB-FR-24, PB-FR-25: an obstacle, the part of the plan it threatens, and who could help. */
-function RiskCard({ risk, helpers, targets, linkValue, onChange, onRemove }: {
+export function RiskCard({ risk, helpers, targets, linkValue, onChange, onRemove }: {
   risk: DraftRisk;
   helpers: DraftHelper[];
   targets: Target[];
@@ -264,7 +302,7 @@ function RiskCard({ risk, helpers, targets, linkValue, onChange, onRemove }: {
   return (
     <ItemCard title={risk.title} fromAi={risk.requestId != null} edited={risk.edited} onRemove={onRemove}>
       {risk.fromFears && <Chip size="small" color="secondary" variant="outlined" label={tr('From your fear journal')} sx={{ justifySelf: 'start' }} />}
-      <TextField size="small" label={tr('Risk')} value={risk.title} required onChange={(event) => onChange({ title: event.target.value })} />
+      <TextField size="small" label={tr('Risk')} value={risk.title} required id={fieldId(risk.key, 'title')} onChange={(event) => onChange({ title: event.target.value })} />
       <Box sx={twoColumns}>
         <TextField select size="small" label={tr('Kind of gap')} value={risk.obstacleType}
           onChange={(event) => onChange({ obstacleType: event.target.value })}>
@@ -273,7 +311,7 @@ function RiskCard({ risk, helpers, targets, linkValue, onChange, onRemove }: {
         <TextField select size="small" label={tr('Severity')} value={risk.severity} onChange={(event) => onChange({ severity: event.target.value })}>
           {SEVERITIES.map((severity) => <MenuItem key={severity} value={severity}>{label(severity)}</MenuItem>)}
         </TextField>
-        <TargetSelect targets={targets} value={linkValue} onChange={(key) => onChange({ linkKey: key })} />
+        <TargetSelect targets={targets} value={linkValue} id={fieldId(risk.key, 'link')} onChange={(key) => onChange({ linkKey: key })} />
         <TextField select size="small" label={tr('Who could help')} value={helperValue}
           onChange={(event) => onChange({ helperKey: event.target.value || null })}>
           <MenuItem value="">{tr('No one yet')}</MenuItem>

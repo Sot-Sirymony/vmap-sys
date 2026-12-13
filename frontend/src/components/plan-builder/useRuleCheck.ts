@@ -11,8 +11,16 @@ export const CHECK_DELAY_MS = 1000;
  * V31 (DC-FR-04, D-31-3): the server's rules R-01 to R-08 on the latest draft,
  * re-run a second after each change, without AI. The draft is saved first,
  * because the server checks what it has stored. `current` is true only while
- * the result matches the draft on screen. Used by the Dates and Check stages.
+ * the result matches the draft on screen. V53: run once by the page, for the stage marks, Things to fix, When and Check and add.
  */
+export type RuleCheck = {
+  report: { version: string; issues: DraftIssue[] } | null;
+  issues: DraftIssue[];
+  current: boolean;
+  checking: boolean;
+  error: string;
+};
+
 export function useRuleCheck({ content, dreamId, token, language, saveDraft, dreamDate }: {
   content: PlanDraftContent;
   dreamId: number;
@@ -21,7 +29,7 @@ export function useRuleCheck({ content, dreamId, token, language, saveDraft, dre
   saveDraft: () => Promise<void>;
   /** The dream's target date: moving it changes the rules' answer without changing the draft. */
   dreamDate?: string | null;
-}) {
+}): RuleCheck {
   const total = countNew(content).total;
   const version = `${JSON.stringify(content)}|${dreamDate ?? ''}`;
   const [report, setReport] = useState<{ version: string; issues: DraftIssue[] } | null>(null);

@@ -88,12 +88,12 @@ describe('Build my plan, phase 3', () => {
     expect(suggestGoals).toHaveBeenLastCalledWith('t', 5, 'en', false, { answers: [
       { question: 'Why?', answer: 'Kids' }, { question: 'Which city?', answer: 'Phnom Penh' },
     ] });
-    expect(await screen.findByDisplayValue('Save for Phnom Penh')).toBeInTheDocument();
+    expect(await screen.findByText('Save for Phnom Penh')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Suggest goals' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Suggest anyway' }));
     expect(suggestGoals).toHaveBeenLastCalledWith('t', 5, 'en', false, expect.objectContaining({ suggestAnyway: true }));
-    expect(await screen.findByDisplayValue('Near a school')).toBeInTheDocument();
+    expect(await screen.findByText('Near a school')).toBeInTheDocument();
   });
 
   it('refines only untouched suggestions and swaps one for another option (PB-FR-19 to PB-FR-21)', async () => {
@@ -113,14 +113,14 @@ describe('Build my plan, phase 3', () => {
     expect(suggestGoals).toHaveBeenLastCalledWith('t', 5, 'en', false, {
       answers: [], refine: 'SMALLER', note: 'one month each', keep: ['Kept'], replace: ['Loose', 'Other'],
     });
-    expect(await screen.findByDisplayValue('Smaller one')).toBeInTheDocument();
+    expect(await screen.findByText('Smaller one')).toBeInTheDocument();
     expect(draft().goals.map((goal) => goal.title)).toEqual(['Kept', 'Smaller one']);
 
     await userEvent.click(screen.getByRole('button', { name: 'Another option' }));
     expect(suggestGoals).toHaveBeenLastCalledWith('t', 5, 'en', false, expect.objectContaining({
       refine: 'ANOTHER', replace: ['Smaller one'], keep: ['Kept'],
     }));
-    expect(await screen.findByDisplayValue('Swapped')).toBeInTheDocument();
+    expect(await screen.findByText('Swapped')).toBeInTheDocument();
     expect(draft().goals.map((goal) => goal.title)).toEqual(['Kept', 'Swapped']);
   });
 });

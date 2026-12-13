@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkPlanDraft, fixPlanDraft, savePlanCapacity } from '../../api/aiPlanApi';
-import type { DraftStep, PlanCapacity, PlanDraftContent } from '../../types/vision';
+import type { DraftStep, Dream, PlanCapacity, PlanDraftContent } from '../../types/vision';
+import { planProblems } from './problems';
+import { useRuleCheck } from './useRuleCheck';
 import { ReviewStage } from './ReviewStage';
 import { CapacityCheck } from './ScheduleStage';
 import {
@@ -32,12 +34,26 @@ function Harness({ initial, capacity = null, saveDraft = vi.fn().mockResolvedVal
   const change = (update: DraftUpdate) => setContent((current) => (typeof update === 'function' ? update(current) : update));
   return (
     <MemoryRouter>
-      <ReviewStage content={content} onChange={change} existingSteps={[]} busy={false} onGoTo={vi.fn()} onAdd={vi.fn()}
-        dreamId={5} token="t" language="en" aiReady saveDraft={saveDraft} />
+      <Review content={content} change={change} saveDraft={saveDraft} />
       {/* V31 v1 step 3: hours a week moved to the Schedule stage. */}
       <CapacityCheck content={content} onChange={change} capacity={cap} onCapacityChange={setCap} token="t" />
       <output data-testid="draft">{JSON.stringify(content)}</output>
     </MemoryRouter>
+  );
+}
+
+/** Check and add as the page runs it: one rule check, and the problems from it. */
+function Review({ content, change, saveDraft, dream }: {
+  content: PlanDraftContent;
+  change: (update: DraftUpdate) => void;
+  saveDraft: () => Promise<void>;
+  dream?: Dream;
+}) {
+  const check = useRuleCheck({ content, dreamId: 5, token: 't', language: 'en', saveDraft });
+  return (
+    <ReviewStage content={content} onChange={change} existingSteps={[]} busy={false} onShowMe={vi.fn()} onAdd={vi.fn()}
+      dreamId={5} token="t" language="en" aiReady saveDraft={saveDraft} check={check} problems={planProblems(content, check.issues)}
+      dream={dream} existingGoals={[]} />
   );
 }
 

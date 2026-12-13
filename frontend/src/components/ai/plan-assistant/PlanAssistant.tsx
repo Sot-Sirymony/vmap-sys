@@ -136,16 +136,19 @@ export function PlanAssistantProvider({
 }
 
 /** PB-FR-42: opens the plan assistant focused on one section. Renders nothing outside a PlanAssistantProvider. */
-export function HelpWithSectionButton({ section, itemRef, itemTitle }: AssistantTopic) {
+/** V53 (FR-53-15): Build my plan names it "Ask the assistant"; the Plan page keeps its own name. */
+export function HelpWithSectionButton({ section, itemRef, itemTitle, label }: AssistantTopic & { label?: string }) {
   const context = useContext(PlanAssistantContext);
   if (!context) {
     return null;
   }
   return (
     <MuiButton size="small" variant="text" startIcon={<LifeBuoy size={16} />}
-      aria-label={tr('Help with {section}', { section: tr(SECTION_HELP[section].label) })}
+      aria-label={label
+        ? tr('Ask the assistant about {section}', { section: tr(SECTION_HELP[section].label) })
+        : tr('Help with {section}', { section: tr(SECTION_HELP[section].label) })}
       onClick={() => context.openFor({ section, itemRef, itemTitle })}>
-      {tr('Help with this section')}
+      {label ?? tr('Help with this section')}
     </MuiButton>
   );
 }

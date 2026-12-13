@@ -141,11 +141,11 @@ public class PlanRuleService {
                                 "This step is no longer under its goal.", "Remove it from your draft.", null, null);
                     }
                 } else {
-                    run.newItem(step.key(), step.requestId(), step.edited());
+                    run.newItem(step.key(), step.requestId(), step.edited() || step.approved());
                     checkNewStep(run, goal, goalDate, step, byKey.get(step.startsAfterKey()), helpedSteps);
                 }
                 for (DraftTask task : Optional.ofNullable(step.tasks()).orElse(List.of())) {
-                    run.newItem(task.key(), task.requestId(), task.edited());
+                    run.newItem(task.key(), task.requestId(), task.edited() || task.approved());
                     checkTask(run, step, stepDate, task);
                 }
             }

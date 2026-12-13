@@ -41,7 +41,7 @@ type Props = {
   content: PlanDraftContent;
   onChange: (update: DraftUpdate) => void;
   token: string;
-  onDone: () => void;
+  onDone?: () => void;
   today?: Date;
   /** V34 (D-34-4, D-34-8): the draft's dream; the participant's own blockers are added for it. */
   dreamId?: number;
@@ -56,6 +56,11 @@ type Props = {
  * uses no AI. The draft is saved as it changes, so leaving for the check
  * loses nothing. "I'm ready to plan" or "Skip for now" both continue; the choice
  * is kept in the draft, and skipping shows once as a warning on the check.
+ */
+/**
+ * V53 (FR-53-07, BR-53-05): now a panel at the end of Your dream rather than a
+ * stage of its own. A check from the last three months shows as one line;
+ * otherwise Take the 2-minute check or Not now (the old Skip for now).
  */
 export function InnerStage({ content, onChange, token, onDone, today = new Date(), dreamId }: Props) {
   const navigate = useNavigate();
@@ -82,26 +87,21 @@ export function InnerStage({ content, onChange, token, onDone, today = new Date(
 
   function choose(value: 'READY' | 'SKIPPED') {
     onChange((draft) => ({ ...draft, innerBlockers: value }));
-    onDone();
+    onDone?.();
   }
 
-  return (
-    <Stack spacing={2}>
-      <Typography variant="body2">
-        {tr('Before you map this dream, take a moment to see what might hold you back inside. Gaps in knowledge, skill or money come later, on the steps.')}
-      </Typography>
-      {takes === null && !error && <Loading />}
-      {error && <Alert severity="error">{error}</Alert>}
-      {takes !== null && stale && (
-        <Alert severity="info" action={<Button variant="secondary" onClick={() => navigate('/assessment')}>{tr('Take the 2-minute check')}</Button>}>
-          {latest ? tr('Your last check was more than three months ago.') : tr('You have not taken the 2-minute check yet.')}
-        </Alert>
-      )}
-      {latest && (
-        <Typography variant="body2" color="text.secondary">
-          {tr('From your check on {date}.', { date: formatDate(new Date(`${latest.takenOn}T00:00:00`), { year: true }) })}
-        </Typography>
-      )}
+  const recent = takes !== null && !stale;
+  const [open, setOpen] = useState(false);
+  // V53 (FR-53-07): a check taken in the last three months counts as having looked (R-05), once it is shown.
+  useEffect(() => {
+    if (recent && !content.innerBlockers) {
+      onChange((draft) => (draft.innerBlockers ? draft : { ...draft, innerBlockers: 'READY' }));
+    }
+  }, [recent, content.innerBlockers, onChange]);
+  const chainNames = watch.map((key) => tr(CHAINS.find((chain) => chain.key === key)?.label ?? key));
+
+  const details = (
+    <>
       {latest && watch.length === 0 && (
         <Alert severity="success">{tr('None of the six chains holds you back much right now.')}</Alert>
       )}
@@ -128,7 +128,7 @@ export function InnerStage({ content, onChange, token, onDone, today = new Date(
       {dreamId !== undefined && (
         // V34 (§2.1): the participant's own blockers, in their own words.
         <Box component="section" aria-labelledby="own-inner-blockers" sx={{ display: 'grid', gap: 1 }}>
-          <Typography id="own-inner-blockers" variant="subtitle2" component="h3">{tr('Your inner blockers')}</Typography>
+          <Typography id="own-inner-blockers" variant="subtitle2" component="h4">{tr('Your inner blockers')}</Typography>
           <Typography variant="body2" color="text.secondary">
             {tr('Inner blockers are about you. Gaps in knowledge, skill or money go on the steps.')}
           </Typography>
@@ -138,15 +138,47 @@ export function InnerStage({ content, onChange, token, onDone, today = new Date(
       <Typography variant="caption" color="text.secondary">
         {tr('This is a practice, not a diagnosis. If something feels heavy, talk to your coach or someone you trust.')}
       </Typography>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <Button onClick={() => choose('READY')}>{tr("I'm ready to plan")}</Button>
-        <Button variant="secondary" onClick={() => choose('SKIPPED')}>{tr('Skip for now')}</Button>
-      </Box>
-      {content.innerBlockers && (
-        <Typography variant="caption" color="text.secondary">
-          {content.innerBlockers === 'READY' ? tr('You said you are ready to plan.') : tr('You skipped this for now. You can come back any time.')}
-        </Typography>
+    </>
+  );
+
+  return (
+    <Box component="section" id="pb-dream-inner" tabIndex={-1} aria-labelledby="pb-inner-title"
+      sx={{ display: 'grid', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)' }}>
+      <Typography id="pb-inner-title" variant="subtitle1" component="h3">{tr('What might hold you back inside')}</Typography>
+      {takes === null && !error && <Loading />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {recent && latest && (
+        // V53 (FR-53-07): a fresh check is one line, with Open for the rest.
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Typography variant="body2">
+            {tr('From your check on {date}: {result}', {
+              date: formatDate(new Date(`${latest.takenOn}T00:00:00`), { year: true }),
+              result: chainNames.length ? chainNames.join(', ') : tr('nothing holds you back much'),
+            })}
+          </Typography>
+          <Button variant="text" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? tr('Close') : tr('Open')}</Button>
+        </Box>
       )}
-    </Stack>
+      {recent && open && details}
+      {takes !== null && stale && (
+        <>
+          <Typography variant="body2">
+            {latest ? tr('Your last check was more than three months ago.') : tr('You have not taken the 2-minute check yet.')}{' '}
+            {tr('Gaps in knowledge, skill or money come later, on the steps.')}
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            <Button onClick={() => navigate('/assessment')}>{tr('Take the 2-minute check')}</Button>
+            <Button variant="secondary" onClick={() => choose('SKIPPED')}>{tr('Not now')}</Button>
+            <Button variant="text" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? tr('Close') : tr('Name a blocker in your own words')}
+            </Button>
+          </Box>
+          {open && details}
+          {content.innerBlockers === 'SKIPPED' && (
+            <Typography variant="caption" color="text.secondary">{tr('You skipped this for now. You can come back any time.')}</Typography>
+          )}
+        </>
+      )}
+    </Box>
   );
 }

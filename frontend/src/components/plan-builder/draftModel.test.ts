@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Goal, VisionStep } from '../../types/vision';
 import {
   addClarification, addGoals, addSteps, addTask, applyAssistantChange, canMove, mergeWithNext, moveItem, splitItem, countNew, emptyGoal, emptyStep, emptyTask, ensureStepContainer, goalFromSuggestion,
-  isReplaceable, readiness, removeGoal, removeStep, replaceGoals, stepsFromSuggestions, syncWithPlan, taskFromSuggestion, updateGoal,
+  isReplaceable, removeGoal, removeStep, replaceGoals, stepsFromSuggestions, syncWithPlan, taskFromSuggestion, updateGoal,
   updateTask,
 } from './draftModel';
+import { localProblems } from './problems';
 
 const goal = (id: number, dreamId = 5, archived = false) =>
   ({ id, dreamId, title: `Goal ${id}`, priority: 'HIGH', targetDate: '2027-01-01', archived }) as Goal;
@@ -48,26 +49,20 @@ describe('Build my plan draft (V11 Phase 2)', () => {
     expect(ensureStepContainer(content, content.goals[0].key, step(8, 1, true))[1]).toBe(key);
   });
 
-  it('lists what blocks adding and what is worth a look (PB-FR-04)', () => {
+  it('lists the field problems with where each is fixed; a missing date belongs to When (PB-FR-04, FR-53-06)', () => {
     let content = addGoals({ goals: [] }, [{ ...emptyGoal(), title: 'Fix credit', targetDate: '2026-12-01' }, emptyGoal()]);
     content = addSteps(content, content.goals[0].key, [
       { ...emptyStep(), title: 'Late step', targetDate: '2027-02-01', complex: true },
       { ...emptyStep(), title: 'No date', owner: '' },
     ]);
-    const messages = readiness(content, []).map(({ item, values }) => `${item.level}: ${item.message} ${Object.values(values).join(',')}`.trim());
-    expect(messages).toEqual(expect.arrayContaining([
-      'error: A new goal needs a title.',
-      'warning: Step "{step}" is due after its goal. Late step',
-      'warning: Complex step "{step}" has no tasks yet. Late step',
-      'error: Step "{step}" needs an owner. No date',
-      'error: Step "{step}" needs a date. No date',
-    ]));
-  });
-
-  it('does not warn about an existing goal that already has steps', () => {
-    const content = syncWithPlan({ goals: [] }, 5, [goal(1)]);
-    expect(readiness(content, [step(4, 1)])).toEqual([]);
-    expect(readiness(content, [])).toHaveLength(1);
+    const problems = localProblems(content).map((problem) => `${problem.stage} ${problem.target.field}: ${problem.message} ${problem.title ?? ''}`.trim());
+    expect(problems).toEqual([
+      'STEPS owner: This step has no owner. No date',
+      'WHEN date: This step has no date. No date',
+      'GOALS title: This goal has no title.',
+    ]);
+    // An existing goal with nothing new raises no field problem.
+    expect(localProblems(syncWithPlan({ goals: [] }, 5, [goal(1)]))).toEqual([]);
   });
 
   it('keeps answers through every change and at most six of them (PB-FR-09)', () => {
@@ -113,15 +108,13 @@ describe('Build my plan draft (V11 Phase 2)', () => {
     expect(content.goals[0].steps[0].startsAfterKey).toBeNull();
   });
 
-  it('warns when a step is due before the step it waits for, and tracks edits to suggested tasks', () => {
+  it('tracks edits to suggested tasks', () => {
     const [first, second] = stepsFromSuggestions([
       { title: 'Papers', owner: 'Me', targetDate: '2027-02-01' },
       { title: 'Banks', owner: 'Me', targetDate: '2027-01-01', startsAfter: 1 },
     ]);
     let content = addGoals({ goals: [] }, [{ ...emptyGoal(), title: 'Save' }]);
     content = addSteps(content, content.goals[0].key, [first, second]);
-    const messages = readiness(content, []).map(({ item }) => item.message);
-    expect(messages).toContain('Step "{step}" is due before the step it waits for.');
 
     // V31 R-07: the server removes an invented owner (null); the participant picks one, so it stays empty.
     const task = taskFromSuggestion({ title: 'Call A', owner: null, priority: 'LOW', dueDate: '2027-01-01' }, 9);

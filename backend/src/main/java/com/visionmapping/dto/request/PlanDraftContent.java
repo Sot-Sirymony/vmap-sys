@@ -121,9 +121,20 @@ public record PlanDraftContent(
             @DecimalMin("0.00") @DecimalMax("999.99") BigDecimal estimatedHours,
             @Size(max = 40) String startsAfterKey,
             // V31 R-06 (DC-FR-31, BL-FR-18): the kind of gap the resources text describes.
-            @Pattern(regexp = VisionStepRequest.GAP_KIND_PATTERN) String gapKind) {
+            @Pattern(regexp = VisionStepRequest.GAP_KIND_PATTERN) String gapKind,
+            // V53 (FR-53-08): the participant approved this suggested step as it is (R-07, confirmed by you).
+            boolean approved) {
         public DraftStep {
             tasks = Copies.list(tasks);
+        }
+
+        /** The step as saved before V53, not yet approved. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftStep(String key, Long existingId, String title, String description, String owner, LocalDate targetDate,
+                         Priority priority, boolean complex, String resources, Long requestId, boolean edited, boolean locked,
+                         List<DraftTask> tasks, BigDecimal estimatedHours, String startsAfterKey, String gapKind) {
+            this(key, existingId, title, description, owner, targetDate, priority, complex, resources, requestId, edited, locked,
+                    tasks, estimatedHours, startsAfterKey, gapKind, false);
         }
     
     }
@@ -141,7 +152,16 @@ public record PlanDraftContent(
             boolean locked,
             // V31 R-03, R-05 (DC-FR-37, DC-FR-38): the task's status (empty means Not started) and, when Blocked, why.
             WorkStatus status,
-            @Size(max = 2000) String blockerReason) {
+            @Size(max = 2000) String blockerReason,
+            // V53 (FR-53-08): the participant approved this suggested task as it is (R-07).
+            boolean approved) {
+
+        /** The task as saved before V53, not yet approved. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftTask(String key, String title, String owner, LocalDate dueDate, Priority priority, BigDecimal estimatedHours,
+                         Long requestId, boolean edited, boolean locked, WorkStatus status, String blockerReason) {
+            this(key, title, owner, dueDate, priority, estimatedHours, requestId, edited, locked, status, blockerReason, false);
+        }
 
         /** Empty means Not started, the status a new task is saved with. */
         public WorkStatus statusOrDefault() {

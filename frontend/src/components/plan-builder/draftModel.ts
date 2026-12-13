@@ -17,15 +17,20 @@ import type {
  */
 export type DraftUpdate = PlanDraftContent | ((current: PlanDraftContent) => PlanDraftContent);
 
-// V31 v1 step 2 (BRD 31 §2): inner blockers before mapping, helpers and risks inside Steps, and a Dates stage.
-export const STAGES: { id: PlanStage; label: string }[] = [
-  { id: 'CLARIFY', label: 'Clarify' },
-  { id: 'INNER', label: 'Inner blockers' },
+/** V53 (FR-53-01): the six stages of Build my plan. */
+export type BuilderStage = 'DREAM' | 'GOALS' | 'STEPS' | 'TASKS' | 'WHEN' | 'REVIEW';
+
+/**
+ * V53 (FR-53-01, BR-53-05): six stages with plain names. Inner blockers are a
+ * panel at the end of Your dream; dates, the week load and the review rhythm
+ * are the three parts of When. Nothing they held is lost.
+ */
+export const STAGES: { id: BuilderStage; label: string }[] = [
+  { id: 'DREAM', label: 'Your dream' },
   { id: 'GOALS', label: 'Goals' },
-  { id: 'STEPS', label: 'Steps, gaps and helpers' },
+  { id: 'STEPS', label: 'Steps' },
   { id: 'TASKS', label: 'Tasks' },
-  { id: 'DATES', label: 'Dates' },
-  { id: 'SCHEDULE', label: 'Schedule and review' },
+  { id: 'WHEN', label: 'When' },
   { id: 'REVIEW', label: 'Check and add' },
 ];
 
@@ -61,9 +66,23 @@ export function defaultRhythm(content: PlanDraftContent, dreamDate: string | nul
   return { daily: false, weeklyDay: 'SUN', monthlyDay: 1, quarterly: true };
 }
 
-/** A stage saved before V31 v1 step 2 that is now part of another one. */
-export function currentStage(stage: PlanStage): PlanStage {
-  return stage === 'HELPERS' ? 'STEPS' : stage;
+/**
+ * V53 (FR-53-01): the stage that now holds an old stage's content. Drafts saved
+ * before V53, and Plan checklist links (D-35-5), still open the right stage.
+ */
+export function currentStage(stage: PlanStage): BuilderStage {
+  switch (stage) {
+    case 'CLARIFY':
+    case 'INNER':
+      return 'DREAM';
+    case 'HELPERS':
+      return 'STEPS';
+    case 'DATES':
+    case 'SCHEDULE':
+      return 'WHEN';
+    default:
+      return stage;
+  }
 }
 
 let counter = 0;
@@ -107,7 +126,8 @@ export function stepFromSuggestion(suggestion: StepSuggestion, requestId?: numbe
     key: newKey('s'),
     title: suggestion.title,
     description: suggestion.description ?? null,
-    // V31 R-07: the server leaves the owner empty when Claude named a person; the participant picks one.
+    // V53 (FR-53-09): the server sends "Me" when Claude named no owner. V31 R-07: it leaves the owner
+    // empty when Claude named a person, so the participant picks one.
     owner: suggestion.owner ?? '',
     targetDate: suggestion.targetDate ?? null,
     priority: suggestion.priority ?? 'MEDIUM',
@@ -133,7 +153,7 @@ export function taskFromSuggestion(suggestion: TaskSuggestion, requestId?: numbe
   return {
     key: newKey('t'),
     title: suggestion.title,
-    // V31 R-07: empty when Claude named a person.
+    // V31 R-07: empty when Claude named a person; V53 (FR-53-09): otherwise "Me", and Medium priority.
     owner: suggestion.owner ?? '',
     dueDate: suggestion.dueDate ?? null,
     priority: suggestion.priority,
@@ -632,79 +652,6 @@ export function countNew(content: PlanDraftContent) {
   return { goals, steps, tasks, helpers, risks, total: goals + steps + tasks + helpers + risks };
 }
 
-export type ReadinessItem = { level: 'error' | 'warning'; stage: PlanStage; message: string };
-
-/**
- * PB-FR-04: what still needs attention before adding. Errors would be refused by
- * the server (the same rules as the normal forms); warnings are worth a look.
- * Messages are English keys for tr(), with {values}.
- */
-export function readiness(content: PlanDraftContent, existingSteps: VisionStep[]): { item: ReadinessItem; values: Record<string, string> }[] {
-  const out: { item: ReadinessItem; values: Record<string, string> }[] = [];
-  const push = (level: ReadinessItem['level'], stage: PlanStage, message: string, values: Record<string, string> = {}) =>
-    out.push({ item: { level, stage, message }, values });
-  for (const goal of content.goals) {
-    const goalName = goal.title.trim() || '…';
-    if (goal.existingId == null && !goal.title.trim()) {
-      push('error', 'GOALS', 'A new goal needs a title.');
-    }
-    const hasExistingSteps = goal.existingId != null && existingSteps.some((step) => step.goalId === goal.existingId && !step.archived);
-    if (goal.existingId == null && goal.steps.length === 0) {
-      push('warning', 'STEPS', 'Goal "{goal}" has no steps yet.', { goal: goalName });
-    } else if (goal.existingId != null && !hasExistingSteps && goal.steps.length === 0) {
-      push('warning', 'STEPS', 'Goal "{goal}" has no steps yet.', { goal: goalName });
-    }
-    for (const step of goal.steps) {
-      const stepName = step.title.trim() || '…';
-      if (step.existingId == null) {
-        if (!step.title.trim()) {
-          push('error', 'STEPS', 'A new step under "{goal}" needs a title.', { goal: goalName });
-        }
-        if (!step.owner.trim()) {
-          push('error', 'STEPS', 'Step "{step}" needs an owner.', { step: stepName });
-        }
-        if (!step.targetDate) {
-          push('error', 'STEPS', 'Step "{step}" needs a date.', { step: stepName });
-        } else if (goal.targetDate && step.targetDate > goal.targetDate) {
-          push('warning', 'STEPS', 'Step "{step}" is due after its goal.', { step: stepName });
-        }
-        const earlier = step.startsAfterKey ? goal.steps.find((item) => item.key === step.startsAfterKey) : undefined;
-        if (step.targetDate && earlier?.targetDate && step.targetDate < earlier.targetDate) {
-          push('warning', 'STEPS', 'Step "{step}" is due before the step it waits for.', { step: stepName });
-        }
-        if (step.complex && step.tasks.length === 0) {
-          push('warning', 'TASKS', 'Complex step "{step}" has no tasks yet.', { step: stepName });
-        }
-      }
-      for (const task of step.tasks) {
-        const taskName = task.title.trim() || '…';
-        if (!task.title.trim()) {
-          push('error', 'TASKS', 'A new task under "{step}" needs a title.', { step: stepName });
-        }
-        if (!task.owner.trim()) {
-          push('error', 'TASKS', 'Task "{task}" needs an owner.', { task: taskName });
-        }
-        if (!task.dueDate) {
-          push('error', 'TASKS', 'Task "{task}" needs a date.', { task: taskName });
-        } else if (step.targetDate && task.dueDate > step.targetDate) {
-          push('warning', 'TASKS', 'Task "{task}" is due after its step.', { task: taskName });
-        }
-      }
-    }
-  }
-  for (const helper of content.helpers ?? []) {
-    if (helper.partnerId == null && !(helper.name ?? '').trim() && !helper.role.trim()) {
-      push('error', 'HELPERS', 'A new helper needs a name or a role.');
-    }
-  }
-  for (const risk of content.risks ?? []) {
-    if (!risk.title.trim()) {
-      push('error', 'HELPERS', 'A risk needs a title.');
-    }
-  }
-  return out;
-}
-
 /** CLAUDE.md: a dream is clear enough to plan when it says why, what success looks like and when. */
 export function missingDreamParts(dream: Dream) {
   return [
@@ -714,7 +661,6 @@ export function missingDreamParts(dream: Dream) {
   ].filter((part): part is string => part !== null);
 }
 
-/** A step that waited for a removed or replaced step can start any time. */
 // ---------- V11 Phase 8: reorder, merge and split before adding (PB-FR-22) ----------
 
 /** Where an item sits: a goal, a step of a goal, or a task of a step. */
@@ -924,9 +870,109 @@ function mapStep(content: PlanDraftContent, goalKey: string, stepKey: string, ch
   };
 }
 
+/**
+ * V53 (FR-53-08): approves suggested goals, steps and tasks as they are (R-07).
+ * Items not named, and items that are not suggestions, are left alone.
+ */
+export function approveItems(content: PlanDraftContent, keys: string[]): PlanDraftContent {
+  const chosen = new Set(keys);
+  const approve = <T extends { key: string; requestId?: number | null }>(item: T): T =>
+    (chosen.has(item.key) && item.requestId != null ? { ...item, approved: true } : item);
+  return {
+    ...content,
+    goals: content.goals.map((goal) => approve({
+      ...goal,
+      steps: goal.steps.map((step) => approve({ ...step, tasks: step.tasks.map(approve) })),
+    })),
+  };
+}
+
+/** V53 (FR-53-08): a suggestion still waiting for the participant: from AI, not approved, not edited. */
+export function awaitsApproval(item: { requestId?: number | null; approved?: boolean; edited?: boolean; existingId?: number | null }) {
+  return item.existingId == null && item.requestId != null && !item.approved && !item.edited;
+}
+
 /** PB-FR-35: changing a field of an AI suggestion marks it edited. */
 function markEdited<T extends { requestId?: number | null; edited?: boolean }>(item: T, patch: Partial<T>): T {
   // Locking keeps an item as it is, and approving it (V31 R-07) confirms it as it is; neither is an edit.
   const changesContent = Object.keys(patch).some((field) => field !== 'locked' && field !== 'approved');
   return { ...item, ...patch, edited: item.requestId && changesContent ? true : item.edited };
+}
+
+/**
+ * V53 (FR-53-14, AC-53-10): fills the dates new steps and tasks still lack,
+ * spread evenly from today to their goal's date (or the dream's, or three
+ * months on), never before the step they wait for, and tasks inside their
+ * step's date. Only empty dates are filled; nothing is saved until Add plan.
+ */
+export function suggestDates(content: PlanDraftContent, dreamDate: string | null | undefined, today: string): { content: PlanDraftContent; filled: number } {
+  let filled = 0;
+  const latestOf = (date: string, other: string) => (date.localeCompare(other) < 0 ? other : date);
+  const spread = (start: string, end: string, index: number, count: number) => {
+    const from = new Date(`${start}T00:00:00Z`).getTime();
+    const to = new Date(`${end}T00:00:00Z`).getTime();
+    const day = Math.max(0, Math.round(((to - from) / 86_400_000) * ((index + 1) / (count + 1))));
+    return addDays(start, Math.max(1, day));
+  };
+  const fallback = addDays(today, 90);
+  const goals = content.goals.map((goal) => {
+    const end = latestOf(goal.targetDate ?? dreamDate ?? fallback, addDays(today, 1));
+    const fresh = goal.steps.filter((step) => step.existingId == null);
+    const dated = new Map<string, string>();
+    const steps = goal.steps.map((step) => {
+      if (step.existingId != null || step.targetDate) {
+        if (step.targetDate) {
+          dated.set(step.key, step.targetDate);
+        }
+        return step;
+      }
+      let date = spread(today, end, fresh.indexOf(step), fresh.length);
+      const waitFor = step.startsAfterKey ? dated.get(step.startsAfterKey) : undefined;
+      if (waitFor && date.localeCompare(waitFor) < 0) {
+        date = waitFor.localeCompare(end) < 0 ? waitFor : end;
+      }
+      dated.set(step.key, date);
+      filled += 1;
+      return { ...step, targetDate: date };
+    });
+    return {
+      ...goal,
+      steps: steps.map((step) => {
+        const stepEnd = latestOf(step.targetDate ?? end, addDays(today, 1));
+        const undated = step.tasks.filter((task) => !task.dueDate);
+        if (undated.length === 0) {
+          return step;
+        }
+        return {
+          ...step,
+          tasks: step.tasks.map((task) => {
+            if (task.dueDate) {
+              return task;
+            }
+            filled += 1;
+            return { ...task, dueDate: spread(today, stepEnd, undated.indexOf(task), undated.length) };
+          }),
+        };
+      }),
+    };
+  });
+  return { content: { ...content, goals }, filled };
+}
+
+/** V53 (FR-53-14): new steps and tasks that still have no date, in plan order. */
+export function undatedItems(content: PlanDraftContent) {
+  const items: { key: string; goalKey: string; stepKey: string; kind: 'STEP' | 'TASK'; title: string }[] = [];
+  for (const goal of content.goals) {
+    for (const step of goal.steps) {
+      if (step.existingId == null && !step.targetDate) {
+        items.push({ key: step.key, goalKey: goal.key, stepKey: step.key, kind: 'STEP', title: step.title });
+      }
+      for (const task of step.tasks) {
+        if (!task.dueDate) {
+          items.push({ key: task.key, goalKey: goal.key, stepKey: step.key, kind: 'TASK', title: task.title });
+        }
+      }
+    }
+  }
+  return items;
 }

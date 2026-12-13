@@ -4,24 +4,21 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
-import type { DraftIssue, PlanDraftContent } from '../../types/vision';
+import type { DraftIssue } from '../../types/vision';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { type DraftUpdate, applyIssueFix, applyParentDateFix } from './draftModel';
-import { useRuleCheck } from './useRuleCheck';
+import { fieldId } from './problems';
+import type { RuleCheck } from './useRuleCheck';
 
 const day = (value: string) => formatDate(new Date(`${value}T00:00:00`), { year: true });
 
 type Props = {
-  content: PlanDraftContent;
   onChange: (update: DraftUpdate) => void;
-  dreamId: number;
-  token: string;
-  language: string;
-  saveDraft: () => Promise<void>;
+  /** V53: the page's rule check, shared by every stage. */
+  check: RuleCheck;
   /** Saves a later target date on the dream itself (MOVE_DREAM_DATE). */
   onMoveDreamDate: (date: string) => Promise<void>;
-  dreamDate?: string | null;
 };
 
 /**
@@ -32,8 +29,8 @@ type Props = {
  * date follows its goals), "move the parent later". Moving a parent re-runs
  * the rules, so any conflict it makes one level up shows next (DC-FR-43).
  */
-export function DatesStage({ content, onChange, dreamId, token, language, saveDraft, onMoveDreamDate, dreamDate }: Props) {
-  const { report, issues, current, checking, error } = useRuleCheck({ content, dreamId, token, language, saveDraft, dreamDate });
+export function DatesStage({ onChange, check, onMoveDreamDate }: Props) {
+  const { report, issues, current, checking, error } = check;
   const conflicts = issues.filter((issue) => issue.rule === 'R-04' && issue.level === 'MUST');
 
   async function moveParent(issue: DraftIssue) {
@@ -53,7 +50,7 @@ export function DatesStage({ content, onChange, dreamId, token, language, saveDr
       {error && <Alert severity="error">{error}</Alert>}
       {report && current && conflicts.length === 0 && <Alert severity="success">{tr('No date conflicts. Every date fits inside its parent.')}</Alert>}
       {conflicts.map((issue, index) => (
-        <Box key={`${issue.kind}:${issue.itemKey ?? index}`}
+        <Box key={`${issue.kind}:${issue.itemKey ?? index}`} id={fieldId(issue.itemKey, 'conflict')} tabIndex={-1}
           sx={{ borderLeft: 3, borderColor: 'error.main', pl: 1.5, display: 'grid', gap: 0.5 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{issue.itemTitle || tr('Untitled')}</Typography>
           <Typography variant="body2">{tr(issue.problem)}</Typography>

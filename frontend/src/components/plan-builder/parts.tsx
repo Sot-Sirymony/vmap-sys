@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
@@ -8,11 +8,15 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { Lock, LockOpen, MoreVertical, RefreshCw, Trash2 } from 'lucide-react';
+import Collapse from '@mui/material/Collapse';
+import { Check, ChevronDown, ChevronRight, Lock, LockOpen, MoreVertical, RefreshCw, Trash2 } from 'lucide-react';
 import Menu from '@mui/material/Menu';
 import { tr } from '../../i18n/translate';
 import type { Priority, RefineAction } from '../../types/vision';
 import { Button } from '../common/Button';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { type FixField, fieldId } from './problems';
+import { useOpenOnFocus } from './focus';
 
 /** Questions to think through at each stage: the program's own prompts, so the guide works without AI (PB-FR-05). */
 export function Prompts({ questions }: { questions: string[] }) {
@@ -104,9 +108,9 @@ export function ItemCard({ title, fromAi, existing, edited, locked, onToggleLock
   );
 }
 
-export function PrioritySelect({ value, onChange }: { value: Priority; onChange: (value: Priority) => void }) {
+export function PrioritySelect({ value, onChange, id }: { value: Priority; onChange: (value: Priority) => void; id?: string }) {
   return (
-    <TextField select size="small" label={tr('Priority')} value={value} onChange={(event) => onChange(event.target.value as Priority)}>
+    <TextField select size="small" label={tr('Priority')} value={value} id={id} onChange={(event) => onChange(event.target.value as Priority)}>
       {(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as Priority[]).map((priority) => (
         <MenuItem key={priority} value={priority}>{tr(priority.charAt(0) + priority.slice(1).toLowerCase())}</MenuItem>
       ))}
@@ -114,10 +118,182 @@ export function PrioritySelect({ value, onChange }: { value: Priority; onChange:
   );
 }
 
-export function DateField({ label, value, onChange }: { label: string; value?: string | null; onChange: (value: string | null) => void }) {
+export function DateField({ label, value, onChange, id, helperText }: {
+  label: string;
+  value?: string | null;
+  onChange: (value: string | null) => void;
+  id?: string;
+  helperText?: string;
+}) {
   return (
     <TextField size="small" type="date" label={tr(label)} value={value ?? ''} onChange={(event) => onChange(event.target.value || null)}
-      slotProps={{ inputLabel: { shrink: true } }} />
+      id={id} helperText={helperText} slotProps={{ inputLabel: { shrink: true } }} />
+  );
+}
+
+/**
+ * V53 (NFR-53-02): a folded section opened by a disclosure button. Pass open
+ * and onToggle to open it from outside (Show me); otherwise it keeps its own state.
+ */
+export function Disclosure({ label, children, open: openProp, onToggle, defaultOpen = false, id }: {
+  label: ReactNode;
+  children: ReactNode;
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
+  defaultOpen?: boolean;
+  id?: string;
+}) {
+  const [own, setOwn] = useState(defaultOpen);
+  const open = openProp ?? own;
+  const regionId = useId();
+  const toggle = () => {
+    setOwn(!open);
+    onToggle?.(!open);
+  };
+  return (
+    <Box>
+      <MuiButton size="small" id={id} aria-expanded={open} aria-controls={regionId} onClick={toggle}
+        startIcon={open ? <ChevronDown size={16} /> : <ChevronRight size={16} />} sx={{ textTransform: 'none', px: 0.5 }}>
+        {label}
+      </MuiButton>
+      <Collapse in={open} unmountOnExit>
+        <Box id={regionId} sx={{ pt: 1, display: 'grid', gap: 1 }}>{children}</Box>
+      </Collapse>
+    </Box>
+  );
+}
+
+/**
+ * V53 (FR-53-08): an AI suggestion the participant checks. Waiting: its title
+ * and one line, with Approve, Edit and Remove. Approved (or edited): one line
+ * with Edit. Edit opens the form; Done keeps the changes and counts as
+ * approval (R-07). Items the participant made always show their form.
+ */
+export function ReviewableItem({ itemKey, title, summary, fromAi, approved, edited, locked, onApprove, onToggleLock, onAnother,
+  busy, onRemove, arrange, needs, children }: {
+  itemKey: string;
+  title: string;
+  summary?: string | null;
+  fromAi: boolean;
+  approved?: boolean;
+  edited?: boolean;
+  locked?: boolean;
+  onApprove: () => void;
+  onToggleLock?: () => void;
+  onAnother?: () => void;
+  busy?: boolean;
+  onRemove: () => void;
+  arrange?: ArrangeActions;
+  /** A field the suggestion still needs (such as an owner); Approve opens the form at it. */
+  needs?: FixField | null;
+  children: ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [focusOn, setFocusOn] = useState<FixField | null>(null);
+  useOpenOnFocus(itemKey, (field) => {
+    if (field !== 'approve') {
+      setEditing(true);
+    }
+  });
+  useEffect(() => {
+    if (editing && focusOn) {
+      document.getElementById(fieldId(itemKey, focusOn))?.focus();
+      setFocusOn(null);
+    }
+  }, [editing, focusOn, itemKey]);
+  const card = { title, fromAi, edited, locked, onToggleLock, onAnother, busy, onRemove, arrange };
+  if (!fromAi) {
+    return <ItemCard {...card}>{children}</ItemCard>;
+  }
+  if (editing) {
+    return (
+      <ItemCard {...card}>
+        {children}
+        <Box>
+          <Button variant="secondary" disabled={!!needs} onClick={() => { setEditing(false); onApprove(); }}>{tr('Done')}</Button>
+        </Box>
+      </ItemCard>
+    );
+  }
+  const name = title || tr('this item');
+  if (!approved && !edited) {
+    return (
+      <ItemCard {...card}>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>{title || tr('Untitled')}</Typography>
+        {summary && <Typography variant="body2" color="text.secondary">{summary}</Typography>}
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Button id={fieldId(itemKey, 'approve')} aria-label={tr('Approve {title}', { title: name })}
+            onClick={() => {
+              if (needs) {
+                setEditing(true);
+                setFocusOn(needs);
+              } else {
+                onApprove();
+              }
+            }}>
+            {tr('Approve')}
+          </Button>
+          <Button variant="secondary" aria-label={tr('Edit {title}', { title: name })} onClick={() => setEditing(true)}>{tr('Edit')}</Button>
+          <Button variant="text" aria-label={tr('Remove {title}', { title: name })} onClick={onRemove}>{tr('Remove')}</Button>
+        </Box>
+      </ItemCard>
+    );
+  }
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, border: 1, borderColor: 'divider',
+      borderRadius: 'var(--style-radius-control)', flexWrap: 'wrap' }}>
+      <Box component="span" sx={{ color: 'success.main', display: 'inline-flex' }} aria-hidden="true"><Check size={16} /></Box>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>{title || tr('Untitled')}</Typography>
+      {summary && <Typography variant="body2" color="text.secondary">{summary}</Typography>}
+      <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>{tr('Approved')}</Typography>
+      <MuiButton size="small" sx={{ ml: 'auto' }} aria-label={tr('Edit {title}', { title: name })} onClick={() => setEditing(true)}>
+        {tr('Edit')}
+      </MuiButton>
+    </Box>
+  );
+}
+
+/**
+ * V53 (FR-53-08, R-01 mitigation): Approve all appears only once the
+ * participant has scrolled past the last suggestion, and asks first.
+ */
+export function ApproveAll({ count, onApprove }: { count: number; onApprove: () => void }) {
+  const end = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined');
+  const [asking, setAsking] = useState(false);
+  const [done, setDone] = useState('');
+  useEffect(() => {
+    if (seen || !end.current) {
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setSeen(true);
+      }
+    });
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [seen, count]);
+  return (
+    <Box ref={end}>
+      {seen && count > 1 && (
+        <Button variant="secondary" onClick={() => setAsking(true)}>{tr('Approve all ({count})', { count })}</Button>
+      )}
+      <Typography variant="caption" color="text.secondary" aria-live="polite" sx={{ display: 'block' }}>{done}</Typography>
+      {asking && (
+        <ConfirmDialog
+          title={tr('Approve {count} suggestions as they are?', { count })}
+          message={tr('Approve only what you have read. You can still edit or remove each one later.')}
+          confirmLabel={tr('Approve all')}
+          onConfirm={() => {
+            setAsking(false);
+            onApprove();
+            setDone(tr('{count} suggestions approved.', { count }));
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </Box>
   );
 }
 

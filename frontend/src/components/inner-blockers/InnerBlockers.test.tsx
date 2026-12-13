@@ -184,6 +184,8 @@ describe('V34 inner blockers', () => {
     }
     render(<Harness />);
 
+    // V53 (FR-53-07): a fresh check is one line; Open shows the chain list.
+    await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Add as my blocker' }));
     expect(screen.getByRole('textbox', { name: /Possible blocker/ })).toHaveValue('Giving up too soon');
     expect((screen.getByRole('textbox', { name: /Short practice/ }) as HTMLTextAreaElement).value).toContain('small daily habit');

@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import MuiButton from '@mui/material/Button';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { Link as RouterLink } from 'react-router';
+import { tr } from '../../i18n/translate';
+import type { PlanAddResult } from '../../types/vision';
+import { Button } from '../common/Button';
+import { type NewContact, NewContactsOutreach } from './NewContactsOutreach';
+
+/**
+ * V53 (FR-53-19, BR-53-14): after Add plan, what was added, Undo for this
+ * visit, and the next useful steps one tap away. Build more starts an empty
+ * draft at Goals.
+ */
+export function PlanAdded({ result, goalTitles, dreamId, dreamTitle, newContacts, aiReady, token, language, busy, onUndo, onBuildMore }: {
+  result: PlanAddResult;
+  goalTitles: string[];
+  dreamId: number;
+  dreamTitle: string;
+  newContacts: NewContact[];
+  aiReady: boolean;
+  token: string;
+  language: string;
+  busy: boolean;
+  onUndo: () => void;
+  onBuildMore: () => void;
+}) {
+  const [writing, setWriting] = useState(false);
+  return (
+    <Stack spacing={2} component="section" aria-labelledby="pb-added-title">
+      <Typography id="pb-added-title" variant="h6" component="h3" tabIndex={-1}>{tr('Plan added')}</Typography>
+      <Typography variant="body2" role="status">
+        {tr('Added {goals} goal(s), {steps} step(s) and {tasks} task(s).', {
+          goals: result.goalIds.length, steps: result.stepIds.length, tasks: result.taskIds?.length ?? 0,
+        })}
+      </Typography>
+      {goalTitles.length > 0 && (
+        <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+          {goalTitles.map((title, index) => <Typography component="li" variant="body2" key={`${title}-${index}`}>{title}</Typography>)}
+        </Box>
+      )}
+      <Box>
+        <Button variant="secondary" disabled={busy} onClick={onUndo}>{tr('Undo')}</Button>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+          {tr('Undo archives what was just added. It is there until you leave this page.')}
+        </Typography>
+      </Box>
+      <Box component="nav" aria-label={tr('Next steps')} sx={{ display: 'grid', gap: 1 }}>
+        <Typography variant="subtitle2" component="h4">{tr('Next steps')}</Typography>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <MuiButton variant="contained" size="small" component={RouterLink} to={`/dreams/${dreamId}`}>{tr('See it on the vision map')}</MuiButton>
+          <MuiButton variant="outlined" size="small" component={RouterLink} to={`/plan?dreamId=${dreamId}`}>{tr('Open the plan checklist')}</MuiButton>
+          {newContacts.length > 0 && (aiReady ? (
+            <Button variant="secondary" aria-expanded={writing} onClick={() => setWriting(!writing)}>
+              {tr('Write to new contacts ({count})', { count: newContacts.length })}
+            </Button>
+          ) : (
+            <MuiButton variant="outlined" size="small" component={RouterLink} to="/partners">
+              {tr('Write to new contacts ({count})', { count: newContacts.length })}
+            </MuiButton>
+          ))}
+          <Button variant="text" onClick={onBuildMore}>{tr('Build more')}</Button>
+        </Box>
+        {writing && (
+          <NewContactsOutreach contacts={newContacts} dreamId={dreamId} dreamTitle={dreamTitle} token={token} language={language} />
+        )}
+        {!aiReady && newContacts.length > 0 && (
+          <Typography variant="caption" color="text.secondary">
+            {tr('Your new contacts are on the')} <Link component={RouterLink} to="/partners">{tr('Partners page')}</Link>.
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  );
+}

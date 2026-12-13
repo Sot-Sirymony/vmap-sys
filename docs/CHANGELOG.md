@@ -17,6 +17,34 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 53.0.0 — Build my plan: from dream to a plan you trust (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 53.0.0](VMS_BRD_V53.0.0.md), all three phases, with the proposed answers to Q-53-2 (inner blockers
+as a panel on Your dream), Q-53-3 (Approve all only after the last suggestion, with a confirm), Q-53-5 (step date
+optional until When) and Q-53-6 (Undo only right after adding). For Q-53-4, the existing plan tree is kept on Check and
+add, folded under "See the whole plan"; it is not a new view. Later drafts BRD 57 (D-57-1) and BRD 61 (D-61-1) would
+amend the stage list; V53 is built as written. No plan rule, save-gate rule, AI rule, privacy rule or D-23-3 changed.
+
+- **Stages** (FR-53-01 to 06): six stages, Your dream, Goals, Steps, Tasks, When, and Check and add. Old drafts and
+  links map in: CLARIFY and INNER → Your dream, HELPERS → Steps, DATES and SCHEDULE → When. There is a stepper with
+  marks (Done, To do, or the count to fix) and numbered dots on a phone, and a progress line with the save state.
+  **Things to fix** merges the device field checks with the server rule check and has **Show me** to the field.
+  Problems show only once their stage is reached.
+- **Goals, steps, tasks** (FR-53-07 to 13): suggestions wait with Approve / Edit / Remove and fold once approved.
+  **Approve all** has a confirm. Steps and Tasks show one goal at a time with a goal switcher. The short step form
+  has **More details**, and helpers and risks can be added under a step. Saved items are folded.
+- **When** (FR-53-14, 15): the undated list, a deterministic **Suggest dates** (no AI), date conflicts, the week load
+  and the review rhythm on one stage.
+- **Saving** (FR-53-17, 18): "Saving… / Saved {time} / Not saved. Try again". A leave guard for browser Back and closing
+  the tab. A pending save is flushed when leaving the page. Discard moved to the ⋯ menu and names what it removes.
+- **Finish** (FR-53-16, 19): Check and add with summary, Must fix, Worth a look (Accept, Accept all), Advice. Then
+  **Plan added** with counts, Undo and next steps (vision map, plan checklist, write to new contacts, Build more).
+- **API** (FR-53-20): the draft `stage` takes the six names and still accepts the old ones (`PlanStages`). A server bug
+  that refused INNER, DATES and SCHEDULE is fixed. Suggested steps and tasks carry `approved`, which R-07 counts as
+  confirmed.
+- **Docs** (FR-53-22, 23): `UAT_V53.md`, `UX_TEST_PLAN_BUILDER.md`, the user guide, API.md and `km-review-v53.csv`
+  (76 Khmer drafts).
+
 ## 52.0.0 — Today: a calm, quick daily page (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 52.0.0](VMS_BRD_V52_Not%20Yet%20Impl.0.0.md), all three phases, with the proposed answers to Q-52-2

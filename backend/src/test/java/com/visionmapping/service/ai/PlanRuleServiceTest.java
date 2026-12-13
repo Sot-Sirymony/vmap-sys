@@ -107,6 +107,30 @@ class PlanRuleServiceTest {
         assertThat(find(ready, "GOAL_AFTER_DREAM").altFixAction()).isEqualTo("MOVE_DREAM_DATE");
     }
 
+    @Test
+    void approvingASuggestedStepOrTaskConfirmsItForR07() {
+        DraftTask suggestedTask = new DraftTask("t1", "Search PubMed", "Me", TODAY.plusDays(5), Priority.MEDIUM, null, 7L, false, false,
+                null, null);
+        DraftStep suggested = new DraftStep("s1", null, "Search literature", null, "Me", TODAY.plusDays(10), Priority.MEDIUM, true,
+                "Laptop", 7L, false, false, List.of(suggestedTask), null, null, null);
+        DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
+                null, false, false, List.of(suggested), true);
+        PlanRuleService.Report unchanged = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null), TODAY);
+        assertThat(find(unchanged, "AI_UNCHANGED").problem()).startsWith("2 suggested");
+
+        // V53 (FR-53-08): Approve confirms the step and task as they are, like an edit.
+        DraftTask approvedTask = new DraftTask("t1", "Search PubMed", "Me", TODAY.plusDays(5), Priority.MEDIUM, null, 7L, false, false,
+                null, null, true);
+        DraftStep approved = new DraftStep("s1", null, "Search literature", null, "Me", TODAY.plusDays(10), Priority.MEDIUM, true,
+                "Laptop", 7L, false, false, List.of(approvedTask), null, null, null, true);
+        DraftGoal approvedGoal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH,
+                false, null, false, false, List.of(approved), true);
+        PlanRuleService.Report confirmed = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(approvedGoal), null, null, null, false, "READY", null), TODAY);
+        assertThat(kinds(confirmed)).doesNotContain("AI_UNCHANGED");
+    }
+
     private static DraftStep step(String key, String title, LocalDate date, String after, List<DraftTask> tasks) {
         return new DraftStep(key, null, title, null, "Me", date, Priority.MEDIUM, false, "Laptop", null, false, false, tasks, null,
                 after, null);

@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkPlanDraft } from '../../api/aiPlanApi';
 import { getChainAssessments } from '../../api/chainAssessmentApi';
 import { updateDream } from '../../api/dreamApi';
 import type { ChainAssessment, DraftIssue, Dream, PlanDraftContent } from '../../types/vision';
@@ -47,7 +46,8 @@ describe('Build my plan, V31 v1 step 2', () => {
 
   it('maps the old Helpers stage into Steps and moves a new parent later (DC-FR-35, DC-FR-42)', () => {
     expect(currentStage('HELPERS')).toBe('STEPS');
-    expect(currentStage('DATES')).toBe('DATES');
+    // V53 (FR-53-01): Dates is now part of When.
+    expect(currentStage('DATES')).toBe('WHEN');
     const issue = (patch: Partial<DraftIssue>): DraftIssue => ({ kind: 'X', itemKey: 't1', problem: '', fromAi: false, ...patch });
     let content = applyParentDateFix(draft(), issue({ parentKey: 's1', altFixAction: 'MOVE_PARENT_DATE', altFixValue: '2027-04-25' }));
     expect(content.goals[0].steps[0].targetDate).toBe('2027-04-25');
@@ -63,19 +63,18 @@ describe('Build my plan, V31 v1 step 2', () => {
     expect(chainsToWatch(take({ fearScore: 2, criticismScore: 3, persistenceScore: 1 }))).toEqual(['persistenceScore', 'fearScore']);
   });
 
-  it('shows the practices for the chains to watch and keeps the choice (DC-FR-19 to DC-FR-22)', async () => {
+  it('shows a recent check as one line, with the practices under Open (DC-FR-19 to DC-FR-22, FR-53-07)', async () => {
     vi.mocked(getChainAssessments).mockResolvedValue({ assessments: [take({ takenOn: '2027-01-01', fearScore: 1 })], retakeSuggested: false });
-    const onDone = vi.fn();
     render(<Harness initial={draft()}>{(content, change) => (
-      <InnerStage content={content} onChange={change} token="t" onDone={onDone} today={new Date('2027-01-20T00:00:00')} />
+      <InnerStage content={content} onChange={change} token="t" today={new Date('2027-01-20T00:00:00')} />
     )}</Harness>);
 
-    expect(await screen.findByText('Fear of failure')).toBeInTheDocument();
-    expect(screen.getByText(/log one fear in your Journal/)).toBeInTheDocument();
+    expect(await screen.findByText(/^From your check on .*: Fear of failure$/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Take the 2-minute check' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: "I'm ready to plan" }));
-    expect(current().innerBlockers).toBe('READY');
-    expect(onDone).toHaveBeenCalled();
+    // A recent check counts as having looked (R-05).
+    await vi.waitFor(() => expect(current().innerBlockers).toBe('READY'));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByText(/log one fear in your Journal/)).toBeInTheDocument();
   });
 
   it('offers the 2-minute check when there is no recent result, and Skip still continues', async () => {
@@ -83,14 +82,15 @@ describe('Build my plan, V31 v1 step 2', () => {
     render(<Harness initial={draft()}>{(content, change) => (
       <InnerStage content={content} onChange={change} token="t" onDone={vi.fn()} today={new Date('2027-01-20T00:00:00')} />
     )}</Harness>);
-    expect(await screen.findByText('Your last check was more than three months ago.')).toBeInTheDocument();
+    expect(await screen.findByText(/^Your last check was more than three months ago\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Take the 2-minute check' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(current().innerBlockers).toBe('SKIPPED');
+    expect(screen.getByText('You skipped this for now. You can come back any time.')).toBeInTheDocument();
   });
 
   it('lists date conflicts with both fixes and moves the dream through the page (DC-FR-41, DC-FR-42)', async () => {
-    vi.mocked(checkPlanDraft).mockResolvedValue({ aiChecked: false, issues: [
+    const issues: DraftIssue[] = [
       { kind: 'TASK_AFTER_STEP', itemType: 'TASK', itemKey: 't1', parentKey: 's1', itemTitle: 'Table', problem: 'This task is due after its step.',
         fixAction: 'SET_DATE', fixValue: '2027-04-20', fromAi: false, rule: 'R-04', level: 'MUST',
         altFixAction: 'MOVE_PARENT_DATE', altFixValue: '2027-04-25' },
@@ -98,14 +98,15 @@ describe('Build my plan, V31 v1 step 2', () => {
         fixAction: 'SET_DATE', fixValue: '2027-03-31', fromAi: false, rule: 'R-04', level: 'MUST',
         altFixAction: 'MOVE_DREAM_DATE', altFixValue: '2027-05-31' },
       { kind: 'GAP_NO_KIND', itemKey: 's1', problem: 'Not a date issue', fromAi: false, rule: 'R-06', level: 'SHOULD' },
-    ] });
+    ];
     const onMoveDreamDate = vi.fn().mockResolvedValue(undefined);
-    render(<Harness initial={draft()}>{(content, change) => (
-      <DatesStage content={content} onChange={change} dreamId={5} token="t" language="en" saveDraft={vi.fn().mockResolvedValue(undefined)}
-        onMoveDreamDate={onMoveDreamDate} />
+    // V53: the page runs the rule check once and passes it down.
+    const check = { report: { version: 'v', issues }, issues, current: true, checking: false, error: '' };
+    render(<Harness initial={draft()}>{(_content, change) => (
+      <DatesStage onChange={change} check={check} onMoveDreamDate={onMoveDreamDate} />
     )}</Harness>);
 
-    expect(await screen.findByText('This task is due after its step.', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText('This task is due after its step.')).toBeInTheDocument();
     expect(screen.queryByText('Not a date issue')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^Move the parent to/ }));
     expect(current().goals[0].steps[0].targetDate).toBe('2027-04-25');

@@ -39,6 +39,7 @@ import com.visionmapping.service.PartnerService;
 import com.visionmapping.service.TaskItemService;
 import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.util.PlanStages;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.math.BigDecimal;
@@ -129,7 +130,7 @@ public class PlanBuilderDraftService {
         if (draft.getSessionKey() == null) {
             draft.setSessionKey(java.util.UUID.randomUUID().toString());
         }
-        draft.setStage(request.stage());
+        draft.setStage(PlanStages.current(request.stage()));
         draft.setContent(write(request.content()));
         draft.setExpiresAt(clock.instant().plus(KEEP_FOR));
         return toResponse(repository.save(draft));
@@ -428,7 +429,8 @@ public class PlanBuilderDraftService {
     }
 
     private PlanDraftResponse toResponse(PlanBuilderDraft draft) {
-        return new PlanDraftResponse(draft.getDream().getId(), draft.getStage(), read(draft.getContent()),
+        // V53 (FR-53-01): a draft saved before V53 opens at the stage that now holds its content.
+        return new PlanDraftResponse(draft.getDream().getId(), PlanStages.current(draft.getStage()), read(draft.getContent()),
                 draft.getUpdatedAt() == null ? clock.instant() : draft.getUpdatedAt(), draft.getExpiresAt(),
                 draft.getAiRequests(), sessionGuard.limit());
     }

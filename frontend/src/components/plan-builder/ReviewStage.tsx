@@ -1,32 +1,32 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { checkPlanDraft, fixPlanDraft } from '../../api/aiPlanApi';
-import { useRuleCheck } from './useRuleCheck';
+import type { RuleCheck } from './useRuleCheck';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type {
-  DraftCheck, DraftFix, DraftIssue, Dream, Goal, PlanDraftContent, PlanRule, PlanStage, ReviewRhythmChoice, VisionStep, Weekday,
+  DraftCheck, DraftFix, DraftIssue, Dream, Goal, PlanDraftContent, PlanRule, ReviewRhythmChoice, VisionStep, Weekday,
 } from '../../types/vision';
 import { obstacleTypeLabels, workStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { SuggestionRating } from '../ai/SuggestionRating';
 import { InnerBlockersNote } from '../inner-blockers/InnerBlockersNote';
-import { type DraftUpdate, STAGES, applyAiFix, applyIssueFix, countNew, readiness } from './draftModel';
+import { type DraftUpdate, STAGES, applyAiFix, applyIssueFix, countNew } from './draftModel';
+import { Disclosure } from './parts';
+import type { Problem } from './problems';
 
 type Props = {
   content: PlanDraftContent;
   onChange: (update: DraftUpdate) => void;
   existingSteps: VisionStep[];
   busy: boolean;
-  onGoTo: (stage: PlanStage) => void;
+  /** V53 (FR-53-05): opens the stage and goal of a problem and focuses its field. */
+  onShowMe: (problem: Problem) => void;
   // V31 (DC-FR-53, DC-FR-56): the SHOULD rules the participant accepted go with the save.
   onAdd: (acceptedShould: PlanRule[]) => void;
   // V11 Phase 6.
@@ -35,19 +35,27 @@ type Props = {
   language: string;
   aiReady: boolean;
   saveDraft: () => Promise<void>;
+  /** V53: the page's rule check and every problem in the draft. */
+  check: RuleCheck;
+  problems: Problem[];
   // V31 v1 step 3 (DC-FR-51): the dream and its saved goals, for the plan tree.
   dream?: Dream;
   existingGoals?: Goal[];
 };
 
-function summary(counts: ReturnType<typeof countNew>) {
+/** V53 (FR-53-16): what Add plan will add, in one line. */
+export function summary(counts: ReturnType<typeof countNew>) {
   if (counts.total === 0) {
     return tr('Nothing new to add yet.');
   }
-  if (counts.helpers + counts.risks > 0) {
-    return tr('Ready to add {goals} goal(s), {steps} step(s), {tasks} task(s), {helpers} helper(s) and {risks} risk(s).', counts);
-  }
-  return tr('Ready to add {goals} goal(s), {steps} step(s) and {tasks} task(s).', counts);
+  const parts = [
+    tr('{count} goal(s)', { count: counts.goals }),
+    tr('{count} step(s)', { count: counts.steps }),
+    tr('{count} task(s)', { count: counts.tasks }),
+    counts.helpers ? tr('{count} helper(s)', { count: counts.helpers }) : null,
+    counts.risks ? tr('{count} risk(s)', { count: counts.risks }) : null,
+  ].filter((part): part is string => part !== null);
+  return tr('Ready to add: {list}', { list: parts.join(', ') });
 }
 
 /** The proposed change in words, or null when Claude had none. */
@@ -75,108 +83,96 @@ export const RULE_NAMES: Record<PlanRule, string> = {
   'R-07': 'Every suggested detail is confirmed by you',
   'R-08': 'The check is up to date',
 };
-const RULES = Object.keys(RULE_NAMES) as PlanRule[];
 
-/** Where a fix that opens another stage goes. */
-export const GO_TO: Partial<Record<NonNullable<DraftIssue['fixAction']>, PlanStage>> = {
-  GO_TO_CLARIFY: 'CLARIFY', GO_TO_INNER: 'INNER', GO_TO_GOALS: 'GOALS', GO_TO_STEPS: 'STEPS', GO_TO_TASKS: 'TASKS',
-  // V31 v1 step 2: helpers and risks are part of the Steps stage.
-  GO_TO_HELPERS: 'STEPS',
-};
-
+/** A one-click fix that changes the draft in place; opening a stage is Show me's job. */
 export function fixLabel(issue: DraftIssue) {
   switch (issue.fixAction) {
     case 'SET_OWNER_ME': return tr('Make it mine');
     case 'SET_DATE': return issue.fixValue ? tr('Use {date}', { date: day(issue.fixValue) }) : null;
     case 'SET_PRIORITY': return tr('Use Medium');
     case 'APPROVE': return tr('Approve');
-    case 'GO_TO_CLARIFY': return tr('Go to Clarify');
-    case 'GO_TO_INNER': return tr('Go to Inner blockers');
-    case 'GO_TO_GOALS': return tr('Go to Goals');
-    case 'GO_TO_STEPS': return tr('Go to Steps');
-    case 'GO_TO_TASKS': return tr('Go to Tasks');
-    case 'GO_TO_HELPERS': return tr('Go to Steps');
     default: return null;
   }
 }
 
 /**
  * Stage 6, Check and add. V31 (DC-FR-51 to DC-FR-58): the rules R-01 to R-08
- * re-run on the server, without AI, a second after each change, and show as a
- * pass/fail list. MUST fails block Save my plan; each rule with SHOULD fails
- * needs "I understand"; the save waits until the list matches the draft. The
- * server checks again when saving. Check my draft adds the AI review
- * (PB-FR-28, PB-FR-29). V31 v1 step 3: the plan tree (DC-FR-51) sits on top;
- * hours a week (PB-FR-16) moved to the Schedule stage.
+ * re-run on the server, without AI, after each change; MUST fails block
+ * adding, SHOULD fails need accepting, and the server checks again when
+ * adding. V53 (FR-53-16): a summary first, then Must fix (with Show me), Worth
+ * a look (Accept, or Accept all), advice folded, then Add plan. The rule
+ * numbers stay in each item's details line.
  */
 export function ReviewStage({
-  content, onChange, existingSteps, busy, onGoTo, onAdd, dreamId, token, language, aiReady, saveDraft, dream, existingGoals = [],
+  content, onChange, existingSteps, busy, onShowMe, onAdd, dreamId, token, language, aiReady, saveDraft, check, problems, dream,
+  existingGoals = [],
 }: Props) {
   const counts = countNew(content);
-  // Helpers and risks are not in the server rules yet; their field checks stay here.
-  const helperErrors = readiness(content, existingSteps).filter(({ item }) => item.level === 'error' && item.stage === 'HELPERS');
-  const { report, issues, current, checking, error: checkError } = useRuleCheck({ content, dreamId, token, language, saveDraft });
-  const [accepted, setAccepted] = useState<PlanRule[]>([]);
-  const stageLabel = (stage: PlanStage) => tr(STAGES.find((item) => item.id === stage)?.label ?? stage);
+  const [accepted, setAccepted] = useState<string[]>([]);
+  const errors = problems.filter((problem) => problem.level === 'error');
+  const warnings = problems.filter((problem) => problem.level === 'warning');
+  const advice = problems.filter((problem) => problem.level === 'info');
+  const open = warnings.filter((problem) => !accepted.includes(problem.id));
+  // A rule counts as accepted when each of its Worth a look items is.
+  const acceptedRules = [...new Set(warnings.map((problem) => problem.issue?.rule).filter((rule): rule is PlanRule => !!rule))]
+    .filter((rule) => warnings.filter((problem) => problem.issue?.rule === rule).every((problem) => accepted.includes(problem.id)));
+  const canSave = !busy && counts.total > 0 && check.current && errors.length === 0 && open.length === 0;
 
-  const must = issues.filter((issue) => issue.level === 'MUST');
-  const shouldRules = RULES.filter((rule) => issues.some((issue) => issue.rule === rule && issue.level === 'SHOULD'));
-  const unaccepted = shouldRules.filter((rule) => !accepted.includes(rule));
-  const advice = issues.filter((issue) => issue.level === 'INFO');
-  const canSave = !busy && counts.total > 0 && current && must.length === 0 && unaccepted.length === 0 && helperErrors.length === 0;
-
-  function fix(issue: DraftIssue) {
-    const stage = issue.fixAction ? GO_TO[issue.fixAction] : undefined;
-    if (stage) {
-      onGoTo(stage);
-    } else {
-      onChange((draft) => applyIssueFix(draft, issue));
-    }
+  function quickFix(issue: DraftIssue) {
+    onChange((draft) => applyIssueFix(draft, issue));
   }
 
   return (
     <Stack spacing={2}>
-      <Typography variant="body1">{summary(counts)}</Typography>
+      <Typography variant="body1" sx={{ fontWeight: 600 }}>{summary(counts)}</Typography>
       <InnerBlockersNote token={token} dreamId={dreamId} />
-      {counts.total > 0 && <PlanTree content={content} dream={dream} existingGoals={existingGoals} existingSteps={existingSteps} />}
-      {helperErrors.length > 0 && (
-        <Alert severity="error">
-          <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>{tr('Fix these before adding:')}</Typography>
-          <Issues list={helperErrors} stageLabel={stageLabel} onGoTo={onGoTo} />
-        </Alert>
+      {counts.total > 0 && (
+        <Disclosure label={tr('See the whole plan')}>
+          <PlanTree content={content} dream={dream} existingGoals={existingGoals} existingSteps={existingSteps} />
+        </Disclosure>
       )}
+      {counts.total > 0 && (check.checking || !check.current) && !check.error && (
+        <Typography variant="caption" color="text.secondary" aria-live="polite">{tr('Checking…')}</Typography>
+      )}
+      {check.error && <Alert severity="error">{check.error}</Alert>}
 
       {counts.total > 0 && (
-        <Box component="section" aria-label={tr('Plan check')}
-          sx={{ display: 'grid', gap: 1, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)' }}>
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant="subtitle2">{tr('Plan check')}</Typography>
-            {(checking || !current) && !checkError && <Typography variant="caption" color="text.secondary">{tr('Checking…')}</Typography>}
+        <ProblemSection title={tr('Must fix ({count})', { count: errors.length })} empty={tr('Nothing to fix.')} color="error.main">
+          {errors.map((problem) => (
+            <ProblemRow key={problem.id} problem={problem} onShowMe={() => onShowMe(problem)}
+              fix={problem.issue && fixLabel(problem.issue) ? { label: fixLabel(problem.issue) as string, run: () => quickFix(problem.issue as DraftIssue) } : null} />
+          ))}
+        </ProblemSection>
+      )}
+
+      {warnings.length > 0 && (
+        <ProblemSection title={tr('Worth a look ({count})', { count: warnings.length })} color="warning.main"
+          action={open.length > 1 ? (
+            <Button variant="secondary" onClick={() => setAccepted((list) => [...new Set([...list, ...warnings.map((problem) => problem.id)])])}>
+              {tr('Accept all')}
+            </Button>
+          ) : undefined}>
+          {warnings.map((problem) => {
+            const done = accepted.includes(problem.id);
+            return (
+              <ProblemRow key={problem.id} problem={problem} onShowMe={() => onShowMe(problem)}
+                fix={problem.issue && fixLabel(problem.issue) ? { label: fixLabel(problem.issue) as string, run: () => quickFix(problem.issue as DraftIssue) } : null}
+                accept={{ done, toggle: () => setAccepted((list) => (done ? list.filter((id) => id !== problem.id) : [...list, problem.id])) }} />
+            );
+          })}
+        </ProblemSection>
+      )}
+
+      {advice.length > 0 && (
+        <Disclosure label={tr('Advice ({count})', { count: advice.length })}>
+          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+            {advice.map((problem) => (
+              <Typography component="li" variant="body2" key={problem.id}>
+                {problem.title ? `${problem.title}: ` : ''}{tr(problem.message, problem.values)}
+              </Typography>
+            ))}
           </Box>
-          {checkError && <Alert severity="error">{checkError}</Alert>}
-          {report && (
-            <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1 }}>
-              {RULES.map((rule) => (
-                <RuleRow key={rule} rule={rule} issues={issues.filter((issue) => issue.rule === rule && issue.level !== 'INFO')}
-                  stale={rule === 'R-08' && !current} accepted={accepted.includes(rule)}
-                  onAccept={(value) => setAccepted((list) => (value ? [...list, rule] : list.filter((item) => item !== rule)))}
-                  onFix={fix} />
-              ))}
-            </Box>
-          )}
-          {advice.length > 0 && (
-            <Box>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Worth a look:')}</Typography>
-              <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-                {advice.map((issue) => (
-                  <Typography component="li" variant="body2" key={`${issue.kind}:${issue.itemKey}`}>
-                    {issue.itemTitle ? `${issue.itemTitle}: ` : ''}{tr(issue.problem)}
-                  </Typography>
-                ))}
-              </Box>
-            </Box>
-          )}
-        </Box>
+        </Disclosure>
       )}
 
       {counts.total > 0 && (
@@ -185,14 +181,64 @@ export function ReviewStage({
       )}
 
       <Box>
-        <Button disabled={!canSave} onClick={() => onAdd(accepted.filter((rule) => shouldRules.includes(rule)))}>{tr('Save my plan')}</Button>
+        <Button disabled={!canSave} onClick={() => onAdd(acceptedRules)}>{tr('Add plan')}</Button>
       </Box>
       <Typography variant="caption" color="text.secondary">
-        {must.length > 0 || unaccepted.length > 0
-          ? tr('Fix every red line, and tick "I understand" on each orange one, to save.')
+        {errors.length > 0 || open.length > 0
+          ? tr('Fix each Must fix item, and accept or fix each Worth a look item, to add your plan.')
           : tr('Everything is added together, or nothing is. You can undo right after.')}
       </Typography>
     </Stack>
+  );
+}
+
+function ProblemSection({ title, empty, color, action, children }: {
+  title: string;
+  empty?: string;
+  color: string;
+  action?: ReactNode;
+  children: ReactNode[];
+}) {
+  return (
+    <Box component="section" aria-label={title} sx={{ display: 'grid', gap: 1 }}>
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Typography variant="subtitle2" component="h3" sx={{ color }}>{title}</Typography>
+        {action}
+      </Box>
+      {children.length === 0 && empty && <Alert severity="success">{empty}</Alert>}
+      {children.length > 0 && <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1 }}>{children}</Box>}
+    </Box>
+  );
+}
+
+/** One problem: what is wrong, the rule it comes from, Show me and any one-click fix. */
+function ProblemRow({ problem, onShowMe, fix, accept }: {
+  problem: Problem;
+  onShowMe: () => void;
+  fix?: { label: string; run: () => void } | null;
+  accept?: { done: boolean; toggle: () => void };
+}) {
+  const rule = problem.issue?.rule;
+  const color = problem.level === 'error' ? 'error.main' : 'warning.main';
+  return (
+    <Box component="li" sx={{ borderLeft: 3, borderColor: accept?.done ? 'success.main' : color, pl: 1.5, display: 'grid', gap: 0.5 }}>
+      <Typography variant="body2">
+        {problem.title ? <strong>{`${problem.title}: `}</strong> : null}{tr(problem.message, problem.values)}
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
+        {tr(STAGES.find((item) => item.id === problem.stage)?.label ?? '')}
+        {rule ? ` · ${rule} · ${tr(RULE_NAMES[rule])}` : ''}
+      </Typography>
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        {problem.stage !== 'REVIEW' && <Button variant="secondary" onClick={onShowMe}>{tr('Show me')}</Button>}
+        {fix && <Button variant="secondary" onClick={fix.run}>{fix.label}</Button>}
+        {accept && (
+          <Button variant={accept.done ? 'text' : 'secondary'} aria-pressed={accept.done} onClick={accept.toggle}>
+            {accept.done ? tr('Accepted') : tr('Accept')}
+          </Button>
+        )}
+      </Box>
+    </Box>
   );
 }
 
@@ -268,49 +314,6 @@ function PlanTree({ content, dream, existingGoals, existingSteps }: {
         })}
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{rhythmWords(content.reviewRhythm)}</Typography>
-    </Box>
-  );
-}
-
-/** One rule of the pass/fail list (DC-FR-52, DC-FR-53). */
-function RuleRow({ rule, issues, stale, accepted, onAccept, onFix }: {
-  rule: PlanRule;
-  issues: DraftIssue[];
-  stale: boolean;
-  accepted: boolean;
-  onAccept: (value: boolean) => void;
-  onFix: (issue: DraftIssue) => void;
-}) {
-  const must = issues.filter((issue) => issue.level === 'MUST');
-  const should = issues.filter((issue) => issue.level === 'SHOULD');
-  const failing = stale || must.length > 0;
-  const status = stale ? tr('Checking again')
-    : must.length > 0 ? tr('{count} to fix', { count: must.length })
-      : should.length > 0 ? tr('{count} to accept', { count: should.length }) : tr('Pass');
-  const color = failing ? 'error.main' : should.length > 0 ? 'warning.main' : 'success.main';
-  return (
-    <Box component="li" sx={{ borderLeft: 3, borderColor: color, pl: 1.5, display: 'grid', gap: 0.5 }}>
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          <span aria-hidden="true">{failing ? '✗' : should.length > 0 ? '!' : '✓'} </span>{rule} · {tr(RULE_NAMES[rule])}
-        </Typography>
-        <Typography variant="body2" sx={{ color }}>{status}</Typography>
-      </Box>
-      {[...must, ...should].map((issue, index) => {
-        const label = fixLabel(issue);
-        return (
-          <Box key={`${issue.kind}:${issue.itemKey ?? index}`} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Chip size="small" variant="outlined" color={issue.level === 'MUST' ? 'error' : 'warning'}
-              label={issue.level === 'MUST' ? tr('Must fix') : tr('Can accept')} />
-            <Typography variant="body2">{issue.itemTitle ? `${issue.itemTitle}: ` : ''}{tr(issue.problem)}</Typography>
-            {label && <Button variant="secondary" onClick={() => onFix(issue)}>{label}</Button>}
-          </Box>
-        );
-      })}
-      {should.length > 0 && (
-        <FormControlLabel control={<Checkbox checked={accepted} onChange={(event) => onAccept(event.target.checked)} />}
-          label={tr('I understand, save anyway')} />
-      )}
     </Box>
   );
 }
@@ -425,22 +428,5 @@ function Proposal({ proposal, onApply, onDismiss }: { proposal: DraftFix; onAppl
         <Typography variant="body2">{tr('No change to suggest. Edit it yourself.')}</Typography>
       )}
     </Alert>
-  );
-}
-
-function Issues({ list, stageLabel, onGoTo }: {
-  list: ReturnType<typeof readiness>;
-  stageLabel: (stage: PlanStage) => string;
-  onGoTo: (stage: PlanStage) => void;
-}) {
-  return (
-    <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-      {list.map(({ item, values }, index) => (
-        <Typography component="li" variant="body2" key={index}>
-          {tr(item.message, values)}{' '}
-          <Link component="button" type="button" onClick={() => onGoTo(item.stage)}>{tr('Go to {stage}', { stage: stageLabel(item.stage) })}</Link>
-        </Typography>
-      ))}
-    </Box>
   );
 }

@@ -128,43 +128,44 @@ with V52).
 Instead of the pages above, you can build the plan for one dream in a single guide:
 
 1. Open the dream and choose **Build my plan**.
-2. Work through the six stages: Clarify, Goals, Steps, Tasks, Helpers and risks, Check and add.
-   Skip any stage, or go back with **Back** or by choosing a stage at the top.
-3. Goals and steps already in your plan are shown and kept. You only add what is missing.
-4. With AI consent, **Suggest goals** and **Suggest steps** add AI suggestions you can edit or remove.
-   Without AI, use **Add a goal**, **Add a step** and **Add a task** with the questions shown at each stage.
-   If a question appears, answer it in place, or choose **Suggest anyway**. In Clarify, **Ask me questions first**
-   lets the plan builder ask up to three questions about your dream; tick the box to also save an answer into the dream.
-   Not happy with the suggestions? Pick **Fewer**, **More**, **Smaller**, **Bolder**, **Earlier** or **Later** and choose
-   **Refine**. Suggestions you edited or locked (lock icon) stay as they are. **Another option** swaps one suggestion.
-5. Each step can have an estimate in hours and the earlier step it **Starts after**. **Suggest steps for all goals**
-   fills in steps for every goal that has none yet.
-   Mark a step **Needs several tasks (complex)** to break it into tasks in the Tasks stage, where **Suggest tasks**
-   proposes small tasks with owner, due date, priority and hours. They can be refined, locked or swapped like steps.
-6. In **Helpers and risks**, **Suggest helpers and risks** proposes the kinds of people the plan needs, matched to
-   your own partners, and what could get in the way, with the kind of helper that fits each. Tick
-   **Also use my fear journal for this** to let your fears suggest risks. Choose a partner to link, or add a new
-   contact to reach. After adding the plan, **Draft a message** writes a note for each new contact to copy and send.
-7. Your draft saves as you work. Leave and come back on any device within 14 days and it is still there.
-   **Discard draft** removes it without touching your saved plan.
-8. In **Check and add**, fix anything listed as needing attention. **Check my draft** runs the plan check before
-   saving: fix simple problems in one click, or choose **Fix with AI** to see a proposed change you can apply or not.
-   Give the hours a week you have, and the guide flags weeks with too much work; **Spread the dates** moves new work
-   later where its step or goal date allows. Then choose **Add plan**.
-   Everything is added together, or nothing is. **Undo** right after archives what was just added.
-9. Each new goal, step and task has a menu (⋮) to **Move up**, **Move down**, **Merge with the next one** or
-   **Split into two** before you add the plan. Merging joins the titles and keeps the later date and higher priority;
-   splitting adds an empty item right after it for you to write.
-10. One plan session can use up to 15 AI requests (an admin can change this under AI settings → "AI requests per Build my
-   plan session"); the guide shows how many are used. After that it carries on with the questions at each stage. Adding
-   or discarding the draft starts a new session.
+2. Work through the six stages: **Your dream**, **Goals**, **Steps**, **Tasks**, **When**, and **Check and add**.
+   The line under the stages says where you are, for example "Stage 2 of 6 · Goals · 1 to fix". Each stage shows
+   Done, To do, or how many things need fixing. On a phone the stages are numbered dots; tap one to go there.
+   Go back with **Back** or by choosing a stage.
+3. **Your dream** holds the dream's details and the inner blockers panel. If you took the chain check in the last 30
+   days, it is one line; choose **Open** to see the rest. Otherwise take the 2-minute check, choose **Not now**, or
+   name a blocker in your own words.
+4. Goals and steps already in your plan are folded under **Already in your plan**. You only add what is missing.
+5. With AI consent, **Suggest goals**, **Suggest steps** and **Suggest tasks** add suggestions waiting for you. Each
+   one has **Approve**, **Edit** and **Remove**. Once approved it folds to one line. After the last suggestion,
+   **Approve all** asks once and approves them all as they are. Without AI, use **Add a goal**, **Add a step** and
+   **Add a task** with the questions shown at each stage. **Refine**, **Another option** and the lock work as before.
+6. Steps and Tasks show one goal at a time. The switcher at the top says "Goal 1 of 4" and marks the goals with
+   something to fix. **Next goal** moves on.
+7. A step asks only for its title, owner, an optional date and **Needs several tasks**. **More details** holds
+   priority, hours, **Starts after**, resources, the kind of gap and **Who or what helps**. Helpers and risks for one
+   step are added there. The ones for the whole dream are under **Helpers and risks for this dream**.
+8. **When** lists everything without a date. **Suggest dates** spreads them inside each goal's date without moving
+   dates you set. Date conflicts and the week load are shown there too.
+9. Problems show only once you reach their stage. **{count} to fix** opens **Things to fix**. Choose **Show me** to go
+   straight to the field.
+10. Your draft saves as you work: the line says "Saving…", "Saved 10:42" or "Not saved." with **Try again**. If a save is
+   still pending, leaving the page asks first. Leave and come back on any device within 14 days and it is still there.
+   **⋯ → Discard draft** says exactly what will be removed and never touches your saved plan.
+11. **Check and add** sums up what will be added. It shows **Must fix** (with **Show me** and one-click fixes),
+   **Worth a look** (with **Accept** or **Accept all**) and **Advice**. **Add plan** stays off until Must fix is clear.
+   Everything is added together, or nothing is.
+12. **Plan added** shows what was added, **Undo**, and next steps: see it on the vision map, open the plan checklist,
+   write to new contacts, or **Build more**, which starts an empty draft at Goals.
+13. One plan session can use up to 15 AI requests (an admin can change this). The number left is in the tooltip on the
+   progress line. After that the guide carries on with the questions at each stage.
 
 After adding dreams from **Suggest dreams**, choose **Build my plan for ...** to go straight into the guide for that dream.
 
 ### Plan assistant
 
 On the **Plan** page and in **Build my plan**, the round button at the bottom right opens the plan assistant
-instead of the Dream Coach. Each section also has a **Help with this section** button.
+instead of the Dream Coach. Each section also has a **Help with this section** button (in Build my plan, **Ask the assistant**).
 
 - The panel says what it is helping with, what the section needs, why it matters, questions to think about, and
   what the plan check found in that section. This part works even when AI is off.

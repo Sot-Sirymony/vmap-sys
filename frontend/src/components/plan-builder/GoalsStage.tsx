@@ -1,7 +1,5 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -12,10 +10,11 @@ import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { SuggestionRating } from '../ai/SuggestionRating';
 import {
-  type DraftUpdate, addClarification, addGoals, emptyGoal, goalFromSuggestion, isReplaceable, removeGoal, replaceGoals, updateGoal,
+  type DraftUpdate, addClarification, addGoals, approveItems, emptyGoal, goalFromSuggestion, isReplaceable, removeGoal, replaceGoals, updateGoal,
 } from './draftModel';
 import { arrangeFor } from './arrange';
-import { AnswerQuestion, DateField, ItemCard, PrioritySelect, Prompts, RefineBar, twoColumns } from './parts';
+import { AnswerQuestion, ApproveAll, DateField, Disclosure, ItemCard, PrioritySelect, Prompts, RefineBar, ReviewableItem, twoColumns } from './parts';
+import { fieldId } from './problems';
 import { useAiAction } from './useAiAction';
 
 type Props = {
@@ -85,46 +84,51 @@ export function GoalsStage({ dream, content, onChange, token, language, aiReady 
         'Which must come first?',
       ]} />
       {existing.length > 0 && (
-        <Stack spacing={1}>
+        // V53 (FR-53-13): goals already in the plan, folded.
+        <Disclosure label={tr('Already in your plan ({count})', { count: existing.length })}>
           {existing.map((goal) => <ItemCard key={goal.key} title={goal.title} existing />)}
-        </Stack>
+        </Disclosure>
       )}
       {fresh.map((goal) => {
         const fromAi = goal.requestId != null;
         return (
-          <ItemCard key={goal.key} title={goal.title} fromAi={fromAi} edited={goal.edited} locked={goal.locked} busy={ai.busy !== null}
+          <ReviewableItem key={goal.key} itemKey={goal.key} title={goal.title} fromAi={fromAi} approved={goal.approved}
+            // V31 R-07: a goal counts only once approved; an edit is not enough on its own.
+            edited={false} locked={goal.locked} busy={ai.busy !== null}
+            summary={[goal.successCriteria, goal.targetDate].filter(Boolean).join(' · ')}
+            needs={!goal.title.trim() ? 'title' : null}
+            onApprove={() => onChange((current) => updateGoal(current, goal.key, { approved: true }))}
             onToggleLock={fromAi ? () => onChange((current) => updateGoal(current, goal.key, { locked: !goal.locked })) : undefined}
             onAnother={aiReady && isReplaceable(goal) ? () => void refine('ANOTHER', '', goal) : undefined}
             onRemove={() => onChange((current) => removeGoal(current, goal.key))}
             arrange={arrangeFor(content, { goalKey: goal.key }, onChange)}>
-            <TextField size="small" label={tr('Goal')} value={goal.title} required
+            <TextField size="small" label={tr('Goal')} value={goal.title} required id={fieldId(goal.key, 'title')}
               onChange={(event) => onChange((current) => updateGoal(current, goal.key, { title: event.target.value }))} />
             <TextField size="small" label={tr('Success criteria')} value={goal.successCriteria ?? ''} multiline required
+              id={fieldId(goal.key, 'success')}
               helperText={tr("How you'll know this goal is done.")}
               onChange={(event) => onChange((current) => updateGoal(current, goal.key, { successCriteria: event.target.value }))} />
             <Box sx={twoColumns}>
-              <DateField label="Target date" value={goal.targetDate}
+              <DateField label="Target date" value={goal.targetDate} id={fieldId(goal.key, 'date')}
                 onChange={(value) => onChange((current) => updateGoal(current, goal.key, { targetDate: value }))} />
               <PrioritySelect value={goal.priority}
                 onChange={(value) => onChange((current) => updateGoal(current, goal.key, { priority: value }))} />
             </Box>
-            {fromAi && (
-              // V31 R-07 (DC-FR-26): a suggested goal counts only once the participant has read and approved it.
-              <FormControlLabel
-                control={<Checkbox checked={goal.approved === true}
-                  onChange={(event) => onChange((current) => updateGoal(current, goal.key, { approved: event.target.checked }))} />}
-                label={tr('I have read this goal and it is right for me')} />
-            )}
             {ai.busy === goal.key && <Loading />}
-          </ItemCard>
+          </ReviewableItem>
         );
       })}
+      <ApproveAll count={fresh.filter((goal) => goal.requestId != null && !goal.approved && goal.title.trim()).length}
+        onApprove={() => onChange((current) => approveItems(current,
+          fresh.filter((goal) => goal.requestId != null && !goal.approved && goal.title.trim()).map((goal) => goal.key)))} />
       {content.goals.length === 0 && (
         <Typography variant="body2" color="text.secondary">{tr('No goals yet. Add your first one, or ask for suggestions.')}</Typography>
       )}
       {aiReady && <RefineBar replaceable={replaceable.length} busy={ai.busy !== null} onRefine={(action, note) => void refine(action, note)} />}
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <Button variant="secondary" onClick={() => onChange((current) => addGoals(current, [emptyGoal()]))}>{tr('Add a goal')}</Button>
+        <Button variant="secondary" id={fieldId('goals', 'add')} onClick={() => onChange((current) => addGoals(current, [emptyGoal()]))}>
+          {tr('Add a goal')}
+        </Button>
         {aiReady && (
           <>
             <Button disabled={ai.busy !== null} onClick={() => void suggest(false)}>{tr('Suggest goals')}</Button>

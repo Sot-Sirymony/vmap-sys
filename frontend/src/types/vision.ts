@@ -1869,7 +1869,8 @@ export type DraftRisk = {
 // V11 Phase 2 (PB-FR-30): a Build my plan draft. An item with existingId stands for a goal or step already in the
 // plan; it is never changed, only given new children. Everything else is new and is saved when the plan is added.
 // V31 v1 step 2: INNER and DATES are new; HELPERS is now part of STEPS and is kept only for drafts saved before.
-export type PlanStage = 'CLARIFY' | 'INNER' | 'GOALS' | 'STEPS' | 'TASKS' | 'HELPERS' | 'DATES' | 'SCHEDULE' | 'REVIEW';
+// V53 (FR-53-01): six stages, DREAM GOALS STEPS TASKS WHEN REVIEW; the old names are still read and mapped.
+export type PlanStage = 'DREAM' | 'WHEN' | 'CLARIFY' | 'INNER' | 'GOALS' | 'STEPS' | 'TASKS' | 'HELPERS' | 'DATES' | 'SCHEDULE' | 'REVIEW';
 
 export type DraftTask = {
   key: string;
@@ -1885,6 +1886,8 @@ export type DraftTask = {
   // V31 R-03, R-05: empty means Not started; a Blocked task needs a reason.
   status?: WorkStatus | null;
   blockerReason?: string | null;
+  // V53 (FR-53-08): a suggested task approved as it is (R-07).
+  approved?: boolean;
 };
 
 export type DraftStep = {
@@ -1906,6 +1909,8 @@ export type DraftStep = {
   startsAfterKey?: string | null;
   // V31 R-06 (BL-FR-18): the kind of gap the resources text describes.
   gapKind?: ObstacleType | null;
+  // V53 (FR-53-08): a suggested step approved as it is (R-07).
+  approved?: boolean;
 };
 
 export type DraftGoal = {
