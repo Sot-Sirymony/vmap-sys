@@ -5,8 +5,10 @@ import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.ReorderRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
+import com.visionmapping.dto.response.DreamClarityResponse;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.entity.enums.DreamStatus;
+import com.visionmapping.service.DreamClarityService;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.service.PlanPdfService;
 import com.visionmapping.service.support.ArchiveFilter;
@@ -44,6 +46,7 @@ public class DreamController {
 
     private final DreamService service;
     private final PlanPdfService planPdfService;
+    private final DreamClarityService clarityService;
 
     @Operation(summary = "List dreams")
     @GetMapping
@@ -62,6 +65,13 @@ public class DreamController {
     @GetMapping("/{id}")
     public ResponseEntity<DreamResponse> get(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(service.getDream(id));
+    }
+
+    /** V56 (FR-56-17): how clear each part of the dream is, by the rules R-02 also uses. */
+    @Operation(summary = "Check how clear a dream is")
+    @GetMapping("/{id}/clarity")
+    public ResponseEntity<DreamClarityResponse> clarity(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(clarityService.clarity(id));
     }
 
     @Operation(summary = "Update a dream")

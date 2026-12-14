@@ -188,6 +188,13 @@ public final class AiPlanResponses {
     public record ClarifyQuestion(String question, String field, boolean done, Long requestId) {
     }
 
+    /**
+     * V56 (FR-56-11, Q-56-8): the dream in one sentence, or none when the
+     * sentence added a number the participant never gave (rejected).
+     */
+    public record DreamRestatement(String sentence, boolean rejected, Long requestId) {
+    }
+
     /** V11 (PB-FR-31): the ids of everything one Add saved, kept by the client for Undo. */
     /**
      * V11 (PB-FR-31): partnerIds and obstacleIds were created and are archived

@@ -17,6 +17,41 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 56.0.0 — Build my plan, stage 1: a dream clear enough to plan (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 56.0.0](VMS_BRD_V56.0.0.md), all three phases, with the proposed answers to the open questions: Q-56-2
+(Plan anyway counts as Done, labelled "Done (planned anyway)"), Q-56-3 (Use as {part} on for empty and unclear parts),
+Q-56-4 (about 20 vague and test words per language), Q-56-5 (Khmer: four Khmer letters count as one word, until the
+Khmer reviewer sets it), Q-56-6 (the Dream statement row shows the unclear parts) and Q-56-8 (the server rejects a
+restatement with a number the user never gave). R-02's dream items stay Should; AI rules, consent, allowance and D-23-3
+are unchanged (BR-56-02, BR-56-04). No migration.
+
+- **One check, two places** (FR-56-03, FR-56-04, FR-56-17): `DreamClarity` checks the four parts by plain rules (no
+  AI): What you want (3+ words, not only general words), Why it matters (8+ words), What success looks like (a number,
+  a date or a test word), When (after today); empty is Missing. New `GET /dreams/{id}/clarity`. R-02 uses the same
+  check and gains `DREAM_VAGUE_TITLE`, `DREAM_SHORT_WHY`, `DREAM_SUCCESS_NOT_MEASURABLE` and `DREAM_DATE_PASSED`
+  (Should), each with its hint as the fix; Show me opens that part. The Plan checklist's Dream statement row adds
+  `numbers.unclearParts` as its detail.
+- **Dream card** (FR-56-01, 02, 05, 06): the area, type and priority line with small menus; five parts edited in
+  place, saved when the field is left or on Enter, with Saved and Undo for 10 seconds and Try again on failure; Next,
+  Back or a stage click saves a changed field first; one hint and one example per unclear part, linked to the field;
+  "{n} of 4 parts clear", announced. The separate edit form, the link to the dream page and the static questions are
+  gone (BR-56-05, 06).
+- **Questions that fill the dream** (FR-56-07 to 10, 12): Help me make it clearer (up to 3, uses the AI allowance)
+  sends the unclear parts, most important first; each question shows under its part, and Use as {part} fills it with
+  Undo. The clarify answer can now target `TITLE`, and `clarified-field` saves it. Your notes for the plan (folded)
+  edit and remove the kept answers. Without AI, or when the draft's AI requests are used up, each unclear part offers
+  the method's question in place. That's enough questions replaces Stop asking and never says "clear enough".
+- **A clear finish** (FR-56-11, 13 to 16, 18): Say it in one sentence (`POST /ai/plan/dreams/{id}/restate`) from the
+  user's words only, changed only on Use as my dream title; one end line (Next, or Keep improving and Plan anyway,
+  kept in the draft as `dreamPlannedAnyway`); Looks good, plan it for a dream already clear; date help ("In 6
+  months", "That date has passed.", the short-term hint); the stage mark comes from the same check, also when the
+  Dream Coach starts at Goals; on a phone the chips wrap and Plan anyway stays next to Next.
+- **Docs** (FR-56-19, 20): `UAT_V56.md`, `UX_TEST_PLAN_STAGE1.md`, the user guide (Build my plan, Your dream), API
+  (clarity, clarify parts, restate), `km-review-v56.csv`.
+- **Tests:** `DreamClarityTest`, `DreamClarityFlowTests`, `PlanRuleServiceTest` (vague dream), `PlanBuilderV56.test.tsx`;
+  `PlanBuilderPhase3`, `PlanBuilderV31Step2` and `PlanBuilderPage` tests moved to the new card.
+
 ## 55.0.0 — Today, part two: plan the day, see what is in motion, and keep going (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 55.0.0](VMS_BRD_V55.0.0.md), all three phases, with the proposed answers to the open questions: Q-55-2

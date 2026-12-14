@@ -39,7 +39,9 @@ public record PlanDraftContent(
         // V31 v1 step 2 (DC-FR-22): READY or SKIPPED on the inner blockers stage; empty when not visited.
         @Pattern(regexp = "^(|READY|SKIPPED)$") String innerBlockers,
         // V31 v1 step 3 (DC-FR-48): the review rhythm chosen on the Schedule stage, saved with the plan.
-        @Valid ReviewRhythmRequest reviewRhythm) {
+        @Valid ReviewRhythmRequest reviewRhythm,
+        // V56 (FR-56-13, Q-56-2): the participant chose Plan anyway on Your dream, so its stage mark is Done (planned anyway).
+        boolean dreamPlannedAnyway) {
 
     public PlanDraftContent {
         goals = Copies.list(goals);

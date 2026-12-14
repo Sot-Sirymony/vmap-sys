@@ -193,7 +193,12 @@ public final class AiDrafts {
     public record ClarifyDraft(
             @JsonPropertyDescription("True when the dream is clear enough to plan; then question is empty") boolean done,
             @JsonPropertyDescription("One short, kind question about what matters most to plan well; empty when done") String question,
-            @JsonPropertyDescription("WHY_IMPORTANT, SUCCESS_DEFINITION or TARGET_DATE when the answer belongs in that dream field; empty otherwise") String field) {
+            @JsonPropertyDescription("TITLE, WHY_IMPORTANT, SUCCESS_DEFINITION or TARGET_DATE when the answer belongs in that dream part; empty otherwise") String field) {
+    }
+
+    /** V56 (FR-56-11): the dream in one sentence, from the participant's own words only. */
+    public record DreamRestatement(
+            @JsonPropertyDescription("One clear sentence, under 200 characters, keeping the participant's meaning and words; no new numbers, dates, places, organisations or people") String sentence) {
     }
 
     public record IssueDraft(

@@ -14,6 +14,7 @@ import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.ScheduleMode;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.service.DreamClarity;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Copies;
 import java.time.LocalDate;
@@ -161,25 +162,30 @@ public class PlanRuleService {
         return run.report();
     }
 
-    private static void checkDream(Run run, Dream dream) {
-        // EC-13: the dream was saved before this check existed, so these warn rather than block.
-        if (blank(dream.getWhyImportant())) {
-            dreamPart(run, dream, "DREAM_NO_WHY", "Your dream does not say why it matters yet.");
-        }
-        if (blank(dream.getSuccessDefinition())) {
-            dreamPart(run, dream, "DREAM_NO_SUCCESS", "Your dream does not say what success looks like yet.");
-        }
-        if (dream.getTargetDate() == null) {
-            dreamPart(run, dream, "DREAM_NO_DATE", "Your dream has no target date yet.");
-        }
-        if (dream.getPriority() == null) {
-            dreamPart(run, dream, "DREAM_NO_PRIORITY", "Your dream has no priority yet.");
-        }
-    }
+    /**
+     * The R-02 kind and problem for each clarity hint. V56 (FR-56-04): the
+     * same check as Build my plan's first stage, so the two never disagree.
+     */
+    private static final Map<String, String[]> DREAM_ISSUES = Map.of(
+            "TITLE_MISSING", new String[] {"DREAM_NO_TITLE", "Your dream has no title yet."},
+            "TITLE_VAGUE", new String[] {"DREAM_VAGUE_TITLE", "Your dream could say more exactly what you want."},
+            "WHY_MISSING", new String[] {"DREAM_NO_WHY", "Your dream does not say why it matters yet."},
+            "WHY_SHORT", new String[] {"DREAM_SHORT_WHY", "Your dream says little about why it matters."},
+            "SUCCESS_MISSING", new String[] {"DREAM_NO_SUCCESS", "Your dream does not say what success looks like yet."},
+            "SUCCESS_NOT_MEASURABLE", new String[] {"DREAM_SUCCESS_NOT_MEASURABLE", "Your dream's success is hard to measure."},
+            "DATE_MISSING", new String[] {"DREAM_NO_DATE", "Your dream has no target date yet."},
+            "DATE_PASSED", new String[] {"DREAM_DATE_PASSED", "Your dream's target date has passed."},
+            "PRIORITY_MISSING", new String[] {"DREAM_NO_PRIORITY", "Your dream has no priority yet."});
 
-    private static void dreamPart(Run run, Dream dream, String kind, String problem) {
-        run.add("R-02", SHOULD, kind, "DREAM", "dream", null, dream.getTitle(), problem,
-                "Answer the questions on Clarify, or edit the dream.", "GO_TO_CLARIFY", null);
+    private static void checkDream(Run run, Dream dream) {
+        // EC-13 and BR-56-04: the dream's own checks warn, never block (Should).
+        for (DreamClarity.PartState part : DreamClarity.check(dream, run.today)) {
+            String[] issue = part.hint() == null ? null : DREAM_ISSUES.get(part.hint());
+            if (issue != null) {
+                run.add("R-02", SHOULD, issue[0], "DREAM", "dream", null, dream.getTitle(), issue[1],
+                        DreamClarity.HINTS.get(part.part()), "GO_TO_CLARIFY", null);
+            }
+        }
     }
 
     private static void checkNewGoal(Run run, Dream dream, DraftGoal goal) {

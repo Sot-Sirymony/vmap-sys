@@ -57,6 +57,10 @@ export function rowDetail(stage: PlanStatusStage): string {
   const count = (key: string) => numbers?.[key] ?? 0;
   switch (stage.key) {
     case 'STATEMENT':
+      // V56 (Q-56-6): the shared clarity check, as the row's detail; the row's state is unchanged.
+      if (done && count('unclearParts') > 0) {
+        return plural(count('unclearParts'), 'Written. {count} part could still be clearer.', 'Written. {count} parts could still be clearer.');
+      }
       return tr(done ? 'Why it matters and what success looks like are written.' : 'Write why it matters and what success looks like.');
     case 'STRENGTHS':
       if (done) return tr('What you bring and what you lack are written, and every important gap is covered.');

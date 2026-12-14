@@ -288,6 +288,16 @@ export function addClarification(content: PlanDraftContent, item: PlanClarificat
   return { ...content, clarifications: [...(content.clarifications ?? []), item].slice(-MAX_CLARIFICATIONS) };
 }
 
+/** V56 (FR-56-09): a note (an answer kept for later suggestions) changed in Your notes for the plan. */
+export function editClarification(content: PlanDraftContent, index: number, answer: string): PlanDraftContent {
+  return { ...content, clarifications: (content.clarifications ?? []).map((item, at) => (at === index ? { ...item, answer } : item)) };
+}
+
+/** V56 (FR-56-09): a note removed; later suggestions no longer use it. */
+export function removeClarification(content: PlanDraftContent, index: number): PlanDraftContent {
+  return { ...content, clarifications: (content.clarifications ?? []).filter((_item, at) => at !== index) };
+}
+
 /** PB-FR-20: an AI suggestion the participant has not edited or locked may be replaced by a refined set. */
 export function isReplaceable(item: { requestId?: number | null; edited?: boolean; locked?: boolean; existingId?: number | null }) {
   return item.existingId == null && item.requestId != null && !item.edited && !item.locked;

@@ -17,7 +17,7 @@ function markText(mark: StageMark) {
     return tr('{count} to fix', { count: mark.count });
   }
   if (mark.state === 'done') {
-    return mark.nothingNeeded ? tr('Nothing needed') : tr('Done');
+    return mark.nothingNeeded ? tr('Nothing needed') : mark.plannedAnyway ? tr('Done (planned anyway)') : tr('Done');
   }
   return tr('To do');
 }

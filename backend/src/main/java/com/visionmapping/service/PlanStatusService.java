@@ -186,7 +186,9 @@ public class PlanStatusService {
         List<Stage> stages = List.of(
                 row("STATEMENT", "Dream statement", PlanStatusResponse.CORE, statementDone,
                         statementDone ? "Why it matters and what success looks like are written." : "Write why it matters and what success looks like.",
-                        Map.of(), List.of(), null),
+                        // V56 (Q-56-6): how many of the dream's four parts the shared clarity check finds unclear, as detail only.
+                        numbers("unclearParts", DreamClarity.COUNTED_PARTS - DreamClarity.clearCount(DreamClarity.check(dream, LocalDate.now(clock)))),
+                        List.of(), null),
                 row("STRENGTHS", "Strengths and gaps", PlanStatusResponse.EXTRA, strengths.complete(), strengthsDetail(strengths),
                         numbers("uncoveredGaps", strengths.uncoveredGaps(), "started", strengths.started() ? 1 : 0), List.of(), null),
                 row("INNER", "Inner blockers", PlanStatusResponse.EXTRA, innerBlockers > 0,

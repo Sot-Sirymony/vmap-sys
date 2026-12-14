@@ -29,12 +29,26 @@ class PlanRuleServiceTest {
     @Test
     void anIncompleteDreamWarnsOncePerMissingPart() {
         PlanRuleService.Report report = service.evaluate(user, Dream.builder().id(5L).title("Own a home").build(),
-                new PlanDraftContent(List.of(), null, null, null, false, null, null), TODAY);
+                new PlanDraftContent(List.of(), null, null, null, false, null, null, false), TODAY);
         assertThat(kinds(report)).containsExactly("DREAM_NO_WHY", "DREAM_NO_SUCCESS", "DREAM_NO_DATE", "DREAM_NO_PRIORITY", "INNER_SKIPPED");
         assertThat(report.mustFails()).isZero();
         assertThat(report.firstMust()).isNull();
         assertThat(report.shouldRules()).containsExactly("R-02", "R-05");
         assertThat(report.stats()).containsOnlyKeys(PlanRuleService.RULES);
+    }
+
+    @Test
+    void aVagueDreamWarnsWithTheSameChecksAsYourDream() {
+        Dream dream = Dream.builder().id(5L).title("Get fit").whyImportant("yes").successDefinition("Be fit")
+                .targetDate(TODAY.minusMonths(1)).priority(Priority.HIGH).build();
+        PlanRuleService.Report report = service.evaluate(user, dream,
+                new PlanDraftContent(List.of(), null, null, null, false, "READY", null, false), TODAY);
+        // V56 (FR-56-04): Should only, with the hint as the fix.
+        assertThat(kinds(report)).containsExactly("DREAM_VAGUE_TITLE", "DREAM_SHORT_WHY", "DREAM_SUCCESS_NOT_MEASURABLE",
+                "DREAM_DATE_PASSED");
+        assertThat(report.mustFails()).isZero();
+        assertThat(report.issues()).allMatch(issue -> PlanRuleService.SHOULD.equals(issue.level()) && "R-02".equals(issue.rule()));
+        assertThat(report.issues().get(2).fix()).isEqualTo("Say how you will know you have done it. A number or a clear test helps.");
     }
 
     @Test
@@ -52,7 +66,7 @@ class PlanRuleServiceTest {
         DraftGoal pastGoal = new DraftGoal("g2", null, "Old goal", null, "Done", TODAY.minusDays(3), Priority.HIGH, false, null,
                 false, false, List.of(step("s5", "One", TODAY.plusDays(1), null, List.of())), false);
 
-        PlanRuleService.Report report = service.evaluate(user, dream(null), new PlanDraftContent(List.of(goal, pastGoal), null, null, null, false, null, null), TODAY);
+        PlanRuleService.Report report = service.evaluate(user, dream(null), new PlanDraftContent(List.of(goal, pastGoal), null, null, null, false, null, null, false), TODAY);
 
         assertThat(kinds(report)).contains("MISSING_TITLE", "GOAL_NO_DATE", "MISSING_OWNER", "MISSING_DATE", "BEFORE_WAITED_STEP",
                 "PAST_DATE", "TASK_NO_PRIORITY");
@@ -75,7 +89,7 @@ class PlanRuleServiceTest {
         DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
                 null, false, false, List.of(time), true);
         PlanRuleService.Report report = service.evaluate(user, dream(TODAY.plusMonths(3)),
-                new PlanDraftContent(List.of(goal), null, null, null, false, null, null), TODAY);
+                new PlanDraftContent(List.of(goal), null, null, null, false, null, null, false), TODAY);
         assertThat(kinds(report)).doesNotContain("GAP_NO_HELPER", "GAP_NO_KIND", "MISSING_RESOURCE");
         assertThat(report.mustFails()).isZero();
     }
@@ -92,7 +106,7 @@ class PlanRuleServiceTest {
                 .targetDate(TODAY.plusDays(50)).scheduleMode(com.visionmapping.entity.enums.ScheduleMode.TOP_DOWN_FIXED).build();
 
         PlanRuleService.Report skipped = service.evaluate(user, fixed,
-                new PlanDraftContent(List.of(goal), null, null, null, false, "SKIPPED", null), TODAY);
+                new PlanDraftContent(List.of(goal), null, null, null, false, "SKIPPED", null, false), TODAY);
         DraftIssue taskConflict = find(skipped, "TASK_AFTER_STEP");
         assertThat(taskConflict.altFixAction()).isEqualTo("MOVE_PARENT_DATE");
         assertThat(taskConflict.altFixValue()).isEqualTo(TODAY.plusDays(25).toString());
@@ -102,7 +116,7 @@ class PlanRuleServiceTest {
         assertThat(find(skipped, "INNER_SKIPPED").problem()).isEqualTo("You skipped looking at what might hold you back inside.");
 
         PlanRuleService.Report ready = service.evaluate(user, dream(TODAY.plusDays(50)),
-                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null), TODAY);
+                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null, false), TODAY);
         assertThat(kinds(ready)).doesNotContain("INNER_SKIPPED");
         assertThat(find(ready, "GOAL_AFTER_DREAM").altFixAction()).isEqualTo("MOVE_DREAM_DATE");
     }
@@ -116,7 +130,7 @@ class PlanRuleServiceTest {
         DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
                 null, false, false, List.of(suggested), true);
         PlanRuleService.Report unchanged = service.evaluate(user, dream(TODAY.plusDays(50)),
-                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null), TODAY);
+                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null, false), TODAY);
         assertThat(find(unchanged, "AI_UNCHANGED").problem()).startsWith("2 suggested");
 
         // V53 (FR-53-08): Approve confirms the step and task as they are, like an edit.
@@ -127,7 +141,7 @@ class PlanRuleServiceTest {
         DraftGoal approvedGoal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH,
                 false, null, false, false, List.of(approved), true);
         PlanRuleService.Report confirmed = service.evaluate(user, dream(TODAY.plusDays(50)),
-                new PlanDraftContent(List.of(approvedGoal), null, null, null, false, "READY", null), TODAY);
+                new PlanDraftContent(List.of(approvedGoal), null, null, null, false, "READY", null, false), TODAY);
         assertThat(kinds(confirmed)).doesNotContain("AI_UNCHANGED");
     }
 

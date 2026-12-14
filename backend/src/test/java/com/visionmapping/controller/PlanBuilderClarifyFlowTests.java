@@ -210,7 +210,7 @@ class PlanBuilderClarifyFlowTests {
                 .andExpect(jsonPath("$.targetDate").value(TODAY.plusYears(2).toString()));
         send(put("/api/ai/plan/dreams/" + dreamId + "/clarified-field"), user, Map.of("field", "TARGET_DATE", "value", "next spring"))
                 .andExpect(status().isBadRequest());
-        send(put("/api/ai/plan/dreams/" + dreamId + "/clarified-field"), user, Map.of("field", "TITLE", "value", "x"))
+        send(put("/api/ai/plan/dreams/" + dreamId + "/clarified-field"), user, Map.of("field", "DESCRIPTION", "value", "x"))
                 .andExpect(status().isBadRequest());
 
         // A bottom-up dream cannot end before one of its goals.

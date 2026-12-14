@@ -21,6 +21,8 @@ vi.mock('../api/aiPlanApi', () => ({
 }));
 vi.mock('../api/dreamApi', () => ({ listDreams: vi.fn(), archiveDream: vi.fn() }));
 vi.mock('../api/goalApi', () => ({ listGoals: vi.fn() }));
+vi.mock('../api/dreamClarityApi', () => ({ getDreamClarity: vi.fn().mockResolvedValue(null) }));
+vi.mock('../api/visionAreaApi', () => ({ listVisionAreas: vi.fn().mockResolvedValue([]) }));
 vi.mock('../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn().mockResolvedValue({ assessments: [], retakeSuggested: false }) }));
 vi.mock('../api/stepApi', () => ({ listSteps: vi.fn() }));
 vi.mock('../api/taskApi', () => ({ listTasks: vi.fn() }));
@@ -58,7 +60,8 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
     renderPage();
 
-    expect(await screen.findByText('Target date', { selector: 'span' })).toBeInTheDocument();
+    // V56 (FR-56-01): the dream card's five parts, When among them.
+    expect(await screen.findByRole('heading', { name: 'When' })).toBeInTheDocument();
     expect(await screen.findByText(/AI suggestions are off/)).toBeInTheDocument();
     // V53 (FR-53-07): inner blockers are a panel at the end of Your dream.
     expect(await screen.findByRole('button', { name: 'Take the 2-minute check' })).toBeInTheDocument();

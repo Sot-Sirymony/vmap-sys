@@ -2019,6 +2019,8 @@ export type PlanDraftContent = {
   innerBlockers?: 'READY' | 'SKIPPED' | null;
   // V31 v1 step 3 (DC-FR-48): the review rhythm chosen on the Schedule stage, saved with the plan.
   reviewRhythm?: ReviewRhythmChoice | null;
+  // V56 (FR-56-13, Q-56-2): the user chose Plan anyway on Your dream; its stage mark reads Done (planned anyway).
+  dreamPlannedAnyway?: boolean;
 };
 
 // V31 v1 step 3 (DC-FR-48 to DC-FR-50): how often to review one dream, and the reviews it makes due.
@@ -2056,7 +2058,15 @@ export type PlanAsk = {
   replace?: string[];
 };
 
-export type ClarifyField = 'WHY_IMPORTANT' | 'SUCCESS_DEFINITION' | 'TARGET_DATE';
+export type ClarifyField = 'TITLE' | 'WHY_IMPORTANT' | 'SUCCESS_DEFINITION' | 'TARGET_DATE';
+
+// V56 (FR-56-03, FR-56-17): how clear each part of a dream is, from the server's rule check (also used by R-02).
+export type DreamPart = ClarifyField | 'PRIORITY';
+export type ClarityState = 'CLEAR' | 'COULD_BE_CLEARER' | 'MISSING';
+export type DreamClarityPart = { part: DreamPart; state: ClarityState; hint?: string | null };
+export type DreamClarity = { dreamId: number; clearCount: number; partCount: number; parts: DreamClarityPart[] };
+/** V56 (FR-56-11, Q-56-8): the dream in one sentence; none when it added a number the user never gave. */
+export type DreamRestatement = { sentence?: string | null; rejected: boolean; requestId?: number | null };
 
 export type ClarifyQuestion = { question?: string | null; field?: ClarifyField | null; done: boolean; requestId?: number | null };
 

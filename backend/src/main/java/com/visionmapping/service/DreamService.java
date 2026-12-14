@@ -169,6 +169,12 @@ public class DreamService {
         Dream entity = lookup.dream(id);
         String text = value.trim();
         switch (field) {
+            case "TITLE" -> {
+                if (text.length() > 220) {
+                    throw new BusinessRuleException("A dream title can be up to 220 characters.");
+                }
+                entity.setTitle(text);
+            }
             case "WHY_IMPORTANT" -> entity.setWhyImportant(text);
             case "SUCCESS_DEFINITION" -> entity.setSuccessDefinition(text);
             case "TARGET_DATE" -> {

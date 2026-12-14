@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   AssistantApplied, AssistantChange, BlockerAnalysis, AssistantProposals, AssistantSection, AssistantSurface, SectionCheck,
-  ClarifyField, ClarifyQuestion, Dream, DreamSuggestions, GoalRequest, PlanAsk, PlanClarification, GoalSuggestions, PlanAddResult, PlanCheck, PlanDraft, PlanDraftContent, PlanMetrics, PlanAccuracyMetrics, PlanRule, DreamIntake, DreamIntakeAnswer, VisionStatementDraft,
+  ClarifyField, ClarifyQuestion, Dream, DreamRestatement, DreamSuggestions, GoalRequest, PlanAsk, PlanClarification, GoalSuggestions, PlanAddResult, PlanCheck, PlanDraft, PlanDraftContent, PlanMetrics, PlanAccuracyMetrics, PlanRule, DreamIntake, DreamIntakeAnswer, VisionStatementDraft,
   PlanStage, SlippingStep, StepRescue, DraftCheck, DraftFix, HelpersAndRisks, PlanCapacity, StepSuggestions, TaskItemRequest, TaskSuggestions, VisionAreaSuggestions, VisionStepRequest,
 } from '../types/vision';
 
@@ -132,11 +132,21 @@ export function suggestDraftGoalSteps(token: string, dreamId: number, language: 
 // V11 Phase 3: clarifying the dream.
 
 /** PB-FR-08: the next question about the dream, one at a time; done when it is clear enough or after three answers. */
-export function clarifyDream(token: string, dreamId: number, language: string, answers: PlanClarification[]) {
+export function clarifyDream(token: string, dreamId: number, language: string, answers: PlanClarification[], parts?: ClarifyField[]) {
   return apiClient<ClarifyQuestion>(`/ai/plan/dreams/${dreamId}/clarify?language=${language}`, {
     method: 'POST',
     token,
-    body: JSON.stringify({ answers: answers.slice(0, 3) }),
+    // V56 (FR-56-07): the unclear parts, most important first, so the first question is about the first.
+    body: JSON.stringify(parts ? { answers: answers.slice(0, 3), parts: parts.slice(0, 4) } : { answers: answers.slice(0, 3) }),
+  });
+}
+
+/** V56 (FR-56-11): the dream in one sentence from the user's own words and notes. Nothing is saved. */
+export function restateDream(token: string, dreamId: number, language: string, notes: PlanClarification[]) {
+  return apiClient<DreamRestatement>(`/ai/plan/dreams/${dreamId}/restate?language=${language}`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ answers: notes.slice(0, 3) }),
   });
 }
 

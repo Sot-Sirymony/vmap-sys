@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -10,8 +10,9 @@ import { GoalsStage } from './GoalsStage';
 import { type DraftUpdate, goalFromSuggestion } from './draftModel';
 
 vi.mock('../../api/aiPlanApi', () => ({
-  clarifyDream: vi.fn(), saveClarifiedField: vi.fn(), suggestGoals: vi.fn(), ratePlanAnswer: vi.fn(),
+  clarifyDream: vi.fn(), saveClarifiedField: vi.fn(), suggestGoals: vi.fn(), ratePlanAnswer: vi.fn(), restateDream: vi.fn(),
 }));
+vi.mock('../../api/visionAreaApi', () => ({ listVisionAreas: vi.fn().mockResolvedValue([]) }));
 
 const dream = { id: 5, title: 'Own a home', whyImportant: '', successDefinition: 'Keys', archived: false } as Dream;
 
@@ -43,7 +44,7 @@ describe('Build my plan, phase 3', () => {
     vi.mocked(clarifyDream).mockReset();
   });
 
-  it('asks about the dream one question at a time and saves to the dream only when ticked (PB-FR-08, PB-FR-10)', async () => {
+  it('asks about the dream one question at a time, under its part, and fills the part when ticked (PB-FR-08, FR-56-07, FR-56-08)', async () => {
     vi.mocked(clarifyDream)
       .mockResolvedValueOnce({ question: 'Why does a home matter now?', field: 'WHY_IMPORTANT', done: false })
       .mockResolvedValueOnce({ question: 'By when?', field: 'TARGET_DATE', done: false })
@@ -52,24 +53,31 @@ describe('Build my plan, phase 3', () => {
     const onDream = vi.fn();
     render(<Harness initial={{ goals: [] }} stage="clarify" onDream={onDream} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ask me questions first' }));
-    expect(await screen.findByText('Why does a home matter now?')).toBeInTheDocument();
-    await userEvent.type(screen.getByRole('textbox', { name: 'Your answer' }), 'Room for the kids');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Also save this to my dream as "Why it matters"' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Help me make it clearer' }));
+    const why = screen.getByTestId('dream-part-WHY_IMPORTANT');
+    expect(await within(why).findByText('Why does a home matter now?')).toBeInTheDocument();
+    // Why is missing, so its answer fills it by default.
+    expect(within(why).getByRole('checkbox', { name: 'Use as Why it matters' })).toBeChecked();
+    await userEvent.type(within(why).getByRole('textbox', { name: 'Your answer' }), 'Room for the kids');
+    await userEvent.click(within(why).getByRole('button', { name: 'Answer' }));
 
     expect(saveClarifiedField).toHaveBeenCalledWith('t', 5, 'WHY_IMPORTANT', 'Room for the kids');
     expect(onDream).toHaveBeenCalledWith(expect.objectContaining({ whyImportant: 'Room for the kids' }));
-    expect(clarifyDream).toHaveBeenLastCalledWith('t', 5, 'en', [{ question: 'Why does a home matter now?', answer: 'Room for the kids' }]);
-    expect(await screen.findByText('By when?')).toBeInTheDocument();
+    expect(clarifyDream).toHaveBeenLastCalledWith('t', 5, 'en', [{ question: 'Why does a home matter now?', answer: 'Room for the kids' }],
+      expect.any(Array));
+    const when = screen.getByTestId('dream-part-TARGET_DATE');
+    expect(await within(when).findByText('By when?')).toBeInTheDocument();
     expect(draft().clarifications).toHaveLength(1);
 
-    // Not ticked: answered, but the dream is not changed.
-    await userEvent.type(screen.getByLabelText('Your answer'), '2028-06-01');
-    await userEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    // Unticked: kept as a note, the dream is not changed.
+    await userEvent.click(within(when).getByRole('checkbox', { name: 'Use as When' }));
+    await userEvent.type(within(when).getByLabelText('Your answer'), '2028-06-01');
+    await userEvent.click(within(when).getByRole('button', { name: 'Answer' }));
     expect(saveClarifiedField).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('Your dream is clear enough to plan.')).toBeInTheDocument();
     expect(draft().clarifications?.[1]).toEqual({ question: 'By when?', answer: '2028-06-01' });
+    // FR-56-12: never "clear enough" when parts are still unclear.
+    expect(await screen.findByText(/could still be clearer; you can plan anyway/)).toBeInTheDocument();
+    expect(screen.queryByText('Your dream is clear enough to plan.')).not.toBeInTheDocument();
   });
 
   it('answers a goal question in place, then suggests with the answer, or suggests anyway (PB-FR-09, PB-FR-11)', async () => {

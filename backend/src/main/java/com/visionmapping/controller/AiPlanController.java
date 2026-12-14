@@ -22,6 +22,7 @@ import com.visionmapping.dto.request.PlanAskRequest;
 import com.visionmapping.dto.request.PlanClarifiedFieldRequest;
 import com.visionmapping.dto.request.PlanClarifyRequest;
 import com.visionmapping.dto.response.AiPlanResponses.ClarifyQuestion;
+import com.visionmapping.dto.response.AiPlanResponses.DreamRestatement;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.dto.request.PlanDraftRequest;
@@ -202,6 +203,14 @@ public class AiPlanController {
     public ResponseEntity<ClarifyQuestion> clarify(@PathVariable @Positive Long dreamId, @Valid @RequestBody PlanClarifyRequest request,
                                    @RequestParam(defaultValue = "en") @Pattern(regexp = "en|km") String language) {
         return ResponseEntity.ok(service.clarifyDream(dreamId, request, language));
+    }
+
+    /** V56 (FR-56-11): the dream in one sentence, from the participant's own words; nothing is saved. */
+    @Operation(summary = "Restate a dream in one sentence")
+    @PostMapping(value = "/dreams/{dreamId}/restate", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<DreamRestatement> restate(@PathVariable @Positive Long dreamId, @Valid @RequestBody PlanClarifyRequest request,
+                                   @RequestParam(defaultValue = "en") @Pattern(regexp = "en|km") String language) {
+        return ResponseEntity.ok(service.restateDream(dreamId, request, language));
     }
 
     /** V11 (PB-FR-10): save one clarifying answer into the dream, when the participant chooses to. */

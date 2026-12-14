@@ -162,7 +162,30 @@ Instead of the pages above, you can build the plan for one dream in a single gui
    The line under the stages says where you are, for example "Stage 2 of 6 · Goals · 1 to fix". Each stage shows
    Done, To do, or how many things need fixing. On a phone the stages are numbered dots; tap one to go there.
    Go back with **Back** or by choosing a stage.
-3. **Your dream** holds the dream's details and the inner blockers panel. If you took the chain check in the last 30
+3. **Your dream** is one card with five parts: **What you want**, **Why it matters**, **What success looks like**,
+   **When** and **Priority**, under a line with the vision area, the dream type and the priority (tap one to change
+   it). Each part says **Clear**, **Could be clearer** or **Missing**, and an unclear part shows one hint with an
+   example. The line at the top counts the clear parts, for example "2 of 4 parts clear". What counts as clear:
+   - What you want: at least three words, and more than a general word like "happy" or "better".
+   - Why it matters: at least eight words.
+   - What success looks like: a number, a date, or a test such as "without", "every", "at least", "pass" or "finish".
+   - When: a date after today. Under it you see how far away it is, or "That date has passed."
+   In Khmer, about four Khmer letters count as one word.
+
+   Tap a part (or press Enter on it) to type. It saves when you leave the field, or on Enter for one-line parts, and
+   shows **Saved** with **Undo** for 10 seconds. Pressing **Next** or **Back** while typing saves first. If a save
+   fails, your text stays with **Try again**.
+
+   With AI on, **Help me make it clearer** asks up to three short questions (it uses your AI allowance). Each question
+   shows under the part it is about. **Use as {part}** is ticked when that part is missing or unclear, so your answer
+   fills it in one tap, with Undo. Answers are also kept in **Your notes for the plan**, where you can **Edit** or
+   **Remove** them; they shape your goal suggestions. **That's enough questions** stops at any time. **Say it in one
+   sentence** restates your dream from your own words; your title changes only if you choose **Use as my dream title**.
+   Without AI (or when this draft's AI requests are used up), each unclear part offers **Answer a question**.
+
+   The card ends with one line. When all four parts are clear: "Your dream is clear. Next: goals." Otherwise you can
+   **Keep improving** or **Plan anyway**; the stage then shows **Done (planned anyway)**. Nothing ever stops you moving
+   on, and Check and add lists the same unclear parts as things worth a look. Your dream also holds the inner blockers panel. If you took the chain check in the last 30
    days, it is one line; choose **Open** to see the rest. Otherwise take the 2-minute check, choose **Not now**, or
    name a blocker in your own words.
 4. Goals and steps already in your plan are folded under **Already in your plan**. You only add what is missing.

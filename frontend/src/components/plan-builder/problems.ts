@@ -12,7 +12,7 @@ import { type BuilderStage, STAGES, missingDreamParts } from './draftModel';
 /** The field Show me focuses. Each matches an element id made by fieldId. */
 export type FixField =
   | 'title' | 'owner' | 'date' | 'success' | 'reason' | 'priority' | 'approve' | 'add' | 'gap' | 'resources'
-  | 'addhelper' | 'role' | 'link' | 'conflict' | 'dream' | 'inner' | 'details';
+  | 'addhelper' | 'role' | 'link' | 'conflict' | 'dream' | 'inner' | 'details' | 'why';
 
 /** Fields that sit under a step's More details (FR-53-11). */
 export const DETAIL_FIELDS: FixField[] = ['priority', 'gap', 'resources', 'addhelper'];
@@ -185,6 +185,13 @@ export function issueStage(content: PlanDraftContent, issue: DraftIssue): Builde
   }
 }
 
+/** V56 (FR-56-04): Show me on a dream check opens the part of the dream card it is about. */
+const DREAM_KIND_FIELD: Record<string, FixField> = {
+  DREAM_NO_TITLE: 'title', DREAM_VAGUE_TITLE: 'title', DREAM_NO_WHY: 'why', DREAM_SHORT_WHY: 'why',
+  DREAM_NO_SUCCESS: 'success', DREAM_SUCCESS_NOT_MEASURABLE: 'success', DREAM_NO_DATE: 'date', DREAM_DATE_PASSED: 'date',
+  DREAM_NO_PRIORITY: 'priority',
+};
+
 /** V53 (FR-53-05): a server rule issue as a problem with a place to go. */
 export function problemFromIssue(content: PlanDraftContent, issue: DraftIssue): Problem {
   const stage = issueStage(content, issue);
@@ -192,7 +199,7 @@ export function problemFromIssue(content: PlanDraftContent, issue: DraftIssue): 
   let field: FixField | undefined = KIND_FIELD[issue.kind];
   let itemKey: string | undefined = issue.itemKey ?? undefined;
   if (issue.itemType === 'DREAM') {
-    field = issue.kind === 'INNER_SKIPPED' ? 'inner' : 'dream';
+    field = issue.kind === 'INNER_SKIPPED' ? 'inner' : DREAM_KIND_FIELD[issue.kind] ?? 'dream';
     itemKey = 'dream';
   } else if (stage === 'WHEN') {
     field = 'conflict';
@@ -244,14 +251,16 @@ export function visibleProblems(problems: Problem[], furthest: number, current: 
   return problems.filter((problem) => STAGES.findIndex((item) => item.id === problem.stage) <= furthest);
 }
 
-export type StageMark = { state: 'done' | 'todo' | 'fix'; count: number; nothingNeeded?: boolean };
+export type StageMark = { state: 'done' | 'todo' | 'fix'; count: number; nothingNeeded?: boolean;
+  /** V56 (Q-56-2): Your dream is done because the user chose Plan anyway, not because every part is clear. */
+  plannedAnyway?: boolean };
 
 /**
  * V53 (FR-53-02): Done, To do or "{n} to fix" for each stage, from the same
  * rules the check uses. A stage with nothing needed counts as done.
  */
-export function stageMarks(content: PlanDraftContent, dream: Dream, existingSteps: VisionStep[], shown: Problem[]):
-  Record<BuilderStage, StageMark> {
+export function stageMarks(content: PlanDraftContent, dream: Dream, existingSteps: VisionStep[], shown: Problem[],
+  dreamClear?: boolean): Record<BuilderStage, StageMark> {
   const errors = (stage: BuilderStage) => shown.filter((problem) => problem.stage === stage && problem.level === 'error').length;
   const goals = content.goals.filter((goal) => goal.existingId != null || goal.title.trim());
   const savedSteps = (goalId?: number | null) => goalId != null && existingSteps.some((step) => step.goalId === goalId && !step.archived);
@@ -259,7 +268,8 @@ export function stageMarks(content: PlanDraftContent, dream: Dream, existingStep
   const newWork = content.goals.flatMap((goal) => goal.steps.filter((step) => step.existingId == null));
   const newTasks = content.goals.flatMap((goal) => goal.steps.flatMap((step) => step.tasks));
   const done: Record<BuilderStage, { done: boolean; nothingNeeded?: boolean }> = {
-    DREAM: { done: missingDreamParts(dream).length === 0 },
+    // V56 (FR-56-06, FR-56-16): done when the server's clarity check finds all four parts clear, or after Plan anyway.
+    DREAM: { done: (dreamClear ?? missingDreamParts(dream).length === 0) || !!content.dreamPlannedAnyway },
     GOALS: { done: goals.length > 0 },
     STEPS: { done: goals.length > 0 && goals.every((goal) => goal.steps.length > 0 || savedSteps(goal.existingId)) },
     TASKS: complexNew.length === 0
@@ -276,6 +286,9 @@ export function stageMarks(content: PlanDraftContent, dream: Dream, existingStep
     marks[id] = count > 0
       ? { state: 'fix', count }
       : { state: done[id].done ? 'done' : 'todo', count: 0, nothingNeeded: done[id].nothingNeeded };
+  }
+  if (marks.DREAM.state === 'done' && content.dreamPlannedAnyway && !(dreamClear ?? missingDreamParts(dream).length === 0)) {
+    marks.DREAM = { ...marks.DREAM, plannedAnyway: true };
   }
   return marks;
 }

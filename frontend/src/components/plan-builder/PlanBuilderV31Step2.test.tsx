@@ -11,9 +11,10 @@ import { DatesStage } from './DatesStage';
 import { InnerStage, chainsToWatch } from './InnerStage';
 import { type DraftUpdate, addSteps, addTask, applyParentDateFix, currentStage, emptyGoal, emptyStep, emptyTask } from './draftModel';
 
-vi.mock('../../api/aiPlanApi', () => ({ checkPlanDraft: vi.fn(), clarifyDream: vi.fn(), saveClarifiedField: vi.fn() }));
+vi.mock('../../api/aiPlanApi', () => ({ checkPlanDraft: vi.fn(), clarifyDream: vi.fn(), saveClarifiedField: vi.fn(), restateDream: vi.fn() }));
 vi.mock('../../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn() }));
 vi.mock('../../api/dreamApi', () => ({ updateDream: vi.fn() }));
+vi.mock('../../api/visionAreaApi', () => ({ listVisionAreas: vi.fn().mockResolvedValue([]) }));
 
 const take = (patch: Partial<ChainAssessment>): ChainAssessment => ({
   id: 1, takenOn: '2027-01-01', settlingScore: 4, fearScore: 4, criticismScore: 4, visionScore: 4, prioritiesScore: 4,
@@ -114,7 +115,7 @@ describe('Build my plan, V31 v1 step 2', () => {
     expect(onMoveDreamDate).toHaveBeenCalledWith('2027-05-31');
   });
 
-  it('edits the dream in place on Clarify (DC-FR-18)', async () => {
+  it('edits the dream in place on Your dream, saving when the field is left (DC-FR-18, FR-56-02)', async () => {
     const dream = { id: 5, title: 'Own a home', priority: 'MEDIUM', visionAreaId: 3, dreamType: 'LONG_TERM', status: 'IDEA',
       moonshot: false, scheduleMode: 'BOTTOM_UP', archived: false } as Dream;
     vi.mocked(updateDream).mockResolvedValue({ ...dream, whyImportant: 'Family' });
@@ -124,10 +125,11 @@ describe('Build my plan, V31 v1 step 2', () => {
         aiReady={false} onDone={vi.fn()} />
     )}</Harness>);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Edit the dream here' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Why it matters/ }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Why it matters' }), 'Family');
-    await userEvent.click(screen.getByRole('button', { name: 'Save the dream' }));
+    await userEvent.tab();
     expect(updateDream).toHaveBeenCalledWith('t', 5, expect.objectContaining({ title: 'Own a home', whyImportant: 'Family', status: 'IDEA' }));
     expect(onDreamChange).toHaveBeenCalledWith(expect.objectContaining({ whyImportant: 'Family' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
 });

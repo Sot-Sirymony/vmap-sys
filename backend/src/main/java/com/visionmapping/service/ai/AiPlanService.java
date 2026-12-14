@@ -11,6 +11,7 @@ import com.visionmapping.dto.response.AiPlanResponses.TaskSuggestions;
 import com.visionmapping.dto.request.PlanClarification;
 import com.visionmapping.dto.request.PlanClarifyRequest;
 import com.visionmapping.dto.response.AiPlanResponses.ClarifyQuestion;
+import com.visionmapping.dto.response.AiPlanResponses.DreamRestatement;
 import com.visionmapping.dto.response.AiPlanResponses.DreamSuggestion;
 import com.visionmapping.dto.response.AiPlanResponses.DreamSuggestions;
 import com.visionmapping.dto.response.AiPlanResponses.GoalSuggestion;
@@ -38,6 +39,7 @@ import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.service.DreamClarity;
 import com.visionmapping.service.support.EntityLookup;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -45,10 +47,12 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -484,12 +488,17 @@ public class AiPlanService {
         }
         String apiKey = accessService.requireAvailable(user);
         sessionGuard.use(user.getId(), dreamId); // PB-NFR-03
-        String plan = transactions.execute(status -> describeDream(user, lookup.dream(dreamId)))
-                + askRecords(new PlanAskRequest(answers, false, null, null, null, null));
+        String[] unclear = new String[1];
+        String plan = transactions.execute(status -> {
+            Dream dream = lookup.dream(dreamId);
+            unclear[0] = unclearParts(dream, request.parts());
+            return describeDream(user, dream);
+        }) + askRecords(new PlanAskRequest(answers, false, null, null, null, null));
+        // V56 (FR-56-07): the rule check's part states travel as instructions (fixed words), the dream as data.
         String prompt = "Decide whether this dream is clear enough to turn into goals: what exactly the participant wants, "
-                + "why it matters, what success looks like and by when. If it is, set done. If not, ask the one question "
-                + "that would help most, short and kind, and not one already answered. " + (PlanAskRequest.MAX_QUESTIONS
-                - answers.size()) + " question(s) left at most.";
+                + "why it matters, what success looks like and by when. " + unclear[0] + "If it is clear, set done. If not, "
+                + "ask the one question that would help most, short and kind, and not one already answered, and set field to "
+                + "the part it is about. " + (PlanAskRequest.MAX_QUESTIONS - answers.size()) + " question(s) left at most.";
         AiStructuredRequests.Tracked<AiDrafts.ClarifyDraft> answer = requests.askTracked(user, apiKey, "CLARIFY", language, plan,
                 prompt, AiDrafts.ClarifyDraft.class);
         AiDrafts.ClarifyDraft draft = answer.value();
@@ -499,9 +508,79 @@ public class AiPlanService {
                 done || !CLARIFY_FIELDS.contains(field) ? null : field, done, answer.usage().getId());
     }
 
+    /**
+     * V56 (FR-56-07): the parts the rule check finds unclear, in the client's
+     * order when it sent one (most important first), as one instruction line.
+     */
+    String unclearParts(Dream dream, @Nullable List<String> order) {
+        Map<String, DreamClarity.State> states = new LinkedHashMap<>();
+        for (DreamClarity.PartState part : DreamClarity.check(dream, LocalDate.now(clock))) {
+            if (part.part() != DreamClarity.Part.PRIORITY && part.state() != DreamClarity.State.CLEAR) {
+                states.put(part.part().name(), part.state());
+            }
+        }
+        if (states.isEmpty()) {
+            return "A rule check finds every part clear. ";
+        }
+        List<String> names = new ArrayList<>(Optional.ofNullable(order).orElse(List.of()).stream().filter(states::containsKey).distinct().toList());
+        states.keySet().stream().filter(name -> !names.contains(name)).forEach(names::add);
+        return "A rule check finds these parts unclear, most important first: " + names.stream()
+                .map(name -> name + (states.get(name) == DreamClarity.State.MISSING ? " (missing)" : " (could be clearer)"))
+                .collect(Collectors.joining(", ")) + ". Ask about the first of them first. ";
+    }
+
+    /**
+     * V56 (FR-56-11, BRD 31 rule, Q-56-8): the dream restated in one sentence
+     * from the participant's title, parts and notes only. Nothing is saved.
+     * A sentence with a number the participant never gave is not shown.
+     */
+    public DreamRestatement restateDream(Long dreamId, PlanClarifyRequest request, String language) {
+        AppUser user = lookup.currentUser();
+        lookup.dream(dreamId);
+        String apiKey = accessService.requireAvailable(user);
+        sessionGuard.use(user.getId(), dreamId); // PB-NFR-03
+        List<PlanClarification> notes = Optional.ofNullable(request.answers()).orElse(List.of());
+        String words = transactions.execute(status -> {
+            Dream dream = lookup.dream(dreamId);
+            StringBuilder out = new StringBuilder();
+            out.append("The dream in the participant's own words: ").append(clip(dream.getTitle())).append('\n');
+            appendLongLine(out, "Why it matters", dream.getWhyImportant());
+            appendLongLine(out, "Success looks like", dream.getSuccessDefinition());
+            if (dream.getTargetDate() != null) {
+                out.append("Target date: ").append(dream.getTargetDate()).append('\n');
+            }
+            return out.toString();
+        }) + askRecords(new PlanAskRequest(notes, false, null, null, null, null));
+        String prompt = "Restate this dream as one clear sentence, under 200 characters, using only the participant's words and "
+                + "answers. Keep their meaning and their words. Never add numbers, dates, places, organisations or people they "
+                + "did not give.";
+        AiStructuredRequests.Tracked<AiDrafts.DreamRestatement> answer = requests.askTracked(user, apiKey, "CLARIFY", language, words,
+                prompt, AiDrafts.DreamRestatement.class);
+        String sentence = limit(answer.value().sentence(), 220);
+        if (sentence == null) {
+            return new DreamRestatement(null, false, answer.usage().getId());
+        }
+        boolean added = !numbers(sentence).stream().allMatch(numbers(words)::contains);
+        return new DreamRestatement(added ? null : sentence, added, answer.usage().getId());
+    }
+
+    private static final java.util.regex.Pattern NUMBER = java.util.regex.Pattern.compile("[0-9\u17E0-\u17E9]+");
+
+    /** Q-56-8: the numbers in a text, with Khmer digits read as 0 to 9. */
+    static Set<String> numbers(String text) {
+        Set<String> out = new java.util.HashSet<>();
+        java.util.regex.Matcher matcher = NUMBER.matcher(text);
+        while (matcher.find()) {
+            StringBuilder digits = new StringBuilder();
+            matcher.group().codePoints().forEach(code -> digits.append((char) (code >= 0x17E0 ? '0' + code - 0x17E0 : code)));
+            out.add(digits.toString().replaceFirst("^0+(?=.)", ""));
+        }
+        return out;
+    }
+
     // ---------- V11 Phase 3: answers and refinement ----------
 
-    private static final Set<String> CLARIFY_FIELDS = Set.of("WHY_IMPORTANT", "SUCCESS_DEFINITION", "TARGET_DATE");
+    private static final Set<String> CLARIFY_FIELDS = Set.of("TITLE", "WHY_IMPORTANT", "SUCCESS_DEFINITION", "TARGET_DATE");
 
     private static boolean refining(PlanAskRequest ask) {
         return ask != null && !blank(ask.refine());

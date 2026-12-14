@@ -13,6 +13,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { getAiStatus } from '../api/aiApi';
 import { addPlanDraft, discardPlanDraft, getPlanCapacity, getPlanDraft, savePlanDraft, undoPlan } from '../api/aiPlanApi';
 import { archiveDream, listDreams, updateDream } from '../api/dreamApi';
+import { getDreamClarity } from '../api/dreamClarityApi';
 import { listGoals } from '../api/goalApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
@@ -44,7 +45,7 @@ import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/p
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
-import type { AssistantSection, Dream, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanRule, PlanStage, TaskItem, VisionStep } from '../types/vision';
+import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanRule, PlanStage, TaskItem, VisionStep } from '../types/vision';
 import { dreamRequest } from '../utils/entityRequests';
 import { PageSection } from './PageSection';
 
@@ -112,6 +113,13 @@ export function PlanBuilderPage() {
   const [capacity, setCapacity] = useState<PlanCapacity | null>(null);
   // V11 Phase 7: bumped after each draft save, so the plan assistant reads the saved draft again.
   const [savedVersion, setSavedVersion] = useState(0);
+  // V56 (FR-56-17): the server's clarity check of the dream, refreshed after each saved part.
+  const [clarity, setClarity] = useState<DreamClarity | null>(null);
+  // V56 (FR-56-02): Your dream saves a changed field before Next, Back or a stage click.
+  const flushDream = useRef<(() => Promise<boolean> | null) | null>(null);
+  const registerFlush = useCallback((flush: (() => Promise<boolean> | null) | null) => {
+    flushDream.current = flush;
+  }, []);
   const dirty = useRef(false);
   const stageTop = useRef<HTMLDivElement>(null);
   const latest = useRef({ content, stage });
@@ -219,7 +227,41 @@ export function PlanBuilderPage() {
     setContent((current) => (typeof update === 'function' ? update(current) : update));
   }, []);
 
+  // V56 (FR-56-16): the same check marks Your dream, also when the Dream Coach starts the builder at Goals.
+  useEffect(() => {
+    if (!token || !dream) {
+      return undefined;
+    }
+    let live = true;
+    Promise.resolve(getDreamClarity(token, dream.id))
+      .then((result) => live && setClarity(result ?? null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [token, dream?.id, dream?.title, dream?.whyImportant, dream?.successDefinition, dream?.targetDate, dream?.priority]);
+
+  /** FR-56-02: on Your dream, a changed field is saved first; a failed save keeps the user there with Try again. */
   function goTo(next: PlanStage) {
+    const pending = stage === 'DREAM' ? flushDream.current?.() : null;
+    if (!pending) {
+      moveTo(next);
+      return;
+    }
+    void pending.then((ok) => {
+      if (ok) {
+        moveTo(next);
+      }
+    });
+  }
+
+  /** V56 (FR-56-13, Q-56-2): Plan anyway moves to Goals and marks Your dream Done (planned anyway). */
+  function planAnyway() {
+    change((current) => ({ ...current, dreamPlannedAnyway: true }));
+    goTo('GOALS');
+  }
+
+  function moveTo(next: PlanStage) {
     dirty.current = true;
     const target = currentStage(next);
     setStage(target);
@@ -365,7 +407,7 @@ export function PlanBuilderPage() {
   const sessionUsedUp = session !== null && session.used >= session.limit;
   const aiReady = aiAvailable && !sessionUsedUp;
   const shown = visibleProblems(problems, furthest, stage);
-  const marks = stageMarks(content, dream, steps, shown);
+  const marks = stageMarks(content, dream, steps, shown, clarity ? clarity.clearCount === clarity.partCount : undefined);
   const fixCount = shown.filter((problem) => problem.level === 'error').length;
   const stageArgs = { dream, content, onChange: change, token: token ?? '', language, aiReady };
   const goalArgs = { activeGoalKey: activeGoal, onActiveGoal: setActiveGoal, problems: shown };
@@ -438,7 +480,8 @@ export function PlanBuilderPage() {
                   <Stack spacing={2}>
                     {/* V35 (D-35-2): the same line as on the Plan checklist. */}
                     <Typography variant="body2" color="text.secondary">{tr('Build my plan builds it. The plan checklist checks it.')}</Typography>
-                    <ClarifyStage {...stageArgs} onDreamChange={setDream} onDone={() => goTo('GOALS')} />
+                    <ClarifyStage {...stageArgs} onDreamChange={setDream} onDone={() => goTo('GOALS')} clarity={clarity}
+                      aiUsedUp={aiAvailable && sessionUsedUp} onPlanAnyway={planAnyway} registerFlush={registerFlush} />
                     {/* V53 (FR-53-07): inner blockers are a panel at the end of Your dream. */}
                     <InnerStage content={content} onChange={change} token={token ?? ''} dreamId={dream.id} />
                   </Stack>
@@ -473,6 +516,12 @@ export function PlanBuilderPage() {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, position: { xs: 'sticky', sm: 'static' }, bottom: 0,
             zIndex: 2, bgcolor: 'background.default', py: 1 }}>
             <Button variant="secondary" disabled={index === 0} onClick={() => goTo(STAGES[index - 1].id)}>{tr('Back')}</Button>
+            {/* V56 (FR-56-18): on a phone, Plan anyway stays in reach next to Next while the dream is not fully clear. */}
+            {stage === 'DREAM' && clarity && clarity.clearCount < clarity.partCount && (
+              <Box sx={{ display: { xs: 'block', sm: 'none' }, ml: 'auto' }}>
+                <Button variant="text" onClick={planAnyway}>{tr('Plan anyway')}</Button>
+              </Box>
+            )}
             {index < STAGES.length - 1 && <Button onClick={() => goTo(STAGES[index + 1].id)}>{tr('Next')}</Button>}
           </Box>
         )}
