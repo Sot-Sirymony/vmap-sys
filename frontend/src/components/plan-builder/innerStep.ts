@@ -97,7 +97,7 @@ export function fastPath(content: PlanDraftContent, take: ChainAssessment | unde
   if (checkedSinceLook && chainsToWatch(take).some((key) => !covered.has(key))) {
     return null;
   }
-  const lastBlocker = forDream.map((item) => item.createdAt.slice(0, 10)).sort().at(-1) ?? null;
-  const lookedOn = [looked, lastBlocker].filter((value): value is string => !!value).sort().at(-1) ?? take.takenOn;
+  const lastBlocker = forDream.map((item) => item.createdAt.slice(0, 10)).sort((a, b) => a.localeCompare(b)).at(-1) ?? null;
+  const lookedOn = [looked, lastBlocker].filter((value): value is string => !!value).sort((a, b) => a.localeCompare(b)).at(-1) ?? take.takenOn;
   return { lookedOn };
 }
