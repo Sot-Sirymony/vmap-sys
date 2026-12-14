@@ -109,9 +109,13 @@ class PlanBuilderDraftFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stage").value("WHEN"));
         // FR-53-01: an old name is stored as the V53 stage that holds its content.
-        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("INNER", List.of(newGoal("Save a deposit", List.of()))))
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("CLARIFY", List.of(newGoal("Save a deposit", List.of()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stage").value("DREAM"));
+        // V57 (D-57-1, AC-57-13): Inner blockers is a step of its own again, so INNER is kept.
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("INNER", List.of(newGoal("Save a deposit", List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value("INNER"));
         // NFR-53-03: a draft stored before V53 at SCHEDULE opens at When with its content (AC-53-04).
         jdbcTemplate.update("update plan_builder_drafts set stage = 'SCHEDULE' where dream_id = ?", dreamId);
         mockMvc.perform(get("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + user))

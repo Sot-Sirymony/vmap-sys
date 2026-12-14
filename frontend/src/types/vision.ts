@@ -2021,6 +2021,8 @@ export type PlanDraftContent = {
   reviewRhythm?: ReviewRhythmChoice | null;
   // V56 (FR-56-13, Q-56-2): the user chose Plan anyway on Your dream; its stage mark reads Done (planned anyway).
   dreamPlannedAnyway?: boolean;
+  // V57 (FR-57-14): the day the user last chose Continue on the Inner blockers step (YYYY-MM-DD), for the fast path.
+  innerLookedOn?: string | null;
 };
 
 // V31 v1 step 3 (DC-FR-48 to DC-FR-50): how often to review one dream, and the reviews it makes due.

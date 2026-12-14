@@ -64,30 +64,27 @@ describe('Build my plan, V31 v1 step 2', () => {
     expect(chainsToWatch(take({ fearScore: 2, criticismScore: 3, persistenceScore: 1 }))).toEqual(['persistenceScore', 'fearScore']);
   });
 
-  it('shows a recent check as one line, with the practices under Open (DC-FR-19 to DC-FR-22, FR-53-07)', async () => {
+  it('shows a recent check as its result, with a practice for each chain to watch (V57 FR-57-05)', async () => {
     vi.mocked(getChainAssessments).mockResolvedValue({ assessments: [take({ takenOn: '2027-01-01', fearScore: 1 })], retakeSuggested: false });
     render(<Harness initial={draft()}>{(content, change) => (
       <InnerStage content={content} onChange={change} token="t" today={new Date('2027-01-20T00:00:00')} />
     )}</Harness>);
 
-    expect(await screen.findByText(/^From your check on .*: Fear of failure$/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Take the 2-minute check' })).not.toBeInTheDocument();
-    // A recent check counts as having looked (R-05).
-    await vi.waitFor(() => expect(current().innerBlockers).toBe('READY'));
-    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
-    expect(screen.getByText(/log one fear in your Journal/)).toBeInTheDocument();
+    expect(await screen.findByText(/^From your check on /)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Holding back in case it fails' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'See my result' })).not.toBeInTheDocument();
   });
 
-  it('offers the 2-minute check when there is no recent result, and Skip still continues', async () => {
+  it('offers to take an old check again, and Not now hides the check (V57 FR-57-04)', async () => {
     vi.mocked(getChainAssessments).mockResolvedValue({ assessments: [take({ takenOn: '2026-06-01' })], retakeSuggested: false });
     render(<Harness initial={draft()}>{(content, change) => (
-      <InnerStage content={content} onChange={change} token="t" onDone={vi.fn()} today={new Date('2027-01-20T00:00:00')} />
+      <InnerStage content={content} onChange={change} token="t" today={new Date('2027-01-20T00:00:00')} />
     )}</Harness>);
-    expect(await screen.findByText(/^Your last check was more than three months ago\./)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Take the 2-minute check' })).toBeInTheDocument();
+    expect(await screen.findByText(/^Your last check was on .*, more than three months ago\.$/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Take it again' }));
+    expect(screen.getByRole('button', { name: 'See my result' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(current().innerBlockers).toBe('SKIPPED');
-    expect(screen.getByText('You skipped this for now. You can come back any time.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'See my result' })).not.toBeInTheDocument();
   });
 
   it('lists date conflicts with both fixes and moves the dream through the page (DC-FR-41, DC-FR-42)', async () => {

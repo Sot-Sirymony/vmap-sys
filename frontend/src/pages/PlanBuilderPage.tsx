@@ -45,6 +45,7 @@ import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/p
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
+import { localDateIso } from '../utils/localDate';
 import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanRule, PlanStage, TaskItem, VisionStep } from '../types/vision';
 import { dreamRequest } from '../utils/entityRequests';
 import { PageSection } from './PageSection';
@@ -53,7 +54,8 @@ const SAVE_DELAY_MS = 800;
 
 /** V53 (FR-53-15): the plan assistant's section for each stage. */
 const ASSISTANT_SECTION: Record<BuilderStage, AssistantSection> = {
-  DREAM: 'CLARIFY', GOALS: 'GOALS', STEPS: 'STEPS', TASKS: 'TASKS', WHEN: 'DATES', REVIEW: 'REVIEW',
+  // V57: no AI on inner blockers (D-34-12), so step 2 has no section of its own.
+  DREAM: 'CLARIFY', INNER: 'WHOLE', GOALS: 'GOALS', STEPS: 'STEPS', TASKS: 'TASKS', WHEN: 'DATES', REVIEW: 'REVIEW',
 };
 
 /**
@@ -167,9 +169,9 @@ export function PlanBuilderPage() {
         if (linkedGoal) {
           setActiveGoal(linkedGoal.key);
         }
-        // V53 (AC-53-05): ?stage=INNER opens Your dream at the inner blockers panel.
+        // V57 (FR-57-01, AC-57-13): ?stage=INNER opens step 2, Inner blockers.
         if (requestedStage === 'INNER') {
-          setFocus({ target: { stage: 'DREAM', itemKey: 'dream', field: 'inner' }, seq: 1 });
+          setFocus({ target: { stage: 'INNER', itemKey: 'dream', field: 'inner' }, seq: 1 });
         }
         setResumed(draft !== null);
         setSession(draft ? { used: draft.aiRequestsUsed ?? 0, limit: draft.aiRequestLimit ?? 15 } : null);
@@ -255,9 +257,17 @@ export function PlanBuilderPage() {
     });
   }
 
-  /** V56 (FR-56-13, Q-56-2): Plan anyway moves to Goals and marks Your dream Done (planned anyway). */
+  /** V56 (FR-56-13, Q-56-2): Plan anyway moves on and marks Your dream Done (planned anyway). */
   function planAnyway() {
     change((current) => ({ ...current, dreamPlannedAnyway: true }));
+    goTo('INNER');
+  }
+
+  /** V57 (FR-57-13): Continue records Looked (READY) and the day, for the fast path; Skip records Skipped. */
+  function chooseInner(choice: 'READY' | 'SKIPPED') {
+    change((current) => ({
+      ...current, innerBlockers: choice, innerLookedOn: choice === 'READY' ? localDateIso() : current.innerLookedOn ?? null,
+    }));
     goTo('GOALS');
   }
 
@@ -465,13 +475,15 @@ export function PlanBuilderPage() {
               <>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap', mb: 2 }}>
                   <Typography variant="h6" component="h2">{`${index + 1}. ${tr(STAGES[index].label)}`}</Typography>
-                  {/* V53 (FR-53-15): one role for each AI control, said in one line. */}
-                  <Box sx={{ display: 'grid', justifyItems: 'end' }}>
-                    <HelpWithSectionButton section={assistantSection} label={tr('Ask the assistant')} />
-                    <Typography variant="caption" color="text.secondary">{tr('Questions about this stage, in a side panel.')}</Typography>
-                  </Box>
+                  {/* V53 (FR-53-15): one role for each AI control, said in one line. V57: none on Inner blockers (D-34-12). */}
+                  {stage !== 'INNER' && (
+                    <Box sx={{ display: 'grid', justifyItems: 'end' }}>
+                      <HelpWithSectionButton section={assistantSection} label={tr('Ask the assistant')} />
+                      <Typography variant="caption" color="text.secondary">{tr('Questions about this stage, in a side panel.')}</Typography>
+                    </Box>
+                  )}
                 </Box>
-                {aiReady && stage !== 'DREAM' && stage !== 'WHEN' && stage !== 'REVIEW' && (
+                {aiReady && stage !== 'DREAM' && stage !== 'INNER' && stage !== 'WHEN' && stage !== 'REVIEW' && (
                   <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -1.5, mb: 1.5 }}>
                     {tr('Suggest buttons fill this stage with ideas for you to approve, edit or remove.')}
                   </Typography>
@@ -480,11 +492,14 @@ export function PlanBuilderPage() {
                   <Stack spacing={2}>
                     {/* V35 (D-35-2): the same line as on the Plan checklist. */}
                     <Typography variant="body2" color="text.secondary">{tr('Build my plan builds it. The plan checklist checks it.')}</Typography>
-                    <ClarifyStage {...stageArgs} onDreamChange={setDream} onDone={() => goTo('GOALS')} clarity={clarity}
+                    <ClarifyStage {...stageArgs} onDreamChange={setDream} onDone={() => goTo('INNER')} clarity={clarity}
                       aiUsedUp={aiAvailable && sessionUsedUp} onPlanAnyway={planAnyway} registerFlush={registerFlush} />
-                    {/* V53 (FR-53-07): inner blockers are a panel at the end of Your dream. */}
-                    <InnerStage content={content} onChange={change} token={token ?? ''} dreamId={dream.id} />
                   </Stack>
+                )}
+                {/* V57 (D-57-1): inner blockers are step 2 of their own. */}
+                {stage === 'INNER' && (
+                  <InnerStage content={content} token={token ?? ''} dreamId={dream.id} dreamTitle={dream.title}
+                    onContinue={() => chooseInner('READY')} />
                 )}
                 {stage === 'GOALS' && <GoalsStage {...stageArgs} />}
                 {stage === 'STEPS' && (
@@ -522,7 +537,13 @@ export function PlanBuilderPage() {
                 <Button variant="text" onClick={planAnyway}>{tr('Plan anyway')}</Button>
               </Box>
             )}
-            {index < STAGES.length - 1 && <Button onClick={() => goTo(STAGES[index + 1].id)}>{tr('Next')}</Button>}
+            {/* V57 (FR-57-13, FR-57-16): step 2 ends with Skip for now and Continue to goals, in reach on a phone. */}
+            {stage === 'INNER' ? (
+              <Box sx={{ display: 'flex', gap: 1, ml: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <Button variant="secondary" onClick={() => chooseInner('SKIPPED')}>{tr('Skip for now')}</Button>
+                <Button onClick={() => chooseInner('READY')}>{tr('Continue to goals')}</Button>
+              </Box>
+            ) : index < STAGES.length - 1 && <Button onClick={() => goTo(STAGES[index + 1].id)}>{tr('Next')}</Button>}
           </Box>
         )}
       </Stack>

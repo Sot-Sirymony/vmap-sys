@@ -158,6 +158,10 @@ const KIND_FIELD: Record<string, FixField> = {
 
 /** The stage that holds the field a server rule issue is about. */
 export function issueStage(content: PlanDraftContent, issue: DraftIssue): BuilderStage {
+  // V57 (D-57-1): R-05 belongs to the Inner blockers step.
+  if (issue.kind === 'INNER_SKIPPED') {
+    return 'INNER';
+  }
   if (issue.itemType === 'DREAM') {
     return 'DREAM';
   }
@@ -253,7 +257,9 @@ export function visibleProblems(problems: Problem[], furthest: number, current: 
 
 export type StageMark = { state: 'done' | 'todo' | 'fix'; count: number; nothingNeeded?: boolean;
   /** V56 (Q-56-2): Your dream is done because the user chose Plan anyway, not because every part is clear. */
-  plannedAnyway?: boolean };
+  plannedAnyway?: boolean;
+  /** V57 (FR-57-01): the user chose Skip for now on Inner blockers. */
+  skipped?: boolean };
 
 /**
  * V53 (FR-53-02): Done, To do or "{n} to fix" for each stage, from the same
@@ -270,6 +276,8 @@ export function stageMarks(content: PlanDraftContent, dream: Dream, existingStep
   const done: Record<BuilderStage, { done: boolean; nothingNeeded?: boolean }> = {
     // V56 (FR-56-06, FR-56-16): done when the server's clarity check finds all four parts clear, or after Plan anyway.
     DREAM: { done: (dreamClear ?? missingDreamParts(dream).length === 0) || !!content.dreamPlannedAnyway },
+    // V57 (FR-57-01): Done once the user chose Continue (Looked); Skipped is shown as its own mark.
+    INNER: { done: content.innerBlockers === 'READY' },
     GOALS: { done: goals.length > 0 },
     STEPS: { done: goals.length > 0 && goals.every((goal) => goal.steps.length > 0 || savedSteps(goal.existingId)) },
     TASKS: complexNew.length === 0
@@ -286,6 +294,9 @@ export function stageMarks(content: PlanDraftContent, dream: Dream, existingStep
     marks[id] = count > 0
       ? { state: 'fix', count }
       : { state: done[id].done ? 'done' : 'todo', count: 0, nothingNeeded: done[id].nothingNeeded };
+  }
+  if (marks.INNER.state === 'todo' && content.innerBlockers === 'SKIPPED') {
+    marks.INNER = { ...marks.INNER, skipped: true };
   }
   if (marks.DREAM.state === 'done' && content.dreamPlannedAnyway && !(dreamClear ?? missingDreamParts(dream).length === 0)) {
     marks.DREAM = { ...marks.DREAM, plannedAnyway: true };

@@ -17,8 +17,8 @@ import type {
  */
 export type DraftUpdate = PlanDraftContent | ((current: PlanDraftContent) => PlanDraftContent);
 
-/** V53 (FR-53-01): the six stages of Build my plan. */
-export type BuilderStage = 'DREAM' | 'GOALS' | 'STEPS' | 'TASKS' | 'WHEN' | 'REVIEW';
+/** V53 (FR-53-01): the stages of Build my plan. V57 (D-57-1): seven, with Inner blockers as step 2. */
+export type BuilderStage = 'DREAM' | 'INNER' | 'GOALS' | 'STEPS' | 'TASKS' | 'WHEN' | 'REVIEW';
 
 /**
  * V53 (FR-53-01, BR-53-05): six stages with plain names. Inner blockers are a
@@ -27,6 +27,8 @@ export type BuilderStage = 'DREAM' | 'GOALS' | 'STEPS' | 'TASKS' | 'WHEN' | 'REV
  */
 export const STAGES: { id: BuilderStage; label: string }[] = [
   { id: 'DREAM', label: 'Your dream' },
+  // V57 (D-57-1, FR-57-01): inner blockers are a short step of their own again (amends BRD 53 FR-53-07).
+  { id: 'INNER', label: 'Inner blockers' },
   { id: 'GOALS', label: 'Goals' },
   { id: 'STEPS', label: 'Steps' },
   { id: 'TASKS', label: 'Tasks' },
@@ -73,7 +75,6 @@ export function defaultRhythm(content: PlanDraftContent, dreamDate: string | nul
 export function currentStage(stage: PlanStage): BuilderStage {
   switch (stage) {
     case 'CLARIFY':
-    case 'INNER':
       return 'DREAM';
     case 'HELPERS':
       return 'STEPS';

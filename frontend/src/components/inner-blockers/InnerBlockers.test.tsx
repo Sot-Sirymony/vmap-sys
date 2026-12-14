@@ -166,32 +166,32 @@ describe('V34 inner blockers', () => {
     expect(screen.queryByRole('button', { name: 'Add your own blocker' })).not.toBeInTheDocument();
   });
 
-  it('adds a chain as my blocker in the Inner blockers stage, prefilled and editable (D-34-5)', async () => {
+  it('saves a chain as my blocker in the Inner blockers step, named by its kind and this dream (V57 FR-57-08)', async () => {
     const take: ChainAssessment = {
       id: 1, takenOn: '2027-01-01', settlingScore: 4, fearScore: 4, criticismScore: 4, visionScore: 4, prioritiesScore: 4,
       persistenceScore: 2, averageScore: 3.7,
     };
     vi.mocked(getChainAssessments).mockResolvedValue({ assessments: [take], retakeSuggested: false });
-    vi.mocked(createInnerBlocker).mockResolvedValue(blocker());
+    vi.mocked(listInnerBlockers).mockResolvedValue([]);
+    vi.mocked(createInnerBlocker).mockResolvedValue(blocker({ id: 7, blocker: 'Stopping when progress is slow', chainKey: 'persistenceScore', dreamId: 9 }));
     function Harness() {
       const [content, setContent] = useState<PlanDraftContent>({ goals: [] });
       return (
         <MemoryRouter>
-          <InnerStage content={content} token="t" dreamId={9} today={new Date('2027-01-20T00:00:00')} onDone={vi.fn()}
+          <InnerStage content={content} token="t" dreamId={9} dreamTitle="Run a 10 km race" today={new Date('2027-01-20T00:00:00')}
             onChange={(update) => setContent((current) => (typeof update === 'function' ? update(current) : update))} />
         </MemoryRouter>
       );
     }
     render(<Harness />);
 
-    // V53 (FR-53-07): a fresh check is one line; Open shows the chain list.
-    await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add as my blocker' }));
-    expect(screen.getByRole('textbox', { name: /Possible blocker/ })).toHaveValue('Giving up too soon');
-    expect((screen.getByRole('textbox', { name: /Short practice/ }) as HTMLTextAreaElement).value).toContain('small daily habit');
-    expect(createInnerBlocker).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Save blocker' }));
-    await waitFor(() => expect(createInnerBlocker).toHaveBeenCalledWith('t', expect.objectContaining({ chainKey: 'persistenceScore', dreamId: 9 })));
+    const card = await screen.findByTestId('inner-chain-persistenceScore');
+    expect(within(card).getByText(/Run a 10 km race/)).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'This is me' }));
+    await waitFor(() => expect(createInnerBlocker).toHaveBeenCalledWith('t', expect.objectContaining({
+      blocker: 'Stopping when progress is slow', chainKey: 'persistenceScore', dreamId: 9,
+    })));
+    expect(await within(screen.getByTestId('inner-chain-persistenceScore')).findByText('Saved as your blocker.')).toBeInTheDocument();
     expect(listInnerBlockers).toHaveBeenCalledWith('t', expect.objectContaining({ dreamId: 9, includeAllDreams: true }));
   });
 

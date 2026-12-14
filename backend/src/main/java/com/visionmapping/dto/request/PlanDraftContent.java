@@ -41,7 +41,9 @@ public record PlanDraftContent(
         // V31 v1 step 3 (DC-FR-48): the review rhythm chosen on the Schedule stage, saved with the plan.
         @Valid ReviewRhythmRequest reviewRhythm,
         // V56 (FR-56-13, Q-56-2): the participant chose Plan anyway on Your dream, so its stage mark is Done (planned anyway).
-        boolean dreamPlannedAnyway) {
+        boolean dreamPlannedAnyway,
+        // V57 (FR-57-14): the day the participant last chose Continue on the Inner blockers step, for the fast path.
+        @Pattern(regexp = "^(|\\d{4}-\\d{2}-\\d{2})$") String innerLookedOn) {
 
     public PlanDraftContent {
         goals = Copies.list(goals);

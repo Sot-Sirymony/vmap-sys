@@ -17,6 +17,31 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 57.0.0 — Build my plan, step 2: Inner blockers (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 57.0.0](VMS_BRD_V57.0.0.md), all three phases, with the proposed answers Q-57-2 (seven steps),
+Q-57-3 (one check record), Q-57-5 (a chain blocker is for this dream) and Q-57-6 (a new low chain opens the full
+step). **Amends BRD 53** (D-57-1): FR-53-01's stage list gains Inner blockers as step 2, and FR-53-07's panel at the
+end of Your dream is withdrawn. No migration, no new endpoint; AI rules, R-05, D-34-11 and D-34-12 are unchanged.
+
+- **A step of its own** (FR-57-01, FR-57-17): Your dream, Inner blockers, Goals, Steps, Tasks, When, Check and add.
+  `PlanStages` keeps INNER (it used to fold into DREAM); `?stage=INNER` and old drafts at INNER open step 2. The
+  stepper marks it Done (Looked), **Skipped** or To do. The draft gains `innerLookedOn`.
+- **Check in place** (FR-57-02 to 06, FR-57-15): the intro, a privacy line before any question, the six statements
+  with 1 to 5 each, and **See my result**, saved through the same check endpoint as the Assessment page. Kind display
+  titles (e.g. "Holding back in case it fails"), "You rated '{statement}' {score} of 5.", Your other results, and
+  "Nothing stands out right now. Good." A failed load or save shows Try again and keeps the ratings.
+- **One blocker, one practice** (FR-57-07 to 11): practice templates that name the dream; **This is me** (saved for
+  this dream, Edit, Undo) and **Not really**; **Add my own** as a short form (`InnerBlockerForm compact`); **Make it a
+  daily habit** with Undo; **For this dream ({n})** and Manage all inner blockers in a new tab.
+- **Finish and return** (FR-57-12 to 14, FR-57-16): **Continue to goals** and **Skip for now** in the sticky bottom bar,
+  no AI button on this step; the fast path "You looked at this on {date}. Nothing changed?" is decided once when the
+  step opens; the Assessment page opened with `?from=build&dreamId=` shows **Back to your plan** after a save; 44 px
+  choices on a phone.
+- Docs: `UAT_V57.md`, `UX_TEST_PLAN_STEP2.md`, user guide, API, `km-review-v57.csv` (FR-57-18, 19).
+
+---
+
 ## 56.0.0 — Build my plan, stage 1: a dream clear enough to plan (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 56.0.0](VMS_BRD_V56.0.0.md), all three phases, with the proposed answers to the open questions: Q-56-2

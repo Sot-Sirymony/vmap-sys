@@ -24,6 +24,7 @@ vi.mock('../api/goalApi', () => ({ listGoals: vi.fn() }));
 vi.mock('../api/dreamClarityApi', () => ({ getDreamClarity: vi.fn().mockResolvedValue(null) }));
 vi.mock('../api/visionAreaApi', () => ({ listVisionAreas: vi.fn().mockResolvedValue([]) }));
 vi.mock('../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn().mockResolvedValue({ assessments: [], retakeSuggested: false }) }));
+vi.mock('../api/innerBlockerApi', () => ({ listInnerBlockers: vi.fn().mockResolvedValue([]) }));
 vi.mock('../api/stepApi', () => ({ listSteps: vi.fn() }));
 vi.mock('../api/taskApi', () => ({ listTasks: vi.fn() }));
 
@@ -63,22 +64,25 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     // V56 (FR-56-01): the dream card's five parts, When among them.
     expect(await screen.findByRole('heading', { name: 'When' })).toBeInTheDocument();
     expect(await screen.findByText(/AI suggestions are off/)).toBeInTheDocument();
-    // V53 (FR-53-07): inner blockers are a panel at the end of Your dream.
-    expect(await screen.findByRole('button', { name: 'Take the 2-minute check' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    // V57 (D-57-1): Inner blockers is its own step 2, with the check in place and no AI button.
+    expect(await screen.findByRole('heading', { name: 'What might hold you back inside?' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'See my result' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Ask AI|Suggest/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to goals' }));
+    await vi.waitFor(() => expect(vi.mocked(savePlanDraft).mock.lastCall?.[3].innerBlockers).toBe('READY'), { timeout: 2000 });
 
     expect(screen.queryByRole('button', { name: 'Suggest goals' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add a goal' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Goal' }), 'Save a deposit');
-    await vi.waitFor(() => expect(savePlanDraft).toHaveBeenCalled(), { timeout: 2000 });
-    expect(vi.mocked(savePlanDraft).mock.lastCall?.[3].goals[0].title).toBe('Save a deposit');
+    await vi.waitFor(() => expect(vi.mocked(savePlanDraft).mock.lastCall?.[3].goals[0]?.title).toBe('Save a deposit'), { timeout: 2000 });
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add a step' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Step' }), 'Visit three banks');
     await userEvent.type(screen.getByLabelText('Date (optional here)'), '2027-01-15');
 
-    await userEvent.click(screen.getByRole('button', { name: /^6\. Check and add/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^7\. Check and add/ }));
     expect(screen.getByText('Ready to add: 1 goal(s), 1 step(s), 0 task(s)')).toBeInTheDocument();
     // V31 DC-FR-04: Add plan waits for the rules to run on the latest draft, without AI.
     const addButton = screen.getByRole('button', { name: 'Add plan' });
@@ -101,16 +105,16 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(undoPlan).toHaveBeenCalledWith('token', { goalIds: [11], stepIds: [21], taskIds: [] });
   }, 30_000); // a long page test; slower when the whole suite runs at once
 
-  it('shows six stages and where the user is (FR-53-01, FR-53-04, AC-53-01)', async () => {
+  it('shows seven stages and where the user is (FR-53-01, FR-53-04, AC-53-01)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
     vi.mocked(getPlanDraft).mockResolvedValue(null);
     renderPage();
     const stages = within(await screen.findByRole('navigation', { name: 'Stages' })).getAllByRole('button');
     expect(stages.map((button) => button.textContent)).toEqual([
-      '1. Your dreamTo do', '2. GoalsTo do', '3. StepsTo do', '4. TasksNothing needed', '5. WhenTo do', '6. Check and addTo do',
+      '1. Your dreamTo do', '2. Inner blockersTo do', '3. GoalsTo do', '4. StepsTo do', '5. TasksNothing needed', '6. WhenTo do', '7. Check and addTo do',
     ]);
     expect(stages[0]).toHaveAttribute('aria-current', 'step');
-    expect(screen.getByText(/Stage 1 of 6 · Your dream/)).toBeInTheDocument();
+    expect(screen.getByText(/Stage 1 of 7 · Your dream/)).toBeInTheDocument();
     expect(screen.getByText('Nothing to fix')).toBeInTheDocument();
   });
 
@@ -122,23 +126,23 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     });
     // A draft saved before V53 at Schedule and review opens at When.
     const first = renderPage();
-    expect(await screen.findByRole('heading', { name: '5. When' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '6. When' })).toBeInTheDocument();
     first.unmount();
 
     const second = renderPage(false, '?stage=DATES');
-    expect(await screen.findByRole('heading', { name: '5. When' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '6. When' })).toBeInTheDocument();
     expect(savePlanDraft).not.toHaveBeenCalled();
     second.unmount();
 
-    // A Plan checklist link to the inner blockers opens Your dream at that panel.
+    // V57 (D-57-1): a Plan checklist link to the inner blockers opens step 2.
     const third = renderPage(false, '?stage=INNER');
-    expect(await screen.findByRole('heading', { name: '1. Your dream' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '2. Inner blockers' })).toBeInTheDocument();
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('pb-dream-inner'));
     third.unmount();
 
     // An unknown stage opens where the draft was.
     renderPage(false, '?stage=NOPE');
-    expect(await screen.findByRole('heading', { name: '5. When' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '6. When' })).toBeInTheDocument();
   });
 
   it('shows the line that tells it apart from the Plan checklist on Your dream (V35 D-35-2)', async () => {
@@ -159,7 +163,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
       content: { goals: [{ key: 'g1', title: 'Save a deposit', priority: 'HIGH', moonshot: false, edited: false, steps: [] }] },
     });
     renderPage(false, '?stage=STEPS&goalId=4');
-    expect(await screen.findByRole('heading', { name: '3. Steps' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '4. Steps' })).toBeInTheDocument();
     expect(await screen.findByText(/^Goal 2 of 3/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^2\. Open an account/ })).toHaveAttribute('aria-current', 'step');
   });
@@ -220,7 +224,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(screen.getByText('This step has no owner.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add plan' })).toBeDisabled();
     // The stepper shows where the problem is.
-    expect(screen.getByRole('button', { name: /^3\. Steps\s*1 to fix$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^4\. Steps\s*1 to fix$/ })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '1 to fix' }));
     const panel = await screen.findByRole('dialog', { name: 'Things to fix' });
@@ -241,10 +245,10 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
       ] }] },
     });
     renderPage();
-    expect(await screen.findByRole('heading', { name: '3. Steps' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '4. Steps' })).toBeInTheDocument();
     expect(screen.getByText('Nothing to fix')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /^5\. When/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^6\. When/ }));
     expect(screen.getByRole('button', { name: '1 to fix' })).toBeInTheDocument();
     expect(screen.getByText('Without a date (1)')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Suggest dates' }));
@@ -296,7 +300,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add a step' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Step' }), 'Visit three banks');
     await userEvent.type(screen.getByLabelText('Date (optional here)'), '2027-01-15');
-    await userEvent.click(screen.getByRole('button', { name: /^6\. Check and add/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^7\. Check and add/ }));
     const add = screen.getByRole('button', { name: 'Add plan' });
     await vi.waitFor(() => expect(add).toBeEnabled(), { timeout: 3000 });
     await userEvent.click(add);
@@ -323,7 +327,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await vi.waitFor(() => expect(add).toBeEnabled(), { timeout: 3000 });
     await userEvent.click(add);
     await userEvent.click(await screen.findByRole('button', { name: 'Build more' }));
-    expect(screen.getByRole('heading', { name: '2. Goals' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '3. Goals' })).toBeInTheDocument();
     expect(screen.getByText('No goals yet. Add your first one, or ask for suggestions.')).toBeInTheDocument();
   });
 });

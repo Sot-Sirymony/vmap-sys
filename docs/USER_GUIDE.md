@@ -158,8 +158,8 @@ V55 adds to Today. Everything above still works the same way.
 Instead of the pages above, you can build the plan for one dream in a single guide:
 
 1. Open the dream and choose **Build my plan**.
-2. Work through the six stages: **Your dream**, **Goals**, **Steps**, **Tasks**, **When**, and **Check and add**.
-   The line under the stages says where you are, for example "Stage 2 of 6 · Goals · 1 to fix". Each stage shows
+2. Work through the seven steps: **Your dream**, **Inner blockers**, **Goals**, **Steps**, **Tasks**, **When**, and
+   **Check and add**. The line under the steps says where you are, for example "Stage 3 of 7 · Goals · 1 to fix". Each stage shows
    Done, To do, or how many things need fixing. On a phone the stages are numbered dots; tap one to go there.
    Go back with **Back** or by choosing a stage.
 3. **Your dream** is one card with five parts: **What you want**, **Why it matters**, **What success looks like**,
@@ -185,9 +185,26 @@ Instead of the pages above, you can build the plan for one dream in a single gui
 
    The card ends with one line. When all four parts are clear: "Your dream is clear. Next: goals." Otherwise you can
    **Keep improving** or **Plan anyway**; the stage then shows **Done (planned anyway)**. Nothing ever stops you moving
-   on, and Check and add lists the same unclear parts as things worth a look. Your dream also holds the inner blockers panel. If you took the chain check in the last 30
-   days, it is one line; choose **Open** to see the rest. Otherwise take the 2-minute check, choose **Not now**, or
-   name a blocker in your own words.
+   on, and Check and add lists the same unclear parts as things worth a look. When you are done, **Next** opens **Inner blockers**.
+
+   **Inner blockers** (step 2) asks "What might hold you back inside?" It takes about two minutes and is private: your
+   coach sees it only if you share your journals, it is never in your plan PDF and never sent to AI.
+   - With no check, or one older than three months, the six statements of the chain check are right there. Rate each
+     from 1 (not like me) to 5 (very like me) and choose **See my result**. This is the same check the Assessment page
+     shows. **Not now** puts it aside.
+   - The result names at most two things that may slow this dream (scores of 3 or less, lowest first), each with a kind
+     title such as "Holding back in case it fails", the line "You rated '…' 2 of 5." and one practice that names your
+     dream. The others fold under **Your other results**. When nothing is low: "Nothing stands out right now. Good."
+   - **This is me** saves that chain as your blocker for this dream, with its practice (**Edit** and **Undo** show).
+     **Not really** sets it aside.
+   - **For this dream** lists your blockers for this dream and for all your dreams. **Add my own** asks only "What holds
+     you back?" and "One small practice"; **More** shows the rest. **Make it a daily habit** adds the practice to
+     Today's habits in one tap, with **Undo**. **Manage all inner blockers** opens the full list in a new tab.
+   - **More about the six chains** opens the Assessment page in a new tab; after you save a check there, **Back to your
+     plan** returns here.
+   - At the bottom, **Continue to goals** records that you looked at this; **Skip for now** moves on and the step shows
+     **Skipped** (Check and add reminds you once). When you come back with a recent check and nothing new, the step
+     says "You looked at this on {date}. Nothing changed?" with **Continue** or **Look again**.
 4. Goals and steps already in your plan are folded under **Already in your plan**. You only add what is missing.
 5. With AI consent, **Suggest goals**, **Suggest steps** and **Suggest tasks** add suggestions waiting for you. Each
    one has **Approve**, **Edit** and **Remove**. Once approved it folds to one line. After the last suggestion,
@@ -876,8 +893,8 @@ Import currently validates workbook structure and reports row counts. It does no
 
 Some of what slows a plan down is inside you, not in the steps. Write those blockers down in your own words.
 
-**Where:** on the **Assessment** page under **My inner blockers**, or in **Build my plan** on the **Inner blockers**
-stage under **Your inner blockers**.
+**Where:** on the **Assessment** page under **My inner blockers**, or in **Build my plan** on step 2, **Inner
+blockers**, under **For this dream** (V57: there, **Add my own** is a short form with two fields and **More**).
 
 **Add one.** Choose **Add your own blocker** and fill in:
 
@@ -888,8 +905,8 @@ stage under **Your inner blockers**.
 - Optionally a **Linked chain** (one of the six in the 2-minute check) and a **Dream** (or **For all my dreams**). In
   Build my plan the blocker is linked to the dream you are planning.
 
-In Build my plan, each chain the check names also has **Add as my blocker**. It opens the form with that chain and its
-practice filled in, for you to change before you save.
+In Build my plan, each chain the check names has **This is me**. It saves that chain as your blocker for the dream, with
+a practice that names the dream; choose **Edit** to change it, or **Undo**.
 
 **Make it a daily habit.** Choose **Make it a daily habit** on a blocker. You can change the name. The habit shows on
 the Today page, and the blocker shows its streak. You can have up to three habits at a time.

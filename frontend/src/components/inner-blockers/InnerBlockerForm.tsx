@@ -34,6 +34,8 @@ type Props = {
   onSubmit?: (request: InnerBlockerRequest) => Promise<InnerBlocker>;
   /** The save button's text, when it is not "Save blocker". */
   submitLabel?: string;
+  /** V57 (FR-57-09): two fields first (what holds you back, one small practice); the rest under More. */
+  compact?: boolean;
 };
 
 /**
@@ -41,7 +43,7 @@ type Props = {
  * Inner blockers stage and on the Assessment page. It names, never diagnoses
  * (D-34-13); the wording is the program's own.
  */
-export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved, onCancel, onSubmit, submitLabel }: Props) {
+export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved, onCancel, onSubmit, submitLabel, compact = false }: Props) {
   const [blocker, setBlocker] = useState(initial?.blocker ?? '');
   const [showsUp, setShowsUp] = useState(initial?.showsUp ?? '');
   const [practice, setPractice] = useState(initial?.practice ?? '');
@@ -49,6 +51,7 @@ export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved
   const [dreamId, setDreamId] = useState<number | null>(initial?.dreamId ?? fixedDreamId ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [more, setMore] = useState(!compact);
   const editing = initial?.id !== undefined;
   const ready = blocker.trim().length > 0 && practice.trim().length > 0;
 
@@ -77,11 +80,18 @@ export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved
 
   return (
     <Box component="form" onSubmit={(event) => void handleSubmit(event)} sx={{ display: 'grid', gap: 1.5 }} aria-label={tr('Inner blocker')}>
-      <label>
-        {tr('Possible blocker')}
+      {/* V57 (FR-57-09): in the short form the two required fields come first, then More. */}
+      <label style={compact ? { order: -2 } : undefined}>
+        {compact ? tr('What holds you back?') : tr('Possible blocker')}
         <Input value={blocker} onChange={(event) => setBlocker(event.target.value)} maxLength={BLOCKER_MAX} required autoFocus
           placeholder={tr('For example: Inconsistency')} />
       </label>
+      {compact && (
+        <Box>
+          <Button variant="text" aria-expanded={more} onClick={() => setMore(!more)}>{more ? tr('Less') : tr('More')}</Button>
+        </Box>
+      )}
+      {more && (
       <label htmlFor="inner-blocker-shows-up">
         {tr('How it shows up')}
         <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
@@ -89,13 +99,15 @@ export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved
         </Typography>
         <Textarea id="inner-blocker-shows-up" value={showsUp} onChange={(event) => setShowsUp(event.target.value)} maxLength={SHOWS_UP_MAX} rows={2} />
       </label>
-      <label htmlFor="inner-blocker-practice">
-        {tr('Short practice')}
+      )}
+      <label htmlFor="inner-blocker-practice" style={compact ? { order: -1 } : undefined}>
+        {compact ? tr('One small practice') : tr('Short practice')}
         <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
           {tr('One small action you can repeat. Make it easy to do on a bad day.')}
         </Typography>
         <Textarea id="inner-blocker-practice" value={practice} onChange={(event) => setPractice(event.target.value)} maxLength={PRACTICE_MAX} rows={2} required />
       </label>
+      {more && (
       <label>
         {tr('Linked chain')}
         <FormControl fullWidth size="small">
@@ -106,6 +118,7 @@ export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved
           </Select>
         </FormControl>
       </label>
+      )}
       {dreams && (
         <label>
           {tr('Dream')}

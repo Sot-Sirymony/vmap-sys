@@ -34,14 +34,14 @@ const issue = (patch: Partial<DraftIssue>): DraftIssue => ({ kind: 'X', itemKey:
 describe('Build my plan, V53 model', () => {
   it('maps every old stage to the six (FR-53-01)', () => {
     expect(['CLARIFY', 'INNER', 'GOALS', 'STEPS', 'HELPERS', 'TASKS', 'DATES', 'SCHEDULE', 'REVIEW', 'DREAM', 'WHEN'].map((stage) =>
-      currentStage(stage as never))).toEqual(['DREAM', 'DREAM', 'GOALS', 'STEPS', 'STEPS', 'TASKS', 'WHEN', 'WHEN', 'REVIEW', 'DREAM', 'WHEN']);
+      currentStage(stage as never))).toEqual(['DREAM', 'INNER', 'GOALS', 'STEPS', 'STEPS', 'TASKS', 'WHEN', 'WHEN', 'REVIEW', 'DREAM', 'WHEN']);
   });
 
   it('puts each server problem on the stage that holds its field, without repeating the field checks (FR-53-05)', () => {
     const content = draft();
     expect(locateKey(content, 't1')).toEqual({ goalKey: 'g1', kind: 'TASK', stepKey: 's1' });
     expect(locateKey(content, 'nope')).toEqual({ kind: null });
-    expect(issueStage(content, issue({ kind: 'INNER_SKIPPED', itemType: 'DREAM', itemKey: 'inner' }))).toBe('DREAM');
+    expect(issueStage(content, issue({ kind: 'INNER_SKIPPED', itemType: 'DREAM', itemKey: 'inner' }))).toBe('INNER');
     expect(issueStage(content, issue({ kind: 'AFTER_GOAL_DATE', itemType: 'STEP', rule: 'R-04' }))).toBe('WHEN');
     expect(issueStage(content, issue({ kind: 'GOAL_NO_DATE', itemType: 'GOAL', itemKey: 'g1', rule: 'R-04' }))).toBe('GOALS');
     expect(issueStage(content, issue({ kind: 'NO_STEPS', itemType: 'GOAL', itemKey: 'g2' }))).toBe('STEPS');
@@ -66,16 +66,20 @@ describe('Build my plan, V53 model', () => {
   it('hides problems of stages not reached yet, except on Check and add, and marks each stage (FR-53-02, FR-53-06)', () => {
     const content = draft();
     const problems = planProblems(content, []);
-    expect(visibleProblems(problems, 2, 'STEPS')).toEqual([]);
-    expect(visibleProblems(problems, 4, 'STEPS')).toHaveLength(3);
+    expect(visibleProblems(problems, 3, 'STEPS')).toEqual([]);
+    expect(visibleProblems(problems, 5, 'STEPS')).toHaveLength(3);
     expect(visibleProblems(problems, 0, 'REVIEW')).toHaveLength(3);
 
-    const early = stageMarks(content, dream, [], visibleProblems(problems, 2, 'STEPS'));
+    const early = stageMarks(content, dream, [], visibleProblems(problems, 3, 'STEPS'));
     expect(early.DREAM).toEqual({ state: 'done', count: 0, nothingNeeded: undefined });
     expect(early.STEPS.state).toBe('todo'); // the second goal has no steps yet
     expect(early.TASKS.state).toBe('done');
     expect(early.WHEN.state).toBe('todo');
-    const late = stageMarks(content, dream, [], visibleProblems(problems, 4, 'WHEN'));
+    // V57 (FR-57-01): Inner blockers is done once looked at, and marked Skipped when skipped.
+    expect(early.INNER.state).toBe('todo');
+    expect(stageMarks({ ...content, innerBlockers: 'READY' }, dream, [], []).INNER.state).toBe('done');
+    expect(stageMarks({ ...content, innerBlockers: 'SKIPPED' }, dream, [], []).INNER.skipped).toBe(true);
+    const late = stageMarks(content, dream, [], visibleProblems(problems, 5, 'WHEN'));
     expect(late.WHEN).toEqual({ state: 'fix', count: 3 });
     // A plan with no complex step needs nothing on Tasks.
     expect(stageMarks({ goals: [] }, dream, [], []).TASKS).toEqual({ state: 'done', count: 0, nothingNeeded: true });

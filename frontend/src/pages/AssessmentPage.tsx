@@ -9,7 +9,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { getChainAssessments, saveChainAssessment } from '../api/chainAssessmentApi';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -35,6 +35,11 @@ export function AssessmentPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
   const { hash } = useLocation();
+  // V57 (FR-57-12, AC-57-12): started from step 2 of Build my plan, the page offers the way back after saving.
+  const [searchParams] = useSearchParams();
+  const buildDreamId = searchParams.get('from') === 'build' && /^\d+$/.test(searchParams.get('dreamId') ?? '')
+    ? Number(searchParams.get('dreamId')) : null;
+  const [savedForBuild, setSavedForBuild] = useState(false);
   const [summary, setSummary] = useState<ChainAssessmentSummary | null>(null);
   const [scores, setScores] = useState<Partial<Record<ChainScoreKey, number>>>({});
   const [loadError, setLoadError] = useState('');
@@ -88,6 +93,7 @@ export function AssessmentPage() {
         visionScore: scores.visionScore as number,
       });
       setScores({});
+      setSavedForBuild(buildDreamId !== null);
       await load();
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : t('Unable to save your assessment.'));
@@ -116,6 +122,12 @@ export function AssessmentPage() {
         </Box>
       )}
     >
+      {savedForBuild && buildDreamId !== null && (
+        <Alert severity="success" sx={{ mb: 2 }}
+          action={<Button onClick={() => navigate(`/dreams/${buildDreamId}/build?stage=INNER`)}>{t('Back to your plan')}</Button>}>
+          {t('Your check is saved. Your plan shows the new result.')}
+        </Alert>
+      )}
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!summary && !loadError && <Loading />}
       {summary && (

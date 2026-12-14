@@ -10,7 +10,8 @@ class PlanStagesTest {
     @Test
     void oldStagesMapToTheStageThatNowHoldsTheirContent() {
         assertThat(PlanStages.current("CLARIFY")).isEqualTo("DREAM");
-        assertThat(PlanStages.current("INNER")).isEqualTo("DREAM");
+        // V57 (D-57-1): Inner blockers is a step of its own again.
+        assertThat(PlanStages.current("INNER")).isEqualTo("INNER");
         assertThat(PlanStages.current("HELPERS")).isEqualTo("STEPS");
         assertThat(PlanStages.current("DATES")).isEqualTo("WHEN");
         assertThat(PlanStages.current("SCHEDULE")).isEqualTo("WHEN");
@@ -18,7 +19,7 @@ class PlanStagesTest {
 
     @Test
     void newStagesAreKeptAndAnythingElseOpensYourDream() {
-        for (String stage : new String[] {"DREAM", "GOALS", "STEPS", "TASKS", "WHEN", "REVIEW"}) {
+        for (String stage : new String[] {"DREAM", "INNER", "GOALS", "STEPS", "TASKS", "WHEN", "REVIEW"}) {
             assertThat(PlanStages.current(stage)).isEqualTo(stage);
         }
         assertThat(PlanStages.current(null)).isEqualTo("DREAM");

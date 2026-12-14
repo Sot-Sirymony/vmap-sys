@@ -65,6 +65,18 @@ describe('AssessmentPage (FR-71)', () => {
     expect(await screen.findByText(/you have finished a module since/)).toBeInTheDocument();
   });
 
+  it('offers Back to your plan after a save opened from Build my plan (V57 FR-57-12, AC-57-12)', async () => {
+    renderPage(<AssessmentPage />, { route: '/assessment?from=build&dreamId=5' });
+    await screen.findByText('Take your baseline');
+    for (const barrier of BARRIERS) {
+      await userEvent.click(within(screen.getByRole('group', { name: barrier })).getByRole('button', { name: '2' }));
+    }
+    expect(screen.queryByRole('button', { name: 'Back to your plan' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save assessment' }));
+    expect(await screen.findByText('Your check is saved. Your plan shows the new result.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to your plan' })).toBeInTheDocument();
+  });
+
   it('asks for a baseline, and saves only when all six barriers are scored', async () => {
     renderPage(<AssessmentPage />);
     expect(await screen.findByText('Take your baseline')).toBeInTheDocument();
