@@ -206,6 +206,26 @@ Instead of the pages above, you can build the plan for one dream in a single gui
      **Skipped** (Check and add reminds you once). When you come back with a recent check and nothing new, the step
      says "You looked at this on {date}. Nothing changed?" with **Continue** or **Look again**.
 4. Goals and steps already in your plan are folded under **Already in your plan**. You only add what is missing.
+
+   **Goals** (step 3) keeps your dream in view at the top ("Done when: …", "By …"); on a phone tap **Show the dream**.
+   A line counts your goals ("3 goals · 2 to 5 usually work best") and warns past five new ones. Each goal is numbered
+   ("Goal 2"); **Move up** and **Move down** set the order, and that order is kept when the plan is added (the vision
+   map and the plan checklist show it).
+   - **Goal** is a result, not an activity. **How you'll know it's done** should hold a number, a date or a test
+     someone could check; otherwise it says "Could be clearer" with an example. **By when** shows the latest date your
+     dream allows; a later date says "This is after your dream's date." with **Use {date}** or **Move the dream to
+     {date}**.
+   - A suggested goal shows **Why this goal** (the AI's reason) and, under **More**, its description. A stretch goal
+     has a **Stretch** chip. **Keep** (then **Kept**) stops refining from changing a suggestion; edited ones are never
+     changed either. **Change suggestions** offers Fewer, More, Smaller or Bolder goals, Sooner or Later dates, says how
+     many suggestions will change, and takes an optional note. While suggestions load you see placeholders and
+     **Cancel** (a cancelled request still counts).
+   - Under the goals: "If all {n} goals are done, will this be true: '…'?" Answer **Yes** or **Not yet**. With Not yet,
+     write what is still missing; it is sent with your next goal suggestions, and **Suggest a goal for this** asks at
+     once. It never stops you.
+   - Removing a goal says what went with it (its new steps) and offers **Undo** for 10 seconds. Goals already in your
+     plan show their measure, date, status and step count, with **Add steps**. After you approve, edit or remove a
+     suggestion, **Rate these suggestions** asks once.
 5. With AI consent, **Suggest goals**, **Suggest steps** and **Suggest tasks** add suggestions waiting for you. Each
    one has **Approve**, **Edit** and **Remove**. Once approved it folds to one line. After the last suggestion,
    **Approve all** asks once and approves them all as they are. Without AI, use **Add a goal**, **Add a step** and

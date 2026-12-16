@@ -709,8 +709,8 @@ export function RecordDetail({
           {kind === 'task' && task && <TaskChecklist token={token} taskId={task.id} readOnly={locked} />}
           {kind === 'goal' && goal && (
             <section className="record-section">
-              <h2>{tr('Success criteria')}</h2>
-              <InlineEditText label={tr('Success criteria')} value={goal.successCriteria ?? ''} multiline readOnly={locked} onSave={(next) => saveGoal({ successCriteria: next })} />
+              <h2>{tr("How you'll know it's done")}</h2>
+              <InlineEditText label={tr("How you'll know it's done")} value={goal.successCriteria ?? ''} multiline readOnly={locked} onSave={(next) => saveGoal({ successCriteria: next })} />
             </section>
           )}
 

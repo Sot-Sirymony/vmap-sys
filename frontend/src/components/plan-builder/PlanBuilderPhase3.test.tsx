@@ -113,10 +113,12 @@ describe('Build my plan, phase 3', () => {
       .mockResolvedValueOnce({ goals: [{ title: 'Swapped', priority: 'LOW', moonshot: false }], requestId: 5 });
     render(<Harness initial={{ goals: [kept, loose, other] }} stage="goals" />);
 
-    expect(screen.getByText('Change the 2 suggestion(s) you have not edited or locked')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Smaller' }));
+    // V58 (FR-58-09): Change suggestions says what each choice does and how many will change.
+    await userEvent.click(screen.getByRole('button', { name: 'Change suggestions' }));
+    expect(screen.getByText('Changes 2 suggestions you have not edited or kept')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /Smaller goals/ }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Anything else? (optional)' }), 'one month each');
-    await userEvent.click(screen.getByRole('button', { name: 'Refine' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Change them' }));
 
     expect(suggestGoals).toHaveBeenLastCalledWith('t', 5, 'en', false, {
       answers: [], refine: 'SMALLER', note: 'one month each', keep: ['Kept'], replace: ['Loose', 'Other'],

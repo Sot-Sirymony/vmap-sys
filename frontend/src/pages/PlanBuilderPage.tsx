@@ -501,7 +501,13 @@ export function PlanBuilderPage() {
                   <InnerStage content={content} token={token ?? ''} dreamId={dream.id} dreamTitle={dream.title}
                     onContinue={() => chooseInner('READY')} />
                 )}
-                {stage === 'GOALS' && <GoalsStage {...stageArgs} />}
+                {stage === 'GOALS' && (
+                  <GoalsStage {...stageArgs} planGoals={goals} planSteps={steps} onMoveDreamDate={(date) => void moveDreamDate(date)}
+                    onEditDream={() => goTo('DREAM')} onAddSteps={(key) => {
+                      setActiveGoal(key);
+                      goTo('STEPS');
+                    }} />
+                )}
                 {stage === 'STEPS' && (
                   <Stack spacing={3}>
                     <StepsStage {...stageArgs} {...goalArgs} existingSteps={steps} />

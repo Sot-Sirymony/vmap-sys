@@ -173,6 +173,33 @@ public class GoalService {
         }
     }
 
+    /**
+     * V58 (FR-58-11): goals added from Build my plan come after this dream's
+     * other goals, in the order chosen in the draft. The other goals keep their
+     * order (sort order, then creation), now written out, so every list agrees.
+     */
+    public void placeNewGoalsLast(Long dreamId, List<Long> newGoalIds) {
+        if (newGoalIds.isEmpty()) {
+            return;
+        }
+        Dream dream = lookup.dream(dreamId);
+        List<Goal> siblings = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), lookup.userId());
+        Map<Long, Goal> byId = siblings.stream().collect(Collectors.toMap(Goal::getId, goal -> goal));
+        List<Goal> ordered = new java.util.ArrayList<>(siblings.stream()
+                .filter(goal -> !newGoalIds.contains(goal.getId()))
+                .sorted(BY_ORDER)
+                .toList());
+        newGoalIds.stream().map(byId::get).filter(java.util.Objects::nonNull).forEach(ordered::add);
+        for (int index = 0; index < ordered.size(); index++) {
+            ordered.get(index).setSortOrder(index);
+        }
+    }
+
+    /** V58 (FR-58-11): the one goal order: sort order (unset last), then creation. */
+    public static final java.util.Comparator<Goal> BY_ORDER = java.util.Comparator
+            .comparing((Goal goal) -> goal.getSortOrder() == null ? Integer.MAX_VALUE : goal.getSortOrder())
+            .thenComparing(Goal::getId);
+
     public void archiveGoal(Long id) {
         archiveGoal(id, null);
     }

@@ -449,7 +449,7 @@ function GoalRows({ result, busy, onChange, onAdd }: {
             {row.moonshot && <Chip size="small" color="secondary" label={tr('Stretch goal')} />}
           </Box>
           <TextField size="small" label={tr('Goal')} value={row.title} onChange={(event) => update(index, { title: event.target.value })} />
-          <TextField size="small" label={tr('Success criteria')} value={row.successCriteria ?? ''} multiline
+          <TextField size="small" label={tr("How you'll know it's done")} value={row.successCriteria ?? ''} multiline
             onChange={(event) => update(index, { successCriteria: event.target.value })} />
           <TextField size="small" type="date" label={tr('Target date')} value={row.targetDate ?? ''}
             onChange={(event) => update(index, { targetDate: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />

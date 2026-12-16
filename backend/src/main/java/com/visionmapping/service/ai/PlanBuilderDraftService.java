@@ -240,6 +240,8 @@ public class PlanBuilderDraftService {
                 }
             }
         }
+        // V58 (FR-58-11): the goal order chosen in the draft is kept in the plan.
+        goalService.placeNewGoalsLast(dream.getId(), goalIds);
         // PB-FR-23: helpers become links to the participant's partners, or new To Contact partners.
         List<Long> partnerIds = new ArrayList<>();
         List<Long> linkedPartnerIds = new ArrayList<>();

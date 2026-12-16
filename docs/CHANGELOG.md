@@ -17,6 +17,32 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 58.0.0 — Build my plan, step 3: goals that add up to the dream (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
+
+Implements [BRD 58.0.0](VMS_BRD_V58.0.0.md), all three phases, with the proposed answers Q-58-2 (rename in the
+interface only), Q-58-3 (goal order kept, Should), Q-58-4, Q-58-5 and Q-58-6. **No migration**: the goal order uses the
+existing `goals.sort_order` instead of a new `sequence_number` (the method's "delete" step: one order field, already
+used by the vision map). Rule levels, AI rules and D-23-3 are unchanged.
+
+- **Goals in view of the dream** (FR-58-01 to 05, 15): a sticky dream strip ("Done when", "By"), the goal count with
+  the more-than-five line, "How you'll know it's done" (also on the Goals page, the record drawer and the plan
+  assistant), hints and examples, the BRD 56 measure rule on each goal (a hint), a date after the dream's fixed in
+  place with Use {date} or Move the dream, and no static prompts; without AI one line and Add a goal focuses Goal.
+- **Suggestions you understand** (FR-58-06 to 10, 16, 17): the AI's `reason` is kept in the draft and shown as "Why
+  this goal"; description under More; a Stretch chip and a line per Suggest button; **Keep / Kept** as a labelled
+  toggle; **Change suggestions** with six explained choices and the count that will change; placeholder cards with
+  Cancel (a late answer is ignored); the rating folded and asked once after acting; the question says what its
+  answer is for.
+- **Goals that add up** (FR-58-11 to 14, 19): numbered goals with Move up / Move down, the order written to
+  `sort_order` on add (after the dream's other goals) and used by the plan status; the coverage check (Yes / Not yet,
+  a note sent with later goal suggestions, Suggest a goal for this); remove with Undo for 10 seconds, restoring steps
+  and place; existing goals with measure, date, status, step count and Add steps; the dream strip as one line on a
+  phone.
+- Draft JSON: goal `reason`, `goalsCover`, `coverageNote`. Docs: `UAT_V58.md`, `UX_TEST_PLAN_STEP3.md`, user guide,
+  API, `km-review-v58.csv`.
+
+---
+
 ## 57.0.0 — Build my plan, step 2: Inner blockers (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 57.0.0](VMS_BRD_V57.0.0.md), all three phases, with the proposed answers Q-57-2 (seven steps),

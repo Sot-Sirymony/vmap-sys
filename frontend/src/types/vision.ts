@@ -2003,6 +2003,8 @@ export type DraftGoal = {
   steps: DraftStep[];
   // V31 R-07: an AI-suggested goal counts only once approved.
   approved?: boolean;
+  // V58 (FR-58-06): why the AI suggested this goal; shown read-only, never saved to the plan.
+  reason?: string | null;
 };
 
 // V11 Phase 3 (PB-FR-08, PB-FR-09): clarifying answers given in this session; sent with later suggestions.
@@ -2023,6 +2025,9 @@ export type PlanDraftContent = {
   dreamPlannedAnyway?: boolean;
   // V57 (FR-57-14): the day the user last chose Continue on the Inner blockers step (YYYY-MM-DD), for the fast path.
   innerLookedOn?: string | null;
+  // V58 (FR-58-12): the participant's answer to "will the dream be true?", and what is still missing.
+  goalsCover?: '' | 'YES' | 'NOT_YET' | null;
+  coverageNote?: string | null;
 };
 
 // V31 v1 step 3 (DC-FR-48 to DC-FR-50): how often to review one dream, and the reviews it makes due.

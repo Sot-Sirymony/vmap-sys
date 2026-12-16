@@ -197,7 +197,10 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Suggest goals' }));
     expect(await screen.findByText('Save $5,000')).toBeInTheDocument();
     expect(screen.getByText('AI suggestion')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Approve Save $5,000' })).toBeInTheDocument();
+    // V58 (FR-58-16): the rating is asked once the suggestion has been acted on, folded.
+    expect(screen.queryByRole('button', { name: 'Rate these suggestions' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve Save $5,000' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rate these suggestions' }));
     expect(screen.getByRole('button', { name: 'Helpful' })).toBeInTheDocument();
   });
 

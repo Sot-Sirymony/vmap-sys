@@ -599,7 +599,7 @@ export function GoalsPage() {
       <OutcomeOnlyHint level="goal" texts={[title, description, successCriteria]}
         recordKey={crud.editingId != null ? `goal-${crud.editingId}` : undefined} />
       <label className="field-full">
-        {tr('Success Criteria')}
+        {tr("How you'll know it's done")}
         <Textarea value={successCriteria} onChange={(event) => setSuccessCriteria(event.target.value)} />
       </label>
       <label className="field-full">

@@ -147,7 +147,7 @@ public class PlanStatusService {
 
     private Tree tree(Dream dream, Long userId) {
         List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId).stream()
-                .sorted(Comparator.comparing(Goal::getId)).toList();
+                .sorted(com.visionmapping.service.GoalService.BY_ORDER).toList();
         List<VisionStep> steps = new ArrayList<>();
         List<Goal> goalsWithoutSteps = new ArrayList<>();
         for (Goal goal : goals) {

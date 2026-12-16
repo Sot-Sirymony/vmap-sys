@@ -43,7 +43,19 @@ public record PlanDraftContent(
         // V56 (FR-56-13, Q-56-2): the participant chose Plan anyway on Your dream, so its stage mark is Done (planned anyway).
         boolean dreamPlannedAnyway,
         // V57 (FR-57-14): the day the participant last chose Continue on the Inner blockers step, for the fast path.
-        @Pattern(regexp = "^(|\\d{4}-\\d{2}-\\d{2})$") String innerLookedOn) {
+        @Pattern(regexp = "^(|\\d{4}-\\d{2}-\\d{2})$") String innerLookedOn,
+        // V58 (FR-58-12): the participant's own answer to "If all goals are done, will the dream be true?", never a gate.
+        @Pattern(regexp = "^(|YES|NOT_YET)$") String goalsCover,
+        // V58 (FR-58-12): what is still missing, kept for later goal suggestions.
+        @Size(max = 300) String coverageNote) {
+
+    /** Before V58: no coverage answer. */
+    @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+    public PlanDraftContent(List<DraftGoal> goals, List<PlanClarification> clarifications, List<DraftHelper> helpers,
+                            List<DraftRisk> risks, boolean coachCreated, String innerBlockers, ReviewRhythmRequest reviewRhythm,
+                            boolean dreamPlannedAnyway, String innerLookedOn) {
+        this(goals, clarifications, helpers, risks, coachCreated, innerBlockers, reviewRhythm, dreamPlannedAnyway, innerLookedOn, null, null);
+    }
 
     public PlanDraftContent {
         goals = Copies.list(goals);
@@ -100,9 +112,20 @@ public record PlanDraftContent(
             boolean locked,
             @Size(max = 25) List<@NotNull @Valid DraftStep> steps,
             // V31 R-07 (DC-FR-26): an AI-suggested goal counts only once the participant approves it.
-            boolean approved) {
+            boolean approved,
+            // V58 (FR-58-06): the AI's reason for suggesting this goal, shown read-only; never saved to the plan.
+            @Size(max = 1000) String reason) {
         public DraftGoal {
             steps = Copies.list(steps);
+        }
+
+        /** Before V58: no reason. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftGoal(String key, Long existingId, String title, String description, String successCriteria, LocalDate targetDate,
+                         Priority priority, boolean moonshot, Long requestId, boolean edited, boolean locked, List<DraftStep> steps,
+                         boolean approved) {
+            this(key, existingId, title, description, successCriteria, targetDate, priority, moonshot, requestId, edited, locked, steps,
+                    approved, null);
         }
     
     }

@@ -97,7 +97,7 @@ describe('Build my plan, V31 accuracy check', () => {
     // Approved goals fold to one line with Edit; Edit opens the form.
     expect(screen.getByText('Approved')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Edit Use two AI tools' }));
-    expect(screen.getByText("How you'll know this goal is done.")).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: "How you'll know it's done" })).toBeInTheDocument();
   });
 
   it('asks for a reason when a task is set to Blocked (DC-FR-38)', async () => {

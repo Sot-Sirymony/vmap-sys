@@ -117,6 +117,8 @@ export function goalFromSuggestion(suggestion: GoalSuggestion, requestId?: numbe
     requestId: requestId ?? null,
     edited: false,
     steps: [],
+    // V58 (FR-58-06): the AI's reason is kept and shown.
+    reason: suggestion.reason ?? null,
     // V31 R-07: the participant reads and approves each suggested goal.
     approved: false,
   };
@@ -172,7 +174,9 @@ export function taskFromSuggestion(suggestion: TaskSuggestion, requestId?: numbe
  * Existing goals come first, in their plan order, then new goals.
  */
 export function syncWithPlan(content: PlanDraftContent, dreamId: number, goals: Goal[]): PlanDraftContent {
-  const live = goals.filter((goal) => goal.dreamId === dreamId && !goal.archived);
+  // V58 (FR-58-11): the plan's goal order (sort order, then creation), as on the vision map.
+  const live = goals.filter((goal) => goal.dreamId === dreamId && !goal.archived)
+    .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id);
   const containers = new Map(content.goals.filter((goal) => goal.existingId != null).map((goal) => [goal.existingId as number, goal]));
   const existing = live.map((goal) => {
     const kept = containers.get(goal.id);
@@ -196,6 +200,16 @@ export function updateGoal(content: PlanDraftContent, goalKey: string, patch: Pa
 
 export function removeGoal(content: PlanDraftContent, goalKey: string): PlanDraftContent {
   return { ...content, goals: content.goals.filter((goal) => goal.key !== goalKey || goal.existingId != null) };
+}
+
+/** V58 (FR-58-13): Undo puts a removed goal back where it was, with its steps and tasks. */
+export function restoreGoal(content: PlanDraftContent, goal: DraftGoal, index: number): PlanDraftContent {
+  if (content.goals.some((item) => item.key === goal.key)) {
+    return content;
+  }
+  const goals = [...content.goals];
+  goals.splice(Math.min(Math.max(index, 0), goals.length), 0, goal);
+  return { ...content, goals };
 }
 
 export function addGoals(content: PlanDraftContent, goals: DraftGoal[]): PlanDraftContent {

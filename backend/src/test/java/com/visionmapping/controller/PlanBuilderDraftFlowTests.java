@@ -166,6 +166,41 @@ class PlanBuilderDraftFlowTests {
     }
 
     @Test
+    void newGoalsKeepTheDraftOrderAfterTheDreamsOtherGoals() throws Exception {
+        // V58 (FR-58-11, FR-58-18): order chosen in the draft is kept; the reason and coverage answer stay in the draft.
+        String user = consented(email("order"));
+        long dreamId = dream(user);
+        long existingGoal = goal(user, dreamId);
+        Map<String, Object> second = newGoal("Fix my credit", List.of(oneStep()));
+        second.put("reason", "A clean report lowers the loan cost.");
+        Map<String, Object> first = newGoal("Pick an area", List.of(oneStep()));
+        Map<String, Object> body = new HashMap<>(draft("REVIEW", List.of(first, second)));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> content = new HashMap<>((Map<String, Object>) body.get("content"));
+        content.put("goalsCover", "NOT_YET");
+        content.put("coverageNote", "Nothing about the move itself");
+        body.put("content", content);
+        send(put("/api/ai/plan/drafts/" + dreamId), user, body).andExpect(status().isOk());
+        mockMvc.perform(get("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$.content.goals[1].reason").value("A clean report lowers the loan cost."))
+                .andExpect(jsonPath("$.content.goalsCover").value("NOT_YET"))
+                .andExpect(jsonPath("$.content.coverageNote").value("Nothing about the move itself"));
+
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+                .andExpect(status().isCreated());
+        assertThat(jdbcTemplate.queryForList("select title from goals where dream_id = ? and archived = false order by sort_order",
+                String.class, dreamId)).containsExactly("Save a deposit", "Pick an area", "Fix my credit");
+        assertThat(jdbcTemplate.queryForObject("select sort_order from goals where id = ?", Integer.class, existingGoal)).isZero();
+
+        Map<String, Object> wrong = new HashMap<>(draft("GOALS", List.of(newGoal("Pick an area", List.of()))));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> wrongContent = new HashMap<>((Map<String, Object>) wrong.get("content"));
+        wrongContent.put("goalsCover", "MAYBE");
+        wrong.put("content", wrongContent);
+        send(put("/api/ai/plan/drafts/" + dreamId), user, wrong).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void oneBadItemSavesNothingAndKeepsTheDraft() throws Exception {
         String user = consented(email("bad"));
         long dreamId = dream(user);

@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Collapse from '@mui/material/Collapse';
-import { Check, ChevronDown, ChevronRight, Lock, LockOpen, MoreVertical, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Lock, LockOpen, MoreVertical, RefreshCw, Trash2 } from 'lucide-react';
 import Menu from '@mui/material/Menu';
 import { tr } from '../../i18n/translate';
 import type { Priority, RefineAction } from '../../types/vision';
@@ -60,8 +60,15 @@ function ArrangeMenu({ name, actions }: { name: string; actions: ArrangeActions 
  * suggestion can be locked so refining leaves it alone (PB-FR-20), or swapped
  * for another option (PB-FR-21).
  */
-export function ItemCard({ title, fromAi, existing, edited, locked, onToggleLock, onAnother, busy, onRemove, arrange, children }: {
+export function ItemCard({ title, fromAi, existing, edited, locked, onToggleLock, onAnother, busy, onRemove, arrange, children,
+  number, badges, keepToggle }: {
   title: string;
+  /** V58 (FR-58-11): the item's place, shown as "Goal {n}", with Move up and Move down beside it. */
+  number?: string;
+  /** V58 (FR-58-07): chips such as Stretch. */
+  badges?: ReactNode;
+  /** V58 (FR-58-08): Keep as a labelled toggle instead of the lock icon. */
+  keepToggle?: boolean;
   fromAi?: boolean;
   existing?: boolean;
   edited?: boolean;
@@ -78,7 +85,9 @@ export function ItemCard({ title, fromAi, existing, edited, locked, onToggleLock
     <Box sx={{ display: 'grid', gap: 1, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)',
       bgcolor: existing ? 'action.hover' : 'background.paper' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        {number && <Typography variant="caption" sx={{ fontWeight: 700 }}>{number}</Typography>}
         {existing && <Chip size="small" variant="outlined" label={tr('Already in your plan')} />}
+        {badges}
         {fromAi && <Chip size="small" label={tr('AI suggestion')} />}
         {fromAi && edited && <Chip size="small" variant="outlined" label={tr('Edited')} />}
         {existing && <Typography variant="body2" sx={{ fontWeight: 600 }}>{title}</Typography>}
@@ -88,7 +97,23 @@ export function ItemCard({ title, fromAi, existing, edited, locked, onToggleLock
               {tr('Another option')}
             </MuiButton>
           )}
-          {onToggleLock && (
+          {arrange && number && (
+            <Box sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+              <IconButton size="small" disabled={!arrange.onUp} aria-label={tr('Move {title} up', { title: name })} onClick={arrange.onUp}>
+                <ArrowUp size={16} />
+              </IconButton>
+              <IconButton size="small" disabled={!arrange.onDown} aria-label={tr('Move {title} down', { title: name })} onClick={arrange.onDown}>
+                <ArrowDown size={16} />
+              </IconButton>
+            </Box>
+          )}
+          {onToggleLock && keepToggle && (
+            <MuiButton size="small" variant={locked ? 'contained' : 'outlined'} aria-pressed={!!locked} startIcon={locked ? <Lock size={14} /> : undefined}
+              onClick={onToggleLock}>
+              {locked ? tr('Kept') : tr('Keep')}
+            </MuiButton>
+          )}
+          {onToggleLock && !keepToggle && (
             <IconButton size="small" aria-pressed={!!locked} color={locked ? 'primary' : 'default'}
               aria-label={locked ? tr('Unlock {title}', { title: name }) : tr('Keep {title} when refining', { title: name })}
               onClick={onToggleLock}>
@@ -170,8 +195,15 @@ export function Disclosure({ label, children, open: openProp, onToggle, defaultO
  * approval (R-07). Items the participant made always show their form.
  */
 export function ReviewableItem({ itemKey, title, summary, fromAi, approved, edited, locked, onApprove, onToggleLock, onAnother,
-  busy, onRemove, arrange, needs, children }: {
+  busy, onRemove, arrange, needs, children, number, badges, keepToggle, note, onEdit }: {
   itemKey: string;
+  number?: string;
+  badges?: ReactNode;
+  keepToggle?: boolean;
+  /** V58 (FR-58-06): read-only lines under the title while the suggestion waits, such as Why this goal. */
+  note?: ReactNode;
+  /** V58 (FR-58-16): the participant opened the suggestion to edit it. */
+  onEdit?: () => void;
   title: string;
   summary?: string | null;
   fromAi: boolean;
@@ -201,7 +233,11 @@ export function ReviewableItem({ itemKey, title, summary, fromAi, approved, edit
       setFocusOn(null);
     }
   }, [editing, focusOn, itemKey]);
-  const card = { title, fromAi, edited, locked, onToggleLock, onAnother, busy, onRemove, arrange };
+  const card = { title, fromAi, edited, locked, onToggleLock, onAnother, busy, onRemove, arrange, number, badges, keepToggle };
+  const startEdit = () => {
+    setEditing(true);
+    onEdit?.();
+  };
   if (!fromAi) {
     return <ItemCard {...card}>{children}</ItemCard>;
   }
@@ -220,6 +256,7 @@ export function ReviewableItem({ itemKey, title, summary, fromAi, approved, edit
     return (
       <ItemCard {...card}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{title || tr('Untitled')}</Typography>
+        {note}
         {summary && <Typography variant="body2" color="text.secondary">{summary}</Typography>}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Button id={fieldId(itemKey, 'approve')} aria-label={tr('Approve {title}', { title: name })}
@@ -233,7 +270,7 @@ export function ReviewableItem({ itemKey, title, summary, fromAi, approved, edit
             }}>
             {tr('Approve')}
           </Button>
-          <Button variant="secondary" aria-label={tr('Edit {title}', { title: name })} onClick={() => setEditing(true)}>{tr('Edit')}</Button>
+          <Button variant="secondary" aria-label={tr('Edit {title}', { title: name })} onClick={startEdit}>{tr('Edit')}</Button>
           <Button variant="text" aria-label={tr('Remove {title}', { title: name })} onClick={onRemove}>{tr('Remove')}</Button>
         </Box>
       </ItemCard>
@@ -246,7 +283,7 @@ export function ReviewableItem({ itemKey, title, summary, fromAi, approved, edit
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{title || tr('Untitled')}</Typography>
       {summary && <Typography variant="body2" color="text.secondary">{summary}</Typography>}
       <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>{tr('Approved')}</Typography>
-      <MuiButton size="small" sx={{ ml: 'auto' }} aria-label={tr('Edit {title}', { title: name })} onClick={() => setEditing(true)}>
+      <MuiButton size="small" sx={{ ml: 'auto' }} aria-label={tr('Edit {title}', { title: name })} onClick={startEdit}>
         {tr('Edit')}
       </MuiButton>
     </Box>
@@ -302,8 +339,10 @@ export function ApproveAll({ count, onApprove }: { count: number; onApprove: () 
  * answer is kept in the draft and used by the next suggestion; Suggest anyway
  * skips further questions.
  */
-export function AnswerQuestion({ question, busy, onAnswer, onSuggestAnyway }: {
+export function AnswerQuestion({ question, busy, onAnswer, onSuggestAnyway, effect }: {
   question?: string | null;
+  /** V58 (FR-58-17): what the answer is used for. */
+  effect?: string;
   busy: boolean;
   onAnswer: (answer: string) => void;
   onSuggestAnyway: () => void;
@@ -316,6 +355,7 @@ export function AnswerQuestion({ question, busy, onAnswer, onSuggestAnyway }: {
     <Alert severity="info" icon={false}>
       <Stack spacing={1}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{question}</Typography>
+        {effect && <Typography variant="caption" color="text.secondary">{effect}</Typography>}
         <TextField size="small" label={tr('Your answer')} value={answer} multiline minRows={2}
           slotProps={{ htmlInput: { maxLength: 1000 } }} onChange={(event) => setAnswer(event.target.value)} />
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
