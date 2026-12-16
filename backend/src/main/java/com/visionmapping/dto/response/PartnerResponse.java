@@ -47,6 +47,10 @@ public record PartnerResponse(
         // V44 (FR-22): the last time the user was in touch, from the contact log.
         java.time.LocalDate lastContactOn,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        // V66 (GS-FR-21, D-66-5): what they bring, what I offer, and the stage the status shows as.
+        String brings,
+        String iOffer,
+        String stage
 ) {
 }

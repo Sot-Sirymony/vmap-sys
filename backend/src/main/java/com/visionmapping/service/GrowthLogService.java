@@ -1,0 +1,328 @@
+package com.visionmapping.service;
+
+import com.visionmapping.dto.request.GrowthRequests.CharacterRequest;
+import com.visionmapping.dto.request.GrowthRequests.CriticismRequest;
+import com.visionmapping.dto.request.GrowthRequests.GoalGapRequest;
+import com.visionmapping.dto.request.GrowthRequests.PassionCheckRequest;
+import com.visionmapping.dto.request.GrowthRequests.RelationshipRequest;
+import com.visionmapping.dto.request.GrowthRequests.SetbackRequest;
+import com.visionmapping.dto.response.GrowthResponses.CharacterResponse;
+import com.visionmapping.dto.response.GrowthResponses.CriticismResponse;
+import com.visionmapping.dto.response.GrowthResponses.GoalGapResponse;
+import com.visionmapping.dto.response.GrowthResponses.PassionCheckResponse;
+import com.visionmapping.dto.response.GrowthResponses.PassionCheckView;
+import com.visionmapping.dto.response.GrowthResponses.RelationshipResponse;
+import com.visionmapping.dto.response.GrowthResponses.SetbackResponse;
+import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.CharacterEntry;
+import com.visionmapping.entity.CriticismEntry;
+import com.visionmapping.entity.Dream;
+import com.visionmapping.entity.GoalGap;
+import com.visionmapping.entity.PassionCheck;
+import com.visionmapping.entity.RelationshipEntry;
+import com.visionmapping.entity.SetbackAttempt;
+import com.visionmapping.exception.BusinessRuleException;
+import com.visionmapping.exception.ResourceNotFoundException;
+import com.visionmapping.repository.CharacterEntryRepository;
+import com.visionmapping.repository.CriticismEntryRepository;
+import com.visionmapping.repository.DreamRepository;
+import com.visionmapping.repository.GoalGapRepository;
+import com.visionmapping.repository.PassionCheckRepository;
+import com.visionmapping.repository.RelationshipEntryRepository;
+import com.visionmapping.repository.SetbackAttemptRepository;
+import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.lang.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * V66 (GS-FR-20, GS-FR-23, GS-FR-26 to GS-FR-29, BR-13 to BR-15): gaps per
+ * goal, setbacks and attempts, criticism, character and relationship logs, and
+ * the weekly passion check. All private to their owner (GS-NFR-03): another
+ * user's record answers 404, and no coach or AI reads them.
+ */
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class GrowthLogService {
+
+    static final int LOW_ENERGY = 2;
+
+    private final EntityLookup lookup;
+    private final GrowthClock growthClock;
+    private final GoalGapRepository goalGapRepository;
+    private final SetbackAttemptRepository setbackRepository;
+    private final CriticismEntryRepository criticismRepository;
+    private final CharacterEntryRepository characterRepository;
+    private final RelationshipEntryRepository relationshipRepository;
+    private final PassionCheckRepository passionCheckRepository;
+    private final DreamRepository dreamRepository;
+
+    // ---- Gaps per goal (GS-FR-20, BR-13) ----
+
+    @Transactional(readOnly = true)
+    public List<GoalGapResponse> gaps(@Nullable Long goalId) {
+        Long userId = lookup.userId();
+        List<GoalGap> gaps = goalId == null ? goalGapRepository.findByUser_IdAndArchivedFalse(userId)
+                : goalGapRepository.findByUser_IdAndGoal_IdAndArchivedFalse(userId, goalId);
+        return gaps.stream().sorted(Comparator.comparing(GoalGap::getId)).map(GrowthLogService::gap).toList();
+    }
+
+    public GoalGapResponse createGap(GoalGapRequest request) {
+        GoalGap gap = GoalGap.builder().user(lookup.currentUser()).goal(lookup.goal(request.goalId())).build();
+        fillGap(gap, request);
+        return gap(goalGapRepository.save(gap));
+    }
+
+    public GoalGapResponse updateGap(Long id, GoalGapRequest request) {
+        GoalGap gap = own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived, "Gap");
+        gap.setGoal(lookup.goal(request.goalId()));
+        fillGap(gap, request);
+        return gap(gap);
+    }
+
+    public void archiveGap(Long id) {
+        own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived, "Gap").setArchived(true);
+    }
+
+    private static void fillGap(GoalGap gap, GoalGapRequest request) {
+        gap.setGapType(request.gapType());
+        gap.setDescription(request.description().trim());
+        gap.setSource(blankToNull(request.source()));
+    }
+
+    static GoalGapResponse gap(GoalGap gap) {
+        return new GoalGapResponse(gap.getId(), gap.getGoal().getId(), gap.getGapType(), gap.getDescription(), gap.getSource(),
+                gap.getSource() == null, gap.getCreatedAt());
+    }
+
+    // ---- Setbacks and attempts (GS-FR-23, BR-14) ----
+
+    @Transactional(readOnly = true)
+    public List<SetbackResponse> setbacks() {
+        return setbackRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+                .sorted(Comparator.comparing(SetbackAttempt::getEntryDate).thenComparing(SetbackAttempt::getId).reversed())
+                .map(GrowthLogService::setback).toList();
+    }
+
+    public SetbackResponse createSetback(SetbackRequest request) {
+        AppUser user = lookup.currentUser();
+        SetbackAttempt entry = SetbackAttempt.builder().user(user).build();
+        fillSetback(entry, request, user);
+        return setback(setbackRepository.save(entry));
+    }
+
+    public SetbackResponse updateSetback(Long id, SetbackRequest request) {
+        SetbackAttempt entry = own(setbackRepository, id, SetbackAttempt::getUser, SetbackAttempt::isArchived, "Setback");
+        fillSetback(entry, request, entry.getUser());
+        return setback(entry);
+    }
+
+    public void archiveSetback(Long id) {
+        own(setbackRepository, id, SetbackAttempt::getUser, SetbackAttempt::isArchived, "Setback").setArchived(true);
+    }
+
+    private void fillSetback(SetbackAttempt entry, SetbackRequest request, AppUser user) {
+        if ("COMPLETE".equals(request.status()) && (blankToNull(request.lesson()) == null || blankToNull(request.nextTry()) == null)) {
+            throw new BusinessRuleException("Write the lesson and your next try before you mark this complete.");
+        }
+        entry.setGoal(lookup.optionalGoal(request.goalId()));
+        entry.setEntryDate(dateOr(request.entryDate(), user));
+        entry.setWhatHappened(request.whatHappened().trim());
+        entry.setResult(blankToNull(request.result()));
+        entry.setCauses(blankToNull(request.causes()));
+        entry.setLesson(blankToNull(request.lesson()));
+        entry.setNextTry(blankToNull(request.nextTry()));
+        entry.setStatus(request.status());
+    }
+
+    static SetbackResponse setback(SetbackAttempt entry) {
+        return new SetbackResponse(entry.getId(), entry.getGoal() == null ? null : entry.getGoal().getId(),
+                entry.getGoal() == null ? null : entry.getGoal().getTitle(), entry.getEntryDate(), entry.getWhatHappened(),
+                entry.getResult(), entry.getCauses(), entry.getLesson(), entry.getNextTry(), entry.getStatus());
+    }
+
+    // ---- Criticism log (GS-FR-26) ----
+
+    @Transactional(readOnly = true)
+    public List<CriticismResponse> criticism() {
+        return criticismRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+                .sorted(Comparator.comparing(CriticismEntry::getEntryDate).thenComparing(CriticismEntry::getId).reversed())
+                .map(GrowthLogService::criticism).toList();
+    }
+
+    public CriticismResponse createCriticism(CriticismRequest request) {
+        AppUser user = lookup.currentUser();
+        CriticismEntry entry = CriticismEntry.builder().user(user).build();
+        fillCriticism(entry, request, user);
+        return criticism(criticismRepository.save(entry));
+    }
+
+    public CriticismResponse updateCriticism(Long id, CriticismRequest request) {
+        CriticismEntry entry = own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived, "Criticism entry");
+        fillCriticism(entry, request, entry.getUser());
+        return criticism(entry);
+    }
+
+    public void archiveCriticism(Long id) {
+        own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived, "Criticism entry").setArchived(true);
+    }
+
+    private void fillCriticism(CriticismEntry entry, CriticismRequest request, AppUser user) {
+        entry.setEntryDate(dateOr(request.entryDate(), user));
+        entry.setSource(request.source().trim());
+        entry.setWhatSaid(request.whatSaid().trim());
+        entry.setUsefulPart(blankToNull(request.usefulPart()));
+        entry.setChangePlanned(blankToNull(request.changePlanned()));
+    }
+
+    static CriticismResponse criticism(CriticismEntry entry) {
+        return new CriticismResponse(entry.getId(), entry.getEntryDate(), entry.getSource(), entry.getWhatSaid(),
+                entry.getUsefulPart(), entry.getChangePlanned());
+    }
+
+    // ---- Character log (GS-FR-28) ----
+
+    @Transactional(readOnly = true)
+    public List<CharacterResponse> character() {
+        return characterRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+                .sorted(Comparator.comparing(CharacterEntry::getEntryDate).thenComparing(CharacterEntry::getId).reversed())
+                .map(GrowthLogService::character).toList();
+    }
+
+    public CharacterResponse createCharacter(CharacterRequest request) {
+        AppUser user = lookup.currentUser();
+        CharacterEntry entry = CharacterEntry.builder().user(user).build();
+        fillCharacter(entry, request, user);
+        return character(characterRepository.save(entry));
+    }
+
+    public CharacterResponse updateCharacter(Long id, CharacterRequest request) {
+        CharacterEntry entry = own(characterRepository, id, CharacterEntry::getUser, CharacterEntry::isArchived, "Character entry");
+        fillCharacter(entry, request, entry.getUser());
+        return character(entry);
+    }
+
+    public void archiveCharacter(Long id) {
+        own(characterRepository, id, CharacterEntry::getUser, CharacterEntry::isArchived, "Character entry").setArchived(true);
+    }
+
+    private void fillCharacter(CharacterEntry entry, CharacterRequest request, AppUser user) {
+        entry.setEntryDate(dateOr(request.entryDate(), user));
+        entry.setQuality(request.quality().trim());
+        entry.setSituation(request.situation().trim());
+        entry.setWhatIDid(blankToNull(request.whatIDid()));
+        entry.setResult(blankToNull(request.result()));
+    }
+
+    static CharacterResponse character(CharacterEntry entry) {
+        return new CharacterResponse(entry.getId(), entry.getEntryDate(), entry.getQuality(), entry.getSituation(),
+                entry.getWhatIDid(), entry.getResult());
+    }
+
+    // ---- Relationship log (GS-FR-29) ----
+
+    @Transactional(readOnly = true)
+    public List<RelationshipResponse> relationships() {
+        return relationshipRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+                .sorted(Comparator.comparing(RelationshipEntry::getEntryDate).thenComparing(RelationshipEntry::getId).reversed())
+                .map(GrowthLogService::relationship).toList();
+    }
+
+    public RelationshipResponse createRelationship(RelationshipRequest request) {
+        AppUser user = lookup.currentUser();
+        RelationshipEntry entry = RelationshipEntry.builder().user(user).build();
+        fillRelationship(entry, request, user);
+        return relationship(relationshipRepository.save(entry));
+    }
+
+    public RelationshipResponse updateRelationship(Long id, RelationshipRequest request) {
+        RelationshipEntry entry = own(relationshipRepository, id, RelationshipEntry::getUser, RelationshipEntry::isArchived,
+                "Relationship entry");
+        fillRelationship(entry, request, entry.getUser());
+        return relationship(entry);
+    }
+
+    public void archiveRelationship(Long id) {
+        own(relationshipRepository, id, RelationshipEntry::getUser, RelationshipEntry::isArchived, "Relationship entry")
+                .setArchived(true);
+    }
+
+    private void fillRelationship(RelationshipEntry entry, RelationshipRequest request, AppUser user) {
+        entry.setEntryDate(dateOr(request.entryDate(), user));
+        entry.setPerson(request.person().trim());
+        entry.setWhatHappened(request.whatHappened().trim());
+        entry.setListenedFirst(request.listenedFirst());
+        entry.setAnsweredGently(request.answeredGently());
+        entry.setAdmittedPart(request.admittedPart());
+        entry.setDidGood(request.didGood());
+        entry.setStatus(request.status());
+    }
+
+    static RelationshipResponse relationship(RelationshipEntry entry) {
+        return new RelationshipResponse(entry.getId(), entry.getEntryDate(), entry.getPerson(), entry.getWhatHappened(),
+                entry.isListenedFirst(), entry.isAnsweredGently(), entry.isAdmittedPart(), entry.isDidGood(), entry.getStatus());
+    }
+
+    // ---- Passion check (GS-FR-27, BR-15) ----
+
+    @Transactional(readOnly = true)
+    public PassionCheckResponse passion() {
+        AppUser user = lookup.currentUser();
+        LocalDate week = GrowthClock.weekStart(growthClock.today(user));
+        List<PassionCheck> history = passionCheckRepository.findByUser_IdOrderByWeekStartDesc(user.getId());
+        Optional<Dream> current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(user.getId());
+        PassionCheck thisWeek = history.stream().filter(check -> check.getWeekStart().equals(week)).findFirst().orElse(null);
+        boolean revisit = history.size() >= 2 && history.get(0).getEnergy() <= LOW_ENERGY
+                && history.get(1).getEnergy() <= LOW_ENERGY;
+        return new PassionCheckResponse(week, thisWeek == null ? null : passionView(thisWeek),
+                history.stream().map(GrowthLogService::passionView).toList(), revisit,
+                current.map(Dream::getId).orElse(null), current.map(Dream::getTitle).orElse(null),
+                current.map(Dream::getWhyImportant).orElse(null));
+    }
+
+    /** One check per week: saving again this week changes it. */
+    public PassionCheckResponse savePassion(PassionCheckRequest request) {
+        AppUser user = lookup.currentUser();
+        LocalDate week = GrowthClock.weekStart(growthClock.today(user));
+        PassionCheck check = passionCheckRepository.findByUser_IdAndWeekStart(user.getId(), week)
+                .orElseGet(() -> PassionCheck.builder().user(user).weekStart(week).build());
+        check.setEnergy(request.energy());
+        check.setWhyMatters(blankToNull(request.whyMatters()));
+        check.setDream(dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(user.getId()).orElse(null));
+        passionCheckRepository.save(check);
+        return passion();
+    }
+
+    static PassionCheckView passionView(PassionCheck check) {
+        return new PassionCheckView(check.getId(), check.getWeekStart(), check.getDream() == null ? null : check.getDream().getId(),
+                check.getEnergy(), check.getWhyMatters());
+    }
+
+    // ---- Shared ----
+
+    /** GS-FR-01: the record when it is the caller's own and not archived, else 404. */
+    private <T> T own(JpaRepository<T, Long> repository, Long id, Function<T, AppUser> owner, java.util.function.Predicate<T> archived,
+            String what) {
+        return repository.findById(id)
+                .filter(entity -> owner.apply(entity).getId().equals(lookup.userId()) && !archived.test(entity))
+                .orElseThrow(() -> new ResourceNotFoundException(what + " not found: " + id));
+    }
+
+    private LocalDate dateOr(@Nullable LocalDate date, AppUser user) {
+        return date == null ? growthClock.today(user) : date;
+    }
+
+    @Nullable
+    static String blankToNull(@Nullable String text) {
+        return text == null || text.isBlank() ? null : text.trim();
+    }
+}

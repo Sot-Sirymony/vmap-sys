@@ -32,6 +32,15 @@ public record ReviewRequest(
         @Size(max = 2000) String diligenceNote,
         // FR-59.3: optional — if answered, spawns a Person-agnostic (OTHER
         // category) GratitudeEntry; never persisted on the Review itself.
-        @Size(max = 2000) String gratitudeNote
+        @Size(max = 2000) String gratitudeNote,
+        // V66 (D-66-12): the reviewed week (its Monday), its top verse and next week's focus. Left out keeps
+        // what is saved; topVerseId 0 and a blank focus clear.
+        java.time.LocalDate weekStart,
+        Long topVerseId,
+        @Size(max = 2000) String nextWeekFocus
 ) {
+    /** The request before V66, with the V66 fields left out. */
+    public ReviewRequest(ReviewType reviewType, LocalDateTime reviewDate, String letterRank, Long relatedVisionAreaId, Long relatedDreamId, String summary, String completedTasks, String delayedTasks, String blockedTasks, String lessonsLearned, String nextActions, Boolean diligenceClearVision, Boolean diligenceWorkedPlan, Boolean diligenceUsedLeverage, Boolean diligencePriorityFirst, Boolean diligenceSmarterRoute, Boolean diligenceRightlyPlanned, Boolean diligenceRightlyPerformed, Boolean diligenceExpeditious, Boolean diligenceEfficient, Boolean diligenceQualityOutcome, String diligenceNote, String gratitudeNote) {
+        this(reviewType, reviewDate, letterRank, relatedVisionAreaId, relatedDreamId, summary, completedTasks, delayedTasks, blockedTasks, lessonsLearned, nextActions, diligenceClearVision, diligenceWorkedPlan, diligenceUsedLeverage, diligencePriorityFirst, diligenceSmarterRoute, diligenceRightlyPlanned, diligenceRightlyPerformed, diligenceExpeditious, diligenceEfficient, diligenceQualityOutcome, diligenceNote, gratitudeNote, null, null, null);
+    }
 }

@@ -180,7 +180,12 @@ describe('TodayPage (V55)', () => {
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /Call the bank/ }));
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /Book the notary/ }));
     expect(dialog).toHaveTextContent('You can pick up to three.');
-    expect(within(dialog).getByRole('checkbox', { name: /Read the contract/ })).toBeDisabled();
+    // V66 (GS-FR-16, BR-04): a fourth pick explains the limit and offers to replace one; keeping the three changes nothing.
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Read the contract/ }));
+    const full = within(dialog).getByRole('alertdialog', { name: 'Your top 3 is full' });
+    expect(within(full).getByRole('button', { name: /Replace "Call the bank"/ })).toBeInTheDocument();
+    await userEvent.click(within(full).getByRole('button', { name: 'Keep my three' }));
+    expect(within(dialog).getByRole('checkbox', { name: /Read the contract/ })).not.toBeChecked();
     // Does it fit? 3 h + 4 h + no estimate against 3 h a day.
     expect(dialog).toHaveTextContent('Your focus is about 7 h · you have about 3 h a day.');
     expect(dialog).toHaveTextContent('1 item without an estimate');

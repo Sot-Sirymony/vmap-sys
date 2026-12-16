@@ -118,6 +118,16 @@ public class Review extends BaseAuditableEntity implements PlanLinked {
     @Column(name = "diligence_note", length = 2000)
     private String diligenceNote;
 
+    /** V66 (D-66-12, GS-FR-30): the Monday of the reviewed week, its top verse, and next week's focus. */
+    @Column(name = "week_start")
+    private java.time.LocalDate weekStart;
+
+    @Column(name = "top_verse_id")
+    private Long topVerseId;
+
+    @Column(name = "next_week_focus", length = 2000)
+    private String nextWeekFocus;
+
     @Column(nullable = false)
     private boolean archived;
 }

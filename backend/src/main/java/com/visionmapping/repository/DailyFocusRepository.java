@@ -16,4 +16,7 @@ public interface DailyFocusRepository extends JpaRepository<DailyFocus, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from DailyFocus f where f.user.id = :userId and f.focusDate = :date")
     void deleteForDay(@Param("userId") Long userId, @Param("date") LocalDate date);
+
+    /** V66 (BR-05): the top 3 of a week. */
+    List<DailyFocus> findByUser_IdAndFocusDateBetween(Long userId, LocalDate from, LocalDate to);
 }

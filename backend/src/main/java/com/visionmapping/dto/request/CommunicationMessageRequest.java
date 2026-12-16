@@ -28,6 +28,14 @@ public record CommunicationMessageRequest(
         LocalDate followUpDate,
         // V38.12: the obstacle and helper a message from "Write a message" was written for; both optional.
         Long relatedObstacleId,
-        Long relatedHelperId
+        Long relatedHelperId,
+        // V66 (D-66-15): left out keeps what is saved; blank clears.
+        @Size(max = 2000) String theirLoss,
+        @Size(max = 2000) String myProof,
+        @Size(max = 2000) String result
 ) {
+    /** The request before V66, with the V66 fields left out. */
+    public CommunicationMessageRequest(Long partnerId, Long relatedDreamId, Long relatedGoalId, Long relatedTaskId, String audience, String purpose, String subject, String hook, String problem, String request, String benefitToPartner, String wordPicture, String expectedOutcome, String objectionsAndAnswers, String socialProof, String valueComparison, String callToAction, String messageBody, CommunicationStatus status, LocalDate followUpDate, Long relatedObstacleId, Long relatedHelperId) {
+        this(partnerId, relatedDreamId, relatedGoalId, relatedTaskId, audience, purpose, subject, hook, problem, request, benefitToPartner, wordPicture, expectedOutcome, objectionsAndAnswers, socialProof, valueComparison, callToAction, messageBody, status, followUpDate, relatedObstacleId, relatedHelperId, null, null, null);
+    }
 }

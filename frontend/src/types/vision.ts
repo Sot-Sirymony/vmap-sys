@@ -36,7 +36,9 @@ export type Insight = {
 export type LifecycleStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'ARCHIVED';
 export type DreamStatus = 'IDEA' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'ARCHIVED';
 export type DreamType = 'SHORT_TERM' | 'LONG_TERM' | 'LIFETIME';
-export type PartnerStatus = 'TO_CONTACT' | 'CONTACTED' | 'AGREED' | 'ACTIVE' | 'WAITING' | 'DECLINED' | 'COMPLETED';
+export type PartnerStatus = 'TO_CONTACT' | 'CONTACTED' | 'IN_TALKS' | 'AGREED' | 'ACTIVE' | 'WAITING' | 'DECLINED' | 'COMPLETED';
+/** V66 (D-66-5): the five stages shown over the statuses. */
+export type PartnerStage = 'IDENTIFIED' | 'CONTACTED' | 'IN_TALKS' | 'AGREED' | 'DECLINED';
 export type PartnerSupportType = 'MENTOR' | 'EXPERT' | 'ADVISOR' | 'COLLEAGUE' | 'FINANCIAL' | 'TECHNICAL' | 'EMOTIONAL' | 'OTHER';
 // FR-15.2: the exchange basis a partner responds to.
 export type OfferType = 'MONEY' | 'SHARED_VISION' | 'RECOGNITION' | 'EXPERIENCE' | 'OTHER';
@@ -85,6 +87,8 @@ export type VisionAreaRequest = {
 };
 
 export type Dream = {
+  /** V66 (D-66-3): the current dream. */
+  current?: boolean;
   id: number;
   code: string;
   visionAreaId: number;
@@ -168,6 +172,8 @@ export type DreamRequest = {
 };
 
 export type Goal = {
+  /** V66 (D-66-7): the goal's own life area. */
+  visionAreaId?: number | null;
   id: number;
   code: string;
   dreamId: number;
@@ -202,6 +208,8 @@ export type Goal = {
 };
 
 export type GoalRequest = {
+  /** V66 (D-66-7): left out keeps; 0 clears. */
+  visionAreaId?: number | null;
   dreamId: number;
   title: string;
   description?: string;
@@ -216,6 +224,11 @@ export type GoalRequest = {
 };
 
 export type VisionStep = {
+  /** V66 (GS-FR-06): backup path, switch sign, path in use (MAIN or BACKUP) and planned week (a Monday). */
+  backupPath?: string | null;
+  switchTrigger?: string | null;
+  activePath?: 'MAIN' | 'BACKUP';
+  plannedWeek?: string | null;
   id: number;
   code: string;
   goalId: number;
@@ -363,6 +376,10 @@ export type TaskSplitRequest = { rows: TaskSplitRow[]; originalOutcome: TaskSpli
 export type TaskSplitResult = { created: TaskItem[]; original: TaskItem };
 
 export type Partner = {
+  /** V66 (GS-FR-21, D-66-5): what they bring, what I offer, and the stage shown over the status. */
+  brings?: string | null;
+  iOffer?: string | null;
+  stage?: PartnerStage | null;
   /** V38.10: the task or step made to act on it; its status follows that action. */
   action?: HelperAction | null;
   /** V44 (FR-22): the last time the user was in touch, from the contact log. */
@@ -403,6 +420,9 @@ export type Partner = {
 };
 
 export type PartnerRequest = {
+  /** V66 (GS-FR-21). */
+  brings?: string | null;
+  iOffer?: string | null;
   name: string;
   role?: string;
   organization?: string;
@@ -464,6 +484,10 @@ export type IdealPartnerProfile = {
 export type IdealPartnerProfileRequest = Omit<IdealPartnerProfile, 'id' | 'archived'>;
 
 export type CommunicationMessage = {
+  /** V66 (D-66-15). */
+  theirLoss?: string | null;
+  myProof?: string | null;
+  result?: string | null;
   /** V38.10: the task or step made to act on it; its status follows that action. */
   action?: HelperAction | null;
   id: number;
@@ -501,6 +525,10 @@ export type CommunicationMessage = {
 export type CommunicationMessageRequest = Omit<CommunicationMessage, 'id' | 'archived' | 'sentOn' | 'replyToMessageId'>;
 
 export type Review = {
+  /** V66 (D-66-12): the reviewed week, its top verse and next week's focus. */
+  weekStart?: string | null;
+  topVerseId?: number | null;
+  nextWeekFocus?: string | null;
   id: number;
   reviewType: ReviewType;
   reviewDate: string;
@@ -735,6 +763,9 @@ export type ModuleField = { key: string; label: string; type: string };
 export type ModuleRow = Record<string, string>;
 
 export type LearningModuleSummary = {
+  /** V66 (D-66-8): the action step, and when it was ticked. */
+  actionStep?: string | null;
+  actionDoneAt?: string | null;
   number: number;
   position: number;
   stage: ModuleStage;
@@ -985,6 +1016,11 @@ export type ReminderSettings = {
   reportReminderDay?: number | null;
   /** V32 D-32-11: the weekly Streamline nudge. */
   streamlineNudges?: boolean;
+  /** V66 GS-FR-34: morning, evening and weekly review reminders, each off by default. */
+  morning?: boolean;
+  evening?: boolean;
+  weeklyReview?: boolean;
+  eveningHour?: number;
 };
 
 export type ReportReminderCadence = 'NONE' | 'WEEKLY' | 'MONTHLY';

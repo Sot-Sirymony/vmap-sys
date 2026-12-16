@@ -43,6 +43,8 @@ public class ReviewService {
     private final VisionMappingMapper mapper;
     private final ReviewRepository reviewRepository;
     private final GratitudeEntryRepository gratitudeEntryRepository;
+    private final com.visionmapping.service.support.GrowthClock growthClock;
+    private final com.visionmapping.repository.VerseRepository verseRepository;
 
     @Cacheable(CacheConfig.REVIEW_LIST_CACHE)
     @Transactional(readOnly = true)
@@ -90,6 +92,7 @@ public class ReviewService {
                 .diligenceScorePercent(computeDiligenceScore(request))
                 .diligenceNote(request.diligenceNote())
                 .build();
+        applyWeekFields(entity, request);
         ReviewResponse response = mapper.toResponse(reviewRepository.save(entity));
         maybeLogGratitude(request);
         return response;
@@ -127,6 +130,7 @@ public class ReviewService {
         entity.setDiligenceQualityOutcome(request.diligenceQualityOutcome());
         entity.setDiligenceScorePercent(computeDiligenceScore(request));
         entity.setDiligenceNote(request.diligenceNote());
+        applyWeekFields(entity, request);
         ReviewResponse response = mapper.toResponse(entity);
         maybeLogGratitude(request);
         return response;
@@ -206,5 +210,35 @@ public class ReviewService {
         answers.add(request.diligenceEfficient());
         answers.add(request.diligenceQualityOutcome());
         return answers;
+    }
+
+    /**
+     * V66 (D-66-12, BR-16): the week, its top verse and next week's focus. For
+     * the current week the top verse and the focus open on Sunday; past weeks
+     * are open. The verse must be the user's own (404 otherwise).
+     */
+    private void applyWeekFields(Review entity, ReviewRequest request) {
+        if (request.weekStart() != null) {
+            entity.setWeekStart(com.visionmapping.service.support.GrowthClock.weekStart(request.weekStart()));
+        }
+        boolean focusGiven = request.nextWeekFocus() != null && !request.nextWeekFocus().isBlank();
+        boolean verseGiven = request.topVerseId() != null && request.topVerseId() != 0;
+        if ((focusGiven || verseGiven) && entity.getWeekStart() != null) {
+            java.time.LocalDate today = growthClock.today(lookup.currentUser());
+            if (!today.isAfter(entity.getWeekStart().plusDays(5))) {
+                throw new com.visionmapping.exception.BusinessRuleException(
+                        "The top verse and next week's focus open on Sunday, when the week is nearly done.");
+            }
+        }
+        if (request.topVerseId() != null) {
+            entity.setTopVerseId(request.topVerseId() == 0 ? null : verseRepository.findById(request.topVerseId())
+                    .filter(verse -> verse.getUser().getId().equals(lookup.userId()))
+                    .orElseThrow(() -> new com.visionmapping.exception.ResourceNotFoundException(
+                            "Verse not found: " + request.topVerseId()))
+                    .getId());
+        }
+        if (request.nextWeekFocus() != null) {
+            entity.setNextWeekFocus(focusGiven ? request.nextWeekFocus().trim() : null);
+        }
     }
 }

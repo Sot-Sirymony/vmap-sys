@@ -17,6 +17,36 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 66.0.0 — Personal growth system: fill the gaps, keep everything (built; awaiting UAT, the content review, the Khmer review and sign-off)
+
+Implements [BRD 66.0.0](VMS_BRD_V66.0.0.md), all three phases (Must, Should, Could), on decision D-66-1: keep every
+existing feature and fill only the gaps against the combined personal growth BRD. Migrations `V124` to `V139` are
+additive only (BR-66-1); `V139` stores the evening reminder's last-sent day for GS-FR-34. Session action steps and the
+18 chain statements are original placeholder wording, pending the content review (Q-66-1, R-66-3).
+
+- **Shared core** (GS-FR-01 to 17): the current dream (one per user; others keep their status), a goal life area and
+  "0 of 0 steps", step backup path / switch sign / path in use / planned week with the "Add a backup path" flag; the
+  **Daily Log** (Proverbs chapter by date in the user's time zone, WEB text; verse of the day; one action; the top
+  dream step suggested from this week's plan; minutes; evening Yes / Partly / No and a lesson; complete days and the
+  streak); top-3 scores and **task diligence %**; the fourth-task dialog.
+- **Mentoring tools** (GS-FR-18 to 23): **Profile Assessment** (10 × 1–5, Achiever / Pursuer / Drifter, 90-day
+  retake), a module **action step** that completes it and unlocks the next, **gaps by goal** with Source needed,
+  partner **stages** and the *In talks* status, what they bring, request fields (their loss, my proof, result), and
+  **Setbacks & Attempts**.
+- **Dream conversion** (GS-FR-24 to 27): the **full chain check** (18 × 1–10, focus chain, 30-day retake; the quick
+  check is unchanged), **Chain Plans** with linked inner blockers, **Criticism Log**, **Passion Check**.
+- **Wisdom tools** (GS-FR-28, 29): **Verse Library**, **Character Log**, **Relationship Log** (four-step checklist).
+- **Reviews and account** (GS-FR-30 to 35): generated weekly summary (engines 0–5, flags, Sunday-only top verse and
+  next week's focus), monthly summary, dashboard growth panel with an 8-week chart, guided setup in Build my plan,
+  CSV zip and PDF of all records plus the new Excel sheets, morning / evening / Sunday reminders (off by default), and
+  the regrouped sidebar (Dashboard, Weekly Review, Monthly Review; four collapsible groups).
+- Private logs are owner only; coaches and the AI never read them (GS-NFR-03). Account export and deletion include
+  every new table (GS-NFR-07).
+- Checks: backend `mvn verify` passes (line 95.0 %, branch 77.3 %); frontend 227 files, 2,179 tests pass; the build
+  passes. Docs: `UAT_V66.md`, API, user guide, `km-review-v66.csv` (321 Khmer first drafts).
+
+---
+
 ## 58.0.0 — Build my plan, step 3: goals that add up to the dream (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 58.0.0](VMS_BRD_V58.0.0.md), all three phases, with the proposed answers Q-58-2 (rename in the

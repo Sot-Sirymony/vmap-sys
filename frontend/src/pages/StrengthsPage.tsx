@@ -39,6 +39,9 @@ import { PageProblemsPanel } from '../components/diagnostics/PageProblemsPanel';
 import { GapCoverDialog } from '../components/strengths/GapCoverDialog';
 import { EMPTY_STRENGTH_FORM, StrengthFormValues, StrengthItemForm } from '../components/strengths/StrengthItemForm';
 import { useAuth } from '../context/AuthContext';
+import { GapsByGoalPanel } from '../components/growth/GapsByGoalPanel';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { useClientErrorLog } from '../hooks/useClientErrorLog';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
@@ -111,6 +114,7 @@ export function StrengthsPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const byGoal = searchParams.get('view') === 'goals';
   const [dreams, setDreams] = useState<Dream[] | null>(null);
   const [profile, setProfile] = useState<StrengthsProfile | null>(null);
   const [archived, setArchived] = useState<SelfAssessmentItem[]>([]);
@@ -403,6 +407,16 @@ export function StrengthsPage() {
               </Select>
             </FormControl>
           </label>
+          {/* V66 (GS-FR-20): the same dream seen goal by goal. */}
+          <ToggleButtonGroup exclusive size="small" aria-label={t('View')} value={byGoal ? 'goals' : 'items'}
+            onChange={(_, next: string | null) => {
+              if (next) setSearchParams({ dreamId: String(dreamId), ...(next === 'goals' ? { view: 'goals' } : {}) });
+            }}>
+            <ToggleButton value="items">{t('Strengths and gaps')}</ToggleButton>
+            <ToggleButton value="goals">{t('By goal')}</ToggleButton>
+          </ToggleButtonGroup>
+          {byGoal && token && <GapsByGoalPanel token={token} dreamId={dreamId} />}
+          {!byGoal && (<>
           {/* V36 (D-36-7): where each thing belongs, with the way to the other page. */}
           <GapsRuleLine link={<Link component={RouterLink} to={MY_INNER_BLOCKERS_PATH}>{t('Open My inner blockers')}</Link>} />
           {moved && (
@@ -545,6 +559,7 @@ export function StrengthsPage() {
               )}
             </>
           )}
+          </>)}
         </Stack>
       )}
 

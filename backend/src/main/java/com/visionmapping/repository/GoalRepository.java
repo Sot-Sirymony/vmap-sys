@@ -14,4 +14,7 @@ public interface GoalRepository extends JpaRepository<Goal, Long>, CodedReposito
     long countByDream_IdAndUser_IdAndArchivedFalse(Long dreamId, Long userId);
 
     boolean existsByUser_IdAndArchivedFalseAndMoonshotTrue(Long userId);
+
+    /** V66 (GS-FR-31): goals changed in a period. */
+    List<Goal> findByUser_IdAndArchivedFalseAndUpdatedAtBetween(Long userId, java.time.Instant from, java.time.Instant to);
 }

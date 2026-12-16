@@ -186,6 +186,7 @@ class GratitudeEntryFlowTests {
         body.put("visionAreaId", areaId);
         body.put("title", "A dream needing a nudge check");
         body.put("dreamType", "LONG_TERM");
+        body.putIfAbsent("whyImportant", "It matters to me");
         body.put("priority", "MEDIUM");
         body.put("status", "IDEA");
         body.put("moonshot", false);

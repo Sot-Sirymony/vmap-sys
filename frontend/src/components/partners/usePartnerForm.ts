@@ -16,7 +16,7 @@ const EMPTY_INTEGRITY_FLAGS: Record<IntegrityFlagKey, boolean> = {
 export const SUPPORT_TYPES: PartnerSupportType[] = ['MENTOR', 'EXPERT', 'ADVISOR', 'COLLEAGUE', 'FINANCIAL', 'TECHNICAL', 'EMOTIONAL', 'OTHER'];
 
 const TEXT_FIELDS = [
-  'name', 'role', 'organization', 'email', 'phone', 'strength', 'notes', 'riskOverrideNote',
+  'name', 'role', 'organization', 'email', 'phone', 'strength', 'notes', 'riskOverrideNote', 'brings', 'iOffer',
   'relatedVisionAreaId', 'relatedDreamId', 'relatedGoalId', 'relatedStepId', 'relatedTaskId',
 ] as const;
 export type PartnerTextField = typeof TEXT_FIELDS[number];
@@ -122,6 +122,9 @@ export function usePartnerForm() {
       ...integrityFlags,
       riskOverrideNote: values.riskOverrideNote || undefined,
       workStyleType: workStyleType || undefined,
+      // V66 (GS-FR-21): what they bring and what I offer; blank clears.
+      brings: values.brings,
+      iOffer: values.iOffer,
     };
   }
 
@@ -162,5 +165,7 @@ export function partnerRequestFrom(partner: Partner, status: PartnerStatus): Par
     flagDisregardBoundaries: partner.flagDisregardBoundaries,
     riskOverrideNote: partner.riskOverrideNote,
     workStyleType: partner.workStyleType ?? undefined,
+    brings: partner.brings ?? undefined,
+    iOffer: partner.iOffer ?? undefined,
   };
 }

@@ -19,4 +19,9 @@ public interface DreamRepository extends JpaRepository<Dream, Long>, CodedReposi
 
     /** FR-75: dreams written and ranked. */
     long countByUser_IdAndArchivedFalseAndLetterRankIsNotNull(Long userId);
+
+    /** V66 (D-66-3): the user's current dream, if any. */
+    java.util.Optional<Dream> findFirstByUser_IdAndCurrentTrueAndArchivedFalse(Long userId);
+
+    List<Dream> findByUser_IdAndCurrentTrue(Long userId);
 }

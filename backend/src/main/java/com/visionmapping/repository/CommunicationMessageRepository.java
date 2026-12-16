@@ -86,4 +86,7 @@ public interface CommunicationMessageRepository extends JpaRepository<Communicat
             """)
     List<CommunicationMessage> findOpenFollowUps(@Param("userId") Long userId, @Param("taskIds") java.util.Collection<Long> taskIds,
                                                  @Param("messageIds") java.util.Collection<Long> messageIds);
+
+    /** V66 (BR-16): requests saved in a period. */
+    long countByUser_IdAndArchivedFalseAndCreatedAtBetween(Long userId, java.time.Instant from, java.time.Instant to);
 }

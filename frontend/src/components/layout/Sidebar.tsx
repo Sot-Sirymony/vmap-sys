@@ -240,10 +240,10 @@ function NavList({ collapsed, onNavigate, modern }: { collapsed: boolean; onNavi
   const { user } = useAuth();
   const pathname = navPathname(location.pathname);
   const groups = navGroupsFor(user);
-  const activeTo = activeNavTo(pathname, groups.flatMap((group) => group.items));
+  const activeTo = activeNavTo(pathname, groups.flatMap((group) => group.items), location.search);
   // V37 (D-37-2, BR-37-3): the current page's group is always open; the others
   // stay as the person left them, on this device only.
-  const currentGroup = groupIdFor(location.pathname, groups);
+  const currentGroup = groupIdFor(location.pathname, groups, location.search);
   const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
 
   function toggle(id: string) {
@@ -260,12 +260,12 @@ function NavList({ collapsed, onNavigate, modern }: { collapsed: boolean; onNavi
       <CoachButton collapsed={collapsed} onNavigate={onNavigate} modern={modern} active={pathname.startsWith(coachItem.to)} />
       {groups.map((group, groupIndex) => {
         const isCurrent = group.id === currentGroup;
-        const open = collapsed || isCurrent || openGroups.includes(group.id);
+        const open = collapsed || group.flat || isCurrent || openGroups.includes(group.id);
         const listId = `nav-group-${group.id}`;
         return (
         <li key={group.id} style={{ listStyle: 'none' }}>
-          {collapsed
-            ? groupIndex > 0 && <Divider sx={{ my: 1 }} />
+          {collapsed || group.flat
+            ? collapsed && groupIndex > 0 && <Divider sx={{ my: 1 }} />
             : (
               <ButtonBase
                 // The current page's group can't fold (BR-37-3); its heading still says it is open.

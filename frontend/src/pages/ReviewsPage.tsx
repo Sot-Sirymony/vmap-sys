@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import { listDreams } from '../api/dreamApi';
@@ -25,6 +25,10 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Textarea } from '../components/common/Textarea';
 import { useAuth } from '../context/AuthContext';
+import { MonthlySummaryPanel } from '../components/growth/MonthlySummaryPanel';
+import { WeeklySummaryPanel } from '../components/growth/WeeklySummaryPanel';
+import type { WeeklySummary } from '../types/growth';
+import { getWeeklySummary } from '../api/growthApi';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import type { DueReview, Dream, Review, ReviewRequest, ReviewType, VisionArea } from '../types/vision';
 import { reviewTypeLabels } from '../utils/enumLabels';
@@ -135,6 +139,14 @@ export function ReviewsPage() {
   const [creating, setCreating] = useState(false);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [reviewType, setReviewType] = useState<ReviewType>('WEEKLY');
+  // V66 (GS-FR-30, GS-FR-31, D-66-12): /reviews?type=WEEKLY|MONTHLY shows the generated summary first.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const summaryType = searchParams.get('type');
+  const summaryWeek = searchParams.get('week') ?? undefined;
+  const [weekStart, setWeekStart] = useState('');
+  const [topVerseId, setTopVerseId] = useState('');
+  const [nextWeekFocus, setNextWeekFocus] = useState('');
+  const [formWeek, setFormWeek] = useState<WeeklySummary | null>(null);
   const [reviewDate, setReviewDate] = useState(nowForDateTimeInput());
   const [letterRank, setLetterRank] = useState('');
   const [relatedVisionAreaId, setRelatedVisionAreaId] = useState('');
@@ -172,6 +184,43 @@ export function ReviewsPage() {
   }, [token]);
 
   const checklistApplies = reviewType === 'WEEKLY' || reviewType === 'MONTHLY';
+
+  useEffect(() => {
+    if (!token || reviewType !== 'WEEKLY' || !weekStart) {
+      setFormWeek(null);
+      return undefined;
+    }
+    let live = true;
+    getWeeklySummary(token, weekStart).then((week) => live && setFormWeek(week)).catch(() => live && setFormWeek(null));
+    return () => {
+      live = false;
+    };
+  }, [token, reviewType, weekStart]);
+
+  function resetWeekFields() {
+    setWeekStart('');
+    setTopVerseId('');
+    setNextWeekFocus('');
+  }
+
+  /** GS-FR-30: open the weekly review form for the summary's week. */
+  function startWeeklyReview(week: WeeklySummary) {
+    crud.cancelEdit();
+    setReviewType('WEEKLY');
+    setReviewDate(nowForDateTimeInput());
+    setWeekStart(week.weekStart);
+    setTopVerseId('');
+    setNextWeekFocus('');
+    setCreating(true);
+  }
+
+  function startMonthlyReview() {
+    crud.cancelEdit();
+    setReviewType('MONTHLY');
+    setReviewDate(nowForDateTimeInput());
+    resetWeekFields();
+    setCreating(true);
+  }
 
   async function handleAiDraft() {
     if (!token) {
@@ -228,6 +277,9 @@ export function ReviewsPage() {
       diligenceQualityOutcome: includeChecklist ? diligence.diligenceQualityOutcome : undefined,
       diligenceNote: includeChecklist ? diligenceNote || undefined : undefined,
       gratitudeNote: gratitudeNote.trim() || undefined,
+      weekStart: reviewType === 'WEEKLY' && weekStart ? weekStart : undefined,
+      topVerseId: reviewType === 'WEEKLY' && weekStart ? Number(topVerseId || 0) : undefined,
+      nextWeekFocus: reviewType === 'WEEKLY' && weekStart ? nextWeekFocus.trim() : undefined,
     });
     if (success && reviewType === 'WEEKLY' && token && savedReviewId.current !== null
         && (Object.keys(checkins).length > 0 || editingWeekly)) {
@@ -248,6 +300,7 @@ export function ReviewsPage() {
       setDiligence(EMPTY_DILIGENCE);
       setDiligenceNote('');
       setGratitudeNote('');
+      resetWeekFields();
     }
     return success;
   }
@@ -278,6 +331,9 @@ export function ReviewsPage() {
     });
     setDiligenceNote(review.diligenceNote ?? '');
     setGratitudeNote('');
+    setWeekStart(review.weekStart ?? '');
+    setTopVerseId(review.topVerseId ? String(review.topVerseId) : '');
+    setNextWeekFocus(review.nextWeekFocus ?? '');
   }
 
   function cancelEdit() {
@@ -296,6 +352,7 @@ export function ReviewsPage() {
     setDiligenceNote('');
     setGratitudeNote('');
     setCheckins({});
+    resetWeekFields();
   }
 
   useEffect(() => {
@@ -553,6 +610,38 @@ export function ReviewsPage() {
           Optional. Answering logs it to your gratitude list; leaving it blank changes nothing about this review.
         </span>
       </label>
+      {reviewType === 'WEEKLY' && (
+        <>
+          <label>
+            {tr('Week (its Monday)')}
+            <Input type="date" value={weekStart} onChange={(event) => setWeekStart(event.target.value)} />
+            <span className="field-hint">{tr('Optional. Links this review to the week summary.')}</span>
+          </label>
+          {weekStart && (
+            <>
+              <label>
+                {tr('Top verse of the week')}
+                <FormControl fullWidth size="small">
+                  <Select SelectDisplayProps={{ 'aria-label': tr('Top verse of the week') }} displayEmpty value={topVerseId}
+                    disabled={!formWeek?.sundayOpen} onChange={(event) => setTopVerseId(event.target.value)}>
+                    <MenuItem value="">{tr('None')}</MenuItem>
+                    {(formWeek?.verses ?? []).map((verse) => (
+                      <MenuItem value={String(verse.id)} key={verse.id}>{verse.reference}: {verse.ownWords}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </label>
+              <label className="field-full">
+                {tr('Next week\'s focus')}
+                <Textarea value={nextWeekFocus} disabled={!formWeek?.sundayOpen} onChange={(event) => setNextWeekFocus(event.target.value)} />
+                {!formWeek?.sundayOpen && (
+                  <span className="field-hint">{tr('The top verse and next week\'s focus open on Sunday.')}</span>
+                )}
+              </label>
+            </>
+          )}
+        </>
+      )}
       {reviewType === 'WEEKLY' && token && (
         <WeeklyInnerBlockerCheckins token={token} reviewId={crud.editingId} value={checkins} onChange={setCheckins} />
       )}
@@ -561,6 +650,11 @@ export function ReviewsPage() {
 
   return (
     <PageSection title={tr('Reviews')} subtitle={tr('Record daily, weekly, monthly, and quarterly reflections.')}>
+      {token && summaryType === 'WEEKLY' && (
+        <WeeklySummaryPanel token={token} weekStart={summaryWeek}
+          onWeekChange={(week) => setSearchParams({ type: 'WEEKLY', week })} onStartReview={startWeeklyReview} />
+      )}
+      {token && summaryType === 'MONTHLY' && <MonthlySummaryPanel token={token} onStartReview={startMonthlyReview} />}
       {dueReviews.length > 0 && (
         <Card sx={{ mb: 2 }} component="section" aria-label={tr('Reviews due')}>
           <CardContent>

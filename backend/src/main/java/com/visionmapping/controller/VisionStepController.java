@@ -1,5 +1,6 @@
 package com.visionmapping.controller;
 
+import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.GapStepRequest;
 import com.visionmapping.dto.request.ReorderRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
@@ -140,4 +141,11 @@ public class VisionStepController {
         return ResponseEntity.ok(service.stepArchiveImpact(id));
     }
 
+
+    @Operation(summary = "Change a step's backup path, switch sign, path in use and planned week (V66, GS-FR-06)")
+    @PutMapping(value = "/{id}/path", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<VisionStepResponse> updatePath(@PathVariable @Positive Long id,
+            @Valid @RequestBody GrowthRequests.StepPathRequest request) {
+        return ResponseEntity.ok(service.updateStepPath(id, request));
+    }
 }

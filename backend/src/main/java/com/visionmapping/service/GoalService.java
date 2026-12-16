@@ -90,6 +90,9 @@ public class GoalService {
                 .moonshotVision(request.moonshotVision())
                 .scheduleMode(request.scheduleMode())
                 .sortOrder(Math.toIntExact(goalRepository.countByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId())))
+                // V66 (D-66-7): the dream's area unless another is chosen.
+                .visionArea(request.visionAreaId() == null || request.visionAreaId() == 0 ? dream.getVisionArea()
+                        : lookup.visionArea(request.visionAreaId()))
                 .build();
         return toResponse(goalRepository.save(entity));
     }
@@ -121,6 +124,9 @@ public class GoalService {
         entity.setMoonshot(request.moonshot());
         entity.setMoonshotVision(request.moonshotVision());
         entity.setScheduleMode(request.scheduleMode());
+        if (request.visionAreaId() != null) {
+            entity.setVisionArea(request.visionAreaId() == 0 ? null : lookup.visionArea(request.visionAreaId()));
+        }
         validateGoalCompletion(entity, ProgressOverride.NONE);
         validateScheduleCascade(entity);
         if (!oldDreamId.equals(entity.getDream().getId())) {

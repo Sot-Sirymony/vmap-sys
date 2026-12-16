@@ -13,4 +13,7 @@ public interface ModuleCompletionRepository extends JpaRepository<ModuleCompleti
 
     /** V15 baselines (AHBO-01): module completions since a time, across all participants. */
     List<ModuleCompletion> findByCompletedAtGreaterThanEqual(java.time.Instant from);
+
+    /** V66 (GS-FR-30): sessions done in a period. */
+    long countByUser_IdAndCompletedAtBetween(Long userId, java.time.Instant from, java.time.Instant to);
 }

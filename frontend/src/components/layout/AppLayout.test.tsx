@@ -40,42 +40,51 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     localStorage.clear();
   });
 
-  it('shows the five groups by activity, with only the current group open (V37 D-37-1, D-37-2)', async () => {
+  it('shows the three top links and the method groups, with only the current group open (V66 D-66-9)', async () => {
     renderLayout('/goals');
     expect(await screen.findByText('Page body')).toBeInTheDocument();
     const nav = within(sidebar());
-    for (const group of ['Home', 'Plan', 'Do', 'Review', 'Know yourself']) {
+    // Dashboard, Weekly Review and Monthly Review sit at the top with no heading.
+    expect(nav.getByRole('link', { name: 'Weekly Review' })).toHaveAttribute('href', '/reviews?type=WEEKLY');
+    expect(nav.getByRole('link', { name: 'Monthly Review' })).toHaveAttribute('href', '/reviews?type=MONTHLY');
+    expect(nav.queryByRole('button', { name: 'Home' })).not.toBeInTheDocument();
+    for (const group of ['Wisdom-based management', 'Super-achiever management', 'Dream conversion system', 'More tools']) {
       expect(nav.getByRole('button', { name: group })).toBeInTheDocument();
     }
     expect(nav.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
     expect(nav.getByRole('link', { name: 'Goals' })).toHaveAttribute('aria-current', 'page');
-    expect(nav.getByRole('button', { name: 'Do' })).toHaveAttribute('aria-expanded', 'true');
-    expect(nav.getByRole('button', { name: 'Plan' })).toHaveAttribute('aria-expanded', 'false');
-    expect(nav.queryByRole('link', { name: 'Plan checklist' })).not.toBeInTheDocument();
+    expect(nav.getByRole('button', { name: 'More tools' })).toHaveAttribute('aria-expanded', 'true');
+    expect(nav.getByRole('button', { name: 'Wisdom-based management' })).toHaveAttribute('aria-expanded', 'false');
+    expect(nav.queryByRole('link', { name: 'Daily Log' })).not.toBeInTheDocument();
 
-    await openGroup('Plan');
-    // V35 (D-35-1): the sidebar Plan page is the Plan checklist; the route is unchanged.
-    expect(nav.getByRole('link', { name: 'Plan checklist' })).toHaveAttribute('href', '/plan');
-    // 21 links for a participant across the five groups (SBC-01; V38.1 adds Helpers to Do).
-    for (const group of ['Home', 'Review', 'Know yourself']) {
+    await openGroup('Wisdom-based management');
+    expect(nav.getByRole('link', { name: 'Daily Log' })).toHaveAttribute('href', '/daily-log');
+    for (const group of ['Super-achiever management', 'Dream conversion system']) {
       await openGroup(group);
     }
-    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(21);
+    // 3 top links + 5 + 5 + 6 + 13 for a participant.
+    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(32);
+  });
+
+  it('marks the weekly or monthly review by its address (V66 D-66-9)', () => {
+    renderLayout('/reviews?type=MONTHLY');
+    expect(within(sidebar()).getByRole('link', { name: 'Monthly Review' })).toHaveClass('Mui-selected');
+    expect(within(sidebar()).getByRole('link', { name: 'Weekly Review' })).not.toHaveClass('Mui-selected');
   });
 
   it('remembers folded groups on this device, but never hides the current page (V37 BR-37-3, BR-37-4)', async () => {
     const first = renderLayout('/goals');
-    await openGroup('Review');
-    expect(within(sidebar()).getByRole('link', { name: 'Streamline' })).toBeInTheDocument();
+    await openGroup('Dream conversion system');
+    expect(within(sidebar()).getByRole('link', { name: 'Chain Plans' })).toBeInTheDocument();
     first.unmount();
 
     renderLayout('/tasks');
-    expect(within(sidebar()).getByRole('link', { name: 'Streamline' })).toBeInTheDocument();
-    await openGroup('Review');
-    expect(within(sidebar()).queryByRole('link', { name: 'Streamline' })).not.toBeInTheDocument();
+    expect(within(sidebar()).getByRole('link', { name: 'Chain Plans' })).toBeInTheDocument();
+    await openGroup('Dream conversion system');
+    expect(within(sidebar()).queryByRole('link', { name: 'Chain Plans' })).not.toBeInTheDocument();
     // The current group can't be folded.
-    await userEvent.click(within(sidebar()).getByRole('button', { name: 'Do' }));
-    expect(within(sidebar()).getByRole('link', { name: 'Tasks' })).toBeInTheDocument();
+    await userEvent.click(within(sidebar()).getByRole('button', { name: 'Wisdom-based management' }));
+    expect(within(sidebar()).getByRole('link', { name: 'Tasks (diligence)' })).toBeInTheDocument();
   });
 
   it('marks the Vision Map on its tab pages (V37 D-37-3)', () => {
@@ -106,7 +115,8 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     renderLayout('/dreams/4');
     // Highlighted on screen. Screen readers are not told (no aria-current): noted as a gap in BRD 12.
     expect(within(sidebar()).getByRole('link', { name: 'Vision Map' })).toHaveClass('Mui-selected');
-    expect(within(sidebar()).getByRole('link', { name: 'Dreams' })).not.toHaveClass('Mui-selected');
+    // Dream & Goals lives in a folded group, so it is not marked either.
+    expect(within(sidebar()).queryByRole('link', { name: 'Dream & Goals' })).not.toBeInTheDocument();
   });
 
   it('shows coach and admin pages only to those roles (V9)', () => {
@@ -132,7 +142,7 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
 
   it('names the page in the header, and greets the participant on the dashboard', async () => {
     const { unmount } = renderLayout('/tasks');
-    expect(within(screen.getByRole('banner')).getByText('Tasks')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('Tasks (diligence)')).toBeInTheDocument();
     unmount();
 
     renderLayout('/');
@@ -148,13 +158,13 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
 
   it('collapses the sidebar to icons and expands it again', async () => {
     renderLayout();
-    expect(within(sidebar()).getByText('Tasks')).toBeInTheDocument();
+    expect(within(sidebar()).getByText('Goals')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-    await waitFor(() => expect(within(sidebar()).queryByText('Tasks')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(sidebar()).queryByText('Goals')).not.toBeInTheDocument());
     // D-37-2: the icon rail shows every group's icons, folded or not.
     expect(within(sidebar()).getByRole('link', { name: 'Vision Areas' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-    expect(within(sidebar()).getByText('Tasks')).toBeInTheDocument();
+    expect(within(sidebar()).getByText('Goals')).toBeInTheDocument();
   });
 
   it('shows the participant’s partners in the header and opens a new partner form', async () => {

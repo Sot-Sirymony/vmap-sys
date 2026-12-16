@@ -70,6 +70,7 @@ public class DreamService {
 
     /** CLAUDE.md Core Business Rule 1: the new record belongs to one vision area, which must be the caller's own. */
     public DreamResponse createDream(DreamRequest request) {
+        requireWhy(request, null);
         AppUser user = lookup.currentUser();
         VisionArea visionArea = lookup.visionArea(request.visionAreaId());
         Dream entity = Dream.builder()
@@ -100,7 +101,50 @@ public class DreamService {
                 .sortOrder(Math.toIntExact(dreamRepository.countByVisionArea_IdAndUser_IdAndArchivedFalse(visionArea.getId(), user.getId())))
                 .build();
         validateDecisionGate(entity);
+        // V66 (D-66-3): the first active dream becomes the current dream when there is none yet.
+        if (entity.getStatus() == DreamStatus.ACTIVE
+                && dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(user.getId()).isEmpty()) {
+            entity.setCurrent(true);
+        }
         return toResponse(dreamRepository.save(entity));
+    }
+
+    /**
+     * V66 (D-66-3, GS-FR-04, BR-06): marks this dream as the current dream and
+     * moves the mark off any other. No dream's status changes.
+     */
+    public DreamResponse markCurrent(Long id) {
+        Dream entity = lookup.dream(id);
+        if (entity.isArchived()) {
+            throw new BusinessRuleException("Restore this dream before you make it your current dream.");
+        }
+        if (entity.getWhyImportant() == null || entity.getWhyImportant().isBlank()) {
+            throw new BusinessRuleException(WHY_NEEDED);
+        }
+        dreamRepository.findByUser_IdAndCurrentTrue(entity.getUser().getId()).stream()
+                .filter(other -> !other.getId().equals(entity.getId()))
+                .forEach(other -> other.setCurrent(false));
+        entity.setCurrent(true);
+        return toResponse(entity);
+    }
+
+    static final String WHY_NEEDED =
+            "Please write why this dream matters to you. That reason is what keeps you going when it gets hard.";
+
+    /**
+     * V66 (GS-FR-03): a dream you act on needs a reason. A quick Idea may wait
+     * for one (D-66-1 keeps idea capture); a saved reason cannot be cleared, and
+     * an Idea cannot become Active, Paused or Completed without one.
+     */
+    private static void requireWhy(DreamRequest request, @Nullable Dream before) {
+        if (request.whyImportant() != null && !request.whyImportant().isBlank()) {
+            return;
+        }
+        boolean hadWhy = before != null && before.getWhyImportant() != null && !before.getWhyImportant().isBlank();
+        boolean leavesIdea = request.status() != DreamStatus.IDEA && (before == null || before.getStatus() == DreamStatus.IDEA);
+        if (hadWhy || leavesIdea) {
+            throw new BusinessRuleException(WHY_NEEDED);
+        }
     }
 
     // Drag-and-drop reorder: orderedDreamIds must be exactly this vision
@@ -133,6 +177,7 @@ public class DreamService {
 
     public DreamResponse updateDream(Long id, DreamRequest request) {
         Dream entity = lookup.dream(id);
+        requireWhy(request, entity);
         entity.setVisionArea(lookup.visionArea(request.visionAreaId()));
         entity.setTitle(request.title());
         entity.setDescription(request.description());
@@ -210,6 +255,11 @@ public class DreamService {
 
     public DreamResponse updateDreamStatus(Long id, DreamStatus status) {
         Dream entity = lookup.dream(id);
+        // V66 (GS-FR-03): an Idea leaves the Idea status only with a reason.
+        if (entity.getStatus() == DreamStatus.IDEA && status != DreamStatus.IDEA
+                && (entity.getWhyImportant() == null || entity.getWhyImportant().isBlank())) {
+            throw new BusinessRuleException(WHY_NEEDED);
+        }
         entity.changeStatus(status);
         validateDecisionGate(entity);
         return toResponse(entity);

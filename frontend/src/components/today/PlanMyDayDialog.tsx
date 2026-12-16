@@ -59,9 +59,22 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
   const hours = Math.round(pickedItems.reduce((sum, item) => sum + hoursOf(item), 0) * 10) / 10;
   const unestimated = pickedItems.filter((item) => !hoursOf(item)).length;
 
-  const toggle = (key: string) => setPicked((current) => (current.includes(key)
-    ? current.filter((value) => value !== key)
-    : current.length >= FOCUS_LIMIT ? current : [...current, key]));
+  // V66 (GS-FR-16, BR-04): a fourth pick explains the limit and offers to replace one of the three.
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const toggle = (key: string) => {
+    if (!picked.includes(key) && picked.length >= FOCUS_LIMIT) {
+      setPendingKey(key);
+      return;
+    }
+    setPendingKey(null);
+    setPicked((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]));
+  };
+  const replaceWith = (oldKey: string) => {
+    if (!pendingKey) return;
+    setPicked((current) => current.map((value) => (value === oldKey ? pendingKey : value)));
+    setPendingKey(null);
+  };
+  const pendingItem = pendingKey ? candidates.find((item) => itemKey(item) === pendingKey) : undefined;
 
   const save = () => {
     setSaving(true);
@@ -97,6 +110,21 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
       <Typography variant="caption" color="text.secondary" component="div" aria-live="polite">
         {full ? tr('You can pick up to three. Untick one to choose another.') : tr('{count} of 3 picked', { count: picked.length })}
       </Typography>
+      {pendingItem && (
+        <Alert severity="info" role="alertdialog" aria-label={tr('Your top 3 is full')} sx={{ mt: 1 }}
+          action={<Button variant="text" onClick={() => setPendingKey(null)}>{tr('Keep my three')}</Button>}>
+          <Typography variant="body2">
+            {tr('Three things done well beat many half done, so your top 3 holds three. Replace one with "{title}"?', { title: pendingItem.title })}
+          </Typography>
+          <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1 }}>
+            {pickedItems.map((item) => (
+              <Button key={itemKey(item)} variant="secondary" onClick={() => replaceWith(itemKey(item))}>
+                {tr('Replace "{title}"', { title: item.title })}
+              </Button>
+            ))}
+          </Stack>
+        </Alert>
+      )}
       {candidates.length === 0 ? (
         <Typography variant="body2" sx={{ mt: 1 }}>{tr('Nothing is due this week. Add something with Add to today.')}</Typography>
       ) : (
@@ -109,7 +137,7 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
               <Box component="li" key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <FormControlLabel
                   sx={{ flex: 1, mr: 0, minHeight: 44 }}
-                  control={<Checkbox checked={position >= 0} disabled={position < 0 && full} onChange={() => toggle(key)} />}
+                  control={<Checkbox checked={position >= 0} onChange={() => toggle(key)} />}
                   label={(
                     <Box>
                       <Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>{item.title}</Typography>

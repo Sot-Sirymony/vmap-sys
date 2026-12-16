@@ -1603,3 +1603,71 @@ record gives **404**. Coaches get none of these calls; their pages stay read-onl
 Fields added: a message has `sentOn` and `replyToMessageId`; a helper has `partnerEmail` and `partnerStatus` when
 linked. Migration `V119__getting_unstuck_ux.sql` adds `communication_messages.sent_on` and `reply_to_message_id`,
 `obstacle_helpers.asked_on` and the table `follow_up_snoozes`, and gives linked helpers their partner's name.
+
+## Personal growth system (V66)
+
+The gaps filled from the combined personal growth BRD ([BRD 66](VMS_BRD_V66.0.0.md)). Every call is scoped to the
+signed-in user: another user's record gives **404** (GS-FR-01). Reflections, beliefs, conflicts, setbacks and
+criticism are owner only: coaches get none of these calls and no AI reads them (GS-NFR-03). "Archive" (`DELETE`) hides a
+record; it stays in the account export.
+
+### Daily Log, verses and today's top 3
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/v1/daily-log?date=` | | The day (default: today in the user's time zone, BR-01): Proverbs chapter = day of the month with its verses, the four done flags, verse of the day, action, top dream step (suggested: next open step planned this week of the current dream), minutes, applied (YES, PARTLY, NO), lesson, `complete` and `streak` (BR-02) |
+| PUT | `/api/v1/daily-log/{date}` | `DailyEntryRequest`: `readDone`, `actionText`, `topStepId`, `stepDone`, `minutes`, `applied`, `lesson`, `addRoutineSeconds` | Saves the given fields only (null keeps what is saved); `addRoutineSeconds` adds to the day's routine time (GS-NFR-02). `stepDone` true also marks the step Completed |
+| PUT | `/api/v1/daily-log/time-zone` | `{ timeZone }` | Sets `app_users.time_zone` from the browser only when it is still empty; an unknown zone gives 400 |
+| GET | `/api/v1/daily-log/top-three?date=` | | Today's daily focus with `rightThing`, `quality`, `finished`, and the week's task diligence % (BR-05: right-thing tasks finished ÷ right-thing tasks, Mon–Sun) |
+| PUT | `/api/v1/daily-log/top-three/{date}/score` | `{ kind (STEP, TASK), itemId, rightThing, quality (1–5), finished }` | Scores one item of the caller's own top 3 for that date |
+| GET | `/api/v1/verses?q=&visionAreaId=` | | Verse Library, newest first |
+| POST | `/api/v1/verses` | `VerseRequest`: `reference`, `ownWords`, `visionAreaId`, `whyMatters`, `ofTheDay`, `verseDate` | Saves a verse. One verse of the day per date (BR-03): when the day already has one, the new verse goes to the library only |
+| PUT / DELETE | `/api/v1/verses/{id}` | as POST | Change / archive |
+
+### Assessments and chain plans
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET / POST | `/api/v1/growth/profile-assessments` | `{ answers: [10 × 1–5] }` | History, latest band and `nextTakeOn`. Total 40–50 Achiever, 25–39 Pursuer, 10–24 Drifter; a take before 90 days is refused (BR-10) |
+| GET / POST | `/api/v1/growth/chain-full-checks` | `{ answers: [18 × 1–10] }` | History and latest. Six chain scores (rounded average of three), focus chain (tie → lower chain number), retake after 30 days (BR-11). The quick check is unchanged |
+| GET | `/api/v1/growth/chain-plans` | | One plan per chain, the focus chain first, each with its linked inner blockers |
+| PUT | `/api/v1/growth/chain-plans/{chainKey}` | `{ limitingBelief, counterStatement, weekAction, status (NOT_STARTED, IN_PROGRESS, DONE) }` | Saves the caller's plan for that chain |
+
+### Gaps, logs and passion
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET / POST | `/api/v1/growth/goal-gaps?goalId=` | `{ goalId, gapType (SKILL, RESOURCE), description, source }` | Gaps per goal; an empty source reads "Source needed" (BR-13) |
+| PUT / DELETE | `/api/v1/growth/goal-gaps/{id}` | as POST | Change / archive |
+| GET / POST / PUT / DELETE | `/api/v1/growth/setbacks[/{id}]` | `{ goalId, entryDate, whatHappened, result, causes, lesson, nextTry, status (OPEN, COMPLETE) }` | Setbacks & Attempts. COMPLETE needs a lesson and a next try (BR-14) |
+| GET / POST / PUT / DELETE | `/api/v1/growth/criticism-entries[/{id}]` | `{ entryDate, source, whatSaid, usefulPart, changePlanned }` | Criticism Log |
+| GET / POST / PUT / DELETE | `/api/v1/growth/character-entries[/{id}]` | `{ entryDate, quality, situation, whatIDid, result }` | Character Log |
+| GET / POST / PUT / DELETE | `/api/v1/growth/relationship-entries[/{id}]` | `{ entryDate, person, whatHappened, listenedFirst, answeredGently, admittedPart, didGood, status (OPEN, RESOLVED) }` | Relationship Log |
+| GET | `/api/v1/growth/passion-checks` | | Weekly checks of the current dream, newest first, and `revisit` when the last two are 2 or lower (BR-15) |
+| PUT | `/api/v1/growth/passion-checks` | `{ energy (1–5), whyMatters }` | Saves this week's check (one per week; a second save updates it) |
+
+### Summaries, dashboard and setup
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/api/v1/growth/weekly?weekStart=` | Mon–Sun summary (GS-FR-30): complete days, verses, task diligence %, planned steps done % (BR-08), minutes, sessions, partner updates, requests, attempts, criticism and character entries, open conflicts and setbacks, engines used 0–5 (BR-16), passion, steps with no backup path, gaps that need a source, and whether the Sunday fields are open |
+| GET | `/api/v1/growth/monthly?month=YYYY-MM` | Monthly summary (GS-FR-31): verses by life area, task diligence, steps done, complete days, retake reminders, goals that changed |
+| GET | `/api/v1/growth/dashboard` | Launch stage of the current dream (BR-09), this week, the three framework panels and 8 weeks of task diligence and planned steps done |
+| GET | `/api/v1/growth/setup` | The guided setup in order (GS-FR-02): profile assessment, full chain check, dream, goals, steps, focus-chain plan, each with `done` and `link` |
+
+### Changes to existing resources
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| PUT | `/api/v1/dreams/{id}/current` | | Makes this the current dream; the mark moves from any other dream, whose status is kept (D-66-3). A dream with no "why it matters" is refused |
+| PUT | `/api/v1/steps/{id}/path` | `{ backupPath, switchTrigger, activePath (MAIN, BACKUP), plannedWeek }` | Backup path (GS-FR-06). BACKUP needs a backup path; `plannedWeek` is stored as its Monday |
+| PUT | `/api/v1/modules/{number}/action-step` | | Ticks the module's action step, which completes it and unlocks the next (D-66-8) |
+| GET | `/api/v1/account-files/csv` | | All the user's records as CSV files in a zip (GS-FR-33) |
+| GET | `/api/v1/account-files/pdf` | | All the user's records as one PDF |
+
+Fields added: a dream has `current`; a goal has `visionAreaId` (life area) and `stepCount` / `stepsDone`; a step has
+`backupPath`, `switchTrigger`, `activePath`, `plannedWeek`; a partner has `brings` and the status `IN_TALKS`, shown with
+a stage (Identified, Contacted, In talks, Agreed, Declined; D-66-5); a message has `theirLoss`, `myProof`, `result`; a
+review has `weekStart`, `topVerseId`, `nextWeekFocus` (open on the week's Sunday or later, BR-16); reminder settings
+have `morningReminder`, `eveningReminder`, `weeklyReviewReminder`, off by default. Migrations `V124` to `V139`, all
+additive (BR-66-1).

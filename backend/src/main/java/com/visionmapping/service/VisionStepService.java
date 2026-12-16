@@ -171,6 +171,40 @@ public class VisionStepService {
         return mapper.toResponse(entity);
     }
 
+    /**
+     * V66 (GS-FR-06, GS-FR-07, BR-07): the backup path, the sign to switch,
+     * the path in use and the planned week. Left out keeps what is saved;
+     * blank clears. A step without a backup path still saves; it is flagged.
+     */
+    public VisionStepResponse updateStepPath(Long id, com.visionmapping.dto.request.GrowthRequests.StepPathRequest request) {
+        VisionStep entity = lookup.step(id);
+        if (request.backupPath() != null) {
+            entity.setBackupPath(request.backupPath().isBlank() ? null : request.backupPath().trim());
+        }
+        if (request.switchTrigger() != null) {
+            entity.setSwitchTrigger(request.switchTrigger().isBlank() ? null : request.switchTrigger().trim());
+        }
+        if (request.plannedWeek() != null) {
+            entity.setPlannedWeek(request.plannedWeek().isBlank() ? null
+                    : com.visionmapping.service.support.GrowthClock.weekStart(parseWeek(request.plannedWeek())));
+        }
+        if (request.activePath() != null && !request.activePath().isBlank()) {
+            entity.setActivePath(request.activePath());
+        }
+        if ("BACKUP".equals(entity.getActivePath()) && entity.getBackupPath() == null) {
+            throw new BusinessRuleException("Write the backup path before you switch to it.");
+        }
+        return mapper.toResponse(entity);
+    }
+
+    private static java.time.LocalDate parseWeek(String text) {
+        try {
+            return java.time.LocalDate.parse(text);
+        } catch (java.time.format.DateTimeParseException invalid) {
+            throw new BusinessRuleException("That week is not a real date.");
+        }
+    }
+
     public VisionStepResponse updateStepStatus(Long id, WorkStatus status, ProgressOverride override) {
         VisionStep entity = lookup.step(id);
         entity.changeStatus(status, clock);

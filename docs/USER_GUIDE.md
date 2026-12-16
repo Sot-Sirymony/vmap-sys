@@ -1345,3 +1345,95 @@ its date in words, for example "Due Fri, Dec 20 · 2 day(s) late". Tap a row to 
 Earlier items that are not late are under **Show earlier**.
 
 A shared, view-only plan shows the same notes and Date problems, without fixes or ways to change dates.
+
+## Personal growth system (V66)
+
+V66 adds daily habits, two assessments and a few short logs around the plan you already have. Nothing was removed:
+every page you used before is still there, most of them under **More tools** in the sidebar.
+
+### The sidebar
+
+At the top: **Dashboard**, **Weekly Review** and **Monthly Review**. Below them, four groups you can fold:
+**Wisdom-based management**, **Super-achiever management**, **Dream conversion system** and **More tools**. The group
+that holds the page you are on always stays open.
+
+### Start here: Build my plan
+
+**Build my plan** lists the setup in order: take the profile assessment, take the full chain check, choose your current
+dream and write why it matters, add goals, add steps, and write a plan for your focus chain. Each line links to its
+page and is ticked when done. **Open the plan builder** opens the step-by-step builder for your current dream.
+
+### Your current dream
+
+On **Dream & Goals**, choose **Make this my current dream** on the dream you are working on now. Only one dream is
+current; choosing another moves the mark, and your other dreams keep their status. A dream needs "why it matters" first.
+Goals can have a **life area**, and each goal shows how many of its steps are done ("0 of 0 steps" for a new goal).
+
+### Daily Log (a few minutes, morning and evening)
+
+1. **Read**: the chapter of Proverbs for today's date (day 16 → chapter 16). Tick **I have read it**.
+2. **Capture**: write one verse of the day in your own words, with a life area and why it matters. More verses go to the
+   **Verse Library**.
+3. **Plan**: one action for today from the verse, and one dream step. The log suggests the next open step planned for
+   this week; use it or choose another. Mark it done and log your minutes.
+4. **Reflect** (evening): did you live it out today? **Yes**, **Partly** or **No**, and one lesson.
+
+A day with all four is **complete**; complete days in a row make your **streak**. Today does not break the streak until
+it is over. **Today** shows a short Daily Log card.
+
+### Today's top 3 and task diligence
+
+On **Tasks (diligence)**, the **Today's top 3** panel above the board lets you score each of your three daily focus items: was it the
+right thing, how good was it (1 to 5), and did you finish it. **Task diligence %** is the right things you finished out
+of all right things, Monday to Sunday. Your top 3 holds three: adding a fourth asks you to replace one.
+
+### Steps: backup paths and planned week
+
+On **Steps**, **Backup path and week** lets you write another way to finish the step, the sign that tells you to
+switch, which path you are on, and the week you plan to do it. Steps with no backup path show **Add a backup path**.
+
+### Assessments
+
+- **Profile Assessment**: ten statements, 1 to 5. Total 40–50 Achiever, 25–39 Pursuer, 10–24 Drifter. You can take it
+  again after 90 days; earlier results are kept.
+- **Chain Assessment → Full chain check**: eighteen statements, 1 to 10, three for each chain. The highest chain is your
+  **focus chain** (a tie goes to the earlier chain). Again after 30 days. The quick check is still there.
+- **Chain Plans**: one plan per chain (the limiting belief, a truer statement, one action this week), the focus chain
+  first, with the inner blockers linked to it.
+
+### Session Path
+
+Each module has one **action step**. Ticking **I did this action step** completes the module and opens the next one. A
+module completed the old way still opens the next.
+
+### Gaps & Partners and Requests
+
+**Gaps & Partners → By goal** lists what each goal is missing (a skill or a resource) and where it will come from. A gap
+with no source shows **Source needed**. Partners show a stage: Identified, Contacted, In talks, Agreed or Declined, and
+what they bring and what you offer. **Requests** (the message builder) adds their loss if they say no, your proof, and
+the result.
+
+### Private logs
+
+**Setbacks & Attempts**, **Criticism Log**, **Character Log**, **Relationship Log** and **Passion Check** are yours only:
+your coach and the AI never read them.
+
+- A setback can be marked **Complete** once it has a lesson and a next try.
+- The Relationship Log has four steps to tick: listened first, answered gently, admitted my part, did good to them.
+- The Passion Check asks once a week how much energy your current dream gives you. Two low weeks in a row (2 or lower)
+  suggest revisiting the dream.
+
+### Reviews and the dashboard
+
+The **Weekly Review** shows a summary of Monday to Sunday: complete days, verses, task diligence, planned steps done,
+minutes, sessions, partner updates, requests, attempts, entries, open conflicts and setbacks, passion, and how many of
+the five engines you used. On Sunday you can also pick the **top verse of the week** and write **next week's focus**.
+The **Monthly Review** shows verses by life area, task diligence, steps done, complete days, retake reminders and goals
+that changed. The **Dashboard** shows your current dream's launch stage, this week, the three framework panels and the
+last 8 weeks.
+
+### Reminders and downloads
+
+In **Account**, you can turn on a morning, an evening and a Sunday review reminder (all off at first). Under **Export
+your data**, **Download my data** also comes **As CSV files (zip)** or **As a PDF**, and the Excel export includes the
+new sheets.

@@ -57,6 +57,8 @@ public record DreamResponse(
         Instant createdAt,
         Instant updatedAt,
         // V29 AR-FR-06: why it was archived, or null.
-        String archiveReason
+        String archiveReason,
+        // V66 (D-66-3): the current dream.
+        boolean current
 ) {
 }

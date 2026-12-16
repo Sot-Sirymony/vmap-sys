@@ -95,6 +95,7 @@ export const lifecycleStatusLabels: Record<LifecycleStatus, string> = {
 export const partnerStatusLabels: Record<PartnerStatus, string> = {
   TO_CONTACT: tr('To Contact'),
   CONTACTED: tr('Contacted'),
+  IN_TALKS: tr('In talks'),
   AGREED: tr('Agreed'),
   ACTIVE: tr('Active'),
   WAITING: tr('Waiting'),

@@ -1,0 +1,190 @@
+import { apiClient } from './apiClient';
+import type {
+  ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
+  DailyEntryRequest, DailyLog, FocusScoreRequest, GoalGap, GoalGapRequest, GrowthDashboard, MonthlySummary, PassionCheck,
+  ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
+  TopThree, Verse, VerseRequest, WeeklySummary,
+} from '../types/growth';
+import type { Dream, LearningModuleDetail, VisionStep } from '../types/vision';
+
+/** V66 (BRD 66.0.0): the personal growth tools. */
+
+export function getDailyLog(token: string, date?: string) {
+  return apiClient<DailyLog>(date ? `/daily-log?date=${date}` : '/daily-log', { token });
+}
+
+export function saveDailyLog(token: string, date: string, request: DailyEntryRequest) {
+  return apiClient<DailyLog>(`/daily-log/${date}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function saveTimeZone(token: string, timeZone: string) {
+  return apiClient<DailyLog>('/daily-log/time-zone', { method: 'PUT', token, body: JSON.stringify({ timeZone }) });
+}
+
+export function listVerses(token: string, q = '', visionAreaId?: number) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (visionAreaId) params.set('visionAreaId', String(visionAreaId));
+  const query = params.toString();
+  return apiClient<Verse[]>(query ? `/verses?${query}` : '/verses', { token });
+}
+
+export function createVerse(token: string, request: VerseRequest) {
+  return apiClient<Verse>('/verses', { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+export function updateVerse(token: string, id: number, request: VerseRequest) {
+  return apiClient<Verse>(`/verses/${id}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function archiveVerse(token: string, id: number) {
+  return apiClient<void>(`/verses/${id}`, { method: 'DELETE', token });
+}
+
+export function getTopThree(token: string, date?: string) {
+  return apiClient<TopThree>(date ? `/daily-log/top-three?date=${date}` : '/daily-log/top-three', { token });
+}
+
+export function scoreTopItem(token: string, date: string, request: FocusScoreRequest) {
+  return apiClient<TopThree>(`/daily-log/top-three/${date}/score`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function getProfileAssessment(token: string) {
+  return apiClient<ProfileAssessment>('/growth/profile-assessments', { token });
+}
+
+export function takeProfileAssessment(token: string, answers: number[]) {
+  return apiClient<ProfileAssessment>('/growth/profile-assessments', { method: 'POST', token, body: JSON.stringify({ answers }) });
+}
+
+export function getChainFullCheck(token: string) {
+  return apiClient<ChainFullCheck>('/growth/chain-full-checks', { token });
+}
+
+export function takeChainFullCheck(token: string, answers: number[]) {
+  return apiClient<ChainFullCheck>('/growth/chain-full-checks', { method: 'POST', token, body: JSON.stringify({ answers }) });
+}
+
+export function listChainPlans(token: string) {
+  return apiClient<ChainPlan[]>('/growth/chain-plans', { token });
+}
+
+export function saveChainPlan(token: string, chainKey: string, request: ChainPlanRequest) {
+  return apiClient<ChainPlan[]>(`/growth/chain-plans/${chainKey}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function listGoalGaps(token: string, goalId?: number) {
+  return apiClient<GoalGap[]>(goalId ? `/growth/goal-gaps?goalId=${goalId}` : '/growth/goal-gaps', { token });
+}
+
+export function createGoalGap(token: string, request: GoalGapRequest) {
+  return apiClient<GoalGap>('/growth/goal-gaps', { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+export function updateGoalGap(token: string, id: number, request: GoalGapRequest) {
+  return apiClient<GoalGap>(`/growth/goal-gaps/${id}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function archiveGoalGap(token: string, id: number) {
+  return apiClient<void>(`/growth/goal-gaps/${id}`, { method: 'DELETE', token });
+}
+
+export function listSetbacks(token: string) {
+  return apiClient<Setback[]>('/growth/setbacks', { token });
+}
+
+export function createSetback(token: string, request: SetbackRequest) {
+  return apiClient<Setback>('/growth/setbacks', { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+export function updateSetback(token: string, id: number, request: SetbackRequest) {
+  return apiClient<Setback>(`/growth/setbacks/${id}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function archiveSetback(token: string, id: number) {
+  return apiClient<void>(`/growth/setbacks/${id}`, { method: 'DELETE', token });
+}
+
+export function listCriticism(token: string) {
+  return apiClient<CriticismEntry[]>('/growth/criticism-entries', { token });
+}
+
+export function createCriticism(token: string, request: CriticismRequest) {
+  return apiClient<CriticismEntry>('/growth/criticism-entries', { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+export function updateCriticism(token: string, id: number, request: CriticismRequest) {
+  return apiClient<CriticismEntry>(`/growth/criticism-entries/${id}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function archiveCriticism(token: string, id: number) {
+  return apiClient<void>(`/growth/criticism-entries/${id}`, { method: 'DELETE', token });
+}
+
+export function listCharacter(token: string) {
+  return apiClient<CharacterEntry[]>('/growth/character-entries', { token });
+}
+
+export function createCharacter(token: string, request: CharacterRequest) {
+  return apiClient<CharacterEntry>('/growth/character-entries', { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+export function updateCharacter(token: string, id: number, request: CharacterRequest) {
+  return apiClient<CharacterEntry>(`/growth/character-entries/${id}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function archiveCharacter(token: string, id: number) {
+  return apiClient<void>(`/growth/character-entries/${id}`, { method: 'DELETE', token });
+}
+
+export function listRelationships(token: string) {
+  return apiClient<RelationshipEntry[]>('/growth/relationship-entries', { token });
+}
+
+export function createRelationship(token: string, request: RelationshipRequest) {
+  return apiClient<RelationshipEntry>('/growth/relationship-entries', { method: 'POST', token, body: JSON.stringify(request) });
+}
+
+export function updateRelationship(token: string, id: number, request: RelationshipRequest) {
+  return apiClient<RelationshipEntry>(`/growth/relationship-entries/${id}`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function archiveRelationship(token: string, id: number) {
+  return apiClient<void>(`/growth/relationship-entries/${id}`, { method: 'DELETE', token });
+}
+
+export function getPassionCheck(token: string) {
+  return apiClient<PassionCheck>('/growth/passion-checks', { token });
+}
+
+export function savePassionCheck(token: string, energy: number, whyMatters: string) {
+  return apiClient<PassionCheck>('/growth/passion-checks', { method: 'PUT', token, body: JSON.stringify({ energy, whyMatters }) });
+}
+
+export function getWeeklySummary(token: string, weekStart?: string) {
+  return apiClient<WeeklySummary>(weekStart ? `/growth/weekly?weekStart=${weekStart}` : '/growth/weekly', { token });
+}
+
+export function getMonthlySummary(token: string, month?: string) {
+  return apiClient<MonthlySummary>(month ? `/growth/monthly?month=${month}` : '/growth/monthly', { token });
+}
+
+export function getGrowthDashboard(token: string) {
+  return apiClient<GrowthDashboard>('/growth/dashboard', { token });
+}
+
+export function getSetupChecklist(token: string) {
+  return apiClient<SetupChecklist>('/growth/setup', { token });
+}
+
+export function markCurrentDream(token: string, id: number) {
+  return apiClient<Dream>(`/dreams/${id}/current`, { method: 'PUT', token });
+}
+
+export function updateStepPath(token: string, id: number, request: StepPathRequest) {
+  return apiClient<VisionStep>(`/steps/${id}/path`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function completeModuleActionStep(token: string, number: number, language = 'en') {
+  return apiClient<LearningModuleDetail>(`/modules/${number}/action-step?language=${language}`, { method: 'PUT', token });
+}

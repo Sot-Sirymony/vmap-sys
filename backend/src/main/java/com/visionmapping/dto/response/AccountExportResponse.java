@@ -55,7 +55,9 @@ public record AccountExportResponse(
         List<InnerBlockerResponse> innerBlockers,
         List<InnerBlockerCheckinResponse> innerBlockerCheckins,
         // V38: every helper, archived ones included; the links are on each obstacle.
-        List<HelperResponse> helpers
+        List<HelperResponse> helpers,
+        // V66 (GS-NFR-07): the personal growth records.
+        GrowthResponses.GrowthExport growth
 ) {
 
     /** V21 (TF-FR-41). */

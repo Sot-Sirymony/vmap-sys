@@ -31,6 +31,7 @@ import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels,
 import { workStyleArchetypeLabels } from '../utils/workStyleAssessment';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
 
 // FR-15.4: the recruitment lifecycle the existing pipeline statuses map onto.
 // Utilize = Active with at least one linked work item.
@@ -44,6 +45,7 @@ function recruitmentStage(partner: Partner): (typeof RECRUITMENT_STAGES)[number]
   const byStatus: Record<PartnerStatus, (typeof RECRUITMENT_STAGES)[number]> = {
     TO_CONTACT: 'Identify',
     CONTACTED: 'Contact',
+    IN_TALKS: 'Recruit',
     AGREED: 'Recruit',
     ACTIVE: hasLinkedWork ? 'Utilize' : 'Recruit', // stage values; translated where shown
     WAITING: 'Recruit',
@@ -148,7 +150,15 @@ export function PartnerDetailPage() {
       <div className="toolbar">
         <Link to="/partners">{tr('← Back to partners')}</Link>
         <StatusBadge status={partner.status} />
+        {/* V66 (GS-FR-21, D-66-5): the stage, and the exchange. */}
+        <span>{tr('Stage: {stage}', { stage: tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)]) })}</span>
       </div>
+      {(partner.brings || partner.iOffer) && (
+        <p>
+          {partner.brings && <>{tr('They bring')}: {partner.brings}<br /></>}
+          {partner.iOffer && <>{tr('I offer')}: {partner.iOffer}</>}
+        </p>
+      )}
       <Card>
         <CardHeader
           title={tr('Recruitment stage')}

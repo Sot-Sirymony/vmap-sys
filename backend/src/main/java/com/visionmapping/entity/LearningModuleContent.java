@@ -46,4 +46,8 @@ public class LearningModuleContent {
 
     @Column(name = "fields_json", length = 2000)
     private String fieldsJson;
+
+    /** V66 (D-66-8, GS-FR-19): the module's one action step; pending content review. */
+    @Column(name = "action_step", length = 500)
+    private String actionStep;
 }

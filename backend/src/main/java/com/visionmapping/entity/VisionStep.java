@@ -106,6 +106,22 @@ public class VisionStep extends BaseAuditableEntity {
     @Setter(AccessLevel.NONE)
     private boolean progressCustom;
 
+    /** V66 (GS-FR-06, BR-07): another way to reach the step, the sign to switch, and which path is in use. */
+    @Column(name = "backup_path", length = 1000)
+    private String backupPath;
+
+    @Column(name = "switch_trigger", length = 500)
+    private String switchTrigger;
+
+    /** MAIN or BACKUP; BACKUP only when a backup path exists. */
+    @Column(name = "active_path", nullable = false, length = 10)
+    @Builder.Default
+    private String activePath = "MAIN";
+
+    /** V66 (GS-FR-06): the Monday of the week the step is planned for. */
+    @Column(name = "planned_week")
+    private LocalDate plannedWeek;
+
     @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private boolean archived;

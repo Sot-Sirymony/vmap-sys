@@ -146,6 +146,16 @@ public class CommunicationMessageService {
         entity.setMessageBody(request.messageBody());
         entity.setStatus(request.status());
         entity.setFollowUpDate(request.followUpDate());
+        // V66 (D-66-15): left out keeps what is saved; blank clears.
+        if (request.theirLoss() != null) {
+            entity.setTheirLoss(request.theirLoss().isBlank() ? null : request.theirLoss().trim());
+        }
+        if (request.myProof() != null) {
+            entity.setMyProof(request.myProof().isBlank() ? null : request.myProof().trim());
+        }
+        if (request.result() != null) {
+            entity.setResult(request.result().isBlank() ? null : request.result().trim());
+        }
         // V38.12: both must be the user's own; another user's id answers 404 like any other link.
         entity.setRelatedObstacle(request.relatedObstacleId() == null ? null : lookup.obstacle(request.relatedObstacleId()));
         entity.setRelatedHelper(request.relatedHelperId() == null ? null

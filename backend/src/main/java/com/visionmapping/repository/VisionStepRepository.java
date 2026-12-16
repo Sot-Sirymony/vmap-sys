@@ -84,4 +84,12 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
             where i.user.id = :userId and i.archived = false and i.id in :ids
             """)
     List<VisionStep> findOwnWithDream(@Param("userId") Long userId, @Param("ids") java.util.Collection<Long> ids);
+
+    /** V66 (GS-FR-12, BR-07): the current dream's active steps, with their goals. */
+    @Query("select s from VisionStep s join fetch s.goal g where s.user.id = :userId and g.dream.id = :dreamId"
+            + " and s.archived = false and g.archived = false")
+    List<VisionStep> findActiveForDream(@Param("userId") Long userId, @Param("dreamId") Long dreamId);
+
+    /** V66 (BR-08): the steps planned for one week. */
+    List<VisionStep> findByUser_IdAndArchivedFalseAndPlannedWeek(Long userId, java.time.LocalDate plannedWeek);
 }

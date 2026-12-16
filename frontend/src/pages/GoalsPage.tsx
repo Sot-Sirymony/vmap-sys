@@ -94,6 +94,10 @@ export function GoalsPage() {
   // Count of live steps per goal, for the Steps column.
   const [goalBlockers, setGoalBlockers] = useState<Map<number, BlockerCount>>(new Map());
   const [stepCounts, setStepCounts] = useState<Map<number, number>>(new Map());
+  // V66 (GS-FR-05): completed steps per goal, for "x of y steps".
+  const [stepsDone, setStepsDone] = useState<Map<number, number>>(new Map());
+  // V66 (GS-FR-05): the goal's life area; blank uses the dream's.
+  const [goalAreaId, setGoalAreaId] = useState('');
   const [dreamId, setDreamId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -162,10 +166,13 @@ export function GoalsPage() {
     });
     void listSteps(token).then((steps) => {
       const counts = new Map<number, number>();
+      const done = new Map<number, number>();
       for (const step of steps) {
         counts.set(step.goalId, (counts.get(step.goalId) ?? 0) + 1);
+        if (step.status === 'COMPLETED') done.set(step.goalId, (done.get(step.goalId) ?? 0) + 1);
       }
       setStepCounts(counts);
+      setStepsDone(done);
       // V17 BL-FR-15: blockers and Blocked tasks under each goal's steps.
       void (async () => {
         try {
@@ -202,8 +209,10 @@ export function GoalsPage() {
       moonshot,
       moonshotVision: moonshot ? moonshotVision : undefined,
       scheduleMode,
+      visionAreaId: goalAreaId ? Number(goalAreaId) : undefined,
     });
     if (success) {
+      setGoalAreaId('');
       setTitle('');
       setDescription('');
       setSuccessCriteria('');
@@ -221,6 +230,7 @@ export function GoalsPage() {
   function startEdit(goal: Goal) {
     crud.startEdit(goal.id);
     setDreamId(String(goal.dreamId));
+    setGoalAreaId(goal.visionAreaId ? String(goal.visionAreaId) : '');
     setTitle(goal.title);
     setDescription(goal.description ?? '');
     setSuccessCriteria(goal.successCriteria ?? '');
@@ -235,6 +245,7 @@ export function GoalsPage() {
 
   function cancelEdit() {
     crud.cancelEdit();
+    setGoalAreaId('');
     setTitle('');
     setDescription('');
     setSuccessCriteria('');
@@ -513,7 +524,14 @@ export function GoalsPage() {
       key: 'steps',
       label: tr('Steps'),
       sortValue: (goal) => stepCounts.get(goal.id) ?? 0,
-      render: (goal) => stepCounts.get(goal.id) ?? 0,
+      render: (goal) => tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 }),
+    },
+    {
+      // V66 (GS-FR-05): the goal's own life area.
+      key: 'lifeArea',
+      label: tr('Life area'),
+      sortValue: (goal) => visionAreas.find((area) => area.id === goal.visionAreaId)?.name ?? '',
+      render: (goal) => visionAreas.find((area) => area.id === goal.visionAreaId)?.name ?? '—',
     },
     {
       // V17 BL-FR-15: read-only; blockers are added on steps and tasks.
@@ -548,6 +566,15 @@ export function GoalsPage() {
         <FormControl fullWidth size="small" required>
           <Select SelectDisplayProps={{ 'aria-label': "Dream" }} value={dreamId} onChange={(event) => setDreamId(event.target.value)}>
             {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
+          </Select>
+        </FormControl>
+      </label>
+      <label>
+        {tr('Life area')}
+        <FormControl fullWidth size="small">
+          <Select SelectDisplayProps={{ 'aria-label': tr('Life area') }} displayEmpty value={goalAreaId} onChange={(event) => setGoalAreaId(event.target.value)}>
+            <MenuItem value="">{tr('Same as the dream')}</MenuItem>
+            {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
           </Select>
         </FormControl>
       </label>
@@ -779,7 +806,7 @@ export function GoalsPage() {
                 )}
                 {goal.title}
               </strong>
-              <p><RecordCode code={goal.code} /> · {stepCounts.get(goal.id) ?? 0} step(s){goal.targetDate ? <> {tr('· Target')} <RelativeDate date={goal.targetDate} completed={goal.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={goal.code} /> · {tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 })}{goal.targetDate ? <> {tr('· Target')} <RelativeDate date={goal.targetDate} completed={goal.status === 'COMPLETED'} /></> : ''}</p>
               <div className="inline-meta">
                 <PriorityBadge priority={goal.priority} />
                 <span>{goal.progressPercent}%</span>

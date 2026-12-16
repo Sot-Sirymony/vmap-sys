@@ -67,6 +67,7 @@ const STATUS_FAMILY = {
   // PartnerStatus
   TO_CONTACT: 'idle',
   CONTACTED: 'moving',
+  IN_TALKS: 'moving',
   AGREED: 'moving',
   DECLINED: 'declined',
 

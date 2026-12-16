@@ -49,7 +49,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
   }, [token]);
 
   async function save(enabled: boolean, reminderEmail: string, savedNotice: string,
-    report?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean }) {
+    report?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean; morning?: boolean; evening?: boolean; weeklyReview?: boolean }) {
     if (!token) {
       return;
     }
@@ -187,6 +187,24 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
                 )}
                 label={t('A weekly Streamline suggestion in this email and on the Dashboard')}
               />
+              {/* V66 (GS-FR-34): three growth reminders, each off until switched on. */}
+              {([
+                ['morning', t('Morning: read, capture and plan in the Daily Log (at {hour}:00)', { hour: reminders.sendHour })],
+                ['evening', t('Evening: reflect on the day (at {hour}:00)', { hour: reminders.eveningHour ?? 19 })],
+                ['weeklyReview', t('Sunday: your weekly review is open')],
+              ] as const).map(([key, label]) => (
+                <FormControlLabel key={key}
+                  control={(
+                    <Switch
+                      checked={reminders[key] ?? false}
+                      disabled={busy}
+                      onChange={(event) => void save(reminders.enabled, reminders.reminderEmail ?? '', t('Reminder setting saved.'),
+                        { [key]: event.target.checked })}
+                    />
+                  )}
+                  label={label}
+                />
+              ))}
               {!reminders.emailConfigured && (
                 <Alert severity="warning">
                   {t('This server has no mail server set up, so no reminder emails can be sent yet, even with this turned on.')}

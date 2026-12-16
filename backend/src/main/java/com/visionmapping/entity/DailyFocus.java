@@ -49,4 +49,14 @@ public class DailyFocus extends BaseAuditableEntity {
 
     @Column(nullable = false)
     private int position;
+
+    /** V66 (D-66-11, GS-FR-15): was it the right thing to do, how well (1-5), and was it finished. */
+    @Column(name = "right_thing")
+    private Boolean rightThing;
+
+    @Column(name = "quality")
+    private Integer quality;
+
+    @Column(name = "finished")
+    private Boolean finished;
 }

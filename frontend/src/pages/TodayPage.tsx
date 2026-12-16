@@ -35,6 +35,7 @@ import { DaySummary } from '../components/today/DaySummary';
 import { HabitsBlock } from '../components/today/HabitsBlock';
 import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
 import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
+import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
 import { TodayRow } from '../components/today/TodayRow';
 import { TomorrowPanel } from '../components/today/TomorrowPanel';
 import {
@@ -244,6 +245,7 @@ export function TodayPage() {
           </Box>
 
           <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
+          <DailyLogTodayCard token={token} />
 
           <Card component="section" aria-labelledby="your-day-heading">
             <CardContent>

@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 public enum PartnerStatus {
     TO_CONTACT,
     CONTACTED,
+    /** V66 (D-66-5): talking it over; shown as the "In talks" stage. */
+    IN_TALKS,
     AGREED,
     ACTIVE,
     WAITING,

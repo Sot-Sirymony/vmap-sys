@@ -16,6 +16,7 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
+import { completeModuleActionStep } from '../api/growthApi';
 import type { LearningModuleDetail, ModuleField, ModuleRow } from '../types/vision';
 import { useI18n } from '../i18n/I18nContext';
 import { PitchCoachCard } from '../components/ai/PitchCoachCard';
@@ -91,6 +92,16 @@ export function ModuleDetailPage() {
     }
   }
 
+  async function handleActionStep() {
+    if (!token) return;
+    setSaveError('');
+    try {
+      setModule(await completeModuleActionStep(token, number, language));
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : t('Unable to save.'));
+    }
+  }
+
   // V15 (AH-FR-05, AH-FR-06): the assistant reads the exercise rows as typed, and a card fills one field.
   const formSource: PageFormSource | null = module && module.fields.length > 0 ? {
     itemId: module.number,
@@ -135,6 +146,25 @@ export function ModuleDetailPage() {
               <Typography variant="body1">{module.guidance}</Typography>
             </CardContent>
           </Card>
+
+          {module.actionStep && (
+            // V66 (GS-FR-19, D-66-8): one action step; ticking it completes the module and opens the next.
+            <Card component="section" aria-label={t('Action step')}>
+              <CardHeader title={t('Action step')} />
+              <CardContent>
+                <Typography variant="body1">{module.actionStep}</Typography>
+                {module.actionDoneAt ? (
+                  <Typography variant="body2" sx={{ mt: 1 }} role="status">
+                    {t('Done on {date}. The next module is open.', { date: module.actionDoneAt.slice(0, 10) })}
+                  </Typography>
+                ) : (
+                  <Box sx={{ mt: 1 }}>
+                    <Button onClick={() => void handleActionStep()}>{t('I did this action step')}</Button>
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {/* V15 (AH-FR-19): a module done on another page says what to do there and whether it is done. */}
           <ModuleElsewhereCard module={module} />

@@ -40,6 +40,7 @@ import { StreamlineCard } from '../components/dashboard/StreamlineCard';
 import { ZoneHeader } from '../components/dashboard/ZoneHeader';
 import { ReportReminderNotice } from '../components/report/ReportReminderNotice';
 import { useAuth } from '../context/AuthContext';
+import { GrowthDashboardPanel } from '../components/growth/GrowthDashboardPanel';
 import { useToast } from '../context/ToastContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useUrlFilter } from '../hooks/useUrlFilter';
@@ -266,6 +267,8 @@ export function DashboardPage() {
         <Box role="status" sx={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{tr('Still loading…')}</Box>
       )}
       {!isFirstRun && !error && <FollowUpsDueLink token={token} />}
+      {/* V66 (GS-FR-32): launch stage, this week and the three framework panels. */}
+      {!isFirstRun && !error && token && <GrowthDashboardPanel token={token} />}
       {isFirstRun && <GettingStarted hasArea={hasArea} hasDream={hasDream} hasGoal={hasGoal} />}
       {!isFirstRun && !error && (
         <DashboardZones

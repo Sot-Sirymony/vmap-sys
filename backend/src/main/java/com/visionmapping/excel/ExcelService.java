@@ -146,6 +146,7 @@ public class ExcelService {
     private final com.visionmapping.service.StreamlineReviewService streamlineReviewService;
     private final com.visionmapping.service.HelperService helperService;
     private final com.visionmapping.service.FollowUpService followUpService;
+    private final com.visionmapping.service.GrowthExportService growthExportService;
     private final Validator validator;
 
     /** V42 (D-42-11): "TASK:12" or "STEP:7" → "Message: Ask Dr Lim for the dataset". The newest action wins. */
@@ -265,6 +266,8 @@ public class ExcelService {
                             "Started From", "Owner Unnamed", "Result at 90 Days"),
                     streamlineReviewService.exportRows(), headerStyle);
 
+            writeGrowthSheets(workbook, headerStyle);
+
             writeRows(workbook, "Instructions", List.of("Topic", "Instruction"), List.of(
                     List.of("Import", "Use this workbook as a clean template. Keep required sheet names and header rows. A new row may leave ID empty; its children then name it by its Code (for example G-002)."),
                     List.of("Export", "Export creates a new workbook and does not overwrite the original workbook."),
@@ -276,7 +279,8 @@ public class ExcelService {
                     List.of(HELPERS, "The people and resources that help with obstacles. Category is the obstacle type the helper fits. Partner ID is filled by the export and ignored by import, because partners are not imported. Reference Code is optional: your own short code for the helper, such as U01."),
                     List.of(OBSTACLE_HELPERS, "One row per helper on an obstacle. Name the obstacle by its ID on the Obstacles sheet, and the helper by its ID or Code on the Helpers sheet. An obstacle can have at most 10 helpers."),
                     List.of("Streamline", "A read-only record of your Streamline reviews: what you questioned, cut, simplified, sped up and automated. Import ignores this sheet."),
-                    List.of(TimelineSheet.NAME, "A read-only picture of the plan by week. Shaded weeks follow the Start and End dates; the current week is marked. Import ignores this sheet.")
+                    List.of(TimelineSheet.NAME, "A read-only picture of the plan by week. Shaded weeks follow the Start and End dates; the current week is marked. Import ignores this sheet."),
+                    List.of("Personal growth", "Daily Log, Verses, Profile Assessments, Chain Checks, Chain Plans, Goal Gaps, Setbacks, Criticism Log, Character Log, Relationship Log and Passion Checks hold every record, archived ones included. They are for reading only; import ignores them.")
             ), headerStyle);
 
             ExportDropdowns.addAll(workbook);
@@ -417,6 +421,56 @@ public class ExcelService {
                 errors.add("Missing header row: " + sheetName);
             }
         }
+    }
+
+    /** V66 (GS-FR-33): the personal growth records, one read-only sheet per kind. */
+    private void writeGrowthSheets(Workbook workbook, CellStyle headerStyle) {
+        com.visionmapping.dto.response.GrowthResponses.GrowthExport growth = growthExportService.export(userScope.currentUser().getId());
+        writeRows(workbook, "Daily Log", List.of("Date", "Chapter", "Read", "Action", "Top Step ID", "Step Done", "Minutes", "Applied", "Lesson", "Routine Seconds"),
+                growth.dailyEntries().stream()
+                        .map(item -> List.of(item.entryDate(), item.chapter(), item.readDone(), value(item.actionText()), value(item.topStepId()), item.stepDone(), value(item.minutes()), value(item.applied()), value(item.lesson()), item.routineSeconds()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Verses", List.of("ID", "Reference", "Own Words", "Life Area", "Why It Matters", "Verse of the Day", "Date"),
+                growth.verses().stream()
+                        .map(item -> List.of(item.id(), item.reference(), item.ownWords(), value(item.visionAreaName()), value(item.whyMatters()), item.ofTheDay(), item.verseDate()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Profile Assessments", List.of("ID", "Taken On", "Answers", "Total", "Band"),
+                growth.profileAssessments().stream()
+                        .map(item -> List.of(item.id(), item.takenOn(), item.answers().toString(), item.total(), item.band()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Chain Checks", List.of("ID", "Taken On", "Answers", "Scores", "Focus Chain"),
+                growth.chainFullChecks().stream()
+                        .map(item -> List.of(item.id(), item.takenOn(), item.answers().toString(),
+                                item.scores().stream().map(score -> score.chainKey() + " " + score.score()).toList().toString(), item.focusChain()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Chain Plans", List.of("Chain", "Limiting Belief", "Truer Statement", "This Week's Action", STATUS),
+                growth.chainPlans().stream()
+                        .map(item -> List.of(item.chainKey(), value(item.limitingBelief()), value(item.counterStatement()), value(item.weekAction()), item.status()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Goal Gaps", List.of("ID", "Goal ID", TYPE, "Description", "Source", "Source Needed"),
+                growth.goalGaps().stream()
+                        .map(item -> List.of(item.id(), item.goalId(), item.gapType(), item.description(), value(item.source()), item.sourceNeeded()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Setbacks", List.of("ID", "Goal ID", "Date", "What Happened", "Result", "Causes", "Lesson", "Next Try", STATUS),
+                growth.setbacks().stream()
+                        .map(item -> List.of(item.id(), value(item.goalId()), item.entryDate(), item.whatHappened(), value(item.result()), value(item.causes()), value(item.lesson()), value(item.nextTry()), item.status()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Criticism Log", List.of("ID", "Date", "Source", "What Was Said", "Useful Part", "Change Planned"),
+                growth.criticismEntries().stream()
+                        .map(item -> List.of(item.id(), item.entryDate(), item.source(), item.whatSaid(), value(item.usefulPart()), value(item.changePlanned())))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Character Log", List.of("ID", "Date", "Quality", "Situation", "What I Did", "Result"),
+                growth.characterEntries().stream()
+                        .map(item -> List.of(item.id(), item.entryDate(), item.quality(), item.situation(), value(item.whatIDid()), value(item.result())))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Relationship Log", List.of("ID", "Date", "Person", "What Happened", "Listened First", "Answered Gently", "Admitted My Part", "Did Good", STATUS),
+                growth.relationshipEntries().stream()
+                        .map(item -> List.of(item.id(), item.entryDate(), item.person(), item.whatHappened(), item.listenedFirst(), item.answeredGently(), item.admittedPart(), item.didGood(), item.status()))
+                        .toList(), headerStyle);
+        writeRows(workbook, "Passion Checks", List.of("Week Start", "Dream ID", "Energy", "Why It Matters"),
+                growth.passionChecks().stream()
+                        .map(item -> List.of(item.weekStart(), value(item.dreamId()), item.energy(), value(item.whyMatters())))
+                        .toList(), headerStyle);
     }
 
     private void writeRows(Workbook workbook, String sheetName, List<String> headers, List<? extends List<?>> rows, CellStyle headerStyle) {

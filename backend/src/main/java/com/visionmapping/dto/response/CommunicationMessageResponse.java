@@ -38,6 +38,10 @@ public record CommunicationMessageResponse(
         // V38.10: the task or step made to act on it, or null.
         ObstacleHelperLinkResponse.Action action,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        // V66 (D-66-15).
+        String theirLoss,
+        String myProof,
+        String result
 ) {
 }

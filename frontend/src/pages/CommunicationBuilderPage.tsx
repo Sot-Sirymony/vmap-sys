@@ -576,6 +576,9 @@ function requestFrom(message: CommunicationMessage, status: CommunicationStatus)
     messageBody: message.messageBody,
     status,
     followUpDate: message.followUpDate,
+    theirLoss: message.theirLoss ?? undefined,
+    myProof: message.myProof ?? undefined,
+    result: message.result ?? undefined,
   };
 }
 

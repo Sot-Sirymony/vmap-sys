@@ -145,6 +145,13 @@ public class Partner extends BaseAuditableEntity implements PlanLinked {
     @Column(name = "work_style_type", length = 20)
     private WorkStyleArchetype workStyleType;
 
+    /** V66 (GS-FR-21): what this partner brings, and what I offer them. */
+    @Column(name = "brings", length = 1000)
+    private String brings;
+
+    @Column(name = "i_offer", length = 1000)
+    private String iOffer;
+
     @Column(nullable = false)
     private boolean archived;
 

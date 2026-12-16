@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteAccount, getReminderSettings, sendTestReminder, updateReminderSettings } from '../api/accountApi';
+import { deleteAccount, exportAccountFile, getReminderSettings, sendTestReminder, updateReminderSettings } from '../api/accountApi';
 import { getSignInMethods } from '../api/oauthApi';
 import { AccountSettingsPage } from './AccountSettingsPage';
 
@@ -13,6 +13,7 @@ vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn().mockResolvedValue({ availa
 vi.mock('../api/accountApi', () => ({
   deleteAccount: vi.fn(),
   exportAccountData: vi.fn(),
+  exportAccountFile: vi.fn(),
   getReminderSettings: vi.fn(),
   updateReminderSettings: vi.fn(),
   sendTestReminder: vi.fn(),
@@ -152,5 +153,35 @@ describe('AccountSettingsPage', () => {
 
     expect(await screen.findByText('That password is not correct.')).toBeInTheDocument();
     expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('downloads every record as CSV files or a PDF, and says why when it cannot (V66 GS-FR-33)', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:export');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.mocked(exportAccountFile).mockResolvedValueOnce(new Blob(['zip'])).mockRejectedValueOnce(new Error('Export failed.'));
+    render(<AccountSettingsPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'As CSV files (zip)' }));
+    await waitFor(() => expect(exportAccountFile).toHaveBeenCalledWith('token', 'csv', undefined));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByRole('button', { name: 'As a PDF' }));
+    expect(await screen.findByText('Export failed.')).toBeInTheDocument();
+    expect(exportAccountFile).toHaveBeenLastCalledWith('token', 'pdf', undefined);
+    click.mockRestore();
+  });
+
+  it('switches on the morning growth reminder (V66 GS-FR-34)', async () => {
+    const base = { enabled: true, timeZone: 'UTC', emailConfigured: true, sendHour: 8, reminderEmail: null, sendsTo: LOGIN };
+    vi.mocked(getReminderSettings).mockResolvedValue({ ...base, morning: false, evening: false, weeklyReview: false, eveningHour: 19 });
+    vi.mocked(updateReminderSettings).mockResolvedValue({ ...base, morning: true, evening: false, weeklyReview: false, eveningHour: 19 });
+    render(<AccountSettingsPage />);
+
+    await userEvent.click(await screen.findByRole('switch', { name: /Morning: read, capture and plan in the Daily Log \(at 8:00\)/ }));
+
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '', { morning: true },
+      { account: undefined, confirm: undefined }));
+    expect(screen.getByRole('switch', { name: /Evening: reflect on the day \(at 19:00\)/ })).not.toBeChecked();
   });
 });

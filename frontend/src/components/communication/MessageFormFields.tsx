@@ -136,6 +136,8 @@ export function MessageFormFields(props: Readonly<Props>) {
           </FormControl>
         </label>
         {STRONGER.map((item) => textArea(item.field, item.label, item.hint, item.short))}
+        {textArea('theirLoss', 'What they lose by saying no', 'The cost to them of not helping, said kindly.')}
+        {textArea('myProof', 'My proof', 'What shows you will follow through: past results, work already done.')}
       </Disclosure>
       <Disclosure label={tr('Plan links and follow-up')} open={linksOpen} onToggle={setLinksOpen}
         hint={tr('Dream, goal, task, status and follow-up date')}>
@@ -150,6 +152,7 @@ export function MessageFormFields(props: Readonly<Props>) {
             </Select>
           </FormControl>
         </label>
+        {textArea('result', 'Result', 'What happened after you sent it.')}
         <label>
           {tr('Follow up')}
           <Input type="date" value={values.followUpDate} onChange={(event) => set('followUpDate')(event.target.value)} />

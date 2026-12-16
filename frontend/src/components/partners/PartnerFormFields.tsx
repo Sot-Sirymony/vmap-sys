@@ -13,7 +13,7 @@ import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { SUPPORT_TYPES, type PartnerForm, type PartnerTextField } from './usePartnerForm';
 
-const STATUSES: PartnerStatus[] = ['TO_CONTACT', 'CONTACTED', 'AGREED', 'ACTIVE', 'WAITING', 'DECLINED', 'COMPLETED'];
+const STATUSES: PartnerStatus[] = ['TO_CONTACT', 'CONTACTED', 'IN_TALKS', 'AGREED', 'ACTIVE', 'WAITING', 'DECLINED', 'COMPLETED'];
 
 type Props = {
   form: PartnerForm;
@@ -83,6 +83,9 @@ export function PartnerFormFields({ form, visionAreas, dreams, goals, steps, tas
         <Choice<PartnerStatus> label={tr('Status')} empty={false} value={form.status} onChange={(value) => form.setStatus(value as PartnerStatus)}
           options={STATUSES.map((value) => ({ value, label: partnerStatusLabels[value] }))} />
       </label>
+      {/* V66 (GS-FR-21): the exchange, in a few words each. */}
+      {text('brings', 'What they bring')}
+      {text('iOffer', 'What I offer them')}
       {form.showIntegrityChecklist && (
         <div className="field-full diligence-checklist">
           <strong>{tr('Before you move this partner to Active…')}</strong>

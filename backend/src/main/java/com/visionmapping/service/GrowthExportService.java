@@ -1,0 +1,66 @@
+package com.visionmapping.service;
+
+import com.visionmapping.dto.response.GrowthResponses.ChainPlanResponse;
+import com.visionmapping.dto.response.GrowthResponses.DailyEntryExport;
+import com.visionmapping.dto.response.GrowthResponses.GrowthExport;
+import com.visionmapping.entity.ChainPlan;
+import com.visionmapping.repository.ChainFullCheckRepository;
+import com.visionmapping.repository.ChainPlanRepository;
+import com.visionmapping.repository.CharacterEntryRepository;
+import com.visionmapping.repository.CriticismEntryRepository;
+import com.visionmapping.repository.DailyEntryRepository;
+import com.visionmapping.repository.GoalGapRepository;
+import com.visionmapping.repository.PassionCheckRepository;
+import com.visionmapping.repository.ProfileAssessmentRepository;
+import com.visionmapping.repository.RelationshipEntryRepository;
+import com.visionmapping.repository.SetbackAttemptRepository;
+import com.visionmapping.repository.VerseRepository;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** V66 (GS-NFR-07): every personal growth record of a user, for the account export. */
+@Service
+@Transactional(readOnly = true)
+@RequiredArgsConstructor
+public class GrowthExportService {
+
+    private final VerseRepository verseRepository;
+    private final DailyEntryRepository dailyEntryRepository;
+    private final ProfileAssessmentRepository profileAssessmentRepository;
+    private final ChainFullCheckRepository chainFullCheckRepository;
+    private final ChainPlanRepository chainPlanRepository;
+    private final GoalGapRepository goalGapRepository;
+    private final SetbackAttemptRepository setbackRepository;
+    private final CriticismEntryRepository criticismRepository;
+    private final CharacterEntryRepository characterRepository;
+    private final RelationshipEntryRepository relationshipRepository;
+    private final PassionCheckRepository passionCheckRepository;
+
+    public GrowthExport export(Long userId) {
+        return new GrowthExport(
+                verseRepository.findByUser_Id(userId).stream().map(VerseService::toResponse).toList(),
+                dailyEntryRepository.findByUser_Id(userId).stream()
+                        .map(entry -> new DailyEntryExport(entry.getEntryDate(), entry.getChapter(), entry.isReadDone(),
+                                entry.getActionText(), entry.getTopStep() == null ? null : entry.getTopStep().getId(),
+                                entry.isStepDone(), entry.getMinutes(), entry.getApplied(), entry.getLesson(),
+                                entry.getRoutineSeconds()))
+                        .toList(),
+                profileAssessmentRepository.findByUser_Id(userId).stream().map(GrowthAssessmentService::profileTake).toList(),
+                chainFullCheckRepository.findByUser_Id(userId).stream().map(GrowthAssessmentService::chainTake).toList(),
+                chainPlanRepository.findByUser_Id(userId).stream().map(GrowthExportService::plan).toList(),
+                goalGapRepository.findByUser_Id(userId).stream().map(GrowthLogService::gap).toList(),
+                setbackRepository.findByUser_Id(userId).stream().map(GrowthLogService::setback).toList(),
+                criticismRepository.findByUser_Id(userId).stream().map(GrowthLogService::criticism).toList(),
+                characterRepository.findByUser_Id(userId).stream().map(GrowthLogService::character).toList(),
+                relationshipRepository.findByUser_Id(userId).stream().map(GrowthLogService::relationship).toList(),
+                passionCheckRepository.findByUser_Id(userId).stream().map(GrowthLogService::passionView).toList());
+    }
+
+    private static ChainPlanResponse plan(ChainPlan plan) {
+        int number = GrowthAssessmentService.CHAINS.indexOf(plan.getChainKey()) + 1;
+        return new ChainPlanResponse(plan.getId(), plan.getChainKey(), number, false, null, plan.getLimitingBelief(),
+                plan.getCounterStatement(), plan.getWeekAction(), plan.getStatus(), List.of());
+    }
+}

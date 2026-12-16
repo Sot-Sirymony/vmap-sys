@@ -15,6 +15,7 @@ import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
+import { FullChainCheck } from '../components/growth/FullChainCheck';
 import { AssessmentExplainCard } from '../components/ai/AssessmentExplainCard';
 import type { ChainAssessmentSummary, ChainScoreKey } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
@@ -250,6 +251,7 @@ export function AssessmentPage() {
               </Box>
             </CardContent>
           </Card>
+          {token && <FullChainCheck token={token} />}
         </Stack>
       )}
     </PageSection>

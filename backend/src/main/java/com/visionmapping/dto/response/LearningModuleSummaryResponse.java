@@ -11,6 +11,15 @@ public record LearningModuleSummaryResponse(
         String title,
         String summary,
         ModuleStatus status,
-        Instant completedAt
+        Instant completedAt,
+        // V66 (D-66-8, GS-FR-19): the module's action step and when it was ticked, or null.
+        String actionStep,
+        Instant actionDoneAt
 ) {
+
+    /** The summary before V66. */
+    public LearningModuleSummaryResponse(Integer number, Integer position, ModuleStage stage, String title, String summary,
+            ModuleStatus status, Instant completedAt) {
+        this(number, position, stage, title, summary, status, completedAt, null, null);
+    }
 }

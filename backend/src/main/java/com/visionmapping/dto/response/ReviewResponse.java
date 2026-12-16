@@ -35,6 +35,10 @@ public record ReviewResponse(
         String diligenceNote,
         boolean archived,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        // V66 (D-66-12).
+        java.time.LocalDate weekStart,
+        Long topVerseId,
+        String nextWeekFocus
 ) {
 }

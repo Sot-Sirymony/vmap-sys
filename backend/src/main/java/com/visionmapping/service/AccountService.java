@@ -84,6 +84,18 @@ public class AccountService {
             "plan_nothing_needed",
             // V55: the day's Focus items on Today.
             "daily_focus",
+            // V66: the personal growth records. Daily Log days point at steps, passion checks at dreams, setbacks
+            // and gaps at goals, and verses at vision areas (and reviews at verses, ON DELETE SET NULL).
+            "daily_entries",
+            "passion_checks",
+            "setback_attempts",
+            "goal_gaps",
+            "chain_plans",
+            "chain_full_checks",
+            "profile_assessments",
+            "criticism_entries",
+            "character_entries",
+            "relationship_entries",
             "report_exports",
             "report_share_links",
             "report_coach_shares",
@@ -147,6 +159,7 @@ public class AccountService {
             "goal_synergy_links",
             "partners",
             "reviews",
+            "verses",
             "task_items",
             "vision_steps",
             "goals",
@@ -173,6 +186,7 @@ public class AccountService {
     private final ObstacleRepository obstacleRepository;
     private final ProgressLogRepository progressLogRepository;
     private final GratitudeEntryRepository gratitudeEntryRepository;
+    private final GrowthExportService growthExportService;
     private final FearEntryRepository fearEntryRepository;
     private final AttitudeCheckInRepository attitudeCheckInRepository;
     private final HabitRepository habitRepository;
@@ -273,6 +287,7 @@ public class AccountService {
                 .innerBlockers(innerBlockerService.forExport(userId))
                 .innerBlockerCheckins(innerBlockerCheckinService.forExport(userId))
                 .helpers(helperService.forExport(userId))
+                .growth(growthExportService.export(userId))
                 .build();
     }
 

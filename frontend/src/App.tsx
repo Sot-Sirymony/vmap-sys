@@ -75,6 +75,17 @@ const RolesPage = lazy(() => import('./pages/RolesPage').then((m) => ({ default:
 const SecurityAccessPage = lazy(() => import('./pages/SecurityAccessPage').then((m) => ({ default: m.SecurityAccessPage })));
 const AcceptInvitationPage = lazy(() => import('./pages/AcceptInvitationPage').then((m) => ({ default: m.AcceptInvitationPage })));
 const SecuritySettingsPage = lazy(() => import('./pages/SecuritySettingsPage').then((m) => ({ default: m.SecuritySettingsPage })));
+// V66 (BRD 66): the personal growth tools.
+const DailyLogPage = lazy(() => import('./pages/DailyLogPage').then((m) => ({ default: m.DailyLogPage })));
+const VersesPage = lazy(() => import('./pages/VersesPage').then((m) => ({ default: m.VersesPage })));
+const ProfileAssessmentPage = lazy(() => import('./pages/ProfileAssessmentPage').then((m) => ({ default: m.ProfileAssessmentPage })));
+const ChainPlansPage = lazy(() => import('./pages/ChainPlansPage').then((m) => ({ default: m.ChainPlansPage })));
+const PassionCheckPage = lazy(() => import('./pages/PassionCheckPage').then((m) => ({ default: m.PassionCheckPage })));
+const SetbacksPage = lazy(() => import('./pages/SetbacksPage').then((m) => ({ default: m.SetbacksPage })));
+const CriticismLogPage = lazy(() => import('./pages/CriticismLogPage').then((m) => ({ default: m.CriticismLogPage })));
+const CharacterLogPage = lazy(() => import('./pages/CharacterLogPage').then((m) => ({ default: m.CharacterLogPage })));
+const RelationshipLogPage = lazy(() => import('./pages/RelationshipLogPage').then((m) => ({ default: m.RelationshipLogPage })));
+const BuildMyPlanPage = lazy(() => import('./pages/BuildMyPlanPage').then((m) => ({ default: m.BuildMyPlanPage })));
 
 export function App() {
   return (
@@ -103,6 +114,16 @@ export function App() {
             {/* V55 (FR-55-13): Start on Today opens Today first, once per session. */}
             <Route index element={<StartOnToday><DashboardPage /></StartOnToday>} />
             <Route path="/today" element={<TodayPage />} />
+            <Route path="/daily-log" element={<DailyLogPage />} />
+            <Route path="/verses" element={<VersesPage />} />
+            <Route path="/profile-assessment" element={<ProfileAssessmentPage />} />
+            <Route path="/chain-plans" element={<ChainPlansPage />} />
+            <Route path="/passion-check" element={<PassionCheckPage />} />
+            <Route path="/setbacks" element={<SetbacksPage />} />
+            <Route path="/criticism-log" element={<CriticismLogPage />} />
+            <Route path="/character-log" element={<CharacterLogPage />} />
+            <Route path="/relationship-log" element={<RelationshipLogPage />} />
+            <Route path="/build-my-plan" element={<BuildMyPlanPage />} />
             <Route path="/journal" element={<JournalPage />} />
             <Route path="/assessment" element={<AssessmentPage />} />
             <Route path="/strengths" element={<StrengthsPage />} />

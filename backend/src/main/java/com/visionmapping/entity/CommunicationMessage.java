@@ -113,6 +113,16 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
     @JoinColumn(name = "related_helper_id")
     private Helper relatedHelper;
 
+    /** V66 (D-66-15, GS-FR-22): what they miss if they say no, my proof, and the result. */
+    @Column(name = "their_loss", length = 2000)
+    private String theirLoss;
+
+    @Column(name = "my_proof", length = 2000)
+    private String myProof;
+
+    @Column(name = "result", length = 2000)
+    private String result;
+
     @Column(nullable = false)
     private boolean archived;
 

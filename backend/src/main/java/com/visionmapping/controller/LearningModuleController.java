@@ -51,4 +51,11 @@ public class LearningModuleController {
             @Valid @RequestBody ModuleCompletionRequest request) {
         return ResponseEntity.ok(service.completeModule(number, request, language));
     }
+
+    @Operation(summary = "Tick a module's action step, which completes it (V66, D-66-8)")
+    @PutMapping("/{number}/action-step")
+    public ResponseEntity<LearningModuleDetailResponse> completeActionStep(@PathVariable @Positive Integer number,
+            @RequestParam(defaultValue = "en") String language) {
+        return ResponseEntity.ok(service.completeActionStep(number, language));
+    }
 }

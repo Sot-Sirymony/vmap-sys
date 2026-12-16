@@ -100,7 +100,7 @@ class SupportingResourceFlowTests {
         stranger = registerAndToken("support-stranger");
         long areaId = id(send(post("/api/vision-areas"), owner, Map.of("name", "Career", "priority", "HIGH", "status", "ACTIVE")));
         long dreamId = id(send(post("/api/dreams"), owner, Map.of("visionAreaId", areaId, "title", "Become a researcher",
-                "dreamType", "LONG_TERM", "priority", "MEDIUM", "status", "ACTIVE", "scheduleMode", "BOTTOM_UP")));
+                "whyImportant", "It matters to me", "dreamType", "LONG_TERM", "priority", "MEDIUM", "status", "ACTIVE", "scheduleMode", "BOTTOM_UP")));
         goalId = id(send(post("/api/goals"), owner, goal(dreamId, "Publish one paper")));
         secondGoalId = id(send(post("/api/goals"), owner, goal(dreamId, "Win a grant")));
         stepId = id(send(post("/api/steps"), owner, Map.of("goalId", goalId, "title", "Search literature", "owner", "Me",

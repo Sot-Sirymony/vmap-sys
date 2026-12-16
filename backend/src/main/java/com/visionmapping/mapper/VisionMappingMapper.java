@@ -47,6 +47,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class VisionMappingMapper {
 
+    /** V66 (D-66-5): the five partner stages shown over the stored statuses. */
+    public static final class PartnerStage {
+        private PartnerStage() {
+        }
+
+        @Nullable
+        public static String of(com.visionmapping.entity.enums.PartnerStatus status) {
+            if (status == null) {
+                return null;
+            }
+            return switch (status) {
+                case TO_CONTACT -> "IDENTIFIED";
+                case CONTACTED -> "CONTACTED";
+                case IN_TALKS, WAITING -> "IN_TALKS";
+                case AGREED, ACTIVE, COMPLETED -> "AGREED";
+                case DECLINED -> "DECLINED";
+            };
+        }
+    }
+
     public VisionAreaResponse toResponse(VisionArea entity) {
         return new VisionAreaResponse(entity.getId(), entity.getCode(), entity.getName(), entity.getDescription(),
                 entity.getVisionStatement(), entity.getPriority(), entity.getLetterRank(), entity.getStatus(),
@@ -99,6 +119,7 @@ public class VisionMappingMapper {
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .archiveReason(entity.getArchiveReason())
+                .current(entity.isCurrent())
                 .build();
     }
 
@@ -133,6 +154,7 @@ public class VisionMappingMapper {
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .archiveReason(entity.getArchiveReason())
+                .visionAreaId(entity.getVisionArea() == null ? null : entity.getVisionArea().getId())
                 .build();
     }
 
@@ -145,7 +167,8 @@ public class VisionMappingMapper {
                 entity.getGapKind(), id(entity.getCoversStep()),
                 entity.getCoversStep() == null ? null : entity.getCoversStep().getCode(),
                 id(entity.getCoversObstacle()), id(entity.getCreatedPartner()), entity.getArchiveReason(),
-                entity.isProgressCustom());
+                entity.isProgressCustom(), entity.getBackupPath(), entity.getSwitchTrigger(), entity.getActivePath(),
+                entity.getPlannedWeek());
     }
 
     public TaskItemResponse toResponse(TaskItem entity) {
@@ -216,6 +239,9 @@ public class VisionMappingMapper {
                 .lastContactOn(entity.getLastContactOn())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
+                .brings(entity.getBrings())
+                .iOffer(entity.getIOffer())
+                .stage(PartnerStage.of(entity.getStatus()))
                 .build();
     }
 
@@ -280,6 +306,9 @@ public class VisionMappingMapper {
                 .action(actionOf(entity.getActionTask(), entity.getActionStep()))
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
+                .theirLoss(entity.getTheirLoss())
+                .myProof(entity.getMyProof())
+                .result(entity.getResult())
                 .build();
     }
 
@@ -312,6 +341,9 @@ public class VisionMappingMapper {
                 .archived(entity.isArchived())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
+                .weekStart(entity.getWeekStart())
+                .topVerseId(entity.getTopVerseId())
+                .nextWeekFocus(entity.getNextWeekFocus())
                 .build();
     }
 

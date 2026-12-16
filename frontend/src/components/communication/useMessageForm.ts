@@ -7,6 +7,8 @@ export const MESSAGE_TEXT_FIELDS = [
   'partnerId', 'relatedDreamId', 'relatedGoalId', 'relatedTaskId', 'relatedObstacleId', 'relatedHelperId',
   'audience', 'purpose', 'subject', 'hook', 'problem', 'request', 'benefitToPartner', 'wordPicture', 'expectedOutcome',
   'objectionsAndAnswers', 'socialProof', 'valueComparison', 'callToAction', 'messageBody', 'followUpDate',
+  // V66 (GS-FR-22, D-66-15): what they lose by saying no, my proof, and the result.
+  'theirLoss', 'myProof', 'result',
 ] as const;
 export type MessageTextField = typeof MESSAGE_TEXT_FIELDS[number];
 type MessageText = Record<MessageTextField, string>;
@@ -14,7 +16,7 @@ type MessageText = Record<MessageTextField, string>;
 /** V48 (FR-48-09): the fields behind Make it stronger; filled ones open it. */
 export const STRONGER_FIELDS: MessageTextField[] = [
   'audience', 'purpose', 'hook', 'problem', 'wordPicture', 'socialProof', 'valueComparison', 'objectionsAndAnswers',
-  'expectedOutcome', 'callToAction',
+  'expectedOutcome', 'callToAction', 'theirLoss', 'myProof',
 ];
 
 /** The fields the page assistant may fill (AH-FR-06). */
@@ -181,6 +183,9 @@ export function useMessageForm(partners: Partner[]) {
       followUpDate: values.followUpDate || undefined,
       relatedObstacleId: optionalNumber(values.relatedObstacleId) ?? null,
       relatedHelperId: optionalNumber(values.relatedHelperId) ?? null,
+      theirLoss: values.theirLoss,
+      myProof: values.myProof,
+      result: values.result,
     };
   }
 

@@ -116,7 +116,7 @@ class ModuleContentAdminFlowTests {
     void aPlanWithKhmerTextEmbedsTheKhmerFont() throws Exception {
         String token = register("pdf-km", false);
         long areaId = id(send(post("/api/vision-areas"), token, Map.of("name", "អាជីព", "priority", "HIGH", "status", "ACTIVE")));
-        long dreamId = id(send(post("/api/dreams"), token, Map.of("visionAreaId", areaId, "title", "ក្តីស្រមៃរបស់ខ្ញុំ Plan", "dreamType", "LONG_TERM",
+        long dreamId = id(send(post("/api/dreams"), token, Map.of("visionAreaId", areaId, "title", "ក្តីស្រមៃរបស់ខ្ញុំ Plan", "whyImportant", "It matters to me", "dreamType", "LONG_TERM",
                 "priority", "MEDIUM", "status", "IDEA", "moonshot", false, "scheduleMode", "BOTTOM_UP", "targetDate", LocalDate.now().plusYears(1).toString())));
 
         byte[] pdf = mockMvc.perform(get("/api/dreams/" + dreamId + "/plan.pdf").header("Authorization", "Bearer " + token))

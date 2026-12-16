@@ -34,6 +34,7 @@ import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { PartnerFormFields } from '../components/partners/PartnerFormFields';
+import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
 import { SUPPORT_TYPES, partnerRequestFrom, usePartnerForm } from '../components/partners/usePartnerForm';
 import { JourneyHeader } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
@@ -306,6 +307,13 @@ export function PartnersPage() {
       render: (partner) => <StatusBadge status={partner.status} />,
     },
     {
+      // V66 (GS-FR-21, D-66-5): the stage the status belongs to.
+      key: 'stage',
+      label: tr('Stage'),
+      sortValue: (partner) => partnerStage(partner.status),
+      render: (partner) => tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)]),
+    },
+    {
       // V38.10: the task or step acting on this partner, with its status and progress.
       key: 'nextAction',
       label: tr('Next action'),
@@ -557,5 +565,5 @@ function PartnerNextAction({ partner }: Readonly<{ partner: Partner }>) {
 
 /** V44 (FR-33): a partner still to contact, contacted or waiting, with no open next action. */
 export function partnerHasNoNextAction(partner: Partner): boolean {
-  return !partner.archived && ['TO_CONTACT', 'CONTACTED', 'WAITING'].includes(partner.status) && !actionIsOpen(partner.action);
+  return !partner.archived && ['TO_CONTACT', 'CONTACTED', 'IN_TALKS', 'WAITING'].includes(partner.status) && !actionIsOpen(partner.action);
 }

@@ -230,12 +230,12 @@ function ObstaclesPanel({ obstaclesByType, blockedTasks, scope, withoutNextActio
 /* Partners                                                            */
 /* ------------------------------------------------------------------ */
 
-const PARTNER_STATUS_ORDER: PartnerStatus[] = ['TO_CONTACT', 'CONTACTED', 'WAITING', 'AGREED', 'ACTIVE', 'COMPLETED', 'DECLINED'];
+const PARTNER_STATUS_ORDER: PartnerStatus[] = ['TO_CONTACT', 'CONTACTED', 'IN_TALKS', 'WAITING', 'AGREED', 'ACTIVE', 'COMPLETED', 'DECLINED'];
 
 /** BRD 25 §7.2 — four stages, left to right; Declined sits outside the pipeline. */
 const PIPELINE_STAGES: Array<{ label: string; statuses: PartnerStatus[] }> = [
   { label: 'To contact', statuses: ['TO_CONTACT'] },
-  { label: 'Contacted or waiting', statuses: ['CONTACTED', 'WAITING'] },
+  { label: 'Contacted or waiting', statuses: ['CONTACTED', 'IN_TALKS', 'WAITING'] },
   { label: 'Agreed or active', statuses: ['AGREED', 'ACTIVE'] },
   { label: 'Completed', statuses: ['COMPLETED'] },
 ];

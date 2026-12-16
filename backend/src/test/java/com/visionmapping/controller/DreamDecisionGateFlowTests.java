@@ -170,6 +170,7 @@ class DreamDecisionGateFlowTests {
             body.put("visionAreaId", visionAreaId);
             body.put("title", "FR-55 Moonshot Dream");
             body.put("dreamType", "LONG_TERM");
+            body.putIfAbsent("whyImportant", "It matters to me");
             body.put("priority", priority);
             body.put("targetDate", LocalDate.now().plusMonths(6).toString());
             body.put("status", status);
@@ -190,6 +191,7 @@ class DreamDecisionGateFlowTests {
         body.put("visionAreaId", areaId);
         body.put("title", "FR-55 Moonshot Dream");
         body.put("dreamType", "LONG_TERM");
+        body.putIfAbsent("whyImportant", "It matters to me");
         body.put("priority", priority);
         body.put("targetDate", LocalDate.now().plusMonths(6).toString());
         body.put("status", "IDEA");

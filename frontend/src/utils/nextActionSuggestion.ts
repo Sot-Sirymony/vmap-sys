@@ -56,7 +56,7 @@ export function suggestForPartner(partner: Partner, goal?: string | null, today 
       dueDate: inDays(2, today),
     };
   }
-  if (partner.status === 'CONTACTED' || partner.status === 'WAITING') {
+  if (partner.status === 'CONTACTED' || partner.status === 'IN_TALKS' || partner.status === 'WAITING') {
     return { title: clip(tr('Follow up with {name}', { name: partner.name })), dueDate: inDays(3, today) };
   }
   return { title: clip(tr('Work with {name}', { name: partner.name })), dueDate: inDays(7, today) };

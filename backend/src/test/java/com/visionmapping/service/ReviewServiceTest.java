@@ -57,6 +57,7 @@ class ReviewServiceTest {
     @Mock private ObstacleRepository obstacleRepository;
     @Mock private ProgressLogRepository progressLogRepository;
     @Mock private GratitudeEntryRepository gratitudeEntryRepository;
+    @Mock private com.visionmapping.repository.VerseRepository verseRepository;
 
     private ReviewService service;
 
@@ -65,7 +66,8 @@ class ReviewServiceTest {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
                 reviewRepository, obstacleRepository, progressLogRepository);
-        service = new ReviewService(lookup, new VisionMappingMapper(), reviewRepository, gratitudeEntryRepository);
+        service = new ReviewService(lookup, new VisionMappingMapper(), reviewRepository, gratitudeEntryRepository,
+                new com.visionmapping.service.support.GrowthClock(java.time.Clock.systemUTC()), verseRepository);
         AppUser user = AppUser.builder().id(1L).fullName("Test User").email("test@example.com")
                 .passwordHash("hash").role(UserRole.USER).status(UserStatus.ACTIVE).build();
         lenient().when(userScope.currentUser()).thenReturn(user);

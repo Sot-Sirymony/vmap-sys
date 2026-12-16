@@ -114,6 +114,11 @@ public class Goal extends BaseAuditableEntity {
     @Column(name = "sort_order")
     private Integer sortOrder;
 
+    /** V66 (D-66-7, GS-FR-05): the goal's own life area, one of the user's Vision Areas; optional. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "vision_area_id")
+    private VisionArea visionArea;
+
     @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private boolean archived;

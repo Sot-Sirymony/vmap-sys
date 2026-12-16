@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useState } from 'react';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { Link as RouterLink, useNavigate } from 'react-router';
+import { listDreams } from '../api/dreamApi';
+import { getSetupChecklist } from '../api/growthApi';
+import { Button } from '../components/common/Button';
+import { ErrorMessage } from '../components/common/ErrorMessage';
+import { Loading } from '../components/common/Loading';
+import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
+import type { SetupChecklist } from '../types/growth';
+import type { Dream } from '../types/vision';
+import { PageSection } from './PageSection';
+
+const SETUP_LABELS: Record<string, string> = {
+  profileAssessment: 'Take the profile assessment',
+  chainFullCheck: 'Take the full chain check',
+  dream: 'Choose your current dream and write why it matters',
+  goals: 'Add goals to the current dream',
+  steps: 'Add steps to those goals',
+  focusChainPlan: 'Write a plan for your focus chain',
+};
+
+/**
+ * V66 (GS-FR-02, D-66-9): the sidebar's Build my plan. The guided setup in its
+ * order, each item linked to its page, and a way into the plan builder for the
+ * current dream.
+ */
+export function BuildMyPlanPage() {
+  const { t } = useI18n();
+  const { token } = useAuth();
+  const navigate = useNavigate();
+  const [setup, setSetup] = useState<SetupChecklist | null>(null);
+  const [current, setCurrent] = useState<Dream | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setError('');
+    try {
+      const [checklist, dreams] = await Promise.all([getSetupChecklist(token), listDreams(token)]);
+      setSetup(checklist);
+      setCurrent(dreams.find((dream) => dream.current && !dream.archived) ?? null);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : t('Unable to load the setup.'));
+    }
+  }, [token, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <PageSection title={t('Build my plan')} subtitle={t('Set up in order, then build the plan for your current dream')}>
+      {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+      {!setup && !error && <Loading />}
+      {setup && (
+        <Stack spacing={2}>
+          <Card>
+            <CardContent>
+              <Typography variant="subtitle1" component="h2">
+                {t('Guided setup: {done} of {count} done', { done: setup.done, count: setup.items.length })}
+              </Typography>
+              <Stack component="ol" spacing={1} sx={{ pl: 3, mt: 1, mb: 0 }}>
+                {setup.items.map((item) => (
+                  <li key={item.key}>
+                    <Typography variant="body2" component="span" sx={{ mr: 1 }} aria-label={item.done ? t('Done') : t('Not done')}>
+                      {item.done ? '✓' : '○'}
+                    </Typography>
+                    <Link component={RouterLink} to={item.link}>{t(SETUP_LABELS[item.key] ?? item.key)}</Link>
+                  </li>
+                ))}
+              </Stack>
+            </CardContent>
+          </Card>
+          <Card variant="outlined">
+            <CardContent>
+              {current ? (
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+                  <Typography variant="body1">{t('Current dream: {title}', { title: current.title })}</Typography>
+                  <Button onClick={() => navigate(`/dreams/${current.id}/build`)}>{t('Open the plan builder')}</Button>
+                </Stack>
+              ) : (
+                <Typography variant="body1">
+                  {t('Choose a current dream first.')} <Link component={RouterLink} to="/dreams">{t('Go to Dreams')}</Link>
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+        </Stack>
+      )}
+    </PageSection>
+  );
+}

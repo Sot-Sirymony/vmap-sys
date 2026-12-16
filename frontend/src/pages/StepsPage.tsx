@@ -40,6 +40,8 @@ import { StatusBoard } from '../components/common/StatusBoard';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { useAuth } from '../context/AuthContext';
+import Chip from '@mui/material/Chip';
+import { StepPathDialog } from '../components/growth/StepPathDialog';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useStoredState } from '../hooks/useStoredState';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
@@ -92,6 +94,8 @@ export function StepsPage() {
   const [gapKind, setGapKind] = useState<ObstacleType | ''>('');
   // V17 BL-FR-19: the step whose gap is being turned into a "find help" step.
   const [gapSourceStep, setGapSourceStep] = useState<VisionStep | null>(null);
+  // V66 (GS-FR-06): the step whose backup path is being written.
+  const [pathStep, setPathStep] = useState<VisionStep | null>(null);
   // V17 BL-FR-21: a "find help" step being archived, which created a partner.
   const [archiveAsk, setArchiveAsk] = useState<VisionStep | null>(null);
   // In the URL, not component state: the dashboard links straight into a
@@ -443,6 +447,7 @@ export function StepsPage() {
         extraActions={[
           { label: tr('View tasks'), onClick: () => navigate(`/tasks?stepId=${step.id}`) },
           { label: tr('Add task'), onClick: () => navigate(`/tasks?create=task&parent=${step.id}`) },
+          ...(!step.archived ? [{ label: tr('Backup path and week'), onClick: () => setPathStep(step) }] : []),
           // V27 SR-FR-11: trim this step's tasks.
           ...(!step.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) }] : []),
           ...(!step.archived && step.resources?.trim()
@@ -484,6 +489,11 @@ export function StepsPage() {
           <button type="button" className="record-open" onClick={() => recordDrawer.open(step.id)}>{step.title}</button>
           {/* V27: the latest Streamline review of this step. */}
           <StreamlineChip review={latestStreamline.byStep.get(step.id)} />
+          {/* V66 (GS-FR-07, BR-07): an open step with no backup path saves, and says so. */}
+          {!step.archived && step.status !== 'COMPLETED' && !step.backupPath?.trim() && (
+            <Chip size="small" variant="outlined" color="warning" label={tr('Add a backup path')} onClick={() => setPathStep(step)} sx={{ ml: 1 }} />
+          )}
+          {step.activePath === 'BACKUP' && <Chip size="small" color="info" label={tr('On the backup path')} sx={{ ml: 1 }} />}
           <Breadcrumbs crumbs={stepCrumbs(step)} />
           {step.coversStepCode && (
             <p className="field-hint">{tr('Created to cover a gap in {code}', { code: step.coversStepCode })}</p>
@@ -783,6 +793,9 @@ export function StepsPage() {
           />
         </CardContent>
       </Card>
+      )}
+      {pathStep && token && (
+        <StepPathDialog token={token} step={pathStep} onSaved={() => void crud.reload()} onClose={() => setPathStep(null)} />
       )}
       {gapSourceStep && token && (
         <GapStepDialog

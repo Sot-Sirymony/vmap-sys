@@ -87,7 +87,8 @@ public class LearningModuleService {
             LearningModuleContent text = content.get(module.getNumber());
             modules.add(new LearningModuleSummaryResponse(module.getNumber(), module.getPosition(), module.getStage(),
                     text.getTitle(), text.getSummary(), status(completion, earlierAllComplete),
-                    completion == null ? null : completion.getCompletedAt()));
+                    completion == null ? null : completion.getCompletedAt(), text.getActionStep(),
+                    completion == null ? null : completion.getActionDoneAt()));
             earlierAllComplete = earlierAllComplete && completion != null;
         }
         return modules;
@@ -124,6 +125,30 @@ public class LearningModuleService {
             completion.clearCoachRating();
         }
         completion.setRowsJson(rowsJson);
+        completionRepository.saveAndFlush(completion);
+        return toDetail(module, language);
+    }
+
+    /**
+     * V66 (D-66-8, GS-FR-19, BR-12): ticking the action step completes the
+     * module, whatever its own rule, and so unlocks the next. A module done by
+     * its rule stays done; ticking it then only records the action step.
+     */
+    public LearningModuleDetailResponse completeActionStep(Integer number, String language) {
+        LearningModule module = module(number);
+        requireUnlocked(module);
+        Instant now = Instant.now(clock);
+        ModuleCompletion completion = completionsByModule().get(number);
+        if (completion == null) {
+            completion = ModuleCompletion.builder()
+                    .user(lookup.currentUser())
+                    .moduleNumber(number)
+                    .completedAt(now)
+                    .build();
+        }
+        if (completion.getActionDoneAt() == null) {
+            completion.setActionDoneAt(now);
+        }
         completionRepository.saveAndFlush(completion);
         return toDetail(module, language);
     }
@@ -199,7 +224,8 @@ public class LearningModuleService {
                 completion == null ? null : completion.getCoachRating(),
                 completion == null ? null : completion.getCoachFeedback(),
                 completion == null || completion.getCoachRatedBy() == null ? null : completion.getCoachRatedBy().getFullName(),
-                completion == null ? null : completion.getCoachRatedAt());
+                completion == null ? null : completion.getCoachRatedAt(),
+                text.getActionStep(), completion == null ? null : completion.getActionDoneAt());
     }
 
     private static ModuleStatus status(@Nullable ModuleCompletion completion, boolean earlierAllComplete) {

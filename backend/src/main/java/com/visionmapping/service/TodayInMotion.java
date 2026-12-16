@@ -161,11 +161,20 @@ class TodayInMotion {
 
     /** V55 (FR-55-07): replaces the day's Focus. Each item must be the user's own (NFR-55-05), checked by the caller. */
     void saveFocus(AppUser user, LocalDate date, List<ItemRef> items) {
+        // V66 (GS-FR-15): an item that stays in the Focus keeps its scores.
+        Map<String, DailyFocus> before = new java.util.HashMap<>();
+        dailyFocusRepository.findByUser_IdAndFocusDateOrderByPosition(user.getId(), date)
+                .forEach(row -> before.put(row.getItemKind() + "-" + row.getItemId(), row));
         dailyFocusRepository.deleteForDay(user.getId(), date);
         for (int position = 0; position < items.size(); position++) {
             ItemRef item = items.get(position);
+            DailyFocus kept = before.get(item.kind().name() + "-" + item.id());
             dailyFocusRepository.save(DailyFocus.builder().user(user).focusDate(date)
-                    .itemKind(item.kind().name()).itemId(item.id()).position(position).build());
+                    .itemKind(item.kind().name()).itemId(item.id()).position(position)
+                    .rightThing(kept == null ? null : kept.getRightThing())
+                    .quality(kept == null ? null : kept.getQuality())
+                    .finished(kept == null ? null : kept.getFinished())
+                    .build());
         }
     }
 

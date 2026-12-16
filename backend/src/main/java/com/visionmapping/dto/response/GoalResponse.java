@@ -37,6 +37,8 @@ public record GoalResponse(
         Instant createdAt,
         Instant updatedAt,
         // V29 AR-FR-06: why it was archived, or null.
-        String archiveReason
+        String archiveReason,
+        // V66 (D-66-7): the goal's own life area, or null.
+        Long visionAreaId
 ) {
 }

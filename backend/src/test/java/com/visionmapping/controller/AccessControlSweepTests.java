@@ -103,14 +103,18 @@ class AccessControlSweepTests {
      * Paths whose variable is not another user's record, so the cross-user
      * check does not apply. Each has the reason it is safe.
      */
-    private static final Map<String, String> NOT_A_RECORD_ID = Map.of(
-            "/api/modules/{number}", "module content is shared program content; the completion is the caller's own",
-            "/api/modules/{number}/completion", "always writes the caller's own completion for that module",
-            "/api/ai/modules/{number}/help", "helps with the caller's own module work",
-            "/api/attitude-checkins/{date}", "always the caller's own check-in for that date",
-            "/api/shared-plans/{token}", "public by design; the 256-bit token is the key (PlanShareFlowTests)",
-            "/api/public/reports/{token}", "public by design; the 256-bit token is the key (ReportShareFlowTests)",
-            "/api/public/reports/{token}.pdf", "public by design; the 256-bit token is the key (ReportShareFlowTests)");
+    private static final Map<String, String> NOT_A_RECORD_ID = Map.ofEntries(
+            Map.entry("/api/modules/{number}", "module content is shared program content; the completion is the caller's own"),
+            Map.entry("/api/modules/{number}/completion", "always writes the caller's own completion for that module"),
+            Map.entry("/api/ai/modules/{number}/help", "helps with the caller's own module work"),
+            Map.entry("/api/attitude-checkins/{date}", "always the caller's own check-in for that date"),
+            Map.entry("/api/daily-log/{date}", "always the caller's own Daily Log day for that date (V66)"),
+            Map.entry("/api/daily-log/top-three/{date}/score", "only scores an item in the caller's own top 3 for that date (V66)"),
+            Map.entry("/api/growth/chain-plans/{chainKey}", "always writes the caller's own plan for that chain (V66)"),
+            Map.entry("/api/shared-plans/{token}", "public by design; the 256-bit token is the key (PlanShareFlowTests)"),
+            Map.entry("/api/public/reports/{token}", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),
+            Map.entry("/api/public/reports/{token}.pdf", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),
+            Map.entry("/api/modules/{number}/action-step", "always ticks the caller's own action step for that module (V66)"));
 
     /**
      * Admin-only actions that live outside /api/admin, so a plain user gets 403
@@ -199,6 +203,13 @@ class AccessControlSweepTests {
         create("inner-blockers", Map.of("blocker", "Inconsistency", "practice", "Never miss twice"));
         // V38: a helper; another user may neither read, change, archive nor delete it.
         create("helpers", Map.of("category", "TIME", "kind", "PERSON", "name", "Research assistant"));
+        // V66: the personal growth records; another user may neither change nor archive them (GS-FR-01).
+        create("verses", Map.of("reference", "Proverbs 16:3", "ownWords", "Plan with care", "ofTheDay", true));
+        create("growth/goal-gaps", Map.of("goalId", goalId, "gapType", "SKILL", "description", "Statistics"));
+        create("growth/setbacks", Map.of("whatHappened", "Draft rejected", "status", "OPEN"));
+        create("growth/criticism-entries", Map.of("source", "Reviewer", "whatSaid", "Too long"));
+        create("growth/character-entries", Map.of("quality", "Patience", "situation", "Long queue"));
+        create("growth/relationship-entries", Map.of("person", "Colleague", "whatHappened", "Disagreed", "status", "OPEN"));
         // V44: a logged contact and a follow-up, which only their owner may archive or undo.
         ownerIds.put("contact-logs", postAndId("/api/v1/contact-logs", ownerToken, Map.of("partnerId", partnerId, "channel", "CALL",
                 "occurredOn", LocalDate.now().toString())));

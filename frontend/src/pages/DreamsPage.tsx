@@ -30,7 +30,9 @@ import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../compone
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
+import Chip from '@mui/material/Chip';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
+import { markCurrentDream } from '../api/growthApi';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { RelativeDate } from '../components/common/RelativeDate';
@@ -391,6 +393,16 @@ export function DreamsPage() {
     ].filter(Boolean) as { label: string; to: string }[];
   }
 
+  async function makeCurrent(dream: Dream) {
+    if (!token) return;
+    try {
+      await markCurrentDream(token, dream.id);
+      await crud.reload();
+    } catch (markError) {
+      crud.setError(markError instanceof Error ? markError.message : tr('Unable to update dream status.'));
+    }
+  }
+
   // Shared by the table's action column and the board's cards, so both offer
   // the same row actions.
   function renderDreamActions(dream: Dream) {
@@ -406,6 +418,8 @@ export function DreamsPage() {
           { label: tr('View map'), onClick: () => navigate(`/dreams/${dream.id}`) },
           { label: tr('View goals'), onClick: () => navigate(`/goals?dreamId=${dream.id}`) },
           { label: tr('Add goal'), onClick: () => navigate(`/goals?create=goal&parent=${dream.id}`) },
+          // V66 (GS-FR-04, D-66-3): one current dream; marking this one moves the mark.
+          ...(!dream.current && !dream.archived ? [{ label: tr('Make this my current dream'), onClick: () => void makeCurrent(dream) }] : []),
         ]}
         label={tr('Dream actions')}
       />
@@ -455,6 +469,7 @@ export function DreamsPage() {
               </Tooltip>
             )}
             <Link className="table-title-link" to={`/dreams/${dream.id}`}>{dream.title}</Link>
+            {dream.current && <Chip size="small" color="primary" label={tr('Current dream')} />}
           </Box>
           <Breadcrumbs crumbs={dreamCrumbs(dream)} />
         </>
@@ -589,6 +604,8 @@ export function DreamsPage() {
       <label className="field-full">
         {tr('Why Important')}
         <Textarea value={whyImportant} onChange={(event) => setWhyImportant(event.target.value)} />
+        {/* V66 (GS-FR-03): needed to leave Idea, and kept once written. */}
+        <span className="field-hint">{tr('Needed before this dream leaves Idea. It keeps you going when it gets hard.')}</span>
       </label>
       <label className="field-full">
         {tr('Success Definition')}

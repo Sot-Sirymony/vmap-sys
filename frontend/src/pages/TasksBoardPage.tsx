@@ -38,6 +38,7 @@ import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { Textarea } from '../components/common/Textarea';
 import { useAuth } from '../context/AuthContext';
+import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
@@ -864,6 +865,8 @@ export function TasksBoardPage() {
       subtitle={tr('Manage executable work by status.')}
       actions={<Button type="button" onClick={openCreateTask} disabled={steps.length === 0}>{tr('Create task')}</Button>}
     >
+      {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
+      {token && <TopThreeScores token={token} />}
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}

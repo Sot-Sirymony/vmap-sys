@@ -112,6 +112,27 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     private boolean startOnToday = false;
 
+    /** V66 (BR-01): the user's own time zone, which decides "today" for the Daily Log. */
+    @Column(name = "time_zone", length = 60)
+    private String timeZone;
+
+    /** V66 (GS-FR-34): separate reminders, each off by default. */
+    @Column(name = "reminder_morning", nullable = false)
+    @Builder.Default
+    private boolean reminderMorning = false;
+
+    @Column(name = "reminder_evening", nullable = false)
+    @Builder.Default
+    private boolean reminderEvening = false;
+
+    @Column(name = "reminder_weekly_review", nullable = false)
+    @Builder.Default
+    private boolean reminderWeeklyReview = false;
+
+    /** V66 (GS-FR-34): the day the evening reminder was last sent. */
+    @Column(name = "last_evening_reminder_on")
+    private LocalDate lastEveningReminderOn;
+
     // V9 (D-8): fear and attitude journals stay private from the coach until shared.
     @Builder.Default
     @Column(name = "share_journals_with_coach", nullable = false)

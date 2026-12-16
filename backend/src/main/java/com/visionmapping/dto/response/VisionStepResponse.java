@@ -39,6 +39,11 @@ public record VisionStepResponse(
         // V29 AR-FR-06: why it was archived, or null.
         String archiveReason,
         // V38.13: true while the typed progress is used instead of the tasks' average.
-        boolean progressCustom
+        boolean progressCustom,
+        // V66 (GS-FR-06, BR-07): the backup path, the sign to switch, the path in use, the planned week.
+        String backupPath,
+        String switchTrigger,
+        String activePath,
+        java.time.LocalDate plannedWeek
 ) {
 }

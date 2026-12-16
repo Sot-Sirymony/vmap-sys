@@ -175,6 +175,10 @@ public class Dream extends BaseAuditableEntity {
     @Column(name = "sort_order")
     private Integer sortOrder;
 
+    /** V66 (D-66-3, BR-06): the one dream the daily and weekly tools read. Kept unique per user by DreamService. */
+    @Column(name = "is_current", nullable = false)
+    private boolean current;
+
     @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private boolean archived;

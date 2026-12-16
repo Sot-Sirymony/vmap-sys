@@ -25,11 +25,13 @@ import type { Partner } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 
 function currentPageLabel(pathname: string) {
-  const exact = navItems.find((item) => (item.to === '/' ? pathname === '/' : pathname === item.to));
+  // V66 (D-66-9): /reviews?type=WEEKLY is a link to /reviews, so only the path part is compared.
+  const pathOf = (to: string) => to.split('?')[0];
+  const exact = navItems.find((item) => (item.to === '/' ? pathname === '/' : pathname === pathOf(item.to)));
   if (exact) {
     return exact.label;
   }
-  const closest = navItems.find((item) => item.to !== '/' && pathname.startsWith(item.to));
+  const closest = navItems.find((item) => item.to !== '/' && pathname.startsWith(pathOf(item.to)));
   return closest?.label ?? tr('Dashboard');
 }
 

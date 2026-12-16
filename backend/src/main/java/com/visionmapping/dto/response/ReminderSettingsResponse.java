@@ -16,5 +16,10 @@ public record ReminderSettingsResponse(
         String reportReminder,
         Integer reportReminderDay,
         // V32 (D-32-11).
-        boolean streamlineNudges) {
+        boolean streamlineNudges,
+        // V66 (GS-FR-34): each off by default; eveningHour is when the evening one goes.
+        boolean morning,
+        boolean evening,
+        boolean weeklyReview,
+        int eveningHour) {
 }

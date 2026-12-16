@@ -15,7 +15,7 @@ export function getReminderSettings(token: string) {
  * report reminder (V19 RM-FR-49), the saved one is kept as it was.
  */
 export function updateReminderSettings(token: string, enabled: boolean, timeZone: string, reminderEmail = '',
-  options?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean },
+  options?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean; morning?: boolean; evening?: boolean; weeklyReview?: boolean },
   /** V20 SV-FR-04: a new address needs the account code and a code sent to that address. */
   stepUp?: { account?: number; confirm?: number }) {
   return apiClient<ReminderSettings>('/account/reminders', {
@@ -33,6 +33,16 @@ export function sendTestReminder(token: string) {
 /** V20 SV-FR-03: needs a verified "Verify it's you" code (stepUp) or the session's verified window. */
 export async function exportAccountData(token: string, stepUp?: number) {
   const response = await authorizedFetch('/account/export', { headers: stepUpHeader(stepUp) }, token);
+  if (!response.ok) {
+    reportSessionEnded(response, token);
+    throw await apiErrorFrom(response);
+  }
+  return response.blob();
+}
+
+/** V66 (GS-FR-33): every record as CSV files in a zip, or as one PDF; the same account check as the JSON export. */
+export async function exportAccountFile(token: string, kind: 'csv' | 'pdf', stepUp?: number) {
+  const response = await authorizedFetch(`/account-files/${kind}`, { headers: stepUpHeader(stepUp) }, token);
   if (!response.ok) {
     reportSessionEnded(response, token);
     throw await apiErrorFrom(response);

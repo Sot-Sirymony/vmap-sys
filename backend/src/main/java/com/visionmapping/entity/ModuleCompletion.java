@@ -57,6 +57,10 @@ public class ModuleCompletion extends BaseAuditableEntity {
     @Column(name = "coach_rated_at")
     private Instant coachRatedAt;
 
+    /** V66 (D-66-8): when the action step was ticked, or null when the module was done by its rule. */
+    @Column(name = "action_done_at")
+    private Instant actionDoneAt;
+
     public void clearCoachRating() {
         coachRating = null;
         coachFeedback = null;

@@ -2,12 +2,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { completeModuleActionStep } from '../api/growthApi';
 import { completeModule, getModule } from '../api/moduleApi';
 import type { LearningModuleDetail } from '../types/vision';
 import { ModuleDetailPage } from './ModuleDetailPage';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token' }) }));
 vi.mock('../api/moduleApi', () => ({ getModule: vi.fn(), completeModule: vi.fn() }));
+vi.mock('../api/growthApi', () => ({ completeModuleActionStep: vi.fn() }));
 
 const base: LearningModuleDetail = {
   number: 1, position: 2, stage: 'BREAK_CHAINS', title: 'Rewrite Limiting Beliefs', summary: 'Summary', guidance: 'Guidance',
@@ -54,5 +56,20 @@ describe('ModuleDetailPage', () => {
     renderPage();
 
     expect(await screen.findByText('Finish the earlier modules to unlock this one.')).toBeInTheDocument();
+  });
+
+  it('completes the action step, which opens the next module (V66 GS-FR-19)', async () => {
+    vi.mocked(getModule).mockResolvedValue({ ...base, actionStep: 'Tell one person your dream this week.', actionDoneAt: null });
+    vi.mocked(completeModuleActionStep)
+      .mockRejectedValueOnce(new Error('Try again later.'))
+      .mockResolvedValueOnce({ ...base, actionStep: 'Tell one person your dream this week.', actionDoneAt: '2026-12-16T09:00:00' });
+    renderPage();
+
+    expect(await screen.findByText('Tell one person your dream this week.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'I did this action step' }));
+    expect(await screen.findByText('Try again later.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'I did this action step' }));
+    expect(await screen.findByText('Done on 2026-12-16. The next module is open.')).toBeInTheDocument();
+    expect(completeModuleActionStep).toHaveBeenCalledWith('token', 1, 'en');
   });
 });

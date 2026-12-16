@@ -21,6 +21,12 @@ public record GoalRequest(
         @NotNull WorkStatus status,
         boolean moonshot,
         @Size(max = 3000) String moonshotVision,
-        @NotNull ScheduleMode scheduleMode
+        @NotNull ScheduleMode scheduleMode,
+        // V66 (D-66-7): the goal's life area. Left out: on a new goal the dream's area, else kept; 0 clears.
+        Long visionAreaId
 ) {
+    /** The request before V66, with the V66 fields left out. */
+    public GoalRequest(Long dreamId, String title, String description, String successCriteria, Priority priority, String letterRank, LocalDate targetDate, WorkStatus status, boolean moonshot, String moonshotVision, ScheduleMode scheduleMode) {
+        this(dreamId, title, description, successCriteria, priority, letterRank, targetDate, status, moonshot, moonshotVision, scheduleMode, null);
+    }
 }

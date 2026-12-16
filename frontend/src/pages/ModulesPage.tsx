@@ -99,6 +99,7 @@ export function ModulesPage() {
             <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>{t('{done} of {total} done', { done: completed, total })}</Typography>
           </Box>
           {modules.map((module) => {
+            const pendingAction = modules.find((other) => other.status !== 'LOCKED' && other.status !== 'COMPLETED' && other.actionStep && !other.actionDoneAt);
             const Icon = STATUS_ICONS[module.status];
             const body = (
               <CardContent sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
@@ -109,6 +110,12 @@ export function ModulesPage() {
                   </Typography>
                   <Typography sx={{ fontWeight: 600 }}>{module.title}</Typography>
                   <Typography variant="body2" color="text.secondary">{module.summary}</Typography>
+                  {module.status === 'LOCKED' && pendingAction && (
+                    // V66 (GS-FR-19): a locked module points to the action step still to do.
+                    <Typography variant="body2" sx={{ mt: 0.5 }}>
+                      {t('Opens after the action step of "{title}": {step}', { title: pendingAction.title, step: pendingAction.actionStep ?? '' })}
+                    </Typography>
+                  )}
                 </Box>
               </CardContent>
             );

@@ -18,10 +18,20 @@ public record ReminderSettingsRequest(
         @Pattern(regexp = "NONE|WEEKLY|MONTHLY") String reportReminder,
         @Min(1) @Max(7) Integer reportReminderDay,
         // V32 (D-32-11): the weekly Streamline nudge; left out keeps it.
-        Boolean streamlineNudges) {
+        Boolean streamlineNudges,
+        // V66 (GS-FR-34): morning, evening and weekly review reminders; each left out keeps it.
+        Boolean morning,
+        Boolean evening,
+        Boolean weeklyReview) {
 
     /** The settings before V19, with the report reminder left as it was. */
     public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail) {
         this(enabled, timeZone, reminderEmail, null, null, null);
+    }
+
+    /** The settings before V66, with the growth reminders left as they were. */
+    public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail, String reportReminder,
+            Integer reportReminderDay, Boolean streamlineNudges) {
+        this(enabled, timeZone, reminderEmail, reportReminder, reportReminderDay, streamlineNudges, null, null, null);
     }
 }

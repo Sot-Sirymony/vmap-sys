@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { deleteAccount, exportAccountData } from '../api/accountApi';
+import { deleteAccount, exportAccountData, exportAccountFile } from '../api/accountApi';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { AiConsentCard } from '../components/common/AiConsentCard';
@@ -49,15 +49,17 @@ export function AccountSettingsPage() {
   const { methods } = useSignInMethods(token);
   const needsPassword = methods?.passwordSet !== false;
 
-  async function handleExport() {
+  async function handleExport(kind: 'json' | 'csv' | 'pdf' = 'json') {
     if (!token) {
       return;
     }
     setExporting(true);
     setExportError('');
     try {
-      // V20 SV-FR-03: everything at once, so "Verify it's you" first.
-      saveBlob(await stepUp.protect('EXPORT_DATA', (code) => exportAccountData(token, code)), `vision-mapping-data-${localDateIso()}.json`);
+      // V20 SV-FR-03: everything at once, so "Verify it's you" first. V66 (GS-FR-33): also as CSV files or a PDF.
+      const extension = kind === 'csv' ? 'zip' : kind;
+      saveBlob(await stepUp.protect('EXPORT_DATA', (code) => (kind === 'json' ? exportAccountData(token, code) : exportAccountFile(token, kind, code))),
+        `vision-mapping-data-${localDateIso()}.${extension}`);
     } catch (error) {
       if (isStepUpCancelled(error)) return;
       setExportError(error instanceof Error ? t(error.message) : t('Unable to export your data.'));
@@ -134,6 +136,10 @@ export function AccountSettingsPage() {
                   {exporting ? t('Preparing…') : t('Download my data')}
                 </Button>
               </Box>
+              <Stack direction="row" spacing={1}>
+                <Button variant="text" disabled={exporting} onClick={() => void handleExport('csv')}>{t('As CSV files (zip)')}</Button>
+                <Button variant="text" disabled={exporting} onClick={() => void handleExport('pdf')}>{t('As a PDF')}</Button>
+              </Stack>
               <Typography variant="caption" color="text.secondary">{t("We'll email you a code to confirm it's you.")}</Typography>
             </Stack>
           </CardContent>

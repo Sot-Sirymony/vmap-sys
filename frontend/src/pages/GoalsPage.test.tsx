@@ -47,7 +47,8 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
   it('lists goals with their step count, progress, and overdue goals marked (BR-9)', async () => {
     renderPage(<GoalsPage />);
     expect(await screen.findByText('Prepare one concept note')).toBeInTheDocument();
-    await waitFor(() => expect(within(row('Prepare one concept note')).getByText('3')).toBeInTheDocument());
+    // V66 (GS-FR-05): done of total steps.
+    await waitFor(() => expect(within(row('Prepare one concept note')).getByText(/of 3 steps/)).toBeInTheDocument());
     expect(row('Prepare one concept note')).toHaveClass('row-overdue');
     expect(row('Learn AI research tools')).not.toHaveClass('row-overdue');
     expect(row('Train four days a week')).not.toHaveClass('row-overdue');

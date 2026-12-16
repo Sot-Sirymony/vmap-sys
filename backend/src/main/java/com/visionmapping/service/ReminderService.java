@@ -53,9 +53,14 @@ public class ReminderService {
     private final ReviewRhythmService reviewRhythms;
     private final StreamlineReminders streamlineReminders;
     private final StreamlineNudges streamlineNudges;
+    private final com.visionmapping.repository.DailyEntryRepository dailyEntryRepository;
 
     @Value("${app.reminders.send-hour:8}")
     private int sendHour;
+
+    /** V66 (GS-FR-34): the hour the evening reflection reminder goes, in the user's time zone. */
+    @Value("${app.reminders.evening-hour:19}")
+    private int eveningHour;
 
     @Value("${app.reminders.inactive-after-days:3}")
     private int inactiveAfterDays;
@@ -115,6 +120,15 @@ public class ReminderService {
         if (request.streamlineNudges() != null) {
             user.setStreamlineNudgesEnabled(request.streamlineNudges());
         }
+        if (request.morning() != null) {
+            user.setReminderMorning(request.morning());
+        }
+        if (request.evening() != null) {
+            user.setReminderEvening(request.evening());
+        }
+        if (request.weeklyReview() != null) {
+            user.setReminderWeeklyReview(request.weeklyReview());
+        }
         appUserRepository.save(user);
         return toResponse(user);
     }
@@ -133,7 +147,8 @@ public class ReminderService {
     private ReminderSettingsResponse toResponse(AppUser user) {
         return new ReminderSettingsResponse(user.isRemindersEnabled(), user.getReminderTimeZone(), reminderMailer.isConfigured(),
                 sendHour, user.getReminderEmail(), sendsTo(user), user.getReportReminder().name(), user.getReportReminderDay(),
-                user.isStreamlineNudgesEnabled());
+                user.isStreamlineNudgesEnabled(), user.isReminderMorning(), user.isReminderEvening(), user.isReminderWeeklyReview(),
+                eveningHour);
     }
 
     private static String sendsTo(AppUser user) {
@@ -143,12 +158,15 @@ public class ReminderService {
     /** Called by the job once per user, so one user's failure stays theirs. */
     public void remindIfDue(Long userId, Instant now) {
         AppUser user = appUserRepository.findById(userId).orElse(null);
-        if (user == null || (!user.isRemindersEnabled() && user.getReportReminder() == ReportReminder.NONE)
+        if (user == null || (!user.isRemindersEnabled() && user.getReportReminder() == ReportReminder.NONE && !hasGrowthReminder(user))
                 || user.getReminderTimeZone() == null) {
             return;
         }
         ZonedDateTime local = now.atZone(ZoneId.of(user.getReminderTimeZone()));
         LocalDate today = local.toLocalDate();
+        if (user.isReminderEvening() && local.getHour() >= eveningHour && !today.equals(user.getLastEveningReminderOn())) {
+            sendEvening(user, today);
+        }
         if (local.getHour() < sendHour || today.equals(user.getLastReminderOn())) {
             return;
         }
@@ -157,6 +175,26 @@ public class ReminderService {
         if (body != null) {
             reminderMailer.send(sendsTo(user), body);
         }
+    }
+
+    private static boolean hasGrowthReminder(AppUser user) {
+        return user.isReminderMorning() || user.isReminderEvening() || user.isReminderWeeklyReview();
+    }
+
+    /** V66 (GS-FR-34, GS-FR-13): the evening reflection, only while today's is not written yet. */
+    private void sendEvening(AppUser user, LocalDate today) {
+        user.setLastEveningReminderOn(today);
+        boolean reflected = dailyEntryRepository.findByUser_IdAndEntryDate(user.getId(), today)
+                .map(entry -> entry.getApplied() != null).orElse(false);
+        if (reflected) {
+            return;
+        }
+        reminderMailer.send(sendsTo(user), String.join("\n",
+                "Hello " + user.getFullName() + ",",
+                "",
+                "Evening reflection: did you apply today's verse? Pick Yes, Partly or No in your Daily Log and write one lesson.",
+                "",
+                "You can turn this reminder off under Account in the app."));
     }
 
     /**
@@ -178,7 +216,11 @@ public class ReminderService {
                 ? streamlineReminders.dueFor(user.getId(), today) : List.of();
         java.util.Optional<com.visionmapping.dto.response.StreamlineResponses.Candidate> nudge = daily
                 ? streamlineNudges.nudgeFor(user.getId(), today) : java.util.Optional.empty();
-        if (items.isEmpty() && !reviewDue && !inactive && !reportDue && dreamReviews.isEmpty() && reminders.isEmpty() && nudge.isEmpty()) {
+        // V66 (GS-FR-34): the Daily Log morning and the Sunday weekly review, each only when switched on.
+        boolean morning = user.isReminderMorning();
+        boolean weeklyReview = user.isReminderWeeklyReview() && today.getDayOfWeek() == java.time.DayOfWeek.SUNDAY;
+        if (items.isEmpty() && !reviewDue && !inactive && !reportDue && dreamReviews.isEmpty() && reminders.isEmpty() && nudge.isEmpty()
+                && !morning && !weeklyReview) {
             return null;
         }
         List<String> lines = new ArrayList<>();
@@ -197,6 +239,12 @@ public class ReminderService {
             lines.add("You asked to be reminded about:");
             reminders.stream().limit(MAX_LISTED_ITEMS).forEach(reminder -> lines.add("- %s %s".formatted(reminder.code(), reminder.title())));
             lines.add("");
+        }
+        if (morning) {
+            lines.add("Daily Log: read Proverbs %d, save your verse of the day and choose one action.".formatted(today.getDayOfMonth()));
+        }
+        if (weeklyReview) {
+            lines.add("Your weekly review is open: look back on the week, pick its top verse and choose next week's focus.");
         }
         if (reviewDue) {
             lines.add("Your weekly review is due.");

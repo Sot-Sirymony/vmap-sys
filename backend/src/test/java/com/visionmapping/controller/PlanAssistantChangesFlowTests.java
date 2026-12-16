@@ -254,7 +254,7 @@ class PlanAssistantChangesFlowTests {
 
         // A goal of the same person's other dream is not in this plan either.
         long areaId = id(send(post("/api/vision-areas"), user, Map.of("name", "Work", "priority", "LOW", "status", "ACTIVE")));
-        long otherDream = id(send(post("/api/dreams"), user, Map.of("visionAreaId", areaId, "title", "Change jobs", "dreamType", "SHORT_TERM",
+        long otherDream = id(send(post("/api/dreams"), user, Map.of("visionAreaId", areaId, "title", "Change jobs", "whyImportant", "It matters to me", "dreamType", "SHORT_TERM",
                 "priority", "LOW", "status", "ACTIVE", "scheduleMode", "BOTTOM_UP")));
         long otherGoal = id(send(post("/api/goals"), user, Map.of("dreamId", otherDream, "title", "Update my CV", "priority", "LOW",
                 "status", "NOT_STARTED", "scheduleMode", "BOTTOM_UP")));

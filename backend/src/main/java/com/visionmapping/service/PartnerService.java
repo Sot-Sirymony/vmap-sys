@@ -116,6 +116,8 @@ public class PartnerService {
                 .riskOverrideNote(request.riskOverrideNote())
                 .primaryMotivator(request.primaryMotivator())
                 .workStyleType(request.workStyleType())
+                .brings(blankToNullText(request.brings()))
+                .iOffer(blankToNullText(request.iOffer()))
                 .build();
         prepareForActive(entity);
         return mapper.toResponse(partnerRepository.save(entity));
@@ -157,6 +159,13 @@ public class PartnerService {
         entity.setRiskOverrideNote(request.riskOverrideNote());
         entity.setPrimaryMotivator(request.primaryMotivator());
         entity.setWorkStyleType(request.workStyleType());
+        // V66 (GS-FR-21): left out keeps what is saved.
+        if (request.brings() != null) {
+            entity.setBrings(blankToNullText(request.brings()));
+        }
+        if (request.iOffer() != null) {
+            entity.setIOffer(blankToNullText(request.iOffer()));
+        }
         prepareForActive(entity);
         return mapper.toResponse(entity);
     }
@@ -248,5 +257,9 @@ public class PartnerService {
                 .filter(message -> message.getPartner() != null
                         && partnerId.equals(message.getPartner().getId()))
                 .forEach(message -> message.setPartner(null));
+    }
+
+    private static String blankToNullText(String text) {
+        return text == null || text.isBlank() ? null : text.trim();
     }
 }

@@ -1,6 +1,6 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors, LifeBuoy } from 'lucide-react';
+import { BookMarked, CalendarRange, Flame, Hammer, HeartHandshake, Link2Off, MessageSquareWarning, RotateCcw, Sunrise, UserCheck, Users2, BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors, LifeBuoy } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 
 export type NavItem = {
@@ -16,6 +16,8 @@ export type NavGroup = {
   id: string;
   label: string;
   items: NavItem[];
+  /** V66 (D-66-9): links shown at the top with no heading, always open. */
+  flat?: boolean;
 };
 
 /**
@@ -28,12 +30,20 @@ export type NavGroup = {
  * The one destination to highlight: the longest item path the current path
  * starts with, so /vision-map/timeline lights Timeline, not Vision Map too.
  */
-export function activeNavTo(pathname: string, items: NavItem[]): string | null {
+export function activeNavTo(pathname: string, items: NavItem[], search = ''): string | null {
   let best: string | null = null;
+  let bestScore = -1;
   for (const item of items) {
-    const matches = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
-    if (matches && (best === null || item.to.length > best.length)) {
+    const [path, query] = item.to.split('?');
+    const matches = path === '/' ? pathname === '/' : pathname.startsWith(path);
+    if (!matches) continue;
+    // V66 (D-66-9): /reviews?type=WEEKLY and ?type=MONTHLY share a path; the one whose query is in the
+    // address wins, and with no query the first of them is the destination.
+    const queryMatches = query !== undefined && new URLSearchParams(search).toString().includes(query);
+    const score = path.length * 2 + (queryMatches ? 1 : 0);
+    if (score > bestScore) {
       best = item.to;
+      bestScore = score;
     }
   }
   return best;
@@ -46,60 +56,72 @@ export function navPathname(pathname: string): string {
   return /^\/dreams\/\d+/.test(pathname) ? '/vision-map' : pathname;
 }
 
-// V37 (D-37-1): five groups by what the person is doing, then Admin. Replaces
-// FR-23.2's Plan / Execute / Support. Pages, routes and permissions are unchanged.
+// V66 (D-66-9, BRD 66 section 7.3): three top links, then the three frameworks of the
+// method, More tools (everything else, as before) and Admin. Pages, routes and permissions are unchanged.
 export const navGroups: NavGroup[] = [
   {
     id: 'home',
     label: tr('Home'),
+    flat: true,
     items: [
-      { to: '/today', label: tr('Today'), icon: CalendarCheck },
       { to: '/', label: tr('Dashboard'), icon: LayoutDashboard },
+      { to: '/reviews?type=WEEKLY', label: tr('Weekly Review'), icon: ClipboardList },
+      { to: '/reviews?type=MONTHLY', label: tr('Monthly Review'), icon: CalendarRange },
     ],
   },
   {
-    id: 'plan',
-    label: tr('Plan'),
+    id: 'wisdom',
+    label: tr('Wisdom-based management'),
     items: [
+      { to: '/daily-log', label: tr('Daily Log'), icon: Sunrise },
+      { to: '/tasks', label: tr('Tasks (diligence)'), icon: CheckSquare },
+      { to: '/verses', label: tr('Verse Library'), icon: BookMarked },
+      { to: '/character-log', label: tr('Character Log'), icon: HeartHandshake },
+      { to: '/relationship-log', label: tr('Relationship Log'), icon: Users2 },
+    ],
+  },
+  {
+    id: 'achiever',
+    label: tr('Super-achiever management'),
+    items: [
+      { to: '/profile-assessment', label: tr('Profile Assessment'), icon: UserCheck },
+      { to: '/modules', label: tr('Session Path'), icon: GraduationCap },
+      // V8.1 FR-79 to FR-84, V66 GS-FR-20: what I bring, what I lack, and gaps by goal.
+      { to: '/strengths', label: tr('Gaps & Partners'), icon: Scale },
+      { to: '/communication', label: tr('Requests'), icon: Send },
+      { to: '/setbacks', label: tr('Setbacks & Attempts'), icon: RotateCcw },
+    ],
+  },
+  {
+    id: 'conversion',
+    label: tr('Dream conversion system'),
+    items: [
+      { to: '/dreams', label: tr('Dream & Goals'), icon: MoonStar },
+      { to: '/steps', label: tr('Steps'), icon: Footprints },
+      { to: '/assessment', label: tr('Chain Assessment'), icon: Gauge },
+      { to: '/chain-plans', label: tr('Chain Plans'), icon: Link2Off },
+      { to: '/criticism-log', label: tr('Criticism Log'), icon: MessageSquareWarning },
+      { to: '/passion-check', label: tr('Passion Check'), icon: Flame },
+    ],
+  },
+  {
+    id: 'more',
+    label: tr('More tools'),
+    items: [
+      { to: '/today', label: tr('Today'), icon: CalendarCheck },
       { to: '/vision-areas', label: tr('Vision Areas'), icon: Compass },
-      { to: '/dreams', label: tr('Dreams'), icon: MoonStar },
       // V37 (D-37-3): Timeline, Management Report and Reports are tabs on this page.
       { to: '/vision-map', label: tr('Vision Map'), icon: Network },
       { to: '/plan', label: tr('Plan checklist'), icon: ListChecks },
-    ],
-  },
-  {
-    id: 'do',
-    label: tr('Do'),
-    items: [
+      { to: '/build-my-plan', label: tr('Build my plan'), icon: Hammer },
       { to: '/goals', label: tr('Goals'), icon: Target },
-      { to: '/steps', label: tr('Steps'), icon: Footprints },
-      { to: '/tasks', label: tr('Tasks'), icon: CheckSquare },
       { to: '/obstacles', label: tr('Obstacles'), icon: TrafficCone },
       // V38.1 (D-38.1-1): one link; the page filters by category.
       { to: '/helpers', label: tr('Helpers'), icon: LifeBuoy },
       { to: '/partners', label: tr('Partners'), icon: Handshake },
-      { to: '/communication', label: tr('Communication'), icon: Send },
-    ],
-  },
-  {
-    id: 'review',
-    label: tr('Review'),
-    items: [
-      { to: '/reviews', label: tr('Reviews'), icon: ClipboardList },
       { to: '/streamline', label: tr('Streamline'), icon: Scissors },
       { to: '/insights', label: tr('Insights'), icon: Lightbulb },
-    ],
-  },
-  {
-    id: 'know',
-    label: tr('Know yourself'),
-    items: [
-      { to: '/assessment', label: tr('Assessment'), icon: Gauge },
-      // V8.1 FR-79 to FR-84: what I bring, what I lack, and how each gap is covered.
-      { to: '/strengths', label: tr('Strengths and Gaps'), icon: Scale },
       { to: '/work-style', label: tr('Work Style'), icon: Fingerprint },
-      { to: '/modules', label: tr('Modules'), icon: GraduationCap },
       { to: '/journal', label: tr('Journal'), icon: BookOpen },
     ],
   },
@@ -149,8 +171,8 @@ export const accountMenuItems: NavItem[] = [
 export const coachItem: NavItem = { to: '/dream-coach', label: tr('Dream Coach'), icon: Bot };
 
 /** The group a path belongs to, so the sidebar can keep it unfolded (BR-37-3). */
-export function groupIdFor(pathname: string, groups: NavGroup[]): string | null {
-  const to = activeNavTo(navPathname(pathname), groups.flatMap((group) => group.items));
+export function groupIdFor(pathname: string, groups: NavGroup[], search = ''): string | null {
+  const to = activeNavTo(navPathname(pathname), groups.flatMap((group) => group.items), search);
   return groups.find((group) => group.items.some((item) => item.to === to))?.id ?? null;
 }
 

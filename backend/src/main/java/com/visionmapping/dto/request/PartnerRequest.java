@@ -35,6 +35,13 @@ public record PartnerRequest(
         Boolean flagDisregardBoundaries,
         @Size(max = 1000) String riskOverrideNote,
         PartnerMotivator primaryMotivator,
-        WorkStyleArchetype workStyleType
+        WorkStyleArchetype workStyleType,
+        // V66 (GS-FR-21): left out keeps what is saved; blank clears.
+        @Size(max = 1000) String brings,
+        @Size(max = 1000) String iOffer
 ) {
+    /** The request before V66, with the V66 fields left out. */
+    public PartnerRequest(String name, String role, String organization, String email, String phone, String strength, PartnerSupportType supportType, OfferType offerType, Long relatedVisionAreaId, Long relatedDreamId, Long relatedGoalId, Long relatedStepId, Long relatedTaskId, PartnerStatus status, String notes, Boolean flagDishonesty, Boolean flagAnger, Boolean flagPoorJudgment, Boolean flagOutsizedReward, Boolean flagFlatteryPressure, Boolean flagGossip, Boolean flagDisregardBoundaries, String riskOverrideNote, PartnerMotivator primaryMotivator, WorkStyleArchetype workStyleType) {
+        this(name, role, organization, email, phone, strength, supportType, offerType, relatedVisionAreaId, relatedDreamId, relatedGoalId, relatedStepId, relatedTaskId, status, notes, flagDishonesty, flagAnger, flagPoorJudgment, flagOutsizedReward, flagFlatteryPressure, flagGossip, flagDisregardBoundaries, riskOverrideNote, primaryMotivator, workStyleType, null, null);
+    }
 }
