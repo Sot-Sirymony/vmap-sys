@@ -1,6 +1,6 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { BookMarked, CalendarRange, Flame, Hammer, HeartHandshake, Link2Off, MessageSquareWarning, RotateCcw, Sunrise, UserCheck, Users2, BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors, LifeBuoy } from 'lucide-react';
+import { BookMarked, CalendarRange, Flame, Hammer, HeartHandshake, Link2Off, MessageSquareWarning, RotateCcw, Sunrise, UserCheck, Users2, BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors, LifeBuoy, Sprout } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 
 export type NavItem = {
@@ -141,6 +141,8 @@ export const navGroups: NavGroup[] = [
       { to: '/settings/ai', label: tr('AI settings'), icon: Sparkles, permission: 'MANAGE_AI_SETTINGS' },
       // V10 (SEC-09-05): the read-only security log.
       { to: '/settings/security-log', label: tr('Security log'), icon: ShieldAlert, permission: 'VIEW_SECURITY_LOG' },
+      // V67 (GW-FR-14): the growth objectives as anonymous figures.
+      { to: '/settings/growth-metrics', label: tr('Growth metrics'), icon: Sprout, permission: 'VIEW_GROWTH_METRICS' },
       // V21 (TF-FR-36): who uses two-step sign-in, and resets.
       { to: '/settings/two-factor', label: tr('Two-step sign-in'), icon: ShieldCheck, permission: 'RESET_TWO_FACTOR' },
     ],
@@ -183,8 +185,10 @@ export function canSeeNavItem(user: AuthUser | null | undefined, item: NavItem):
 }
 
 /** The nav groups this person may see (V23: by permission, not role name). */
-export function navGroupsFor(user: AuthUser | null | undefined): NavGroup[] {
+export function navGroupsFor(user: AuthUser | null | undefined, hideWisdom = false): NavGroup[] {
   return navGroups
+    // V67 (GW-FR-15): Hide the wisdom tools hides the whole group; its pages still open by address.
+    .filter((group) => !(hideWisdom && group.id === 'wisdom'))
     .map((group) => ({ ...group, items: group.items.filter((item) => canSeeNavItem(user, item)) }))
     // V37 (D-37-1): a group with nothing this person may see is not shown.
     .filter((group) => group.items.length > 0);

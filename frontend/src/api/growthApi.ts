@@ -1,7 +1,8 @@
 import { apiClient } from './apiClient';
 import type {
   ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
-  DailyEntryRequest, DailyLog, FocusScoreRequest, GoalGap, GoalGapRequest, GrowthDashboard, MonthlySummary, PassionCheck,
+  DailyEntryRequest, DailyLog, FocusScoreRequest, GoalGap, GoalGapRequest, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
+  MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
   TopThree, Verse, VerseRequest, WeeklySummary,
 } from '../types/growth';
@@ -187,4 +188,28 @@ export function updateStepPath(token: string, id: number, request: StepPathReque
 
 export function completeModuleActionStep(token: string, number: number, language = 'en') {
   return apiClient<LearningModuleDetail>(`/modules/${number}/action-step?language=${language}`, { method: 'PUT', token });
+}
+
+/** V67 (GW-FR-11): records the month's vision check; opens on the month's last day. */
+export function checkVision(token: string, month: string, stillFits: boolean) {
+  return apiClient<MonthlySummary>(`/growth/monthly/${month}/vision`, { token, method: 'PUT', body: JSON.stringify({ stillFits }) });
+}
+
+/** V67 (GW-FR-16): Focus next month; blank clears it. */
+export function saveMonthFocus(token: string, month: string, nextMonthFocus: string) {
+  return apiClient<MonthlySummary>(`/growth/monthly/${month}/focus`, { token, method: 'PUT', body: JSON.stringify({ nextMonthFocus }) });
+}
+
+/** V67 (GW-FR-15): Hide the wisdom tools. */
+export function getGrowthSettings(token: string) {
+  return apiClient<GrowthSettings>('/growth/settings', { token });
+}
+
+export function saveGrowthSettings(token: string, settings: Partial<GrowthSettings>) {
+  return apiClient<GrowthSettings>('/growth/settings', { token, method: 'PUT', body: JSON.stringify(settings) });
+}
+
+/** V67 (GW-FR-14): Growth metrics, for a YYYY-MM month (UTC); the last full month when left out. */
+export function getGrowthMetrics(token: string, month?: string) {
+  return apiClient<GrowthMetricsReport>(`/admin/growth-metrics${month ? `?month=${month}` : ''}`, { token });
 }

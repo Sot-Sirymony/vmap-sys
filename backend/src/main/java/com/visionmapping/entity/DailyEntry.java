@@ -66,6 +66,10 @@ public class DailyEntry extends BaseAuditableEntity {
     @Column(name = "lesson", length = 2000)
     private String lesson;
 
+    /** V67 (GW-FR-09): "What happened?" in the evening reflection. */
+    @Column(name = "what_happened", length = 2000)
+    private String whatHappened;
+
     /** GS-NFR-02: seconds spent on the morning and evening routine. */
     @Column(name = "routine_seconds", nullable = false)
     private int routineSeconds;

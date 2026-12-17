@@ -25,6 +25,8 @@ import { accentOptions, backgroundTones, themePresets, type AccentId } from '../
 import { useThemeSettings, type FontSize, type ThemeMode } from '../context/ThemeModeContext';
 import type { Density } from '../theme';
 import { tr } from '../i18n/translate';
+import { useAuth } from '../context/AuthContext';
+import { useHideWisdom } from '../hooks/useHideWisdom';
 
 const MODE_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: tr('Light'), icon: Sun },
@@ -472,6 +474,7 @@ export function AppearanceSettingsPage() {
               sx={{ display: 'flex' }}
             />
           </SettingGroup>
+          <HideWisdomSetting />
         </Box>
 
         {/* Sticky (from md, where it sits beside the controls): the whole
@@ -541,5 +544,49 @@ export function AppearanceSettingsPage() {
         </Box>
       </Box>
     </PageSection>
+  );
+}
+
+/**
+ * V67 (GW-FR-15): Hide the wisdom tools, off by default. Hides the sidebar's
+ * Wisdom-based management group, the Daily Log card on Today, the Wisdom panel
+ * and Routine chart on the Dashboard and the weekly summary's Wisdom group.
+ * Data is kept and the pages still open by address.
+ */
+function HideWisdomSetting() {
+  const { token } = useAuth();
+  const { hidden, setHidden } = useHideWisdom(token);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function change(next: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      await setHidden(next);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : tr('Unable to save.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!token) return null;
+  return (
+    <SettingGroup title={tr('Growth tools')} hint={tr('Show or hide whole groups of tools.')}>
+      <FormControlLabel
+        control={<Switch checked={hidden} disabled={busy} onChange={(event) => void change(event.target.checked)} />}
+        label={(
+          <Box>
+            <Typography variant="body2">{tr('Hide the wisdom tools')}</Typography>
+            <Typography variant="caption" color="text.secondary">
+              {tr('Hides the Daily Log, verses and wisdom logs from the menu, Today and the Dashboard. Your entries are kept.')}
+            </Typography>
+          </Box>
+        )}
+        sx={{ display: 'flex' }}
+      />
+      {error && <Alert severity="error">{error}</Alert>}
+    </SettingGroup>
   );
 }

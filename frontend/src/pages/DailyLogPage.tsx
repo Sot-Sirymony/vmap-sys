@@ -4,7 +4,9 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
+import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -13,7 +15,14 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
-import { createVerse, getDailyLog, saveDailyLog, saveTimeZone } from '../api/growthApi';
+import { createVerse, getDailyLog, getTopThree, saveDailyLog, saveTimeZone, scoreTopItem } from '../api/growthApi';
+import { getDailyPlan, saveDailyFocus } from '../api/dailyPlanApi';
+import { updateStepStatus } from '../api/stepApi';
+import { LifeAreaSelect } from '../components/growth/LifeAreaSelect';
+import { ScaleButtons } from '../components/growth/ScaleButtons';
+import { PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
+import { groupsOf } from '../components/today/todayModel';
+import { useToast } from '../context/ToastContext';
 import { listGoals } from '../api/goalApi';
 import { listSteps } from '../api/stepApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -23,16 +32,24 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
-import type { Applied, DailyEntryRequest, DailyLog } from '../types/growth';
+import type { Applied, DailyEntryRequest, DailyLog, FocusScoreRequest, ProverbLine, TopItem, TopThree } from '../types/growth';
+import type { DailyPlan } from '../types/vision';
 import type { Goal, VisionArea, VisionStep } from '../types/vision';
 import { PageSection } from './PageSection';
 
 const MAX_ROUTINE_SECONDS = 3600;
+const MAX_WHAT_HAPPENED = 2000;
+
+/** V67 (GW-FR-02): a verse tapped in the Read step. */
+type PickedVerse = { chapter: number; verse: number; text: string };
 
 /**
- * V66 (GS-FR-08 to GS-FR-14, BR-01 to BR-03): the Daily Log. Morning: read the
- * Proverbs chapter for today's date, save a verse of the day in your own
- * words, write one action and choose one dream step. Evening: reflect.
+ * V66 (GS-FR-08 to GS-FR-14, BR-01 to BR-03) and V67 (GW-FR-01, 02, 05, 09,
+ * D-67-1): the Daily Log as the five-step routine. 1 Read the Proverbs chapter
+ * for today's date (tap a verse to capture it), 2 Capture it in your own words,
+ * 3 Plan one action, the Next dream step and Today's top 3, 4 Execute (score
+ * the top 3; optional) and 5 Reflect. Read, Capture, Plan and Reflect make a
+ * complete day; Execute never counts (BR-67-3).
  */
 export function DailyLogPage() {
   const { t } = useI18n();
@@ -46,6 +63,7 @@ export function DailyLogPage() {
   const [areas, setAreas] = useState<VisionArea[]>([]);
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [picked, setPicked] = useState<PickedVerse | null>(null);
   const lastSave = useRef(Date.now());
 
   const load = useCallback(async () => {
@@ -97,7 +115,7 @@ export function DailyLogPage() {
   return (
     <PageSection
       title={t('Daily Log')}
-      subtitle={t('Read, capture, plan and reflect: a few minutes each morning and evening')}
+      subtitle={t('Read, capture, plan, execute and reflect: a few minutes each morning and evening')}
       actions={<Button variant="secondary" onClick={() => navigate('/verses')}>{t('Verse Library')}</Button>}
     >
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
@@ -106,9 +124,11 @@ export function DailyLogPage() {
         <Stack spacing={2}>
           <DayStatus log={log} />
           {saveError && <Alert severity="error">{saveError}</Alert>}
-          <ReadCard log={log} onRead={() => void save({ readDone: true })} />
-          <VerseCard log={log} areas={areas} token={token} onSaved={() => void load()} />
-          <PlanCard log={log} dreamSteps={dreamSteps} onSave={(request) => void save(request)} />
+          <ReadCard log={log} picked={picked} onPick={setPicked} onRead={() => void save({ readDone: true })} />
+          <VerseCard log={log} areas={areas} token={token} picked={picked} onPick={setPicked}
+            onAreasAdded={(added) => setAreas((current) => [...current, ...added])} onSaved={() => void load()} />
+          <PlanCard log={log} dreamSteps={dreamSteps} token={token} onSave={(request) => void save(request)} />
+          {token && <ExecuteCard token={token} date={log.date} />}
           <ReflectCard log={log} onSave={(request) => void save(request)} />
         </Stack>
       )}
@@ -119,6 +139,7 @@ export function DailyLogPage() {
 function DayStatus({ log }: { log: DailyLog }) {
   const { t } = useI18n();
   const parts: [boolean, string][] = [[log.read, 'Read'], [log.captured, 'Captured'], [log.planned, 'Planned'], [log.reflected, 'Reflected']];
+  const done = parts.filter(([value]) => value).length;
   return (
     <Card variant="outlined">
       <CardContent>
@@ -132,29 +153,74 @@ function DayStatus({ log }: { log: DailyLog }) {
           ))}
           <Chip size="small" color="primary" label={t('Streak: {count} day(s)', { count: log.streak })} />
         </Stack>
+        {/* V67 (GW-FR-05): Execute is optional and never counts. */}
+        <Typography variant="body2" sx={{ mt: 1 }} aria-live="polite">
+          {t('{done} of 4 required steps done', { done })}
+        </Typography>
         {log.complete && <Typography variant="body2" sx={{ mt: 1 }}>{t('This day is complete. Well done.')}</Typography>}
       </CardContent>
     </Card>
   );
 }
 
-function ReadCard({ log, onRead }: { log: DailyLog; onRead: () => void }) {
+function ReadCard({ log, picked, onPick, onRead }: {
+  log: DailyLog; picked: PickedVerse | null; onPick: (verse: PickedVerse | null) => void; onRead: () => void;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(!log.read);
+  const [extraOpen, setExtraOpen] = useState(false);
+  const extra = log.extraReading ?? [];
+  // GW-FR-02: tap to choose, tap another to replace, tap the chosen one again to clear.
+  const toggle = (line: ProverbLine) => {
+    const same = picked?.chapter === log.chapter && picked.verse === line.verse;
+    onPick(same ? null : { chapter: log.chapter, verse: line.verse, text: line.text });
+  };
   return (
     <Card>
       <CardHeader title={t('1. Read: Proverbs {chapter}', { chapter: log.chapter })}
         subheader={t('One chapter for each day of the month (World English Bible)')} />
       <CardContent>
         <Disclosure label={t('Show the chapter')} open={open} onToggle={setOpen}>
+          {!log.verseOfDay && (
+            <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+              {t('Tap a verse to capture it as your verse of the day.')}
+            </Typography>
+          )}
           <Stack spacing={0.5} sx={{ maxHeight: 360, overflowY: 'auto' }}>
-            {log.chapterText.map((line) => (
-              <Typography key={line.verse} variant="body2">
-                <sup>{line.verse}</sup> {line.text}
-              </Typography>
-            ))}
+            {log.chapterText.map((line) => {
+              const chosen = picked?.chapter === log.chapter && picked.verse === line.verse;
+              return log.verseOfDay ? (
+                <Typography key={line.verse} variant="body2">
+                  <sup>{line.verse}</sup> {line.text}
+                </Typography>
+              ) : (
+                <Box key={line.verse} component="button" type="button" onClick={() => toggle(line)}
+                  aria-pressed={chosen} aria-label={t('Verse {number}', { number: line.verse })}
+                  sx={{
+                    textAlign: 'left', font: 'inherit', fontSize: '0.875rem', color: 'inherit', cursor: 'pointer', minHeight: 44,
+                    border: 1, borderRadius: 'var(--style-radius-control)', px: 1, py: 0.5,
+                    borderColor: chosen ? 'primary.main' : 'transparent',
+                    bgcolor: chosen ? 'action.selected' : 'transparent',
+                  }}>
+                  <sup>{line.verse}</sup> {line.text}
+                </Box>
+              );
+            })}
           </Stack>
         </Disclosure>
+        {/* V67 (GW-FR-01, BR-67-1): only on the last day of a short month; nothing is stored. */}
+        {extra.length > 0 && (
+          <Box sx={{ mt: 2 }}>
+            <Disclosure label={t('Extra reading (optional)')} open={extraOpen} onToggle={setExtraOpen}
+              hint={t('This month is short, so these chapters have no day of their own.')}>
+              <Stack spacing={1}>
+                {extra.map((chapter) => (
+                  <ExtraChapterBlock key={chapter.chapter} chapter={chapter.chapter} lines={chapter.lines} />
+                ))}
+              </Stack>
+            </Disclosure>
+          </Box>
+        )}
         <Box sx={{ mt: 2 }}><Button variant={log.read ? 'secondary' : 'primary'} disabled={log.read} onClick={onRead}>
           {log.read ? t('Read') : t('I have read it')}
         </Button></Box>
@@ -163,9 +229,30 @@ function ReadCard({ log, onRead }: { log: DailyLog; onRead: () => void }) {
   );
 }
 
-function VerseCard({ log, areas, token, onSaved }: { log: DailyLog; areas: VisionArea[]; token: string | null; onSaved: () => void }) {
+function ExtraChapterBlock({ chapter, lines }: { chapter: number; lines: ProverbLine[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <Disclosure label={t('Proverbs {chapter}', { chapter })} open={open} onToggle={setOpen}>
+      <Stack spacing={0.5}>
+        {lines.map((line) => (
+          <Typography key={line.verse} variant="body2"><sup>{line.verse}</sup> {line.text}</Typography>
+        ))}
+      </Stack>
+    </Disclosure>
+  );
+}
+
+function VerseCard({ log, areas, token, picked, onPick, onAreasAdded, onSaved }: {
+  log: DailyLog; areas: VisionArea[]; token: string | null; picked: PickedVerse | null;
+  onPick: (verse: PickedVerse | null) => void; onAreasAdded: (added: VisionArea[]) => void; onSaved: () => void;
+}) {
   const { t } = useI18n();
   const [reference, setReference] = useState(`Proverbs ${log.chapter}:`);
+  // GW-FR-02: a tapped verse fills the reference; typing by hand drops the link (a text-only reference, as before).
+  useEffect(() => {
+    if (picked) setReference(`Proverbs ${picked.chapter}:${picked.verse}`);
+  }, [picked]);
   const [ownWords, setOwnWords] = useState('');
   const [areaId, setAreaId] = useState('');
   const [why, setWhy] = useState('');
@@ -179,7 +266,9 @@ function VerseCard({ log, areas, token, onSaved }: { log: DailyLog; areas: Visio
     setError('');
     try {
       await createVerse(token, { reference: reference.trim(), ownWords: ownWords.trim(), visionAreaId: areaId ? Number(areaId) : null,
-        whyMatters: why.trim() || null, ofTheDay: true, verseDate: log.date });
+        whyMatters: why.trim() || null, ofTheDay: true, verseDate: log.date,
+        ...(picked ? { chapter: picked.chapter, verseNumber: picked.verse } : {}) });
+      onPick(null);
       onSaved();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : t('Unable to save.'));
@@ -195,19 +284,28 @@ function VerseCard({ log, areas, token, onSaved }: { log: DailyLog; areas: Visio
         {log.verseOfDay ? (
           <Stack spacing={0.5}>
             <Typography variant="subtitle2">{log.verseOfDay.reference}</Typography>
+            {log.verseOfDay.verseText && (
+              <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>{log.verseOfDay.verseText}</Typography>
+            )}
             <Typography variant="body2">{log.verseOfDay.ownWords}</Typography>
             {log.verseOfDay.visionAreaName && <Chip size="small" label={log.verseOfDay.visionAreaName} sx={{ alignSelf: 'flex-start' }} />}
             {log.verseOfDay.whyMatters && <Typography variant="caption">{log.verseOfDay.whyMatters}</Typography>}
           </Stack>
         ) : (
           <Stack component="form" spacing={2} onSubmit={handleSubmit} aria-label={t('Verse of the day')}>
-            <TextField size="small" label={t('Reference')} value={reference} onChange={(event) => setReference(event.target.value)} required />
+            <TextField size="small" label={t('Reference')} value={reference} required
+              onChange={(event) => {
+                setReference(event.target.value);
+                if (picked) onPick(null);
+              }} />
+            {picked && (
+              <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }} data-testid="picked-verse-text">
+                {picked.text}
+              </Typography>
+            )}
             <TextField size="small" label={t('In my own words')} value={ownWords} multiline minRows={2}
               onChange={(event) => setOwnWords(event.target.value)} required />
-            <TextField size="small" select label={t('Life area')} value={areaId} onChange={(event) => setAreaId(event.target.value)}>
-              <MenuItem value="">{t('None')}</MenuItem>
-              {areas.map((area) => <MenuItem key={area.id} value={String(area.id)}>{area.name}</MenuItem>)}
-            </TextField>
+            <LifeAreaSelect token={token} areas={areas} value={areaId} onChange={setAreaId} onAreasAdded={onAreasAdded} />
             <TextField size="small" label={t('Why it matters to me')} value={why} onChange={(event) => setWhy(event.target.value)} />
             {error && <Alert severity="error">{error}</Alert>}
             <Button type="submit" disabled={saving || !ownWords.trim() || !reference.trim()}>{t('Save verse')}</Button>
@@ -218,7 +316,9 @@ function VerseCard({ log, areas, token, onSaved }: { log: DailyLog; areas: Visio
   );
 }
 
-function PlanCard({ log, dreamSteps, onSave }: { log: DailyLog; dreamSteps: VisionStep[]; onSave: (request: DailyEntryRequest) => void }) {
+function PlanCard({ log, dreamSteps, token, onSave }: {
+  log: DailyLog; dreamSteps: VisionStep[]; token: string | null; onSave: (request: DailyEntryRequest) => void;
+}) {
   const { t } = useI18n();
   const [action, setAction] = useState(log.entry?.actionText ?? '');
   const [minutes, setMinutes] = useState(log.entry?.minutes?.toString() ?? '');
@@ -227,7 +327,7 @@ function PlanCard({ log, dreamSteps, onSave }: { log: DailyLog; dreamSteps: Visi
 
   return (
     <Card>
-      <CardHeader title={t('3. Plan: one action and one dream step')} />
+      <CardHeader title={t('3. Plan: one action, the Next dream step and your top 3')} />
       <CardContent>
         <Stack spacing={2}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
@@ -244,7 +344,8 @@ function PlanCard({ log, dreamSteps, onSave }: { log: DailyLog; dreamSteps: Visi
           )}
           {log.currentDreamId && (
             <Stack spacing={1}>
-              <Typography variant="subtitle2">{t('Top dream step for {dream}', { dream: log.currentDreamTitle ?? '' })}</Typography>
+              <Typography variant="subtitle2">{t('Next dream step for {dream}', { dream: log.currentDreamTitle ?? '' })}</Typography>
+              <Typography variant="caption" color="text.secondary">{t('Not one of your top 3.')}</Typography>
               {chosen ? (
                 <Typography variant="body2">{chosen.code} {chosen.title} · {chosen.goalTitle}</Typography>
               ) : suggested ? (
@@ -275,9 +376,173 @@ function PlanCard({ log, dreamSteps, onSave }: { log: DailyLog; dreamSteps: Visi
               )}
             </Stack>
           )}
+          {token && log.date === log.today && <TopThreePlan token={token} date={log.date} />}
         </Stack>
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * V67 (GW-FR-05, D-67-1): Today's top 3 in the Plan step. The same list as on
+ * Today, planned with the same dialog (a 4th item opens the Top 3 is full
+ * choice); items chosen on Today are already here.
+ */
+function TopThreePlan({ token, date }: { token: string; date: string }) {
+  const { t } = useI18n();
+  const [top, setTop] = useState<TopThree | null>(null);
+  const [plan, setPlan] = useState<DailyPlan | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setTop(await getTopThree(token, date));
+    } catch (failure) {
+      setError(failure instanceof Error ? t(failure.message) : t('Unable to load your top 3.'));
+    }
+  }, [token, date, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function openPlanner() {
+    setError('');
+    try {
+      setPlan(await getDailyPlan(token, date));
+    } catch (failure) {
+      setError(failure instanceof Error ? t(failure.message) : t('Unable to load your day.'));
+    }
+  }
+
+  return (
+    <Stack spacing={1} component="section" aria-label={t("Today's top 3")}>
+      <Typography variant="subtitle2">{t("Today's top 3")}</Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {top && top.items.length === 0 && <Typography variant="body2" color="text.secondary">{t('No top 3 for today yet.')}</Typography>}
+      {top && top.items.length > 0 && (
+        <Box component="ol" sx={{ m: 0, pl: 3 }}>
+          {top.items.map((item) => <li key={`${item.kind}-${item.id}`}><Typography variant="body2">{item.title}</Typography></li>)}
+        </Box>
+      )}
+      <Box>
+        <Button variant="secondary" onClick={() => void openPlanner()}>
+          {top && top.items.length > 0 ? t('Change my top 3') : t('Plan my top 3')}
+        </Button>
+      </Box>
+      {plan && (
+        <PlanMyDayDialog date={date} groups={groupsOf(plan)} yesterdayFocus={plan.yesterdayFocus ?? []} dailyHours={plan.load?.dailyHours}
+          onSave={async (items) => {
+            await saveDailyFocus(token, date, items);
+            await load();
+          }}
+          onClose={() => setPlan(null)} />
+      )}
+    </Stack>
+  );
+}
+
+/**
+ * V67 (GW-FR-05, BR-67-3): 4. Execute, optional. Each task of the top 3 gets
+ * Right thing?, Quality and Finished?, saved as on Tasks; a step gets a Done
+ * tick only. Nothing here changes whether the day is complete.
+ */
+function ExecuteCard({ token, date }: { token: string; date: string }) {
+  const { t } = useI18n();
+  const { showToast } = useToast();
+  const [top, setTop] = useState<TopThree | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setTop(await getTopThree(token, date));
+    } catch (failure) {
+      setError(failure instanceof Error ? t(failure.message) : t('Unable to load your top 3.'));
+    }
+  }, [token, date, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function score(item: TopItem, change: Partial<FocusScoreRequest>) {
+    setError('');
+    try {
+      setTop(await scoreTopItem(token, date, {
+        kind: item.kind, itemId: item.id, rightThing: item.rightThing ?? null, quality: item.quality ?? null,
+        finished: item.finished ?? null, ...change,
+      }));
+    } catch (failure) {
+      setError(failure instanceof Error ? t(failure.message) : t('Unable to save.'));
+    }
+  }
+
+  async function stepDone(item: TopItem, done: boolean) {
+    setError('');
+    const before = item.status;
+    try {
+      await updateStepStatus(token, item.id, done ? 'COMPLETED' : 'IN_PROGRESS');
+      await load();
+      if (done) {
+        showToast(t('Step marked done.'), { duration: 5000, action: { label: t('Undo'), onClick: () => {
+          void updateStepStatus(token, item.id, before === 'COMPLETED' ? 'IN_PROGRESS' : before).then(load);
+        } } });
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? t(failure.message) : t('Unable to save.'));
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader title={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <span>{t('4. Execute: score your top 3')}</span>
+        <Chip size="small" variant="outlined" label={t('Optional')} />
+      </Stack>} subheader={t('Was it the right thing, how well was it done, and is it finished?')} />
+      <CardContent>
+        {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
+        {top && top.items.length === 0 && <Typography variant="body2">{t('No top 3 for today. Add them in Plan.')}</Typography>}
+        {top && top.items.length > 0 && (
+          <Stack component="ol" spacing={2} sx={{ pl: 2, m: 0 }}>
+            {top.items.map((item) => (
+              <li key={`${item.kind}-${item.id}`}>
+                <Typography variant="body1" sx={{ fontWeight: 600 }}>{item.title}</Typography>
+                {item.kind === 'STEP' ? (
+                  <FormControlLabel sx={{ minHeight: 44 }} label={t('Done')}
+                    control={<Checkbox checked={item.status === 'COMPLETED'} onChange={(event) => void stepDone(item, event.target.checked)} />} />
+                ) : (
+                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 0.5, alignItems: { md: 'center' } }}>
+                    <YesNo label={t('Right thing?')} value={item.rightThing} onChange={(value) => void score(item, { rightThing: value })} />
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <Typography variant="body2">{t('Quality')}</Typography>
+                      <ScaleButtons label={t('Quality of {title}', { title: item.title })} min={1} max={5} value={item.quality}
+                        onChange={(value) => void score(item, { quality: value })} />
+                    </Stack>
+                    <YesNo label={t('Finished?')} value={item.finished} onChange={(value) => void score(item, { finished: value })} />
+                  </Stack>
+                )}
+              </li>
+            ))}
+          </Stack>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function YesNo({ label, value, onChange }: { label: string; value?: boolean | null; onChange: (value: boolean) => void }) {
+  const { t } = useI18n();
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <Typography variant="body2">{label}</Typography>
+      <ToggleButtonGroup exclusive size="small" aria-label={label} value={value ?? null}
+        onChange={(_, next: boolean | null) => {
+          if (next !== null) onChange(next);
+        }}>
+        <ToggleButton value={true}>{t('Yes')}</ToggleButton>
+        <ToggleButton value={false}>{t('No')}</ToggleButton>
+      </ToggleButtonGroup>
+    </Stack>
   );
 }
 
@@ -285,9 +550,11 @@ function ReflectCard({ log, onSave }: { log: DailyLog; onSave: (request: DailyEn
   const { t } = useI18n();
   const [applied, setApplied] = useState<Applied | null>(log.entry?.applied ?? null);
   const [lesson, setLesson] = useState(log.entry?.lesson ?? '');
+  const [whatHappened, setWhatHappened] = useState(log.entry?.whatHappened ?? '');
+  const tooLong = whatHappened.length > MAX_WHAT_HAPPENED;
   return (
     <Card>
-      <CardHeader title={t('4. Reflect: this evening')} />
+      <CardHeader title={t('5. Reflect: this evening')} />
       <CardContent>
         <Stack spacing={2}>
           {log.verseOfDay && <Typography variant="body2">{t('Verse')}: {log.verseOfDay.reference}: {log.verseOfDay.ownWords}</Typography>}
@@ -299,8 +566,13 @@ function ReflectCard({ log, onSave }: { log: DailyLog; onSave: (request: DailyEn
             <ToggleButton value="PARTLY">{t('Partly')}</ToggleButton>
             <ToggleButton value="NO">{t('No')}</ToggleButton>
           </ToggleButtonGroup>
+          {/* V67 (GW-FR-09): optional; it does not change when a day counts as complete. */}
+          <TextField size="small" label={t('What happened? (optional)')} value={whatHappened} multiline minRows={2}
+            onChange={(event) => setWhatHappened(event.target.value)} error={tooLong}
+            helperText={tooLong ? t('Keep it to 2,000 characters.') : `${whatHappened.length} / 2,000`} />
           <TextField size="small" label={t('Lesson')} value={lesson} multiline minRows={2} onChange={(event) => setLesson(event.target.value)} />
-          <Button disabled={!applied} onClick={() => applied && onSave({ applied, lesson: lesson.trim() })}>{t('Save reflection')}</Button>
+          <Button disabled={!applied || tooLong}
+            onClick={() => applied && onSave({ applied, lesson: lesson.trim(), whatHappened: whatHappened.trim() })}>{t('Save reflection')}</Button>
         </Stack>
       </CardContent>
     </Card>

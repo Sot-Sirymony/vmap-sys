@@ -21,5 +21,9 @@ public record ReminderSettingsResponse(
         boolean morning,
         boolean evening,
         boolean weeklyReview,
-        int eveningHour) {
+        int eveningHour,
+        // V67 (GW-FR-13): the user's morning hour (the evening one is eveningHour above), and the server defaults.
+        int morningHour,
+        int defaultMorningHour,
+        int defaultEveningHour) {
 }

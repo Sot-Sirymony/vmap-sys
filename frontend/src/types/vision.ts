@@ -1021,6 +1021,10 @@ export type ReminderSettings = {
   evening?: boolean;
   weeklyReview?: boolean;
   eveningHour?: number;
+  /** V67 GW-FR-13: the user's morning hour and the server defaults. */
+  morningHour?: number;
+  defaultMorningHour?: number;
+  defaultEveningHour?: number;
 };
 
 export type ReportReminderCadence = 'NONE' | 'WEEKLY' | 'MONTHLY';

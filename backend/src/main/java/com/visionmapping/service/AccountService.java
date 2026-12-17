@@ -96,6 +96,8 @@ public class AccountService {
             "criticism_entries",
             "character_entries",
             "relationship_entries",
+            // V67: the monthly vision check and Focus next month.
+            "monthly_checks",
             "report_exports",
             "report_share_links",
             "report_coach_shares",

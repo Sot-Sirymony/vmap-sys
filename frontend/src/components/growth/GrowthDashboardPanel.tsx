@@ -6,9 +6,10 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { getGrowthDashboard } from '../../api/growthApi';
 import { useI18n } from '../../i18n/I18nContext';
+import { useHideWisdom } from '../../hooks/useHideWisdom';
 import type { GrowthDashboard, Measure } from '../../types/growth';
 import { CHAIN_LABELS } from '../../utils/chains';
 import { BAND_LABELS, LAUNCH_STAGE_LABELS } from '../../utils/growthContent';
@@ -29,11 +30,15 @@ const MEASURE_LABELS: Record<string, string> = {
 /**
  * V66 (GS-FR-32, BR-09): the dashboard's growth view: the current dream's
  * launch stage, this week, the three framework panels against their targets
- * and eight weeks of diligence and steps done. Shows nothing if it cannot load.
+ * and, from V67 (GW-FR-12), a Routine chart and a Progress chart over 12 weeks.
+ * Hide the wisdom tools (GW-FR-15) hides the Wisdom panel and the Routine chart.
+ * Shows nothing if it cannot load.
  */
 export function GrowthDashboardPanel({ token }: { token: string }) {
   const { t } = useI18n();
   const [data, setData] = useState<GrowthDashboard | null>(null);
+  const { hidden: hideWisdom } = useHideWisdom(token);
+  const [hiddenLines, setHiddenLines] = useState<string[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -45,11 +50,15 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
 
   if (!data) return null;
   const week = data.thisWeek;
-  const chart = data.weeks.map((point) => ({
-    week: point.weekStart.slice(5),
+  // V67 (GW-FR-12): 12 weeks, the current week last and labelled "This week"; nothing to measure is a gap.
+  const chart = data.weeks.map((point, index) => ({
+    week: index === data.weeks.length - 1 ? t('This week') : point.weekStart.slice(5),
+    days: point.completeDays ?? 0,
     diligence: point.taskDiligencePercent ?? null,
     steps: point.stepsDonePercent ?? null,
   }));
+  const toggleLine = (key: string) => setHiddenLines((current) => (current.includes(key)
+    ? current.filter((item) => item !== key) : [...current, key]));
 
   return (
     <Box component="section" aria-label={t('Growth')} sx={{ display: 'grid', gap: 2, mb: 2 }}>
@@ -94,29 +103,55 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
           </Stack>
         </CardContent>
       </Card>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
-        <MeasurePanel title={t('Wisdom-based management')} measures={data.wisdom} link="/daily-log" />
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' } }}>
+        {!hideWisdom && <MeasurePanel title={t('Wisdom-based management')} measures={data.wisdom} link="/daily-log" />}
         <MeasurePanel title={t('Super-achiever management')} measures={data.mentoring} link="/modules" />
         <MeasurePanel title={t('Dream conversion system')} measures={data.dreamConversion} link="/steps" />
       </Box>
-      <Card>
-        <CardContent>
-          <Typography variant="subtitle1" component="h2">{t('Last 8 weeks')}</Typography>
-          <Box sx={{ height: 220 }} role="img" aria-label={t('Task diligence and planned steps done, by week')}>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="week" fontSize={12} />
-                <YAxis domain={[0, 100]} fontSize={12} />
-                <RechartsTooltip />
-                <Legend />
-                <Line type="monotone" dataKey="diligence" name={t('Task diligence %')} stroke="var(--palette-primary-main, #1976d2)" connectNulls />
-                <Line type="monotone" dataKey="steps" name={t('Planned steps done %')} stroke="var(--palette-success-main, #2e7d32)" connectNulls />
-              </LineChart>
-            </ResponsiveContainer>
-          </Box>
-        </CardContent>
-      </Card>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? '1fr' : 'repeat(2, 1fr)' } }}>
+        {!hideWisdom && (
+          <Card component="section" aria-label={t('Routine')}>
+            <CardContent>
+              <Typography variant="subtitle1" component="h2">{t('Routine')}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {t('Streak: {days} days', { days: data.streak })} · {t('Longest streak: {days} days', { days: data.longestStreak ?? 0 })}
+              </Typography>
+              <Box sx={{ height: 220 }} role="img" aria-label={t('Complete Daily Log days per week, last 12 weeks')}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="week" fontSize={12} />
+                    <YAxis domain={[0, 7]} allowDecimals={false} fontSize={12} />
+                    <RechartsTooltip />
+                    <Bar dataKey="days" name={t('Complete days')} fill="var(--palette-primary-main, #1976d2)" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Box>
+            </CardContent>
+          </Card>
+        )}
+        <Card component="section" aria-label={t('Progress')}>
+          <CardContent>
+            <Typography variant="subtitle1" component="h2">{t('Progress')}</Typography>
+            <Typography variant="body2" color="text.secondary">{t('Last 12 weeks. Tap a legend item to hide or show its line.')}</Typography>
+            <Box sx={{ height: 220 }} role="img" aria-label={t('Task diligence and steps done, by week')}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="week" fontSize={12} />
+                  <YAxis domain={[0, 100]} unit="%" fontSize={12} />
+                  <RechartsTooltip />
+                  <Legend onClick={(entry) => toggleLine(String(entry.dataKey))} wrapperStyle={{ cursor: 'pointer' }} />
+                  <Line type="monotone" dataKey="diligence" name={t('Task diligence %')} hide={hiddenLines.includes('diligence')}
+                    stroke="var(--palette-primary-main, #1976d2)" />
+                  <Line type="monotone" dataKey="steps" name={t('Steps done %')} hide={hiddenLines.includes('steps')}
+                    stroke="var(--palette-success-main, #2e7d32)" />
+                </LineChart>
+              </ResponsiveContainer>
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
     </Box>
   );
 }

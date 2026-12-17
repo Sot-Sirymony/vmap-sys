@@ -22,7 +22,10 @@ public record ReminderSettingsRequest(
         // V66 (GS-FR-34): morning, evening and weekly review reminders; each left out keeps it.
         Boolean morning,
         Boolean evening,
-        Boolean weeklyReview) {
+        Boolean weeklyReview,
+        // V67 (GW-FR-13, D-67-7): the user's own hours, 0 to 23; left out keeps them.
+        @Min(0) @Max(23) Integer morningHour,
+        @Min(0) @Max(23) Integer eveningHour) {
 
     /** The settings before V19, with the report reminder left as it was. */
     public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail) {
@@ -33,5 +36,12 @@ public record ReminderSettingsRequest(
     public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail, String reportReminder,
             Integer reportReminderDay, Boolean streamlineNudges) {
         this(enabled, timeZone, reminderEmail, reportReminder, reportReminderDay, streamlineNudges, null, null, null);
+    }
+
+    /** The settings before V67, with the reminder hours left as they were. */
+    public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail, String reportReminder,
+            Integer reportReminderDay, Boolean streamlineNudges, Boolean morning, Boolean evening, Boolean weeklyReview) {
+        this(enabled, timeZone, reminderEmail, reportReminder, reportReminderDay, streamlineNudges, morning, evening,
+                weeklyReview, null, null);
     }
 }

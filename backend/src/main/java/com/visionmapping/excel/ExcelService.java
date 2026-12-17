@@ -426,13 +426,13 @@ public class ExcelService {
     /** V66 (GS-FR-33): the personal growth records, one read-only sheet per kind. */
     private void writeGrowthSheets(Workbook workbook, CellStyle headerStyle) {
         com.visionmapping.dto.response.GrowthResponses.GrowthExport growth = growthExportService.export(userScope.currentUser().getId());
-        writeRows(workbook, "Daily Log", List.of("Date", "Chapter", "Read", "Action", "Top Step ID", "Step Done", "Minutes", "Applied", "Lesson", "Routine Seconds"),
+        writeRows(workbook, "Daily Log", List.of("Date", "Chapter", "Read", "Action", "Top Step ID", "Step Done", "Minutes", "Applied", "Lesson", "Routine Seconds", "What Happened"),
                 growth.dailyEntries().stream()
-                        .map(item -> List.of(item.entryDate(), item.chapter(), item.readDone(), value(item.actionText()), value(item.topStepId()), item.stepDone(), value(item.minutes()), value(item.applied()), value(item.lesson()), item.routineSeconds()))
+                        .map(item -> List.of(item.entryDate(), item.chapter(), item.readDone(), value(item.actionText()), value(item.topStepId()), item.stepDone(), value(item.minutes()), value(item.applied()), value(item.lesson()), item.routineSeconds(), value(item.whatHappened())))
                         .toList(), headerStyle);
-        writeRows(workbook, "Verses", List.of("ID", "Reference", "Own Words", "Life Area", "Why It Matters", "Verse of the Day", "Date"),
+        writeRows(workbook, "Verses", List.of("ID", "Reference", "Own Words", "Life Area", "Why It Matters", "Verse of the Day", "Date", "Chapter", "Verse", "Verse Text"),
                 growth.verses().stream()
-                        .map(item -> List.of(item.id(), item.reference(), item.ownWords(), value(item.visionAreaName()), value(item.whyMatters()), item.ofTheDay(), item.verseDate()))
+                        .map(item -> List.of(item.id(), item.reference(), item.ownWords(), value(item.visionAreaName()), value(item.whyMatters()), item.ofTheDay(), item.verseDate(), value(item.chapter()), value(item.verseNumber()), value(item.verseText())))
                         .toList(), headerStyle);
         writeRows(workbook, "Profile Assessments", List.of("ID", "Taken On", "Answers", "Total", "Band"),
                 growth.profileAssessments().stream()
@@ -463,13 +463,18 @@ public class ExcelService {
                 growth.characterEntries().stream()
                         .map(item -> List.of(item.id(), item.entryDate(), item.quality(), item.situation(), value(item.whatIDid()), value(item.result())))
                         .toList(), headerStyle);
-        writeRows(workbook, "Relationship Log", List.of("ID", "Date", "Person", "What Happened", "Listened First", "Answered Gently", "Admitted My Part", "Did Good", STATUS),
+        writeRows(workbook, "Relationship Log", List.of("ID", "Date", "Person", "What Happened", "Listened First", "Answered Gently", "Admitted My Part", "Did Good", STATUS, "Outcome"),
                 growth.relationshipEntries().stream()
-                        .map(item -> List.of(item.id(), item.entryDate(), item.person(), item.whatHappened(), item.listenedFirst(), item.answeredGently(), item.admittedPart(), item.didGood(), item.status()))
+                        .map(item -> List.of(item.id(), item.entryDate(), item.person(), item.whatHappened(), item.listenedFirst(), item.answeredGently(), item.admittedPart(), item.didGood(), item.status(), value(item.outcome())))
                         .toList(), headerStyle);
         writeRows(workbook, "Passion Checks", List.of("Week Start", "Dream ID", "Energy", "Why It Matters"),
                 growth.passionChecks().stream()
                         .map(item -> List.of(item.weekStart(), value(item.dreamId()), item.energy(), value(item.whyMatters())))
+                        .toList(), headerStyle);
+        // V67 (GW-NFR-06): the monthly vision check and Focus next month.
+        writeRows(workbook, "Monthly Checks", List.of("Month Start", "Vision Still Fits", "Checked On", "Focus Next Month"),
+                growth.monthlyChecks().stream()
+                        .map(item -> List.of(item.monthStart(), value(item.visionStillFits()), value(item.visionCheckedOn()), value(item.nextMonthFocus())))
                         .toList(), headerStyle);
     }
 

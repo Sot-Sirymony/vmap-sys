@@ -27,7 +27,16 @@ public final class GrowthResponses {
             Integer minutes,
             String applied,
             String lesson,
-            int routineSeconds) {
+            int routineSeconds,
+            // V67 (GW-FR-09).
+            String whatHappened) {
+    }
+
+    /** V67 (GW-FR-01): a chapter skipped by a short month, offered as extra reading on its last day. */
+    public record ExtraChapter(int chapter, List<ProverbLine> lines) {
+        public ExtraChapter {
+            lines = Copies.list(lines);
+        }
     }
 
     /** GS-FR-08 to GS-FR-14: one Daily Log day. */
@@ -48,9 +57,12 @@ public final class GrowthResponses {
             boolean planned,
             boolean reflected,
             boolean complete,
-            int streak) {
+            int streak,
+            // V67 (GW-FR-01): only on the last day of a month shorter than 31 days.
+            List<ExtraChapter> extraReading) {
         public DailyLogResponse {
             chapterText = Copies.list(chapterText);
+            extraReading = Copies.list(extraReading);
         }
     }
 
@@ -63,7 +75,11 @@ public final class GrowthResponses {
             String whyMatters,
             boolean ofTheDay,
             LocalDate verseDate,
-            Instant createdAt) {
+            Instant createdAt,
+            // V67 (D-67-2, GW-FR-03): where it is in Proverbs and its WEB text; all null for a typed reference.
+            Integer chapter,
+            Integer verseNumber,
+            String verseText) {
     }
 
     /** GS-FR-15, GS-FR-17: one of today's top 3 with its scores. */
@@ -145,7 +161,13 @@ public final class GrowthResponses {
     }
 
     public record RelationshipResponse(Long id, LocalDate entryDate, String person, String whatHappened,
-            boolean listenedFirst, boolean answeredGently, boolean admittedPart, boolean didGood, String status) {
+            boolean listenedFirst, boolean answeredGently, boolean admittedPart, boolean didGood, String status,
+            // V67 (GW-FR-08).
+            String outcome) {
+    }
+
+    /** V67 (GW-FR-10, BR-08): an open relationship entry, listed in every weekly summary until resolved. */
+    public record OpenConflict(Long id, String person, LocalDate entryDate, int daysOpen) {
     }
 
     public record PassionCheckView(Long id, LocalDate weekStart, Long dreamId, int energy, String whyMatters) {
@@ -191,11 +213,16 @@ public final class GrowthResponses {
             Integer passionEnergy,
             List<NamedItem> stepsWithoutBackup,
             List<NamedItem> gapsWithoutSource,
-            List<VerseResponse> verses) {
+            List<VerseResponse> verses,
+            // V67 (GW-FR-10): the streak on the week's Sunday, or today for the current week (currentWeek true).
+            int streak,
+            boolean currentWeek,
+            List<OpenConflict> openConflictList) {
         public WeeklySummaryResponse {
             stepsWithoutBackup = Copies.list(stepsWithoutBackup);
             gapsWithoutSource = Copies.list(gapsWithoutSource);
             verses = Copies.list(verses);
+            openConflictList = Copies.list(openConflictList);
         }
     }
 
@@ -216,11 +243,30 @@ public final class GrowthResponses {
             boolean profileRetakeDue,
             LocalDate chainRetakeOn,
             boolean chainRetakeDue,
-            List<GoalUpdate> goalUpdates) {
+            List<GoalUpdate> goalUpdates,
+            // V67 (GW-FR-11, GW-FR-16): the vision check card and Focus next month.
+            VisionCheck visionCheck) {
         public MonthlySummaryResponse {
             versesByLifeArea = Copies.list(versesByLifeArea);
             goalUpdates = Copies.list(goalUpdates);
         }
+    }
+
+    /**
+     * V67 (GW-FR-11, GW-FR-16, BR-07): the current dream to review, this month's choice and focus, and when they
+     * open (the month's last day; a past month is open).
+     */
+    public record VisionCheck(
+            Long dreamId,
+            String dreamTitle,
+            String description,
+            String successDefinition,
+            LocalDate targetDate,
+            Boolean stillFits,
+            LocalDate checkedOn,
+            String nextMonthFocus,
+            boolean open,
+            LocalDate opensOn) {
     }
 
     /** BR-09 over the current dream's goals. */
@@ -230,7 +276,8 @@ public final class GrowthResponses {
     public record Measure(String key, Integer value, Integer target) {
     }
 
-    public record WeekPoint(LocalDate weekStart, Integer taskDiligencePercent, Integer stepsDonePercent) {
+    /** V67 (GW-FR-12): completeDays is 0 to 7; a percent with nothing to measure is null (a gap, not 0). */
+    public record WeekPoint(LocalDate weekStart, Integer taskDiligencePercent, Integer stepsDonePercent, int completeDays) {
     }
 
     /** GS-FR-32: launch stage, this week and the three framework panels against targets. */
@@ -245,7 +292,9 @@ public final class GrowthResponses {
             List<Measure> dreamConversion,
             String profileBand,
             String focusChain,
-            List<WeekPoint> weeks) {
+            List<WeekPoint> weeks,
+            // V67 (GW-FR-12).
+            int longestStreak) {
         public GrowthDashboardResponse {
             wisdom = Copies.list(wisdom);
             mentoring = Copies.list(mentoring);
@@ -266,7 +315,12 @@ public final class GrowthResponses {
 
     /** GS-NFR-07: one Daily Log day as exported. */
     public record DailyEntryExport(LocalDate entryDate, int chapter, boolean readDone, String actionText, Long topStepId,
-            boolean stepDone, Integer minutes, String applied, String lesson, int routineSeconds) {
+            boolean stepDone, Integer minutes, String applied, String lesson, int routineSeconds, String whatHappened) {
+    }
+
+    /** V67 (GW-NFR-06): one month's vision check as exported. */
+    public record MonthlyCheckExport(LocalDate monthStart, Boolean visionStillFits, LocalDate visionCheckedOn,
+            String nextMonthFocus) {
     }
 
     /** GS-NFR-07: every V66 record of the user, archived ones included. */
@@ -281,7 +335,8 @@ public final class GrowthResponses {
             List<CriticismResponse> criticismEntries,
             List<CharacterResponse> characterEntries,
             List<RelationshipResponse> relationshipEntries,
-            List<PassionCheckView> passionChecks) {
+            List<PassionCheckView> passionChecks,
+            List<MonthlyCheckExport> monthlyChecks) {
         public GrowthExport {
             verses = Copies.list(verses);
             dailyEntries = Copies.list(dailyEntries);
@@ -294,6 +349,11 @@ public final class GrowthResponses {
             characterEntries = Copies.list(characterEntries);
             relationshipEntries = Copies.list(relationshipEntries);
             passionChecks = Copies.list(passionChecks);
+            monthlyChecks = Copies.list(monthlyChecks);
         }
+    }
+
+    /** V67 (GW-FR-15, D-67-8): the user's growth settings. */
+    public record GrowthSettingsResponse(boolean hideWisdom) {
     }
 }

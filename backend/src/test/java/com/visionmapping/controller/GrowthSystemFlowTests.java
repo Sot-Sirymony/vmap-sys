@@ -365,7 +365,7 @@ class GrowthSystemFlowTests {
         // The fixture's active dream became current on create, as the user had none.
         assertThat(empty.get("currentDreamId").asLong()).isEqualTo(branch.dreamId());
         assertThat(empty.get("launchStage").get("stage").asText()).isEqualTo("LAUNCH_PAD");
-        assertThat(empty.get("weeks").size()).isEqualTo(8);
+        assertThat(empty.get("weeks").size()).isEqualTo(12);
         assertThat(empty.get("thisWeek").get("stepsWithoutBackup").size()).isEqualTo(1);
 
         long secondDream = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/dreams", Map.of(

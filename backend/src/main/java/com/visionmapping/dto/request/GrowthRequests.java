@@ -27,7 +27,9 @@ public final class GrowthRequests {
             @Min(0) @Max(1440) Integer minutes,
             @Pattern(regexp = "^(YES|PARTLY|NO)$") String applied,
             @Size(max = 2000) String lesson,
-            @Min(0) @Max(3600) Integer addRoutineSeconds) {
+            @Min(0) @Max(3600) Integer addRoutineSeconds,
+            // V67 (GW-FR-09).
+            @Size(max = 2000, message = "Keep it to 2,000 characters.") String whatHappened) {
     }
 
     /** BR-01: the browser's time zone, saved when the user has none yet. */
@@ -41,7 +43,10 @@ public final class GrowthRequests {
             Long visionAreaId,
             @Size(max = 1000) String whyMatters,
             boolean ofTheDay,
-            LocalDate verseDate) {
+            LocalDate verseDate,
+            // V67 (GW-FR-02, BR-67-2): both set to link the verse to its text, both null for a typed reference.
+            Integer chapter,
+            Integer verseNumber) {
     }
 
     /** GS-FR-15: scores for one of today's top 3. */
@@ -122,7 +127,9 @@ public final class GrowthRequests {
             boolean answeredGently,
             boolean admittedPart,
             boolean didGood,
-            @NotNull @Pattern(regexp = "^(OPEN|RESOLVED)$") String status) {
+            @NotNull @Pattern(regexp = "^(OPEN|RESOLVED)$") String status,
+            // V67 (GW-FR-08): left out keeps it.
+            @Size(max = 2000, message = "Keep it to 2,000 characters.") String outcome) {
     }
 
     /** GS-FR-27: this week's passion check. */
@@ -135,5 +142,17 @@ public final class GrowthRequests {
             @Size(max = 500) String switchTrigger,
             @Pattern(regexp = "^(|MAIN|BACKUP)$") String activePath,
             @Pattern(regexp = "^(|\\d{4}-\\d{2}-\\d{2})$") String plannedWeek) {
+    }
+
+    /** V67 (GW-FR-11, D-67-9): true = It still fits; false = the dream was updated. */
+    public record VisionCheckRequest(@NotNull Boolean stillFits) {
+    }
+
+    /** V67 (GW-FR-16): Focus next month; blank clears it. */
+    public record MonthFocusRequest(@Size(max = 500, message = "Keep it to 500 characters.") String nextMonthFocus) {
+    }
+
+    /** V67 (GW-FR-15): left out keeps it. */
+    public record GrowthSettingsRequest(Boolean hideWisdom) {
     }
 }

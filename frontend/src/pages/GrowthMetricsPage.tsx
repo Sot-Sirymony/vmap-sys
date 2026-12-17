@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { ApiError } from '../api/apiClient';
+import { getGrowthMetrics } from '../api/growthApi';
+import { Loading } from '../components/common/Loading';
+import { useAuth } from '../context/AuthContext';
+import { tr } from '../i18n/translate';
+import type { GrowthMetric, GrowthMetricsReport } from '../types/growth';
+import { PageSection } from './PageSection';
+
+/** What each figure means, in one line (GW-FR-14). */
+const LABELS: Record<string, { name: string; help: string }> = {
+  habit: { name: 'BO-1 Habit', help: 'Active users with 5 or more complete days in a week' },
+  rightThings: { name: 'BO-2 Right things', help: 'Average Task diligence %' },
+  reflection: { name: 'BO-3 Reflection', help: 'Active users with 3 or more Weekly Reviews in the month' },
+  routineTime: { name: 'BO-5 Routine time', help: 'Median minutes per complete day' },
+  retention: { name: 'Retention (Wisdom BO-4)', help: 'Users who signed up 90 to 120 days before the month ends and are still active' },
+  activeUsers: { name: 'Active users', help: 'Signed in, or saved a Daily Log day, in the month' },
+};
+
+const SECTIONS: Record<string, string> = {
+  wisdom: 'Wisdom',
+  mentoring: 'Mentoring',
+  dreamConversion: 'Dream conversion',
+  shared: 'Shared',
+};
+
+function lastFullMonth(): string {
+  const now = new Date();
+  const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  return `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * V67 (GW-FR-14, D-67-4, BR-67-4): Growth metrics. The growth objectives for
+ * one month as anonymous figures: never a name, email or entry, and nothing
+ * built on fewer than 10 users.
+ */
+export function GrowthMetricsPage() {
+  const { token } = useAuth();
+  const [month, setMonth] = useState(lastFullMonth);
+  const [report, setReport] = useState<GrowthMetricsReport | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setError('');
+    try {
+      setReport(await getGrowthMetrics(token, month));
+    } catch (caught) {
+      setReport(null);
+      if (caught instanceof ApiError && caught.status === 403) {
+        setError(tr('You do not have access to this page.'));
+      } else {
+        setError(caught instanceof Error ? tr(caught.message) : tr('Unable to load Growth metrics.'));
+      }
+    }
+  }, [token, month]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <PageSection title={tr('Growth metrics')}
+      subtitle={tr('How the growth tools are used, as figures across users. Never names, emails or entries.')}>
+      <Stack spacing={2}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+          <TextField type="month" size="small" label={tr('Month')} value={month} sx={{ width: 200 }}
+            onChange={(event) => event.target.value && setMonth(event.target.value)} />
+          {report && (
+            <Typography variant="body2" color="text.secondary">
+              {tr('Active users: {count}', { count: report.activeUsers })} · {tr('Updated {time}', { time: new Date(report.updatedAt).toLocaleString() })}
+            </Typography>
+          )}
+        </Stack>
+        {error && <Alert severity="error">{error}</Alert>}
+        {!report && !error && <Loading />}
+        {report?.sections.map((section) => (
+          <Card key={section.key} component="section" aria-label={tr(SECTIONS[section.key] ?? section.key)}>
+            <CardContent>
+              <Typography variant="subtitle1" component="h2" sx={{ mb: 1 }}>{tr(SECTIONS[section.key] ?? section.key)}</Typography>
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
+                {section.metrics.map((metric) => <MetricTile key={metric.key} metric={metric} />)}
+              </Box>
+            </CardContent>
+          </Card>
+        ))}
+      </Stack>
+    </PageSection>
+  );
+}
+
+function MetricTile({ metric }: { metric: GrowthMetric }) {
+  const label = LABELS[metric.key] ?? { name: metric.key, help: '' };
+  const value = metric.value == null ? null : formatValue(metric);
+  return (
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', p: 1.5 }}>
+      <Typography variant="subtitle2">{tr(label.name)}</Typography>
+      {label.help && <Typography variant="caption" color="text.secondary" component="div">{tr(label.help)}</Typography>}
+      {metric.tooFew ? (
+        <Typography variant="body2" sx={{ mt: 1 }}>{tr('Too few users (fewer than 10)')}</Typography>
+      ) : (
+        <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+          <Typography variant="h6" component="p">{value ?? tr('Nothing to measure yet')}</Typography>
+          {metric.unit !== 'COUNT' && (
+            <Typography variant="body2" color="text.secondary">
+              {tr('Target: {target}', { target: metric.atMost ? `≤ ${formatNumber(metric.target, metric.unit)}` : formatNumber(metric.target, metric.unit) })}
+            </Typography>
+          )}
+          {metric.met != null && (
+            <Chip size="small" color={metric.met ? 'success' : 'warning'} label={metric.met ? tr('Target met') : tr('Below target')} />
+          )}
+        </Stack>
+      )}
+    </Box>
+  );
+}
+
+function formatValue(metric: GrowthMetric): string {
+  return formatNumber(metric.value ?? 0, metric.unit);
+}
+
+function formatNumber(value: number, unit: GrowthMetric['unit']): string {
+  if (unit === 'PERCENT') return `${Math.round(value)}%`;
+  if (unit === 'MINUTES') return tr('{minutes} min', { minutes: Math.round(value * 10) / 10 });
+  return String(Math.round(value));
+}

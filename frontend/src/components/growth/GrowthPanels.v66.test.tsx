@@ -8,6 +8,7 @@ import { aGoal, aPartner, aStep } from '../../test/builders';
 import { currentLocation, renderPage } from '../../test/render';
 import type { GrowthDashboard, MonthlySummary, TopThree, WeeklySummary } from '../../types/growth';
 import { FULL_CHECK_STATEMENTS } from '../../utils/growthContent';
+import { resetHideWisdom } from '../../hooks/useHideWisdom';
 import { DailyLogTodayCard } from './DailyLogTodayCard';
 import { FullChainCheck } from './FullChainCheck';
 import { GapsByGoalPanel } from './GapsByGoalPanel';
@@ -32,6 +33,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetHideWisdom();
+  vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: false });
 });
 
 function aWeek(overrides: Partial<WeeklySummary> = {}): WeeklySummary {
@@ -44,23 +47,32 @@ function aWeek(overrides: Partial<WeeklySummary> = {}): WeeklySummary {
   };
 }
 
-describe('WeeklySummaryPanel (GS-FR-30)', () => {
-  it('shows the week, its engines and hints, and moves between weeks', async () => {
+describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
+  it('shows This week open, the other groups folded with counts, and moves between weeks', async () => {
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek({
+      streak: 4, currentWeek: true,
       stepsWithoutBackup: [{ id: 1, title: 'Visit' }], gapsWithoutSource: [{ id: 2, title: 'Loan' }, { id: 3, title: 'Skill' }],
     }));
     const onWeekChange = vi.fn();
     const onStartReview = vi.fn();
     renderPage(<WeeklySummaryPanel token="token" onWeekChange={onWeekChange} onStartReview={onStartReview} />);
     expect(await screen.findByText('Week of 2026-12-14 to 2026-12-20')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'This week' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('3 of 7')).toBeInTheDocument();
+    expect(screen.getByText('Streak today: 4 day(s)')).toBeInTheDocument();
     expect(screen.getByText('75%')).toBeInTheDocument();
-    expect(screen.getByText('1 of 2 planned')).toBeInTheDocument();
-    expect(screen.getByText('4 of 5')).toBeInTheDocument();
-    expect(screen.getByText('Engines used: 3 of 5')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 · 50%')).toBeInTheDocument();
+    expect(screen.getByText('1 h 30 min')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dream and chains · 2' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Partners and gaps · 5' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wisdom · 5' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Setbacks and passion · 3' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Dream and chains · 2' }));
+    expect(screen.getByText('3 of 5')).toBeInTheDocument();
     expect(screen.getByText('✓ Productivity')).toBeInTheDocument();
     expect(screen.getByText('○ Time')).toBeInTheDocument();
     expect(screen.getByText(/1 open step\(s\) of your current dream have no backup path/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Partners and gaps · 5' }));
     expect(screen.getByText(/2 gap\(s\) still need a source/)).toBeInTheDocument();
     expect(screen.getByText("The top verse and next week's focus open on Sunday.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Previous week' }));
@@ -71,17 +83,42 @@ describe('WeeklySummaryPanel (GS-FR-30)', () => {
     expect(onStartReview).toHaveBeenCalledWith(expect.objectContaining({ weekStart: '2026-12-14' }));
   });
 
-  it('shows unscored values on Sunday, and an error', async () => {
-    vi.mocked(growthApi.getWeeklySummary).mockResolvedValueOnce(aWeek({ sundayOpen: true, taskDiligencePercent: null, passionEnergy: null }));
+  it('lists open conflicts oldest first with a link to each entry (GW-FR-10)', async () => {
+    vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek({
+      openConflictList: [{ id: 12, person: 'Dara', entryDate: '2026-12-01', daysOpen: 16 }],
+    }));
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Wisdom · 5' }));
+    expect(screen.getByRole('link', { name: 'Dara' })).toHaveAttribute('href', '/relationship-log?entry=12');
+    expect(screen.getByText(/16 days open/)).toBeInTheDocument();
+  });
+
+  it('shows unscored values on Sunday, a past week streak, no conflicts, and an error', async () => {
+    vi.mocked(growthApi.getWeeklySummary).mockResolvedValueOnce(aWeek({
+      sundayOpen: true, taskDiligencePercent: null, passionEnergy: null, stepsDonePercent: null, streak: 2, currentWeek: false, openConflictList: [],
+    }));
     const { unmount } = renderPage(<WeeklySummaryPanel token="token" weekStart="2026-12-14" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
     expect(await screen.findByText('Not scored yet')).toBeInTheDocument();
+    expect(screen.getByText('No steps planned')).toBeInTheDocument();
+    expect(screen.getByText('Streak on Sunday: 2 day(s)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Setbacks and passion · 3' }));
     expect(screen.getByText('Not done')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Wisdom · 5' }));
+    expect(screen.getByText('No open conflicts.')).toBeInTheDocument();
     expect(screen.queryByText(/open on Sunday/)).not.toBeInTheDocument();
     expect(growthApi.getWeeklySummary).toHaveBeenCalledWith('token', '2026-12-14');
     unmount();
     vi.mocked(growthApi.getWeeklySummary).mockRejectedValueOnce(new Error('Down'));
     renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
     expect(await screen.findByText('Down')).toBeInTheDocument();
+  });
+
+  it('hides the Wisdom group when the wisdom tools are hidden (GW-FR-15)', async () => {
+    vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: true });
+    vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek());
+    renderPage(<WeeklySummaryPanel token="hide-token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    expect(await screen.findByText('Week of 2026-12-14 to 2026-12-20')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Wisdom · 5' })).not.toBeInTheDocument());
   });
 });
 
@@ -175,7 +212,7 @@ describe('DailyLogTodayCard', () => {
   it('shows how much of today is done and opens the Daily Log', async () => {
     vi.mocked(growthApi.getDailyLog).mockResolvedValue(log);
     renderPage(<DailyLogTodayCard token="token" />);
-    expect(await screen.findByText('Daily Log: 2 of 4 done (read, capture, plan, reflect). Streak: 5 day(s).')).toBeInTheDocument();
+    expect(await screen.findByText('Daily Log: 2 of 4 required steps done (read, capture, plan, reflect). Streak: 5 day(s).')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open the Daily Log' }));
     expect(currentLocation()).toBe('/daily-log');
   });
@@ -345,7 +382,9 @@ describe('GrowthDashboardPanel (GS-FR-32)', () => {
     mentoring: [{ key: 'sessionsDone', value: 1, target: 2 }],
     dreamConversion: [{ key: 'stepsWithoutBackup', value: 0, target: null }],
     profileBand: 'PURSUER', focusChain: 'fearScore',
-    weeks: [{ weekStart: '2026-12-07', taskDiligencePercent: 60, stepsDonePercent: null }],
+    weeks: [{ weekStart: '2026-12-07', taskDiligencePercent: 60, stepsDonePercent: null, completeDays: 4 },
+      { weekStart: '2026-12-14', taskDiligencePercent: null, stepsDonePercent: 50, completeDays: 3 }],
+    longestStreak: 9,
   };
 
   it('shows the launch stage, this week and the three panels', async () => {
@@ -360,7 +399,19 @@ describe('GrowthDashboardPanel (GS-FR-32)', () => {
     expect(screen.getByText('3 / 7')).toBeInTheDocument();
     expect(screen.getByText('newKey')).toBeInTheDocument();
     expect(screen.getByText('—')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Task diligence and planned steps done, by week' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Task diligence and steps done, by week' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Complete Daily Log days per week, last 12 weeks' })).toBeInTheDocument();
+    expect(screen.getByText('Streak: 5 days · Longest streak: 9 days')).toBeInTheDocument();
+  });
+
+  it('hides the Wisdom panel and the Routine chart with the wisdom tools hidden (GW-FR-15)', async () => {
+    vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: true });
+    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue(dashboard);
+    renderPage(<GrowthDashboardPanel token="hide-token" />);
+    expect(await screen.findByText('Current dream: Open a clinic')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Wisdom-based management' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('region', { name: 'Routine' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Progress' })).toBeInTheDocument();
   });
 
   it('asks for a current dream, and hides on error', async () => {

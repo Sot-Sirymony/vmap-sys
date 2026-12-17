@@ -133,6 +133,18 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "last_evening_reminder_on")
     private LocalDate lastEveningReminderOn;
 
+    /** V67 (GW-FR-13, D-67-7): the morning and evening reminder hours, 0 to 23; null = the server default. */
+    @Column(name = "reminder_morning_hour")
+    private Integer reminderMorningHour;
+
+    @Column(name = "reminder_evening_hour")
+    private Integer reminderEveningHour;
+
+    /** V67 (GW-FR-15, D-67-8): Hide the wisdom tools. */
+    @Column(name = "hide_wisdom", nullable = false)
+    @Builder.Default
+    private boolean hideWisdom = false;
+
     // V9 (D-8): fear and attitude journals stay private from the coach until shared.
     @Builder.Default
     @Column(name = "share_journals_with_coach", nullable = false)

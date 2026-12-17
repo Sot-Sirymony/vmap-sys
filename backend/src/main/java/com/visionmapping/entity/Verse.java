@@ -58,4 +58,11 @@ public class Verse extends BaseAuditableEntity {
 
     @Column(name = "archived", nullable = false)
     private boolean archived;
+
+    /** V67 (D-67-2): where the verse is in Proverbs; both null for a typed reference. */
+    @Column(name = "chapter")
+    private Integer chapter;
+
+    @Column(name = "verse_number")
+    private Integer verseNumber;
 }

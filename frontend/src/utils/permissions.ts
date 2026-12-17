@@ -19,13 +19,14 @@ export type Permission =
   | 'MANAGE_AI_SETTINGS'
   | 'VIEW_AI_REPORTS'
   | 'VIEW_STREAMLINE_REPORT'
+  | 'VIEW_GROWTH_METRICS'
   | 'VIEW_SECURITY_LOG'
   | 'MANAGE_ROLES';
 
 const ALL: Permission[] = [
   'USE_OWN_PLAN', 'COACH_COHORTS', 'VIEW_USERS', 'MANAGE_USERS', 'DELETE_USERS', 'RESET_TWO_FACTOR', 'MANAGE_COHORTS',
   'MANAGE_MODULE_CONTENT', 'MANAGE_INTERFACE_TEXT', 'HANDLE_SUPPORT', 'MANAGE_AI_SETTINGS', 'VIEW_AI_REPORTS',
-  'VIEW_STREAMLINE_REPORT', 'VIEW_SECURITY_LOG', 'MANAGE_ROLES',
+  'VIEW_STREAMLINE_REPORT', 'VIEW_GROWTH_METRICS', 'VIEW_SECURITY_LOG', 'MANAGE_ROLES',
 ];
 
 /**
@@ -73,6 +74,8 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   VIEW_AI_REPORTS: 'View AI reports',
   // V45 (FR-45-05): counts only, never plan data.
   VIEW_STREAMLINE_REPORT: 'View Streamline report',
+  // V67 (GW-FR-14): anonymous figures only.
+  VIEW_GROWTH_METRICS: 'View growth metrics',
   VIEW_SECURITY_LOG: 'View security log',
   MANAGE_ROLES: 'Manage roles',
 };

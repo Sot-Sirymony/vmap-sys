@@ -129,6 +129,12 @@ public class ReminderService {
         if (request.weeklyReview() != null) {
             user.setReminderWeeklyReview(request.weeklyReview());
         }
+        if (request.morningHour() != null) {
+            user.setReminderMorningHour(request.morningHour());
+        }
+        if (request.eveningHour() != null) {
+            user.setReminderEveningHour(request.eveningHour());
+        }
         appUserRepository.save(user);
         return toResponse(user);
     }
@@ -148,7 +154,16 @@ public class ReminderService {
         return new ReminderSettingsResponse(user.isRemindersEnabled(), user.getReminderTimeZone(), reminderMailer.isConfigured(),
                 sendHour, user.getReminderEmail(), sendsTo(user), user.getReportReminder().name(), user.getReportReminderDay(),
                 user.isStreamlineNudgesEnabled(), user.isReminderMorning(), user.isReminderEvening(), user.isReminderWeeklyReview(),
-                eveningHour);
+                eveningHourOf(user), morningHourOf(user), sendHour, eveningHour);
+    }
+
+    /** V67 (GW-FR-13, D-67-7): the user's own hour, or the server default. */
+    private int morningHourOf(AppUser user) {
+        return user.getReminderMorningHour() == null ? sendHour : user.getReminderMorningHour();
+    }
+
+    private int eveningHourOf(AppUser user) {
+        return user.getReminderEveningHour() == null ? eveningHour : user.getReminderEveningHour();
     }
 
     private static String sendsTo(AppUser user) {
@@ -164,10 +179,11 @@ public class ReminderService {
         }
         ZonedDateTime local = now.atZone(ZoneId.of(user.getReminderTimeZone()));
         LocalDate today = local.toLocalDate();
-        if (user.isReminderEvening() && local.getHour() >= eveningHour && !today.equals(user.getLastEveningReminderOn())) {
+        // BR-67-7: each reminder at most once a day, at or after its hour; a later hour change sends no second one.
+        if (user.isReminderEvening() && local.getHour() >= eveningHourOf(user) && !today.equals(user.getLastEveningReminderOn())) {
             sendEvening(user, today);
         }
-        if (local.getHour() < sendHour || today.equals(user.getLastReminderOn())) {
+        if (local.getHour() < morningHourOf(user) || today.equals(user.getLastReminderOn())) {
             return;
         }
         user.setLastReminderOn(today);
@@ -241,7 +257,10 @@ public class ReminderService {
             lines.add("");
         }
         if (morning) {
-            lines.add("Daily Log: read Proverbs %d, save your verse of the day and choose one action.".formatted(today.getDayOfMonth()));
+            // V67 (GW-FR-15): with the wisdom tools hidden, the morning reminder points to Today instead.
+            lines.add(user.isHideWisdom()
+                    ? "Today: choose your top 3 and take your next dream step."
+                    : "Daily Log: read Proverbs %d, save your verse of the day and choose one action.".formatted(today.getDayOfMonth()));
         }
         if (weeklyReview) {
             lines.add("Your weekly review is open: look back on the week, pick its top verse and choose next week's focus.");

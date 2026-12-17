@@ -3,6 +3,7 @@ package com.visionmapping.service;
 import com.visionmapping.dto.request.GrowthRequests.DailyEntryRequest;
 import com.visionmapping.dto.response.GrowthResponses.DailyEntryView;
 import com.visionmapping.dto.response.GrowthResponses.DailyLogResponse;
+import com.visionmapping.dto.response.GrowthResponses.ExtraChapter;
 import com.visionmapping.dto.response.GrowthResponses.ProverbLine;
 import com.visionmapping.dto.response.GrowthResponses.StepRef;
 import com.visionmapping.entity.AppUser;
@@ -20,6 +21,8 @@ import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.ProgressOverride;
+import com.visionmapping.service.support.ProverbsText;
+import java.util.ArrayList;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -51,6 +54,7 @@ public class DailyLogService {
     private final DreamRepository dreamRepository;
     private final VisionStepRepository visionStepRepository;
     private final VisionStepService visionStepService;
+    private final ProverbsText proverbs;
 
     @Transactional(readOnly = true)
     public DailyLogResponse day(@Nullable LocalDate requested) {
@@ -67,11 +71,26 @@ public class DailyLogService {
         boolean reflected = entry != null && entry.getApplied() != null;
         return new DailyLogResponse(date, today, growthClock.zoneOf(user).getId(), user.getTimeZone() != null,
                 date.getDayOfMonth(), chapter(date.getDayOfMonth()), view(entry),
-                verse == null ? null : VerseService.toResponse(verse),
+                verse == null ? null : VerseService.toResponse(verse, proverbs),
                 current == null ? null : suggestedStep(user.getId(), current, date),
                 current == null ? null : current.getId(), current == null ? null : current.getTitle(),
                 read, captured, planned, reflected, read && captured && planned && reflected,
-                streak(user.getId(), today));
+                streak(user.getId(), today), extraReading(date));
+    }
+
+    /**
+     * V67 (GW-FR-01, BR-67-1): on the last day of a month shorter than 31 days, the chapters after that day up to
+     * 31, so none is lost. Nothing about them is stored.
+     */
+    private List<ExtraChapter> extraReading(LocalDate date) {
+        if (date.getDayOfMonth() != date.lengthOfMonth()) {
+            return List.of();
+        }
+        List<ExtraChapter> extra = new ArrayList<>();
+        for (int chapter = date.getDayOfMonth() + 1; chapter <= ProverbsText.CHAPTERS; chapter++) {
+            extra.add(new ExtraChapter(chapter, chapter(chapter)));
+        }
+        return extra;
     }
 
     /** GS-FR-11 to GS-FR-13: saves what changed on one day; marking the step done marks the step done. */
@@ -98,6 +117,9 @@ public class DailyLogService {
         }
         if (request.lesson() != null) {
             entry.setLesson(blankToNull(request.lesson()));
+        }
+        if (request.whatHappened() != null) {
+            entry.setWhatHappened(blankToNull(request.whatHappened()));
         }
         if (request.addRoutineSeconds() != null) {
             entry.setRoutineSeconds(entry.getRoutineSeconds() + request.addRoutineSeconds());
@@ -146,6 +168,23 @@ public class DailyLogService {
         return streak;
     }
 
+    /** V67 (GW-FR-12): the longest run of complete days in a row, up to today. */
+    @Transactional(readOnly = true)
+    public int longestStreak(Long userId, LocalDate today) {
+        Set<LocalDate> verseDays = new HashSet<>(verseRepository.findVerseOfDayDates(userId));
+        List<LocalDate> complete = dailyEntryRepository.findByUser_IdAndEntryDateLessThanOrderByEntryDateDesc(userId, today.plusDays(1))
+                .stream().filter(entry -> isComplete(entry, verseDays)).map(DailyEntry::getEntryDate).sorted().toList();
+        int longest = 0;
+        int run = 0;
+        LocalDate previous = null;
+        for (LocalDate day : complete) {
+            run = previous != null && previous.plusDays(1).equals(day) ? run + 1 : 1;
+            longest = Math.max(longest, run);
+            previous = day;
+        }
+        return longest;
+    }
+
     /** BR-02: the complete days between two dates, both included. */
     @Transactional(readOnly = true)
     public int completeDays(Long userId, LocalDate from, LocalDate to) {
@@ -192,7 +231,7 @@ public class DailyLogService {
         }
         return new DailyEntryView(entry.isReadDone(), entry.getActionText(),
                 entry.getTopStep() == null ? null : stepRef(entry.getTopStep()), entry.isStepDone(), entry.getMinutes(),
-                entry.getApplied(), entry.getLesson(), entry.getRoutineSeconds());
+                entry.getApplied(), entry.getLesson(), entry.getRoutineSeconds(), entry.getWhatHappened());
     }
 
     private List<ProverbLine> chapter(int chapter) {

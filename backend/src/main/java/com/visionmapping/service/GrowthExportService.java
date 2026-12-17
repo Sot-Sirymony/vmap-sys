@@ -3,6 +3,9 @@ package com.visionmapping.service;
 import com.visionmapping.dto.response.GrowthResponses.ChainPlanResponse;
 import com.visionmapping.dto.response.GrowthResponses.DailyEntryExport;
 import com.visionmapping.dto.response.GrowthResponses.GrowthExport;
+import com.visionmapping.dto.response.GrowthResponses.MonthlyCheckExport;
+import com.visionmapping.repository.MonthlyCheckRepository;
+import com.visionmapping.service.support.ProverbsText;
 import com.visionmapping.entity.ChainPlan;
 import com.visionmapping.repository.ChainFullCheckRepository;
 import com.visionmapping.repository.ChainPlanRepository;
@@ -37,15 +40,17 @@ public class GrowthExportService {
     private final CharacterEntryRepository characterRepository;
     private final RelationshipEntryRepository relationshipRepository;
     private final PassionCheckRepository passionCheckRepository;
+    private final MonthlyCheckRepository monthlyCheckRepository;
+    private final ProverbsText proverbs;
 
     public GrowthExport export(Long userId) {
         return new GrowthExport(
-                verseRepository.findByUser_Id(userId).stream().map(VerseService::toResponse).toList(),
+                verseRepository.findByUser_Id(userId).stream().map(verse -> VerseService.toResponse(verse, proverbs)).toList(),
                 dailyEntryRepository.findByUser_Id(userId).stream()
                         .map(entry -> new DailyEntryExport(entry.getEntryDate(), entry.getChapter(), entry.isReadDone(),
                                 entry.getActionText(), entry.getTopStep() == null ? null : entry.getTopStep().getId(),
                                 entry.isStepDone(), entry.getMinutes(), entry.getApplied(), entry.getLesson(),
-                                entry.getRoutineSeconds()))
+                                entry.getRoutineSeconds(), entry.getWhatHappened()))
                         .toList(),
                 profileAssessmentRepository.findByUser_Id(userId).stream().map(GrowthAssessmentService::profileTake).toList(),
                 chainFullCheckRepository.findByUser_Id(userId).stream().map(GrowthAssessmentService::chainTake).toList(),
@@ -55,7 +60,11 @@ public class GrowthExportService {
                 criticismRepository.findByUser_Id(userId).stream().map(GrowthLogService::criticism).toList(),
                 characterRepository.findByUser_Id(userId).stream().map(GrowthLogService::character).toList(),
                 relationshipRepository.findByUser_Id(userId).stream().map(GrowthLogService::relationship).toList(),
-                passionCheckRepository.findByUser_Id(userId).stream().map(GrowthLogService::passionView).toList());
+                passionCheckRepository.findByUser_Id(userId).stream().map(GrowthLogService::passionView).toList(),
+                monthlyCheckRepository.findByUser_Id(userId).stream()
+                        .map(check -> new MonthlyCheckExport(check.getMonthStart(), check.getVisionStillFits(),
+                                check.getVisionCheckedOn(), check.getNextMonthFocus()))
+                        .toList());
     }
 
     private static ChainPlanResponse plan(ChainPlan plan) {

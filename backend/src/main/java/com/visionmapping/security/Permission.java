@@ -26,6 +26,9 @@ public enum Permission {
     // V45 (FR-45-05, Q-45-3): counts only, never plan data (D-23-3).
     VIEW_STREAMLINE_REPORT(Group.PROGRAM, "View Streamline report",
             "See how Streamline reviews are used and what they achieve, as counts across users (never plan data)."),
+    // V67 (GW-FR-14, D-67-4): anonymous figures across users, never plan data (D-23-3). Given to no role row.
+    VIEW_GROWTH_METRICS(Group.PROGRAM, "View growth metrics",
+            "See the growth objectives as anonymous figures across users (never names or entries)."),
     VIEW_SECURITY_LOG(Group.SECURITY, "View security log", "Read the security log."),
     MANAGE_ROLES(Group.ROLES, "Manage roles", "Create and change roles. Admin role only.");
 

@@ -20,6 +20,7 @@ import MenuItem from '@mui/material/MenuItem';
 import { useAuth } from '@/context/AuthContext';
 import { useInterfaceStyle } from '@/hooks/useInterfaceStyle';
 import { useI18n } from '@/i18n/I18nContext';
+import { useHideWisdom } from '../../hooks/useHideWisdom';
 import { accountMenuItems, activeNavTo, coachItem, groupIdFor, navGroupsFor, navPathname } from './nav-items';
 import { useCommandPalette } from './command-palette-context';
 import { useSidebarState } from './sidebar-context';
@@ -237,9 +238,10 @@ function NavUser({ collapsed, modern }: { collapsed: boolean; modern: boolean })
 function NavList({ collapsed, onNavigate, modern }: { collapsed: boolean; onNavigate: () => void; modern: boolean }) {
   const { t } = useI18n();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const { hidden: hideWisdom } = useHideWisdom(token);
   const pathname = navPathname(location.pathname);
-  const groups = navGroupsFor(user);
+  const groups = navGroupsFor(user, hideWisdom);
   const activeTo = activeNavTo(pathname, groups.flatMap((group) => group.items), location.search);
   // V37 (D-37-2, BR-37-3): the current page's group is always open; the others
   // stay as the person left them, on this device only.

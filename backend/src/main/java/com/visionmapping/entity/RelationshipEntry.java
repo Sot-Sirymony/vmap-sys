@@ -63,4 +63,8 @@ public class RelationshipEntry extends BaseAuditableEntity {
 
     @Column(name = "archived", nullable = false)
     private boolean archived;
+
+    /** V67 (GW-FR-08): what came of it, asked once the entry is Resolved. */
+    @Column(name = "outcome", length = 2000)
+    private String outcome;
 }

@@ -3,7 +3,6 @@ import Alert from '@mui/material/Alert';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -18,6 +17,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { Verse, VerseRequest } from '../types/growth';
 import type { VisionArea } from '../types/vision';
 import { PageSection } from './PageSection';
+import { LifeAreaSelect } from '../components/growth/LifeAreaSelect';
 
 type Draft = { reference: string; ownWords: string; visionAreaId: string; whyMatters: string };
 const BLANK: Draft = { reference: '', ownWords: '', visionAreaId: '', whyMatters: '' };
@@ -37,6 +37,7 @@ export function VersesPage() {
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [draft, setDraft] = useState<Draft>(BLANK);
+  const [linked, setLinked] = useState<{ reference: string; chapter: number; verseNumber: number } | null>(null);
   const [saveError, setSaveError] = useState('');
 
   const load = useCallback(async () => {
@@ -63,6 +64,7 @@ export function VersesPage() {
     setSaveError('');
     if (verse === null) {
       setDraft(BLANK);
+      setLinked(null);
       setEditing('new');
       return;
     }
@@ -72,6 +74,7 @@ export function VersesPage() {
       visionAreaId: verse.visionAreaId ? String(verse.visionAreaId) : '',
       whyMatters: verse.whyMatters ?? '',
     });
+    setLinked(verse.chapter && verse.verseNumber ? { reference: verse.reference, chapter: verse.chapter, verseNumber: verse.verseNumber } : null);
     setEditing(verse.id);
   }
 
@@ -84,6 +87,8 @@ export function VersesPage() {
       visionAreaId: draft.visionAreaId ? Number(draft.visionAreaId) : null,
       whyMatters: draft.whyMatters.trim() || null,
       ofTheDay: false,
+      // V67 (D-67-2): a picked verse keeps its link while its reference is unchanged.
+      ...(linked && linked.reference === draft.reference.trim() ? { chapter: linked.chapter, verseNumber: linked.verseNumber } : {}),
     };
     try {
       if (editing === 'new') {
@@ -115,11 +120,8 @@ export function VersesPage() {
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField label={t('Search')} value={query} onChange={(event) => setQuery(event.target.value)}
             size="small" sx={{ flex: 1 }} />
-          <TextField select label={t('Life area')} value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}
-            size="small" sx={{ minWidth: 200 }}>
-            <MenuItem value="">{t('All life areas')}</MenuItem>
-            {areas.map((area) => <MenuItem key={area.id} value={String(area.id)}>{area.name}</MenuItem>)}
-          </TextField>
+          <LifeAreaSelect token={token} areas={areas} value={areaFilter} onChange={setAreaFilter} emptyLabel={t('All life areas')}
+            onAreasAdded={(added) => setAreas((current) => [...current, ...added])} />
         </Stack>
 
         {editing !== null && (
@@ -132,11 +134,9 @@ export function VersesPage() {
                   onChange={(event) => setDraft({ ...draft, reference: event.target.value })} slotProps={{ htmlInput: { maxLength: 60 } }} />
                 <TextField required multiline minRows={2} label={t('In my own words')} value={draft.ownWords}
                   onChange={(event) => setDraft({ ...draft, ownWords: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
-                <TextField select label={t('Life area')} value={draft.visionAreaId}
-                  onChange={(event) => setDraft({ ...draft, visionAreaId: event.target.value })}>
-                  <MenuItem value="">{t('None')}</MenuItem>
-                  {areas.map((area) => <MenuItem key={area.id} value={String(area.id)}>{area.name}</MenuItem>)}
-                </TextField>
+                <LifeAreaSelect token={token} areas={areas} value={draft.visionAreaId}
+                  onChange={(value) => setDraft({ ...draft, visionAreaId: value })}
+                  onAreasAdded={(added) => setAreas((current) => [...current, ...added])} />
                 <TextField multiline minRows={2} label={t('Why it matters to me')} value={draft.whyMatters}
                   onChange={(event) => setDraft({ ...draft, whyMatters: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
                 <Stack direction="row" spacing={1}>
@@ -162,6 +162,10 @@ export function VersesPage() {
                 {verse.ofTheDay && <Chip size="small" color="primary" label={t('Verse of the day')} />}
                 {verse.visionAreaName && <Chip size="small" variant="outlined" label={verse.visionAreaName} />}
               </Stack>
+              {/* V67 (GW-FR-03): a picked verse shows its WEB text. */}
+              {verse.verseText && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontStyle: 'italic' }}>{verse.verseText}</Typography>
+              )}
               <Typography variant="body1" sx={{ mt: 1 }}>{verse.ownWords}</Typography>
               {verse.whyMatters && (
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

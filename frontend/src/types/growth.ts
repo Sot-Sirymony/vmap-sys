@@ -21,7 +21,12 @@ export type DailyEntryView = {
   applied?: Applied | null;
   lesson?: string | null;
   routineSeconds: number;
+  /** V67 GW-FR-09. */
+  whatHappened?: string | null;
 };
+
+/** V67 GW-FR-01: a chapter a short month skips, offered on its last day. */
+export type ExtraChapter = { chapter: number; lines: ProverbLine[] };
 
 export type Applied = 'YES' | 'PARTLY' | 'NO';
 
@@ -35,6 +40,10 @@ export type Verse = {
   ofTheDay: boolean;
   verseDate: string;
   createdAt?: string;
+  /** V67 D-67-2: where it is in Proverbs and its WEB text; null for a typed reference. */
+  chapter?: number | null;
+  verseNumber?: number | null;
+  verseText?: string | null;
 };
 
 export type VerseRequest = {
@@ -44,6 +53,9 @@ export type VerseRequest = {
   whyMatters?: string | null;
   ofTheDay: boolean;
   verseDate?: string | null;
+  /** V67 GW-FR-02: both set to link the verse to its text, both null for a typed reference. */
+  chapter?: number | null;
+  verseNumber?: number | null;
 };
 
 export type DailyLog = {
@@ -64,6 +76,8 @@ export type DailyLog = {
   reflected: boolean;
   complete: boolean;
   streak: number;
+  /** V67 GW-FR-01. */
+  extraReading?: ExtraChapter[];
 };
 
 export type DailyEntryRequest = {
@@ -75,6 +89,7 @@ export type DailyEntryRequest = {
   applied?: Applied;
   lesson?: string;
   addRoutineSeconds?: number;
+  whatHappened?: string;
 };
 
 export type TopItem = {
@@ -190,6 +205,8 @@ export type RelationshipEntry = {
   admittedPart: boolean;
   didGood: boolean;
   status: 'OPEN' | 'RESOLVED';
+  /** V67 GW-FR-08. */
+  outcome?: string | null;
 };
 export type RelationshipRequest = Omit<RelationshipEntry, 'id' | 'entryDate'> & { entryDate?: string | null };
 
@@ -238,6 +255,26 @@ export type WeeklySummary = {
   stepsWithoutBackup: NamedItem[];
   gapsWithoutSource: NamedItem[];
   verses: Verse[];
+  /** V67 GW-FR-10: the streak on Sunday, or today for the current week. */
+  streak?: number;
+  currentWeek?: boolean;
+  openConflictList?: OpenConflict[];
+};
+
+export type OpenConflict = { id: number; person: string; entryDate: string; daysOpen: number };
+
+/** V67 GW-FR-11, GW-FR-16. */
+export type VisionCheck = {
+  dreamId?: number | null;
+  dreamTitle?: string | null;
+  description?: string | null;
+  successDefinition?: string | null;
+  targetDate?: string | null;
+  stillFits?: boolean | null;
+  checkedOn?: string | null;
+  nextMonthFocus?: string | null;
+  open: boolean;
+  opensOn: string;
 };
 
 export type MonthlySummary = {
@@ -251,6 +288,7 @@ export type MonthlySummary = {
   chainRetakeOn?: string | null;
   chainRetakeDue: boolean;
   goalUpdates: { id: number; title: string; status: string; progressPercent?: number | null }[];
+  visionCheck?: VisionCheck | null;
 };
 
 export type LaunchStageKey = 'LAUNCH_PAD' | 'LIFT_OFF' | 'CLIMB' | 'NEAR_ORBIT' | 'ORBIT';
@@ -268,7 +306,30 @@ export type GrowthDashboard = {
   dreamConversion: Measure[];
   profileBand?: ProfileBand | null;
   focusChain?: ChainScoreKey | null;
-  weeks: { weekStart: string; taskDiligencePercent?: number | null; stepsDonePercent?: number | null }[];
+  weeks: { weekStart: string; taskDiligencePercent?: number | null; stepsDonePercent?: number | null; completeDays?: number }[];
+  /** V67 GW-FR-12. */
+  longestStreak?: number;
+};
+
+/** V67 GW-FR-15. */
+export type GrowthSettings = { hideWisdom: boolean };
+
+/** V67 GW-FR-14: anonymous figures only. */
+export type GrowthMetric = {
+  key: string;
+  value?: number | null;
+  unit: 'PERCENT' | 'MINUTES' | 'COUNT';
+  target: number;
+  atMost: boolean;
+  met?: boolean | null;
+  tooFew: boolean;
+  base: number;
+};
+export type GrowthMetricsReport = {
+  month: string;
+  updatedAt: string;
+  activeUsers: number;
+  sections: { key: string; metrics: GrowthMetric[] }[];
 };
 
 export type SetupItem = { key: string; done: boolean; link: string };

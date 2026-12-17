@@ -19,6 +19,9 @@ import { isStepUpCancelled, useStepUp } from '../step-up/useStepUp';
 /** 1 = Monday to 7 = Sunday, as the server stores them (RM-FR-49). */
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+/** V67 (GW-FR-13): 00:00 to 23:00. */
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /**
@@ -49,7 +52,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
   }, [token]);
 
   async function save(enabled: boolean, reminderEmail: string, savedNotice: string,
-    report?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean; morning?: boolean; evening?: boolean; weeklyReview?: boolean }) {
+    report?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean; morning?: boolean; evening?: boolean; weeklyReview?: boolean; morningHour?: number; eveningHour?: number }) {
     if (!token) {
       return;
     }
@@ -187,24 +190,50 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
                 )}
                 label={t('A weekly Streamline suggestion in this email and on the Dashboard')}
               />
-              {/* V66 (GS-FR-34): three growth reminders, each off until switched on. */}
-              {([
-                ['morning', t('Morning: read, capture and plan in the Daily Log (at {hour}:00)', { hour: reminders.sendHour })],
-                ['evening', t('Evening: reflect on the day (at {hour}:00)', { hour: reminders.eveningHour ?? 19 })],
-                ['weeklyReview', t('Sunday: your weekly review is open')],
-              ] as const).map(([key, label]) => (
-                <FormControlLabel key={key}
-                  control={(
-                    <Switch
-                      checked={reminders[key] ?? false}
-                      disabled={busy}
-                      onChange={(event) => void save(reminders.enabled, reminders.reminderEmail ?? '', t('Reminder setting saved.'),
-                        { [key]: event.target.checked })}
-                    />
+              {/* V66 (GS-FR-34) and V67 (GW-FR-13): one row per growth reminder, each off until switched on;
+                  while on, the user picks its hour. Sent once a day, at or after that hour (BR-67-7). */}
+              <Box sx={{ display: 'grid', gap: 0.5, pt: 1 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {t('Times are in your time zone: {zone}.', { zone: reminders.timeZone ?? browserTimeZone() })}
+                  </Typography>
+                  {reminders.timeZone && reminders.timeZone !== browserTimeZone() && (
+                    <Button variant="text" disabled={busy}
+                      onClick={() => void save(reminders.enabled, reminders.reminderEmail ?? '', t('Time zone saved.'))}>
+                      {t('Change to {zone}', { zone: browserTimeZone() })}
+                    </Button>
                   )}
-                  label={label}
-                />
-              ))}
+                </Stack>
+                {([
+                  ['morning', t('Morning: read, capture and plan in the Daily Log'), 'morningHour',
+                    reminders.morningHour ?? reminders.defaultMorningHour ?? reminders.sendHour],
+                  ['evening', t('Evening: reflect on the day'), 'eveningHour',
+                    reminders.eveningHour ?? reminders.defaultEveningHour ?? 19],
+                  ['weeklyReview', t('Sunday: your weekly review is open'), null, null],
+                ] as const).map(([key, label, hourKey, hour]) => (
+                  <Box key={key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <FormControlLabel
+                      control={(
+                        <Switch
+                          checked={reminders[key] ?? false}
+                          disabled={busy}
+                          onChange={(event) => void save(reminders.enabled, reminders.reminderEmail ?? '', t('Reminder setting saved.'),
+                            { [key]: event.target.checked })}
+                        />
+                      )}
+                      label={label}
+                    />
+                    {hourKey && hour !== null && reminders[key] && (
+                      <Select aria-label={t('{reminder} time', { reminder: key === 'morning' ? t('Morning') : t('Evening') })}
+                        disabled={busy} value={hour}
+                        onChange={(event) => void save(reminders.enabled, reminders.reminderEmail ?? '', t('Reminder time saved.'),
+                          { [hourKey]: Number(event.target.value) })}>
+                        {HOURS.map((value) => <option key={value} value={value}>{`${String(value).padStart(2, '0')}:00`}</option>)}
+                      </Select>
+                    )}
+                  </Box>
+                ))}
+              </Box>
               {!reminders.emailConfigured && (
                 <Alert severity="warning">
                   {t('This server has no mail server set up, so no reminder emails can be sent yet, even with this turned on.')}

@@ -265,11 +265,15 @@ public class GrowthLogService {
         entry.setAdmittedPart(request.admittedPart());
         entry.setDidGood(request.didGood());
         entry.setStatus(request.status());
+        if (request.outcome() != null) {
+            entry.setOutcome(blankToNull(request.outcome()));
+        }
     }
 
     static RelationshipResponse relationship(RelationshipEntry entry) {
         return new RelationshipResponse(entry.getId(), entry.getEntryDate(), entry.getPerson(), entry.getWhatHappened(),
-                entry.isListenedFirst(), entry.isAnsweredGently(), entry.isAdmittedPart(), entry.isDidGood(), entry.getStatus());
+                entry.isListenedFirst(), entry.isAnsweredGently(), entry.isAdmittedPart(), entry.isDidGood(), entry.getStatus(),
+                entry.getOutcome());
     }
 
     // ---- Passion check (GS-FR-27, BR-15) ----

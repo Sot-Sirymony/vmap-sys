@@ -8,6 +8,7 @@ import { getDailyLog } from '../../api/growthApi';
 import { useI18n } from '../../i18n/I18nContext';
 import type { DailyLog } from '../../types/growth';
 import { Button } from '../common/Button';
+import { useHideWisdom } from '../../hooks/useHideWisdom';
 
 /**
  * V66 (GS-FR-08 to GS-FR-14): Today's way into the Daily Log, with how much of
@@ -17,6 +18,7 @@ export function DailyLogTodayCard({ token }: { token: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [log, setLog] = useState<DailyLog | null>(null);
+  const { hidden: hideWisdom } = useHideWisdom(token);
 
   useEffect(() => {
     let live = true;
@@ -26,7 +28,8 @@ export function DailyLogTodayCard({ token }: { token: string }) {
     };
   }, [token]);
 
-  if (!log) return null;
+  // V67 (GW-FR-15): hidden with the wisdom tools; Today's top 3 and Next dream step stay.
+  if (!log || hideWisdom) return null;
   const done = [log.read, log.captured, log.planned, log.reflected].filter(Boolean).length;
   return (
     <Card component="section" aria-label={t('Daily Log')}>
@@ -35,7 +38,7 @@ export function DailyLogTodayCard({ token }: { token: string }) {
           <Typography variant="body1" sx={{ flex: 1 }}>
             {log.complete
               ? t('Daily Log: today is complete. Streak: {count} day(s).', { count: log.streak })
-              : t('Daily Log: {done} of 4 done (read, capture, plan, reflect). Streak: {count} day(s).', { done, count: log.streak })}
+              : t('Daily Log: {done} of 4 required steps done (read, capture, plan, reflect). Streak: {count} day(s).', { done, count: log.streak })}
           </Typography>
           <Button variant={log.complete ? 'secondary' : 'primary'} onClick={() => navigate('/daily-log')}>{t('Open the Daily Log')}</Button>
         </Stack>

@@ -8,6 +8,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useSearchParams } from 'react-router';
 import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
@@ -23,10 +24,14 @@ export type LogField = {
   required?: boolean;
   hint?: string;
   options?: { value: string; label: string }[];
+  /** V67: shown (and sent) only while this is true, e.g. Outcome once Resolved is chosen. */
+  showWhen?: (values: Values) => boolean;
+  /** V67: a counter, and saving is refused past this length. */
+  maxLength?: number;
 };
 
 type Entry = { id: number; entryDate?: string };
-type Values = Record<string, string | boolean | null>;
+export type Values = Record<string, string | boolean | null>;
 
 type LogPageProps<T extends Entry> = {
   title: string;
@@ -45,6 +50,14 @@ type LogPageProps<T extends Entry> = {
   heading: (entry: T) => string;
   /** Extra lines under the title, such as a checklist or status. */
   details?: (entry: T) => ReactNode;
+  /** V67: a card above the list, built from the entries (GW-FR-07). */
+  summary?: (entries: T[]) => ReactNode;
+  /** V67: the form values of an entry, when they are not its fields as they are (GW-FR-06). */
+  fromEntry?: (entry: T) => Values;
+  /** V67: the request built from the form values, when it differs from them. */
+  toRequest?: (values: Values) => Values;
+  /** V67 (UX-03): a sentence that says what to fix, or null when the values can be saved. */
+  validate?: (values: Values) => string | null;
 };
 
 /**
@@ -62,6 +75,13 @@ export function LogPage<T extends Entry>(props: LogPageProps<T>) {
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const { list } = props;
+  // V67 (GW-FR-10): a link such as /relationship-log?entry=12 brings that entry into view.
+  const [searchParams] = useSearchParams();
+  const focusId = Number(searchParams.get('entry')) || null;
+  useEffect(() => {
+    if (!focusId || !entries) return;
+    document.getElementById(`log-entry-${focusId}`)?.scrollIntoView?.({ block: 'center' });
+  }, [focusId, entries]);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -84,6 +104,12 @@ export function LogPage<T extends Entry>(props: LogPageProps<T>) {
   }
 
   function startEdit(entry: T) {
+    if (props.fromEntry) {
+      setValues({ ...props.blank, ...props.fromEntry(entry) });
+      setSaveError('');
+      setEditing(entry.id);
+      return;
+    }
     const next: Values = { ...props.blank };
     for (const field of props.fields) {
       const value = (entry as Record<string, unknown>)[field.key];
@@ -98,15 +124,22 @@ export function LogPage<T extends Entry>(props: LogPageProps<T>) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!token || editing === null) return;
+    const problem = props.validate?.(values) ?? null;
+    if (problem) {
+      setSaveError(problem);
+      return;
+    }
     setSaving(true);
     setSaveError('');
-    const request: Values = {};
+    let request: Values = {};
     for (const field of props.fields) {
+      if (field.showWhen && !field.showWhen(values)) continue;
       const value = values[field.key];
       const text = typeof value === 'string' ? value.trim() : value;
       // A blank date or choice is sent as null, so the server keeps its default.
       request[field.key] = text === '' && (field.kind === 'date' || field.kind === 'select') ? null : text;
     }
+    if (props.toRequest) request = props.toRequest(request);
     try {
       if (editing === 'new') await props.create(token, request);
       else await props.update(token, editing, request);
@@ -129,8 +162,10 @@ export function LogPage<T extends Entry>(props: LogPageProps<T>) {
     }
   }
 
-  const missing = props.fields.some((field) => field.required && field.kind !== 'checkbox'
+  const visible = props.fields.filter((field) => !field.showWhen || field.showWhen(values));
+  const missing = visible.some((field) => field.required && field.kind !== 'checkbox'
     && String(values[field.key] ?? '').trim() === '');
+  const tooLong = visible.some((field) => field.maxLength !== undefined && String(values[field.key] ?? '').length > field.maxLength);
 
   return (
     <PageSection
@@ -145,13 +180,13 @@ export function LogPage<T extends Entry>(props: LogPageProps<T>) {
           <Card component="form" onSubmit={handleSubmit} aria-label={props.addLabel}>
             <CardContent>
               <Stack spacing={2}>
-                {props.fields.map((field) => (
+                {visible.map((field) => (
                   <LogFieldInput key={field.key} field={field} value={values[field.key]}
                     onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))} />
                 ))}
                 {saveError && <Alert severity="error">{saveError}</Alert>}
                 <Stack direction="row" spacing={1}>
-                  <Button type="submit" disabled={saving || missing}>{saving ? t('Saving...') : t('Save')}</Button>
+                  <Button type="submit" disabled={saving || missing || tooLong}>{saving ? t('Saving...') : t('Save')}</Button>
                   <Button variant="secondary" onClick={() => setEditing(null)}>{t('Cancel')}</Button>
                 </Stack>
               </Stack>
@@ -160,9 +195,11 @@ export function LogPage<T extends Entry>(props: LogPageProps<T>) {
         )}
         {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
         {!entries && !loadError && <Loading />}
+        {entries && props.summary?.(entries)}
         {entries && entries.length === 0 && editing === null && <EmptyState>{props.emptyText}</EmptyState>}
         {entries?.map((entry) => (
-          <Card key={entry.id} variant="outlined">
+          <Card key={entry.id} id={`log-entry-${entry.id}`} variant="outlined"
+            sx={focusId === entry.id ? { borderColor: 'primary.main', borderWidth: 2 } : undefined}>
             <CardContent>
               <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
@@ -185,6 +222,8 @@ export function LogPage<T extends Entry>(props: LogPageProps<T>) {
 
 function LogFieldInput({ field, value, onChange }: { field: LogField; value: string | boolean | null | undefined; onChange: (value: string | boolean) => void }) {
   const { t } = useI18n();
+  const length = String(value ?? '').length;
+  const over = field.maxLength !== undefined && length > field.maxLength;
   if (field.kind === 'checkbox') {
     return (
       <FormControlLabel
@@ -199,7 +238,9 @@ function LogFieldInput({ field, value, onChange }: { field: LogField; value: str
       value={String(value ?? '')}
       onChange={(event) => onChange(event.target.value)}
       required={field.required}
-      helperText={field.hint ? t(field.hint) : undefined}
+      error={over}
+      helperText={over ? t('Keep it to {count} characters.', { count: field.maxLength?.toLocaleString('en') ?? '' })
+        : field.maxLength !== undefined ? `${length} / ${field.maxLength.toLocaleString('en')}` : field.hint ? t(field.hint) : undefined}
       select={field.kind === 'select'}
       type={field.kind === 'date' ? 'date' : 'text'}
       multiline={field.kind === 'textarea'}

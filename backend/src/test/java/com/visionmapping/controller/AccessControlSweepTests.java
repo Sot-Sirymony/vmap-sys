@@ -111,6 +111,8 @@ class AccessControlSweepTests {
             Map.entry("/api/daily-log/{date}", "always the caller's own Daily Log day for that date (V66)"),
             Map.entry("/api/daily-log/top-three/{date}/score", "only scores an item in the caller's own top 3 for that date (V66)"),
             Map.entry("/api/growth/chain-plans/{chainKey}", "always writes the caller's own plan for that chain (V66)"),
+            Map.entry("/api/growth/monthly/{month}/vision", "always the caller's own vision check for that month (V67)"),
+            Map.entry("/api/growth/monthly/{month}/focus", "always the caller's own focus for that month (V67)"),
             Map.entry("/api/shared-plans/{token}", "public by design; the 256-bit token is the key (PlanShareFlowTests)"),
             Map.entry("/api/public/reports/{token}", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),
             Map.entry("/api/public/reports/{token}.pdf", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),

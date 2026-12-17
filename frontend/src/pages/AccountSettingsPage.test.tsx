@@ -1,4 +1,4 @@
-import { render as renderPlain, screen, waitFor } from '@testing-library/react';
+import { render as renderPlain, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
@@ -178,10 +178,21 @@ describe('AccountSettingsPage', () => {
     vi.mocked(updateReminderSettings).mockResolvedValue({ ...base, morning: true, evening: false, weeklyReview: false, eveningHour: 19 });
     render(<AccountSettingsPage />);
 
-    await userEvent.click(await screen.findByRole('switch', { name: /Morning: read, capture and plan in the Daily Log \(at 8:00\)/ }));
+    expect(await screen.findByText('Times are in your time zone: UTC.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Morning time' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Morning: read, capture and plan in the Daily Log' }));
 
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '', { morning: true },
       { account: undefined, confirm: undefined }));
-    expect(screen.getByRole('switch', { name: /Evening: reflect on the day \(at 19:00\)/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Evening: reflect on the day' })).not.toBeChecked();
+    expect(screen.queryByRole('combobox', { name: 'Evening time' })).not.toBeInTheDocument();
+
+    // V67 (GW-FR-13): while a reminder is on, its hour can be chosen, 00:00 to 23:00.
+    const hour = await screen.findByRole('combobox', { name: 'Morning time' });
+    expect(hour).toHaveValue('8');
+    expect(within(hour).getAllByRole('option')).toHaveLength(24);
+    await userEvent.selectOptions(hour, '06:00');
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, expect.any(String), '', { morningHour: 6 },
+      { account: undefined, confirm: undefined }));
   });
 });

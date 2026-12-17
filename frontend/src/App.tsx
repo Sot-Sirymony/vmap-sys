@@ -27,6 +27,7 @@ const CoachPage = lazy(() => import('./pages/CoachPage').then((m) => ({ default:
 const CoachParticipantPage = lazy(() => import('./pages/CoachParticipantPage').then((m) => ({ default: m.CoachParticipantPage })));
 const CoachSharedReportPage = lazy(() => import('./pages/CoachSharedReportPage').then((m) => ({ default: m.CoachSharedReportPage })));
 const CohortsPage = lazy(() => import('./pages/CohortsPage').then((m) => ({ default: m.CohortsPage })));
+const GrowthMetricsPage = lazy(() => import('./pages/GrowthMetricsPage').then((m) => ({ default: m.GrowthMetricsPage })));
 const SecurityLogPage = lazy(() => import('./pages/SecurityLogPage').then((m) => ({ default: m.SecurityLogPage })));
 const InterfaceTextPage = lazy(() => import('./pages/InterfaceTextPage').then((m) => ({ default: m.InterfaceTextPage })));
 const UndatedStepsPage = lazy(() => import('./pages/UndatedStepsPage').then((m) => ({ default: m.UndatedStepsPage })));
@@ -171,6 +172,7 @@ export function App() {
             {/* V9: coaches and cohorts */}
             <Route path="/settings/cohorts" element={<CohortsPage />} />
             <Route path="/settings/security-log" element={<SecurityLogPage />} />
+            <Route path="/settings/growth-metrics" element={<GrowthMetricsPage />} />
             {/* V23: users and roles */}
             <Route path="/settings/users" element={<UsersPage />} />
             <Route path="/settings/roles" element={<RolesPage />} />

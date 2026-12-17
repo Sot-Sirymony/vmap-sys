@@ -8,6 +8,13 @@ import com.visionmapping.dto.response.GrowthResponses.LaunchStage;
 import com.visionmapping.dto.response.GrowthResponses.Measure;
 import com.visionmapping.dto.response.GrowthResponses.MonthlySummaryResponse;
 import com.visionmapping.dto.response.GrowthResponses.NamedItem;
+import com.visionmapping.dto.response.GrowthResponses.OpenConflict;
+import com.visionmapping.dto.response.GrowthResponses.VisionCheck;
+import com.visionmapping.entity.MonthlyCheck;
+import com.visionmapping.entity.RelationshipEntry;
+import com.visionmapping.repository.MonthlyCheckRepository;
+import com.visionmapping.service.support.ProverbsText;
+import java.time.temporal.ChronoUnit;
 import com.visionmapping.dto.response.GrowthResponses.SetupChecklistResponse;
 import com.visionmapping.dto.response.GrowthResponses.SetupItem;
 import com.visionmapping.dto.response.GrowthResponses.WeekPoint;
@@ -76,7 +83,8 @@ public class GrowthSummaryService {
     static final int TARGET_DILIGENCE = 80;
     static final int TARGET_STEPS_DONE = 70;
     static final int TOTAL_SESSIONS = 15;
-    static final int CHART_WEEKS = 8;
+    /** V67 (GW-FR-12, Q-67-1): twelve weeks, replacing V66's eight. */
+    static final int CHART_WEEKS = 12;
 
     private final EntityLookup lookup;
     private final GrowthClock growthClock;
@@ -100,6 +108,8 @@ public class GrowthSummaryService {
     private final ProfileAssessmentRepository profileAssessmentRepository;
     private final ChainFullCheckRepository chainFullCheckRepository;
     private final ChainPlanRepository chainPlanRepository;
+    private final MonthlyCheckRepository monthlyCheckRepository;
+    private final ProverbsText proverbs;
 
     /** GS-FR-30: the week starting on the Monday on or before weekStart; this week when left out. */
     public WeeklySummaryResponse weekly(@Nullable LocalDate requested) {
@@ -126,21 +136,31 @@ public class GrowthSummaryService {
         int attempts = setbackRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end).size();
         Engines engines = engines(diligence.finished() > 0, partnerUpdates > 0, requests > 0, attempts > 0, minutes > 0);
         Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(userId).orElse(null);
+        // V67 (GW-FR-10): the current week's streak is today's; a past week's is its Sunday's.
+        boolean currentWeek = !today.isBefore(week) && !today.isAfter(end);
+        LocalDate streakDay = currentWeek || today.isBefore(week) ? today : end;
+        List<RelationshipEntry> open = relationshipRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                .filter(entry -> "OPEN".equals(entry.getStatus()))
+                .sorted(Comparator.comparing(RelationshipEntry::getEntryDate).thenComparing(RelationshipEntry::getId))
+                .toList();
         return new WeeklySummaryResponse(week, end, !today.isBefore(end),
                 dailyLogService.completeDays(userId, week, end), verses.size(), diligence.percent(), planned.size(), stepsDone,
                 planned.isEmpty() ? null : Math.round(stepsDone * 100f / planned.size()), minutes,
                 (int) moduleCompletionRepository.countByUser_IdAndCompletedAtBetween(userId, from, to), partnerUpdates, requests,
                 attempts, criticismRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end).size(),
                 characterRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end).size(),
-                (int) relationshipRepository.findByUser_IdAndArchivedFalse(userId).stream()
-                        .filter(entry -> "OPEN".equals(entry.getStatus())).count(),
+                open.size(),
                 (int) setbackRepository.findByUser_IdAndArchivedFalse(userId).stream()
                         .filter(entry -> "OPEN".equals(entry.getStatus())).count(),
                 engines,
                 passionCheckRepository.findByUser_IdAndWeekStart(userId, week).map(PassionCheck::getEnergy).orElse(null),
                 current == null ? List.of() : stepsWithoutBackup(userId, current),
                 gapsWithoutSource(userId),
-                verses.stream().sorted(Comparator.comparing(Verse::getVerseDate)).map(VerseService::toResponse).toList());
+                verses.stream().sorted(Comparator.comparing(Verse::getVerseDate))
+                        .map(verse -> VerseService.toResponse(verse, proverbs)).toList(),
+                dailyLogService.streak(userId, streakDay), currentWeek,
+                open.stream().map(entry -> new OpenConflict(entry.getId(), entry.getPerson(), entry.getEntryDate(),
+                        (int) Math.max(0, ChronoUnit.DAYS.between(entry.getEntryDate(), today)))).toList());
     }
 
     static Engines engines(boolean productivity, boolean partnering, boolean persuasion, boolean persistence, boolean time) {
@@ -207,7 +227,64 @@ public class GrowthSummaryService {
                 visionStepRepository.findCompletedBetween(userId, from, to).size(),
                 dailyLogService.completeDays(userId, first, last),
                 profileNext, profileNext == null || !today.isBefore(profileNext),
-                chainNext, chainNext == null || !today.isBefore(chainNext), goals);
+                chainNext, chainNext == null || !today.isBefore(chainNext), goals, visionCheck(userId, month, today));
+    }
+
+    /**
+     * V67 (GW-FR-11, GW-FR-16, BR-07): the current dream to review, this month's choice and focus. They open on
+     * the month's last day; a past month is open, a month still to come is not.
+     */
+    private VisionCheck visionCheck(Long userId, YearMonth month, LocalDate today) {
+        Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(userId).orElse(null);
+        MonthlyCheck check = monthlyCheckRepository.findByUser_IdAndMonthStart(userId, month.atDay(1)).orElse(null);
+        LocalDate opensOn = month.atEndOfMonth();
+        return new VisionCheck(current == null ? null : current.getId(), current == null ? null : current.getTitle(),
+                current == null ? null : current.getDescription(), current == null ? null : current.getSuccessDefinition(),
+                current == null ? null : current.getTargetDate(),
+                check == null ? null : check.getVisionStillFits(), check == null ? null : check.getVisionCheckedOn(),
+                check == null ? null : check.getNextMonthFocus(), !today.isBefore(opensOn), opensOn);
+    }
+
+    /** V67 (GW-FR-11, BR-67-8): records the month's vision check; the last choice wins. */
+    @Transactional
+    public MonthlySummaryResponse checkVision(String requested, boolean stillFits) {
+        AppUser user = lookup.currentUser();
+        LocalDate today = growthClock.today(user);
+        YearMonth month = openMonth(requested, today);
+        if (dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(user.getId()).isEmpty()) {
+            throw new com.visionmapping.exception.BusinessRuleException("Choose a current dream to review your vision.");
+        }
+        MonthlyCheck check = monthlyCheck(user, month);
+        check.setVisionStillFits(stillFits);
+        check.setVisionCheckedOn(today);
+        monthlyCheckRepository.save(check);
+        return monthly(month.toString());
+    }
+
+    /** V67 (GW-FR-16): Focus next month; blank clears it. */
+    @Transactional
+    public MonthlySummaryResponse saveFocus(String requested, @Nullable String focus) {
+        AppUser user = lookup.currentUser();
+        YearMonth month = openMonth(requested, growthClock.today(user));
+        MonthlyCheck check = monthlyCheck(user, month);
+        check.setNextMonthFocus(focus == null || focus.isBlank() ? null : focus.trim());
+        monthlyCheckRepository.save(check);
+        return monthly(month.toString());
+    }
+
+    private YearMonth openMonth(String requested, LocalDate today) {
+        YearMonth month = parseMonth(requested, today);
+        LocalDate opensOn = month.atEndOfMonth();
+        if (today.isBefore(opensOn)) {
+            throw new com.visionmapping.exception.BusinessRuleException(
+                    "This opens on the month's last day, " + opensOn + ".");
+        }
+        return month;
+    }
+
+    private MonthlyCheck monthlyCheck(AppUser user, YearMonth month) {
+        return monthlyCheckRepository.findByUser_IdAndMonthStart(user.getId(), month.atDay(1))
+                .orElseGet(() -> MonthlyCheck.builder().user(user).monthStart(month.atDay(1)).build());
     }
 
     private static YearMonth parseMonth(@Nullable String requested, LocalDate today) {
@@ -279,11 +356,12 @@ public class GrowthSummaryService {
             List<VisionStep> planned = visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeek(userId, start);
             long done = planned.stream().filter(step -> step.getStatus() == WorkStatus.COMPLETED).count();
             weeks.add(new WeekPoint(start, topThreeService.diligence(userId, start).percent(),
-                    planned.isEmpty() ? null : Math.round(done * 100f / planned.size())));
+                    planned.isEmpty() ? null : Math.round(done * 100f / planned.size()),
+                    dailyLogService.completeDays(userId, start, start.plusDays(6))));
         }
         return new GrowthDashboardResponse(current == null ? null : current.getId(), current == null ? null : current.getTitle(),
                 launchStage(userId, current), thisWeek, streak, wisdom, mentoring, conversion, band,
-                assessmentService.focusChain(userId), weeks);
+                assessmentService.focusChain(userId), weeks, dailyLogService.longestStreak(userId, today));
     }
 
     /** GS-FR-02: profile assessment, full chain check, dream, goals, steps, focus-chain plan, in that order. */
