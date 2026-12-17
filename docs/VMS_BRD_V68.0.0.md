@@ -7,7 +7,7 @@ Dec 17, 2026
 | Item | Value |
 | --- | --- |
 | Document | Business Requirements Document (BRD) – **Super-achiever mentoring gaps** |
-| Version | 68.0.1 – Draft (UX review) |
+| Version | 68.0.2 – As built |
 | Date | 17 Dec 2026 |
 | Author | BA (drafted with Claude Code) |
 | Requested by | Product owner – Sirymony Sot |
@@ -19,6 +19,7 @@ Dec 17, 2026
 | --- | --- | --- |
 | 68.0.0 | First draft. Reviews the Super-achiever BRD against the system as built in V66 (`c42389a`) and fills what is still missing or only partly done. Keeps D-66-1: nothing is removed or merged | BA |
 | 68.0.1 | UX review. Uses the shared terms and screen rules of V67 section 5.3. Fixes a conflict on gap sources: D-68-4 said "a partner **or** a helper" while BR-68-4 allowed both; now one source, of one type (D-68-4, BR-68-4). Partner history is now shown as **stage** changes only, so a status change inside one stage (Active → Completed) no longer shows "Agreed → Agreed" (D-68-3). Week picker with This week / Next week. Exact wording for the retake comparison. "Resource kind" renamed **Resource type** (Helper already has a *kind*). Growth metrics figures defined per month with a numerator and a denominator. Every requirement now has an acceptance test (section 11) | BA |
+| 68.0.2 | As built (2026-12-17): section 9 records the `module_opens` table (V146), `changed_at` as a timestamp (V148) and `last_plan_week_reminder_on` (V149); new section 9.1 lists the endpoints; Profile improves has no target (it is watched, not judged); Q-68-1 to Q-68-5 built with the proposed answers | Dev |
 
 ## 2. Executive summary
 
@@ -173,11 +174,22 @@ All additive (BR-68-6). Numbers follow V67's V140–V144.
 
 | Migration | Change |
 | --- | --- |
-| V145__task_planned_week.sql | `task_items.planned_week` (nullable date); index `(user_id, planned_week)` |
-| V146__module_action_note.sql | `module_completions.action_note`; `first_opened_at` (if a completion row is only created on completion, a small `module_opens` table (user, module, first_opened_at) instead – to be settled in design) |
-| V147__goal_gap_links.sql | `goal_gaps.partner_id`, `helper_id` (nullable FKs), `resource_type`, `closed_at`; check that at most one of partner, helper and source text is set (every existing row meets it) |
-| V148__partner_status_changes.sql | Table `partner_status_changes` (user, partner, from_status, to_status, changed_on) |
-| V149__plan_week_reminder.sql | `app_users.reminder_plan_week` default false |
+| V145__task_planned_week.sql | `task_items.planned_week` (nullable date, always a Monday); index `(user_id, planned_week)` |
+| V146__module_action_note.sql | `module_completions.action_note` (up to 1,000 characters). As built, the first open goes in a table of its own, `module_opens` (user, `module_number`, `first_opened_at`; one row per user and module), because a completion row exists only once a module is done. Removed with the account and included in the export |
+| V147__goal_gap_links.sql | `goal_gaps.partner_id`, `helper_id` (nullable FKs, set to null if the partner or helper is deleted), `resource_type` (Money, Time, Equipment, Contacts, Other; kept on resource gaps only), `closed_at`; check that at most one of partner, helper and source text is set (every existing row meets it) |
+| V148__partner_status_changes.sql | Table `partner_status_changes` (user, partner, from_status, to_status, `changed_at` timestamp). As built, a JPA entity listener on Partner writes the row in the same transaction wherever the status changes (the partner form, quick status, contact log, sent message, follow-up action and its undo). The V68 release date is this migration's install date |
+| V149__plan_week_reminder.sql | `app_users.reminder_plan_week` default false, and `last_plan_week_reminder_on` so it is sent at most once a day (BR-67-7) |
+
+### 9.1 Endpoints (as built)
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/tasks/week-plan?weekStart=` | This week's plan for the week holding `weekStart` (today's week if left out): rows with the reason PLANNED or DUE, Tasks done, planned steps |
+| `PATCH /api/v1/tasks/planned-week` | Plans up to 500 tasks for one week (any day saves its Monday); a blank week clears it. Another user's task: 404 |
+| `PUT /api/v1/tasks/{id}` | `plannedWeek` added: left out keeps the week, blank clears it |
+| `GET /api/v1/partners/{id}/stage-history` | Stage changes, newest first, and the date history starts |
+| `PUT /api/v1/growth/goal-gaps/{id}/closed` | Closes or reopens a gap |
+| `PUT /api/v1/modules/{number}/action-step` | Optional body `{ "note": "…" }`; calling it again edits the note and keeps the date |
 
 ## 10. Non-functional requirements
 

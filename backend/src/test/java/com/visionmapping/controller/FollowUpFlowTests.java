@@ -201,8 +201,14 @@ class FollowUpFlowTests {
         try (org.apache.poi.ss.usermodel.Workbook workbook = org.apache.poi.ss.usermodel.WorkbookFactory.create(new java.io.ByteArrayInputStream(bytes))) {
             org.apache.poi.ss.usermodel.Sheet sheet = workbook.getSheet("Tasks");
             org.apache.poi.ss.usermodel.Row header = sheet.getRow(0);
-            int source = header.getLastCellNum() - 1;
-            assertThat(header.getCell(source).getStringCellValue()).isEqualTo("Source");
+            // V68 added Planned Week after Source, so the column is found by its name.
+            int source = -1;
+            for (int cell = 0; cell < header.getLastCellNum(); cell++) {
+                if ("Source".equals(header.getCell(cell).getStringCellValue())) {
+                    source = cell;
+                }
+            }
+            assertThat(source).as("Source column").isNotNegative();
             // Cells are read as shown, so a text cell in the ID column (any row) cannot break the lookup.
             org.apache.poi.ss.usermodel.DataFormatter cells = new org.apache.poi.ss.usermodel.DataFormatter();
             String found = null;

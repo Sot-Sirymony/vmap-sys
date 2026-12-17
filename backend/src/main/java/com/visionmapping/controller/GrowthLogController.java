@@ -67,6 +67,13 @@ public class GrowthLogController {
         return ResponseEntity.ok(service.updateGap(id, request));
     }
 
+    @Operation(summary = "Close or reopen a gap on a goal (V68 GM-FR-05)")
+    @PutMapping(value = "/goal-gaps/{id}/closed", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<GoalGapResponse> closeGap(@PathVariable @Positive Long id,
+            @Valid @RequestBody com.visionmapping.dto.request.GrowthRequests.GapClosedRequest request) {
+        return ResponseEntity.ok(service.setGapClosed(id, request.closed()));
+    }
+
     @Operation(summary = "Archive a gap on a goal")
     @DeleteMapping("/goal-gaps/{id}")
     public ResponseEntity<Void> archiveGap(@PathVariable @Positive Long id) {

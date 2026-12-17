@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ContactLogCard } from '../components/partners/ContactLogCard';
+import { StageHistoryCard } from '../components/partners/StageHistoryCard';
 import { Link, useNavigate, useParams } from 'react-router';
 import { listCommunicationMessages } from '../api/communicationApi';
 import { listDreams } from '../api/dreamApi';
@@ -236,6 +237,7 @@ export function PartnerDetailPage() {
           </CardContent>
         </Card>
       )}
+      {token && <StageHistoryCard token={token} partnerId={partner.id} status={partner.status} />}
       {token && (
         <ContactLogCard
           token={token}

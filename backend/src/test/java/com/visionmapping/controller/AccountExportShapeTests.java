@@ -117,7 +117,7 @@ class AccountExportShapeTests {
                 "criticism", "fear", "knowledge", "persistence", "priorities", "resources", "settling", "takenOn", "vision");
         assertRow(export, "moduleCompletions", Map.of("moduleNumber", "1", "rowsJson", "\"[]\"", "coachRating", "4",
                         "coachFeedback", "\"Good work\""),
-                "coachFeedback", "coachRatedAt", "coachRating", "completedAt", "moduleNumber", "rowsJson");
+                "actionDoneAt", "actionNote", "coachFeedback", "coachRatedAt", "coachRating", "completedAt", "moduleNumber", "rowsJson");
         assertRow(export, "milestones", Map.of("dreamId", String.valueOf(dreamId), "title", "\"Saved the deposit\"",
                         "achievedOn", "\"2026-10-01\"", "note", "\"First big step\"", "archived", "false"),
                 "achievedOn", "archived", "dreamId", "note", "title");

@@ -251,6 +251,8 @@ app:
     today-url: ${REMINDERS_TODAY_URL:}
     # V19 (RM-FR-49): optional link to the Reports page in the report reminder.
     reports-url: ${REMINDERS_REPORTS_URL:}
+    # V68 (GM-FR-12): optional link to This week's plan. Blank uses today-url's site with /tasks?view=week.
+    week-plan-url: ${REMINDERS_WEEK_PLAN_URL:}
 
 ---
 springdoc:

@@ -665,6 +665,10 @@ class AccessControlSweepTests {
             return json(Map.of("kind", "TASK", "title", "Someone else's task", "owner", "Other", "priority", "LOW",
                     "date", LocalDate.now().plusDays(7).toString()));
         }
+        // V68 GM-FR-05: closing another user's gap.
+        if (pattern.endsWith("/closed")) {
+            return json(Map.of("closed", true));
+        }
         // V38.6: typing another user's dream, goal or step progress.
         if (pattern.endsWith("/progress")) {
             return json(Map.of("progressPercent", 50));

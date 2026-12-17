@@ -60,6 +60,8 @@ public class GrowthMetricsService {
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final GrowthMentoringMetrics mentoring;
+    private final PartnerStageHistoryService stageHistory;
 
     /** month is YYYY-MM; the last full month when left out. */
     public Report report(@Nullable String requested) {
@@ -72,10 +74,12 @@ public class GrowthMetricsService {
         wisdom.add(rightThings(first, last));
         wisdom.add(reflection(first, last, activeInMonth));
         wisdom.add(routineTime(first, last));
-        List<Metric> shared = List.of(retention(last), new Metric("activeUsers", (double) activeInMonth.size(), "COUNT", 0,
+        List<Metric> shared = List.of(retention(last), new Metric("activeUsers", (double) activeInMonth.size(), "COUNT", 0.0,
                 false, null, false, activeInMonth.size()));
+        LocalDate since = stageHistory.releaseDate();
         return new Report(month.toString(), Instant.now(clock), activeInMonth.size(),
-                List.of(new Section("wisdom", wisdom), new Section("shared", shared)));
+                List.of(new Section("wisdom", wisdom), new Section("mentoring", mentoring.metrics(first, last, since)),
+                        new Section("shared", shared)), since);
     }
 
     /** BO-1: per week starting in the month, active users with 5+ complete days ÷ active users; then the average. */
@@ -142,7 +146,7 @@ public class GrowthMetricsService {
         List<CompleteDay> days = completeDays(first, last).stream().filter(day -> day.seconds() > 0).toList();
         long users = days.stream().map(CompleteDay::userId).distinct().count();
         Double median = users < MIN_USERS ? null : median(days.stream().map(day -> day.seconds() / 60.0).toList());
-        return new Metric("routineTime", round(median), "MINUTES", 10, true, median == null ? null : median <= 10,
+        return new Metric("routineTime", round(median), "MINUTES", 10.0, true, median == null ? null : median <= 10,
                 users < MIN_USERS, (int) users);
     }
 
@@ -175,7 +179,7 @@ public class GrowthMetricsService {
     private record CompleteDay(long userId, int seconds) {
     }
 
-    private static Metric percent(String key, @Nullable Double value, double target, int base) {
+    static Metric percent(String key, @Nullable Double value, double target, int base) {
         boolean tooFew = value == null && base < MIN_USERS;
         return new Metric(key, round(value), "PERCENT", target, false, value == null ? null : value >= target, tooFew, base);
     }
@@ -185,7 +189,7 @@ public class GrowthMetricsService {
     }
 
     @Nullable
-    private static Double average(List<Double> values) {
+    static Double average(List<Double> values) {
         return values.isEmpty() ? null : values.stream().mapToDouble(Double::doubleValue).average().orElse(0);
     }
 
@@ -200,11 +204,11 @@ public class GrowthMetricsService {
     }
 
     @Nullable
-    private static Double round(@Nullable Double value) {
+    static Double round(@Nullable Double value) {
         return value == null ? null : Math.round(value * 10) / 10.0;
     }
 
-    private static LocalDate firstMonday(LocalDate first) {
+    static LocalDate firstMonday(LocalDate first) {
         int back = (8 - first.getDayOfWeek().getValue()) % 7;
         return first.plusDays(back);
     }

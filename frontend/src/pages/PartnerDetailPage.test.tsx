@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as communicationApi from '../api/communicationApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
+import * as growthApi from '../api/growthApi';
 import * as partnerApi from '../api/partnerApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
@@ -18,6 +19,7 @@ import { PartnerDetailPage } from './PartnerDetailPage';
 vi.mock('../api/communicationApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
+vi.mock('../api/growthApi');
 vi.mock('../api/partnerApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
@@ -38,6 +40,8 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     answerEmptyLists([dreamApi, goalApi, stepApi, taskApi, visionAreaApi]);
+    // V68 GM-FR-07: the Stage history card.
+    vi.mocked(growthApi.getStageHistory).mockResolvedValue({ changes: [], since: '2026-12-17T00:00:00Z' });
     vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(emptyPage());
     vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 1, name: 'Career' })]);
     vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 2, title: 'Become a researcher' })]);

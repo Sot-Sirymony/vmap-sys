@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as goalApi from '../../api/goalApi';
 import * as growthApi from '../../api/growthApi';
+import * as helperApi from '../../api/helperApi';
 import * as partnerApi from '../../api/partnerApi';
 import { aGoal, aPartner, aStep } from '../../test/builders';
 import { currentLocation, renderPage } from '../../test/render';
@@ -21,6 +22,7 @@ import { WeeklySummaryPanel } from './WeeklySummaryPanel';
 vi.mock('../../api/growthApi');
 vi.mock('../../api/goalApi');
 vi.mock('../../api/partnerApi');
+vi.mock('../../api/helperApi');
 
 beforeAll(() => {
   // recharts' ResponsiveContainer measures its box; jsdom has no ResizeObserver.
@@ -35,6 +37,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetHideWisdom();
   vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: false });
+  // V68 GM-FR-04: the gap source can be a helper.
+  vi.mocked(helperApi.listHelpers).mockResolvedValue({ content: [], totalElements: 0, totalPages: 1, number: 0, size: 200 } as never);
 });
 
 function aWeek(overrides: Partial<WeeklySummary> = {}): WeeklySummary {
@@ -299,15 +303,17 @@ describe('GapsByGoalPanel (GS-FR-20, GS-FR-21)', () => {
     expect(screen.getByText('Identified')).toBeInTheDocument();
     expect(screen.queryByText('Elsewhere')).not.toBeInTheDocument();
 
-    const source = screen.getByRole('textbox', { name: 'Source' });
+    const source = screen.getByRole('textbox', { name: 'Source text' });
     await userEvent.type(source, 'Bank officer');
     await userEvent.tab();
-    expect(growthApi.updateGoalGap).toHaveBeenCalledWith('token', 9, { goalId: 2, gapType: 'RESOURCE', description: 'A loan', source: 'Bank officer' });
+    expect(growthApi.updateGoalGap).toHaveBeenCalledWith('token', 9, { goalId: 2, gapType: 'RESOURCE', description: 'A loan', source: 'Bank officer',
+      partnerId: null, helperId: null, resourceType: '' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Add a gap' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'What is missing' }), 'Building law');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(growthApi.createGoalGap).toHaveBeenCalledWith('token', { goalId: 2, gapType: 'SKILL', description: 'Building law', source: null });
+    expect(growthApi.createGoalGap).toHaveBeenCalledWith('token', { goalId: 2, gapType: 'SKILL', description: 'Building law', source: null,
+      resourceType: '' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(growthApi.archiveGoalGap).toHaveBeenCalledWith('token', 9);

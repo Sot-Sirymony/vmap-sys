@@ -145,6 +145,15 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     private boolean hideWisdom = false;
 
+    /** V68 (GM-FR-12): the Monday "Plan your week" reminder, off by default. */
+    @Column(name = "reminder_plan_week", nullable = false)
+    @Builder.Default
+    private boolean reminderPlanWeek = false;
+
+    /** V68 (GM-FR-12, BR-67-7): the day the plan-your-week reminder was last sent. */
+    @Column(name = "last_plan_week_reminder_on")
+    private LocalDate lastPlanWeekReminderOn;
+
     // V9 (D-8): fear and attitude journals stay private from the coach until shared.
     @Builder.Default
     @Column(name = "share_journals_with_coach", nullable = false)

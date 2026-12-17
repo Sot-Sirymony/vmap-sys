@@ -6,7 +6,7 @@ import { listGoals } from '../api/goalApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listSteps } from '../api/stepApi';
 import { listVisionAreas } from '../api/visionAreaApi';
-import { archiveTask, permanentlyDeleteTask, createTask, listTasks, reorderTaskList, restoreTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { archiveTask, permanentlyDeleteTask, createTask, listTasks, planTasksWeek, reorderTaskList, restoreTask, updateTask, updateTaskStatus } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
@@ -35,8 +35,11 @@ import { RecordCode } from '../components/common/RecordCode';
 import { OwnerInitials } from '../components/common/OwnerInitials';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
-import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
+import { ViewToggle, type TaskViewMode, type ViewMode } from '../components/common/ViewToggle';
+import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { Textarea } from '../components/common/Textarea';
+import { PlannedWeekField, thisMonday } from '../components/tasks/PlannedWeekField';
+import { addDays } from '../utils/growthContent';
 import { useAuth } from '../context/AuthContext';
 import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
@@ -120,6 +123,8 @@ export function TasksBoardPage() {
   const [letterRank, setLetterRank] = useState('');
   const [startDate, setStartDate] = useState('');
   const [dueDate, setDueDate] = useState('');
+  // V68 GM-FR-02: the planned week (a Monday), or '' for none.
+  const [plannedWeek, setPlannedWeek] = useState('');
   const [status, setStatus] = useState<WorkStatus>('NOT_STARTED');
   const [progressPercent, setProgressPercent] = useState(0);
   // Kept as strings so the inputs can be empty (hours are optional).
@@ -172,7 +177,20 @@ export function TasksBoardPage() {
     ? columns.filter((column) => column === filterStatus)
     : columns;
   const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-tasks', 'list');
+  const [storedViewMode, setViewMode] = useStoredState<ViewMode>('vms-view-tasks', 'list');
+  // V68 GM-FR-03: This week's plan lives in the address (?view=week), so the Monday email can link to it.
+  const weekView = searchParams.get('view') === 'week';
+  const viewMode: TaskViewMode = weekView ? 'week' : storedViewMode;
+  function changeView(next: TaskViewMode) {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'week') {
+      params.set('view', 'week');
+    } else {
+      params.delete('view');
+      setViewMode(next);
+    }
+    setSearchParams(params, { replace: true });
+  }
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<WorkStatus>('IN_PROGRESS');
   const [bulkPriority, setBulkPriority] = useState<Priority>('HIGH');
@@ -180,6 +198,25 @@ export function TasksBoardPage() {
 
   // FR-29.4 bulk edits. Status uses the PATCH endpoint; priority has no
   // PATCH, so each task is sent back whole with only priority changed.
+  // V68 GM-FR-02: Plan for this week, Plan for next week, Clear planned week.
+  async function applyPlannedWeek(week: string) {
+    if (!token || selectedIds.size === 0) {
+      return;
+    }
+    setBulkApplying(true);
+    try {
+      const count = selectedIds.size;
+      await planTasksWeek(token, [...selectedIds], week);
+      await crud.reload();
+      showToast(tr(count === 1 ? tr('Updated 1 task.') : 'Updated {count} tasks.', { count }));
+      setSelectedIds(new Set());
+    } catch (bulkError) {
+      crud.setError(bulkError instanceof Error ? bulkError.message : tr('Unable to update selected tasks.'));
+    } finally {
+      setBulkApplying(false);
+    }
+  }
+
   async function applyBulk(kind: 'status' | 'priority') {
     if (!token || selectedIds.size === 0) {
       return;
@@ -324,6 +361,7 @@ export function TasksBoardPage() {
       letterRank: letterRank || undefined,
       startDate: startDate || undefined,
       dueDate,
+      plannedWeek,
       status,
       progressPercent,
       estimatedHours: estimatedHours ? Number(estimatedHours) : undefined,
@@ -406,6 +444,7 @@ export function TasksBoardPage() {
     setLetterRank(task.letterRank ?? '');
     setStartDate(task.startDate ?? '');
     setDueDate(task.dueDate);
+    setPlannedWeek(task.plannedWeek ?? '');
     setStatus(task.status);
     setProgressPercent(task.progressPercent);
     setEstimatedHours(task.estimatedHours != null ? String(task.estimatedHours) : '');
@@ -453,6 +492,7 @@ export function TasksBoardPage() {
     setLetterRank('');
     setStartDate('');
     setDueDate('');
+    setPlannedWeek('');
     setStatus('NOT_STARTED');
     setProgressPercent(0);
     setEstimatedHours('');
@@ -825,6 +865,10 @@ export function TasksBoardPage() {
         {tr('Due Date')}
         <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
       </label>
+      <div className="field-full" role="group" aria-label={tr('Planned week (optional)')}>
+        {tr('Planned week (optional)')}
+        <PlannedWeekField value={plannedWeek} dueDate={dueDate} onChange={setPlannedWeek} />
+      </div>
       <div className="field-full form-section">{tr('Details')}</div>
       <label>
         {tr('Progress')}
@@ -975,9 +1019,25 @@ export function TasksBoardPage() {
             onAdd={handleQuickAdd}
           />
         )}
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Task view')} />
+        <ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />
       </div>
-      {!crud.loading && crud.items.length === 0 ? (
+      {weekView && token && (
+        <WeekPlanView
+          token={token}
+          onOpen={(id) => recordDrawer.open(id)}
+          onChanged={() => void crud.reload()}
+          onCompleted={(id) => nudgeAfterTaskComplete({
+            token,
+            completedTaskId: id,
+            tasks: crud.items.map((item) => (item.id === id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
+            steps,
+            goals,
+            showToast,
+            onApplied: () => void crud.reload(),
+          })}
+        />
+      )}
+      {!weekView && !crud.loading && crud.items.length === 0 ? (
         <EmptyState
           headline={tr('No tasks yet')}
           icon={CheckSquare}
@@ -992,7 +1052,7 @@ export function TasksBoardPage() {
           {tr('Tasks are the small executable actions that move a step forward — each with an owner, due date, and priority.')}
         </EmptyState>
       ) : null}
-      {crud.items.length > 0 && (viewMode === 'list' ? (
+      {!weekView && crud.items.length > 0 && (viewMode === 'list' ? (
         <Card className="tasks-list-card">
           <CardContent>
             <DataTable
@@ -1039,6 +1099,15 @@ export function TasksBoardPage() {
                       </FormControl>
                     </label>
                     <Button type="button" onClick={() => void applyBulk('priority')} disabled={bulkApplying}>{tr('Apply')}</Button>
+                    <Button type="button" variant="secondary" onClick={() => void applyPlannedWeek(thisMonday())} disabled={bulkApplying}>
+                      {tr('Plan for this week')}
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={() => void applyPlannedWeek(addDays(thisMonday(), 7))} disabled={bulkApplying}>
+                      {tr('Plan for next week')}
+                    </Button>
+                    <Button type="button" variant="text" onClick={() => void applyPlannedWeek('')} disabled={bulkApplying}>
+                      {tr('Clear planned week')}
+                    </Button>
                     <BulkArchiveAction
                       selectedIds={selectedIds}
                       items={crud.items}

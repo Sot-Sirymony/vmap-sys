@@ -145,7 +145,15 @@ public final class GrowthResponses {
     }
 
     public record GoalGapResponse(Long id, Long goalId, String gapType, String description, String source,
-            boolean sourceNeeded, Instant createdAt) {
+            boolean sourceNeeded, Instant createdAt,
+            // V68 (GM-FR-04 to GM-FR-06): the partner or helper source, the resource type and when it was closed.
+            Long partnerId, String partnerName, Long helperId, String helperName, String resourceType, Instant closedAt) {
+
+        /** The gap as before V68. */
+        public GoalGapResponse(Long id, Long goalId, String gapType, String description, String source, boolean sourceNeeded,
+                Instant createdAt) {
+            this(id, goalId, gapType, description, source, sourceNeeded, createdAt, null, null, null, null, null, null);
+        }
     }
 
     public record SetbackResponse(Long id, Long goalId, String goalTitle, LocalDate entryDate, String whatHappened,
@@ -217,8 +225,14 @@ public final class GrowthResponses {
             // V67 (GW-FR-10): the streak on the week's Sunday, or today for the current week (currentWeek true).
             int streak,
             boolean currentWeek,
-            List<OpenConflict> openConflictList) {
+            List<OpenConflict> openConflictList,
+            // V68 (GM-FR-08, D-68-2, BR-68-2): Tasks done % (null when nothing is planned) and the week's stage changes.
+            int tasksPlanned,
+            int tasksDone,
+            Integer tasksDonePercent,
+            List<com.visionmapping.dto.response.WeekPlanResponses.StageChange> stageChanges) {
         public WeeklySummaryResponse {
+            stageChanges = Copies.list(stageChanges);
             stepsWithoutBackup = Copies.list(stepsWithoutBackup);
             gapsWithoutSource = Copies.list(gapsWithoutSource);
             verses = Copies.list(verses);
@@ -277,7 +291,9 @@ public final class GrowthResponses {
     }
 
     /** V67 (GW-FR-12): completeDays is 0 to 7; a percent with nothing to measure is null (a gap, not 0). */
-    public record WeekPoint(LocalDate weekStart, Integer taskDiligencePercent, Integer stepsDonePercent, int completeDays) {
+    public record WeekPoint(LocalDate weekStart, Integer taskDiligencePercent, Integer stepsDonePercent, int completeDays,
+            // V68 (GM-FR-09): the week's Tasks done %, or null with nothing planned.
+            Integer tasksDonePercent) {
     }
 
     /** GS-FR-32: launch stage, this week and the three framework panels against targets. */
@@ -336,8 +352,13 @@ public final class GrowthResponses {
             List<CharacterResponse> characterEntries,
             List<RelationshipResponse> relationshipEntries,
             List<PassionCheckView> passionChecks,
-            List<MonthlyCheckExport> monthlyChecks) {
+            List<MonthlyCheckExport> monthlyChecks,
+            // V68 (GM-NFR-04): every partner status change (inside a stage too) and the first module opens.
+            List<PartnerStatusChangeExport> partnerStatusChanges,
+            List<ModuleOpenExport> moduleOpens) {
         public GrowthExport {
+            partnerStatusChanges = Copies.list(partnerStatusChanges);
+            moduleOpens = Copies.list(moduleOpens);
             verses = Copies.list(verses);
             dailyEntries = Copies.list(dailyEntries);
             profileAssessments = Copies.list(profileAssessments);
@@ -351,6 +372,12 @@ public final class GrowthResponses {
             passionChecks = Copies.list(passionChecks);
             monthlyChecks = Copies.list(monthlyChecks);
         }
+    }
+
+    public record PartnerStatusChangeExport(Long partnerId, String fromStatus, String toStatus, Instant changedAt) {
+    }
+
+    public record ModuleOpenExport(int moduleNumber, Instant firstOpenedAt) {
     }
 
     /** V67 (GW-FR-15, D-67-8): the user's growth settings. */

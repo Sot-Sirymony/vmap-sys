@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
@@ -85,7 +86,34 @@ public final class GrowthRequests {
             @NotNull Long goalId,
             @NotNull @Pattern(regexp = "^(SKILL|RESOURCE)$") String gapType,
             @NotBlank @Size(max = 1000) String description,
-            @Size(max = 500) String source) {
+            @Size(max = 500) String source,
+            // V68 (D-68-4, BR-68-4): one source only: a partner, a helper or the text above.
+            @Positive Long partnerId,
+            @Positive Long helperId,
+            // V68 (D-68-5): resource gaps only.
+            @Pattern(regexp = "^(|MONEY|TIME|EQUIPMENT|CONTACTS|OTHER)$") String resourceType) {
+
+        /** A gap with a text source only, as before V68. */
+        public GoalGapRequest(Long goalId, String gapType, String description, String source) {
+            this(goalId, gapType, description, source, null, null, null);
+        }
+    }
+
+    /** V68 (GM-FR-05): close or reopen a gap. */
+    public record GapClosedRequest(@NotNull Boolean closed) {
+    }
+
+    /** V68 (GM-FR-01): the optional note on a module's action step. */
+    public record ActionStepRequest(@Size(max = 1000, message = "Keep it to 1,000 characters.") String note) {
+    }
+
+    /** V68 (GM-FR-02, BR-68-1): plan tasks for a week; blank clears it. */
+    public record PlannedWeekRequest(
+            @NotNull @Size(min = 1, max = 500) java.util.List<@NotNull @Positive Long> taskIds,
+            @NotNull @Pattern(regexp = "^(|\\d{4}-\\d{2}-\\d{2})$", message = "Choose a week.") String plannedWeek) {
+        public PlannedWeekRequest {
+            taskIds = taskIds == null ? null : java.util.List.copyOf(taskIds);
+        }
     }
 
     /** GS-FR-23: an attempt or setback. COMPLETE needs a lesson and a next try (BR-14). */

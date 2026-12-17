@@ -29,6 +29,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@jakarta.persistence.EntityListeners(com.visionmapping.service.support.PartnerStatusListener.class)
 @Table(name = "partners")
 public class Partner extends BaseAuditableEntity implements PlanLinked {
 
@@ -93,6 +94,15 @@ public class Partner extends BaseAuditableEntity implements PlanLinked {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     private PartnerStatus status;
+
+    /** V68 (D-68-3): the status as last read or written, so a change can be recorded once (BR-68-3). */
+    @jakarta.persistence.Transient
+    @lombok.Setter(lombok.AccessLevel.NONE)
+    private PartnerStatus statusAsStored;
+
+    public void rememberStoredStatus() {
+        statusAsStored = status;
+    }
 
     @Column(length = 3000)
     private String notes;

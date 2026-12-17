@@ -25,7 +25,17 @@ public record ReminderSettingsRequest(
         Boolean weeklyReview,
         // V67 (GW-FR-13, D-67-7): the user's own hours, 0 to 23; left out keeps them.
         @Min(0) @Max(23) Integer morningHour,
-        @Min(0) @Max(23) Integer eveningHour) {
+        @Min(0) @Max(23) Integer eveningHour,
+        // V68 (GM-FR-12): the Monday "Plan your week" reminder; left out keeps it.
+        Boolean planWeek) {
+
+    /** The settings before V68, with the plan-your-week reminder left as it was. */
+    public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail, String reportReminder,
+            Integer reportReminderDay, Boolean streamlineNudges, Boolean morning, Boolean evening, Boolean weeklyReview,
+            Integer morningHour, Integer eveningHour) {
+        this(enabled, timeZone, reminderEmail, reportReminder, reportReminderDay, streamlineNudges, morning, evening,
+                weeklyReview, morningHour, eveningHour, null);
+    }
 
     /** The settings before V19, with the report reminder left as it was. */
     public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail) {

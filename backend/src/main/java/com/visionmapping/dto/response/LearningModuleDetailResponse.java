@@ -32,8 +32,19 @@ public record LearningModuleDetailResponse(
         Instant coachRatedAt,
         // V66 (D-66-8, GS-FR-19): the module's action step and when it was ticked, or null.
         String actionStep,
-        Instant actionDoneAt
+        Instant actionDoneAt,
+        // V68 (GM-FR-01): the action step note; owner only, never in coach views or the AI context.
+        String actionNote
 ) {
+
+    /** The detail as in V66, with no action step note. */
+    public LearningModuleDetailResponse(Integer number, Integer position, ModuleStage stage, String title, String summary,
+            String guidance, String exerciseInstructions, String linkPath, List<Field> fields, List<Map<String, String>> rows,
+            String requirementMessage, ModuleStatus status, Instant completedAt, Integer coachRating, String coachFeedback,
+            String coachName, Instant coachRatedAt, String actionStep, Instant actionDoneAt) {
+        this(number, position, stage, title, summary, guidance, exerciseInstructions, linkPath, fields, rows, requirementMessage,
+                status, completedAt, coachRating, coachFeedback, coachName, coachRatedAt, actionStep, actionDoneAt, null);
+    }
 
     /** The detail before V66. */
     public LearningModuleDetailResponse(Integer number, Integer position, ModuleStage stage, String title, String summary,
@@ -41,7 +52,7 @@ public record LearningModuleDetailResponse(
             String requirementMessage, ModuleStatus status, Instant completedAt, Integer coachRating, String coachFeedback,
             String coachName, Instant coachRatedAt) {
         this(number, position, stage, title, summary, guidance, exerciseInstructions, linkPath, fields, rows, requirementMessage,
-                status, completedAt, coachRating, coachFeedback, coachName, coachRatedAt, null, null);
+                status, completedAt, coachRating, coachFeedback, coachName, coachRatedAt, null, null, null);
     }
 
     public LearningModuleDetailResponse {

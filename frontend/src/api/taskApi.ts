@@ -1,5 +1,5 @@
 import { apiClient, fetchAllPages } from './apiClient';
-import type { TaskActivity, TaskItem, TaskItemRequest, TaskSplitRequest, TaskSplitResult } from '../types/vision';
+import type { TaskActivity, TaskItem, TaskItemRequest, TaskSplitRequest, TaskSplitResult, WeekPlan } from '../types/vision';
 
 export function listTasks(token: string, includeArchived = false) {
   return fetchAllPages<TaskItem>(`/tasks?includeArchived=${includeArchived}`, token);
@@ -92,4 +92,14 @@ export function getTaskActivity(token: string, id: number) {
 /** V52: one task, for Undo and Move on Today. */
 export function getTask(token: string, id: number) {
   return apiClient<TaskItem>(`/tasks/${id}`, { token });
+}
+
+/** V68 GM-FR-04: This week's plan; weekStart may be any day of the week. */
+export function getWeekPlan(token: string, weekStart?: string) {
+  return apiClient<WeekPlan>(weekStart ? `/tasks/week-plan?weekStart=${weekStart}` : '/tasks/week-plan', { token });
+}
+
+/** V68 GM-FR-03: plans tasks for a week; '' clears the planned week. */
+export function planTasksWeek(token: string, taskIds: number[], plannedWeek: string) {
+  return apiClient<void>('/tasks/planned-week', { method: 'PATCH', token, body: JSON.stringify({ taskIds, plannedWeek }) });
 }

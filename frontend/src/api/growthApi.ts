@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
-  DailyEntryRequest, DailyLog, FocusScoreRequest, GoalGap, GoalGapRequest, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
+  DailyEntryRequest, DailyLog, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
   MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
   TopThree, Verse, VerseRequest, WeeklySummary,
@@ -186,8 +186,23 @@ export function updateStepPath(token: string, id: number, request: StepPathReque
   return apiClient<VisionStep>(`/steps/${id}/path`, { method: 'PUT', token, body: JSON.stringify(request) });
 }
 
-export function completeModuleActionStep(token: string, number: number, language = 'en') {
-  return apiClient<LearningModuleDetail>(`/modules/${number}/action-step?language=${language}`, { method: 'PUT', token });
+/** V68 GM-FR-01: an optional note on what the user did; calling again edits the note and keeps the date. */
+export function completeModuleActionStep(token: string, number: number, language = 'en', note?: string) {
+  return apiClient<LearningModuleDetail>(`/modules/${number}/action-step?language=${language}`, {
+    method: 'PUT',
+    token,
+    ...(note === undefined ? {} : { body: JSON.stringify({ note }) }),
+  });
+}
+
+/** V68 GM-FR-10: closes or reopens a gap. */
+export function setGoalGapClosed(token: string, id: number, closed: boolean) {
+  return apiClient<GoalGap>(`/growth/goal-gaps/${id}/closed`, { method: 'PUT', token, body: JSON.stringify({ closed }) });
+}
+
+/** V68 GM-FR-07: the partner's stage changes, newest first. */
+export function getStageHistory(token: string, partnerId: number) {
+  return apiClient<StageHistory>(`/partners/${partnerId}/stage-history`, { token });
 }
 
 /** V67 (GW-FR-11): records the month's vision check; opens on the month's last day. */

@@ -68,6 +68,9 @@ public class ReminderService {
     @Value("${app.reminders.today-url:}")
     private String todayUrl;
 
+    @Value("${app.reminders.week-plan-url:}")
+    private String weekPlanUrl;
+
     /** V19 (RM-FR-49): optional link to the Reports page in the report reminder. */
     @Value("${app.reminders.reports-url:}")
     private String reportsUrl;
@@ -135,6 +138,9 @@ public class ReminderService {
         if (request.eveningHour() != null) {
             user.setReminderEveningHour(request.eveningHour());
         }
+        if (request.planWeek() != null) {
+            user.setReminderPlanWeek(request.planWeek());
+        }
         appUserRepository.save(user);
         return toResponse(user);
     }
@@ -154,7 +160,7 @@ public class ReminderService {
         return new ReminderSettingsResponse(user.isRemindersEnabled(), user.getReminderTimeZone(), reminderMailer.isConfigured(),
                 sendHour, user.getReminderEmail(), sendsTo(user), user.getReportReminder().name(), user.getReportReminderDay(),
                 user.isStreamlineNudgesEnabled(), user.isReminderMorning(), user.isReminderEvening(), user.isReminderWeeklyReview(),
-                eveningHourOf(user), morningHourOf(user), sendHour, eveningHour);
+                eveningHourOf(user), morningHourOf(user), sendHour, eveningHour, user.isReminderPlanWeek());
     }
 
     /** V67 (GW-FR-13, D-67-7): the user's own hour, or the server default. */
@@ -183,6 +189,11 @@ public class ReminderService {
         if (user.isReminderEvening() && local.getHour() >= eveningHourOf(user) && !today.equals(user.getLastEveningReminderOn())) {
             sendEvening(user, today);
         }
+        // V68 (GM-FR-12, BR-67-7): Mondays at the morning hour, at most once.
+        if (user.isReminderPlanWeek() && today.getDayOfWeek() == java.time.DayOfWeek.MONDAY
+                && local.getHour() >= morningHourOf(user) && !today.equals(user.getLastPlanWeekReminderOn())) {
+            sendPlanWeek(user, today);
+        }
         if (local.getHour() < morningHourOf(user) || today.equals(user.getLastReminderOn())) {
             return;
         }
@@ -194,7 +205,37 @@ public class ReminderService {
     }
 
     private static boolean hasGrowthReminder(AppUser user) {
-        return user.isReminderMorning() || user.isReminderEvening() || user.isReminderWeeklyReview();
+        return user.isReminderMorning() || user.isReminderEvening() || user.isReminderWeeklyReview() || user.isReminderPlanWeek();
+    }
+
+    /** V68 (GM-FR-12): "Plan your week", with a link to This week's plan when the site address is known. */
+    private void sendPlanWeek(AppUser user, LocalDate today) {
+        user.setLastPlanWeekReminderOn(today);
+        List<String> lines = new ArrayList<>(List.of("Hello " + user.getFullName() + ",", "", "Choose the tasks you will do this week."));
+        String link = weekPlanLink();
+        if (!link.isBlank()) {
+            lines.add("");
+            lines.add("Open this week's plan: " + link);
+        }
+        lines.add("");
+        lines.add("You can turn this reminder off under Account in the app.");
+        reminderMailer.send(sendsTo(user), "Plan your week", String.join("\n", lines));
+    }
+
+    private String weekPlanLink() {
+        if (!weekPlanUrl.isBlank()) {
+            return weekPlanUrl;
+        }
+        if (todayUrl.isBlank()) {
+            return "";
+        }
+        try {
+            java.net.URI today = java.net.URI.create(todayUrl);
+            return today.getScheme() == null || today.getAuthority() == null ? ""
+                    : today.getScheme() + "://" + today.getAuthority() + "/tasks?view=week";
+        } catch (IllegalArgumentException badUrl) {
+            return "";
+        }
     }
 
     /** V66 (GS-FR-34, GS-FR-13): the evening reflection, only while today's is not written yet. */

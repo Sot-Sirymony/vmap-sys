@@ -344,6 +344,8 @@ export type TaskItem = {
   /** BRD 41: when the record was created and last changed (ISO instants), for the record detail footer. */
   createdAt?: string;
   updatedAt?: string;
+  /** V68 GM-FR-03: the week the task is planned for (a Monday), or null. */
+  plannedWeek?: string | null;
 };
 
 export type TaskItemRequest = {
@@ -364,6 +366,8 @@ export type TaskItemRequest = {
   energyDemand?: EnergyDemand;
   // V17 BL-FR-27: "What changed?" when the task leaves Blocked.
   changeNote?: string;
+  /** V68 GM-FR-03: undefined keeps the week, '' clears it, or any day of the week. */
+  plannedWeek?: string;
 };
 
 /** V17 BL-FR-25: KEEP leaves the original as a checklist parent; REPLACE archives it. */
@@ -779,6 +783,8 @@ export type LearningModuleDetail = LearningModuleSummary & {
   guidance: string;
   exerciseInstructions: string;
   linkPath?: string | null;
+  /** V68 GM-FR-01: what the user did for the action step. */
+  actionNote?: string | null;
   fields: ModuleField[];
   rows: ModuleRow[];
   requirementMessage?: string | null;
@@ -1020,6 +1026,8 @@ export type ReminderSettings = {
   morning?: boolean;
   evening?: boolean;
   weeklyReview?: boolean;
+  /** V68 GM-FR-12: the Monday "Plan your week" email. */
+  planWeek?: boolean;
   eveningHour?: number;
   /** V67 GW-FR-13: the user's morning hour and the server defaults. */
   morningHour?: number;
@@ -2993,4 +3001,28 @@ export type FollowUpDueRow = {
   messageId?: number | null;
   obstacleId?: number | null;
   helperId?: number | null;
+};
+
+/** V68 GM-FR-04: one row of This week's plan. */
+export type WeekPlanTask = {
+  id: number;
+  code: string;
+  title: string;
+  dueDate?: string | null;
+  status: WorkStatus;
+  reason: 'PLANNED' | 'DUE';
+  stepId: number;
+  stepTitle: string;
+  goalId: number;
+  goalTitle: string;
+  dreamId: number;
+  dreamTitle: string;
+};
+export type WeekPlan = {
+  weekStart: string;
+  weekEnd: string;
+  thisWeek: string;
+  tasksDone: { planned: number; done: number; percent?: number | null };
+  tasks: WeekPlanTask[];
+  steps: { id: number; code: string; title: string; goalTitle: string; status: WorkStatus }[];
 };

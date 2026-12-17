@@ -23,6 +23,13 @@ const LABELS: Record<string, { name: string; help: string }> = {
   routineTime: { name: 'BO-5 Routine time', help: 'Median minutes per complete day' },
   retention: { name: 'Retention (Wisdom BO-4)', help: 'Users who signed up 90 to 120 days before the month ends and are still active' },
   activeUsers: { name: 'Active users', help: 'Signed in, or saved a Daily Log day, in the month' },
+  // V68 GM-FR-11: Mentoring.
+  quickStart: { name: 'BO-1 Quick start', help: 'New users who made a dream, goal, step and task within 7 days of signing up' },
+  pathFinished: { name: 'BO-2 Path finished', help: 'Users who signed up 6 to 7 months ago and finished all 15 modules' },
+  partnerAgreed: { name: 'BO-3 Partner agreed', help: 'Users with a partner at the Agreed stage within 90 days of signing up' },
+  weeklyTasksDone: { name: 'BO-4 Weekly tasks done', help: 'Average Tasks done % over weeks with at least one task planned' },
+  sessionTime: { name: 'Session time', help: 'Median minutes from opening a module to ticking its action step' },
+  profileImproves: { name: 'Profile improves', help: 'Profile retakes with a higher total than the take before' },
 };
 
 const SECTIONS: Record<string, string> = {
@@ -90,6 +97,11 @@ export function GrowthMetricsPage() {
               <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
                 {section.metrics.map((metric) => <MetricTile key={metric.key} metric={metric} />)}
               </Box>
+              {section.key === 'mentoring' && report.stageHistorySince && (
+                <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+                  {tr('BO-3 Partner agreed')}: {tr('Users who signed up before {date} are left out.', { date: report.stageHistorySince.slice(0, 10) })}
+                </Typography>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -110,9 +122,9 @@ function MetricTile({ metric }: { metric: GrowthMetric }) {
       ) : (
         <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
           <Typography variant="h6" component="p">{value ?? tr('Nothing to measure yet')}</Typography>
-          {metric.unit !== 'COUNT' && (
+          {metric.unit !== 'COUNT' && metric.target != null && (
             <Typography variant="body2" color="text.secondary">
-              {tr('Target: {target}', { target: metric.atMost ? `≤ ${formatNumber(metric.target, metric.unit)}` : formatNumber(metric.target, metric.unit) })}
+              {tr('Target: {target}', { target: metric.atMost ? `≤ ${formatNumber(metric.target ?? 0, metric.unit)}` : formatNumber(metric.target ?? 0, metric.unit) })}
             </Typography>
           )}
           {metric.met != null && (

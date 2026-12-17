@@ -41,6 +41,8 @@ public record TaskItemResponse(
         // V27 SR-FR-09: the repeat rule this task was made from.
         Long repeatRuleId,
         // V29 AR-FR-06: why it was archived, or null.
-        String archiveReason
+        String archiveReason,
+        // V68 GM-FR-02: the Monday of the planned week, or null when the due date decides.
+        java.time.LocalDate plannedWeek
 ) {
 }

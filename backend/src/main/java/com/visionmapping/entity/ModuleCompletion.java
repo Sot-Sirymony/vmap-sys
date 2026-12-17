@@ -61,6 +61,10 @@ public class ModuleCompletion extends BaseAuditableEntity {
     @Column(name = "action_done_at")
     private Instant actionDoneAt;
 
+    /** V68 (GM-FR-01): the optional note on the action step. Never shown to a coach or the AI (GM-NFR-02). */
+    @Column(name = "action_note", length = 1000)
+    private String actionNote;
+
     public void clearCoachRating() {
         coachRating = null;
         coachFeedback = null;

@@ -56,6 +56,7 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
     days: point.completeDays ?? 0,
     diligence: point.taskDiligencePercent ?? null,
     steps: point.stepsDonePercent ?? null,
+    tasks: point.tasksDonePercent ?? null,
   }));
   const toggleLine = (key: string) => setHiddenLines((current) => (current.includes(key)
     ? current.filter((item) => item !== key) : [...current, key]));
@@ -146,6 +147,9 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
                     stroke="var(--palette-primary-main, #1976d2)" />
                   <Line type="monotone" dataKey="steps" name={t('Steps done %')} hide={hiddenLines.includes('steps')}
                     stroke="var(--palette-success-main, #2e7d32)" />
+                  {/* V68 GM-FR-09: planned tasks done each week. */}
+                  <Line type="monotone" dataKey="tasks" name={t('Tasks done %')} hide={hiddenLines.includes('tasks')}
+                    stroke="var(--palette-warning-main, #ed6c02)" strokeDasharray="4 3" />
                 </LineChart>
               </ResponsiveContainer>
             </Box>

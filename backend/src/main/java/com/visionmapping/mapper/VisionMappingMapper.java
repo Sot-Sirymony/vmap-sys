@@ -201,6 +201,7 @@ public class VisionMappingMapper {
                 .cycleTimeDays(entity.cycleTimeDays())
                 .repeatRuleId(entity.getRepeatRuleId())
                 .archiveReason(entity.getArchiveReason())
+                .plannedWeek(entity.getPlannedWeek())
                 .build();
     }
 

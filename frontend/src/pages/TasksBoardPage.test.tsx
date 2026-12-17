@@ -219,6 +219,26 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 12, expect.objectContaining({ priority: 'CRITICAL' })));
   });
 
+  it('plans selected tasks for this or next week, clears them, and opens This week\'s plan (V68 GM-FR-02, GM-FR-03)', async () => {
+    vi.mocked(taskApi.planTasksWeek).mockResolvedValue(undefined);
+    vi.mocked(taskApi.getWeekPlan).mockResolvedValue({ weekStart: '2026-12-14', weekEnd: '2026-12-20', thisWeek: '2026-12-14',
+      tasksDone: { planned: 0, done: 0, percent: null }, tasks: [], steps: [] });
+    renderPage(<TasksBoardPage />, { auth: { user: ME } });
+    await screen.findByText('Search PubMed', { selector: 'td *, td' });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search Google Scholar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plan for next week' }));
+    await waitFor(() => expect(taskApi.planTasksWeek).toHaveBeenCalledWith('token', [10, 11], expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)));
+    expect(await screen.findByText('Updated 2 tasks.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear planned week' }));
+    await waitFor(() => expect(taskApi.planTasksWeek).toHaveBeenLastCalledWith('token', [10], ''));
+
+    await userEvent.click(screen.getByRole('button', { name: "This week's plan" }));
+    expect(await screen.findByText('No tasks planned for this week. Select tasks on Tasks and choose Plan for this week.')).toBeInTheDocument();
+    expect(currentLocation()).toContain('view=week');
+  });
+
   it('puts any task first, whatever its step, and shows why a move failed', async () => {
     vi.mocked(taskApi.updateTaskStatus).mockRejectedValue(new Error('A blocked task needs a reason.'));
     renderPage(<TasksBoardPage />, { auth: { user: ME } });

@@ -25,5 +25,7 @@ public record ReminderSettingsResponse(
         // V67 (GW-FR-13): the user's morning hour (the evening one is eveningHour above), and the server defaults.
         int morningHour,
         int defaultMorningHour,
-        int defaultEveningHour) {
+        int defaultEveningHour,
+        // V68 (GM-FR-12): the Monday "Plan your week" reminder, off by default.
+        boolean planWeek) {
 }

@@ -11,7 +11,7 @@ import { Link as RouterLink } from 'react-router';
 import { getWeeklySummary } from '../../api/growthApi';
 import { useI18n } from '../../i18n/I18nContext';
 import type { WeeklySummary } from '../../types/growth';
-import { addDays } from '../../utils/growthContent';
+import { addDays, PARTNER_STAGE_LABELS } from '../../utils/growthContent';
 import { Button } from '../common/Button';
 import { Disclosure } from '../common/Disclosure';
 import { Loading } from '../common/Loading';
@@ -94,6 +94,9 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, onStartRevi
         [t('Streak'), streakLine],
         [t('Steps done %'), summary.stepsDonePercent == null ? t('No steps planned')
           : t('{done} of {planned} · {percent}%', { done: summary.stepsDone, planned: summary.stepsPlanned, percent: summary.stepsDonePercent })],
+        // V68 GM-FR-08, BR-68-2: nothing planned reads as "No tasks planned", never 0 %.
+        [t('Tasks done %'), summary.tasksDonePercent == null ? t('No tasks planned')
+          : t('{done} of {planned} · {percent}%', { done: summary.tasksDone ?? 0, planned: summary.tasksPlanned ?? 0, percent: summary.tasksDonePercent })],
         [t('Task diligence %'), summary.taskDiligencePercent == null ? t('Not scored yet') : `${summary.taskDiligencePercent}%`],
         [t('Time on the dream'), formatMinutes(summary.minutesOnDream)],
       ],
@@ -128,13 +131,37 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, onStartRevi
         [t('Requests sent'), String(summary.requests)],
         [t('Source needed'), String(summary.gapsWithoutSource.length)],
       ],
-      extra: summary.gapsWithoutSource.length > 0 ? (
-        <Alert severity="info" sx={{ mt: 1 }}>
-          {t('{count} gap(s) still need a source.', { count: summary.gapsWithoutSource.length })}{' '}
-          <Link component={RouterLink} to="/strengths">{t('Find a source')}</Link>
-        </Alert>
-      ) : null,
-      count: summary.partnerUpdates + summary.requests + summary.gapsWithoutSource.length,
+      extra: (
+        <>
+          {summary.gapsWithoutSource.length > 0 && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              {t('{count} gap(s) still need a source.', { count: summary.gapsWithoutSource.length })}{' '}
+              <Link component={RouterLink} to="/strengths">{t('Find a source')}</Link>
+            </Alert>
+          )}
+          {/* V68 GM-FR-08: each stage change of the week. */}
+          <Typography variant="subtitle2" component="h4" sx={{ mt: 1 }}>{t('Stage changes')}</Typography>
+          {(summary.stageChanges ?? []).length === 0 ? (
+            <Typography variant="body2" color="text.secondary">{t('No stage changes this week.')}</Typography>
+          ) : (
+            <Box component="ul" sx={{ m: 0, pl: 2 }}>
+              {(summary.stageChanges ?? []).map((change) => (
+                <li key={`${change.partnerId}-${change.changedAt}`}>
+                  <Typography variant="body2">
+                    {t('{partner}: {from} → {to}, {date}', {
+                      partner: change.partnerName,
+                      from: t(PARTNER_STAGE_LABELS[change.fromStage]),
+                      to: t(PARTNER_STAGE_LABELS[change.toStage]),
+                      date: change.changedAt.slice(0, 10),
+                    })}
+                  </Typography>
+                </li>
+              ))}
+            </Box>
+          )}
+        </>
+      ),
+      count: summary.partnerUpdates + summary.requests + summary.gapsWithoutSource.length + (summary.stageChanges ?? []).length,
     },
     ...(hideWisdom ? [] : [{
       key: 'wisdom', title: t('Wisdom'), rows: [

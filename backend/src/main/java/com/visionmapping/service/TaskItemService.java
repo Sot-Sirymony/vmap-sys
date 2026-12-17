@@ -31,6 +31,7 @@ import com.visionmapping.service.support.TaskStatusHistory;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -113,6 +114,7 @@ public class TaskItemService {
                 .sortOrder(Math.toIntExact(taskItemRepository.countByStep_IdAndUser_IdAndArchivedFalse(step.getId(), user.getId())))
                 .build();
         entity.checkNewTask(clock);
+        applyPlannedWeek(entity, request.plannedWeek());
         TaskItem saved = taskItemRepository.save(entity);
         statusHistory.record(saved, null);
         progress.recalculateStep(step);
@@ -140,6 +142,7 @@ public class TaskItemService {
         if (!oldStep.getId().equals(entity.getStep().getId())) {
             obstacleAnchorSync.afterTaskMoved(entity);
         }
+        applyPlannedWeek(entity, request.plannedWeek());
         logChange(entity, progressBefore, changeNoteFor(statusBefore, entity, request.changeNote()));
         return mapper.toResponse(entity);
     }
@@ -360,5 +363,14 @@ public class TaskItemService {
                 .archived(false)
                 .build();
         progressLogRepository.save(entry);
+    }
+
+    /** V68 (GM-FR-02, BR-68-1): null keeps the planned week, blank clears it, any date is stored as its Monday. */
+    private static void applyPlannedWeek(TaskItem task, @Nullable String plannedWeek) {
+        if (plannedWeek == null) {
+            return;
+        }
+        task.setPlannedWeek(plannedWeek.isBlank() ? null
+                : com.visionmapping.service.support.GrowthClock.weekStart(LocalDate.parse(plannedWeek)));
     }
 }

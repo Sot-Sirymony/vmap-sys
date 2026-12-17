@@ -125,7 +125,9 @@ public record AccountExportResponse(
     }
 
     public record ModuleCompletion(Integer moduleNumber, Instant completedAt, String rowsJson, Integer coachRating,
-                                   String coachFeedback, Instant coachRatedAt) {
+                                   String coachFeedback, Instant coachRatedAt,
+                                   // V66 and V68 (GM-FR-01, GM-NFR-04): when the action step was ticked, and its note.
+                                   Instant actionDoneAt, String actionNote) {
     }
 
     public record Milestone(Long dreamId, String title, LocalDate achievedOn, String note, boolean archived) {

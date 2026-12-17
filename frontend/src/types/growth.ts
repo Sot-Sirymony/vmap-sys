@@ -158,8 +158,29 @@ export type GoalGap = {
   source?: string | null;
   sourceNeeded: boolean;
   createdAt?: string;
+  /** V68 GM-FR-09: one source (partner, helper or text), the resource type, and when it was closed. */
+  partnerId?: number | null;
+  partnerName?: string | null;
+  helperId?: number | null;
+  helperName?: string | null;
+  resourceType?: ResourceType | null;
+  closedAt?: string | null;
 };
-export type GoalGapRequest = { goalId: number; gapType: GapType; description: string; source?: string | null };
+export type ResourceType = 'MONEY' | 'TIME' | 'EQUIPMENT' | 'CONTACTS' | 'OTHER';
+export type GoalGapRequest = {
+  goalId: number;
+  gapType: GapType;
+  description: string;
+  source?: string | null;
+  partnerId?: number | null;
+  helperId?: number | null;
+  resourceType?: ResourceType | '' | null;
+};
+
+/** V68 GM-FR-07, GM-FR-08. */
+export type PartnerStageKey = 'IDENTIFIED' | 'CONTACTED' | 'IN_TALKS' | 'AGREED' | 'DECLINED';
+export type StageChange = { partnerId: number; partnerName: string; fromStage: PartnerStageKey; toStage: PartnerStageKey; changedAt: string };
+export type StageHistory = { changes: StageChange[]; since?: string | null };
 
 export type Setback = {
   id: number;
@@ -259,6 +280,11 @@ export type WeeklySummary = {
   streak?: number;
   currentWeek?: boolean;
   openConflictList?: OpenConflict[];
+  /** V68 GM-FR-05, GM-FR-08. */
+  tasksPlanned?: number;
+  tasksDone?: number;
+  tasksDonePercent?: number | null;
+  stageChanges?: StageChange[];
 };
 
 export type OpenConflict = { id: number; person: string; entryDate: string; daysOpen: number };
@@ -306,7 +332,7 @@ export type GrowthDashboard = {
   dreamConversion: Measure[];
   profileBand?: ProfileBand | null;
   focusChain?: ChainScoreKey | null;
-  weeks: { weekStart: string; taskDiligencePercent?: number | null; stepsDonePercent?: number | null; completeDays?: number }[];
+  weeks: { weekStart: string; taskDiligencePercent?: number | null; stepsDonePercent?: number | null; completeDays?: number; tasksDonePercent?: number | null }[];
   /** V67 GW-FR-12. */
   longestStreak?: number;
 };
@@ -319,7 +345,8 @@ export type GrowthMetric = {
   key: string;
   value?: number | null;
   unit: 'PERCENT' | 'MINUTES' | 'COUNT';
-  target: number;
+  /** Null for a figure that is only watched (V68 profileImproves). */
+  target?: number | null;
   atMost: boolean;
   met?: boolean | null;
   tooFew: boolean;
@@ -330,6 +357,8 @@ export type GrowthMetricsReport = {
   updatedAt: string;
   activeUsers: number;
   sections: { key: string; metrics: GrowthMetric[] }[];
+  /** V68 BO-3: users who signed up before this date are left out of Partner agreed. */
+  stageHistorySince?: string | null;
 };
 
 export type SetupItem = { key: string; done: boolean; link: string };

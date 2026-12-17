@@ -14,6 +14,7 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Input } from '../components/common/Input';
+import { Textarea } from '../components/common/Textarea';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
 import { completeModuleActionStep } from '../api/growthApi';
@@ -49,6 +50,9 @@ export function ModuleDetailPage() {
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  // V68 GM-FR-01: the action step note box, open while ticking or editing.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState('');
 
   const load = useCallback(async () => {
     if (!token) {
@@ -92,11 +96,21 @@ export function ModuleDetailPage() {
     }
   }
 
+  function openNote() {
+    setNoteDraft(module?.actionNote ?? '');
+    setNoteOpen(true);
+  }
+
   async function handleActionStep() {
     if (!token) return;
     setSaveError('');
+    if (noteDraft.length > 1000) {
+      setSaveError(t('Keep it to 1,000 characters.'));
+      return;
+    }
     try {
-      setModule(await completeModuleActionStep(token, number, language));
+      setModule(await completeModuleActionStep(token, number, language, noteDraft));
+      setNoteOpen(false);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : t('Unable to save.'));
     }
@@ -153,13 +167,35 @@ export function ModuleDetailPage() {
               <CardHeader title={t('Action step')} />
               <CardContent>
                 <Typography variant="body1">{module.actionStep}</Typography>
-                {module.actionDoneAt ? (
+                {module.actionDoneAt && (
                   <Typography variant="body2" sx={{ mt: 1 }} role="status">
                     {t('Done on {date}. The next module is open.', { date: module.actionDoneAt.slice(0, 10) })}
                   </Typography>
+                )}
+                {module.actionDoneAt && module.actionNote && !noteOpen && (
+                  <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>
+                    {t('Your note: {note}', { note: module.actionNote })}
+                  </Typography>
+                )}
+                {noteOpen ? (
+                  <Stack spacing={1} sx={{ mt: 1 }}>
+                    <label htmlFor="action-step-note">
+                      <Typography variant="body2">{t('Note (optional)')}</Typography>
+                    </label>
+                    <Textarea id="action-step-note" value={noteDraft} maxLength={1000}
+                      onChange={(event) => setNoteDraft(event.target.value)} />
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                      <Button onClick={() => void handleActionStep()}>{t('Save')}</Button>
+                      <Button variant="secondary" onClick={() => setNoteOpen(false)}>{t('Cancel')}</Button>
+                    </Box>
+                  </Stack>
                 ) : (
                   <Box sx={{ mt: 1 }}>
-                    <Button onClick={() => void handleActionStep()}>{t('I did this action step')}</Button>
+                    {module.actionDoneAt ? (
+                      <Button variant="secondary" onClick={openNote}>{module.actionNote ? t('Edit note') : t('Add a note')}</Button>
+                    ) : (
+                      <Button onClick={openNote}>{t('I did this action step')}</Button>
+                    )}
                   </Box>
                 )}
               </CardContent>

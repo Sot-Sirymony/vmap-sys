@@ -51,4 +51,27 @@ public class GoalGap extends BaseAuditableEntity {
 
     @Column(name = "archived", nullable = false)
     private boolean archived;
+
+    /** V68 (D-68-4, BR-68-4): the one source, when it is a partner. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "partner_id")
+    private Partner partner;
+
+    /** V68 (D-68-4, BR-68-4): the one source, when it is a helper. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "helper_id")
+    private Helper helper;
+
+    /** V68 (D-68-5): MONEY, TIME, EQUIPMENT, CONTACTS or OTHER, on resource gaps only. */
+    @Column(name = "resource_type", length = 20)
+    private String resourceType;
+
+    /** V68 (GM-FR-05): when the gap was closed; null while open. */
+    @Column(name = "closed_at")
+    private java.time.Instant closedAt;
+
+    /** BR-68-8: only an open gap with no source of any type needs one. */
+    public boolean sourceNeeded() {
+        return closedAt == null && partner == null && helper == null && (source == null || source.isBlank());
+    }
 }

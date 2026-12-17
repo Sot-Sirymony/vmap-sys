@@ -211,9 +211,9 @@ public class ExcelService {
                             .toList(), headerStyle);
 
             // V27 SR-FR-16: "Started" and "Cycle Days" are added last, so older workbooks keep their column positions. Import ignores them.
-            writeRows(workbook, TASKS, List.of("ID", CODE, "Step ID", TITLE, "Owner", PRIORITY, "Start Date", "Due Date", STATUS, "Progress", "Blocker", "Next Action", "Energy", "Started", "Cycle Days", "Source"),
+            writeRows(workbook, TASKS, List.of("ID", CODE, "Step ID", TITLE, "Owner", PRIORITY, "Start Date", "Due Date", STATUS, "Progress", "Blocker", "Next Action", "Energy", "Started", "Cycle Days", "Source", "Planned Week"),
                     tasks.stream()
-                            .map(item -> List.of(item.id(), item.code(), item.stepId(), item.title(), item.owner(), item.priority(), value(item.startDate()), item.dueDate(), item.status(), item.progressPercent(), value(item.blockerReason()), value(item.nextAction()), value(item.energyDemand()), value(item.startedAt()), value(item.cycleTimeDays()), sources.getOrDefault("TASK:" + item.id(), "")))
+                            .map(item -> List.of(item.id(), item.code(), item.stepId(), item.title(), item.owner(), item.priority(), value(item.startDate()), item.dueDate(), item.status(), item.progressPercent(), value(item.blockerReason()), value(item.nextAction()), value(item.energyDemand()), value(item.startedAt()), value(item.cycleTimeDays()), sources.getOrDefault("TASK:" + item.id(), ""), value(item.plannedWeek())))
                             .toList(), headerStyle);
 
             // V16 (TL-FR-49): the same plan as weeks, for reading and printing in Excel. Not imported.
@@ -447,9 +447,11 @@ public class ExcelService {
                 growth.chainPlans().stream()
                         .map(item -> List.of(item.chainKey(), value(item.limitingBelief()), value(item.counterStatement()), value(item.weekAction()), item.status()))
                         .toList(), headerStyle);
-        writeRows(workbook, "Goal Gaps", List.of("ID", "Goal ID", TYPE, "Description", "Source", "Source Needed"),
+        writeRows(workbook, "Goal Gaps", List.of("ID", "Goal ID", TYPE, "Description", "Source", "Source Needed",
+                        "Partner ID", "Helper ID", "Resource Type", "Closed At"),
                 growth.goalGaps().stream()
-                        .map(item -> List.of(item.id(), item.goalId(), item.gapType(), item.description(), value(item.source()), item.sourceNeeded()))
+                        .map(item -> List.of(item.id(), item.goalId(), item.gapType(), item.description(), value(item.source()), item.sourceNeeded(),
+                                value(item.partnerId()), value(item.helperId()), value(item.resourceType()), value(item.closedAt())))
                         .toList(), headerStyle);
         writeRows(workbook, "Setbacks", List.of("ID", "Goal ID", "Date", "What Happened", "Result", "Causes", "Lesson", "Next Try", STATUS),
                 growth.setbacks().stream()
@@ -475,6 +477,11 @@ public class ExcelService {
         writeRows(workbook, "Monthly Checks", List.of("Month Start", "Vision Still Fits", "Checked On", "Focus Next Month"),
                 growth.monthlyChecks().stream()
                         .map(item -> List.of(item.monthStart(), value(item.visionStillFits()), value(item.visionCheckedOn()), value(item.nextMonthFocus())))
+                        .toList(), headerStyle);
+        // V68 (GM-NFR-04): every partner status change since V68.
+        writeRows(workbook, "Partner Status Changes", List.of("Partner ID", "From Status", "To Status", "Changed At"),
+                growth.partnerStatusChanges().stream()
+                        .map(item -> List.of(item.partnerId(), item.fromStatus(), item.toStatus(), item.changedAt()))
                         .toList(), headerStyle);
     }
 

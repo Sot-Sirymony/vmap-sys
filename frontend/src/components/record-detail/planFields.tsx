@@ -5,6 +5,7 @@ import { GAP_KINDS } from '../../utils/gapStep';
 import { energyDemandLabels, obstacleTypeLabels, scheduleModeLabels } from '../../utils/enumLabels';
 import { suggestPartnerFor } from '../../utils/partnerSuggestion';
 import { InlineEditText } from './InlineEditText';
+import { PlannedWeekField } from '../tasks/PlannedWeekField';
 
 type Row = { label: string; value: ReactNode };
 type Save = (fn: () => Promise<void>) => () => void;
@@ -119,6 +120,12 @@ export function taskExtraRows(task: TaskItem, locked: boolean, save: Save, saveT
           ))}
         </select>
       ),
+    },
+    // V68 GM-FR-02: Planned week, saved on each choice.
+    {
+      label: tr('Planned week (optional)'),
+      value: <PlannedWeekField value={task.plannedWeek ?? ''} dueDate={task.dueDate} disabled={locked}
+        onChange={(next) => save(() => saveTask({ plannedWeek: next }))()} />,
     },
   ];
 }

@@ -98,6 +98,9 @@ public class AccountService {
             "relationship_entries",
             // V67: the monthly vision check and Focus next month.
             "monthly_checks",
+            // V68: partner stage history (points at partners) and first module opens.
+            "partner_status_changes",
+            "module_opens",
             "report_exports",
             "report_share_links",
             "report_coach_shares",
@@ -254,7 +257,8 @@ public class AccountService {
                 .moduleCompletions(moduleCompletionRepository.findByUser_Id(userId).stream()
                         .map(completion -> new AccountExportResponse.ModuleCompletion(completion.getModuleNumber(),
                                 completion.getCompletedAt(), completion.getRowsJson(), completion.getCoachRating(),
-                                completion.getCoachFeedback(), completion.getCoachRatedAt()))
+                                completion.getCoachFeedback(), completion.getCoachRatedAt(), completion.getActionDoneAt(),
+                                completion.getActionNote()))
                         .toList())
                 .milestones(milestoneRepository.findByUser_Id(userId).stream()
                         .map(milestone -> new AccountExportResponse.Milestone(milestone.getDream().getId(), milestone.getTitle(),

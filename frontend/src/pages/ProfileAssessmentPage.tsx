@@ -16,7 +16,7 @@ import { Loading } from '../components/common/Loading';
 import { ScaleButtons } from '../components/growth/ScaleButtons';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
-import type { ProfileAssessment } from '../types/growth';
+import type { ProfileAssessment, ProfileBand, ProfileTake } from '../types/growth';
 import { BAND_HINTS, BAND_LABELS, PROFILE_STATEMENTS } from '../utils/growthContent';
 import { PageSection } from './PageSection';
 
@@ -66,6 +66,9 @@ export function ProfileAssessmentPage() {
   }
 
   const latest = data?.takes[0];
+  // V68 GM-FR-10: a retake is compared with the take before it; the first take is not.
+  const previous = data?.takes[1];
+  const comparison = latest && previous ? retakeComparison(latest, previous, data?.nextRetakeOn ?? '', t) : null;
 
   return (
     <PageSection title={t('Profile Assessment')} subtitle={t('Ten statements, each 1 to 5: where you stand today as an achiever')}>
@@ -79,6 +82,7 @@ export function ProfileAssessmentPage() {
                 <Typography variant="subtitle1" component="h2">
                   {t('Latest result: {total} of 50, {band}', { total: latest.total, band: t(BAND_LABELS[latest.band]) })}
                 </Typography>
+                {comparison && <Typography variant="body1" sx={{ mt: 0.5 }} role="status">{comparison}</Typography>}
                 <Typography variant="body2" sx={{ mt: 0.5 }}>{t(BAND_HINTS[latest.band])}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                   {t('Taken on {date}.', { date: latest.takenOn })}{' '}
@@ -145,4 +149,18 @@ export function ProfileAssessmentPage() {
       )}
     </PageSection>
   );
+}
+
+const BAND_ORDER: Record<ProfileBand, number> = { DRIFTER: 0, PURSUER: 1, ACHIEVER: 2 };
+
+/** V68 GM-FR-10: the retake line: up a band, the same band or down a band. */
+export function retakeComparison(latest: ProfileTake, previous: ProfileTake, nextOn: string,
+  t: (key: string, values?: Record<string, string | number>) => string): string {
+  const diff = latest.total - previous.total;
+  const signed = diff > 0 ? `+${diff}` : diff < 0 ? `\u2212${-diff}` : t('no change');
+  const values = { total: latest.total, band: t(BAND_LABELS[latest.band]), old: t(BAND_LABELS[previous.band]), n: signed, date: nextOn };
+  const order = BAND_ORDER[latest.band] - BAND_ORDER[previous.band];
+  if (order > 0) return t('{total} of 50 · {band}. Up from {old} ({n}).', values);
+  if (order < 0) return t('{total} of 50 · {band}. Down from {old} ({n}). Scores go up and down; your next take opens on {date}.', values);
+  return t('{total} of 50 · {band}. Same band as last time ({n}).', values);
 }

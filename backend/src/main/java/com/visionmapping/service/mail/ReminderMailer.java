@@ -36,6 +36,16 @@ public class ReminderMailer {
 
     @Async(AsyncConfig.MAIL_EXECUTOR)
     public void send(String email, String body) {
+        sendWithSubject(email, "Your Vision Mapping day", body);
+    }
+
+    /** V68 (GM-FR-12): a reminder with its own subject, such as "Plan your week". */
+    @Async(AsyncConfig.MAIL_EXECUTOR)
+    public void send(String email, String subject, String body) {
+        sendWithSubject(email, subject, body);
+    }
+
+    private void sendWithSubject(String email, String subject, String body) {
         JavaMailSender sender = mailSender.getIfAvailable();
         if (!isConfigured() || sender == null) {
             log.warn("No SMTP server configured (spring.mail.host is unset), so no reminder was emailed to {}.", LogMasks.email(email));
@@ -44,7 +54,7 @@ public class ReminderMailer {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(email);
-        message.setSubject("Your Vision Mapping day");
+        message.setSubject(subject);
         message.setText(body);
         try {
             sender.send(message);

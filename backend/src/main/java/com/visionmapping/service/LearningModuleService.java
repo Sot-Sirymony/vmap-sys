@@ -75,6 +75,7 @@ public class LearningModuleService {
     private final AttitudeCheckInRepository attitudeCheckInRepository;
     private final HabitRepository habitRepository;
     private final PlanStatusService planStatusService;
+    private final com.visionmapping.service.support.ModuleOpenRecorder moduleOpenRecorder;
 
     @Transactional(readOnly = true)
     public List<LearningModuleSummaryResponse> listModules(String language) {
@@ -98,6 +99,7 @@ public class LearningModuleService {
     public LearningModuleDetailResponse getModule(Integer number, String language) {
         LearningModule module = module(number);
         requireUnlocked(module);
+        moduleOpenRecorder.recordFirstOpen(lookup.userId(), number);
         return toDetail(module, language);
     }
 
@@ -135,6 +137,14 @@ public class LearningModuleService {
      * its rule stays done; ticking it then only records the action step.
      */
     public LearningModuleDetailResponse completeActionStep(Integer number, String language) {
+        return completeActionStep(number, null, language);
+    }
+
+    /**
+     * V68 (GM-FR-01): the same, with an optional note. Saving again keeps the
+     * first done date and changes only the note ("Edit note").
+     */
+    public LearningModuleDetailResponse completeActionStep(Integer number, @Nullable String note, String language) {
         LearningModule module = module(number);
         requireUnlocked(module);
         Instant now = Instant.now(clock);
@@ -149,6 +159,7 @@ public class LearningModuleService {
         if (completion.getActionDoneAt() == null) {
             completion.setActionDoneAt(now);
         }
+        completion.setActionNote(note == null || note.isBlank() ? null : note.strip());
         completionRepository.saveAndFlush(completion);
         return toDetail(module, language);
     }
@@ -225,7 +236,8 @@ public class LearningModuleService {
                 completion == null ? null : completion.getCoachFeedback(),
                 completion == null || completion.getCoachRatedBy() == null ? null : completion.getCoachRatedBy().getFullName(),
                 completion == null ? null : completion.getCoachRatedAt(),
-                text.getActionStep(), completion == null ? null : completion.getActionDoneAt());
+                text.getActionStep(), completion == null ? null : completion.getActionDoneAt(),
+                completion == null ? null : completion.getActionNote());
     }
 
     private static ModuleStatus status(@Nullable ModuleCompletion completion, boolean earlierAllComplete) {

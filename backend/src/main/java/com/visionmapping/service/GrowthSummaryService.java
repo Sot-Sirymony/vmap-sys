@@ -110,6 +110,8 @@ public class GrowthSummaryService {
     private final ChainPlanRepository chainPlanRepository;
     private final MonthlyCheckRepository monthlyCheckRepository;
     private final ProverbsText proverbs;
+    private final com.visionmapping.repository.TaskItemRepository taskItemRepository;
+    private final PartnerStageHistoryService stageHistoryService;
 
     /** GS-FR-30: the week starting on the Monday on or before weekStart; this week when left out. */
     public WeeklySummaryResponse weekly(@Nullable LocalDate requested) {
@@ -143,6 +145,8 @@ public class GrowthSummaryService {
                 .filter(entry -> "OPEN".equals(entry.getStatus()))
                 .sorted(Comparator.comparing(RelationshipEntry::getEntryDate).thenComparing(RelationshipEntry::getId))
                 .toList();
+        com.visionmapping.dto.response.WeekPlanResponses.TasksDone tasksDone = TaskWeekPlanService.tasksDone(
+                TaskWeekPlanService.plannedFor(taskItemRepository.findByUser_IdAndArchivedFalse(userId), week));
         return new WeeklySummaryResponse(week, end, !today.isBefore(end),
                 dailyLogService.completeDays(userId, week, end), verses.size(), diligence.percent(), planned.size(), stepsDone,
                 planned.isEmpty() ? null : Math.round(stepsDone * 100f / planned.size()), minutes,
@@ -160,7 +164,8 @@ public class GrowthSummaryService {
                         .map(verse -> VerseService.toResponse(verse, proverbs)).toList(),
                 dailyLogService.streak(userId, streakDay), currentWeek,
                 open.stream().map(entry -> new OpenConflict(entry.getId(), entry.getPerson(), entry.getEntryDate(),
-                        (int) Math.max(0, ChronoUnit.DAYS.between(entry.getEntryDate(), today)))).toList());
+                        (int) Math.max(0, ChronoUnit.DAYS.between(entry.getEntryDate(), today)))).toList(),
+                tasksDone.planned(), tasksDone.done(), tasksDone.percent(), stageHistoryService.between(userId, from, to));
     }
 
     static Engines engines(boolean productivity, boolean partnering, boolean persuasion, boolean persistence, boolean time) {
@@ -181,7 +186,7 @@ public class GrowthSummaryService {
     /** GS-FR-20, BR-13: gaps with no source, "Source needed". */
     private List<NamedItem> gapsWithoutSource(Long userId) {
         return goalGapRepository.findByUser_IdAndArchivedFalse(userId).stream()
-                .filter(gap -> gap.getSource() == null || gap.getSource().isBlank())
+                .filter(GoalGap::sourceNeeded)
                 .sorted(Comparator.comparing(GoalGap::getId))
                 .map(gap -> new NamedItem(gap.getId(), gap.getDescription()))
                 .toList();
@@ -351,13 +356,15 @@ public class GrowthSummaryService {
                 new Measure("stepsDonePercent", thisWeek.stepsDonePercent(), TARGET_STEPS_DONE),
                 new Measure("stepsWithoutBackup", thisWeek.stepsWithoutBackup().size(), 0));
         List<WeekPoint> weeks = new ArrayList<>();
+        List<com.visionmapping.entity.TaskItem> tasks = taskItemRepository.findByUser_IdAndArchivedFalse(userId);
         for (int back = CHART_WEEKS - 1; back >= 0; back--) {
             LocalDate start = week.minusWeeks(back);
             List<VisionStep> planned = visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeek(userId, start);
             long done = planned.stream().filter(step -> step.getStatus() == WorkStatus.COMPLETED).count();
             weeks.add(new WeekPoint(start, topThreeService.diligence(userId, start).percent(),
                     planned.isEmpty() ? null : Math.round(done * 100f / planned.size()),
-                    dailyLogService.completeDays(userId, start, start.plusDays(6))));
+                    dailyLogService.completeDays(userId, start, start.plusDays(6)),
+                    TaskWeekPlanService.tasksDone(TaskWeekPlanService.plannedFor(tasks, start)).percent()));
         }
         return new GrowthDashboardResponse(current == null ? null : current.getId(), current == null ? null : current.getTitle(),
                 launchStage(userId, current), thisWeek, streak, wisdom, mentoring, conversion, band,

@@ -212,7 +212,10 @@ export function RecordDetail({
   async function saveTask(changes: Partial<TaskItem>) {
     if (!task) return;
     const next = { ...task, ...changes };
-    await updateTask(token, task.id, taskRequest(next));
+    const request = taskRequest(next);
+    // V68 GM-FR-02: the planned week is sent only when it is the change ('' clears it).
+    if ('plannedWeek' in changes) request.plannedWeek = changes.plannedWeek ?? '';
+    await updateTask(token, task.id, request);
     await afterSave();
     // FR-34.4: a DRAIN task that tips its week over the limit gets a prompt; it never blocks the save.
     if (plan && ('energyDemand' in changes || 'dueDate' in changes)) {

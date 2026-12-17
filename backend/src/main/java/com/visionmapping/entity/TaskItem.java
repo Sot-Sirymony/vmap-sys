@@ -159,6 +159,10 @@ public class TaskItem extends BaseAuditableEntity {
     @Setter(AccessLevel.NONE)
     private int blockedCount = 0;
 
+    /** V68 (GM-FR-02, D-68-1, BR-68-1): the Monday of the week it is planned for; null uses the due date. */
+    @Column(name = "planned_week")
+    private LocalDate plannedWeek;
+
     /**
      * Everything a participant edits on a task, already checked for format by
      * the service (progress normalised to 0–100, step owned by the user).

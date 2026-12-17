@@ -17,7 +17,7 @@ public final class GrowthMetricsResponses {
      * One figure. value is null when tooFew (fewer than 10 users in its base) or when there is nothing to measure.
      * unit is PERCENT or MINUTES; atMost says the target is a ceiling (routine time) rather than a floor.
      */
-    public record Metric(String key, Double value, String unit, double target, boolean atMost, Boolean met, boolean tooFew,
+    public record Metric(String key, Double value, String unit, Double target, boolean atMost, Boolean met, boolean tooFew,
             int base) {
     }
 
@@ -28,7 +28,8 @@ public final class GrowthMetricsResponses {
     }
 
     /** month is YYYY-MM (UTC). sections are Wisdom then Shared; V68 and V69 add theirs between them. */
-    public record Report(String month, Instant updatedAt, int activeUsers, List<Section> sections) {
+    /** stageHistorySince (V68 GM-FR-11): users who signed up before it are left out of Partner agreed. */
+    public record Report(String month, Instant updatedAt, int activeUsers, List<Section> sections, java.time.LocalDate stageHistorySince) {
         public Report {
             sections = Copies.list(sections);
         }

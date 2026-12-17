@@ -6580,3 +6580,17 @@ h4 {
     display: none !important;
   }
 }
+
+/* V68 GM-FR-03: This week's plan rows. */
+.week-plan-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.week-plan-list li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

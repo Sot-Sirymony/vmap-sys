@@ -52,7 +52,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
   }, [token]);
 
   async function save(enabled: boolean, reminderEmail: string, savedNotice: string,
-    report?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean; morning?: boolean; evening?: boolean; weeklyReview?: boolean; morningHour?: number; eveningHour?: number }) {
+    report?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean; morning?: boolean; evening?: boolean; weeklyReview?: boolean; planWeek?: boolean; morningHour?: number; eveningHour?: number }) {
     if (!token) {
       return;
     }
@@ -210,6 +210,8 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
                   ['evening', t('Evening: reflect on the day'), 'eveningHour',
                     reminders.eveningHour ?? reminders.defaultEveningHour ?? 19],
                   ['weeklyReview', t('Sunday: your weekly review is open'), null, null],
+                  // V68 GM-FR-12: sent on Mondays at the Morning hour.
+                  ['planWeek', t('Plan your week (Mondays)'), null, null],
                 ] as const).map(([key, label, hourKey, hour]) => (
                   <Box key={key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                     <FormControlLabel

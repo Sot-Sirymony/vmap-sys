@@ -53,9 +53,12 @@ public class LearningModuleController {
     }
 
     @Operation(summary = "Tick a module's action step, which completes it (V66, D-66-8)")
-    @PutMapping("/{number}/action-step")
+    @PutMapping(value = "/{number}/action-step", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<LearningModuleDetailResponse> completeActionStep(@PathVariable @Positive Integer number,
-            @RequestParam(defaultValue = "en") String language) {
-        return ResponseEntity.ok(service.completeActionStep(number, language));
+            @RequestParam(defaultValue = "en") String language,
+            // V68 (GM-FR-01): the optional note; sending it again edits it.
+            @Valid @RequestBody(required = false) com.visionmapping.dto.request.GrowthRequests.ActionStepRequest request) {
+        String note = request == null ? null : request.note();
+        return ResponseEntity.ok(service.completeActionStep(number, note, language));
     }
 }

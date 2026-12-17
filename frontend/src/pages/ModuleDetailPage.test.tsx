@@ -58,18 +58,32 @@ describe('ModuleDetailPage', () => {
     expect(await screen.findByText('Finish the earlier modules to unlock this one.')).toBeInTheDocument();
   });
 
-  it('completes the action step, which opens the next module (V66 GS-FR-19)', async () => {
+  it('completes the action step with an optional note, which opens the next module (V66 GS-FR-19, V68 GM-FR-01)', async () => {
     vi.mocked(getModule).mockResolvedValue({ ...base, actionStep: 'Tell one person your dream this week.', actionDoneAt: null });
     vi.mocked(completeModuleActionStep)
       .mockRejectedValueOnce(new Error('Try again later.'))
-      .mockResolvedValueOnce({ ...base, actionStep: 'Tell one person your dream this week.', actionDoneAt: '2026-12-16T09:00:00' });
+      .mockResolvedValueOnce({ ...base, actionStep: 'Tell one person your dream this week.', actionDoneAt: '2026-12-16T09:00:00',
+        actionNote: 'Called two people' })
+      .mockResolvedValueOnce({ ...base, actionStep: 'Tell one person your dream this week.', actionDoneAt: '2026-12-16T09:00:00',
+        actionNote: 'Called three people' });
     renderPage();
 
     expect(await screen.findByText('Tell one person your dream this week.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'I did this action step' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Try again later.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'I did this action step' }));
+    await userEvent.type(screen.getByLabelText('Note (optional)'), 'Called two people');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Done on 2026-12-16. The next module is open.')).toBeInTheDocument();
-    expect(completeModuleActionStep).toHaveBeenCalledWith('token', 1, 'en');
+    expect(screen.getByText('Your note: Called two people')).toBeInTheDocument();
+    expect(completeModuleActionStep).toHaveBeenLastCalledWith('token', 1, 'en', 'Called two people');
+
+    // AC-68-02: Edit note keeps the date and shows the new note.
+    await userEvent.click(screen.getByRole('button', { name: 'Edit note' }));
+    const box = screen.getByLabelText('Note (optional)');
+    await userEvent.clear(box);
+    await userEvent.type(box, 'Called three people');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Your note: Called three people')).toBeInTheDocument();
   });
 });

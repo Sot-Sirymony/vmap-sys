@@ -65,6 +65,9 @@ public class GrowthLogService {
     private final RelationshipEntryRepository relationshipRepository;
     private final PassionCheckRepository passionCheckRepository;
     private final DreamRepository dreamRepository;
+    private final com.visionmapping.repository.PartnerRepository partnerRepository;
+    private final com.visionmapping.repository.HelperRepository helperRepository;
+    private final java.time.Clock clock;
 
     // ---- Gaps per goal (GS-FR-20, BR-13) ----
 
@@ -93,15 +96,53 @@ public class GrowthLogService {
         own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived, "Gap").setArchived(true);
     }
 
-    private static void fillGap(GoalGap gap, GoalGapRequest request) {
+    /** V68 (GM-FR-05, BR-68-8): a closed gap leaves "Source needed"; reopening brings it back. */
+    public GoalGapResponse setGapClosed(Long id, boolean closed) {
+        GoalGap gap = own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived, "Gap");
+        if (closed && gap.getClosedAt() == null) {
+            gap.setClosedAt(java.time.Instant.now(clock));
+        } else if (!closed) {
+            gap.setClosedAt(null);
+        }
+        return gap(gap);
+    }
+
+    /**
+     * V68 (D-68-4, BR-68-4): one source of one type. A partner or helper must
+     * be the user's own; anyone else's is "not found". The resource type is
+     * kept on resource gaps only (D-68-5).
+     */
+    private void fillGap(GoalGap gap, GoalGapRequest request) {
+        String text = blankToNull(request.source());
+        int sources = (text == null ? 0 : 1) + (request.partnerId() == null ? 0 : 1) + (request.helperId() == null ? 0 : 1);
+        if (sources > 1) {
+            throw new com.visionmapping.exception.BusinessRuleException("Choose one source: a partner, a helper or text.");
+        }
         gap.setGapType(request.gapType());
         gap.setDescription(request.description().trim());
-        gap.setSource(blankToNull(request.source()));
+        gap.setSource(text);
+        gap.setPartner(request.partnerId() == null ? null : ownedSource(partnerRepository, request.partnerId(),
+                partner -> partner.getUser().getId(), com.visionmapping.entity.Partner::isArchived));
+        gap.setHelper(request.helperId() == null ? null : ownedSource(helperRepository, request.helperId(),
+                helper -> helper.getUser().getId(), com.visionmapping.entity.Helper::isArchived));
+        gap.setResourceType("RESOURCE".equals(request.gapType()) ? blankToNull(request.resourceType()) : null);
+    }
+
+    private <T> T ownedSource(JpaRepository<T, Long> repository, Long id, Function<T, Long> owner,
+            java.util.function.Predicate<T> archived) {
+        return repository.findById(id)
+                .filter(entity -> owner.apply(entity).equals(lookup.userId()) && !archived.test(entity))
+                .orElseThrow(() -> new ResourceNotFoundException("We could not find this item."));
     }
 
     static GoalGapResponse gap(GoalGap gap) {
         return new GoalGapResponse(gap.getId(), gap.getGoal().getId(), gap.getGapType(), gap.getDescription(), gap.getSource(),
-                gap.getSource() == null, gap.getCreatedAt());
+                gap.sourceNeeded(), gap.getCreatedAt(),
+                gap.getPartner() == null ? null : gap.getPartner().getId(),
+                gap.getPartner() == null ? null : gap.getPartner().getName(),
+                gap.getHelper() == null ? null : gap.getHelper().getId(),
+                gap.getHelper() == null ? null : gap.getHelper().getName(),
+                gap.getResourceType(), gap.getClosedAt());
     }
 
     // ---- Setbacks and attempts (GS-FR-23, BR-14) ----
