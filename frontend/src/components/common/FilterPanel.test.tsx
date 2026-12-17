@@ -41,4 +41,21 @@ describe('FilterPanel', () => {
     rerender(<FilterPanel activeCount={0}><span /></FilterPanel>);
     expect(screen.queryByText('0')).not.toBeInTheDocument();
   });
+
+  it('keeps the lead control in view and starts closed with no filter set (FR-70-06)', () => {
+    const { container } = render(<FilterPanel lead={<input aria-label="Search" />}><label>Kind<input /></label></FilterPanel>);
+    expect(screen.getByRole('textbox', { name: 'Search' })).toBeInTheDocument();
+    expect(container.querySelector('.filter-panel--compact')).not.toBeNull();
+    const toggle = screen.getByRole('button', { name: /filters/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // The lead sits beside the toggle, outside the part that folds away.
+    const content = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+    expect(content).not.toContainElement(screen.getByRole('textbox', { name: 'Search' }));
+  });
+
+  it('starts open when a filter is already set (FR-70-06)', () => {
+    render(<FilterPanel lead={<input aria-label="Search" />} activeCount={2}><span /></FilterPanel>);
+    expect(screen.getByRole('button', { name: /filters/i })).toHaveAttribute('aria-expanded', 'true');
+  });
 });
+

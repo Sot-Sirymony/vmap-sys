@@ -56,6 +56,10 @@ export function storyLine(story: Story, today: string): string {
     return tr('{name} has helped.', { name: done.name });
   }
   const toAsk = story.helpers.filter((helper) => helper.helpStatus === 'TO_ASK').length;
+  // FR-70-02: a helper's own story speaks about the helper, not about finding one.
+  if (story.kind === 'helper') {
+    return story.helpers.some((helper) => helper.obstacleId) ? tr('Not asked yet.') : tr('Not on any obstacle yet.');
+  }
   if (toAsk > 0) {
     return toAsk === 1 ? tr('1 person or resource could help. Ask them.')
       : tr('{count} people or resources could help. Ask one.', { count: toAsk });

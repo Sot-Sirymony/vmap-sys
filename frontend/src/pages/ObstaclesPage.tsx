@@ -1,7 +1,9 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Stack from '@mui/material/Stack';
 import { followUpsBySource } from '../components/follow-ups/FollowUpHistory';
 import { useFollowUps } from '../hooks/useFollowUps';
-import { HelpWithThis, PageAssistantProvider, PageHelpButton, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
+import { HelpWithThis, PageAssistantProvider, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
 import { BlockedTasksCard, ObstaclePriorityCard } from '../components/obstacles/ObstacleListHelpers';
 import { ObstacleFormFields } from '../components/obstacles/ObstacleFormFields';
 import { ObstacleCard, OPTIONAL_OBSTACLE_COLUMNS, hasNoNextAction, helperSummary, obstacleColumns } from '../components/obstacles/obstacleTable';
@@ -60,11 +62,18 @@ export { hasNoNextAction, helperSummary };
 export function ObstaclesPage() {
   const { token, user } = useAuth();
   const navigate = useNavigate();
+  const lastCreated = useRef<Obstacle | null>(null);
+  const [offerHelp, setOfferHelp] = useState<Obstacle | null>(null);
   const crud = useCrudEntity<Obstacle, ObstacleRequest>({
     token,
     entityLabel: 'obstacles',
     list: listObstacles,
-    create: createObstacle,
+    // FR-70-04: keep the new obstacle, so the page can offer help with it.
+    create: async (token: string, request: ObstacleRequest) => {
+      const created = await createObstacle(token, request);
+      lastCreated.current = created;
+      return created;
+    },
     update: updateObstacle,
     archive: archiveObstacle,
     permanentlyDelete: permanentlyDeleteObstacle,
@@ -284,11 +293,12 @@ export function ObstaclesPage() {
     const open = !obstacle.archived && isOpenObstacle(obstacle);
     return (
       <>
+      {/* FR-70-11: Get help in words on every open obstacle. */}
+      {open && <Button type="button" variant="secondary" onClick={() => setGetHelp({ obstacle })}>{tr('Get help')}</Button>}
       <HelpWithThis compact area="item" itemId={obstacle.id} title={obstacle.title} />
       <RowActionsMenu
         onEdit={() => startEdit(obstacle)}
         extraActions={[
-          ...(open ? [{ label: tr('Get help'), onClick: () => setGetHelp({ obstacle }) }] : []),
           // V42 (D-42-5): a next action for the obstacle itself, one open at a time.
           ...(open && !actionIsOpen(obstacle.action)
             ? [
@@ -333,7 +343,11 @@ export function ObstaclesPage() {
   // FR-57.4-style: only letters actually in use are offered.
   const letterRankOptions = letterRankFilterOptions(crud.items);
   const openInDrawer = (obstacle: Obstacle) => drawer.open('obstacle', obstacle.id);
-  const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleActions });
+  // FR-70-10: an open obstacle with no helpers points to the helpers already kept for its kind.
+  const fitsFor = (obstacle: Obstacle) => (isOpenObstacle(obstacle) && !obstacle.archived
+    ? helpers.filter((helper) => !helper.archived && helper.category === obstacle.obstacleType).length : 0);
+  const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleActions,
+    fitsFor, onFindHelp: (obstacle) => setGetHelp({ obstacle }) });
 
   // V15 (AH-FR-05, AH-FR-06): while the form is open, the assistant reads it as typed and a card fills one field.
   const formOpen = createOpen || crud.editingId !== null;
@@ -353,24 +367,21 @@ export function ObstaclesPage() {
     <PageSection
       title={tr('Obstacles')}
       subtitle={tr('Track blockers and the support needed to resolve them.')}
-      actions={(
-        <>
-          <PageHelpButton />
-          {/* V48 (FR-48-06, Q-48-2): Get help is the main way in; this is the long way. */}
-          <Button type="button" variant="text" onClick={() => setCreateOpen(true)}>{tr('Add without help')}</Button>
-        </>
-      )}
+      // FR-70-03 (D-70-1): one primary add; Get help stays in the journey header.
+      actions={<Button type="button" onClick={() => { setOfferHelp(null); setCreateOpen(true); }}>{tr('Add obstacle')}</Button>}
     >
       <JourneyHeader page="obstacles" token={token} onGetHelp={() => setGetHelp({ obstacle: null })} reloadKey={crud.items} />
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Add obstacle')}
+        createTitle={tr('Add obstacle')}
         editTitle={tr('Edit obstacle')}
         saving={crud.saving}
         creating={createOpen}
         onCreatingChange={setCreateOpen}
         hideTrigger
         onSubmit={handleSubmit}
+        onCreated={(keptOpen) => setOfferHelp(keptOpen ? null : lastCreated.current)}
         onCancelEdit={cancelEdit}
       >
         <ObstacleFormFields
@@ -384,6 +395,18 @@ export function ObstaclesPage() {
           onActionCreated={() => void crud.reload()}
         />
       </CrudModalForm>
+      {offerHelp && (
+        // FR-70-04 (D-70-1): after adding, offer the rest of Get help for this obstacle.
+        <Alert severity="success" role="status" className="offer-help"
+          action={(
+            <Stack direction="row" spacing={1}>
+              <Button type="button" onClick={() => { setGetHelp({ obstacle: offerHelp }); setOfferHelp(null); }}>{tr('Find who can help')}</Button>
+              <Button type="button" variant="secondary" onClick={() => setOfferHelp(null)}>{tr('Not now')}</Button>
+            </Stack>
+          )}>
+          {tr('Added "{title}". Who or what could help with it?', { title: offerHelp.title })}
+        </Alert>
+      )}
       {crud.loading && <Loading variant="table" />}
       {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
       <SummaryStrip
@@ -406,8 +429,9 @@ export function ObstaclesPage() {
           <Button type="button" variant="secondary" onClick={() => setFilterPlacement('unplaced')}>{tr('Show them')}</Button>
         </div>
       )}
-      <FilterPanel activeCount={[searchTerm, filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length}>
-        <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />
+      {/* FR-70-06: search in view; the other filters behind "Filters". */}
+      <FilterPanel activeCount={[filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length + (crud.showArchived ? 1 : 0)}
+        lead={<SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />}>
         <FilterSelect label={tr('Kind')} value={filterObstacleType} onChange={setFilterObstacleType} options={optionsFromLabels(obstacleTypeLabels)} />
         <FilterSelect label={tr('Severity')} value={filterSeverity} onChange={setFilterSeverity} options={optionsFromLabels(severityLabels)} />
         {letterRankOptions.length > 0 && (

@@ -46,4 +46,15 @@ describe('storyLine (FR-48-03)', () => {
     expect(storyLine(story({ kind: 'partner', obstacles: [], partners: [{ id: 3, code: 'P-003', name: 'Vanna', status: 'ACTIVE' }] }), TODAY))
       .toBe('No message to Vanna yet.');
   });
+
+  it("speaks about the helper on a helper's own story (FR-70-02)", () => {
+    const own = { helperId: 5, name: 'Bank adviser', kind: 'PERSON' as const };
+    expect(storyLine(story({ kind: 'helper', id: 5, obstacles: [], helpers: [{ ...own, helpStatus: null }] }), TODAY))
+      .toBe('Not on any obstacle yet.');
+    expect(storyLine(story({ kind: 'helper', id: 5, helpers: [{ ...own, obstacleId: 1, helpStatus: 'TO_ASK' }] }), TODAY))
+      .toBe('Not asked yet.');
+    expect(storyLine(story({ kind: 'helper', id: 5, helpers: [{ ...own, obstacleId: 1, helpStatus: 'HELPING' }] }), TODAY))
+      .toBe('Bank adviser is helping.');
+  });
 });
+

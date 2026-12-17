@@ -33,8 +33,9 @@ const open = (partner: Partner) => {
 /** The value shown next to a label in a profile or vetting list. */
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
 
-const currentStage = () => screen.getAllByText(/^(Identify|Contact|Recruit|Utilize|Done)$/)
-  .find((element) => getComputedStyle(element).fontWeight === '700')?.textContent;
+// FR-70-13 (D-70-2): the one stage path marks its current stage.
+const currentStage = () => within(screen.getByRole('list', { name: 'Stage' })).getAllByRole('listitem')
+  .find((element) => element.getAttribute('aria-current') === 'step')?.textContent;
 
 describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
   beforeEach(() => {
@@ -51,12 +52,16 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
   });
   afterEach(() => setCurrentLanguage('en'));
 
-  it('shows the profile, with a dash for anything not recorded', async () => {
+  it('shows only the profile details that are filled in, with Add details and the actions at the top (FR-70-13)', async () => {
     open(aPartner({ id: 1, code: 'P-001', name: 'Dr. Mentor', role: 'Research lead', email: 'mentor@example.com', supportType: 'MENTOR', offerType: 'RECOGNITION', workStyleType: 'PLANNER' }));
     expect(await screen.findByRole('heading', { name: 'Dr. Mentor (P-001)' })).toBeInTheDocument();
     expect(valueOf('Role')).toHaveTextContent('Research lead');
     expect(valueOf('Email')).toHaveTextContent('mentor@example.com');
-    expect(valueOf('Phone')).toHaveTextContent('-');
+    expect(screen.queryByText('Phone')).not.toBeInTheDocument();
+    expect(screen.queryByText('Notes')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Write a message' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add details' })).not.toBeInTheDocument();
     expect(valueOf('Support Type')).toHaveTextContent('Mentor');
     expect(valueOf('Offer Type')).toHaveTextContent('Recognition');
     expect(valueOf('Work Style')).toHaveTextContent('Planner');
@@ -78,16 +83,26 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
   });
 
   it.each([
-    ['TO_CONTACT', {}, 'Identify'],
-    ['CONTACTED', {}, 'Contact'],
-    ['AGREED', {}, 'Recruit'],
-    ['ACTIVE', {}, 'Recruit'],
-    ['ACTIVE', { relatedDreamId: 2 }, 'Utilize'],
-    ['COMPLETED', {}, 'Done'],
-  ] as const)('places a %s partner %o at the %s stage', async (status, links, stage) => {
-    open(aPartner({ status, ...links }));
-    await screen.findByText('Recruitment stage');
+    ['TO_CONTACT', 'Identified'],
+    ['CONTACTED', 'Contacted'],
+    ['IN_TALKS', 'In talks'],
+    ['WAITING', 'In talks'],
+    ['AGREED', 'Agreed'],
+    ['ACTIVE', 'Agreed'],
+    ['COMPLETED', 'Agreed'],
+    ['DECLINED', 'Declined'],
+  ] as const)('places a %s partner at the %s stage, the one the list shows (D-70-2)', async (status, stage) => {
+    open(aPartner({ status }));
+    await screen.findByRole('list', { name: 'Stage' });
     expect(currentStage()).toBe(stage);
+    // The stage shows once: no separate status badge or "Stage:" line.
+    expect(screen.queryByText(/^Stage: /)).not.toBeInTheDocument();
+  });
+
+  it('offers Add details when most of the profile is empty (FR-70-13)', async () => {
+    open(aPartner({ id: 7, role: undefined, organization: undefined, email: undefined, phone: undefined, notes: undefined }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add details' }));
+    expect(currentLocation()).toBe('/partners?edit=7');
   });
 
   it('shows the integrity vetting record for a financial partner, with flagged concerns and the reason to proceed', async () => {
@@ -107,7 +122,7 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
     unmount();
 
     open(aPartner({ supportType: 'MENTOR' }));
-    await screen.findByText('Recruitment stage');
+    await screen.findByRole('list', { name: 'Stage' });
     expect(screen.queryByText('Integrity vetting')).not.toBeInTheDocument();
   });
 
@@ -136,12 +151,12 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
     expect(currentLocation()).toBe('/partners');
   });
 
-  it('shows the recruitment stages in Khmer (COV-NFR-08)', async () => {
+  it('shows the stages in Khmer (COV-NFR-08)', async () => {
     setCurrentLanguage('km');
     open(aPartner({ status: 'TO_CONTACT' }));
     await screen.findByRole('heading', { name: /Dr\. Mentor/ });
-    expect(screen.getByText('ដំណាក់កាលជ្រើសរើស')).toBeInTheDocument();
-    expect(screen.getByText('កំណត់')).toBeInTheDocument();
+    expect(screen.getByText('បានកំណត់')).toBeInTheDocument();
+    expect(screen.getByText('កំពុងពិភាក្សា')).toBeInTheDocument();
     expect(screen.getByText('ការងារដែលភ្ជាប់')).toBeInTheDocument();
   });
 });

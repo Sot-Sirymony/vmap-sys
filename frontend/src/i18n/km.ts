@@ -6344,4 +6344,13 @@ export const km: Record<string, string> = {
   'Add as a new partner': 'បន្ថែមជាដៃគូថ្មី',
   'Saved with the status To contact.': 'រក្សាទុកជាមួយស្ថានភាព ត្រូវទាក់ទង។',
   'Save partner': 'រក្សាទុកដៃគូ',
+  // V70 (BRD 70): Obstacles, Helpers and Partners made easy to use. For Khmer review (km-review-v70.csv).
+  'Helping with': 'កំពុងជួយលើ',
+  'Not asked yet.': 'មិនទាន់បានសុំទេ។',
+  'Find who can help': 'រកអ្នកដែលអាចជួយ',
+  'Added "{title}". Who or what could help with it?': 'បានបន្ថែម "{title}"។ តើអ្នកណា ឬអ្វីអាចជួយបាន?',
+  '1 helper fits': 'អ្នកជួយ 1 សមស្រប',
+  '{count} helpers fit': 'អ្នកជួយ {count} សមស្រប',
+  'To change it, edit the status.': 'ដើម្បីប្តូរ សូមកែស្ថានភាព។',
+  'Add details': 'បន្ថែមព័ត៌មានលម្អិត',
 };

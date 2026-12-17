@@ -29,7 +29,6 @@ import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
-import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
@@ -289,10 +288,15 @@ export function PartnersPage() {
 
   // Column keys double as the server's sort fields, so they match Partner's JPA property names.
   const columns: DataTableColumn<Partner>[] = [
-    { key: 'code', label: tr('Code'), sortValue: (partner) => partner.code, sx: { fontSize: 'var(--font-caption)', color: 'var(--text-label)' }, render: (partner) => <RecordCode code={partner.code} /> },
     {
+      // FR-70-12: the name first; the code sits under it in small text.
       key: 'name', label: tr('Name'), sortValue: (partner) => partner.name, sx: { fontWeight: 500 },
-      render: (partner) => <button type="button" className="link-button row-title-link" onClick={() => drawer.open('partner', partner.id)}>{partner.name}</button>,
+      render: (partner) => (
+        <span className="name-with-code">
+          <button type="button" className="link-button row-title-link" onClick={() => drawer.open('partner', partner.id)}>{partner.name}</button>
+          <RecordCode code={partner.code} />
+        </span>
+      ),
     },
     {
       key: 'supportType',
@@ -301,13 +305,7 @@ export function PartnersPage() {
       render: (partner) => partnerSupportTypeLabels[partner.supportType],
     },
     {
-      key: 'status',
-      label: tr('Status'),
-      sortValue: (partner) => partner.status,
-      render: (partner) => <StatusBadge status={partner.status} />,
-    },
-    {
-      // V66 (GS-FR-21, D-66-5): the stage the status belongs to.
+      // V66 (GS-FR-21, D-66-5), FR-70-12 (D-70-2): the one progress column.
       key: 'stage',
       label: tr('Stage'),
       sortValue: (partner) => partnerStage(partner.status),
@@ -343,13 +341,13 @@ export function PartnersPage() {
     <PageSection
       title={tr('Partners')}
       subtitle={tr('Track mentors, experts, advisors, and resources.')}
-      actions={<Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create partner')}</Button>}
+      actions={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Add partner')}</Button>}
     >
       <JourneyHeader page="partners" token={token} />
       <CrudModalForm
         editing={crud.editingId !== null}
-        createLabel={tr('Create partner')}
-        createTitle={tr('New partner')}
+        createLabel={tr('Add partner')}
+        createTitle={tr('Add partner')}
         editTitle={tr('Edit partner')}
         saving={crud.saving}
         creating={createOpen}
@@ -370,15 +368,18 @@ export function PartnersPage() {
           { key: 'waiting', label: 'waiting', count: crud.items.filter((partner) => partner.status === 'WAITING').length, active: filterStatus === 'WAITING', onClick: () => setFilterStatus(filterStatus === 'WAITING' ? '' : 'WAITING') },
         ]}
       />
-      <FilterPanel activeCount={[searchTerm, filterSupportType, filterStatus, filterDreamId].filter(Boolean).length}>
-        <SearchBar
-          value={searchTerm}
-          onChange={(value) => {
-            setSearchTerm(value);
-            setPage(0);
-          }}
-          entityLabel="partners"
-        />
+      {/* FR-70-06: search in view; the other filters behind "Filters". */}
+      <FilterPanel activeCount={[filterSupportType, filterStatus, filterDreamId].filter(Boolean).length}
+        lead={(
+          <SearchBar
+            value={searchTerm}
+            onChange={(value) => {
+              setSearchTerm(value);
+              setPage(0);
+            }}
+            entityLabel="partners"
+          />
+        )}>
         <FilterSelect
           label={tr('Support Type')}
           value={filterSupportType}
@@ -449,7 +450,7 @@ export function PartnersPage() {
             <div className="support-card">
               <div className="support-card__head">
                 <button type="button" className="link-button support-card__title" onClick={() => drawer.open('partner', partner.id)}>{partner.name}</button>
-                <StatusBadge status={partner.status} />
+                <span className="support-card__stage">{tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)])}</span>
               </div>
               <p className="support-card__story">
                 {[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}

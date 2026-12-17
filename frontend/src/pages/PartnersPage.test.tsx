@@ -90,11 +90,12 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     expect(screen.queryByRole('menuitem', { name: 'Add task' })).not.toBeInTheDocument();
   });
 
-  it('lists partners with their support type and status, and counts them by status', async () => {
+  it('lists partners with their support type and one stage column, and counts them by status (FR-70-12)', async () => {
     renderPage(<PartnersPage />);
     expect(await screen.findByText('Dr. Mentor', { selector: 'td, td *' })).toBeInTheDocument();
     expect(within(row('Dr. Mentor')).getByText('Mentor')).toBeInTheDocument();
-    expect(within(row('Dr. Mentor')).getByText('TO CONTACT')).toBeInTheDocument();
+    expect(within(row('Dr. Mentor')).getByText('Identified')).toBeInTheDocument();
+    expect(within(row('Dr. Mentor')).queryByText('TO CONTACT')).not.toBeInTheDocument();
     expect(within(row('Health Fund')).getByText('Financial')).toBeInTheDocument();
     expect(partnerApi.listPartners).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { supportType: '', status: '', dreamId: '' });
     expect(screen.getByRole('button', { name: /1 to contact/ })).toBeInTheDocument();
@@ -104,7 +105,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
   it('adds a partner linked to a dream, goal, step and task, with support type and contact status', async () => {
     renderPage(<PartnersPage />);
     await screen.findByText('Dr. Mentor', { selector: 'td, td *' });
-    await userEvent.click(screen.getByRole('button', { name: 'Create partner' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add partner' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Prof. Chan');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Email/ }), 'chan@example.com');
@@ -119,7 +120,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await chooseOption(dialog, 'Goal', 'Prepare one concept note');
     await chooseOption(dialog, 'Step', 'Search literature');
     await chooseOption(dialog, 'Task', 'Search PubMed');
-    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create partner' }).at(-1)!);
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Add partner' }).at(-1)!);
 
     await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({
       name: 'Prof. Chan', email: 'chan@example.com', phone: undefined, supportType: 'EXPERT', status: 'CONTACTED', offerType: 'RECOGNITION',

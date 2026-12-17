@@ -11,6 +11,11 @@ type FilterPanelProps = {
    * mobile toggle, so a filtered list never looks mysteriously short.
    */
   activeCount?: number;
+  /**
+   * FR-70-06: a control kept in view at every size, normally the search box.
+   * With it, the other filters sit behind the "Filters" button on desktop too.
+   */
+  lead?: ReactNode;
 };
 
 /**
@@ -20,12 +25,12 @@ type FilterPanelProps = {
  * is what a phone shows above the fold. The toggle is display:none on
  * desktop, which is also what keeps the open/closed state harmless there.
  */
-export function FilterPanel({ children, activeCount = 0 }: FilterPanelProps) {
-  const [open, setOpen] = useState(false);
+export function FilterPanel({ children, activeCount = 0, lead }: FilterPanelProps) {
+  // FR-70-06: a compact panel starts open when a filter is already narrowing the list.
+  const [open, setOpen] = useState(Boolean(lead) && activeCount > 0);
   const contentId = useId();
 
-  return (
-    <Card className="filter-panel">
+  const toggle = (
       <ButtonBase
         className="filter-panel-toggle"
         onClick={() => setOpen((current) => !current)}
@@ -41,6 +46,10 @@ export function FilterPanel({ children, activeCount = 0 }: FilterPanelProps) {
           className={`filter-panel-chevron${open ? ' filter-panel-chevron--open' : ''}`}
         />
       </ButtonBase>
+  );
+  return (
+    <Card className={lead ? 'filter-panel filter-panel--compact' : 'filter-panel'}>
+      {lead ? <div className="filter-panel-head">{lead}{toggle}</div> : toggle}
       <div id={contentId} className={`filter-bar flex-row${open ? '' : ' filter-bar--collapsed'}`}>
         {children}
       </div>

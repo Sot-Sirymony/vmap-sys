@@ -26,6 +26,8 @@ export function StoryPanel({ story, today, onOpen }: Readonly<{
   const obstacles = story.obstacles.filter((obstacle) => others('obstacle', obstacle.id));
   const partners = story.partners.filter((partner) => others('partner', partner.id));
   const messages = story.messages.filter((message) => others('message', message.id));
+  // FR-70-02: a helper's story lists the obstacles it helps with, never the helper itself.
+  const helpingWith = story.helpers.filter((helper) => helper.obstacleId);
   const helperTitle = (obstacleId?: number | null) => story.obstacles.length > 1 && obstacleId
     ? story.obstacles.find((obstacle) => obstacle.id === obstacleId)?.title : undefined;
 
@@ -34,14 +36,24 @@ export function StoryPanel({ story, today, onOpen }: Readonly<{
       <h3 className="story-panel__heading">{tr('The story so far')}</h3>
       <p className="story-line">{storyLine(story, today)}</p>
 
-      {obstacles.length > 0 && (
+      {story.kind !== 'helper' && obstacles.length > 0 && (
         <StoryList title={tr('Obstacles')}>
           {obstacles.map((obstacle) => (
             <li key={obstacle.id}>{open('obstacle', obstacle.id, obstacle.title)} · {obstacleStatusLabels[obstacle.status]}</li>
           ))}
         </StoryList>
       )}
-      {story.helpers.length > 0 && (
+      {story.kind === 'helper' && helpingWith.length > 0 && (
+        <StoryList title={tr('Helping with')}>
+          {helpingWith.map((helper) => (
+            <li key={helper.obstacleId}>
+              {open('obstacle', helper.obstacleId as number, story.obstacles.find((obstacle) => obstacle.id === helper.obstacleId)?.title ?? tr('Obstacle'))}
+              {helper.helpStatus ? ` · ${HELP_STATUS_LABELS[helper.helpStatus]}` : ''}
+            </li>
+          ))}
+        </StoryList>
+      )}
+      {story.kind !== 'helper' && story.helpers.length > 0 && (
         <StoryList title={tr('Who can help')}>
           {story.helpers.map((helper) => {
             const on = helperTitle(helper.obstacleId);

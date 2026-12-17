@@ -45,6 +45,7 @@ import type { HelpStatus, Helper, HelperRequest, ObstacleType, Partner } from '.
 import {
   HELPER_CATEGORIES, HELPER_KIND_LABELS, HELP_STATUS_LABELS, helperCategoryBySlug, helperCategoryFor, type HelperCategory,
 } from '../utils/helperCategories';
+import { obstacleTypeLabels } from '../utils/enumLabels';
 import { PageSection } from './PageSection';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; helper: Helper } | null;
@@ -326,7 +327,7 @@ export function HelpersPage() {
             <Checkbox size="small" checked={selectedIds.has(helper.id)} onChange={() => toggleSelected(helper.id)}
               slotProps={{ input: { 'aria-label': tr('Select {name}', { name: helper.name }) } }} sx={{ ml: -1 }} />
             <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mr: 'auto' }}>{helper.name}</Typography>
-            {!category && <Chip size="small" variant="outlined" label={helperCategoryFor(helper.category).label} />}
+            {!category && <Chip size="small" variant="outlined" label={obstacleTypeLabels[helper.category]} />}
             <Chip size="small" label={HELPER_KIND_LABELS[helper.kind]} />
             {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} />}
           </Box>
@@ -412,9 +413,10 @@ export function HelpersPage() {
     },
     ...(category ? [] : [{
       key: 'category',
-      label: tr('Category'),
-      sortValue: (helper: Helper) => helperCategoryFor(helper.category).label,
-      render: (helper: Helper) => helperCategoryFor(helper.category).label,
+      // FR-70-07: the obstacle kind's own name, as on Obstacles.
+      label: tr('Helps with'),
+      sortValue: (helper: Helper) => obstacleTypeLabels[helper.category],
+      render: (helper: Helper) => obstacleTypeLabels[helper.category],
     }]),
     { key: 'kind', label: tr('Kind'), sortValue: (helper) => HELPER_KIND_LABELS[helper.kind], render: (helper) => HELPER_KIND_LABELS[helper.kind] },
     {
@@ -456,7 +458,6 @@ export function HelpersPage() {
   const optionalColumns = allColumns.filter((column) => column.optional).map((column) => ({ key: column.key, label: String(column.label) }));
 
   const Icon = category?.icon ?? LifeBuoy;
-  const total = counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : null;
   const withCount = (label: string, count: number | null | undefined) =>
     (count === null || count === undefined ? label : tr('{label} ({count})', { label, count }));
   const all = helpers ?? [];
@@ -475,7 +476,7 @@ export function HelpersPage() {
     <PageSection
       title={tr('Helpers')}
       subtitle={category ? category.hint : tr('The people and resources that can help you get past your obstacles.')}
-      actions={<Button variant="secondary" onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
+      actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
     >
       <JourneyHeader page="helpers" token={token} reloadKey={helpers} />
       {obstacleId && (
@@ -496,13 +497,14 @@ export function HelpersPage() {
           helpChip('DONE', 'done'),
         ]}
       />
-      <FilterPanel activeCount={activeFilters + (category ? 1 : 0)}>
-        <SearchBar value={filters.search} onChange={setFilter('search')} entityLabel="helpers" />
+      {/* FR-70-06: search in view; the other filters behind "Filters". */}
+      <FilterPanel activeCount={activeFilters - (filters.search ? 1 : 0) + (category ? 1 : 0)}
+        lead={<SearchBar value={filters.search} onChange={setFilter('search')} entityLabel="helpers" />}>
         {/* D-38.1-3: the nine categories with their counts; the choice stays in the address as ?category=. */}
         {!obstacleId && (
-          <FilterSelect label={tr('Category')} value={category?.slug ?? ''} allLabel={withCount(tr('All'), total)}
+          <FilterSelect label={tr('Helps with')} value={category?.slug ?? ''} allLabel={tr('All')}
             onChange={(slug) => choose(helperCategoryBySlug(slug || undefined) ?? null)}
-            options={HELPER_CATEGORIES.map((item) => ({ value: item.slug, label: withCount(item.label, counts?.[item.type]) }))} />
+            options={HELPER_CATEGORIES.map((item) => ({ value: item.slug, label: withCount(obstacleTypeLabels[item.type], counts?.[item.type]) }))} />
         )}
         <FilterSelect label={tr('Kind')} value={filters.kind} onChange={setFilter('kind')} options={optionsFromLabels(HELPER_KIND_LABELS)} />
         <FilterSelect label={tr('Help status')} value={filters.helpStatus} onChange={setFilter('helpStatus')}
@@ -554,7 +556,7 @@ export function HelpersPage() {
                     <span className="muted">{HELPER_KIND_LABELS[helper.kind]}</span>
                   </div>
                   <p className="support-card__story">
-                    {[helperCategoryFor(helper.category).label, helper.partnerName, helpSummary(helper)].filter(Boolean).join(' · ')}
+                    {[obstacleTypeLabels[helper.category], helper.partnerName, helpSummary(helper)].filter(Boolean).join(' · ')}
                   </p>
                   <div className="support-card__actions">{renderActions(helper)}</div>
                 </div>

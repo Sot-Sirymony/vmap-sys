@@ -10,7 +10,7 @@ import { getStory } from '../../api/storyApi';
 import { tr } from '../../i18n/translate';
 import type { CommunicationMessage, Helper, Obstacle, Partner, Story, SupportKind } from '../../types/vision';
 import { obstacleTypeLabels, partnerSupportTypeLabels, severityLabels } from '../../utils/enumLabels';
-import { HELPER_KIND_LABELS, helperCategoryFor, kindCanBePartner } from '../../utils/helperCategories';
+import { HELPER_KIND_LABELS, kindCanBePartner } from '../../utils/helperCategories';
 import { localIsoDate } from '../vision-map/tree/treeModel';
 import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
@@ -104,6 +104,8 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, on
         <span className="support-record__kind">{tr(SUPPORT_KIND_LABELS[kind])}</span>
         <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={16} aria-hidden /></IconButton>
       </header>
+      {/* FR-70-01: one padded body under the top bar. */}
+      <div className="support-record__content">
       <h1 className="support-record__title" id="support-record-title">{title || '…'}</h1>
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!loaded && !error && <Loading />}
@@ -127,6 +129,7 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, on
           {story && <StoryPanel story={story} today={localIsoDate()} onOpen={onOpen} />}
         </>
       )}
+      </div>
     </article>
   );
 }
@@ -159,7 +162,7 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
     }
     case 'helper': {
       const helper = loaded.record;
-      rows.push([tr('Kind'), HELPER_KIND_LABELS[helper.kind]], [tr('Helps with'), helperCategoryFor(helper.category).label]);
+      rows.push([tr('Kind'), HELPER_KIND_LABELS[helper.kind]], [tr('Helps with'), obstacleTypeLabels[helper.category]]);
       if (helper.partnerId) {
         // R-03: these come from the partner, so editing them edits the partner.
         rows.push([tr('From partner'), helper.partnerName ?? '']);
@@ -188,7 +191,7 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
   return (
     <dl className="support-record__facts">
       {rows.map(([label, value]) => (
-        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+        <div key={label} className="support-record__fact"><dt>{label}</dt><dd>{value}</dd></div>
       ))}
     </dl>
   );

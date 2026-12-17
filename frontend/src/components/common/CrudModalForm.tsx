@@ -30,6 +30,8 @@ type CrudModalFormProps = {
   /** Hide the built-in trigger button when the parent renders its own. */
   hideTrigger?: boolean;
   onSubmit: (event: FormEvent) => void | Promise<boolean>;
+  /** FR-70-04: called after a successful create; keptOpen is true for "Save & add another". */
+  onCreated?: (keptOpen: boolean) => void;
   onCancelEdit: () => void;
   children: ReactNode;
 };
@@ -59,6 +61,7 @@ export function CrudModalForm({
   onCreatingChange,
   hideTrigger = false,
   onSubmit,
+  onCreated,
   onCancelEdit,
   children,
 }: CrudModalFormProps) {
@@ -104,6 +107,7 @@ export function CrudModalForm({
     const result = onSubmit(event);
     const success = result instanceof Promise ? await result : true;
     if (success) {
+      onCreated?.(keepOpen);
       if (keepOpen) {
         setFormKey((key) => key + 1);
       } else {

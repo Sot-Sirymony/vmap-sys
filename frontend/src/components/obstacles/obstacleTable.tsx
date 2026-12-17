@@ -44,8 +44,20 @@ export function helperSummary(obstacle: Obstacle): string {
 }
 
 /** V38.3, V48: the helpers by status, linking to the Helpers page with just this obstacle's helpers; none says so. */
-export function HelperCountLink({ obstacle }: Readonly<{ obstacle: Obstacle }>) {
+export function HelperCountLink({ obstacle, fits = 0, onFind }: Readonly<{
+  obstacle: Obstacle;
+  /** FR-70-10: how many of the user's helpers are for this obstacle's kind. */
+  fits?: number;
+  onFind?: (obstacle: Obstacle) => void;
+}>) {
   const count = obstacle.helpers?.length ?? 0;
+  if (count === 0 && fits > 0 && onFind) {
+    return (
+      <Link component="button" type="button" underline="always" onClick={() => onFind(obstacle)}>
+        {fits === 1 ? tr('1 helper fits') : tr('{count} helpers fit', { count: fits })}
+      </Link>
+    );
+  }
   if (count === 0) {
     return <span className="muted">{tr('None yet')}</span>;
   }
@@ -83,6 +95,9 @@ type ColumnContext = {
   shown: string[];
   onOpen: (obstacle: Obstacle) => void;
   renderActions: (obstacle: Obstacle) => ReactNode;
+  /** FR-70-10: helpers of the obstacle's kind, offered when none is linked yet. */
+  fitsFor?: (obstacle: Obstacle) => number;
+  onFindHelp?: (obstacle: Obstacle) => void;
 };
 
 /**
@@ -90,7 +105,7 @@ type ColumnContext = {
  * default; severity, rank, who could help and solution when chosen. The
  * title opens the obstacle in the drawer (FR-48-04).
  */
-export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, renderActions }: ColumnContext): DataTableColumn<Obstacle>[] {
+export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, renderActions, fitsFor, onFindHelp }: ColumnContext): DataTableColumn<Obstacle>[] {
   const all: (DataTableColumn<Obstacle> & { optional?: boolean })[] = [
     {
       key: 'title', label: tr('Title'), sortValue: (obstacle) => obstacle.title, sx: { fontWeight: 500 },
@@ -104,7 +119,7 @@ export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, 
       key: 'placement', label: tr('Where'), sortValue: (obstacle) => placementText(obstacle, steps, tasks),
       render: (obstacle) => <Placement obstacle={obstacle} steps={steps} tasks={tasks} />,
     },
-    { key: 'helpers', label: tr('Helpers'), sortValue: (obstacle) => obstacle.helpers?.length ?? 0, render: (obstacle) => <HelperCountLink obstacle={obstacle} /> },
+    { key: 'helpers', label: tr('Helpers'), sortValue: (obstacle) => obstacle.helpers?.length ?? 0, render: (obstacle) => <HelperCountLink obstacle={obstacle} fits={fitsFor?.(obstacle) ?? 0} onFind={onFindHelp} /> },
     {
       key: 'nextAction', label: tr('Next action'), sortValue: (obstacle) => obstacle.action?.title ?? '',
       render: (obstacle) => <NextAction obstacle={obstacle} followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} />,

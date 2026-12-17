@@ -88,13 +88,13 @@ export function ObstacleFormFields(props: Readonly<Props>) {
         <HelpWithThis area="form" itemId={editingId} title={text.title || tr('New obstacle')} />
       </div>
       <label className="field-full">
-        {tr('Title')}
+        {tr('What is blocking you?')}
         <Input value={text.title} onChange={(event) => set('title')(event.target.value)} required autoFocus />
       </label>
       <label>
-        {tr('Kind')}
+        {tr('What kind of blocker is it?')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Kind') }} value={form.obstacleType}
+          <Select SelectDisplayProps={{ 'aria-label': tr('What kind of blocker is it?') }} value={form.obstacleType}
             onChange={(event) => form.setObstacleType(event.target.value as ObstacleType)}>
             {OBSTACLE_TYPES.map((value) => <MenuItem value={value} key={value}>{obstacleTypeLabels[value]}</MenuItem>)}
           </Select>
@@ -103,18 +103,18 @@ export function ObstacleFormFields(props: Readonly<Props>) {
         {partnerSuggestion && <span className="field-hint">{tr('Suggested support: {partner}', { partner: partnerSuggestion.label })}</span>}
       </label>
       <label>
-        {tr('Severity')}
+        {tr('How serious is it?')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Severity') }} value={form.severity} onChange={(event) => form.setSeverity(event.target.value as Severity)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('How serious is it?') }} value={form.severity} onChange={(event) => form.setSeverity(event.target.value as Severity)}>
             {SEVERITIES.map((value) => <MenuItem value={value} key={value}>{priorityLabels[value]}</MenuItem>)}
           </Select>
         </FormControl>
       </label>
-      {/* V17 BL-FR-03: one "Where is this blocker?" picker. The goal and dream follow from the step. */}
+      {/* V17 BL-FR-03: one step picker (FR-70-05: Get help's words). The goal and dream follow from the step. */}
       <label>
-        {tr('Where is this blocker?')}
+        {tr('Which step does it block?')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Where is this blocker?') }} displayEmpty value={text.relatedStepId}
+          <Select SelectDisplayProps={{ 'aria-label': tr('Which step does it block?') }} displayEmpty value={text.relatedStepId}
             onChange={(event) => chooseStep(event.target.value)}>
             <MenuItem value="">{tr('Choose a step')}</MenuItem>
             {stepGroups.flatMap((group) => [

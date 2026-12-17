@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
-import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
@@ -12,8 +10,11 @@ import { Textarea } from '../common/Textarea';
 import { tr } from '../../i18n/translate';
 import type { Helper, HelperKind, HelperRequest, ObstacleType, Partner } from '../../types/vision';
 import {
-  DEFAULT_KIND, HELPER_CATEGORIES, HELPER_KINDS, HELPER_KIND_LABELS, kindCanBePartner,
+  DEFAULT_KIND, HELPER_CATEGORIES, HELPER_KINDS, HELPER_KIND_LABELS, helperCategoryFor, kindCanBePartner,
 } from '../../utils/helperCategories';
+import { obstacleTypeLabels } from '../../utils/enumLabels';
+
+const NEW_PARTNER = 'new';
 
 type Props = {
   /** The helper being edited, or null for a new one in {@code category}. */
@@ -40,8 +41,9 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
   const [name, setName] = useState(helper?.name ?? '');
   const [details, setDetails] = useState(helper?.details ?? '');
   const [linkUrl, setLinkUrl] = useState(helper?.linkUrl ?? '');
+  // FR-70-09: one Partner choice; NEW_PARTNER adds the helper as a new partner too.
   const [partnerId, setPartnerId] = useState(helper?.partnerId ? String(helper.partnerId) : '');
-  const [alsoAddAsPartner, setAlsoAddAsPartner] = useState(false);
+  const alsoAddAsPartner = partnerId === NEW_PARTNER;
   const [referenceCode, setReferenceCode] = useState(helper?.referenceCode ?? '');
   // A code the user typed, or one the helper already has, is never replaced by a suggestion.
   const [codeTouched, setCodeTouched] = useState(Boolean(helper));
@@ -50,7 +52,8 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
   const person = kindCanBePartner(kind);
 
   useEffect(() => {
-    if (codeTouched || !onSuggestCode) {
+    // FR-70-09: a code is suggested from the provider in Details, so nothing is filled before there is one.
+    if (codeTouched || !onSuggestCode || !details.trim()) {
       return undefined;
     }
     let current = true;
@@ -94,8 +97,8 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
         name: name.trim(),
         details: details.trim() || undefined,
         linkUrl: linkUrl.trim() || undefined,
-        partnerId: person && partnerId ? Number(partnerId) : null,
-        alsoAddAsPartner: person && !partnerId && alsoAddAsPartner,
+        partnerId: person && partnerId && !alsoAddAsPartner ? Number(partnerId) : null,
+        alsoAddAsPartner: person && alsoAddAsPartner,
         referenceCode: referenceCode.trim() || undefined,
       });
     } catch (saveError) {
@@ -106,34 +109,20 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} aria-label={helper ? tr('Edit helper') : tr('New helper')}>
+    <form onSubmit={(event) => void submit(event)} aria-label={helper ? tr('Edit helper') : tr('Add helper')}>
       <Stack spacing={2}>
-        {helper && (
-          <label>
-            {tr('Helper ID')}
-            <Input value={helper.code} readOnly />
-          </label>
-        )}
-        <label>
-          {tr('Code')}
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Input value={referenceCode} maxLength={40} placeholder={tr('Optional, for example U01')}
-              onChange={(event) => { setReferenceCode(event.target.value); setCodeTouched(true); }} />
-            {onSuggestCode && <Button variant="secondary" onClick={() => void suggestCode()}>{tr('Suggest')}</Button>}
-          </Stack>
-          <span className="field-hint">{tr('Your own short code. Suggested from the provider in Details (Udemy gives U01). Leave blank if you do not need one.')}</span>
-        </label>
         <label>
           {tr('Name')}
           <Input value={name} onChange={(event) => setName(event.target.value)} required autoFocus maxLength={220} />
         </label>
         <label>
-          {tr('Category')}
+          {tr('Helps with')}
           <FormControl fullWidth size="small">
-            <Select SelectDisplayProps={{ 'aria-label': tr('Category') }} value={category} onChange={(event) => setCategory(event.target.value as ObstacleType)}>
-              {HELPER_CATEGORIES.map((item) => <MenuItem key={item.type} value={item.type}>{item.label}</MenuItem>)}
+            <Select SelectDisplayProps={{ 'aria-label': tr('Helps with') }} value={category} onChange={(event) => setCategory(event.target.value as ObstacleType)}>
+              {HELPER_CATEGORIES.map((item) => <MenuItem key={item.type} value={item.type}>{obstacleTypeLabels[item.type]}</MenuItem>)}
             </Select>
           </FormControl>
+          <span className="field-hint">{helperCategoryFor(category).hint}</span>
         </label>
         <label>
           {tr('Kind')}
@@ -150,15 +139,12 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
               <Select SelectDisplayProps={{ 'aria-label': tr('Partner') }} displayEmpty value={partnerId}
                 onChange={(event) => setPartnerId(event.target.value)}>
                 <MenuItem value="">{tr('None')}</MenuItem>
+                {!helper?.partnerId && <MenuItem value={NEW_PARTNER}>{tr('Add as a new partner')}</MenuItem>}
                 {partners.map((partner) => <MenuItem key={partner.id} value={String(partner.id)}>{partner.name}</MenuItem>)}
               </Select>
             </FormControl>
             <span className="field-hint">{tr('Link a partner to write them a message from here.')}</span>
           </label>
-        )}
-        {person && !partnerId && !helper?.partnerId && (
-          <FormControlLabel control={<Checkbox checked={alsoAddAsPartner} onChange={(event) => setAlsoAddAsPartner(event.target.checked)} />}
-            label={tr('Also add as a partner')} />
         )}
         <label>
           {tr('Details')}
@@ -168,6 +154,21 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
           {tr('Web link')}
           <Input type="url" value={linkUrl} onChange={(event) => setLinkUrl(event.target.value)} placeholder="https://" maxLength={500} />
         </label>
+        <label>
+          {tr('Code')}
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Input value={referenceCode} maxLength={40} placeholder={tr('Optional, for example U01')}
+              onChange={(event) => { setReferenceCode(event.target.value); setCodeTouched(true); }} />
+            {onSuggestCode && <Button variant="secondary" onClick={() => void suggestCode()}>{tr('Suggest')}</Button>}
+          </Stack>
+          <span className="field-hint">{tr('Your own short code. Suggested from the provider in Details (Udemy gives U01). Leave blank if you do not need one.')}</span>
+        </label>
+        {helper && (
+          <label>
+            {tr('Helper ID')}
+            <Input value={helper.code} readOnly />
+          </label>
+        )}
         {error && <Alert severity="error">{error}</Alert>}
         <Stack direction="row" spacing={1}>
           <Button type="submit" disabled={saving || !name.trim()}>{helper ? tr('Save') : tr('Add helper')}</Button>

@@ -9,7 +9,6 @@ import { getPartner } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
-import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
@@ -27,34 +26,15 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
-import type { CommunicationMessage, Dream, Goal, Partner, PartnerStatus, TaskItem, VisionArea, VisionStep } from '../types/vision';
+import type { CommunicationMessage, Dream, Goal, Partner, PartnerStage, TaskItem, VisionArea, VisionStep } from '../types/vision';
 import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { workStyleArchetypeLabels } from '../utils/workStyleAssessment';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
 
-// FR-15.4: the recruitment lifecycle the existing pipeline statuses map onto.
-// Utilize = Active with at least one linked work item.
-const RECRUITMENT_STAGES = ['Identify', 'Contact', 'Recruit', 'Utilize', 'Done'] as const;
-
-function recruitmentStage(partner: Partner): (typeof RECRUITMENT_STAGES)[number] {
-  const hasLinkedWork = Boolean(
-    partner.relatedVisionAreaId || partner.relatedDreamId || partner.relatedGoalId
-    || partner.relatedStepId || partner.relatedTaskId,
-  );
-  const byStatus: Record<PartnerStatus, (typeof RECRUITMENT_STAGES)[number]> = {
-    TO_CONTACT: 'Identify',
-    CONTACTED: 'Contact',
-    IN_TALKS: 'Recruit',
-    AGREED: 'Recruit',
-    ACTIVE: hasLinkedWork ? 'Utilize' : 'Recruit', // stage values; translated where shown
-    WAITING: 'Recruit',
-    DECLINED: 'Recruit',
-    COMPLETED: 'Done',
-  };
-  return byStatus[partner.status];
-}
+// FR-70-13 (D-70-2): the D-66-5 stages, the same ones the Partners list and board use.
+const STAGE_PATH: PartnerStage[] = ['IDENTIFIED', 'CONTACTED', 'IN_TALKS', 'AGREED'];
 
 export function PartnerDetailPage() {
   const { token, user } = useAuth();
@@ -110,7 +90,9 @@ export function PartnerDetailPage() {
     );
   }
 
-  const stage = recruitmentStage(partner);
+  const stage = partnerStage(partner.status);
+  // A declined partner ends the path at Declined instead of Agreed.
+  const stagePath: PartnerStage[] = stage === 'DECLINED' ? ['IDENTIFIED', 'CONTACTED', 'IN_TALKS', 'DECLINED'] : STAGE_PATH;
   const area = visionAreas.find((item) => item.id === partner.relatedVisionAreaId);
   const dream = dreams.find((item) => item.id === partner.relatedDreamId);
   const goal = goals.find((item) => item.id === partner.relatedGoalId);
@@ -124,18 +106,21 @@ export function PartnerDetailPage() {
     task && { label: tr('Task'), name: task.title, to: `/tasks?stepId=${task.stepId}` },
   ].filter((item): item is { label: string; name: string; to: string } => Boolean(item));
 
-  const profileRows: { label: string; value: string }[] = [
-    { label: tr('Role'), value: partner.role ?? '-' },
-    { label: tr('Organization'), value: partner.organization ?? '-' },
-    { label: tr('Email'), value: partner.email ?? '-' },
-    { label: tr('Phone'), value: partner.phone ?? '-' },
-    { label: tr('Strength'), value: partner.strength ?? '-' },
+  // FR-70-13: only the details that are filled in; Add details opens the form for the rest.
+  const allProfileRows: { label: string; value: string | null | undefined }[] = [
     { label: tr('Support Type'), value: partnerSupportTypeLabels[partner.supportType] },
-    { label: tr('Offer Type'), value: partner.offerType ? offerTypeLabels[partner.offerType] : '-' },
-    { label: tr('Primary Motivator'), value: partner.primaryMotivator ? partnerMotivatorLabels[partner.primaryMotivator] : '-' },
-    { label: tr('Work Style'), value: partner.workStyleType ? workStyleArchetypeLabels[partner.workStyleType] : '-' },
-    { label: tr('Notes'), value: partner.notes ?? '-' },
+    { label: tr('Role'), value: partner.role },
+    { label: tr('Organization'), value: partner.organization },
+    { label: tr('Email'), value: partner.email },
+    { label: tr('Phone'), value: partner.phone },
+    { label: tr('Strength'), value: partner.strength },
+    { label: tr('Offer Type'), value: partner.offerType ? offerTypeLabels[partner.offerType] : null },
+    { label: tr('Primary Motivator'), value: partner.primaryMotivator ? partnerMotivatorLabels[partner.primaryMotivator] : null },
+    { label: tr('Work Style'), value: partner.workStyleType ? workStyleArchetypeLabels[partner.workStyleType] : null },
+    { label: tr('Notes'), value: partner.notes },
   ];
+  const profileRows = allProfileRows.filter((row): row is { label: string; value: string } => Boolean(row.value?.trim()));
+  const editPath = `/partners?edit=${partner.id}`;
 
   // FR-50.3: an audit trail, not just a one-time gate — visible here after
   // the fact whether or not this partner was ever flagged.
@@ -150,9 +135,11 @@ export function PartnerDetailPage() {
     <PageSection title={`${partner.name} (${partner.code})`} subtitle={tr('Recruitment profile, linked work, and message history.')}>
       <div className="toolbar">
         <Link to="/partners">{tr('← Back to partners')}</Link>
-        <StatusBadge status={partner.status} />
-        {/* V66 (GS-FR-21, D-66-5): the stage, and the exchange. */}
-        <span>{tr('Stage: {stage}', { stage: tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)]) })}</span>
+        {/* FR-70-13: the main actions at the top; the stage shows once, in the stepper below. */}
+        <Stack direction="row" spacing={1} sx={{ ml: 'auto', flexWrap: 'wrap' }}>
+          <Button type="button" onClick={() => navigate(`/communication?create=message&partnerId=${partner.id}`)}>{tr('Write a message')}</Button>
+          <Button type="button" variant="secondary" onClick={() => navigate(editPath)}>{tr('Edit')}</Button>
+        </Stack>
       </div>
       {(partner.brings || partner.iOffer) && (
         <p>
@@ -161,38 +148,22 @@ export function PartnerDetailPage() {
         </p>
       )}
       <Card>
-        <CardHeader
-          title={tr('Recruitment stage')}
-          subheader={tr('Identify the right person, make contact, recruit them, then put the partnership to work')}
-        />
+        <CardHeader title={tr('Stage')} subheader={tr('To change it, edit the status.')} />
         <CardContent>
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-            {RECRUITMENT_STAGES.map((candidate, index) => (
-              <Stack key={candidate} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                {index > 0 && <Typography variant="body2" color="text.secondary">→</Typography>}
-                <Box
-                  sx={{
-                    px: 1.5,
-                    py: 0.5,
-                    borderRadius: 'var(--style-radius-control)',
-                    fontSize: 'var(--font-body-sm)',
-                    fontWeight: candidate === stage ? 700 : 400,
-                    bgcolor: candidate === stage ? 'var(--accent)' : 'transparent',
-                    color: candidate === stage ? 'var(--accent-foreground)' : 'text.secondary',
-                    border: '1px solid',
-                    borderColor: candidate === stage ? 'primary.main' : 'divider',
-                  }}
-                >
-                  {tr(candidate)}
-                </Box>
-              </Stack>
+          <ol className="stage-path" aria-label={tr('Stage')}>
+            {stagePath.map((candidate) => (
+              <li key={candidate} className={candidate === stage ? 'stage-path__step stage-path__step--current' : 'stage-path__step'}
+                aria-current={candidate === stage ? 'step' : undefined}>
+                {tr(PARTNER_STAGE_LABELS[candidate])}
+              </li>
             ))}
-          </Stack>
+          </ol>
         </CardContent>
       </Card>
       <div className="two-column">
         <Card>
-          <CardHeader title={tr('Profile')} />
+          <CardHeader title={tr('Profile')}
+            action={profileRows.length < 4 ? <Button type="button" variant="secondary" onClick={() => navigate(editPath)}>{tr('Add details')}</Button> : undefined} />
           <CardContent>
             <div className="status-grid">
               {profileRows.map((row) => (

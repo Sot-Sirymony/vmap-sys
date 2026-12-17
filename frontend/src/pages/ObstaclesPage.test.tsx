@@ -61,7 +61,8 @@ async function openEdit(title: string) {
 }
 
 async function openCreate() {
-  await userEvent.click(screen.getByRole('button', { name: 'Add without help' }));
+  // FR-70-03: the one primary add in the header.
+  await userEvent.click(screen.getAllByRole('button', { name: 'Add obstacle' })[0]);
   return screen.findByRole('dialog');
 }
 
@@ -139,7 +140,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openCreate();
-    await chooseOption(dialog, 'Kind', type);
+    await chooseOption(dialog, 'What kind of blocker is it?', type);
     expect(within(dialog).getByText(`Suggested support: ${suggestion}`)).toBeInTheDocument();
   });
 
@@ -147,7 +148,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openCreate();
-    await chooseOption(dialog, 'Kind', 'System');
+    await chooseOption(dialog, 'What kind of blocker is it?', 'System');
     expect(within(dialog).queryByText(/^Suggested support:/)).not.toBeInTheDocument();
   });
 
@@ -155,13 +156,13 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openCreate();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Cannot read Stata output');
-    await chooseOption(dialog, 'Kind', 'Skill');
-    await chooseOption(dialog, 'Severity', 'Critical');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^What is blocking you\?/ }), 'Cannot read Stata output');
+    await chooseOption(dialog, 'What kind of blocker is it?', 'Skill');
+    await chooseOption(dialog, 'How serious is it?', 'Critical');
     await openSection(dialog, 'More details');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Rank/ }), 'b');
     // V17 BL-FR-03: one step picker; the server works out the goal and dream.
-    await chooseOption(dialog, 'Where is this blocker?', 'Write the paper');
+    await chooseOption(dialog, 'Which step does it block?', 'Write the paper');
     // V38 (D-38-4): helpers of the obstacle's own category are offered first.
     await chooseOption(dialog, 'Add a helper', 'Dr. Mentor · Person');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add obstacle' }));
@@ -177,7 +178,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openCreate();
-    await chooseOption(dialog, 'Kind', 'Time');
+    await chooseOption(dialog, 'What kind of blocker is it?', 'Time');
     await openSection(dialog, 'More details');
     expect(within(dialog).getByText(/You have resolved 1 time obstacle\(s\) before/)).toBeInTheDocument();
     expect(within(dialog).getByText('Said yes to every meeting')).toBeInTheDocument();
@@ -189,7 +190,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openEdit('No time on weekdays');
     expect(obstacleApi.listRelatedObstacles).toHaveBeenCalledWith('token', 1);
-    expect(within(dialog).getByRole('textbox', { name: /^Title/ })).toHaveValue('No time on weekdays');
+    expect(within(dialog).getByRole('textbox', { name: /^What is blocking you\?/ })).toHaveValue('No time on weekdays');
     await chooseOption(dialog, 'Status', 'Resolved');
     expect(within(dialog).getByRole('textbox', { name: /^Root Cause/ })).toBeRequired();
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Root Cause/ }), 'Weekends were never protected');
@@ -331,9 +332,9 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     await userEvent.click(within(editDialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit obstacle' })).not.toBeInTheDocument());
     const dialog = await openCreate();
-    expect(within(dialog).getByRole('textbox', { name: /^Title/ })).toHaveValue('');
-    expect(within(dialog).getByRole('combobox', { name: 'Kind' })).toHaveTextContent('Knowledge');
-    expect(within(dialog).getByRole('combobox', { name: 'Severity' })).toHaveTextContent('Medium');
+    expect(within(dialog).getByRole('textbox', { name: /^What is blocking you\?/ })).toHaveValue('');
+    expect(within(dialog).getByRole('combobox', { name: 'What kind of blocker is it?' })).toHaveTextContent('Knowledge');
+    expect(within(dialog).getByRole('combobox', { name: 'How serious is it?' })).toHaveTextContent('Medium');
   });
 
   it('archives several obstacles at once, and restores an archived one', async () => {
@@ -363,7 +364,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('Co-author missed the deadline', { selector: 'td, td *' });
     const dialog = await openEdit('Co-author missed the deadline');
-    expect(within(dialog).getByRole('combobox', { name: 'Where is this blocker?' })).toHaveTextContent('Write the paper');
+    expect(within(dialog).getByRole('combobox', { name: 'Which step does it block?' })).toHaveTextContent('Write the paper');
     expect(within(dialog).getByRole('combobox', { name: 'Help status for Dr. Mentor' })).toHaveTextContent('Asked');
     expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveValue('Emailed');
     expect(within(dialog).getByRole('textbox', { name: /^Rank/ })).toHaveValue('C');
@@ -386,7 +387,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Move to a step' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit obstacle' });
     expect(within(dialog).getByText(/Now on: Become a researcher/)).toBeInTheDocument();
-    await chooseOption(dialog, 'Where is this blocker?', 'Write the paper');
+    await chooseOption(dialog, 'Which step does it block?', 'Write the paper');
     await userEvent.click(within(dialog).getByRole('button', { name: /^Save/ }));
 
     await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 1, expect.objectContaining({
@@ -398,7 +399,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openEdit('No time on weekdays');
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Title/ }), '!');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^What is blocking you\?/ }), '!');
     await userEvent.click(within(dialog).getByRole('button', { name: /^Save/ }));
 
     await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 1, expect.objectContaining({
@@ -411,9 +412,9 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     const dialog = await openCreate();
     expect(within(dialog).queryByRole('combobox', { name: 'Dream (for a partner conflict)' })).not.toBeInTheDocument();
-    await chooseOption(dialog, 'Kind', 'Partner');
+    await chooseOption(dialog, 'What kind of blocker is it?', 'Partner');
     expect(within(dialog).getByRole('combobox', { name: 'Dream (for a partner conflict)' })).toBeInTheDocument();
-    await chooseOption(dialog, 'Where is this blocker?', 'Write the paper');
+    await chooseOption(dialog, 'Which step does it block?', 'Write the paper');
     expect(within(dialog).queryByRole('combobox', { name: 'Dream (for a partner conflict)' })).not.toBeInTheDocument();
   });
 
@@ -434,7 +435,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     setCurrentLanguage('km');
     renderPage(<ObstaclesPage />);
     expect(await screen.findByText('No time on weekdays', { selector: 'td, td *' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'បន្ថែមដោយគ្មានជំនួយ' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'បន្ថែមឧបសគ្គ' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('columnheader', { name: /ប្រភេទ/ })).toBeInTheDocument();
   });
 
@@ -490,18 +491,18 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
   it('opens Get help empty from the header, and on an open obstacle from its actions (V39, D-39-2)', async () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
-    await userEvent.click(screen.getByRole('button', { name: 'Get help' }));
+    // The journey header's Get help comes first on the page.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Get help' })[0]);
     expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: a new obstacle')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close get help' }));
 
-    await userEvent.click(within(row('No time on weekdays')).getByRole('button', { name: 'Obstacle actions' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Get help' }));
+    // FR-70-11: an open obstacle shows Get help in words on its row.
+    await userEvent.click(within(row('No time on weekdays')).getByRole('button', { name: 'Get help' }));
     expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: No time on weekdays')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close get help' }));
 
     // A resolved obstacle needs no help.
-    await userEvent.click(within(row('Evenings taken by meetings')).getByRole('button', { name: 'Obstacle actions' }));
-    expect(screen.queryByRole('menuitem', { name: 'Get help' })).not.toBeInTheDocument();
+    expect(within(row('Evenings taken by meetings')).queryByRole('button', { name: 'Get help' })).not.toBeInTheDocument();
   });
 
   describe('getting unstuck (V48)', () => {
@@ -526,7 +527,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       await screen.findByText('No time on weekdays', { selector: 'td, td *' });
       await userEvent.click(within(drawer).getByRole('button', { name: 'Edit' }));
       const dialog = await screen.findByRole('dialog', { name: 'Edit obstacle' });
-      expect(within(dialog).getByRole('textbox', { name: /^Title/ })).toHaveValue('No budget for the survey');
+      expect(within(dialog).getByRole('textbox', { name: /^What is blocking you\?/ })).toHaveValue('No budget for the survey');
     });
 
     it('opens Get help from another page\'s link, and an obstacle to edit from ?edit (FR-48-01)', async () => {
@@ -560,6 +561,63 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
       expect(screen.getByText('Time · 1 asked')).toBeInTheDocument();
       expect(screen.getByText('Money · No one is lined up to help yet.')).toBeInTheDocument();
+    });
+  });
+
+  describe('easy to use (V70)', () => {
+    async function addNoBudget(dialog: HTMLElement) {
+      await userEvent.type(within(dialog).getByRole('textbox', { name: /^What is blocking you\?/ }), 'No budget for the survey');
+      await chooseOption(dialog, 'Which step does it block?', 'Write the paper');
+    }
+
+    it('has one primary add in the header and no "Add without help" (FR-70-03)', async () => {
+      renderPage(<ObstaclesPage />);
+      await screen.findByText('No time on weekdays', { selector: 'td, td *' });
+      expect(screen.getAllByRole('button', { name: 'Add obstacle' })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: 'Add without help' })).not.toBeInTheDocument();
+    });
+
+    it('offers to find who can help after adding, and opens Get help for the new obstacle (FR-70-04)', async () => {
+      vi.mocked(obstacleApi.createObstacle).mockResolvedValue(noBudget);
+      renderPage(<ObstaclesPage />);
+      await screen.findByText('No time on weekdays', { selector: 'td, td *' });
+      const dialog = await openCreate();
+      await addNoBudget(dialog);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add obstacle' }));
+      expect(await screen.findByText('Added "No budget for the survey". Who or what could help with it?')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Find who can help' }));
+      expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: No budget for the survey')).toBeInTheDocument();
+      // The offer is used once.
+      expect(screen.queryByRole('button', { name: 'Find who can help' })).not.toBeInTheDocument();
+    });
+
+    it('does not offer help after "Save & add another", and Not now dismisses the offer (FR-70-04)', async () => {
+      vi.mocked(obstacleApi.createObstacle).mockResolvedValue(noBudget);
+      renderPage(<ObstaclesPage />);
+      await screen.findByText('No time on weekdays', { selector: 'td, td *' });
+      let dialog = await openCreate();
+      await addNoBudget(dialog);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save & add another' }));
+      await waitFor(() => expect(obstacleApi.createObstacle).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole('button', { name: 'Find who can help' })).not.toBeInTheDocument();
+
+      dialog = screen.getByRole('dialog');
+      await addNoBudget(dialog);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add obstacle' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Not now' }));
+      expect(screen.queryByRole('button', { name: 'Find who can help' })).not.toBeInTheDocument();
+    });
+
+    it('points an open obstacle with no helpers to the helpers kept for its kind (FR-70-10)', async () => {
+      vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([mentor, { ...mentor, id: 6, code: 'H-006', name: 'Assistant', category: 'TIME', partnerId: null }]));
+      renderPage(<ObstaclesPage />);
+      await screen.findByText('No time on weekdays', { selector: 'td, td *' });
+      // A resolved obstacle of the same kind is not offered helpers.
+      expect(within(row('Evenings taken by meetings')).queryByRole('button', { name: '1 helper fits' })).not.toBeInTheDocument();
+      // No Money helper is kept, so No budget has none to offer.
+      expect(within(row('No budget for the survey')).queryByRole('button', { name: /helpers? fits?/ })).not.toBeInTheDocument();
+      await userEvent.click(within(row('No time on weekdays')).getByRole('button', { name: '1 helper fits' }));
+      expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: No time on weekdays')).toBeInTheDocument();
     });
   });
 });
