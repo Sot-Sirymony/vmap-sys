@@ -4,6 +4,7 @@ import com.visionmapping.dto.request.GrowthRequests.DailyEntryRequest;
 import com.visionmapping.dto.response.GrowthResponses.DailyEntryView;
 import com.visionmapping.dto.response.GrowthResponses.DailyLogResponse;
 import com.visionmapping.dto.response.GrowthResponses.ExtraChapter;
+import com.visionmapping.dto.response.GrowthResponses.NextDreamStepResponse;
 import com.visionmapping.dto.response.GrowthResponses.ProverbLine;
 import com.visionmapping.dto.response.GrowthResponses.StepRef;
 import com.visionmapping.entity.AppUser;
@@ -22,6 +23,7 @@ import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.ProgressOverride;
 import com.visionmapping.service.support.ProverbsText;
+import com.visionmapping.util.Copies;
 import java.util.ArrayList;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -69,10 +71,11 @@ public class DailyLogService {
         boolean captured = verse != null;
         boolean planned = entry != null && hasText(entry.getActionText());
         boolean reflected = entry != null && entry.getApplied() != null;
+        VisionStep suggested = current == null ? null : suggestedStep(openSteps(user.getId(), current), date);
         return new DailyLogResponse(date, today, growthClock.zoneOf(user).getId(), user.getTimeZone() != null,
                 date.getDayOfMonth(), chapter(date.getDayOfMonth()), view(entry),
                 verse == null ? null : VerseService.toResponse(verse, proverbs),
-                current == null ? null : suggestedStep(user.getId(), current, date),
+                suggested == null ? null : stepRef(suggested), suggested != null && plannedFor(suggested, date),
                 current == null ? null : current.getId(), current == null ? null : current.getTitle(),
                 read, captured, planned, reflected, read && captured && planned && reflected,
                 streak(user.getId(), today), extraReading(date));
@@ -108,6 +111,7 @@ public class DailyLogService {
         if (request.topStepId() != null) {
             entry.setTopStep(request.topStepId() == 0 ? null : lookup.step(request.topStepId()));
             entry.setStepDone(false);
+            entry.setStepStatusBefore(null);
         }
         if (request.minutes() != null) {
             entry.setMinutes(request.minutes());
@@ -125,18 +129,39 @@ public class DailyLogService {
             entry.setRoutineSeconds(entry.getRoutineSeconds() + request.addRoutineSeconds());
         }
         if (Boolean.TRUE.equals(request.stepDone())) {
-            if (entry.getTopStep() == null) {
-                throw new BusinessRuleException("Choose today's dream step first, then mark it done.");
-            }
-            if (entry.getTopStep().getStatus() != WorkStatus.COMPLETED) {
-                visionStepService.updateStepStatus(entry.getTopStep().getId(), WorkStatus.COMPLETED, ProgressOverride.of(false));
-            }
-            entry.setStepDone(true);
+            markStepDone(entry);
         } else if (Boolean.FALSE.equals(request.stepDone())) {
-            entry.setStepDone(false);
+            undoStepDone(entry);
         }
         dailyEntryRepository.save(entry);
         return day(date);
+    }
+
+    /** GS-FR-12: completes today's step; CEO R3: remembers the status the tick changed, so Undo can put it back. */
+    private void markStepDone(DailyEntry entry) {
+        VisionStep step = entry.getTopStep();
+        if (step == null) {
+            throw new BusinessRuleException("Choose today's dream step first, then mark it done.");
+        }
+        if (step.getStatus() != WorkStatus.COMPLETED) {
+            entry.setStepStatusBefore(step.getStatus());
+            visionStepService.updateStepStatus(step.getId(), WorkStatus.COMPLETED, ProgressOverride.of(false));
+        }
+        entry.setStepDone(true);
+    }
+
+    /**
+     * CEO R3 (V69): Undo puts the step back to its status before the tick. A step that was already Completed, or
+     * that was changed elsewhere since the tick, is left as it is.
+     */
+    private void undoStepDone(DailyEntry entry) {
+        VisionStep step = entry.getTopStep();
+        WorkStatus before = entry.getStepStatusBefore();
+        if (entry.isStepDone() && step != null && before != null && step.getStatus() == WorkStatus.COMPLETED) {
+            visionStepService.updateStepStatus(step.getId(), before, ProgressOverride.of(false));
+        }
+        entry.setStepDone(false);
+        entry.setStepStatusBefore(null);
     }
 
     /** BR-01: saves the browser's time zone when the user has none yet. */
@@ -200,19 +225,77 @@ public class DailyLogService {
     }
 
     /**
-     * GS-FR-12: the next open step planned for this week in the current dream,
-     * by goal order and then step order.
+     * V69 (DC-FR-05, D-69-9, BR-69-4): today's Next dream step, the one Today and the Daily Log both show. A step
+     * chosen today (Choose another) wins while it is open; otherwise the rule of {@link #suggestedStep}.
      */
+    @Transactional(readOnly = true)
+    public NextDreamStepResponse nextDreamStep() {
+        AppUser user = lookup.currentUser();
+        LocalDate today = growthClock.today(user);
+        Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(user.getId()).orElse(null);
+        if (current == null) {
+            return new NextDreamStepResponse(today, null, null, null, null, false, false, List.of());
+        }
+        Pick pick = pick(user.getId(), current, today);
+        VisionStep step = pick.step();
+        return new NextDreamStepResponse(today, current.getId(), current.getTitle(), step == null ? null : stepRef(step),
+                step == null ? null : step.getGoal().getTitle(), step != null && plannedFor(step, today), pick.chosen(),
+                pick.open().stream().map(DailyLogService::stepRef).toList());
+    }
+
+    /** V69 (Q-69-3): the Next dream step for a user's day, for the morning reminder; null when there is none. */
+    @Transactional(readOnly = true)
     @Nullable
-    private StepRef suggestedStep(Long userId, Dream current, LocalDate date) {
-        LocalDate week = GrowthClock.weekStart(date);
+    public StepRef nextDreamStepFor(Long userId, LocalDate date) {
+        Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(userId).orElse(null);
+        if (current == null) {
+            return null;
+        }
+        VisionStep step = pick(userId, current, date).step();
+        return step == null ? null : stepRef(step);
+    }
+
+    /** The step picked for a day, whether the user chose it, and the dream's open steps. */
+    private record Pick(@Nullable VisionStep step, boolean chosen, List<VisionStep> open) {
+        Pick {
+            open = Copies.list(open);
+        }
+    }
+
+    /**
+     * BR-69-4, the one rule Today, the Daily Log and the morning reminder share: a step chosen for the day wins
+     * while it is open; otherwise {@link #suggestedStep}.
+     */
+    private Pick pick(Long userId, Dream current, LocalDate date) {
+        List<VisionStep> open = openSteps(userId, current);
+        DailyEntry entry = dailyEntryRepository.findByUser_IdAndEntryDate(userId, date).orElse(null);
+        VisionStep chosen = entry == null || entry.getTopStep() == null ? null
+                : open.stream().filter(step -> step.getId().equals(entry.getTopStep().getId())).findFirst().orElse(null);
+        return new Pick(chosen != null ? chosen : suggestedStep(open, date), chosen != null, open);
+    }
+
+    /** The current dream's open steps, by goal order, then step order. */
+    private List<VisionStep> openSteps(Long userId, Dream current) {
         return visionStepRepository.findActiveForDream(userId, current.getId()).stream()
-                .filter(step -> step.getStatus() != WorkStatus.COMPLETED && week.equals(step.getPlannedWeek()))
-                .min(Comparator.comparing((VisionStep step) -> orderOf(step.getGoal()))
+                .filter(step -> step.getStatus() != WorkStatus.COMPLETED)
+                .sorted(Comparator.comparing((VisionStep step) -> orderOf(step.getGoal()))
                         .thenComparing(step -> Objects.requireNonNullElse(step.getSequenceNumber(), Integer.MAX_VALUE))
                         .thenComparing(VisionStep::getId))
-                .map(DailyLogService::stepRef)
-                .orElse(null);
+                .toList();
+    }
+
+    /**
+     * GS-FR-12, D-69-9: the first open step planned for this week, in goal and step order; if none is planned
+     * this week, the first open step ("Not planned for this week").
+     */
+    @Nullable
+    private static VisionStep suggestedStep(List<VisionStep> open, LocalDate date) {
+        return open.stream().filter(step -> plannedFor(step, date)).findFirst()
+                .orElse(open.isEmpty() ? null : open.get(0));
+    }
+
+    private static boolean plannedFor(VisionStep step, LocalDate date) {
+        return GrowthClock.weekStart(date).equals(step.getPlannedWeek());
     }
 
     private static int orderOf(Goal goal) {

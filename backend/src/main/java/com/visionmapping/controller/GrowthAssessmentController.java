@@ -69,4 +69,11 @@ public class GrowthAssessmentController {
     public ResponseEntity<List<ChainPlanResponse>> savePlan(@PathVariable String chainKey, @Valid @RequestBody ChainPlanRequest request) {
         return ResponseEntity.ok(service.savePlan(chainKey, request));
     }
+
+    @Operation(summary = "Tick or untick one week's chain action (V69)")
+    @PutMapping(value = "/chain-week-actions/{id}/done", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<ChainPlanResponse>> setWeekActionDone(@PathVariable @jakarta.validation.constraints.Positive Long id,
+            @Valid @RequestBody com.visionmapping.dto.request.GrowthRequests.WeekActionDoneRequest request) {
+        return ResponseEntity.ok(service.setWeekActionDone(id, request.done()));
+    }
 }

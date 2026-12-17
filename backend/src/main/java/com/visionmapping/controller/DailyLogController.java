@@ -56,6 +56,12 @@ public class DailyLogController {
         return ResponseEntity.ok(dailyLogService.saveTimeZone(request.timeZone()));
     }
 
+    @Operation(summary = "Today's Next dream step, the same on Today and in the Daily Log (V69)")
+    @GetMapping("/next-dream-step")
+    public ResponseEntity<com.visionmapping.dto.response.GrowthResponses.NextDreamStepResponse> nextDreamStep() {
+        return ResponseEntity.ok(dailyLogService.nextDreamStep());
+    }
+
     @Operation(summary = "Today's top 3 with their scores, and this week's task diligence %")
     @GetMapping("/top-three")
     public ResponseEntity<TopThreeResponse> topThree(

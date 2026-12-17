@@ -189,6 +189,9 @@ public class VisionStepService {
                     : com.visionmapping.service.support.GrowthClock.weekStart(parseWeek(request.plannedWeek())));
         }
         if (request.activePath() != null && !request.activePath().isBlank()) {
+            if ("BACKUP".equals(request.activePath()) && !"BACKUP".equals(entity.getActivePath())) {
+                entity.setPathSwitchedAt(java.time.Instant.now(clock));
+            }
             entity.setActivePath(request.activePath());
         }
         if ("BACKUP".equals(entity.getActivePath()) && entity.getBackupPath() == null) {

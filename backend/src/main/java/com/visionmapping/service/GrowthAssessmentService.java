@@ -3,6 +3,13 @@ package com.visionmapping.service;
 import com.visionmapping.dto.request.GrowthRequests.ChainFullCheckRequest;
 import com.visionmapping.dto.request.GrowthRequests.ChainPlanRequest;
 import com.visionmapping.dto.request.GrowthRequests.ProfileAssessmentRequest;
+import com.visionmapping.dto.response.GrowthResponses.WeekActionView;
+import com.visionmapping.entity.ChainWeekAction;
+import com.visionmapping.repository.ChainWeekActionRepository;
+import com.visionmapping.service.support.ChainWeekActionSeeder;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
 import com.visionmapping.dto.response.GrowthResponses.ChainFullCheckResponse;
 import com.visionmapping.dto.response.GrowthResponses.ChainFullTake;
 import com.visionmapping.dto.response.GrowthResponses.ChainPlanResponse;
@@ -56,6 +63,10 @@ public class GrowthAssessmentService {
     private final ChainFullCheckRepository chainFullCheckRepository;
     private final ChainPlanRepository chainPlanRepository;
     private final InnerBlockerRepository innerBlockerRepository;
+    private final ChainWeekActionRepository weekActionRepository;
+    private final ChainWeekActionSeeder weekActionSeeder;
+    private final AiSettingsService aiSettingsService;
+    private final Clock clock;
 
     // ---- Profile assessment (GS-FR-18, BR-10) ----
 
@@ -103,7 +114,14 @@ public class GrowthAssessmentService {
         LocalDate next = takes.isEmpty() ? null : takes.get(0).getTakenOn().plusDays(CHAIN_RETAKE_DAYS);
         LocalDate today = growthClock.today(user);
         return new ChainFullCheckResponse(takes.stream().map(GrowthAssessmentService::chainTake).toList(), next,
-                next == null || !today.isBefore(next));
+                next == null || !today.isBefore(next), helpLines());
+    }
+
+    /** V69 (D-69-2): the admin's help lines for the support box, or null so the screen shows its default line. */
+    @Nullable
+    private String helpLines() {
+        String lines = aiSettingsService.current().getHelpLines();
+        return lines == null || lines.isBlank() ? null : lines.trim();
     }
 
     public ChainFullCheckResponse takeFullCheck(ChainFullCheckRequest request) {
@@ -154,29 +172,67 @@ public class GrowthAssessmentService {
 
     // ---- Chain plans (GS-FR-25, D-66-14) ----
 
-    /** All six plans, the focus chain first, then in chain order; a plan not yet saved has a null id. */
+    /**
+     * All six plans, the focus chain first, then in chain order; a plan not yet saved has a null id. V69: each
+     * plan carries its Full check score history, this week's action and earlier weeks (DC-FR-01, DC-FR-04).
+     */
     @Transactional(readOnly = true)
     public List<ChainPlanResponse> plans() {
-        Long userId = lookup.userId();
+        AppUser user = lookup.currentUser();
+        weekActionSeeder.seed(user.getId(), GrowthClock.weekStart(growthClock.today(user)));
+        return plansOf(user);
+    }
+
+    /** The plans without the one-time copy, for the write paths (their own rows are not committed yet). */
+    private List<ChainPlanResponse> plansOf(AppUser user) {
+        Long userId = user.getId();
+        LocalDate week = GrowthClock.weekStart(growthClock.today(user));
         List<ChainFullCheck> takes = chainFullCheckRepository.findByUser_IdOrderByTakenOnDescIdDesc(userId);
         List<Integer> scores = takes.isEmpty() ? null : split(takes.get(0).getScores());
         String focus = takes.isEmpty() ? null : takes.get(0).getFocusChain();
+        List<List<Integer>> oldestFirst = new ArrayList<>(takes.stream().map(take -> split(take.getScores())).toList());
+        java.util.Collections.reverse(oldestFirst);
         var saved = chainPlanRepository.findByUser_Id(userId).stream()
                 .collect(Collectors.toMap(ChainPlan::getChainKey, plan -> plan));
+        Map<String, List<ChainWeekAction>> actions = weekActionRepository.findByUser_IdOrderByWeekStartDescIdDesc(userId).stream()
+                .collect(Collectors.groupingBy(ChainWeekAction::getChainKey));
         List<ChainPlanResponse> plans = new ArrayList<>();
         for (int index = 0; index < CHAINS.size(); index++) {
             String key = CHAINS.get(index);
+            int chain = index;
             ChainPlan plan = saved.get(key);
             List<LinkedBlocker> blockers = innerBlockerRepository.findByUser_IdAndArchivedFalseAndChainKey(userId, key).stream()
                     .map(blocker -> new LinkedBlocker(blocker.getId(), blocker.getBlocker(), blocker.getStatus().name()))
                     .toList();
+            List<ChainWeekAction> rows = actions.getOrDefault(key, List.of());
+            ChainWeekAction current = rows.stream().filter(row -> week.equals(row.getWeekStart())).findFirst().orElse(null);
+            String lastWeek = rows.stream().filter(row -> week.minusWeeks(1).equals(row.getWeekStart()))
+                    .map(ChainWeekAction::getActionText).filter(GrowthAssessmentService::hasText).findFirst().orElse(null);
+            List<WeekActionView> earlier = rows.stream().filter(row -> row.getWeekStart().isBefore(week))
+                    .filter(row -> hasText(row.getActionText()))
+                    .map(row -> new WeekActionView(row.getId(), row.getWeekStart(), row.getActionText(), row.getDoneAt() != null))
+                    .toList();
             plans.add(new ChainPlanResponse(plan == null ? null : plan.getId(), key, index + 1, key.equals(focus),
                     scores == null ? null : scores.get(index),
                     plan == null ? null : plan.getLimitingBelief(), plan == null ? null : plan.getCounterStatement(),
-                    plan == null ? null : plan.getWeekAction(), plan == null ? "NOT_STARTED" : plan.getStatus(), blockers));
+                    current == null ? null : current.getActionText(), plan == null ? "NOT_STARTED" : plan.getStatus(), blockers,
+                    oldestFirst.stream().map(take -> take.get(chain)).toList(), week,
+                    current == null ? null : current.getId(), current != null && current.getDoneAt() != null,
+                    current == null || !hasText(current.getActionText()) ? lastWeek : null, earlier));
         }
         plans.sort(Comparator.comparing((ChainPlanResponse plan) -> !plan.focus()).thenComparingInt(ChainPlanResponse::number));
         return plans;
+    }
+
+    /** V69 (DC-FR-04, BR-69-7): ticks or unticks one week's action; another user's action is not found. */
+    public List<ChainPlanResponse> setWeekActionDone(Long id, boolean done) {
+        ChainWeekAction action = weekActionRepository.findByIdAndUser_Id(id, lookup.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("We could not find this item."));
+        if (done && !hasText(action.getActionText())) {
+            throw new BusinessRuleException("Write this week's action first, then tick it.");
+        }
+        action.setDoneAt(done ? Instant.now(clock) : null);
+        return plansOf(action.getUser());
     }
 
     public List<ChainPlanResponse> savePlan(String chainKey, ChainPlanRequest request) {
@@ -188,10 +244,25 @@ public class GrowthAssessmentService {
                 .orElseGet(() -> ChainPlan.builder().user(user).chainKey(chainKey).build());
         plan.setLimitingBelief(request.limitingBelief());
         plan.setCounterStatement(request.counterStatement());
-        plan.setWeekAction(request.weekAction());
         plan.setStatus(request.status());
+        // V69 (D-69-4): the action field edits this week's row; week_action is kept equal to it for older readers.
+        LocalDate week = GrowthClock.weekStart(growthClock.today(user));
+        String text = request.weekAction() == null || request.weekAction().isBlank() ? null : request.weekAction().trim();
+        ChainWeekAction current = weekActionRepository.findByUser_IdAndChainKeyAndWeekStart(user.getId(), chainKey, week)
+                .orElse(null);
+        if (current == null && text != null) {
+            current = ChainWeekAction.builder().user(user).chainKey(chainKey).weekStart(week).build();
+        }
+        if (current != null) {
+            if (!java.util.Objects.equals(current.getActionText(), text)) {
+                current.setDoneAt(null);
+            }
+            current.setActionText(text);
+            weekActionRepository.save(current);
+        }
+        plan.setWeekAction(text);
         chainPlanRepository.save(plan);
-        return plans();
+        return plansOf(user);
     }
 
     static ProfileTake profileTake(ProfileAssessment take) {
@@ -205,6 +276,10 @@ public class GrowthAssessmentService {
             named.add(new ChainScore(CHAINS.get(index), index + 1, scores.get(index)));
         }
         return new ChainFullTake(take.getId(), take.getTakenOn(), split(take.getAnswers()), named, take.getFocusChain());
+    }
+
+    private static boolean hasText(@Nullable String text) {
+        return text != null && !text.isBlank();
     }
 
     private static String join(List<Integer> values) {

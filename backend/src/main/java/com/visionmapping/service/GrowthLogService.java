@@ -86,19 +86,19 @@ public class GrowthLogService {
     }
 
     public GoalGapResponse updateGap(Long id, GoalGapRequest request) {
-        GoalGap gap = own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived, "Gap");
+        GoalGap gap = own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived);
         gap.setGoal(lookup.goal(request.goalId()));
         fillGap(gap, request);
         return gap(gap);
     }
 
     public void archiveGap(Long id) {
-        own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived, "Gap").setArchived(true);
+        own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived).setArchived(true);
     }
 
     /** V68 (GM-FR-05, BR-68-8): a closed gap leaves "Source needed"; reopening brings it back. */
     public GoalGapResponse setGapClosed(Long id, boolean closed) {
-        GoalGap gap = own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived, "Gap");
+        GoalGap gap = own(goalGapRepository, id, GoalGap::getUser, GoalGap::isArchived);
         if (closed && gap.getClosedAt() == null) {
             gap.setClosedAt(java.time.Instant.now(clock));
         } else if (!closed) {
@@ -162,13 +162,13 @@ public class GrowthLogService {
     }
 
     public SetbackResponse updateSetback(Long id, SetbackRequest request) {
-        SetbackAttempt entry = own(setbackRepository, id, SetbackAttempt::getUser, SetbackAttempt::isArchived, "Setback");
+        SetbackAttempt entry = own(setbackRepository, id, SetbackAttempt::getUser, SetbackAttempt::isArchived);
         fillSetback(entry, request, entry.getUser());
         return setback(entry);
     }
 
     public void archiveSetback(Long id) {
-        own(setbackRepository, id, SetbackAttempt::getUser, SetbackAttempt::isArchived, "Setback").setArchived(true);
+        own(setbackRepository, id, SetbackAttempt::getUser, SetbackAttempt::isArchived).setArchived(true);
     }
 
     private void fillSetback(SetbackAttempt entry, SetbackRequest request, AppUser user) {
@@ -208,13 +208,24 @@ public class GrowthLogService {
     }
 
     public CriticismResponse updateCriticism(Long id, CriticismRequest request) {
-        CriticismEntry entry = own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived, "Criticism entry");
+        CriticismEntry entry = own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived);
         fillCriticism(entry, request, entry.getUser());
         return criticism(entry);
     }
 
+    /** V69 (DC-FR-08): I made this change; ticked means today unless a date is given, unticked clears it. */
+    public CriticismResponse setChangeMade(Long id, boolean made, @Nullable LocalDate madeOn) {
+        CriticismEntry entry = own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived);
+        LocalDate today = growthClock.today(entry.getUser());
+        if (made && madeOn != null && madeOn.isAfter(today)) {
+            throw new BusinessRuleException("Choose today or an earlier day.");
+        }
+        entry.setChangeMadeOn(made ? (madeOn == null ? today : madeOn) : null);
+        return criticism(entry);
+    }
+
     public void archiveCriticism(Long id) {
-        own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived, "Criticism entry").setArchived(true);
+        own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived).setArchived(true);
     }
 
     private void fillCriticism(CriticismEntry entry, CriticismRequest request, AppUser user) {
@@ -227,7 +238,7 @@ public class GrowthLogService {
 
     static CriticismResponse criticism(CriticismEntry entry) {
         return new CriticismResponse(entry.getId(), entry.getEntryDate(), entry.getSource(), entry.getWhatSaid(),
-                entry.getUsefulPart(), entry.getChangePlanned());
+                entry.getUsefulPart(), entry.getChangePlanned(), entry.getChangeMadeOn());
     }
 
     // ---- Character log (GS-FR-28) ----
@@ -247,13 +258,13 @@ public class GrowthLogService {
     }
 
     public CharacterResponse updateCharacter(Long id, CharacterRequest request) {
-        CharacterEntry entry = own(characterRepository, id, CharacterEntry::getUser, CharacterEntry::isArchived, "Character entry");
+        CharacterEntry entry = own(characterRepository, id, CharacterEntry::getUser, CharacterEntry::isArchived);
         fillCharacter(entry, request, entry.getUser());
         return character(entry);
     }
 
     public void archiveCharacter(Long id) {
-        own(characterRepository, id, CharacterEntry::getUser, CharacterEntry::isArchived, "Character entry").setArchived(true);
+        own(characterRepository, id, CharacterEntry::getUser, CharacterEntry::isArchived).setArchived(true);
     }
 
     private void fillCharacter(CharacterEntry entry, CharacterRequest request, AppUser user) {
@@ -286,14 +297,13 @@ public class GrowthLogService {
     }
 
     public RelationshipResponse updateRelationship(Long id, RelationshipRequest request) {
-        RelationshipEntry entry = own(relationshipRepository, id, RelationshipEntry::getUser, RelationshipEntry::isArchived,
-                "Relationship entry");
+        RelationshipEntry entry = own(relationshipRepository, id, RelationshipEntry::getUser, RelationshipEntry::isArchived);
         fillRelationship(entry, request, entry.getUser());
         return relationship(entry);
     }
 
     public void archiveRelationship(Long id) {
-        own(relationshipRepository, id, RelationshipEntry::getUser, RelationshipEntry::isArchived, "Relationship entry")
+        own(relationshipRepository, id, RelationshipEntry::getUser, RelationshipEntry::isArchived)
                 .setArchived(true);
     }
 
@@ -355,11 +365,11 @@ public class GrowthLogService {
     // ---- Shared ----
 
     /** GS-FR-01: the record when it is the caller's own and not archived, else 404. */
-    private <T> T own(JpaRepository<T, Long> repository, Long id, Function<T, AppUser> owner, java.util.function.Predicate<T> archived,
-            String what) {
+    private <T> T own(JpaRepository<T, Long> repository, Long id, Function<T, AppUser> owner, java.util.function.Predicate<T> archived) {
         return repository.findById(id)
                 .filter(entity -> owner.apply(entity).getId().equals(lookup.userId()) && !archived.test(entity))
-                .orElseThrow(() -> new ResourceNotFoundException(what + " not found: " + id));
+                // V69 (BR-69-7): one plain message for another user's entry or one that does not exist.
+                .orElseThrow(() -> new ResourceNotFoundException("We could not find this item."));
     }
 
     private LocalDate dateOr(@Nullable LocalDate date, AppUser user) {

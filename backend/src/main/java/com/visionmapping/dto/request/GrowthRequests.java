@@ -137,6 +137,14 @@ public final class GrowthRequests {
             @Size(max = 2000) String changePlanned) {
     }
 
+    /** V69 (DC-FR-08): made false clears the date; made true with no date means today. */
+    public record ChangeMadeRequest(@NotNull Boolean made, LocalDate madeOn) {
+    }
+
+    /** V69 (DC-FR-04): ticks or unticks a week's chain action. */
+    public record WeekActionDoneRequest(@NotNull Boolean done) {
+    }
+
     /** GS-FR-28. */
     public record CharacterRequest(
             LocalDate entryDate,

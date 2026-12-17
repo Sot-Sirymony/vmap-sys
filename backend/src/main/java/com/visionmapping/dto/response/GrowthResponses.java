@@ -50,6 +50,8 @@ public final class GrowthResponses {
             DailyEntryView entry,
             VerseResponse verseOfDay,
             StepRef suggestedStep,
+            // V69 (D-69-9): false when the suggested step is the fallback, not planned for this week.
+            boolean suggestedPlanned,
             Long currentDreamId,
             String currentDreamTitle,
             boolean read,
@@ -63,6 +65,24 @@ public final class GrowthResponses {
         public DailyLogResponse {
             chapterText = Copies.list(chapterText);
             extraReading = Copies.list(extraReading);
+        }
+    }
+
+    /**
+     * V69 (DC-FR-05, D-69-9, BR-69-4): today's Next dream step, the same on Today and in the Daily Log. step is null
+     * when there is no current dream (dreamId null) or every step is done.
+     */
+    public record NextDreamStepResponse(
+            LocalDate date,
+            Long dreamId,
+            String dreamTitle,
+            StepRef step,
+            String goalTitle,
+            boolean plannedThisWeek,
+            boolean chosen,
+            List<StepRef> openSteps) {
+        public NextDreamStepResponse {
+            openSteps = Copies.list(openSteps);
         }
     }
 
@@ -117,11 +137,22 @@ public final class GrowthResponses {
         }
     }
 
-    /** GS-FR-24: history, newest first, and when the next take opens. */
-    public record ChainFullCheckResponse(List<ChainFullTake> takes, LocalDate nextRetakeOn, boolean canTake) {
+    /**
+     * GS-FR-24: history, newest first, and when the next take opens. V69 (D-69-2, BR-69-2): the help lines the
+     * admin set for crisis replies, for the support box; null when none are set. Nothing about the box is stored.
+     */
+    public record ChainFullCheckResponse(List<ChainFullTake> takes, LocalDate nextRetakeOn, boolean canTake, String helpLines) {
         public ChainFullCheckResponse {
             takes = Copies.list(takes);
         }
+
+        public ChainFullCheckResponse(List<ChainFullTake> takes, LocalDate nextRetakeOn, boolean canTake) {
+            this(takes, nextRetakeOn, canTake, null);
+        }
+    }
+
+    /** V69 (DC-FR-04): one week's action for a chain. */
+    public record WeekActionView(Long id, LocalDate weekStart, String actionText, boolean done) {
     }
 
     public record LinkedBlocker(Long id, String blocker, String status) {
@@ -138,9 +169,25 @@ public final class GrowthResponses {
             String counterStatement,
             String weekAction,
             String status,
-            List<LinkedBlocker> innerBlockers) {
+            List<LinkedBlocker> innerBlockers,
+            // V69 (DC-FR-01): every Full check score of this chain, oldest first.
+            List<Integer> scoreHistory,
+            // V69 (DC-FR-04, D-69-4): this week's action row, last week's text for Use again, and earlier weeks.
+            LocalDate weekStart,
+            Long weekActionId,
+            boolean weekActionDone,
+            String lastWeekAction,
+            List<WeekActionView> earlierWeeks) {
         public ChainPlanResponse {
             innerBlockers = Copies.list(innerBlockers);
+            scoreHistory = Copies.list(scoreHistory);
+            earlierWeeks = Copies.list(earlierWeeks);
+        }
+
+        public ChainPlanResponse(Long id, String chainKey, int number, boolean focus, Integer score, String limitingBelief,
+                String counterStatement, String weekAction, String status, List<LinkedBlocker> innerBlockers) {
+            this(id, chainKey, number, focus, score, limitingBelief, counterStatement, weekAction, status, innerBlockers,
+                    List.of(), null, null, false, null, List.of());
         }
     }
 
@@ -160,8 +207,9 @@ public final class GrowthResponses {
             String result, String causes, String lesson, String nextTry, String status) {
     }
 
+    /** V69 (DC-FR-08): changeMadeOn is the day the change was made, or null. */
     public record CriticismResponse(Long id, LocalDate entryDate, String source, String whatSaid, String usefulPart,
-            String changePlanned) {
+            String changePlanned, LocalDate changeMadeOn) {
     }
 
     public record CharacterResponse(Long id, LocalDate entryDate, String quality, String situation, String whatIDid,
@@ -193,8 +241,18 @@ public final class GrowthResponses {
     }
 
     /** BR-16: the five engines counted. */
+    /** V69 (D-69-8): total is the number of engines counted, so screens never assume five. */
     public record Engines(boolean productivity, boolean partnering, boolean persuasion, boolean persistence, boolean time,
-            int used) {
+            int used, int total) {
+        public static final int COUNTED = 5;
+
+        public Engines(boolean productivity, boolean partnering, boolean persuasion, boolean persistence, boolean time, int used) {
+            this(productivity, partnering, persuasion, persistence, time, used, COUNTED);
+        }
+    }
+
+    /** V69 (DC-FR-07): one chain's first and latest Full check scores. */
+    public record ChainLine(String chainKey, int number, int first, int latest, boolean focus) {
     }
 
     /** GS-FR-30, D-66-12: Monday to Sunday. */
@@ -230,9 +288,17 @@ public final class GrowthResponses {
             int tasksPlanned,
             int tasksDone,
             Integer tasksDonePercent,
-            List<com.visionmapping.dto.response.WeekPlanResponses.StageChange> stageChanges) {
+            List<com.visionmapping.dto.response.WeekPlanResponses.StageChange> stageChanges,
+            // V69 (DC-FR-07, DC-FR-08): chain scores (empty before the first Full check), the number of Full checks,
+            // the week's chain actions and the criticism entries with their change made.
+            List<ChainLine> chains,
+            int chainTakes,
+            int chainActionsDone,
+            int chainActionsCount,
+            int criticismChangesMade) {
         public WeeklySummaryResponse {
             stageChanges = Copies.list(stageChanges);
+            chains = Copies.list(chains);
             stepsWithoutBackup = Copies.list(stepsWithoutBackup);
             gapsWithoutSource = Copies.list(gapsWithoutSource);
             verses = Copies.list(verses);
@@ -259,7 +325,9 @@ public final class GrowthResponses {
             boolean chainRetakeDue,
             List<GoalUpdate> goalUpdates,
             // V67 (GW-FR-11, GW-FR-16): the vision check card and Focus next month.
-            VisionCheck visionCheck) {
+            VisionCheck visionCheck,
+            // V69 (DC-FR-09, D-69-8): the engines used in the month.
+            Engines enginesThisMonth) {
         public MonthlySummaryResponse {
             versesByLifeArea = Copies.list(versesByLifeArea);
             goalUpdates = Copies.list(goalUpdates);
@@ -355,8 +423,11 @@ public final class GrowthResponses {
             List<MonthlyCheckExport> monthlyChecks,
             // V68 (GM-NFR-04): every partner status change (inside a stage too) and the first module opens.
             List<PartnerStatusChangeExport> partnerStatusChanges,
-            List<ModuleOpenExport> moduleOpens) {
+            List<ModuleOpenExport> moduleOpens,
+            // V69 (DC-NFR-05): every week's chain action.
+            List<WeekActionExport> chainWeekActions) {
         public GrowthExport {
+            chainWeekActions = Copies.list(chainWeekActions);
             partnerStatusChanges = Copies.list(partnerStatusChanges);
             moduleOpens = Copies.list(moduleOpens);
             verses = Copies.list(verses);
@@ -378,6 +449,9 @@ public final class GrowthResponses {
     }
 
     public record ModuleOpenExport(int moduleNumber, Instant firstOpenedAt) {
+    }
+
+    public record WeekActionExport(String chainKey, LocalDate weekStart, String actionText, Instant doneAt) {
     }
 
     /** V67 (GW-FR-15, D-67-8): the user's growth settings. */

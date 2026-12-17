@@ -101,6 +101,7 @@ public class AccountService {
             // V68: partner stage history (points at partners) and first module opens.
             "partner_status_changes",
             "module_opens",
+            "chain_week_actions",
             "report_exports",
             "report_share_links",
             "report_coach_shares",

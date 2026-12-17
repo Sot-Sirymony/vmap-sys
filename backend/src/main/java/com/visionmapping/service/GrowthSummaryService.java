@@ -112,6 +112,7 @@ public class GrowthSummaryService {
     private final ProverbsText proverbs;
     private final com.visionmapping.repository.TaskItemRepository taskItemRepository;
     private final PartnerStageHistoryService stageHistoryService;
+    private final com.visionmapping.repository.ChainWeekActionRepository chainWeekActionRepository;
 
     /** GS-FR-30: the week starting on the Monday on or before weekStart; this week when left out. */
     public WeeklySummaryResponse weekly(@Nullable LocalDate requested) {
@@ -145,13 +146,18 @@ public class GrowthSummaryService {
                 .filter(entry -> "OPEN".equals(entry.getStatus()))
                 .sorted(Comparator.comparing(RelationshipEntry::getEntryDate).thenComparing(RelationshipEntry::getId))
                 .toList();
+        List<com.visionmapping.entity.CriticismEntry> criticism =
+                criticismRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end);
+        List<ChainFullCheck> chainTakes = chainFullCheckRepository.findByUser_IdOrderByTakenOnDescIdDesc(userId);
+        List<com.visionmapping.entity.ChainWeekAction> chainActions = chainWeekActionRepository.findByUser_IdAndWeekStart(userId, week)
+                .stream().filter(action -> action.getActionText() != null && !action.getActionText().isBlank()).toList();
         com.visionmapping.dto.response.WeekPlanResponses.TasksDone tasksDone = TaskWeekPlanService.tasksDone(
                 TaskWeekPlanService.plannedFor(taskItemRepository.findByUser_IdAndArchivedFalse(userId), week));
         return new WeeklySummaryResponse(week, end, !today.isBefore(end),
                 dailyLogService.completeDays(userId, week, end), verses.size(), diligence.percent(), planned.size(), stepsDone,
                 planned.isEmpty() ? null : Math.round(stepsDone * 100f / planned.size()), minutes,
                 (int) moduleCompletionRepository.countByUser_IdAndCompletedAtBetween(userId, from, to), partnerUpdates, requests,
-                attempts, criticismRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end).size(),
+                attempts, criticism.size(),
                 characterRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end).size(),
                 open.size(),
                 (int) setbackRepository.findByUser_IdAndArchivedFalse(userId).stream()
@@ -165,7 +171,32 @@ public class GrowthSummaryService {
                 dailyLogService.streak(userId, streakDay), currentWeek,
                 open.stream().map(entry -> new OpenConflict(entry.getId(), entry.getPerson(), entry.getEntryDate(),
                         (int) Math.max(0, ChronoUnit.DAYS.between(entry.getEntryDate(), today)))).toList(),
-                tasksDone.planned(), tasksDone.done(), tasksDone.percent(), stageHistoryService.between(userId, from, to));
+                tasksDone.planned(), tasksDone.done(), tasksDone.percent(), stageHistoryService.between(userId, from, to),
+                chainLines(chainTakes), chainTakes.size(),
+                (int) chainActions.stream().filter(action -> action.getDoneAt() != null).count(), chainActions.size(),
+                (int) criticism.stream().filter(entry -> entry.getChangeMadeOn() != null).count());
+    }
+
+    /** V69 (DC-FR-07, BR-69-1): each chain's first and latest Full check score; empty before the first take. */
+    static List<com.visionmapping.dto.response.GrowthResponses.ChainLine> chainLines(List<ChainFullCheck> newestFirst) {
+        if (newestFirst.isEmpty()) {
+            return List.of();
+        }
+        ChainFullCheck latest = newestFirst.get(0);
+        ChainFullCheck first = newestFirst.get(newestFirst.size() - 1);
+        List<Integer> latestScores = scores(latest);
+        List<Integer> firstScores = scores(first);
+        List<com.visionmapping.dto.response.GrowthResponses.ChainLine> lines = new ArrayList<>();
+        for (int index = 0; index < GrowthAssessmentService.CHAINS.size(); index++) {
+            String key = GrowthAssessmentService.CHAINS.get(index);
+            lines.add(new com.visionmapping.dto.response.GrowthResponses.ChainLine(key, index + 1, firstScores.get(index),
+                    latestScores.get(index), key.equals(latest.getFocusChain())));
+        }
+        return lines;
+    }
+
+    private static List<Integer> scores(ChainFullCheck take) {
+        return java.util.Arrays.stream(take.getScores().split(",")).map(Integer::valueOf).toList();
     }
 
     static Engines engines(boolean productivity, boolean partnering, boolean persuasion, boolean persistence, boolean time) {
@@ -223,6 +254,14 @@ public class GrowthSummaryService {
         LocalDate chainNext = chainFullCheckRepository.findByUser_IdOrderByTakenOnDescIdDesc(userId).stream().findFirst()
                 .map(ChainFullCheck::getTakenOn).map(date -> date.plusDays(GrowthAssessmentService.CHAIN_RETAKE_DAYS))
                 .orElse(null);
+        // V69 (DC-FR-09, D-69-8): the engines used in the month, by the same signals as the week's.
+        int minutesInMonth = dailyEntryRepository.findByUser_IdAndEntryDateBetweenOrderByEntryDateAsc(userId, first, last).stream()
+                .map(DailyEntry::getMinutes).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+        Engines monthEngines = engines(finished > 0,
+                partnerRepository.countByUser_IdAndArchivedFalseAndUpdatedAtBetween(userId, from, to) > 0,
+                communicationMessageRepository.countByUser_IdAndArchivedFalseAndCreatedAtBetween(userId, from, to) > 0,
+                !setbackRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, first, last).isEmpty(),
+                minutesInMonth > 0);
         List<GoalUpdate> goals = goalRepository.findByUser_IdAndArchivedFalseAndUpdatedAtBetween(userId, from, to).stream()
                 .sorted(Comparator.comparing(Goal::getId))
                 .map(goal -> new GoalUpdate(goal.getId(), goal.getTitle(), goal.getStatus().name(), goal.getProgressPercent()))
@@ -232,7 +271,8 @@ public class GrowthSummaryService {
                 visionStepRepository.findCompletedBetween(userId, from, to).size(),
                 dailyLogService.completeDays(userId, first, last),
                 profileNext, profileNext == null || !today.isBefore(profileNext),
-                chainNext, chainNext == null || !today.isBefore(chainNext), goals, visionCheck(userId, month, today));
+                chainNext, chainNext == null || !today.isBefore(chainNext), goals, visionCheck(userId, month, today),
+                monthEngines);
     }
 
     /**

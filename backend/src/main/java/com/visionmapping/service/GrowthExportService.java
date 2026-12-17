@@ -71,7 +71,11 @@ public class GrowthExportService {
                                 row.getString(2), row.getString(3), row.getTimestamp(4).toInstant()), userId),
                 jdbc.query("select module_number, first_opened_at from module_opens where user_id = ? order by module_number",
                         (row, index) -> new com.visionmapping.dto.response.GrowthResponses.ModuleOpenExport(row.getInt(1),
-                                row.getTimestamp(2).toInstant()), userId));
+                                row.getTimestamp(2).toInstant()), userId),
+                jdbc.query("select chain_key, week_start, action_text, done_at from chain_week_actions where user_id = ? order by week_start, chain_key",
+                        (row, index) -> new com.visionmapping.dto.response.GrowthResponses.WeekActionExport(row.getString(1),
+                                row.getDate(2).toLocalDate(), row.getString(3),
+                                row.getTimestamp(4) == null ? null : row.getTimestamp(4).toInstant()), userId));
     }
 
     private static ChainPlanResponse plan(ChainPlan plan) {

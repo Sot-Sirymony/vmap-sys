@@ -42,6 +42,8 @@ public record CommunicationMessageResponse(
         // V66 (D-66-15).
         String theirLoss,
         String myProof,
-        String result
+        String result,
+        // V69 (DC-FR-06).
+        String nextStep
 ) {
 }

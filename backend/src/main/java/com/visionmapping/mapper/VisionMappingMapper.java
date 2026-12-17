@@ -308,6 +308,7 @@ public class VisionMappingMapper {
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .theirLoss(entity.getTheirLoss())
+                .nextStep(entity.getNextStep())
                 .myProof(entity.getMyProof())
                 .result(entity.getResult())
                 .build();

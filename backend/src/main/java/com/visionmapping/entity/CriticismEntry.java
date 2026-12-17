@@ -51,6 +51,10 @@ public class CriticismEntry extends BaseAuditableEntity {
     @Column(name = "change_planned", length = 2000)
     private String changePlanned;
 
+    /** V69 (DC-FR-08): the day the planned change was made, or null. */
+    @Column(name = "change_made_on")
+    private java.time.LocalDate changeMadeOn;
+
     @Column(name = "archived", nullable = false)
     private boolean archived;
 }

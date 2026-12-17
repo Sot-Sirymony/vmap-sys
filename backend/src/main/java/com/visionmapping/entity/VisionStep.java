@@ -118,6 +118,10 @@ public class VisionStep extends BaseAuditableEntity {
     @Builder.Default
     private String activePath = "MAIN";
 
+    /** V69 (DC-FR-10): when the step last switched to its backup path, or null. */
+    @Column(name = "path_switched_at")
+    private java.time.Instant pathSwitchedAt;
+
     /** V66 (GS-FR-06): the Monday of the week the step is planned for. */
     @Column(name = "planned_week")
     private LocalDate plannedWeek;

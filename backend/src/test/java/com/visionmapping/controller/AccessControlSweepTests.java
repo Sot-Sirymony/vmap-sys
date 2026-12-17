@@ -18,6 +18,8 @@ import com.visionmapping.repository.AiConversationRepository;
 import com.visionmapping.repository.AiMessageRepository;
 import com.visionmapping.repository.AiUsageLogRepository;
 import com.visionmapping.repository.AppUserRepository;
+import com.visionmapping.repository.ChainWeekActionRepository;
+import com.visionmapping.entity.ChainWeekAction;
 import com.visionmapping.repository.CoachCommentRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -145,6 +147,9 @@ class AccessControlSweepTests {
     private com.visionmapping.repository.TrustedDeviceRepository trustedDeviceRepository;
 
     @Autowired
+    private ChainWeekActionRepository chainWeekActionRepository;
+
+    @Autowired
     private AiConversationRepository aiConversationRepository;
 
     @Autowired
@@ -212,6 +217,9 @@ class AccessControlSweepTests {
         create("growth/criticism-entries", Map.of("source", "Reviewer", "whatSaid", "Too long"));
         create("growth/character-entries", Map.of("quality", "Patience", "situation", "Long queue"));
         create("growth/relationship-entries", Map.of("person", "Colleague", "whatHappened", "Disagreed", "status", "OPEN"));
+        // V69 (DC-FR-04, BR-69-7): this week's chain action, which only its owner may tick.
+        ownerIds.put("growth/chain-week-actions", chainWeekActionRepository.save(ChainWeekAction.builder().user(owner)
+                .chainKey("fearScore").weekStart(LocalDate.parse(DATE)).actionText("Make one call").build()).getId());
         // V44: a logged contact and a follow-up, which only their owner may archive or undo.
         ownerIds.put("contact-logs", postAndId("/api/v1/contact-logs", ownerToken, Map.of("partnerId", partnerId, "channel", "CALL",
                 "occurredOn", LocalDate.now().toString())));
@@ -668,6 +676,14 @@ class AccessControlSweepTests {
         // V68 GM-FR-05: closing another user's gap.
         if (pattern.endsWith("/closed")) {
             return json(Map.of("closed", true));
+        }
+        // V69 DC-FR-04: ticking another user's chain week action.
+        if (pattern.endsWith("/chain-week-actions/{id}/done")) {
+            return json(Map.of("done", true));
+        }
+        // V69 DC-FR-08: ticking "change made" on another user's criticism entry.
+        if (pattern.endsWith("/change-made")) {
+            return json(Map.of("made", true));
         }
         // V38.6: typing another user's dream, goal or step progress.
         if (pattern.endsWith("/progress")) {

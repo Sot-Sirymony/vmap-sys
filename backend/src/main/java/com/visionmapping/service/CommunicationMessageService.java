@@ -156,6 +156,9 @@ public class CommunicationMessageService {
         if (request.result() != null) {
             entity.setResult(request.result().isBlank() ? null : request.result().trim());
         }
+        if (request.nextStep() != null) {
+            entity.setNextStep(request.nextStep().isBlank() ? null : request.nextStep().trim());
+        }
         // V38.12: both must be the user's own; another user's id answers 404 like any other link.
         entity.setRelatedObstacle(request.relatedObstacleId() == null ? null : lookup.obstacle(request.relatedObstacleId()));
         entity.setRelatedHelper(request.relatedHelperId() == null ? null

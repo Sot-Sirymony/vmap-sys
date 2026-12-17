@@ -123,6 +123,10 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
     @Column(name = "result", length = 2000)
     private String result;
 
+    /** V69 (DC-FR-06): if they say yes, what happens next. */
+    @Column(name = "next_step", length = 1000)
+    private String nextStep;
+
     @Column(nullable = false)
     private boolean archived;
 

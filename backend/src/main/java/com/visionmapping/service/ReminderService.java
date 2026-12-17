@@ -54,6 +54,7 @@ public class ReminderService {
     private final StreamlineReminders streamlineReminders;
     private final StreamlineNudges streamlineNudges;
     private final com.visionmapping.repository.DailyEntryRepository dailyEntryRepository;
+    private final DailyLogService dailyLogService;
 
     @Value("${app.reminders.send-hour:8}")
     private int sendHour;
@@ -302,6 +303,11 @@ public class ReminderService {
             lines.add(user.isHideWisdom()
                     ? "Today: choose your top 3 and take your next dream step."
                     : "Daily Log: read Proverbs %d, save your verse of the day and choose one action.".formatted(today.getDayOfMonth()));
+            // V69 (Q-69-3): the Next dream step, as one line, when there is one.
+            com.visionmapping.dto.response.GrowthResponses.StepRef step = dailyLogService.nextDreamStepFor(user.getId(), today);
+            if (step != null) {
+                lines.add("Next dream step: %s %s.".formatted(step.code(), step.title()));
+            }
         }
         if (weeklyReview) {
             lines.add("Your weekly review is open: look back on the week, pick its top verse and choose next week's focus.");

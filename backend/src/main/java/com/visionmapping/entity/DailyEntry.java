@@ -1,7 +1,10 @@
 package com.visionmapping.entity;
 
 import jakarta.persistence.Column;
+import com.visionmapping.entity.enums.WorkStatus;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -55,6 +58,11 @@ public class DailyEntry extends BaseAuditableEntity {
 
     @Column(name = "step_done", nullable = false)
     private boolean stepDone;
+
+    /** V69 (CEO R3): the step's status before the tick completed it, for Undo; null when the tick changed nothing. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "step_status_before", length = 32)
+    private WorkStatus stepStatusBefore;
 
     @Column(name = "minutes")
     private Integer minutes;

@@ -126,6 +126,13 @@ public class GrowthLogController {
         return ResponseEntity.ok(service.updateCriticism(id, request));
     }
 
+    @Operation(summary = "I made this change: tick or untick a criticism entry's change (V69)")
+    @PutMapping(value = "/criticism-entries/{id}/change-made", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CriticismResponse> setChangeMade(@PathVariable @Positive Long id,
+            @Valid @RequestBody com.visionmapping.dto.request.GrowthRequests.ChangeMadeRequest request) {
+        return ResponseEntity.ok(service.setChangeMade(id, request.made(), request.madeOn()));
+    }
+
     @Operation(summary = "Archive a criticism entry")
     @DeleteMapping("/criticism-entries/{id}")
     public ResponseEntity<Void> archiveCriticism(@PathVariable @Positive Long id) {
