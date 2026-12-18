@@ -26,4 +26,48 @@
 **Priority:** P3
 **Depends on:** None
 
+## Design review (2026-12-18, /design-review on localhost)
+
+### Reviews table shows raw timestamps (FINDING-001)
+
+**What:** Show the Date column on Reviews as "Aug 12, 2026" (via `formatDate`), not "2026-08-12T09:00:00".
+
+**Why:** High impact, content. Every row reads like a database dump.
+
+**Context:** One-line change in `frontend/src/pages/ReviewsPage.tsx` (the `reviewDate` column). Deferred because `ReviewsPage.test.tsx` lines 74, 257 and 258 assert the raw text, and /design-review does not edit existing tests.
+
+**Effort:** S
+**Priority:** P1
+**Depends on:** Approval to update those test assertions
+
+### Dashboard opens with two greetings and metric cards above the day's tasks (FINDING-002)
+
+**What:** Keep one greeting (drop the header's "Welcome back, Demo 👋" on the dashboard or the page's "Good evening"), and move "Next up" above the three measure panels.
+
+**Why:** High impact, hierarchy. The first screen is greetings and zero-valued counters; what to do today starts below the fold.
+
+**Context:** Header greeting is FR-48.4 (`Header.tsx` ModernTitle) and asserted in `AppLayout.test.tsx:149`. Reordering the dashboard is a product decision.
+
+**Effort:** S
+**Priority:** P2
+**Depends on:** Product owner decision
+
+### Obstacles page stacks five notices before the list (FINDING-007)
+
+**What:** Merge the intro strip, the counts chips, the "not on a step" banner and the "Blocked tasks without an obstacle" card into one notice area.
+
+**Why:** Medium impact, hierarchy. The obstacle list starts about 800px down on a 900px screen.
+
+**Effort:** M
+**Priority:** P3
+**Depends on:** None
+
+### Polish (FINDING-009, FINDING-010)
+
+**What:** Explain dashboard targets ("Partners agreed 2 / 1", "— / 80" read as fractions), and keep the floating coach button from covering the last table column and card corners.
+
+**Effort:** S
+**Priority:** P4
+**Depends on:** None
+
 ## Completed
