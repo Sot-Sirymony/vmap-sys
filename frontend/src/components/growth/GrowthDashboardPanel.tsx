@@ -58,6 +58,9 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
     steps: point.stepsDonePercent ?? null,
     tasks: point.tasksDonePercent ?? null,
   }));
+  // An empty 12 weeks drew bare axes; say so in words instead.
+  const hasRoutine = chart.some((point) => point.days > 0);
+  const hasProgress = chart.some((point) => point.diligence != null || point.steps != null || point.tasks != null);
   const toggleLine = (key: string) => setHiddenLines((current) => (current.includes(key)
     ? current.filter((item) => item !== key) : [...current, key]));
 
@@ -117,6 +120,12 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
               <Typography variant="body2" color="text.secondary">
                 {t('Streak: {days} days', { days: data.streak })} · {t('Longest streak: {days} days', { days: data.longestStreak ?? 0 })}
               </Typography>
+              {!hasRoutine ? (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                  {t('No complete Daily Log days in the last 12 weeks yet.')}{' '}
+                  <Link component={RouterLink} to="/daily-log">{t('Open the Daily Log')}</Link>
+                </Typography>
+              ) : (
               <Box sx={{ height: 220 }} role="img" aria-label={t('Complete Daily Log days per week, last 12 weeks')}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
@@ -128,12 +137,19 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
+              )}
             </CardContent>
           </Card>
         )}
         <Card component="section" aria-label={t('Progress')}>
           <CardContent>
             <Typography variant="subtitle1" component="h2">{t('Progress')}</Typography>
+            {!hasProgress ? (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                {t('Nothing to chart yet. Lines appear once a week has planned steps or tasks.')}
+              </Typography>
+            ) : (
+            <>
             <Typography variant="body2" color="text.secondary">{t('Last 12 weeks. Tap a legend item to hide or show its line.')}</Typography>
             <Box sx={{ height: 220 }} role="img" aria-label={t('Task diligence and steps done, by week')}>
               <ResponsiveContainer width="100%" height="100%">
@@ -153,6 +169,8 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
                 </LineChart>
               </ResponsiveContainer>
             </Box>
+            </>
+            )}
           </CardContent>
         </Card>
       </Box>

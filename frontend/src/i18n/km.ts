@@ -5903,6 +5903,8 @@ export const km: Record<string, string> = {
   'Daily Log: today is complete. Streak: {count} day(s).': 'កំណត់ហេតុប្រចាំថ្ងៃ៖ ថ្ងៃនេះពេញលេញហើយ។ ជាប់គ្នា៖ {count} ថ្ងៃ។',
   'Daily Log: {done} of 4 done (read, capture, plan, reflect). Streak: {count} day(s).': 'កំណត់ហេតុប្រចាំថ្ងៃ៖ បានធ្វើ {done} ក្នុងចំណោម 4 (អាន កត់ត្រា រៀបផែនការ ឆ្លុះបញ្ចាំង)។ ជាប់គ្នា៖ {count} ថ្ងៃ។',
   'Open the Daily Log': 'បើកកំណត់ហេតុប្រចាំថ្ងៃ',
+  'No complete Daily Log days in the last 12 weeks yet.': 'មិនទាន់មានថ្ងៃកំណត់ហេតុប្រចាំថ្ងៃពេញលេញ ក្នុងរយៈពេល 12 សប្តាហ៍ចុងក្រោយនៅឡើយទេ។',
+  'Nothing to chart yet. Lines appear once a week has planned steps or tasks.': 'មិនទាន់មានអ្វីសម្រាប់គូសក្រាហ្វនៅឡើយទេ។ បន្ទាត់នឹងបង្ហាញ នៅពេលសប្តាហ៍មួយមានជំហាន ឬកិច្ចការដែលបានគ្រោងទុក។',
   'Unable to load the full chain check.': 'មិនអាចផ្ទុកការពិនិត្យច្រវាក់ពេញលេញបានទេ។',
   'Full chain check': 'ការពិនិត្យច្រវាក់ពេញលេញ',
   '18 statements, 1 to 10. 1 means "never true of me", 10 means "always true of me". The highest chain becomes your focus chain.': 'សេចក្តីថ្លែង 18 ពី 1 ដល់ 10។ 1 មានន័យថា "មិនដែលពិតចំពោះខ្ញុំ" 10 មានន័យថា "ពិតចំពោះខ្ញុំជានិច្ច"។ ច្រវាក់ដែលខ្ពស់បំផុតក្លាយជាច្រវាក់ផ្តោតរបស់អ្នក។',
