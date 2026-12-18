@@ -28,18 +28,6 @@
 
 ## Design review (2026-12-18, /design-review on localhost)
 
-### Reviews table shows raw timestamps (FINDING-001)
-
-**What:** Show the Date column on Reviews as "Aug 12, 2026" (via `formatDate`), not "2026-08-12T09:00:00".
-
-**Why:** High impact, content. Every row reads like a database dump.
-
-**Context:** One-line change in `frontend/src/pages/ReviewsPage.tsx` (the `reviewDate` column). Deferred because `ReviewsPage.test.tsx` lines 74, 257 and 258 assert the raw text, and /design-review does not edit existing tests.
-
-**Effort:** S
-**Priority:** P1
-**Depends on:** Approval to update those test assertions
-
 ### Dashboard opens with two greetings and metric cards above the day's tasks (FINDING-002)
 
 **What:** Keep one greeting (drop the header's "Welcome back, Demo 👋" on the dashboard or the page's "Good evening"), and move "Next up" above the three measure panels.
@@ -71,3 +59,5 @@
 **Depends on:** None
 
 ## Completed
+
+- Reviews table shows raw timestamps (FINDING-001). Fixed by /design-review on main, 2026-12-18.
