@@ -1709,6 +1709,12 @@ button:focus-visible,
   min-width: 150px;
 }
 
+/* The Vision Map filter card is not a .filter-bar, so its Vision Area picker
+   shrank to "Al…". Give it the same floor the other filter bars use. */
+.map-filter-bar > label:not(.checkbox-field) {
+  min-width: 200px;
+}
+
 .filter-bar .checkbox-field {
   flex-direction: row;
   align-items: center;
