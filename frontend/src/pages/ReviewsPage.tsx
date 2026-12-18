@@ -35,6 +35,7 @@ import { reviewTypeLabels } from '../utils/enumLabels';
 import { matchesSearch } from '../utils/search';
 import { PageSection } from './PageSection';
 import { currentLanguage, tr } from '../i18n/translate';
+import { formatDate } from '../i18n/formatDate';
 import { draftWeeklyReview } from '../api/aiDailyApi';
 import { Button } from '../components/common/Button';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
@@ -108,6 +109,11 @@ const EMPTY_DILIGENCE: Record<DiligenceKey, boolean | null> = {
   diligenceEfficient: null,
   diligenceQualityOutcome: null,
 };
+
+/** Design review FINDING-001: "Nov 1, 2026", not the stored "2026-11-01T18:00:00". */
+function reviewDay(review: Review) {
+  return formatDate(new Date(review.reviewDate), { year: true });
+}
 
 export function ReviewsPage() {
   const { token } = useAuth();
@@ -415,7 +421,7 @@ export function ReviewsPage() {
       sortValue: (review) => reviewTypeLabels[review.reviewType],
       render: (review) => <StatusBadge status={review.reviewType} />,
     },
-    { key: 'reviewDate', label: tr('Date'), sortValue: (review) => review.reviewDate, render: (review) => review.reviewDate },
+    { key: 'reviewDate', label: tr('Date'), sortValue: (review) => review.reviewDate, render: (review) => <span title={review.reviewDate}>{reviewDay(review)}</span> },
     {
       key: 'letterRank',
       label: tr('Rank'),
@@ -727,7 +733,7 @@ export function ReviewsPage() {
           selection={{
             selectedIds,
             onChange: setSelectedIds,
-            rowLabel: (review) => tr('{type} review {date}', { type: reviewTypeLabels[review.reviewType], date: review.reviewDate }),
+            rowLabel: (review) => tr('{type} review {date}', { type: reviewTypeLabels[review.reviewType], date: reviewDay(review) }),
             actions: (
               <BulkArchiveAction
                 selectedIds={selectedIds}

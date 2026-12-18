@@ -71,7 +71,7 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
     renderPage(<ReviewsPage />);
     expect(await screen.findByText('A steady week', { selector: 'td, td *' })).toBeInTheDocument();
     const dates = screen.getAllByRole('row').slice(1).map((tableRow) => within(tableRow).queryAllByRole('cell')[2]?.textContent);
-    expect(dates).toEqual(['2026-11-06T21:00:00', '2026-11-01T18:00:00', '2026-10-31T20:00:00']);
+    expect(dates).toEqual(['Nov 6, 2026', 'Nov 1, 2026', 'Oct 31, 2026']);
     expect(within(row('A steady week')).getByText('Done (80%)')).toBeInTheDocument();
     expect(within(row('Wrote two pages')).getByText('DAILY')).toBeInTheDocument();
   });
@@ -254,8 +254,8 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
   it('archives several reviews at once, and restores an archived one', async () => {
     renderPage(<ReviewsPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Weekly review 2026-11-01T18:00:00' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Daily review 2026-11-06T21:00:00' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Weekly review Nov 1, 2026' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Daily review Nov 6, 2026' }));
     await userEvent.click(screen.getByRole('button', { name: 'Archive selected (2)' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(reviewApi.archiveReview).toHaveBeenCalledTimes(2));
