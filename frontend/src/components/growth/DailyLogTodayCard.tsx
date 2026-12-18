@@ -40,7 +40,8 @@ export function DailyLogTodayCard({ token }: { token: string }) {
               ? t('Daily Log: today is complete. Streak: {count} day(s).', { count: log.streak })
               : t('Daily Log: {done} of 4 required steps done (read, capture, plan, reflect). Streak: {count} day(s).', { done, count: log.streak })}
           </Typography>
-          <Button variant={log.complete ? 'secondary' : 'primary'} onClick={() => navigate('/daily-log')}>{t('Open the Daily Log')}</Button>
+          {/* DESIGN.md: one primary per screen; on Today that is Plan my day. */}
+          <Button variant="secondary" onClick={() => navigate('/daily-log')}>{t('Open the Daily Log')}</Button>
         </Stack>
       </CardContent>
     </Card>

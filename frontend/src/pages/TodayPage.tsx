@@ -365,7 +365,7 @@ export function TodayPage() {
                 {dayClosed ? tr('Day closed.') : tr('Five short questions about today, drafted for you. Under two minutes.')}
               </Typography>
               {dayClosed && <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>}
-              <Button variant={dayClosed ? 'secondary' : 'primary'} onClick={() => setClosing(true)}>
+              <Button variant="secondary" onClick={() => setClosing(true)}>
                 {dayClosed ? tr('Edit') : tr('Close the day')}
               </Button>
             </CardContent>
