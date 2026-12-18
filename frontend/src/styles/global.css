@@ -2369,10 +2369,13 @@ button:focus-visible,
 .date-overdue {
   color: var(--destructive);
   font-weight: 600;
+  /* "120 days overdue" read as three stacked words in the narrow Due column. */
+  white-space: nowrap;
 }
 
 .date-soon {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 /* FR-23.1 ancestry breadcrumbs — caption line under titles and in cells. */
