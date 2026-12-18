@@ -1,0 +1,179 @@
+---
+# gstack: design-md-format=spec
+name: Vision Map
+description: A quiet planning instrument; plain type, one blue that means "do this", and space instead of boxes, so the next step is always obvious.
+colors:
+  primary: "#0F6CBD"
+  primary-hover: "#0B5A9E"
+  on-primary: "#FFFFFF"
+  primary-tint: "#EBF3FC"
+  canvas: "#F6F7F9"
+  surface: "#FFFFFF"
+  text: "#1B1F24"
+  text-muted: "#57606A"
+  line: "#E5E7EB"
+  line-soft: "#EEF0F3"
+  success: "#0E6B0E"
+  success-tint: "#E6F3E6"
+  warning: "#7A4100"
+  warning-tint: "#FFF5CC"
+  error: "#B4262A"
+  error-tint: "#FDECEC"
+  dark-primary: "#5AA2E6"
+  dark-canvas: "#101317"
+  dark-surface: "#171B20"
+  dark-text: "#E3E6EA"
+  dark-text-muted: "#9AA4AF"
+  dark-line: "#2A3038"
+  dark-success: "#6CC46C"
+  dark-warning: "#E8B04A"
+  dark-error: "#F08080"
+typography:
+  display:
+    fontFamily: Nunito Sans Variable
+    fontWeight: 800
+    fontSize: 1.75rem
+    lineHeight: 1.2
+    letterSpacing: -0.01em
+  title:
+    fontFamily: Nunito Sans Variable
+    fontWeight: 700
+    fontSize: 1.25rem
+    lineHeight: 1.3
+  body:
+    fontFamily: Nunito Sans Variable
+    fontWeight: 400
+    fontSize: 1rem
+    lineHeight: 1.5
+  body-khmer:
+    fontFamily: Noto Sans Khmer Variable
+    fontWeight: 400
+    fontSize: 1rem
+    lineHeight: 1.7
+  label:
+    fontFamily: Nunito Sans Variable
+    fontWeight: 700
+    fontSize: 0.8125rem
+    letterSpacing: 0
+  meta:
+    fontFamily: Nunito Sans Variable
+    fontWeight: 400
+    fontSize: 0.8125rem
+rounded:
+  sm: 4px
+  md: 8px
+  lg: 12px
+  full: 9999px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  2xl: 48px
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.md}"
+    minHeight: 44px
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+  button-outline:
+    borderColor: "{colors.line}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+  button-text:
+    textColor: "{colors.primary}"
+  input:
+    borderColor: "{colors.line}"
+    rounded: "{rounded.md}"
+    minHeight: 44px
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.lg}"
+  next-step:
+    backgroundColor: "{colors.primary-tint}"
+    rounded: "{rounded.lg}"
+  chip:
+    rounded: "{rounded.full}"
+  nav-link-current:
+    backgroundColor: "{colors.primary-tint}"
+    textColor: "{colors.primary}"
+---
+
+# Vision Map
+
+## Overview
+
+**Creative North Star:** A quiet instrument. The dream can be big; the screen is calm, and it points at one thing to do next.
+**Product context:** A planning app that turns dreams into vision areas, goals, steps and daily tasks, then tracks blockers, helpers, partners and reviews. Users are individuals and coaches with cohorts, in English and Khmer. Most work happens at a desk; daily check-ins happen on phones.
+**Mode per surface:** Operate everywhere in the signed-in app (Today, Dashboard, Tasks, Vision Map, Obstacles). Read for guides and reports. Sign-in is the only Persuade surface, and it stays as plain as the app.
+**Reference sites:** none; built from the app's own code and a design review on 2026-12-18.
+**Key characteristics:**
+- The next step is the one blue thing on the screen.
+- Neutral greys everywhere else; colour appears only to say "do this" or to describe a state.
+- One type family, in two scripts, with clear size steps.
+- Sections are separated by space and thin lines, not by stacked white boxes.
+- Nothing decorative: no emoji, gradients, glows or illustrations.
+
+## Colors
+
+**Strategy:** Restrained. Blue is the only accent and it means "act". Green, amber and red describe state (done, waiting or late, blocked or overdue) and appear only on labels, dates and notices, never as row backgrounds or side stripes.
+**Light or dark:** Light by default, because most use is desk work in daylight and quick phone check-ins. Dark is offered, not pushed.
+Neutrals are cool greys, matched to the blue so they never look warm next to it. The primary tint marks the current next step and the current page in the sidebar; nothing else uses it. In dark mode, surfaces get lighter as they rise (canvas, then surface) instead of inverting, text is off-white rather than pure white, and the blue is lighter and softer so it holds contrast without glowing. Muted text keeps at least 4.5:1 on every surface it sits on.
+
+## Typography
+
+Nunito Sans carries every Latin role and Noto Sans Khmer carries Khmer; both are already self-hosted through Fontsource (OFL-1.1) with `font-display: swap`. Nunito's rounded terminals keep the tool friendly without being playful, and its figures are equal-width by default, so number columns line up without a monospace face. Khmer gets line-height 1.7 (titles 1.4 to 1.6), because its stacked vowels and subscripts collide at Latin spacing. Scale: page title 28px heavy, section title 20px, body 16px, labels and metadata 13px. Labels are sentence case with no letter-spacing: Khmer has no capitals, and both languages should look like the same product.
+
+## Layout
+
+A left sidebar (232px) and one content column, max width about 1180px, on a 4px spacing unit (8, 16, 24, 32, 48). Below 900px the sidebar becomes the bottom bar. Related things sit 8 to 16px apart, sections 32 to 48px apart, so grouping reads without boxes. Tables scroll sideways inside their own frame on small screens; lists stack their status under the title instead.
+
+## Elevation & Depth
+
+Depth comes from the canvas-to-surface step and 1px lines first. Only floating things (menus, dialogs, drawers, the app frame) get a shadow, always with an offset and soft blur. No zero-offset halos.
+
+## Shapes
+
+Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px for controls (buttons, inputs, menu rows), 12px for surfaces (panels, dialogs, the next-step block). Chips and progress bars are fully round. A nested element's radius is the outer radius minus the gap.
+
+## Components
+
+- **Buttons:** at most one primary (solid blue) per screen, labelled with the outcome ("Plan my day", "Start this task"). Other actions are outline or text buttons. Every button is at least 44px tall, shows a hover change within 120ms, a 2px blue focus ring with 2px offset, and 45% opacity with a not-allowed cursor when disabled. Loading labels end with "…".
+- **Next step block:** the primary tint panel at the top of Today (and Dashboard) holding the first undone task, its context, and the single primary button.
+- **Lists and tables:** rows separated by soft lines; hover tints the row with the canvas colour. The path to the dream stays on one line and truncates, with the full path in a tooltip. Dates read as time to act ("in 3 days", "130 days overdue") and never wrap.
+- **Status chips:** state words on a tint of their own colour. Never colour alone.
+- **Notices:** a tinted strip with a bold first phrase and one sentence. One notice area per page; several messages share it.
+- **Inputs:** visible label above, hint below; errors say what is wrong and how to fix it, in red text under the field.
+- **Empty states:** one sentence on what is missing and a link to where to start. No empty chart axes.
+
+## Do's and Don'ts
+
+- Do keep exactly one primary button on each screen.
+- Do put status in words on the chip or date, with colour as a second signal.
+- Do test every new screen in Khmer at 390px wide.
+- Do separate sections with space and a line before reaching for a card.
+- Do write button labels as outcomes, in active voice.
+- Don't colour whole table rows or add coloured side stripes for status.
+- Don't put a card inside a card, or wrap a whole page section in a card.
+- Don't use uppercase, letter-spaced labels.
+- Don't use emoji in headings, greetings or buttons.
+- Don't add a second accent colour (no violet, magenta or cyan banners).
+
+## Motion
+
+- **Approach:** minimal-functional
+- **Easing:** ease-out `cubic-bezier(0.16, 1, 0.3, 1)` to enter and exit, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)` to move, `linear` if constant; never ease-in on UI
+- **Duration:** UI 100-150ms press and hover, 150-250ms controls and popovers, 300ms max; 250-400ms dialogs, drawers, sheets, toasts
+- **The one authored moment:** ticking the next step. The done row fades and lifts away in 200ms and the following task moves into the next-step block. With reduced motion, it swaps without movement.
+
+## Decisions Log
+| Date | Decision | Rationale |
+|------|----------|-----------|
+| 2026-12-18 | Initial design system created | Created by /design-consultation from the app's code and the 2026-12-18 design review; memorable thing: "I always know my next step". |
+| 2026-12-18 | Restrained palette: one blue accent plus three state colours | The review measured 30 non-grey colours; one meaning per colour makes the next step stand out. |
+| 2026-12-18 | Keep Nunito Sans and Noto Sans Khmer; body up to 16px | Already shipped, licensed and bilingual; current body text is about 14px. |
+| 2026-12-18 | Cards only for things you open, drag or tick | The review found app screens built from stacked cards. |
+| 2026-12-18 | The app's CSS has not been migrated to this file yet | Interface styles (V26) and the Tracker style (V41) remain; this file describes the default (Classic) target. |

@@ -1307,3 +1307,8 @@ At the end of the full project, provide:
 7. How to use the system from start to finish.
 8. Known limitations.
 9. Recommended future improvements.
+
+## Design System
+Read DESIGN.md before visual or UI work: it defines the fonts, colors, spacing, and
+aesthetic direction. Ask the user before departing from it. When reviewing or QA-ing
+UI, flag code that doesn't match DESIGN.md.
