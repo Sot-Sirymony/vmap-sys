@@ -58,6 +58,50 @@
 **Priority:** P4
 **Depends on:** None
 
+## Move the app onto DESIGN.md (design review run 2, 2026-12-18)
+
+### Decide: Classic body size and status colours vs DESIGN.md (R2-002, R2-005)
+
+**What:** Classic renders body text at 12-14px and the app has 8 status colour families (`design/tokens.ts`); DESIGN.md says 16px body and 3 state colours. Pick which wins, then update either the code or DESIGN.md.
+
+**Why:** High (type) and medium (colour). Until decided, every review will flag both.
+
+**Effort:** S to decide; M to migrate
+**Priority:** P1
+**Depends on:** Product owner decision
+
+### Remove uppercase tracked labels (R2-004)
+
+**What:** Table headers, section labels, chips and view toggles use `text-transform: uppercase` (9 CSS rules in `global.css`, 9 components, MUI theme). DESIGN.md: sentence case, no tracking.
+
+**Effort:** M
+**Priority:** P2
+**Depends on:** None
+
+### One primary button on Dashboard and Obstacles (R2-001 rest)
+
+**What:** Dashboard shows New Task and Run a Streamline review as solid buttons; Obstacles shows Add obstacle and Get help. Keep one each.
+
+**Effort:** S
+**Priority:** P2
+**Depends on:** Which action is primary on each page
+
+### Dashboard as sections, not 12 stacked cards (R2-006)
+
+**What:** Replace card-per-panel with sections divided by space and lines; remove the nested card. Overlaps FINDING-002 above.
+
+**Effort:** M
+**Priority:** P2
+**Depends on:** Product owner decision on dashboard order
+
+### Steps table: show the target date, then drop the overdue wash (R2-003 rest)
+
+**What:** Steps has no date column, so its overdue rows still rely on a peach wash (colour only). Add a RelativeDate column; the wash then drops automatically.
+
+**Effort:** S
+**Priority:** P3
+**Depends on:** None
+
 ## Completed
 
 - Reviews table shows raw timestamps (FINDING-001). Fixed by /design-review on main, 2026-12-18.
