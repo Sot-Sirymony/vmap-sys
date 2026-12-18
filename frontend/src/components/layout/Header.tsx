@@ -141,14 +141,14 @@ function ModernTitle({ pathname }: { pathname: string }) {
   if (!isDashboard) {
     return (
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Typography variant="subtitle1" noWrap>{t(currentPageLabel(pathname))}</Typography>
+        <Typography variant="subtitle1" component="p" noWrap>{t(currentPageLabel(pathname))}</Typography>
       </Box>
     );
   }
 
   return (
     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-      <Typography variant="subtitle1" noWrap>
+      <Typography variant="subtitle1" component="p" noWrap>
         {firstName ? tr('Welcome back, {name}', { name: firstName }) : tr('Welcome back')} <span aria-hidden>👋</span>
       </Typography>
       <Typography variant="caption" color="text.secondary" noWrap sx={{ display: { xs: 'none', sm: 'block' } }}>
