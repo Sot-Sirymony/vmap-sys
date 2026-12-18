@@ -276,13 +276,14 @@ function NavList({ collapsed, onNavigate, modern }: { collapsed: boolean; onNavi
                 aria-expanded={open}
                 aria-controls={listId}
                 sx={{
-                  width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1,
                   px: 1.5, pt: groupIndex === 0 ? 0.5 : 2, pb: 0.5, borderRadius: 'var(--style-radius-nav)',
                   color: 'text.secondary',
                 }}
               >
-                <Typography component="span" variant="overline" sx={{ letterSpacing: '0.05em', lineHeight: 1.6 }}>{t(group.label)}</Typography>
-                <ChevronDown size={14} aria-hidden style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 120ms' }} />
+                {/* A long label wraps instead of pushing the chevron out of the row. */}
+                <Typography component="span" variant="overline" sx={{ letterSpacing: '0.05em', lineHeight: 1.6, minWidth: 0, textAlign: 'left', whiteSpace: 'normal' }}>{t(group.label)}</Typography>
+                <ChevronDown size={14} aria-hidden style={{ flexShrink: 0, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 120ms' }} />
               </ButtonBase>
             )}
           {open && (
