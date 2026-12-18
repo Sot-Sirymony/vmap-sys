@@ -1892,6 +1892,17 @@ button:focus-visible,
   box-shadow: inset 3px 0 0 #d13438;
 }
 
+/* DESIGN.md: status lives on the label and the date, never the whole row.
+   A row that already says "N days overdue" drops the wash and the stripe;
+   tables with no date column (Steps) keep them until they show one. */
+.data-table tr.row-overdue:has(.date-overdue) {
+  background: none;
+}
+
+.data-table tr.row-overdue:has(.date-overdue) td:first-child {
+  box-shadow: none;
+}
+
 .data-table tr.row--reorderable {
   cursor: grab;
 }
