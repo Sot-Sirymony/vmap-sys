@@ -27,6 +27,8 @@ vi.mock('../api/dailyPlanApi', () => ({
 vi.mock('../api/habitApi', () => ({ archiveHabit: vi.fn(), createHabit: vi.fn(), setHabitChecked: vi.fn(), restoreHabit: vi.fn() }));
 vi.mock('../api/stepApi', () => ({ updateStepStatus: vi.fn(), getStep: vi.fn(), updateStep: vi.fn(), listSteps: vi.fn() }));
 vi.mock('../api/taskApi', () => ({ updateTaskStatus: vi.fn(), getTask: vi.fn(), updateTask: vi.fn(), createTask: vi.fn() }));
+// V71 (FR-71-09): the progress line reads the dashboard.
+vi.mock('../api/dashboardApi', () => ({ getDashboardSummary: vi.fn().mockResolvedValue({ visionAreaProgress: [] }) }));
 vi.mock('../api/followUpApi', () => ({ listFollowUps: vi.fn().mockResolvedValue([]) }));
 vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn(), savePlanCapacity: vi.fn() }));
@@ -109,6 +111,10 @@ describe('TodayPage (V55)', () => {
     expect(summary).toHaveTextContent('1 stuck');
     expect(summary).toHaveTextContent('1 waiting');
 
+    // FR-71-05: Stuck and Waiting wait behind one Needs you line.
+    const needs = screen.getByTestId('needs-you');
+    expect(needs).toHaveTextContent('Needs you: 1 is stuck · 1 is waiting on others');
+    await userEvent.click(within(needs).getByRole('button', { name: 'Review them' }));
     const stuckGroup = screen.getByRole('region', { name: 'Stuck (1)' });
     expect(stuckGroup).toHaveTextContent('The bank wants a guarantor');
     expect(stuckGroup).toHaveTextContent('2 helpers · 1 asked');
@@ -132,15 +138,17 @@ describe('TodayPage (V55)', () => {
     vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
     renderPage();
 
-    const stuckGroup = await screen.findByRole('region', { name: 'Stuck (1)' });
+    await userEvent.click(within(await screen.findByTestId('needs-you')).getByRole('button', { name: 'Review them' }));
+    const stuckGroup = screen.getByRole('region', { name: 'Stuck (1)' });
     await userEvent.click(within(stuckGroup).getByRole('button', { name: 'Get help' }));
     expect(await screen.findByTestId('get-help')).toHaveTextContent('Need a guarantor');
     expect(getObstacle).toHaveBeenCalledWith('token', 55);
 
     await userEvent.click(within(stuckGroup).getByRole('button', { name: 'Unblock' }));
     await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 11, 'IN_PROGRESS'));
-    // It was late, so it moves to Late.
-    expect(screen.getByRole('region', { name: 'Late (2)' })).toHaveTextContent('Get the guarantor letter');
+    // It was late, so it moves to Late (or becomes the next step, D-71-2).
+    const lateText = `${screen.getByTestId('next-step').textContent} ${screen.getByRole('region', { name: 'Late (1)' }).textContent}`;
+    expect(lateText).toContain('Get the guarantor letter');
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 11, 'BLOCKED'));
     expect(await screen.findByRole('region', { name: 'Stuck (1)' })).toBeInTheDocument();
@@ -204,13 +212,16 @@ describe('TodayPage (V55)', () => {
     vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
     renderPage();
 
-    const focus = await screen.findByRole('region', { name: 'Focus (1)' });
+    // D-71-2: the Focus item is the next step; the Focus group keeps its count and Change.
+    const next = await screen.findByTestId('next-step');
+    expect(next).toHaveTextContent('Call the bank');
+    expect(within(next).getByTestId('next-step-why')).toHaveTextContent('For Own a home: A safe place for my family.');
+    const focus = screen.getByRole('region', { name: 'Focus (0)' });
     expect(focus).toHaveTextContent('1 of 2 done');
-    expect(within(focus).getByTestId('why-line')).toHaveTextContent('For Own a home: A safe place for my family.');
     expect(screen.queryByTestId('plan-invite')).not.toBeInTheDocument();
     expect(within(focus).getByRole('button', { name: 'Change' })).toBeInTheDocument();
 
-    await userEvent.click(within(focus).getByRole('checkbox', { name: 'Complete Call the bank' }));
+    await userEvent.click(within(next).getByRole('button', { name: 'Mark done: Call the bank' }));
     expect(await screen.findByText('Focus done. Anything else is a bonus.')).toBeInTheDocument();
   });
 
@@ -220,8 +231,9 @@ describe('TodayPage (V55)', () => {
     vi.mocked(getTodayPreferences).mockResolvedValue({ hiddenBlocks: ['WHY', 'HABITS', 'CHECK_IN'], startOnToday: false });
     renderPage();
 
-    await screen.findByRole('region', { name: 'Focus (1)' });
-    await waitFor(() => expect(screen.queryByTestId('why-line')).not.toBeInTheDocument());
+    await screen.findByTestId('next-step');
+    await waitFor(() => expect(screen.queryByTestId('next-step-why')).not.toBeInTheDocument());
+    expect(screen.queryByTestId('why-line')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Habits' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Check-in' })).not.toBeInTheDocument();
   });

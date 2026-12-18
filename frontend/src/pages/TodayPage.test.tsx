@@ -30,6 +30,8 @@ vi.mock('../api/dailyPlanApi', () => ({
 vi.mock('../api/habitApi', () => ({ archiveHabit: vi.fn(), createHabit: vi.fn(), setHabitChecked: vi.fn(), restoreHabit: vi.fn() }));
 vi.mock('../api/stepApi', () => ({ updateStepStatus: vi.fn(), getStep: vi.fn(), updateStep: vi.fn() }));
 vi.mock('../api/taskApi', () => ({ updateTaskStatus: vi.fn(), getTask: vi.fn(), updateTask: vi.fn() }));
+// V71 (FR-71-09): the progress line reads the dashboard.
+vi.mock('../api/dashboardApi', () => ({ getDashboardSummary: vi.fn().mockResolvedValue({ visionAreaProgress: [] }) }));
 vi.mock('../api/followUpApi', () => ({ listFollowUps: vi.fn().mockResolvedValue([]) }));
 vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn() }));
@@ -88,19 +90,24 @@ describe('TodayPage (V52)', () => {
     vi.mocked(getTodayPreferences).mockResolvedValue({ hiddenBlocks: [], startOnToday: false });
   });
 
-  it('puts the day summary first, then the late and due-today groups (FR-52-01, FR-52-04)', async () => {
+  it('puts the day summary first, the oldest late item as the next step, then the rest (FR-52-01, FR-71-01, D-71-2)', async () => {
     renderPage();
 
     const summary = await screen.findByTestId('day-summary');
     expect(summary).toHaveTextContent('1 to do');
     expect(summary).toHaveTextContent('1 late');
     expect(summary).toHaveTextContent('1 done');
-    expect(screen.getByRole('region', { name: 'Late (1)' })).toHaveTextContent('Compare loans');
+    // D-71-2: with no Focus, the late step is the next step, out of the Late group.
+    const next = screen.getByTestId('next-step');
+    expect(next).toHaveTextContent('Compare loans');
+    expect(within(next).getByText('3 days late')).toBeInTheDocument();
+    expect(within(next).getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^Late/ })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Due today (1)' })).toHaveTextContent('Call the bank');
-    expect(screen.getByText('3 days late')).toBeInTheDocument();
     // FR-52-05: the owner shows only when it is not the user.
-    expect(screen.getByTestId('today-row-STEP-3')).toHaveTextContent('Dara');
     expect(screen.getByTestId('today-row-TASK-7')).not.toHaveTextContent('· Me');
+    // AC-71-04: the page has exactly one primary button.
+    expect(document.querySelectorAll('.MuiButton-contained')).toHaveLength(1);
   });
 
   it('keeps Done today folded until it is opened', async () => {
@@ -118,6 +125,10 @@ describe('TodayPage (V52)', () => {
     vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, undatedStepCount: 2 });
     renderPage();
 
+    // FR-71-05: the notices wait behind one Needs you line.
+    const needs = await screen.findByTestId('needs-you');
+    await waitFor(() => expect(needs).toHaveTextContent('4 notices'));
+    await userEvent.click(within(needs).getByRole('button', { name: 'Review them' }));
     const notices = await screen.findByTestId('today-notices');
     await waitFor(() => expect(notices).toHaveTextContent('Your coach wrote to you.'));
     await waitFor(() => expect(notices).toHaveTextContent('2 steps keep slipping.'));
@@ -156,17 +167,17 @@ describe('TodayPage (V52)', () => {
     await waitFor(() => expect(screen.getByRole('region', { name: 'Due today (1)' })).toHaveTextContent('Call the bank'));
   });
 
-  it('puts a refused tick back with the reason and Try again on the row (FR-52-09)', async () => {
+  it('puts a refused Mark done back with the reason and Try again in the next step (FR-52-09, FR-71-03)', async () => {
     vi.mocked(updateStepStatus).mockRejectedValueOnce(new Error('A complex step must have at least one task before it can be completed.'));
     renderPage();
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Complete Compare loans' }));
+    const next = await screen.findByTestId('next-step');
+    await userEvent.click(within(next).getByRole('button', { name: 'Mark done: Compare loans' }));
 
-    const row = screen.getByTestId('today-row-STEP-3');
-    expect(await within(row).findByText(/complex step must have at least one task/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Late (1)' })).toHaveTextContent('Compare loans');
+    expect(await within(screen.getByTestId('next-step')).findByText(/complex step must have at least one task/)).toBeInTheDocument();
+    expect(screen.getByTestId('next-step')).toHaveTextContent('Compare loans');
     vi.mocked(updateStepStatus).mockResolvedValueOnce({} as VisionStep);
-    await userEvent.click(within(row).getByRole('button', { name: 'Try again' }));
+    await userEvent.click(within(screen.getByTestId('next-step')).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(updateStepStatus).toHaveBeenCalledTimes(2));
   });
 
@@ -174,6 +185,8 @@ describe('TodayPage (V52)', () => {
     const saved = { id: 3, goalId: 2, title: 'Compare loans', owner: 'Dara', sequenceNumber: 1, complex: false, priority: 'HIGH', targetDate: lateStep.dueDate, status: 'IN_PROGRESS' } as VisionStep;
     vi.mocked(getStep).mockResolvedValue(saved);
     vi.mocked(updateStep).mockResolvedValue(saved);
+    // A Focus item is the next step, so the late step stays a row in Late.
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, dueToday: [], groups: { focus: [task], focusDone: 0, focusTotal: 1, stuck: [], waiting: [], inProgress: [], comingUp: [] } });
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: 'More actions for Compare loans' }));
@@ -219,7 +232,11 @@ describe('TodayPage (V52)', () => {
 
     await waitFor(() => expect(markBlocked).toHaveBeenCalledWith('token', expect.objectContaining({ itemType: 'TASK', itemId: 7, obstacleType: 'PARTNER', reason: 'The bank wants a guarantor' })));
     expect(await screen.findByTestId('get-help')).toHaveTextContent('Get help for PARTNER');
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Stuck (1)' })).toHaveTextContent('The bank wants a guarantor'));
+    // FR-71-05: the stuck item waits behind Needs you.
+    const needs = await screen.findByTestId('needs-you');
+    expect(needs).toHaveTextContent('1 is stuck');
+    await userEvent.click(within(needs).getByRole('button', { name: 'Review them' }));
+    expect(screen.getByRole('region', { name: 'Stuck (1)' })).toHaveTextContent('The bank wants a guarantor');
   });
 
   it('opens the record drawer from the title (FR-52-05)', async () => {

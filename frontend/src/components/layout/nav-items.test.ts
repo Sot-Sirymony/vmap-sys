@@ -31,11 +31,12 @@ describe('every destination (V37 D-37-6, BR-37-1)', () => {
   it('has the method groups of BRD 66 section 7.3, with one Helpers link in More tools (V66 D-66-9, V38.1 D-38.1-1)', () => {
     const groups = navGroupsFor(user('USER'));
     const labels = (id: string) => groups.find((group) => group.id === id)?.items.map((item) => item.label);
-    expect(labels('home')).toEqual(['Dashboard', 'Weekly Review', 'Monthly Review']);
+    // V71 (D-71-4): Today is the first link of Home.
+    expect(labels('home')).toEqual(['Today', 'Dashboard', 'Weekly Review', 'Monthly Review']);
     expect(labels('wisdom')).toEqual(['Daily Log', 'Tasks (diligence)', 'Verse Library', 'Character Log', 'Relationship Log']);
     expect(labels('achiever')).toEqual(['Profile Assessment', 'Session Path', 'Gaps & Partners', 'Requests', 'Setbacks & Attempts']);
     expect(labels('conversion')).toEqual(['Dream & Goals', 'Steps', 'Chain Assessment', 'Chain Plans', 'Criticism Log', 'Passion Check']);
-    expect(labels('more')).toEqual(['Today', 'Vision Areas', 'Vision Map', 'Plan checklist', 'Build my plan', 'Goals', 'Obstacles',
+    expect(labels('more')).toEqual(['Vision Areas', 'Vision Map', 'Plan checklist', 'Build my plan', 'Goals', 'Obstacles',
       'Helpers', 'Partners', 'Streamline', 'Insights', 'Work Style', 'Journal']);
     expect(groups.flatMap((group) => group.items)).toHaveLength(32);
     expect(groupIdFor('/helpers', groups)).toBe('more');

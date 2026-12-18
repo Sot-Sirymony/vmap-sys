@@ -64,6 +64,8 @@ export const navGroups: NavGroup[] = [
     label: tr('Home'),
     flat: true,
     items: [
+      // V71 (FR-71-10, D-71-4): Today leads the Home group.
+      { to: '/today', label: tr('Today'), icon: CalendarCheck },
       { to: '/', label: tr('Dashboard'), icon: LayoutDashboard },
       { to: '/reviews?type=WEEKLY', label: tr('Weekly Review'), icon: ClipboardList },
       { to: '/reviews?type=MONTHLY', label: tr('Monthly Review'), icon: CalendarRange },
@@ -108,7 +110,6 @@ export const navGroups: NavGroup[] = [
     id: 'more',
     label: tr('More tools'),
     items: [
-      { to: '/today', label: tr('Today'), icon: CalendarCheck },
       { to: '/vision-areas', label: tr('Vision Areas'), icon: Compass },
       // V37 (D-37-3): Timeline, Management Report and Reports are tabs on this page.
       { to: '/vision-map', label: tr('Vision Map'), icon: Network },
