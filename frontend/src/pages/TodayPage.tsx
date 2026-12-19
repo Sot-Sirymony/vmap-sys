@@ -33,16 +33,13 @@ import { DayLoad } from '../components/today/DayLoad';
 import { DayGroup } from '../components/today/DayGroup';
 import { DaySummary } from '../components/today/DaySummary';
 import { HabitsBlock } from '../components/today/HabitsBlock';
-import { NeedsYouLine } from '../components/today/NeedsYouLine';
-import { NextStepPanel } from '../components/today/NextStepPanel';
-import { DreamProgressLine } from '../components/today/DreamProgressLine';
 import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
 import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
 import { TodayRow } from '../components/today/TodayRow';
 import { TomorrowPanel } from '../components/today/TomorrowPanel';
 import {
-  addDaysIso, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf, planInviteHidden, splitDay,
+  addDaysIso, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf, planInviteHidden,
   type DayGroupName,
 } from '../components/today/todayModel';
 import { WeekStrip } from '../components/today/WeekStrip';
@@ -225,10 +222,6 @@ export function TodayPage() {
   const load = loadOf(groups);
   // FR-55-06: the invitation, on the first visit of a day, until a Focus is saved or Not today.
   const invite = plan && !plan.focusPlanned && focusTotal === 0 && !inviteHidden && inMotion > 0;
-  // V71 (D-71-2): the one next step, and the rest of the day without it (FR-71-06).
-  const { next, rest, later } = splitDay(groups);
-  // FR-71-03: "I'm stuck on this" opens Get help for a known obstacle, otherwise asks what is missing first.
-  const stuck = (item: DailyPlanItem) => (item.details?.obstacleId ? getHelp(item) : setBlocking(item));
 
   return (
     <PageSection title={t('Today')} subtitle={subtitle} actions={plan ? (
@@ -239,54 +232,45 @@ export function TodayPage() {
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
       {!plan && !day.loadError && <Loading />}
       {plan && token && (
-        <Stack spacing={3}>
+        <Stack spacing={2}>
           {newDay && (
             <Alert severity="info" role="status" onClose={() => setNewDay(false)}>{tr('It is a new day.')}</Alert>
           )}
-          {/* FR-71-07: the summary and every secondary action, in one quiet row under the title. */}
           <Box>
             <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', mt: 0.5 }}>
-              <Button variant="secondary" startIcon={<Plus size={16} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+              <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>
+              {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
+            </Box>
+          </Box>
+
+          <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
+          <DailyLogTodayCard token={token} />
+
+          <Card component="section" aria-labelledby="your-day-heading">
+            <CardContent>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <Typography id="your-day-heading" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Your day')}</Typography>
+                <Button variant="secondary" startIcon={<Plus size={16} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
+                {aiOn && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
+              </Box>
               {invite && (
-                <Box data-testid="plan-invite" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
-                  <Typography component="span" variant="body2" sx={{ fontWeight: 600, ml: 1 }}>{tr('Plan your day · 1 minute')}</Typography>
-                  <Button variant="secondary" onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
+                <Box data-testid="plan-invite" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 1, p: 1,
+                  border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)' }}>
+                  <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }}>{tr('Plan your day · 1 minute')}</Typography>
+                  <Button onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
                   <Button variant="text" onClick={() => {
                     hidePlanInvite(date);
                     setInviteHidden(true);
                   }}>{tr('Not today')}</Button>
                 </Box>
               )}
-              {aiOn && <Button variant="text" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
-              <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>
-              {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
-            </Box>
-          </Box>
-
-          {/* FR-71-01 to FR-71-04: the one next step. */}
-          {next && (
-            <NextStepPanel item={next.item} today={date} busy={day.busy.has(itemKey(next.item))} error={day.rowErrors[itemKey(next.item)]} showWhy={shows('WHY')}
-              onStart={day.start} onOpen={openItem} onDone={day.complete} onStuck={stuck} />
-          )}
-          {!next && !nothingDue && (
-            <Typography variant="body2" data-testid="nothing-to-start">{tr('Nothing to start right now. See what needs you below.')}</Typography>
-          )}
-
-          {/* FR-71-05: one Needs you line; Review them opens the notices, Stuck and Waiting on others. */}
-          <NeedsYouLine stuck={groups.stuck.length} waiting={groups.waiting.length} notices={notices.length}>
-            <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
-            <DayGroup id="today-stuck" title={tr('Stuck')} count={groups.stuck.length}>
-              {groups.stuck.map((item) => renderRow(item, 'stuck'))}
-            </DayGroup>
-            <DayGroup id="today-waiting" title={tr('Waiting on others')} count={groups.waiting.length}>
-              {groups.waiting.map((item) => renderRow(item, 'waiting'))}
-            </DayGroup>
-          </NeedsYouLine>
-
-          <Box component="section" aria-labelledby="then-heading">
-              {!nothingDue && (later > 0 || groups.doneToday.length > 0) && (
-                <Typography id="then-heading" variant="h6" component="h2">{tr('Then')}</Typography>
+              {!nothingDue && (
+                <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
+                  dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
+                  onMove={day.move}
+                  onHoursSaved={(dailyHours) => day.setPlan((current) => (current
+                    ? { ...current, load: { plannedHours: load.plannedHours, unestimated: load.unestimated, dailyHours } } : current))} />
               )}
               {nothingDue ? (
                 <Box sx={{ mt: 1 }} data-testid="today-empty">
@@ -314,8 +298,7 @@ export function TodayPage() {
                       {tr('Lots of late items? Move the ones that can wait.')} <Link to="/vision-map/timeline">{tr('Move dates')}</Link>
                     </Alert>
                   )}
-                  {/* FR-71-06: the rest of the day, without the next step. */}
-                  <DayGroup id="today-focus" title={tr('Focus')} count={rest.focus.length}
+                  <DayGroup id="today-focus" title={tr('Focus')} count={groups.focus.length}
                     extra={focusTotal > 0 ? (
                       <>
                         <Typography variant="caption" color="text.secondary" aria-live="polite">
@@ -324,20 +307,26 @@ export function TodayPage() {
                         <Button variant="text" onClick={() => setPlanning(true)}>{tr('Change')}</Button>
                       </>
                     ) : undefined}>
-                    {rest.focus.map((item) => renderRow(item, 'focus'))}
+                    {groups.focus.map((item) => renderRow(item, 'focus'))}
                   </DayGroup>
                   {focusTotal > 0 && groups.focus.length === 0 && day.focusDone === focusTotal && (
                     <Alert severity="success" sx={{ mt: 1 }} role="status">{tr('Focus done. Anything else is a bonus.')}</Alert>
                   )}
-                  <DayGroup id="today-late" title={tr('Late')} count={rest.late.length}>
-                    {rest.late.map((item) => renderRow(item, 'late'))}
+                  <DayGroup id="today-stuck" title={tr('Stuck')} count={groups.stuck.length}>
+                    {groups.stuck.map((item) => renderRow(item, 'stuck'))}
                   </DayGroup>
-                  <DayGroup id="today-due" title={tr('Due today')} count={rest.dueToday.length}>
-                    {rest.dueToday.map((item) => renderRow(item, 'dueToday'))}
+                  <DayGroup id="today-waiting" title={tr('Waiting on others')} count={groups.waiting.length}>
+                    {groups.waiting.map((item) => renderRow(item, 'waiting'))}
                   </DayGroup>
-                  <DayGroup id="today-in-progress" title={tr('In progress')} count={rest.inProgress.length} collapsible
-                    label={tr(rest.inProgress.length === 1 ? '1 in progress' : '{count} in progress', { count: rest.inProgress.length })}>
-                    {rest.inProgress.map((item) => renderRow(item, 'inProgress'))}
+                  <DayGroup id="today-late" title={tr('Late')} count={groups.late.length}>
+                    {groups.late.map((item) => renderRow(item, 'late'))}
+                  </DayGroup>
+                  <DayGroup id="today-due" title={tr('Due today')} count={groups.dueToday.length}>
+                    {groups.dueToday.map((item) => renderRow(item, 'dueToday'))}
+                  </DayGroup>
+                  <DayGroup id="today-in-progress" title={tr('In progress')} count={groups.inProgress.length} collapsible
+                    label={tr(groups.inProgress.length === 1 ? '1 in progress' : '{count} in progress', { count: groups.inProgress.length })}>
+                    {groups.inProgress.map((item) => renderRow(item, 'inProgress'))}
                   </DayGroup>
                   <DayGroup id="today-coming-up" title={tr('Coming up')} count={groups.comingUp.length} collapsible
                     label={tr('{count} coming up this week', { count: groups.comingUp.length })}>
@@ -348,17 +337,8 @@ export function TodayPage() {
               <DayGroup id="today-done" title={tr('Done today')} count={groups.doneToday.length} collapsible>
                 {groups.doneToday.map((item) => renderRow(item, 'doneToday'))}
               </DayGroup>
-          </Box>
-
-          {/* FR-71-08: the day's load and the daily log sit below the list. */}
-          {!nothingDue && (
-            <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
-              dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
-              onMove={day.move}
-              onHoursSaved={(dailyHours) => day.setPlan((current) => (current
-                ? { ...current, load: { plannedHours: load.plannedHours, unestimated: load.unestimated, dailyHours } } : current))} />
-          )}
-          <DailyLogTodayCard token={token} />
+            </CardContent>
+          </Card>
 
           {shows('ALSO_TODAY') && <AlsoToday
             followUps={followUpsDue}
@@ -390,8 +370,6 @@ export function TodayPage() {
               </Button>
             </CardContent>
           </Card>
-
-          <DreamProgressLine token={token} />
         </Stack>
       )}
 

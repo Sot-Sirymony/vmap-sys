@@ -75,44 +75,6 @@ export function groupsOf(plan: DailyPlan): DayGroups {
   };
 }
 
-/**
- * V71 (D-71-2): the lists the next step is taken from, in order. Stuck and
- * Waiting never give the next step; they belong to Needs you (D-71-3).
- */
-export const NEXT_STEP_ORDER = ['focus', 'late', 'dueToday', 'inProgress'] as const satisfies readonly DayGroupName[];
-export type NextStepGroup = typeof NEXT_STEP_ORDER[number];
-
-/**
- * V71 (D-71-2, FR-71-04): the first item of the first non-empty list, in
- * NEXT_STEP_ORDER. A blocked or waiting item in Focus is skipped. Null when
- * there is nothing to do now.
- */
-export function pickNextStep(groups: DayGroups): { item: DailyPlanItem; group: NextStepGroup } | null {
-  for (const group of NEXT_STEP_ORDER) {
-    const item = groups[group].find((row) => row.status !== 'BLOCKED' && row.status !== 'WAITING');
-    if (item) return { item, group };
-  }
-  return null;
-}
-
-export type DaySplit = {
-  next: { item: DailyPlanItem; group: NextStepGroup } | null;
-  /** FR-71-06: Focus, Late, Due today and In progress without the next step. */
-  rest: Pick<DayGroups, NextStepGroup>;
-  /** How many items the Then list shows, Coming up included. */
-  later: number;
-};
-
-/** V71: the next step, and the rest of the day without it. */
-export function splitDay(groups: DayGroups): DaySplit {
-  const next = pickNextStep(groups);
-  const key = next ? itemKey(next.item) : '';
-  const without = (rows: DailyPlanItem[]) => rows.filter((row) => itemKey(row) !== key);
-  const rest = { focus: without(groups.focus), late: without(groups.late), dueToday: without(groups.dueToday), inProgress: without(groups.inProgress) };
-  const later = NEXT_STEP_ORDER.reduce((sum, group) => sum + rest[group].length, groups.comingUp.length);
-  return { next, rest, later };
-}
-
 /** True when a not-done item is due before the date. */
 export function isLate(item: DailyPlanItem, today: string): boolean {
   return Boolean(item.dueDate) && item.dueDate < today && item.status !== 'COMPLETED';
