@@ -1,6 +1,6 @@
 # UAT checklist – Personal growth system: fill the gaps, keep everything (V66)
 
-For the acceptance criteria in [BRD 66.0.0](VMS_BRD_V66.0.0.md) (section 12). All three phases are built (Must, Should,
+For the acceptance criteria in [BRD 66.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (Section 8.3, the V66 rows). All three phases are built (Must, Should,
 Could). Migrations `V124` to `V139` only add tables, columns, enum values and reference rows (BR-66-1). `V139` holds
 the evening reminder's last-sent day, which GS-FR-34 needed after the BRD was written.
 

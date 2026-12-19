@@ -19,7 +19,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ## 66.0.0 — Personal growth system: fill the gaps, keep everything (built; awaiting UAT, the content review, the Khmer review and sign-off)
 
-Implements [BRD 66.0.0](VMS_BRD_V66.0.0.md), all three phases (Must, Should, Could), on decision D-66-1: keep every
+Implements [BRD 66.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases (Must, Should, Could), on decision D-66-1: keep every
 existing feature and fill only the gaps against the combined personal growth BRD. Migrations `V124` to `V139` are
 additive only (BR-66-1); `V139` stores the evening reminder's last-sent day for GS-FR-34. Session action steps and the
 18 chain statements are original placeholder wording, pending the content review (Q-66-1, R-66-3).
@@ -49,7 +49,7 @@ additive only (BR-66-1); `V139` stores the evening reminder's last-sent day for 
 
 ## 58.0.0 — Build my plan, step 3: goals that add up to the dream (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 58.0.0](VMS_BRD_V58.0.0.md), all three phases, with the proposed answers Q-58-2 (rename in the
+Implements [BRD 58.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers Q-58-2 (rename in the
 interface only), Q-58-3 (goal order kept, Should), Q-58-4, Q-58-5 and Q-58-6. **No migration**: the goal order uses the
 existing `goals.sort_order` instead of a new `sequence_number` (the method's "delete" step: one order field, already
 used by the vision map). Rule levels, AI rules and D-23-3 are unchanged.
@@ -75,7 +75,7 @@ used by the vision map). Rule levels, AI rules and D-23-3 are unchanged.
 
 ## 57.0.0 — Build my plan, step 2: Inner blockers (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 57.0.0](VMS_BRD_V57.0.0.md), all three phases, with the proposed answers Q-57-2 (seven steps),
+Implements [BRD 57.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers Q-57-2 (seven steps),
 Q-57-3 (one check record), Q-57-5 (a chain blocker is for this dream) and Q-57-6 (a new low chain opens the full
 step). **Amends BRD 53** (D-57-1): FR-53-01's stage list gains Inner blockers as step 2, and FR-53-07's panel at the
 end of Your dream is withdrawn. No migration, no new endpoint; AI rules, R-05, D-34-11 and D-34-12 are unchanged.
@@ -100,7 +100,7 @@ end of Your dream is withdrawn. No migration, no new endpoint; AI rules, R-05, D
 
 ## 56.0.0 — Build my plan, stage 1: a dream clear enough to plan (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 56.0.0](VMS_BRD_V56.0.0.md), all three phases, with the proposed answers to the open questions: Q-56-2
+Implements [BRD 56.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to the open questions: Q-56-2
 (Plan anyway counts as Done, labelled "Done (planned anyway)"), Q-56-3 (Use as {part} on for empty and unclear parts),
 Q-56-4 (about 20 vague and test words per language), Q-56-5 (Khmer: four Khmer letters count as one word, until the
 Khmer reviewer sets it), Q-56-6 (the Dream statement row shows the unclear parts) and Q-56-8 (the server rejects a
@@ -135,7 +135,7 @@ are unchanged (BR-56-02, BR-56-04). No migration.
 
 ## 55.0.0 — Today, part two: plan the day, see what is in motion, and keep going (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 55.0.0](VMS_BRD_V55.0.0.md), all three phases, with the proposed answers to the open questions: Q-55-2
+Implements [BRD 55.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to the open questions: Q-55-2
 (Focus is optional), Q-55-3 (hours a week ÷ 5 working days), Q-55-4 (the week starts on Monday), Q-55-5 (Stuck and
 Waiting look 7 days ahead) and Q-55-6 (Start on Today off by default). Status rules, progress, what counts as due, AI
 and coach rules and D-23-3 are unchanged (BR-55-02); Focus never changes an item (BR-55-04).
@@ -168,7 +168,7 @@ and coach rules and D-23-3 are unchanged (BR-55-02); Focus never changes an item
 
 ## 54.0.0 — Plan checklist: see what your plan has, what it still needs, and fix it in one tap (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 54.0.0](VMS_BRD_V54.0.0.md), all three phases, with the product owner's answer to Q-54-3 ("Nothing
+Implements [BRD 54.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the product owner's answer to Q-54-3 ("Nothing
 needed for now" on Resources needed counts towards complete plans, FR-75) and the proposed answers to Q-54-2 (extras
 after the core), Q-54-4 (inner blockers as a count), Q-54-5 (no health group) and Q-54-6 (open on the dream that
 needs work). What makes the core rows done, `planReady`, inner blocker privacy and D-23-3 are unchanged (BR-54-02).
@@ -195,7 +195,7 @@ needs work). What makes the core rows done, `planReady`, inner blocker privacy a
 
 ## 53.0.0 — Build my plan: from dream to a plan you trust (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 53.0.0](VMS_BRD_V53.0.0.md), all three phases, with the proposed answers to Q-53-2 (inner blockers
+Implements [BRD 53.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-53-2 (inner blockers
 as a panel on Your dream), Q-53-3 (Approve all only after the last suggestion, with a confirm), Q-53-5 (step date
 optional until When) and Q-53-6 (Undo only right after adding). For Q-53-4, the existing plan tree is kept on Check and
 add, folded under "See the whole plan"; it is not a new view. Later drafts BRD 57 (D-57-1) and BRD 61 (D-61-1) would
@@ -223,7 +223,7 @@ amend the stage list; V53 is built as written. No plan rule, save-gate rule, AI 
 
 ## 52.0.0 — Today: a calm, quick daily page (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 52.0.0](VMS_BRD_V52_Not%20Yet%20Impl.0.0.md), all three phases, with the proposed answers to Q-52-2
+Implements [BRD 52.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-52-2
 (Dashboard stays the home page), Q-52-3 (no Focus list; BRD 55), Q-52-4 (Hide for today on the device only) and
 Q-52-7 (Close the day in the header from 17:00, no setting). No due rule, status rule, progress formula, AI rule, coach
 rule or D-23-3 changed (BR-52-02).
@@ -253,7 +253,7 @@ rule or D-23-3 changed (BR-52-02).
 
 ## 51.0.0 — Saved reports: write, finalise, share and look back with ease (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 51.0.0](VMS_BRD_V51.0.0.md), all three phases, with the proposed answers to Q-51-2 (automatic series
+Implements [BRD 51.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-51-2 (automatic series
 plus **Move to series**), Q-51-3 (the trend uses final reports only), Q-51-4 (file names keep any script) and Q-51-6
 (goal notes also offer goals with a new blocker on the goal). No figure, freeze, verification, share-link or coach
 rule changed (BR-51-02).
@@ -292,7 +292,7 @@ rule changed (BR-51-02).
 
 ## 50.0.0 — Management Report: from "how is my plan?" to a report someone can read (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 50.0.0](VMS_BRD_V50.0.0.md), all three phases, with the proposed answers to Q-50-2, Q-50-3, Q-50-4 and
+Implements [BRD 50.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-50-2, Q-50-3, Q-50-4 and
 Q-50-6. No figure, health rule, freeze rule, verification or sharing rule changed; no migration.
 
 - **Executive summary on screen** (FR-50-02): `executiveSummary` on the report responses (live, saved, shared, coach),
@@ -329,7 +329,7 @@ Q-50-6. No figure, health rule, freeze rule, verification or sharing rule change
 
 ## 49.0.0 — Vision Map Timeline: see when, spot what's late, fix dates easily (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 49.0.0](VMS_BRD_V49.0.0.md), all three phases, with the proposed answers to Q-49-2, Q-49-3, Q-49-4
+Implements [BRD 49.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-49-2, Q-49-3, Q-49-4
 and Q-49-6. No business rule or date rule changed; no migration and no backend change.
 
 - **One home:** the Map tab's dream list offers Cards and Table only; a stored Timeline choice falls back to Cards
@@ -360,7 +360,7 @@ and Q-49-6. No business rule or date rule changed; no migration and no backend c
 
 ## 48.0.0 — Getting unstuck: Obstacles, Helpers, Partners and Communication (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 48.0.0](VMS_BRD_V48.0.0.md), all three phases. No business rule changed. Migration
+Implements [BRD 48.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases. No business rule changed. Migration
 `V119__getting_unstuck_ux.sql` (message `sent_on` and `reply_to_message_id`, helper link `asked_on`,
 `follow_up_snoozes`; linked helpers take their partner's name).
 
@@ -389,7 +389,7 @@ Implements [BRD 48.0.0](VMS_BRD_V48.0.0.md), all three phases. No business rule 
 
 ## 47.0.0 — Vision Map Tree: a calmer, faster Tree (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 47.0.0](VMS_BRD_V47.0.0.md), all three phases, with the proposed answers to Q-47-2, Q-47-3, Q-47-5 and
+Implements [BRD 47.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-47-2, Q-47-3, Q-47-5 and
 Q-47-6. No business rule changed; no migration and no backend change.
 
 - **Toolbar:** sticky; Find in plan (title or code, with match count, Enter / Shift+Enter, Esc restores the folds);
@@ -419,7 +419,7 @@ Q-47-6. No business rule changed; no migration and no backend change.
 
 ## 46.0.0 — Streamline: an easier, faster, clearer review (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
-Implements [BRD 46.0.0](VMS_BRD_V46.0.0.md), all three phases, with the proposed answers to Q-46-2, Q-46-3, Q-46-5 and
+Implements [BRD 46.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-46-2, Q-46-3, Q-46-5 and
 Q-46-6. No stage rule changed (BR-46-02).
 
 - **Data (V118):** review status CANCELLED; `streamline_reviews.refused_completions`.
@@ -444,7 +444,7 @@ Q-46-6. No stage rule changed (BR-46-02).
 
 ## 45.0.0 — Streamline: prove the impact, follow the method more closely (built; awaiting UAT, the Khmer review and sign-off)
 
-Implements [BRD 45.0.0](VMS_BRD_V45.0.0.md), with the proposed answers to Q-45-2, Q-45-3, Q-45-5 and Q-45-6.
+Implements [BRD 45.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), with the proposed answers to Q-45-2, Q-45-3, Q-45-5 and Q-45-6.
 
 - **Data (V117):** review `origin` and `origin_rule`; item `owner_unnamed`; `streamline_review_results` (90-day
   snapshot per completed review); permission `VIEW_STREAMLINE_REPORT` (ADMIN).
@@ -468,7 +468,7 @@ Insights rows with Convert, Create follow-up and Log contact; the `follow_up_eve
 undos and resolve answers; **From** in the task edit form; due dates read from agreed points; **Next actions** on the
 coach's participant page.
 
-Implements [BRD 44.0.0](VMS_BRD_V44.0.0.md): the gap check of the product owner's V44 draft and every Partial or
+Implements [BRD 44.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): the gap check of the product owner's V44 draft and every Partial or
 Missing item.
 
 - **Data (V115):** `task_checklist_items`, `contact_logs`, `contact_points`, `partners.last_contact_on`,
@@ -485,7 +485,7 @@ Missing item.
 
 ## 43.0.0 — 100 popular fonts in Appearance (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 43.0.0](VMS_BRD_V43.0.0.md), all four phases.
+Implements [BRD 43.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all four phases.
 
 - **Catalogue:** `design/fontCatalog.ts` lists 100 open-licensed Google Fonts in five categories (45 sans serif,
   20 serif, 15 display, 10 handwriting, 10 monospace); 93 new `@fontsource` / `@fontsource-variable` packages.
@@ -500,7 +500,7 @@ Implements [BRD 43.0.0](VMS_BRD_V43.0.0.md), all four phases.
 
 ## 42.0.0 — Follow-up actions (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 42.0.2](VMS_BRD_V42.0.0.md), all five phases.
+Implements [BRD 42.0.2](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all five phases.
 
 - **Data:** V114 adds the current-action columns to `obstacles` and the `follow_up_actions` table (every action ever
   made, with its source), and copies every existing helper, partner and message action into it. Account deletion
@@ -519,7 +519,7 @@ Implements [BRD 42.0.2](VMS_BRD_V42.0.0.md), all five phases.
 
 ## 41.0.0 — Tracker interface style and record detail (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 41.0.1](VMS_BRD_V41.0.0.md), all seven phases.
+Implements [BRD 41.0.1](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all seven phases.
 
 - **Tracker style:** a fourth interface style (`tracker`, wire value `TRACKER`). Tokens in `design/tokens.ts`
   (`styleTokens.tracker`, `trackerNeutrals`, `trackerLozenges`, `TRACKER_SANS_STACK`, `TRACKER_MONO_STACK`); the
@@ -545,7 +545,7 @@ Implements [BRD 41.0.1](VMS_BRD_V41.0.0.md), all seven phases.
 
 ## 40.0.0 — Get help assistant: accurate AI suggestions in every step (built; awaiting deploy, UAT, the evaluation run and the Khmer review)
 
-Implements [BRD 40.0.0](VMS_BRD_V40.0.0.md), all three phases.
+Implements [BRD 40.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases.
 
 - **Backend:** `GetHelpAssistantService` and `POST /api/v1/ai/get-help` with modes `DESCRIBE`, `MATCH`,
   `REQUEST_MESSAGE`, `REQUEST_TASK`, `FOLLOW_UP` and the rule-only `CHECK`; `POST /api/v1/ai/get-help/outcomes`;
@@ -566,7 +566,7 @@ Implements [BRD 40.0.0](VMS_BRD_V40.0.0.md), all three phases.
 
 ## 39.0.0 — Get help: one guided flow from obstacle to follow-up (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 39.0.0](VMS_BRD_V39.0.0.md), all three phases. Frontend only: no migration, endpoint or permission
+Implements [BRD 39.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases. Frontend only: no migration, endpoint or permission
 change; it uses the existing obstacle, helper, partner and message APIs.
 
 - New **Get help** dialog (`components/obstacles/GetHelpDialog.tsx`) in four steps: what is blocking you (title, type
@@ -586,7 +586,7 @@ change; it uses the existing obstacle, helper, partner and message APIs.
 
 ## 38.1.0 — One Helpers page (built; awaiting deploy and the Khmer review)
 
-Implements [BRD 38.1.0](VMS_BRD_V38.1.0.md), both phases. Frontend only: no migration, API or permission change.
+Implements [BRD 38.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), both phases. Frontend only: no migration, API or permission change.
 
 - The sidebar's Helpers group of nine category links is gone. One **Helpers** link sits in Do, after Obstacles; a
   participant sees 21 links instead of 29.
@@ -601,7 +601,7 @@ Implements [BRD 38.1.0](VMS_BRD_V38.1.0.md), both phases. Frontend only: no migr
 
 ## 38.0.0 — Obstacle helpers (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 38.0.0](VMS_BRD_V38.0.0.md), all five phases. An obstacle connects to up to ten helpers, people or
+Implements [BRD 38.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all five phases. An obstacle connects to up to ten helpers, people or
 resources, each in one of nine categories that match the obstacle types. The single Required Partner is replaced.
 
 **Backend.**
@@ -633,7 +633,7 @@ resources, each in one of nine categories that match the obstacle types. The sin
 
 ## 37.0.0 — A shorter sidebar (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 37.0.0](VMS_BRD_V37.0.0.md), all three phases. Navigation only: no route, API, permission or data
+Implements [BRD 37.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases. Navigation only: no route, API, permission or data
 change. The product owner reviewed a clickable mock before the BRD.
 
 **Frontend.**
@@ -655,7 +655,7 @@ change. The product owner reviewed a clickable mock before the BRD.
 
 ## 36.0.0 — Gaps and inner blockers, kept apart (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 36.0.0](VMS_BRD_V36.0.0.md), all three phases. No migration. The product owner reviewed a clickable
+Implements [BRD 36.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases. No migration. The product owner reviewed a clickable
 mock before the BRD.
 
 **Backend.**
@@ -681,7 +681,7 @@ blockers (`/assessment#my-inner-blockers`), as D-36-2 asks.
 
 ## 35.0.0 — Plan checklist and Build my plan, joined up (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 35.0.0](VMS_BRD_V35.0.0.md), all three phases. No migration.
+Implements [BRD 35.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases. No migration.
 
 **Backend.**
 - `GET /api/plan-status/{dreamId}` gains the `INNER` stage after `STRENGTHS`: done when an active, not archived inner
@@ -703,7 +703,7 @@ Implements [BRD 35.0.0](VMS_BRD_V35.0.0.md), all three phases. No migration.
 
 ## 34.0.0 — My inner blockers (built; awaiting deploy, UAT and the Khmer review)
 
-Implements [BRD 34.0.0](VMS_BRD_V34.0.0.md), all five phases. Migration **V104**.
+Implements [BRD 34.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all five phases. Migration **V104**.
 
 **Backend.**
 - New `inner_blockers` and `inner_blocker_checkins` tables, with `InnerBlocker`, `InnerBlockerCheckin`,
@@ -922,7 +922,7 @@ D-31-2 amended by the product owner on 25 Nov 2026: the dream is saved when the 
 
 ## 31.0.0 — Dream Coach accuracy check, MVP (built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V31.0.0.md`](VMS_BRD_V31.0.0.md) (31.0.0, draft). The MVP phase only: the accuracy check on the existing
+BRD [BRD 31.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (31.0.0, draft). The MVP phase only: the accuracy check on the existing
 Build my plan guide. Phases v1 (the ten-stage Dream Coach) and v2 are not built. Migration **V96**.
 
 **Backend.** `PlanRuleService` holds the rules R-01 to R-08 in one place (D-31-3); the draft check and Save my plan both
@@ -954,7 +954,7 @@ for v1; the inner-blocker part of R-05 waits for stage 3 in v1.
 
 ## 30.0.0 — A stronger AI assistant for Streamline (built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V30.0.0.md`](VMS_BRD_V30.0.0.md) (30.0.0, draft; the seven improvements chosen by the product owner on
+BRD [BRD 30.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (30.0.0, draft; the seven improvements chosen by the product owner on
 24 Nov 2026; Q-30-1 to Q-30-3 open). No migration.
 
 **Backend.** `POST /api/streamline-reviews/ai-candidates` (`STREAMLINE_PICK`): AI ranks up to 5 of the user's open goals
@@ -980,7 +980,7 @@ review-page tests and the page mapping; the API contract snapshot gains both end
 
 ## 29.0.0 — Archive one or several items at once from the Vision Map tree (built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V29.0.0.md`](VMS_BRD_V29.0.0.md) (29.0.1, draft). 29.0.0 first added an archive reason text box; the
+BRD [BRD 29.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (29.0.1, draft). 29.0.0 first added an archive reason text box; the
 product owner clarified the same day that tick boxes on the tree were wanted, not a reason (D-29-9), so 29.0.1 removes
 the text box and makes the tick boxes always visible.
 
@@ -1002,7 +1002,7 @@ Khmer drafts in `km.ts` and `km-review-v29.csv`. Tests: `selectionArchive` and f
 
 ## 28.0.0 — Blocker analysis in the Vision Map plan assistant (built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V28.0.0.md`](VMS_BRD_V28.0.0.md) (28.0.1, draft; Q-28-1 to Q-28-6 await the product owner). Built at the
+BRD [BRD 28.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (28.0.1, draft; Q-28-1 to Q-28-6 await the product owner). Built at the
 product owner's request before the BRD was written; the BRD records the built behaviour.
 
 **Backend.** No migration. `BlockerAnalysisService` and `POST /api/ai/plan/dreams/{id}/blocker-analysis` find a
@@ -1033,7 +1033,7 @@ Q-28-6.
 
 ## 27.0.0 — Streamline review: question, delete, simplify, speed up, automate (all phases built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V27.0.0.md`](VMS_BRD_V27.0.0.md) (27.0.3, all open questions answered). Built as working frontend and
+BRD [BRD 27.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (27.0.3, all open questions answered). Built as working frontend and
 backend at the product owner's request, not as a phase 1 prototype.
 
 **Backend.** Migration `V94__streamline_review.sql`: `streamline_reviews`, `streamline_items`, `task_status_changes`,
@@ -1073,7 +1073,7 @@ under 1.5 s).
 
 ## 26.0.0 — Interface styles: Modern, Classic, Liquid Glass (all 7 phases built; awaiting deploy, UAT, snapshot approval and the Khmer review)
 
-BRD [`VMS_BRD_V26.0.0.md`](VMS_BRD_V26.0.0.md). One style token layer replaces the four ways styles were applied
+BRD [BRD 26.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md). One style token layer replaces the four ways styles were applied
 (D-26-1). Open questions Q-26-2 to Q-26-4 are built as proposed (KPI cards stay solid; Classic does not change
 Density, with a hint; internal id `liquidGlass` renamed `glass`, wire value `LIQUID_GLASS` unchanged).
 
@@ -1136,7 +1136,7 @@ user guide's Interface style section (now covering Liquid Glass) are added.
 
 ## 25.0.0 — Dashboard appearance redesign (all 6 phases built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V25.0.0.md`](VMS_BRD_V25.0.0.md), from the product owner's design brief of 23 Nov 2026. Visual direction
+BRD [BRD 25.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), from the product owner's design brief of 23 Nov 2026. Visual direction
 "Calm Fluent" (D-25-1); the Dashboard becomes Today → Health → Insights (D-25-2). No data, permission or API change.
 
 **Phase 1 (design preview, no app change):** [`design/v25-dashboard-preview.html`](design/v25-dashboard-preview.html),
@@ -1224,8 +1224,8 @@ Still open: the area target ticks (Q-25-2), which need a server calculation.
 
 ## 24.0.0 — Security access: sign-in methods (all 5 phases built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V24.0.0.md`](VMS_BRD_V24.0.0.md), from the 24.0.0.0 prototype
-([`VMS_BRD_V24.0.0.0 – Security Access Control.md`](VMS_BRD_V24.0.0.0%20–%20Security%20Access%20Control.md), commit
+BRD [BRD 24.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), from the 24.0.0.0 prototype
+(a prototype BRD, now only in git history, commit
 `a545f3d`). Product owner answers on 23 Nov 2026: only real methods get switches (Q-01), Admin only (Q-02), signed out
 at the next request (Q-03), "two-step for everyone" with 14 days to set up (Q-04).
 
@@ -1258,7 +1258,7 @@ Tests: backend 1094, frontend 1302, all passing.
 
 ## 23.0.0 — User, role and permission management (all 7 phases built; awaiting deploy, UAT and the Khmer review)
 
-BRD [`VMS_BRD_V23.0.0.md`](VMS_BRD_V23.0.0.md). Product owner answers on 22 Nov 2026: custom roles with editable
+BRD [BRD 23.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md). Product owner answers on 22 Nov 2026: custom roles with editable
 permissions (Q-01), no separate user-manager role (Q-02), block before delete (Q-03), no reason in the block notice
 (Q-04), Add user stops without mail (Q-05), bulk import later (Q-06), `ADMIN_BOOTSTRAP_EMAIL` for the first admin
 (Q-07), `CLAUDE.md` rule 14 sentence (Q-08).
@@ -1342,7 +1342,7 @@ which had no automated check.
 
 ## 21.0.0 — Two-factor sign-in (live 22 Nov 2026; awaiting UAT, sign-off of F-02 to F-04 and Q-09, and the Khmer review)
 
-BRD [`VMS_BRD_V21.0.0.md`](VMS_BRD_V21.0.0.md). Product owner answers on 22 Nov 2026: coaches must use 2FA too
+BRD [BRD 21.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md). Product owner answers on 22 Nov 2026: coaches must use 2FA too
 (Q-01), a QR code library may be added (Q-02), participants may use an email code (Q-03), and admins may reset
 another person's 2FA (Q-05).
 
@@ -1451,7 +1451,7 @@ show as annotations on the run page.
 
 ## 14.0.0 — Sign in with Google (live on production since 22 Nov 2026)
 
-BRD [`VMS_BRD_V14.0.0.md`](VMS_BRD_V14.0.0.md), resumed 2026-11-21.
+BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), resumed 2026-11-21.
 
 ### Phase 1 — setup and data (2026-11-21)
 - **Settings and switch (GA-FR-01, 02, 04).** `GOOGLE_CLIENT_ID`,
@@ -1645,7 +1645,7 @@ requirement; it is internal quality and UX work.
 
 ## [20.0.0] — Phases 1 to 4 built
 
-Implements [BRD 20.0.0](VMS_BRD_V20.0.0.md) ("Verify it's you"). Migration
+Implements [BRD 20.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) ("Verify it's you"). Migration
 `V84__step_up_challenges.sql`.
 
 ### Added in phase 4
@@ -1705,7 +1705,7 @@ Implements [BRD 20.0.0](VMS_BRD_V20.0.0.md) ("Verify it's you"). Migration
 
 ## [19.0.0] — Phases 1 to 5 built
 
-Implements [BRD 19.0.0](VMS_BRD_V19.0.0.md) (Report Management). Migrations `V79__obstacle_resolved_at.sql`,
+Implements [BRD 19.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (Report Management). Migrations `V79__obstacle_resolved_at.sql`,
 `V80__management_reports.sql`, `V81__report_exports_and_shares.sql`, `V82__report_reminders.sql` and
 `V83__report_coach_shares.sql`.
 
@@ -1804,7 +1804,7 @@ Implements [BRD 19.0.0](VMS_BRD_V19.0.0.md) (Report Management). Migrations `V79
 
 ## [18.0.0] — All 4 phases built; awaiting UAT, sign-off of Q-01 to Q-06 and the Khmer review
 
-Implements phase 1 of [BRD 18.0.0](VMS_BRD_V18.0.0.md): a **Management Report** under the Vision Map. No migration.
+Implements phase 1 of [BRD 18.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): a **Management Report** under the Vision Map. No migration.
 
 ### Fixed
 - SonarQube quality gate on `5abebcf` (reliability rating C on new code): `ManagementReportService.ReportFile` holds a
@@ -1857,7 +1857,7 @@ Implements phase 1 of [BRD 18.0.0](VMS_BRD_V18.0.0.md): a **Management Report** 
 
 ## [17.0.0] — All 5 phases built; awaiting UAT, sign-off of D-17-1 to D-17-3 and Q-01, and the Khmer review
 
-Implements phases 1 and 2 of [BRD 17.0.0](VMS_BRD_V17.0.0.md): blockers sit on a step or a task, not on a dream or goal,
+Implements phases 1 and 2 of [BRD 17.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): blockers sit on a step or a task, not on a dream or goal,
 and dreams and goals describe only the outcome. Migrations: `V75__obstacle_anchor_consistency.sql` (phase 1), `V76__step_gap_kind_and_origin.sql` (phase 3), `V77__task_block_count.sql` (phase 4), `V78__chain_priorities_persistence.sql` (phase 5). `CLAUDE.md`
 updated for decisions D-17-1 and D-17-2.
 
@@ -1937,7 +1937,7 @@ updated for decisions D-17-1 and D-17-2.
 
 ## [15.0.0] — All 6 phases built; awaiting UAT, the live quality-test run and the Khmer review
 
-Implements [BRD 15.0.0](VMS_BRD_V15.0.0.md): a page assistant and helpers on the Modules, module, Assessment,
+Implements [BRD 15.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): a page assistant and helpers on the Modules, module, Assessment,
 Obstacles, Communication and Work Style pages. Two migrations: `V73__ai_use_work_style.sql` and
 `V74__ai_page_switches.sql`.
 
@@ -1978,7 +1978,7 @@ Obstacles, Communication and Work Style pages. Two migrations: `V73__ai_use_work
 
 ## [11.0.0] — All 8 phases built; awaiting UAT, the live sample run and the Khmer review
 
-Implements [`VMS_BRD_V11.0.0.md`](VMS_BRD_V11.0.0.md): AI plan builder improvements.
+Implements [BRD 11.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): AI plan builder improvements.
 
 ### Phase 1 — measure and fix the base (2026-11-06)
 
@@ -2142,7 +2142,7 @@ Implements [`VMS_BRD_V11.0.0.md`](VMS_BRD_V11.0.0.md): AI plan builder improveme
 
 ## [10.0.0] — In progress (phases 1 to 6 built; phase 7 in part)
 
-Implements [VMS_BRD_V10.0.0](VMS_BRD_V10.0.0.md): security hardening to the OWASP Top 10:2025.
+Implements [BRD 10.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): security hardening to the OWASP Top 10:2025.
 No new user features.
 
 ### Phase 1: urgent fixes
@@ -2382,7 +2382,7 @@ which tells a caller an email has an account. Fixing it properly needs email ver
 
 ## [9.0.0] — All 9 phases built; awaiting UAT
 
-Implements [VMS_BRD_V9.0.0](VMS_BRD_V9.0.0.md): Claude AI integration, which first brings
+Implements [BRD 9.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): Claude AI integration, which first brings
 back coaches and cohorts (decisions D-1, D-6 to D-8).
 
 ### Phase 1: cohorts and coaches
@@ -2594,7 +2594,7 @@ back coaches and cohorts (decisions D-1, D-6 to D-8).
 
 ## [8.1.0] — Phase 5 built (Strengths and Gaps); Khmer text awaiting review
 
-Implements the v0.2 additions in [VMS_BRD_V8.1.0](VMS_BRD_V8.1.0.md): FR-79 to FR-84,
+Implements the v0.2 additions in [BRD 8.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md): FR-79 to FR-84,
 NFR-11, BR-61 to BR-64.
 
 - **Added** the Strengths and Gaps page (`/strengths`, under Plan): strengths and
@@ -2619,7 +2619,7 @@ NFR-11, BR-61 to BR-64.
 
 ## [8.0.0] — In progress (all 4 phases built; NFR-03 partial, see Phase 4)
 
-Implements [VMS_BRD_V8.0.0](VMS_BRD_V8.0.0.md) for personal use. See its
+Implements [BRD 8.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) for personal use. See its
 *Personal-use scope* section for what was dropped and how IDs were renumbered.
 
 ### Interface text editing (FR-20)
@@ -2778,7 +2778,7 @@ Imported rows may keep an empty target date, so a backup always restores.
 
 ## [4.0.0] — 2026-07-25 (10 of 10 items shipped)
 
-Implements **[VMS_BRD_V4.0.0](VMS_BRD_V4.0.0.md)** (dated 2026-07-25).
+Implements **[BRD 4.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md)** (dated 2026-07-25).
 Builds on BRD v3.0.0 — all v1–v3 requirements remain in force. Requirement
 numbering continues from v3 (which ended at FR-33).
 
@@ -2932,7 +2932,7 @@ model the system does not have. Out of v4.0.0 scope by design.
 
 ## [3.0.0] — 2026-07-21
 
-Implements **[VMS_BRD_V3.0.0](VMS_BRD_V3.0.0.md)** (dated 2026-07-21).
+Implements **[BRD 3.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md)** (dated 2026-07-21).
 Builds on BRD v2.0.0 — all v1/v2 requirements remain in force. Requirement
 numbering continues from v2 (which ended at FR-31, Addendum D).
 
@@ -2958,7 +2958,7 @@ end-to-end runs (see the BRD for the full verification log).
 
 ## [2.0.0] — In progress (6 of 11 items shipped)
 
-Implements **[VMS_BRD_V2.0.0](VMS_BRD_V2.0.0.md)** (dated 2026-07-11).
+Implements **[BRD 2.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md)** (dated 2026-07-11).
 Builds on BRD v1.0.0 — all v1 requirements remain in force. Requirement
 numbering continues from v1 (which ended at FR-13).
 
@@ -2994,7 +2994,7 @@ All six verified with backend and frontend tests plus Playwright end-to-end runs
 
 ## [1.0.0] — 2026-07-11
 
-Implements **[VMS_BRD_V1.0.0](VMS_BRD_V1.0.0.md)** — the baseline BRD, written to
+Implements **[BRD 1.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md)** — the baseline BRD, written to
 describe the system as already built and deployed.
 
 Established the execution structure: the

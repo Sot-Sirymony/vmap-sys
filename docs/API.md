@@ -1564,7 +1564,7 @@ and `GET /api/v1/account/export` gains `innerBlockers` and `innerBlockerCheckins
 
 ## Get help assistant (V40)
 
-AI suggestions inside the four-step **Get help** dialog ([BRD 40](VMS_BRD_V40.0.0.md)). Nothing is saved by these
+AI suggestions inside the four-step **Get help** dialog ([BRD 40](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md)). Nothing is saved by these
 calls; only counts are kept (`get_help_ai_events`, V112, no text).
 
 | Method | Path | What it does |
@@ -1583,7 +1583,7 @@ reaches Claude. Admins can switch the assistant off with the page switch `GET_HE
 ## Getting unstuck (V48)
 
 The story of an obstacle, helper, partner or message, "I sent it" with Undo, and Follow-ups due
-([BRD 48](VMS_BRD_V48.0.0.md)). No business rule changed. Every call is scoped to the signed-in user: another user's
+([BRD 48](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md)). No business rule changed. Every call is scoped to the signed-in user: another user's
 record gives **404**. Coaches get none of these calls; their pages stay read-only.
 
 | Method | Path | Body | What it does |
@@ -1606,7 +1606,7 @@ linked. Migration `V119__getting_unstuck_ux.sql` adds `communication_messages.se
 
 ## Personal growth system (V66)
 
-The gaps filled from the combined personal growth BRD ([BRD 66](VMS_BRD_V66.0.0.md)). Every call is scoped to the
+The gaps filled from the combined personal growth BRD ([BRD 66](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md)). Every call is scoped to the
 signed-in user: another user's record gives **404** (GS-FR-01). Reflections, beliefs, conflicts, setbacks and
 criticism are owner only: coaches get none of these calls and no AI reads them (GS-NFR-03). "Archive" (`DELETE`) hides a
 record; it stays in the account export.

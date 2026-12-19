@@ -40,7 +40,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * V69 end-to-end (docs/VMS_BRD_V69.0.0.md, 69.0.1): weekly chain actions and their one-time copy, the score
+ * V69 end-to-end (docs/VMS_BRD_V69.0.0.md in git history at commit 7176da6, 69.0.1): weekly chain actions and their one-time copy, the score
  * history, the support box help lines, the Next dream step on Today, the Daily Log and the morning reminder, the
  * request's next step, "I made this change", the backup-path switch time and the summaries. Every user is on UTC.
  */

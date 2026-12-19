@@ -8,7 +8,7 @@
 
 **Why:** Chain Plans are empty boxes today (Dream conversion FR-05); prompts help users write a belief, a counter-statement and a weekly action.
 
-**Context:** Deferred from V69 by the CEO review on 2026-12-18 (decision D2, row R2). Needs 36 texts (6 chains × 3 fields × prompt and example) in original wording from the content advisor (Q-66-1, R-69-4), stored as reference content with the chain statements (D-69-3), plus Khmer drafts and rows in `docs/km-review-v69.csv` (DC-NFR-04). Covered by AC-69-08 in `docs/VMS_BRD_V69.0.0.md`.
+**Context:** Deferred from V69 by the CEO review on 2026-12-18 (decision D2, row R2). Needs 36 texts (6 chains × 3 fields × prompt and example) in original wording from the content advisor (Q-66-1, R-69-4), stored as reference content with the chain statements (D-69-3), plus Khmer drafts and rows in `docs/km-review-v69.csv` (DC-NFR-04). Covered by AC-69-08 in `docs/VMS_BRD_V69.0.0.md` (in git history at commit `7176da6`; V69 is not in the consolidated BRD).
 
 **Effort:** M (human) / S (CC + gstack)
 **Priority:** P2

@@ -13,7 +13,7 @@ rule, this document states the rule that is **in force now** and says what it re
 | --- | --- |
 | Document | Business Requirements Document (BRD) – Streamline review, consolidated |
 | Version | Streamline 1.0 (consolidates 27.0.3, 30.0.0, 32.0.0 with build notes) |
-| Source documents | [BRD 27](VMS_BRD_V27.0.0.md) (the review), [BRD 30](VMS_BRD_V30.0.0.md) (AI assistant), [BRD 32](VMS_BRD_V32.0.0.md) (speed, ease, automation) |
+| Source documents | [BRD 27](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (the review), [BRD 30](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (AI assistant), [BRD 32](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (speed, ease, automation) |
 | Related documents | BRD 9 (AI consent, daily limit, monthly cap; D-6 coach read access), BRD 15 (page assistant), BRD 17 (D-17-2 dreams and goals describe outcomes), BRD 23 (D-23-3 admins never see plan data), BRD 33 (`/api/v1` controller standard), BRD 37 (sidebar groups), BRD 41 (task activity) |
 | Business owner | To be confirmed |
 | Product owner | To be confirmed |

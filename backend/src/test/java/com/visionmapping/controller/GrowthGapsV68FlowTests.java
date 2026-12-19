@@ -46,7 +46,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * V68 end-to-end (docs/VMS_BRD_V68.0.0.md, 68.0.1): the action step note,
+ * V68 end-to-end (BRD 68 in docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md, 68.0.1): the action step note,
  * planned weeks and This week's plan, Tasks done %, partner stage history,
  * one gap source, closing gaps, resource types, the plan-your-week reminder
  * and the Mentoring figures on Growth metrics. Every user is on UTC.
