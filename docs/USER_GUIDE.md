@@ -72,7 +72,7 @@ Every status also has its word, so you never need to rely on colour alone.
 
 ## Today: your day in five minutes (V52)
 
-**Today** (in the sidebar under Home) is the page for the day. It always reads in the same order:
+**Today** (in the sidebar under **More tools**) is the page for the day. It always reads in the same order:
 
 1. **The day in numbers.** Under the date: "4 to do · 2 late · 3 done" and a thin bar for how much of today is done.
    Tap a number to jump to that group. On a phone the line stays at the top while you scroll. **Tomorrow** shows what
@@ -624,7 +624,7 @@ period.
 
 ## Management Report (V18)
 
-Open `Management Report` in the sidebar (under Timeline), or use the `Management report` button on the Vision Map or
+Open the `Management Report` tab at the top of the Vision Map, or use the `Management report` button on the Vision Map or
 Timeline. From a dream's map, the report opens on that dream.
 
 Choose what to report on: **All dreams**, **One vision area** or **One dream**. The choice and the tab are kept in the
@@ -801,7 +801,7 @@ are protected by passwords only until `MAIL_HOST` is set.
 
 ## Appearance
 
-Open `Appearance` in the sidebar, or click the sun/moon icon in the header for
+Open `Appearance` from your account menu (click your name at the bottom of the sidebar), or click the sun/moon icon in the header for
 the same controls without leaving the page.
 
 Everything here applies immediately and is saved to your account, so the look you
@@ -907,7 +907,27 @@ Open `Import / Export`.
 
 Export downloads the current system data as an `.xlsx` workbook.
 
-Import currently validates workbook structure and reports row counts. It does not yet create database records.
+Import adds the records in a workbook to your account. It works best with a workbook this app exported (you can add
+rows to it by hand).
+
+1. Choose an `.xlsx` file and start the import. Files with macros, files over 10 MB, and very large workbooks
+   (over 30 sheets or 5,000 rows on a sheet) are refused.
+2. First, the app saves a backup of your current data. If it cannot save the backup, nothing is imported.
+3. The app then adds the vision areas, dreams, goals, steps and tasks, then the obstacles and, if the workbook has
+   them, the helpers and the links between obstacles and helpers. Everything is added as new; nothing you already have
+   is changed.
+4. You see a summary: how many records were added from each sheet, how many rows were skipped and why, and any
+   warnings.
+
+Good to know:
+
+- To link a new row to its parent, give the parent's **ID** from the workbook or its **Code** (for example `G-002`).
+- A row with a missing required field (for example a task with no owner or due date) is skipped. So are its children.
+- A **Resolved** or **Accepted** obstacle is skipped, because the workbook does not hold its root cause or
+  alternatives. Add it in the app instead.
+- An obstacle on a dream or goal is imported with a warning. Choose a step for it on the Obstacles page.
+- Partners, messages, reviews and progress logs are not imported yet.
+- You can import up to 10 times an hour.
 
 ## My inner blockers (V34)
 
@@ -998,18 +1018,20 @@ blockers**. The inner blocker form opens filled in with its text, its evidence a
 dream. Write one short practice and choose **Move it**. The old item is archived, not deleted, so you can restore it,
 and anything its cover created (a partner, a step) is kept.
 
-## Finding your way (V37)
+## Finding your way
 
-The sidebar groups pages by what you are doing:
+The sidebar (since V66) has three links at the top and five groups:
 
 | Group | Pages |
 | --- | --- |
-| Home | Today, Dashboard |
-| Plan | Vision Areas, Dreams, Vision Map, Plan checklist |
-| Do | Goals, Steps, Tasks, Obstacles, Partners, Communication |
-| Review | Reviews, Streamline, Insights |
-| Know yourself | Assessment, Strengths and Gaps, Work Style, Modules, Journal |
+| At the top | Dashboard, Weekly Review, Monthly Review |
+| Wisdom-based management | Daily Log, Tasks (diligence), Verse Library, Character Log, Relationship Log |
+| Super-achiever management | Profile Assessment, Session Path, Gaps & Partners, Requests, Setbacks & Attempts |
+| Dream conversion system | Dream & Goals, Steps, Chain Assessment, Chain Plans, Criticism Log, Passion Check |
+| More tools | Today, Vision Areas, Vision Map, Plan checklist, Build my plan, Goals, Obstacles, Helpers, Partners, Streamline, Insights, Work Style, Journal |
 | Admin | Only the admin pages your role allows |
+
+If you hide the wisdom tools, the Wisdom-based management group is hidden; its pages still open by their address.
 
 - Click a group name to open or fold it. The group of the page you are on always stays open. The app remembers which
   groups you opened, on this device.
@@ -1051,7 +1073,7 @@ Each helper sits in one of nine categories, one for each obstacle type:
 
 **The Helpers page**
 
-Open **Helpers** in the **Do** group of the sidebar, under Obstacles. The page lists all your helpers, how many open
+Open **Helpers** in the **More tools** group of the sidebar, under Obstacles. The page lists all your helpers, how many open
 obstacles each one is on, and how far the help has got. It is laid out like the other list pages: chips at the top count
 your helpers by help status (click one to filter by it), and the filter card has a search box, **Category** (each with how
 many helpers it has; a category showing (0) is a kind of help you don't have yet), **Kind**, **Help status**, **Partner**

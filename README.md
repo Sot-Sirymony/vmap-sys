@@ -12,7 +12,7 @@ The project currently includes a Spring Boot backend, React frontend, JWT authen
 
 Backend:
 - Java 17
-- Spring Boot 3.5.3
+- Spring Boot 3.5.16
 - Maven
 - Spring Web, Spring Data JPA, Spring Validation, Spring Security
 - PostgreSQL for local/main database
@@ -309,10 +309,22 @@ Export:
 Import:
 - Open `Import / Export`
 - Choose an `.xlsx` workbook
-- Current implementation validates required sheet names and reports row counts.
-- Import does not yet create database records.
+- Before anything is imported, the app saves a backup of your current data to `data/backup` (`EXCEL_BACKUP_DIR`).
+  The backup is deleted after 30 days (`EXCEL_BACKUP_RETENTION_DAYS`). If the backup cannot be saved, nothing is imported.
+- Import then **creates records** for the signed-in user from these sheets, in this order: Vision Areas, Dreams,
+  Goals, Steps, Tasks, Obstacles, and (when present) Helpers and Obstacle Helpers.
+- Imported records are always added as new records; existing records are never changed or overwritten.
+- The workbook's ID column only links rows to each other. A child row can name its parent by that ID or by the
+  parent's Code (for example `G-002`), so rows you type by hand can be linked too.
+- A row with invalid data, or whose parent was skipped, is skipped with the reason; the rest are imported.
+- A Resolved or Accepted obstacle is skipped, because the workbook has no root cause or alternatives. An obstacle
+  with only a Dream or Goal is imported and flagged "needs a step".
+- The summary shows the records created per sheet, the rows skipped, errors and warnings.
+- Partners, Communication, Reviews and Progress Logs are not imported yet. Those sheets are only checked.
+- Files must be plain `.xlsx` (no macros), at most 10 MB, at most 30 sheets and 5,000 rows per sheet.
+  Each user may import at most 10 times an hour.
 
-Required sheets:
+Required sheets (a missing sheet or header row is reported as an error):
 - Dashboard
 - Vision Areas
 - Dreams
@@ -417,12 +429,13 @@ mvn test -Dtest='ManagementReport*FlowTests' -Dreport.sample.dir=/tmp
 
 ## Known Limitations
 
-- Excel import validates workbook structure but does not yet persist rows.
+- Excel import creates vision areas, dreams, goals, steps, tasks, obstacles and helpers only. Partners, communication,
+  reviews and progress logs are not imported yet.
 - Tests cover key flows but are not exhaustive.
 
 ## Future Improvements
 
-- Full Excel row-to-database import.
+- Import the remaining sheets (partners, communication, reviews, progress logs).
 - Richer dashboard charts.
 - More backend business-rule unit tests.
 - Frontend tests for forms and API error states.
