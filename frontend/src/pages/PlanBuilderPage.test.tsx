@@ -92,8 +92,12 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.click(addButton);
 
     expect(addPlanDraft).toHaveBeenCalledWith('token', 5, []);
-    // The latest edits are saved before adding.
-    expect(vi.mocked(savePlanDraft).mock.lastCall?.[3].goals[0].steps[0].targetDate).toBe('2027-01-15');
+    // The latest edits are saved before adding: read the last save made before Add plan,
+    // not the last save overall (a late autosave can land after it on a slow runner).
+    const addedAt = vi.mocked(addPlanDraft).mock.invocationCallOrder[0];
+    const saves = vi.mocked(savePlanDraft).mock;
+    const before = saves.calls.filter((_, index) => saves.invocationCallOrder[index] < addedAt);
+    expect(before.at(-1)?.[3].goals[0]?.steps[0]?.targetDate).toBe('2027-01-15');
     // V53 (FR-53-19, AC-53-12): the Plan added screen, with Undo and the next steps.
     expect(await screen.findByRole('heading', { name: 'Plan added' })).toBeInTheDocument();
     expect(screen.getByText('Added 1 goal(s), 1 step(s) and 0 task(s).')).toBeInTheDocument();
