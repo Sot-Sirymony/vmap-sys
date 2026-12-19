@@ -73,6 +73,8 @@ const SharedReportPage = lazy(() => import('./pages/SharedReportPage').then((m) 
 const TwoFactorAdminPage = lazy(() => import('./pages/TwoFactorAdminPage').then((m) => ({ default: m.TwoFactorAdminPage })));
 const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 const RolesPage = lazy(() => import('./pages/RolesPage').then((m) => ({ default: m.RolesPage })));
+const ConnectPage = lazy(() => import('./pages/ConnectPage').then((m) => ({ default: m.ConnectPage })));
+const ConnectClaudeHelpPage = lazy(() => import('./pages/ConnectClaudeHelpPage').then((m) => ({ default: m.ConnectClaudeHelpPage })));
 const SecurityAccessPage = lazy(() => import('./pages/SecurityAccessPage').then((m) => ({ default: m.SecurityAccessPage })));
 const AcceptInvitationPage = lazy(() => import('./pages/AcceptInvitationPage').then((m) => ({ default: m.AcceptInvitationPage })));
 const SecuritySettingsPage = lazy(() => import('./pages/SecuritySettingsPage').then((m) => ({ default: m.SecuritySettingsPage })));
@@ -111,7 +113,10 @@ export function App() {
         {/* Public: V19 RM-FR-47 a reviewer opens a shared final report without an account. */}
         <Route path="/shared-report/:token" element={<SharedReportPage />} />
         <Route element={<ProtectedRoute />}>
+          {/* V72 (FR-72-04): "Allow Claude?" stands alone, without the app's menus. */}
+          <Route path="/connect" element={<ConnectPage />} />
           <Route element={<AppLayout />}>
+            <Route path="/connect/claude" element={<ConnectClaudeHelpPage />} />
             {/* V55 (FR-55-13): Start on Today opens Today first, once per session. */}
             <Route index element={<StartOnToday><DashboardPage /></StartOnToday>} />
             <Route path="/today" element={<TodayPage />} />

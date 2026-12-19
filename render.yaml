@@ -122,6 +122,10 @@ services:
         value: https://vision-mapping-backend.onrender.com/api/auth/oauth/google/callback
       - key: FRONTEND_URL
         value: https://vision-mapping-frontend.onrender.com
+      # V72: the Claude connector. The public address of this backend; Claude
+      # connects to {CONNECTOR_ISSUER}/mcp and signs in at {CONNECTOR_ISSUER}/oauth.
+      - key: CONNECTOR_ISSUER
+        value: https://vision-mapping-backend.onrender.com
 
   # React/Vite SPA — static build, served from frontend/dist
   - type: web

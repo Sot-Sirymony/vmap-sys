@@ -14,6 +14,7 @@ import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { AiConsentCard } from '../components/common/AiConsentCard';
 import { CohortCard } from '../components/common/CohortCard';
+import { ConnectedAppsCard } from '../components/common/ConnectedAppsCard';
 import { ReminderSettingsCard } from '../components/common/ReminderSettingsCard';
 import { SignInMethodsCard } from '../components/common/SignInMethodsCard';
 import { MyRoleCard } from '../components/common/MyRoleCard';
@@ -123,6 +124,8 @@ export function AccountSettingsPage() {
         <CohortCard token={token} />
 
         <AiConsentCard token={token} />
+
+        <ConnectedAppsCard token={token} />
 
         <ReminderSettingsCard token={token} />
 

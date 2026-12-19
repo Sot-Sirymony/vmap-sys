@@ -1368,6 +1368,32 @@ Earlier items that are not late are under **Show earlier**.
 
 A shared, view-only plan shows the same notes and Date problems, without fixes or ways to change dates.
 
+## Use VMS in Claude (V72)
+
+You can connect Claude (claude.ai) to your plan and ask about it in a chat: "What is on my Today?", "Which tasks
+are blocked?", "Add three steps to *Prepare one concept note*".
+
+**Connect.** Open **Account → Connected apps → How to use VMS in Claude** and copy the address. In claude.ai go to
+**Settings → Connectors → Add custom connector**, name it "Vision Mapping", paste the address and choose **Connect**.
+Sign in to VMS if asked. VMS then asks **Allow Claude to use your plan?**
+
+- Claude can always **read** your plan: Today, dreams, goals, steps, tasks, blocked and late work, helpers and partners.
+- **Add and change items in my plan** is unticked. Tick it only if you want Claude to add goals, steps, tasks and
+  obstacles, change a task or step, or put a task on Today. Claude asks you before each change.
+
+Choose **Allow** to go back to Claude, connected, or **Cancel** to connect nothing.
+
+**What Claude never sees.** Private conflict notes, criticism entries, journals and anything belonging to another
+person. Changes follow the same rules as the app: a blocked task needs a reason, and Today holds three tasks.
+
+**See and undo.** **Account → Connected apps** lists each connected app with what it may do and when it was last
+used, and the last changes Claude made, each with a link to the item. **Disconnect** stops Claude's access at once.
+Changing your password or turning on two-step sign-in also disconnects every app, so you then connect again.
+
+**For admins.** **Security access → Claude connector** turns the connector **Off**, on for a **Pilot** list, or on for
+**Everyone**. It starts in Pilot, and admins can always connect in Pilot. An admin with *Manage roles* can add or
+remove pilot accounts and make a fixed app client for a team. The client's secret is shown once.
+
 ## Today: one daily flow (V71)
 
 New accounts open on **Today** after sign-in. You can turn this off in Customise Today.

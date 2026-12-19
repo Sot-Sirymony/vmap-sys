@@ -1436,6 +1436,71 @@ With a method off, sign-in answers 403 with "Password sign-in is turned off. Sig
 password is turned off. Sign up with Google." or "Google sign-in is turned off. Sign in with your password.", and a
 refused Google sign-in returns to the app with `reason=google-off`. Admins are never refused.
 
+## Claude connector (V72)
+
+VMS is an OAuth 2.1 authorization server and an MCP server, so a person can add it to claude.ai as a custom
+connector. These paths sit at the backend's root, not under `/api`, because OAuth and MCP clients look for them
+there. They are hidden from Swagger and answer errors in the OAuth or JSON-RPC shape.
+
+```text
+GET  /.well-known/oauth-protected-resource[/mcp]    RFC 9728: resource, authorization_servers, scopes_supported
+GET  /.well-known/oauth-authorization-server[/mcp]  RFC 8414: issuer, endpoints, S256 only, code + refresh_token
+POST /oauth/register      RFC 7591 (JSON). Only Claude's redirect addresses; 201 { client_id, client_secret?, … }
+GET  /oauth/authorize     response_type=code, client_id, redirect_uri, scope, state, code_challenge (S256),
+                          resource → 302 to the app's /connect?request=<key> consent page
+POST /oauth/token         form: grant_type=authorization_code (code, redirect_uri, code_verifier)
+                          or refresh_token (refresh_token); client auth by Basic header or form fields
+                          → { access_token, token_type: "Bearer", expires_in, refresh_token, scope }, no-store
+POST /oauth/revoke        RFC 7009 (form: token); always 200
+POST /mcp                 JSON-RPC 2.0 (Streamable HTTP, no sessions): initialize, ping, tools/list,
+                          tools/call; notifications answer 202. Needs a connector access token
+GET|DELETE /mcp           405 (no server stream)
+```
+
+Access tokens last 1 hour and refresh tokens 30 days. Both are random 256-bit values stored only as SHA-256 hashes.
+Refresh tokens rotate; using a code or refresh token a second time revokes the whole connection. A request to `/mcp`
+without a valid token answers 401 with
+`WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource"`. An `Origin` that is
+not claude.ai, claude.com, the frontend or the issuer answers 403. Calls are limited to 60 a minute and 2,000 a day
+per person.
+
+**Scopes.** `plan.read` is always granted. `plan.write` is granted only when the person leaves it ticked; it is
+unticked by default (Q-72-03). Without it, write tools are left out of `tools/list` and refused in `tools/call`.
+
+**Tools.** Read: `get_today`, `list_dreams`, `get_plan`, `find_items`, `list_blocked`, `list_late`, `get_item`,
+`list_helpers_and_partners`. Write: `add_goal`, `add_step` (up to 20), `add_task`, `update_task`, `update_step_status`,
+`add_obstacle`, `add_to_today`. Writes go through the same services and rules as the app (a Blocked task needs a
+reason, Today holds at most 3). Each write is recorded in `connector_changes`. Lists stop at 50 items.
+
+The signed-in person's side (JWT, under `/api/v1`):
+
+```text
+GET    /api/v1/connector/status                  { available, mcpUrl, apps: [{ id, appName, scopes, connectedAt,
+                                                   lastUsedAt }], recentChanges: [...] }
+GET    /api/v1/connector/requests/{key}          the consent page: { appName, scopes, redirectHost, expiresAt,
+                                                   allowed, notAllowedReason }
+POST   /api/v1/connector/requests/{key}/approve  { scopes } → { redirectUrl } (back to Claude with a code)
+POST   /api/v1/connector/requests/{key}/deny     → { redirectUrl } (error=access_denied)
+DELETE /api/v1/connector/grants/{id}             disconnect; 404 for another person's connection
+```
+
+Admin (reading needs *Manage roles* or *View security log*; changing needs *Manage roles*):
+
+```text
+GET    /api/v1/admin/connector                     { mode: OFF|PILOT|ALL, mcpUrl, pilotUsers }
+PUT    /api/v1/admin/connector/mode                { mode }
+POST   /api/v1/admin/connector/pilot-users         { email }
+DELETE /api/v1/admin/connector/pilot-users/{userId}
+GET    /api/v1/admin/connector/clients             fixed clients made by an admin
+POST   /api/v1/admin/connector/clients             { name, redirectUris } → 201, the secret shown once
+POST   /api/v1/admin/connector/clients/{id}/disable
+```
+
+In Pilot mode only listed accounts and admins may connect (Q-72-04). Mode, pilot membership and the client are
+checked on every call, so turning the connector off, removing someone from the pilot or disabling a client stops
+those connections at once. They work again if the change is undone. Changing or resetting the password, turning
+on two-step sign-in, an admin resetting it, being blocked and deleting the account end every connection for good.
+
 
 ## Streamline review (V27)
 

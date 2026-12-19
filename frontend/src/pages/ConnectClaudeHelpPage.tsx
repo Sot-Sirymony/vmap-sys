@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { getConnectorStatus } from '../api/connectorApi';
+import { Button } from '../components/common/Button';
+import { useAuth } from '../context/AuthContext';
+import { tr } from '../i18n/translate';
+import type { ConnectorStatus } from '../types/connector';
+import { PageSection } from './PageSection';
+
+/**
+ * V72 (FR-72-20): how to add Vision Mapping to Claude as a custom connector,
+ * what Claude can and cannot do, and how to disconnect.
+ */
+export function ConnectClaudeHelpPage() {
+  const { token } = useAuth();
+  const [status, setStatus] = useState<ConnectorStatus | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    getConnectorStatus(token).then(setStatus).catch(() => setStatus(null));
+  }, [token]);
+
+  const copy = async () => {
+    if (!status) return;
+    try {
+      await navigator.clipboard.writeText(status.mcpUrl);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <PageSection title={tr('Use VMS in Claude')} subtitle={tr('Ask Claude about your plan, and let it add tasks for you.')}>
+      <Stack spacing={2}>
+        {status && !status.available && (
+          <Alert severity="info">{tr('The Claude connector is not turned on for your account yet. Ask your admin.')}</Alert>
+        )}
+
+        <Card component="section" aria-labelledby="connect-steps-heading">
+          <CardContent>
+            <Typography id="connect-steps-heading" variant="h6" component="h2">{tr('Connect in four steps')}</Typography>
+            <Box component="ol" sx={{ pl: 3, mb: 0 }}>
+              <li>
+                <Typography variant="body2">{tr('Copy this address:')}</Typography>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', my: 1 }}>
+                  <Box component="code" sx={{ px: 1, py: 0.5, borderRadius: 'var(--style-radius-control)', bgcolor: 'action.hover', wordBreak: 'break-all' }}>
+                    {status?.mcpUrl ?? '…'}
+                  </Box>
+                  <Button variant="secondary" onClick={() => void copy()} disabled={!status}>
+                    {copied ? tr('Copied') : tr('Copy')}
+                  </Button>
+                </Stack>
+              </li>
+              <li><Typography variant="body2">{tr('In Claude (claude.ai or the Claude app), open Settings → Connectors and choose Add custom connector.')}</Typography></li>
+              <li><Typography variant="body2">{tr('Name it Vision Mapping, paste the address and choose Add. Then choose Connect.')}</Typography></li>
+              <li><Typography variant="body2">{tr('Vision Mapping opens. Sign in if asked, read what Claude may do, and choose Allow.')}</Typography></li>
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              {tr('On a Claude Team or Enterprise plan, an owner adds the connector for everyone; each person then connects their own account.')}
+            </Typography>
+          </CardContent>
+        </Card>
+
+        <Card component="section" aria-labelledby="connect-can-heading">
+          <CardContent>
+            <Typography id="connect-can-heading" variant="h6" component="h2">{tr('What Claude can do')}</Typography>
+            <Box component="ul" sx={{ pl: 3, mb: 1 }}>
+              <li><Typography variant="body2">{tr('Read Today, your dreams, goals, steps, tasks, what is late or blocked, and the helpers for an obstacle.')}</Typography></li>
+              <li><Typography variant="body2">{tr('If you tick "Add and change items in my plan": add goals, steps, tasks and obstacles, update a task or a step, and put items on Today. Claude asks you before each change.')}</Typography></li>
+            </Box>
+            <Typography variant="h6" component="h2">{tr('What Claude cannot do')}</Typography>
+            <Box component="ul" sx={{ pl: 3, mb: 0 }}>
+              <li><Typography variant="body2">{tr('Delete or archive anything, or change your account or security settings.')}</Typography></li>
+              <li><Typography variant="body2">{tr('See your journals, Daily Log reflections, gratitude or private logs.')}</Typography></li>
+              <li><Typography variant="body2">{tr("See anyone else's plan, even if you are a coach or an admin.")}</Typography></li>
+            </Box>
+          </CardContent>
+        </Card>
+
+        <Card component="section" aria-labelledby="connect-privacy-heading">
+          <CardContent>
+            <Typography id="connect-privacy-heading" variant="h6" component="h2">{tr('Privacy and disconnecting')}</Typography>
+            <Typography variant="body2">
+              {tr('What Claude reads from your plan is sent to Anthropic to answer you. Changes Claude makes are listed under Recent changes via Claude.')}
+            </Typography>
+            <Typography variant="body2" sx={{ mt: 1 }}>
+              {tr('To stop it, go to')}{' '}
+              <Link component={RouterLink} to="/settings/account">{tr('Account → Connected apps')}</Link>
+              {' '}{tr('and choose Disconnect. It stops at once. Changing your password also disconnects every app.')}
+            </Typography>
+          </CardContent>
+        </Card>
+      </Stack>
+    </PageSection>
+  );
+}

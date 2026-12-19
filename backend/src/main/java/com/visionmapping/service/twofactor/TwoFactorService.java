@@ -64,6 +64,7 @@ public class TwoFactorService {
     private final Clock clock;
     private final com.visionmapping.security.PermissionService permissions;
     private final TwoFactorRequirementService requirement;
+    private final com.visionmapping.service.connector.ConnectorAccessService connectors;
 
     /** TF-FR-01. */
     @Transactional(readOnly = true)
@@ -247,6 +248,10 @@ public class TwoFactorService {
         // TF-NFR-06: the role leads the detail, so an admin or coach turning it off raises an alert.
         String role = permissions.isPrivileged(user) ? user.getRole().toLowerCase() + ", " : "";
         securityEvents.recordFor(user.getId(), type, SecurityOutcome.SUCCESS, role + what);
+        if (type == SecurityEventType.TWO_FACTOR_ENABLED) {
+            // V72 (FR-72-08): turning on two-step sign-in ends connected apps; they connect again through it.
+            connectors.revokeAllForUser(user.getId(), "two-step sign-in turned on");
+        }
         accountNotices.changed(AccountNotice.Kind.TWO_FACTOR_CHANGED, user, null, what);
     }
 

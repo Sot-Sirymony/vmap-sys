@@ -17,6 +17,56 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 72.0.0 — Use VMS in Claude: a custom connector with Sign in with VMS (built; awaiting UAT, the Khmer review and sign-off)
+
+Implements [BRD 72.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v72.0.0.md), FR-72-01 to FR-72-21, on the
+proposed answers to Q-72-02 to Q-72-05. Q-72-01 took the fallback: the OAuth endpoints and the MCP endpoint are
+written by hand on Spring Security, because sign-in lives in the React app. Migration `V155__claude_connector.sql`
+adds new tables only. VMS makes no AI call for this feature (NFR-72-06).
+
+- **Sign in with VMS** (FR-72-01 to 09):
+  - OAuth 2.1 with PKCE `S256` at `/oauth/authorize`, `/oauth/token`, `/oauth/register` (RFC 7591) and
+    `/oauth/revoke` (RFC 7009).
+  - Metadata at `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/oauth-protected-resource`
+    (RFC 9728).
+  - Claude registers itself, limited to Claude's redirect addresses.
+  - The browser goes to the new `/connect` page. The user signs in the usual way (Google and two-step sign-in
+    included) and chooses Allow or Cancel. "Add and change items in my plan" is unticked by default.
+  - Access tokens last 15 minutes and work only at `/mcp`. Refresh tokens rotate on every use; a refresh token or
+    code used twice ends the connection.
+  - Tokens, codes and secrets are kept only as SHA-256 hashes.
+  - Disconnect, a password change or reset, an account block and turning on two-step sign-in end every connection.
+  - Admins choose Off, Pilot (admins and a pilot list) or Everyone, and can make fixed clients for Team and Enterprise
+    owners. The migration starts in Pilot.
+- **MCP server** (FR-72-10 to 14): stateless JSON-RPC over HTTP POST at `/mcp` (protocol 2025-06-18).
+  - Eight read tools: `get_today`, `list_dreams`, `get_plan`, `find_items`, `list_blocked`, `list_late`, `get_item`
+    and `list_helpers_and_partners`.
+  - Answers are short: codes, titles, status, dates, progress and a VMS link, at most 50 items.
+  - Obstacles never include their conflict or criticism fields, and no private log is read (BR-72-04).
+- **Write tools** (FR-72-15 to 19), only with "Add and change items in my plan": `add_goal`, `add_step` (at most 20),
+  `add_task`, `update_task` (Blocked needs a reason), `update_step_status`, `add_obstacle` and `add_to_today`.
+  - They run through the same services and rules as the app.
+  - Nothing deletes or archives.
+  - Each change is kept as "via Claude" and listed under Account → Connected apps.
+- **Pages**:
+  - `/connect`, the consent page.
+  - `/connect/claude`, "Use VMS in Claude".
+  - Account → Connected apps.
+  - Settings → Security access → Claude connector.
+  - Khmer drafts are in `km.ts` and `docs/km-review-v72.csv`.
+- **Security log** (FR-72-21): connected, disconnected, token reused, client registered, settings changed, and each
+  tool call by tool name only.
+- **Rate limits** (NFR-72-03):
+  - 60 tool calls a minute and 2,000 a day per user.
+  - 20 authorize calls and 20 registrations an hour per network.
+  - 300 token requests per 15 minutes per app.
+- **Setting:** `CONNECTOR_ISSUER`, the backend's public address (added to `render.yaml`).
+- **Tests:**
+  - `ClaudeConnectorFlowTests`: the whole OAuth path, PKCE, refresh rotation and reuse, revoke, disconnect, password
+    change, pilot and Off, every tool, other users' data and private fields, protocol errors.
+  - `ConnectPage.test.tsx`, `ConnectedAppsCard.test.tsx` and `khmerV72.test.ts`.
+- UAT: [`UAT_V72.md`](UAT_V72.md).
+
 ## 71.0.0 — One daily flow, Catch up, the same stuck actions everywhere, safer forms (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 71.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v71.0.0.md), FR-71-01 to FR-71-23. It uses

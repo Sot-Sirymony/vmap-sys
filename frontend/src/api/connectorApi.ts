@@ -1,0 +1,58 @@
+import { apiClient } from './apiClient';
+import type {
+  ConnectorAdminSettings, ConnectorClient, ConnectorMode, ConnectorStatus, ConsentRequest, CreatedConnectorClient,
+} from '../types/connector';
+
+/** V72 (BRD V72.0.0): connect Claude to the plan, and see or end connections. */
+
+export function getConnectorStatus(token: string) {
+  return apiClient<ConnectorStatus>('/connector/status', { token });
+}
+
+export function getConsentRequest(token: string, key: string) {
+  return apiClient<ConsentRequest>(`/connector/requests/${encodeURIComponent(key)}`, { token });
+}
+
+export function approveConsentRequest(token: string, key: string, scopes: string[]) {
+  return apiClient<{ redirectUrl: string }>(`/connector/requests/${encodeURIComponent(key)}/approve`, {
+    method: 'POST', token, body: JSON.stringify({ scopes }),
+  });
+}
+
+export function denyConsentRequest(token: string, key: string) {
+  return apiClient<{ redirectUrl: string }>(`/connector/requests/${encodeURIComponent(key)}/deny`, { method: 'POST', token });
+}
+
+export function disconnectApp(token: string, grantId: number) {
+  return apiClient<void>(`/connector/grants/${grantId}`, { method: 'DELETE', token });
+}
+
+// FR-72-09: admin settings.
+
+export function getConnectorAdminSettings(token: string) {
+  return apiClient<ConnectorAdminSettings>('/admin/connector', { token });
+}
+
+export function setConnectorMode(token: string, mode: ConnectorMode) {
+  return apiClient<ConnectorAdminSettings>('/admin/connector/mode', { method: 'PUT', token, body: JSON.stringify({ mode }) });
+}
+
+export function addConnectorPilotUser(token: string, email: string) {
+  return apiClient<ConnectorAdminSettings>('/admin/connector/pilot-users', { method: 'POST', token, body: JSON.stringify({ email }) });
+}
+
+export function removeConnectorPilotUser(token: string, userId: number) {
+  return apiClient<ConnectorAdminSettings>(`/admin/connector/pilot-users/${userId}`, { method: 'DELETE', token });
+}
+
+export function getConnectorClients(token: string) {
+  return apiClient<ConnectorClient[]>('/admin/connector/clients', { token });
+}
+
+export function createConnectorClient(token: string, name: string) {
+  return apiClient<CreatedConnectorClient>('/admin/connector/clients', { method: 'POST', token, body: JSON.stringify({ name }) });
+}
+
+export function disableConnectorClient(token: string, id: number) {
+  return apiClient<ConnectorClient>(`/admin/connector/clients/${id}/disable`, { method: 'POST', token });
+}

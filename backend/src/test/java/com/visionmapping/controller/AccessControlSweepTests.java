@@ -116,6 +116,10 @@ class AccessControlSweepTests {
             Map.entry("/api/growth/monthly/{month}/vision", "always the caller's own vision check for that month (V67)"),
             Map.entry("/api/growth/monthly/{month}/focus", "always the caller's own focus for that month (V67)"),
             Map.entry("/api/shared-plans/{token}", "public by design; the 256-bit token is the key (PlanShareFlowTests)"),
+            Map.entry("/api/connector/requests/{key}", "a 256-bit Allow-Claude request key, owned by nobody until allowed (ClaudeConnectorFlowTests)"),
+            Map.entry("/api/connector/requests/{key}/approve", "a 256-bit request key; allowing binds the request to the caller (ClaudeConnectorFlowTests)"),
+            Map.entry("/api/connector/requests/{key}/deny", "a 256-bit request key; cancelling ends it for everyone (ClaudeConnectorFlowTests)"),
+            Map.entry("/api/connector/grants/{id}", "another user's connection answers 404 (ClaudeConnectorFlowTests.disconnect...)"),
             Map.entry("/api/public/reports/{token}", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),
             Map.entry("/api/public/reports/{token}.pdf", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),
             Map.entry("/api/modules/{number}/action-step", "always ticks the caller's own action step for that module (V66)"));

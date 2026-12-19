@@ -66,6 +66,7 @@ public class AuthSessionService {
     private final com.visionmapping.security.PermissionService permissions;
     private final com.visionmapping.repository.AppUserRepository users;
     private final SecurityEventService securityEvents;
+    private final com.visionmapping.service.connector.ConnectorAccessService connectors;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
     private final Duration rememberedLifetime;
@@ -79,6 +80,7 @@ public class AuthSessionService {
             com.visionmapping.security.PermissionService permissions,
             com.visionmapping.repository.AppUserRepository users,
             SecurityEventService securityEvents,
+            @org.springframework.context.annotation.Lazy com.visionmapping.service.connector.ConnectorAccessService connectors,
             Clock clock,
             @Value("${app.security.session.remember-me-days:30}") long rememberMeDays,
             @Value("${app.security.session.session-hours:12}") long sessionHours,
@@ -89,6 +91,7 @@ public class AuthSessionService {
         this.permissions = permissions;
         this.users = users;
         this.securityEvents = securityEvents;
+        this.connectors = connectors;
         this.clock = clock;
         this.rememberedLifetime = Duration.ofDays(rememberMeDays);
         this.sessionLifetime = Duration.ofHours(sessionHours);
@@ -193,6 +196,8 @@ public class AuthSessionService {
     public int endOtherSessions(Long userId, Long keepSessionId) {
         // V20 (SV-FR-16): the session that stays open must verify again too.
         repository.closeVerifiedWindows(userId);
+        // V72 (FR-72-08): connected apps end too; the user connects them again.
+        connectors.revokeAllForUser(userId, REASON_PASSWORD_CHANGED);
         return repository.revokeAllForUser(userId, keepSessionId, REASON_PASSWORD_CHANGED, clock.instant());
     }
 
@@ -205,6 +210,8 @@ public class AuthSessionService {
     /** V21 (TF-FR-29): ends every session, with the reason kept on each row. */
     public int endAllSessions(Long userId, String reason) {
         repository.closeVerifiedWindows(userId);
+        // V72 (FR-72-08): a reset, a block or a two-step reset ends connected apps too.
+        connectors.revokeAllForUser(userId, reason);
         return repository.revokeAllForUser(userId, null, reason, clock.instant());
     }
 

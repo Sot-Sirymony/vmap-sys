@@ -1,0 +1,75 @@
+package com.visionmapping.controller;
+
+import com.visionmapping.dto.request.ConnectorApproveRequest;
+import com.visionmapping.service.connector.ConnectedAppsService;
+import com.visionmapping.service.connector.OAuthServerService;
+import com.visionmapping.web.ApiPaths;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * V72 (FR-72-04, FR-72-07, FR-72-20): the signed-in user's side of Sign in
+ * with VMS: the consent page's request, Allow and Cancel, and Account →
+ * Connected apps.
+ */
+@RestController
+@RequestMapping(value = ApiPaths.V1 + "/connector", produces = MediaType.APPLICATION_JSON_VALUE)
+@Validated
+@RequiredArgsConstructor
+@Tag(name = "Connected apps", description = "Connect Claude to your plan, and see or end connections")
+public class ConnectorController {
+
+    private final OAuthServerService oauth;
+    private final ConnectedAppsService connectedApps;
+
+    /** Where the browser goes next. */
+    public record RedirectResponse(String redirectUrl) {
+    }
+
+    @Operation(summary = "Your connected apps, the address to paste in Claude, and recent changes made through them")
+    @GetMapping("/status")
+    public ResponseEntity<ConnectedAppsService.Status> status() {
+        return ResponseEntity.ok(connectedApps.status());
+    }
+
+    @Operation(summary = "What an app asks to do, for the consent page")
+    @GetMapping("/requests/{key}")
+    public ResponseEntity<OAuthServerService.ConsentRequest> request(@PathVariable @NotBlank @Size(max = 100) String key) {
+        return ResponseEntity.ok(oauth.describe(key));
+    }
+
+    @Operation(summary = "Allow the app")
+    @PostMapping(value = "/requests/{key}/approve", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RedirectResponse> approve(@PathVariable @NotBlank @Size(max = 100) String key,
+                                                    @Valid @RequestBody ConnectorApproveRequest body) {
+        return ResponseEntity.ok(new RedirectResponse(oauth.approve(key, body.scopes()).toString()));
+    }
+
+    @Operation(summary = "Cancel: the app is not connected")
+    @PostMapping("/requests/{key}/deny")
+    public ResponseEntity<RedirectResponse> deny(@PathVariable @NotBlank @Size(max = 100) String key) {
+        return ResponseEntity.ok(new RedirectResponse(oauth.deny(key).toString()));
+    }
+
+    @Operation(summary = "Disconnect an app")
+    @DeleteMapping("/grants/{id}")
+    public ResponseEntity<Void> disconnect(@PathVariable @Positive Long id) {
+        oauth.disconnect(id);
+        return ResponseEntity.noContent().build();
+    }
+}

@@ -50,6 +50,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final ProblemWriter problemWriter;
     private final PermissionService permissions;
 
+    /**
+     * V72 (NFR-72-01): the app's own tokens are not accepted by the MCP server,
+     * which only takes connector tokens (ConnectorTokenFilter), and the OAuth
+     * endpoints authenticate apps, not users.
+     */
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        if (ConnectorTokenFilter.isMcp(request)) {
+            return true;
+        }
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.startsWith("/oauth/");
+    }
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,

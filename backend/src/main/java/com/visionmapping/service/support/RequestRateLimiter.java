@@ -48,7 +48,13 @@ public class RequestRateLimiter {
         // V23 UM-FR-44: role changes, blocks and other user management, per person.
         USER_ADMIN("Too many account changes in a short time. Wait a few minutes and try again."),
         // V23 phase 5: checking and accepting invitation links, per network.
-        INVITATION("Too many invitation attempts from this network. Try again in a few minutes.");
+        INVITATION("Too many invitation attempts from this network. Try again in a few minutes."),
+        // V72 NFR-72-03: the Claude connector. Tool calls per person per minute and per day; sign-in steps.
+        CONNECTOR_CALL("Too many requests from Claude. Try again in a minute."),
+        CONNECTOR_DAY("You have reached today's limit of requests from Claude. Try again tomorrow."),
+        CONNECTOR_AUTHORIZE("Too many attempts to connect an app from this network. Try again later."),
+        CONNECTOR_TOKEN("Too many token requests from this app. Try again in a few minutes."),
+        CONNECTOR_REGISTER("Too many app registrations from this network. Try again later.");
 
         private final String message;
 
@@ -64,6 +70,53 @@ public class RequestRateLimiter {
     private final Map<Action, Limit> limits;
     private final SharedCounters sharedCounters;
 
+    /** The limits Spring uses: the original settings and the V72 connector's (NFR-72-03). */
+    @org.springframework.beans.factory.annotation.Autowired
+    public RequestRateLimiter(
+            Clock clock,
+            SharedCounters sharedCounters,
+            @Value("${app.security.rate-limit.registration-per-ip:10}") int registrationLimit,
+            @Value("${app.security.rate-limit.registration-window-minutes:60}") long registrationWindow,
+            @Value("${app.security.rate-limit.join-code-per-key:10}") int joinCodeLimit,
+            @Value("${app.security.rate-limit.join-code-window-minutes:15}") long joinCodeWindow,
+            @Value("${app.security.rate-limit.shared-plan-per-ip:30}") int sharedPlanLimit,
+            @Value("${app.security.rate-limit.shared-plan-window-minutes:1}") long sharedPlanWindow,
+            @Value("${app.security.rate-limit.excel-import-per-user:10}") int importLimit,
+            @Value("${app.security.rate-limit.excel-import-window-minutes:60}") long importWindow,
+            @Value("${app.security.rate-limit.report-export-per-user:30}") int reportLimit,
+            @Value("${app.security.rate-limit.report-export-window-minutes:10}") long reportWindow,
+            @Value("${app.security.rate-limit.report-share-per-user:20}") int shareLimit,
+            @Value("${app.security.rate-limit.report-share-window-minutes:1440}") long shareWindow,
+            @Value("${app.security.rate-limit.shared-report-per-token:60}") int sharedReportLimit,
+            @Value("${app.security.rate-limit.shared-report-window-minutes:1}") long sharedReportWindow,
+            @Value("${app.security.rate-limit.step-up-verify-per-user:20}") int stepUpVerifyLimit,
+            @Value("${app.security.rate-limit.step-up-verify-window-minutes:10}") long stepUpVerifyWindow,
+            @Value("${app.security.rate-limit.google-sign-in-per-ip:60}") int googleLimit,
+            @Value("${app.security.rate-limit.google-sign-in-window-minutes:15}") long googleWindow,
+            @Value("${app.security.rate-limit.two-factor-verify-per-ip:30}") int twoFactorVerifyLimit,
+            @Value("${app.security.rate-limit.two-factor-verify-window-minutes:15}") long twoFactorVerifyWindow,
+            @Value("${app.security.rate-limit.two-factor-email-per-user:5}") int twoFactorEmailLimit,
+            @Value("${app.security.rate-limit.two-factor-email-window-minutes:60}") long twoFactorEmailWindow,
+            @Value("${app.security.rate-limit.user-admin-per-user:30}") int userAdminLimit,
+            @Value("${app.security.rate-limit.user-admin-window-minutes:10}") long userAdminWindow,
+            @Value("${app.connector.rate-limit.calls-per-minute:60}") int callsPerMinute,
+            @Value("${app.connector.rate-limit.calls-per-day:2000}") int callsPerDay,
+            @Value("${app.connector.rate-limit.authorize-per-hour:20}") int authorizePerHour,
+            @Value("${app.connector.rate-limit.token-per-15-minutes:300}") int tokenPerQuarter,
+            @Value("${app.connector.rate-limit.register-per-hour:20}") int registerPerHour) {
+        this(clock, sharedCounters, registrationLimit, registrationWindow, joinCodeLimit, joinCodeWindow, sharedPlanLimit,
+                sharedPlanWindow, importLimit, importWindow, reportLimit, reportWindow, shareLimit, shareWindow,
+                sharedReportLimit, sharedReportWindow, stepUpVerifyLimit, stepUpVerifyWindow, googleLimit, googleWindow,
+                twoFactorVerifyLimit, twoFactorVerifyWindow, twoFactorEmailLimit, twoFactorEmailWindow, userAdminLimit,
+                userAdminWindow);
+        limits.put(Action.CONNECTOR_CALL, new Limit(callsPerMinute, Duration.ofMinutes(1)));
+        limits.put(Action.CONNECTOR_DAY, new Limit(callsPerDay, Duration.ofDays(1)));
+        limits.put(Action.CONNECTOR_AUTHORIZE, new Limit(authorizePerHour, Duration.ofHours(1)));
+        limits.put(Action.CONNECTOR_TOKEN, new Limit(tokenPerQuarter, Duration.ofMinutes(15)));
+        limits.put(Action.CONNECTOR_REGISTER, new Limit(registerPerHour, Duration.ofHours(1)));
+    }
+
+    /** The limits before V72, with the connector's defaults; for callers that build this class by hand. */
     public RequestRateLimiter(
             Clock clock,
             SharedCounters sharedCounters,
@@ -93,7 +146,7 @@ public class RequestRateLimiter {
             @Value("${app.security.rate-limit.user-admin-window-minutes:10}") long userAdminWindow) {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.sharedCounters = Objects.requireNonNull(sharedCounters, "sharedCounters");
-        this.limits = Map.ofEntries(
+        this.limits = new java.util.EnumMap<>(Map.ofEntries(
                 Map.entry(Action.REGISTRATION, new Limit(registrationLimit, Duration.ofMinutes(registrationWindow))),
                 Map.entry(Action.JOIN_CODE, new Limit(joinCodeLimit, Duration.ofMinutes(joinCodeWindow))),
                 Map.entry(Action.SHARED_PLAN, new Limit(sharedPlanLimit, Duration.ofMinutes(sharedPlanWindow))),
@@ -107,7 +160,12 @@ public class RequestRateLimiter {
                 Map.entry(Action.TWO_FACTOR_RESEND, new Limit(1, Duration.ofMinutes(1))),
                 Map.entry(Action.TWO_FACTOR_EMAIL, new Limit(twoFactorEmailLimit, Duration.ofMinutes(twoFactorEmailWindow))),
                 Map.entry(Action.USER_ADMIN, new Limit(userAdminLimit, Duration.ofMinutes(userAdminWindow))),
-                Map.entry(Action.INVITATION, new Limit(20, Duration.ofMinutes(15))));
+                Map.entry(Action.INVITATION, new Limit(20, Duration.ofMinutes(15))),
+                Map.entry(Action.CONNECTOR_CALL, new Limit(60, Duration.ofMinutes(1))),
+                Map.entry(Action.CONNECTOR_DAY, new Limit(2000, Duration.ofDays(1))),
+                Map.entry(Action.CONNECTOR_AUTHORIZE, new Limit(20, Duration.ofHours(1))),
+                Map.entry(Action.CONNECTOR_TOKEN, new Limit(300, Duration.ofMinutes(15))),
+                Map.entry(Action.CONNECTOR_REGISTER, new Limit(20, Duration.ofHours(1)))));
     }
 
     /**

@@ -124,6 +124,12 @@ public class AccountService {
             "trusted_devices",
             "two_factor_recovery_codes",
             "two_factor_settings",
+            // V72: connected apps. The change log and allow requests point at connections, so first; tokens go
+            // with their connections (ON DELETE CASCADE).
+            "connector_changes",
+            "oauth_authorization_requests",
+            "oauth_grants",
+            "connector_pilot_users",
             // V14 (GA-FR-32): Google links and any open hand-off codes.
             "oauth_handoffs",
             "external_identities",

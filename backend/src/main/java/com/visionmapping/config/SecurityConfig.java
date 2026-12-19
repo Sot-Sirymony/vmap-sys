@@ -5,6 +5,7 @@ import com.visionmapping.security.PasswordHashUpgrader;
 import com.visionmapping.security.Permission;
 import org.springframework.security.authentication.DisabledException;
 import com.visionmapping.service.stepup.StepUpService;
+import com.visionmapping.security.ConnectorTokenFilter;
 import com.visionmapping.security.JwtAuthenticationFilter;
 import com.visionmapping.security.RestAccessDeniedHandler;
 import com.visionmapping.security.RestAuthenticationEntryPoint;
@@ -95,6 +96,12 @@ public class SecurityConfig {
             // sign-in to draw the sign-in page. Read-only.
             "/ui-text"
     };
+    /** V72: the OAuth endpoints and metadata of Sign in with VMS. */
+    static final String[] CONNECTOR_PUBLIC_PATHS = {
+            "/oauth/authorize", "/oauth/token", "/oauth/register", "/oauth/revoke",
+            "/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/**",
+            "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/**"
+    };
     static final String PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=()";
     static final long HSTS_MAX_AGE_SECONDS = 31_536_000L;
     static final int MIN_PRODUCTION_BCRYPT_COST = 12;
@@ -102,6 +109,7 @@ public class SecurityConfig {
             .filter(Permission::administrative).map(Permission::authority).toArray(String[]::new);
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ConnectorTokenFilter connectorTokenFilter;
     private final AppUserDetailsService appUserDetailsService;
     private final PasswordHashUpgrader passwordHashUpgrader;
     private final int bcryptCost;
@@ -111,6 +119,7 @@ public class SecurityConfig {
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            ConnectorTokenFilter connectorTokenFilter,
             AppUserDetailsService appUserDetailsService,
             PasswordHashUpgrader passwordHashUpgrader,
             RestAuthenticationEntryPoint authenticationEntryPoint,
@@ -120,6 +129,7 @@ public class SecurityConfig {
             Environment environment) {
         checkBcryptCost(bcryptCost, environment.getActiveProfiles());
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.connectorTokenFilter = connectorTokenFilter;
         this.appUserDetailsService = appUserDetailsService;
         this.passwordHashUpgrader = passwordHashUpgrader;
         this.bcryptCost = bcryptCost;
@@ -174,6 +184,12 @@ public class SecurityConfig {
                         // on (local and test profiles, or SWAGGER_ENABLED=true). Every
                         // call made from the UI still needs a token.
                         .requestMatchers(DOCS_PATHS).permitAll()
+                        // V72 (FR-72-01, FR-72-02, FR-72-10): Sign in with VMS for apps such as
+                        // Claude. The app authenticates at each endpoint itself (client id,
+                        // secret, PKCE, one-time codes); the metadata is public by design.
+                        .requestMatchers(CONNECTOR_PUBLIC_PATHS).permitAll()
+                        // V72: only a connector token opens /mcp (ConnectorTokenFilter).
+                        .requestMatchers(ConnectorTokenFilter.MCP_PATH, ConnectorTokenFilter.MCP_PATH + "/**").authenticated()
                         // V9 (v0.1 FR-10): a partner opens a shared plan without an
                         // account. Read-only; the 256-bit token in the path is the key.
                         .requestMatchers(HttpMethod.GET, ApiPaths.underBothPrefixes("/shared-plans/*")).permitAll()
@@ -200,6 +216,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
                 )
+                .addFilterBefore(connectorTokenFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

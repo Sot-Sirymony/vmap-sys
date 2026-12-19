@@ -1,0 +1,87 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveConsentRequest, denyConsentRequest, getConsentRequest } from '../api/connectorApi';
+import { rememberConnectRequest } from '../utils/connectRequest';
+import { ConnectPage } from './ConnectPage';
+
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { id: 1, fullName: 'Dara', email: 'd@example.com', role: 'USER' } }) }));
+vi.mock('../api/connectorApi', () => ({ getConsentRequest: vi.fn(), approveConsentRequest: vi.fn(), denyConsentRequest: vi.fn() }));
+
+const KEY = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+const request = {
+  appName: 'Claude', scopes: ['plan.read', 'plan.write', 'offline_access'], redirectHost: 'claude.ai',
+  expiresAt: '2026-12-19T10:00:00Z', allowed: true, notAllowedReason: null,
+} as const;
+
+function renderAt(path: string) {
+  return render(<MemoryRouter initialEntries={[path]}><ConnectPage /></MemoryRouter>);
+}
+
+describe('ConnectPage (V72 FR-72-04)', () => {
+  const assign = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    vi.stubGlobal('location', { ...window.location, assign });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks first, keeps changing the plan unticked, and sends Claude only reading when allowed as is', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    vi.mocked(approveConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/api/mcp/auth_callback?code=c' });
+    renderAt(`/connect?request=${KEY}`);
+
+    expect(await screen.findByRole('heading', { name: 'Allow Claude to use your plan?' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Add and change items in my plan/ })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY, ['plan.read', 'offline_access']));
+    expect(assign).toHaveBeenCalledWith('https://claude.ai/api/mcp/auth_callback?code=c');
+  });
+
+  it('adds plan.write only when the box is ticked', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    vi.mocked(approveConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb' });
+    renderAt(`/connect?request=${KEY}`);
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Add and change items in my plan/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY, ['plan.read', 'plan.write', 'offline_access']));
+  });
+
+  it('cancels back to Claude', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    vi.mocked(denyConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb?error=access_denied' });
+    renderAt(`/connect?request=${KEY}`);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://claude.ai/cb?error=access_denied'));
+  });
+
+  it('uses the request kept before sign-in, and says when the account may not connect', async () => {
+    rememberConnectRequest('/connect', `?request=${KEY}`);
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: ['plan.read'], allowed: false,
+      notAllowedReason: "The Claude connector isn't turned on for your account yet. Ask your admin." });
+    renderAt('/connect');
+
+    expect(await screen.findByText(/isn't turned on for your account/)).toBeInTheDocument();
+    expect(getConsentRequest).toHaveBeenCalledWith('token', KEY);
+    expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
+  });
+
+  it('shows an expired request, and explains where to start without one', async () => {
+    vi.mocked(getConsentRequest).mockRejectedValue(new Error('This request has expired. Go back to Claude and connect again.'));
+    const { unmount } = renderAt(`/connect?request=${KEY}`);
+    expect(await screen.findByText(/This request has expired/)).toBeInTheDocument();
+    unmount();
+
+    sessionStorage.clear();
+    renderAt('/connect');
+    expect(screen.getByText(/There is no connection request here/)).toBeInTheDocument();
+  });
+});

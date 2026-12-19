@@ -191,6 +191,15 @@ app:
       client-secret: ${GOOGLE_CLIENT_SECRET:}
       redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/auth/oauth/google/callback}
       frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  # V72 (BRD 72.0.0): VMS as a Claude custom connector. CONNECTOR_ISSUER is this backend's public
+  # https address (no trailing slash), for example https://vision-mapping-backend.onrender.com; Claude
+  # connects to {issuer}/mcp. The redirect addresses an app may register (FR-72-02), comma-separated.
+  connector:
+    issuer: ${CONNECTOR_ISSUER:http://localhost:8080}
+    frontend-url: ${FRONTEND_URL:http://localhost:5173}
+    allowed-redirect-uris: ${CONNECTOR_REDIRECT_URIS:https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback}
+    access-token-minutes: 15
+    refresh-token-days: 90
   # V21 (BRD 21.0.0): two-factor sign-in. TF-NFR-11: off only for a deliberate
   # reason; logged at start-up. The secret keys the HMAC of recovery and email
   # codes; it defaults to the JWT secret, which production already requires.
@@ -424,3 +433,9 @@ app:
       excel-import-per-user: 1000000
       google-sign-in-per-ip: 1000000
       two-factor-verify-per-ip: 1000000
+  # V72: the connector flow tests sign in many times from one address; ConnectorRateLimitTest checks the limits.
+  connector:
+    rate-limit:
+      authorize-per-hour: 1000000
+      token-per-15-minutes: 1000000
+      register-per-hour: 1000000

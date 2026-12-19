@@ -163,6 +163,31 @@ sessions opened with a method switched off are ended (`auth_sessions.sign_in_met
 
 **Abuse cases.** SAC-09 to SAC-14 in [UAT_V24.md](UAT_V24.md).
 
+## 8. Claude connector (V72)
+
+**Data flow.** Claude → `POST /oauth/register` (Claude's callback only) → `GET /oauth/authorize` (PKCE S256) →
+the person signs in to the VMS app and sees `/connect` (Allow / Cancel, `plan.write` unticked) → back to Claude with
+a 2-minute single-use code and `iss` → `POST /oauth/token` → access token (1 hour) and refresh token (30 days,
+rotated) → `POST /mcp` with the token → McpServer → the normal owner-scoped services → `connector_changes` and the
+security log.
+
+| Threat | Control |
+| --- | --- |
+| S: a fake app registering to phish consent | Registration accepts only Claude's two callback addresses; the consent page names the app and the address it returns to |
+| S: a stolen code or code injection | PKCE S256 required (no plain); exact redirect match; code bound to client and redirect; 2 minutes, single use; reuse revokes the connection |
+| I: a leaked token reading the plan | Tokens kept only as SHA-256; access tokens last 1 hour; refresh tokens rotate and reuse revokes the connection; Disconnect in Account → Connected apps |
+| E: a connector token used on the app API, or an app JWT on `/mcp` | Each filter accepts only its own kind on its own paths (`ConnectorTokenFilter`, `JwtAuthenticationFilter`) |
+| E: Claude changing the plan without the person knowing | `plan.write` only when ticked; write tools marked so Claude asks before each call; every change listed with a link under Connected apps |
+| E: another user's records through a tool | Every tool calls the same services as the app, which check the owner (404 otherwise); `ClaudeConnectorFlowTests` |
+| I: sensitive text reaching Claude | Conflict, criticism and journal fields are left out of tool answers; lists stop at 50 items |
+| T: prompt injection in plan text making Claude act | Write tools need consent in Claude and `plan.write`; the server enforces every business rule whatever Claude asks |
+| D: a client flooding `/mcp` or the OAuth endpoints | 60 calls a minute and 2,000 a day per person; limits per network on authorize, token and register |
+| S: a web page on another site calling `/mcp` (DNS rebinding) | `Origin` must be claude.ai, claude.com, the frontend or the issuer; tokens are never cookies |
+| E: access outliving a security change | Password change or reset, two-step turned on or reset, blocking and deletion end connections; mode, pilot and client are checked on every call |
+| R: denying a connection or change | `CONNECTOR_*` security events (connected, denied, disconnected, tool called, client registered, mode changed) and `connector_changes` |
+
+**Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md).
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |

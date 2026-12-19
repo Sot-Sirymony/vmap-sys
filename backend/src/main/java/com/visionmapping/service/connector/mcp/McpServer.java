@@ -1,0 +1,196 @@
+package com.visionmapping.service.connector.mcp;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.visionmapping.exception.BusinessRuleException;
+import com.visionmapping.exception.ResourceNotFoundException;
+import com.visionmapping.exception.StateConflictException;
+import com.visionmapping.exception.TooManyRequestsException;
+import com.visionmapping.security.ConnectorAuthentication;
+import com.visionmapping.security.audit.SecurityEventService;
+import com.visionmapping.security.audit.SecurityEventType;
+import com.visionmapping.security.audit.SecurityOutcome;
+import com.visionmapping.service.connector.ConnectorScopes;
+import com.visionmapping.service.support.RequestRateLimiter;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/**
+ * V72 (FR-72-10 to FR-72-16): the MCP server, over JSON-RPC 2.0. Stateless:
+ * each POST to {@code /mcp} is answered on its own, with no session to keep.
+ * Supports {@code initialize}, {@code ping}, {@code tools/list} and
+ * {@code tools/call}; notifications are accepted and not answered.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class McpServer {
+
+    public static final String LATEST_PROTOCOL = "2025-06-18";
+    public static final List<String> SUPPORTED_PROTOCOLS = List.of("2025-06-18", "2025-03-26", "2024-11-05");
+    static final int PARSE_ERROR = -32700;
+    static final int INVALID_REQUEST = -32600;
+    static final int METHOD_NOT_FOUND = -32601;
+    static final int INVALID_PARAMS = -32602;
+    static final String SERVER_VERSION = "72.0.0";
+    static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, disconnect in Vision Mapping "
+            + "(Account → Connected apps), connect again and tick \"Add and change items in my plan\".";
+    static final String INSTRUCTIONS = "Vision Mapping holds the user's plan: dreams → goals → steps → tasks, with obstacles "
+            + "and helpers. Find codes with list_dreams or find_items before calling other tools. Ask the user before every "
+            + "tool that changes the plan. Nothing can be deleted or archived here; send the user the link for that.";
+
+    private final ObjectMapper objectMapper;
+    private final McpToolService tools;
+    private final RequestRateLimiter rateLimiter;
+    private final SecurityEventService securityEvents;
+
+    /**
+     * Answers one message. Empty for a notification or a response, which get
+     * HTTP 202 with no body.
+     */
+    public Optional<JsonNode> handle(String body, ConnectorAuthentication caller) {
+        JsonNode message;
+        try {
+            message = objectMapper.readTree(body);
+        } catch (JsonProcessingException notJson) {
+            return Optional.of(error(null, PARSE_ERROR, "The request is not valid JSON."));
+        }
+        if (message == null || !message.isObject()) {
+            return Optional.of(error(null, INVALID_REQUEST, "Send one JSON-RPC message as an object."));
+        }
+        JsonNode id = message.get("id");
+        if (!"2.0".equals(message.path("jsonrpc").asText()) ) {
+            return Optional.of(error(id, INVALID_REQUEST, "jsonrpc must be \"2.0\"."));
+        }
+        if (!message.hasNonNull("method")) {
+            // A response from the client (we send no requests): nothing to answer.
+            return Optional.empty();
+        }
+        String method = message.get("method").asText();
+        if (id == null || id.isNull()) {
+            // Notifications such as notifications/initialized need no answer.
+            return Optional.empty();
+        }
+        JsonNode params = message.path("params");
+        return Optional.of(switch (method) {
+            case "initialize" -> result(id, initialize(params));
+            case "ping" -> result(id, objectMapper.createObjectNode());
+            case "tools/list" -> result(id, listTools(caller));
+            case "tools/call" -> callTool(id, params, caller);
+            default -> error(id, METHOD_NOT_FOUND, "Unknown method: " + method);
+        });
+    }
+
+    private ObjectNode initialize(JsonNode params) {
+        String asked = params.path("protocolVersion").asText(LATEST_PROTOCOL);
+        ObjectNode answer = objectMapper.createObjectNode();
+        answer.put("protocolVersion", SUPPORTED_PROTOCOLS.contains(asked) ? asked : LATEST_PROTOCOL);
+        ObjectNode capabilities = answer.putObject("capabilities");
+        capabilities.putObject("tools").put("listChanged", false);
+        ObjectNode info = answer.putObject("serverInfo");
+        info.put("name", "vision-mapping");
+        info.put("title", "Vision Mapping");
+        info.put("version", SERVER_VERSION);
+        answer.put("instructions", INSTRUCTIONS);
+        return answer;
+    }
+
+    /** FR-72-11: write tools are listed only with {@code plan.write}. */
+    private ObjectNode listTools(ConnectorAuthentication caller) {
+        boolean canWrite = caller.hasScope(ConnectorScopes.PLAN_WRITE);
+        ObjectNode answer = objectMapper.createObjectNode();
+        ArrayNode list = answer.putArray("tools");
+        for (McpTool tool : tools.all()) {
+            if (tool.write() && !canWrite) {
+                continue;
+            }
+            ObjectNode item = list.addObject();
+            item.put("name", tool.name());
+            item.put("title", tool.title());
+            item.put("description", tool.description());
+            item.set("inputSchema", objectMapper.valueToTree(tool.inputSchema()));
+            ObjectNode annotations = item.putObject("annotations");
+            annotations.put("title", tool.title());
+            annotations.put("readOnlyHint", !tool.write());
+            annotations.put("destructiveHint", false);
+            annotations.put("idempotentHint", !tool.write());
+            annotations.put("openWorldHint", false);
+        }
+        return answer;
+    }
+
+    private ObjectNode callTool(JsonNode id, JsonNode params, ConnectorAuthentication caller) {
+        String name = params.path("name").asText(null);
+        McpTool tool = tools.find(name);
+        if (tool == null) {
+            return error(id, INVALID_PARAMS, "Unknown tool: " + name);
+        }
+        Long userId = caller.getPrincipal().getId();
+        if (tool.write() && !caller.hasScope(ConnectorScopes.PLAN_WRITE)) {
+            record(userId, SecurityOutcome.DENIED, tool.name());
+            return result(id, toolResult(NEEDS_WRITE, true));
+        }
+        JsonNode arguments = params.path("arguments");
+        if (!arguments.isMissingNode() && !arguments.isNull() && !arguments.isObject()) {
+            return error(id, INVALID_PARAMS, "arguments must be an object.");
+        }
+        try {
+            rateLimiter.check(RequestRateLimiter.Action.CONNECTOR_CALL, "user:" + userId);
+            rateLimiter.check(RequestRateLimiter.Action.CONNECTOR_DAY, "user:" + userId);
+        } catch (TooManyRequestsException tooMany) {
+            record(userId, SecurityOutcome.DENIED, tool.name());
+            return result(id, toolResult(tooMany.getMessage(), true));
+        }
+        try {
+            Object answer = tools.call(tool, arguments.isObject() ? arguments : objectMapper.createObjectNode());
+            record(userId, SecurityOutcome.SUCCESS, tool.name());
+            return result(id, toolResult(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(answer), false));
+        } catch (McpToolException | BusinessRuleException | ResourceNotFoundException | StateConflictException refused) {
+            // FR-72-16: the plain message the app shows, so Claude can tell the user.
+            record(userId, SecurityOutcome.FAILURE, tool.name());
+            return result(id, toolResult(refused.getMessage(), true));
+        } catch (JsonProcessingException | RuntimeException failed) {
+            log.error("Connector tool {} failed", tool.name(), failed);
+            record(userId, SecurityOutcome.FAILURE, tool.name());
+            return result(id, toolResult("Something went wrong in Vision Mapping. Try again in a moment.", true));
+        }
+    }
+
+    /** FR-72-21: the tool name only, never what was sent or answered. */
+    private void record(Long userId, SecurityOutcome outcome, String tool) {
+        securityEvents.recordFor(userId, SecurityEventType.CONNECTOR_TOOL_CALLED, outcome, tool);
+    }
+
+    private ObjectNode toolResult(String text, boolean isError) {
+        ObjectNode answer = objectMapper.createObjectNode();
+        ObjectNode content = answer.putArray("content").addObject();
+        content.put("type", "text");
+        content.put("text", text);
+        answer.put("isError", isError);
+        return answer;
+    }
+
+    private ObjectNode result(JsonNode id, JsonNode result) {
+        ObjectNode message = objectMapper.createObjectNode();
+        message.put("jsonrpc", "2.0");
+        message.set("id", id);
+        message.set("result", result);
+        return message;
+    }
+
+    private ObjectNode error(JsonNode id, int code, String text) {
+        ObjectNode message = objectMapper.createObjectNode();
+        message.put("jsonrpc", "2.0");
+        message.set("id", id == null ? objectMapper.nullNode() : id);
+        ObjectNode error = message.putObject("error");
+        error.put("code", code);
+        error.put("message", text);
+        return message;
+    }
+}

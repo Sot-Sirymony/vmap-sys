@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { Loading } from '../common/Loading';
 import { tr } from '../../i18n/translate';
+import { rememberConnectRequest } from '../../utils/connectRequest';
 
 export function ProtectedRoute() {
   const { isAuthenticated, sessionExpired, restoring } = useAuth();
@@ -14,6 +15,10 @@ export function ProtectedRoute() {
   }
 
   if (!isAuthenticated) {
+    // V72 (FR-72-03): Claude sends the browser to /connect?request=...; keep
+    // the request through sign-in, Google and two-step sign-in, which return
+    // to the path without its query.
+    rememberConnectRequest(location.pathname, location.search);
     // After an expired session the login page says why, and signing in again
     // returns to the page the user was on.
     const notice = sessionExpired ? tr('Your session has expired. Please sign in again.') : undefined;

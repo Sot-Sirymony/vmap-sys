@@ -22,6 +22,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { getSecurityAccess, updateSecurityAccess } from '../api/securityAccessApi';
+import { ClaudeConnectorAdminCard } from '../components/admin/ClaudeConnectorAdminCard';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -194,6 +195,8 @@ export function SecurityAccessPage() {
             )}
           </>
         )}
+
+        <ClaudeConnectorAdminCard token={token} canChange={can(user, 'MANAGE_ROLES')} />
 
         <CatalogueReference />
       </Stack>

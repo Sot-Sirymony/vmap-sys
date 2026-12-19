@@ -1,0 +1,162 @@
+import { useEffect, useState } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { approveConsentRequest, denyConsentRequest, getConsentRequest } from '../api/connectorApi';
+import { BrandMark } from '../components/common/BrandMark';
+import { Button } from '../components/common/Button';
+import { Loading } from '../components/common/Loading';
+import { useAuth } from '../context/AuthContext';
+import { tr } from '../i18n/translate';
+import type { ConsentRequest } from '../types/connector';
+import { forgetConnectRequest, pendingConnectRequest } from '../utils/connectRequest';
+
+/**
+ * V72 (FR-72-03 to FR-72-05): "Allow Claude to use your plan?". Claude sends
+ * the browser here; the user is already signed in (ProtectedRoute). Reading
+ * the plan is always included; changing it is a separate box, unticked by
+ * default (Q-72-03). Allow is the one primary button (DESIGN.md).
+ */
+export function ConnectPage() {
+  const { token, user } = useAuth();
+  const location = useLocation();
+  const [key] = useState(() => pendingConnectRequest(location.search));
+  const [request, setRequest] = useState<ConsentRequest | null>(null);
+  const [error, setError] = useState('');
+  const [allowWrite, setAllowWrite] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    if (!token || !key) return;
+    let active = true;
+    getConsentRequest(token, key)
+      .then((next) => { if (active) setRequest(next); })
+      .catch((caught: unknown) => {
+        if (active) setError(caught instanceof Error ? caught.message : tr('This request has expired. Go back to Claude and connect again.'));
+      });
+    return () => { active = false; };
+  }, [token, key]);
+
+  const finish = async (answer: () => Promise<{ redirectUrl: string }>) => {
+    setBusy(true);
+    setError('');
+    try {
+      const { redirectUrl } = await answer();
+      forgetConnectRequest();
+      setLeaving(true);
+      window.location.assign(redirectUrl);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : tr('Something went wrong. Try again.'));
+      setBusy(false);
+    }
+  };
+
+  const allow = () => {
+    if (!token || !key) return;
+    const scopes = ['plan.read', ...(allowWrite ? ['plan.write'] : []), 'offline_access'];
+    void finish(() => approveConsentRequest(token, key, scopes));
+  };
+
+  const cancel = () => {
+    if (!token || !key) return;
+    void finish(() => denyConsentRequest(token, key));
+  };
+
+  const asksWrite = request?.scopes.includes('plan.write') ?? false;
+
+  return (
+    <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
+      <Card sx={{ width: '100%', maxWidth: 520 }}>
+        <CardContent>
+          <Stack spacing={2}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <BrandMark size={22} variant="color" />
+              <Typography variant="subtitle2" color="text.secondary">{tr('Vision Mapping')}</Typography>
+            </Stack>
+
+            {!key && (
+              <>
+                <Typography variant="h5" component="h1">{tr('Connect Claude')}</Typography>
+                <Alert severity="info">
+                  {tr('There is no connection request here. Start in Claude: Settings → Connectors → Add custom connector.')}
+                </Alert>
+                <Link component={RouterLink} to="/connect/claude">{tr('How to use VMS in Claude')}</Link>
+              </>
+            )}
+
+            {key && !request && !error && <Loading />}
+
+            {key && error && !request && (
+              <>
+                <Typography variant="h5" component="h1">{tr('Connect Claude')}</Typography>
+                <Alert severity="warning">{error}</Alert>
+              </>
+            )}
+
+            {request && (
+              <>
+                <Typography variant="h5" component="h1">
+                  {tr('Allow {app} to use your plan?', { app: request.appName })}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {tr('Signed in as {name}. After you answer, you go back to {host}.', { name: user?.fullName ?? '', host: request.redirectHost })}
+                </Typography>
+
+                {!request.allowed ? (
+                  <Alert severity="info">{request.notAllowedReason}</Alert>
+                ) : (
+                  <>
+                    <Box>
+                      <Typography sx={{ fontWeight: 600 }}>{tr('Claude will be able to:')}</Typography>
+                      <Box component="ul" sx={{ mt: 0.5, mb: 0, pl: 3 }}>
+                        <li><Typography variant="body2">{tr('Read your dreams, goals, steps, tasks, obstacles and helpers, and what is on Today.')}</Typography></li>
+                      </Box>
+                    </Box>
+                    {asksWrite && (
+                      <FormControlLabel
+                        control={<Checkbox checked={allowWrite} onChange={(event) => setAllowWrite(event.target.checked)} />}
+                        label={(
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Add and change items in my plan')}</Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {tr('Claude asks you before each change. It can never delete or archive anything.')}
+                            </Typography>
+                          </Box>
+                        )}
+                      />
+                    )}
+                    <Box>
+                      <Typography sx={{ fontWeight: 600 }}>{tr('Claude will not see:')}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {tr('Your journals, Daily Log reflections, gratitude, private logs, or your account and security settings.')}
+                      </Typography>
+                    </Box>
+                    <Typography variant="body2" color="text.secondary">
+                      {tr('What Claude reads is sent to Anthropic to answer you. You can disconnect any time in Account → Connected apps.')}
+                    </Typography>
+                  </>
+                )}
+
+                {error && <Alert severity="error">{error}</Alert>}
+                {leaving && <Typography variant="body2">{tr('Going back to Claude...')}</Typography>}
+
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                  <Button variant="secondary" onClick={cancel} disabled={busy}>{tr('Cancel')}</Button>
+                  {request.allowed && <Button onClick={allow} disabled={busy}>{busy ? tr('Connecting...') : tr('Allow')}</Button>}
+                </Stack>
+              </>
+            )}
+          </Stack>
+        </CardContent>
+      </Card>
+    </Box>
+  );
+}
