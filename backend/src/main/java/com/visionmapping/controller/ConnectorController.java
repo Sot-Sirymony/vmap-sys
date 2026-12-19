@@ -74,6 +74,20 @@ public class ConnectorController {
         return ResponseEntity.ok(undo.undo(id));
     }
 
+    /** V73 (FR-73-27): the app keeps its other permissions. */
+    @Operation(summary = "Stop sharing private reflections with an app")
+    @DeleteMapping("/grants/{id}/reflections")
+    public ResponseEntity<ConnectedAppsService.ConnectedApp> stopReflections(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(connectedApps.stopReflections(id));
+    }
+
+    /** V73 (FR-73-32): what Claude can reach, for the help page. */
+    @Operation(summary = "What a connected Claude can reach")
+    @GetMapping("/coverage")
+    public ResponseEntity<ConnectedAppsService.Coverage> coverage() {
+        return ResponseEntity.ok(connectedApps.coverage());
+    }
+
     @Operation(summary = "Disconnect an app")
     @DeleteMapping("/grants/{id}")
     public ResponseEntity<Void> disconnect(@PathVariable @Positive Long id) {

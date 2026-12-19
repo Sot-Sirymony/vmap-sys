@@ -1415,6 +1415,32 @@ together. If you connected before V72.1 and want Claude to archive, disconnect a
 **Everyone**. It starts in Pilot, and admins can always connect in Pilot. An admin with *Manage roles* can add or
 remove pilot accounts and make a fixed app client for a team. The client's secret is shown once.
 
+### Claude can use all of VMS (V73)
+
+Since V73, Claude can reach almost everything you can do in VMS on your own plan: your week plan, follow-ups,
+checklists, repeating tasks, contact logs, milestones, habits, inner blockers, ideal partners, Streamline reviews,
+assessments, saved reports and the learning journey. It can also put things on Today in the order you want, show
+what fell behind (**Catch up**), and save **Close the day**.
+
+**Ready-made conversations.** In Claude, open the **+** menu and choose **Vision Mapping**: *Plan my day*, *Close my
+day*, *Weekly review*, *Monthly review* and *Plan 12 months*. Each one reads your plan first, asks you the review
+questions, and shows you what it will save before saving.
+
+**Files.** Ask "Export my plan to Excel" or "Give me my December report as a PDF". Claude gives you a link. It works
+once, for 10 minutes, and your original workbook is never touched.
+
+**Private reflections.** When you connect, a fourth box, **Read and write my private reflections**, is unticked. Tick
+it only if you want Claude to read and write your fear and gratitude journals, attitude check-ins, Daily Log
+reflections, goal gaps, setbacks, and character and relationship entries. AI must also be turned on in
+**Settings → AI**. What Claude reads is sent to Anthropic. Your criticism journal and obstacle conflict notes are
+never shared, because they name other people. To stop sharing reflections without disconnecting, choose **Stop
+sharing reflections** under **Account → Connected apps**. Edits to a reflection cannot be undone through Claude.
+
+**What Claude cannot do.** Change your account, password, sign-in or security settings, use admin or coach pages,
+change your settings, import Excel files, make share links, take the dream commitment pledge, or delete anything for
+good. The help page (**Use VMS in Claude**) lists every part of VMS and whether Claude can read it, change it, or not
+reach it, and why. If you connected before V73, plan tools work at once; to share reflections, connect again.
+
 ## Today: one daily flow (V71)
 
 New accounts open on **Today** after sign-in. You can turn this off in Customise Today.

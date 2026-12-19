@@ -2,11 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { disconnectApp, getConnectorStatus, undoConnectorChange } from '../../api/connectorApi';
+import { disconnectApp, getConnectorStatus, stopSharingReflections, undoConnectorChange } from '../../api/connectorApi';
 import type { ConnectorStatus } from '../../types/connector';
 import { ConnectedAppsCard } from './ConnectedAppsCard';
 
-vi.mock('../../api/connectorApi', () => ({ getConnectorStatus: vi.fn(), disconnectApp: vi.fn(), undoConnectorChange: vi.fn() }));
+vi.mock('../../api/connectorApi', () => ({
+  getConnectorStatus: vi.fn(), disconnectApp: vi.fn(), undoConnectorChange: vi.fn(), stopSharingReflections: vi.fn(),
+}));
 
 const connected: ConnectorStatus = {
   available: true,
@@ -103,5 +105,34 @@ describe('ConnectedAppsCard (V72 FR-72-07, FR-72-18)', () => {
     vi.mocked(getConnectorStatus).mockResolvedValue({ ...connected, available: false, apps: [], recentChanges: [] });
     renderCard();
     expect(await screen.findByText('The Claude connector is not turned on for your account yet.')).toBeInTheDocument();
+  });
+
+  it('stops sharing reflections without disconnecting (V73 FR-73-27)', async () => {
+    const reflecting: ConnectorStatus = { ...connected, apps: [{ ...connected.apps[0], scopes: ['plan.read', 'plan.write', 'reflections'] }] };
+    vi.mocked(getConnectorStatus).mockResolvedValueOnce(reflecting).mockResolvedValueOnce(connected);
+    vi.mocked(stopSharingReflections).mockResolvedValue(connected.apps[0]);
+    renderCard();
+
+    expect(await screen.findByText(/Can read your private reflections/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop sharing reflections' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/It keeps its other permissions/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop sharing' }));
+
+    await waitFor(() => expect(stopSharingReflections).toHaveBeenCalledWith('token', 7));
+    expect(disconnectApp).not.toHaveBeenCalled();
+    expect(await screen.findByText('Claude can no longer read your private reflections.')).toBeInTheDocument();
+    expect(screen.queryByText(/Can read your private reflections/)).not.toBeInTheDocument();
+  });
+
+  it('shows why stopping reflections failed', async () => {
+    const reflecting: ConnectorStatus = { ...connected, apps: [{ ...connected.apps[0], scopes: ['plan.read', 'reflections'] }] };
+    vi.mocked(getConnectorStatus).mockResolvedValue(reflecting);
+    vi.mocked(stopSharingReflections).mockRejectedValue(new Error('Connection not found.'));
+    renderCard();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop sharing reflections' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Stop sharing' }));
+    expect(await screen.findByText('Connection not found.')).toBeInTheDocument();
   });
 });

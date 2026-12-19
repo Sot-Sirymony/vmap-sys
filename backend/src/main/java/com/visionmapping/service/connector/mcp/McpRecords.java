@@ -185,6 +185,17 @@ public class McpRecords {
         return new Found(kind, find(kind, code));
     }
 
+    /** V73: the open records of a plan kind, for the catalogue's read views (FR-73-07). */
+    public List<?> list(McpKind kind) {
+        PageRequest page = PageRequest.of(0, MAX_LOOKUP);
+        return switch (kind) {
+            case OBSTACLE -> obstacles.listObstacles(ArchiveFilter.ACTIVE_ONLY);
+            case MESSAGE -> messages.listCommunicationMessages(page, ArchiveFilter.ACTIVE_ONLY, null).getContent();
+            case REVIEW -> reviews.listReviews(ArchiveFilter.ACTIVE_ONLY);
+            default -> withCodes(kind).stream().filter(item -> !archived(item)).toList();
+        };
+    }
+
     private List<?> withCodes(McpKind kind) {
         PageRequest page = PageRequest.of(0, MAX_LOOKUP);
         return switch (kind) {

@@ -1,7 +1,10 @@
 /** V72 (BRD V72.0.0): Sign in with VMS for Claude, and Connected apps. */
 
-/** V72.1: plan.archive lets Claude archive and restore items (FR-72.1-30). */
-export type ConnectorScope = 'plan.read' | 'plan.write' | 'plan.archive' | 'offline_access';
+/**
+ * V72.1: plan.archive lets Claude archive and restore items (FR-72.1-30).
+ * V73: reflections lets Claude read and write private reflections (FR-73-23).
+ */
+export type ConnectorScope = 'plan.read' | 'plan.write' | 'plan.archive' | 'reflections' | 'offline_access';
 
 export type ConsentRequest = {
   appName: string;
@@ -45,6 +48,25 @@ export type ConnectorStatus = {
   mcpUrl: string;
   apps: ConnectedApp[];
   recentChanges: ConnectorChange[];
+};
+
+/** V73 (FR-73-32): one record kind Claude can reach, for the help page. */
+export type ConnectorRecordKind = {
+  name: string;
+  label: string;
+  description: string;
+  reflection: boolean;
+  canAdd: boolean;
+  canChange: boolean;
+  canArchive: boolean;
+  actions: string[];
+};
+
+/** V73 (FR-73-32): what a connected Claude can reach, and what stays out of reach. */
+export type ConnectorCoverage = {
+  plan: string[];
+  records: ConnectorRecordKind[];
+  notReachable: string[];
 };
 
 export type ConnectorMode = 'OFF' | 'PILOT' | 'ALL';

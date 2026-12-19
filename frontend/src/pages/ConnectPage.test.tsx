@@ -70,6 +70,33 @@ describe('ConnectPage (V72 FR-72-04)', () => {
       ['plan.read', 'plan.write', 'plan.archive', 'offline_access']));
   });
 
+  it('groups the plan boxes and offers private reflections unticked, sending them only when ticked (V73 FR-73-23, FR-73-32)', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: ['plan.read', 'plan.write', 'reflections', 'offline_access'] });
+    vi.mocked(approveConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb' });
+    renderAt(`/connect?request=${KEY}`);
+
+    expect(await screen.findByRole('heading', { name: 'Your plan' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Private reflections' })).toBeInTheDocument();
+    const reflections = screen.getByRole('checkbox', { name: /Read and write my private reflections/ });
+    expect(reflections).not.toBeChecked();
+    expect(screen.getByText(/Your journals, Daily Log reflections, gratitude/)).toBeInTheDocument();
+
+    // Reflections can be ticked without changing the plan.
+    await userEvent.click(reflections);
+    expect(screen.getByText(/When Claude reads them, they are sent to Anthropic/)).toBeInTheDocument();
+    expect(screen.getByText(/Your criticism journal, obstacle conflict notes/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY, ['plan.read', 'reflections', 'offline_access']));
+  });
+
+  it('does not show the reflections box when Claude does not ask for it', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    renderAt(`/connect?request=${KEY}`);
+    expect(await screen.findByRole('heading', { name: 'Your plan' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /private reflections/ })).not.toBeInTheDocument();
+  });
+
   it('cancels back to Claude', async () => {
     vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
     vi.mocked(denyConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb?error=access_denied' });

@@ -61,6 +61,12 @@ public class OAuthGrant extends BaseAuditableEntity {
         return Arrays.stream(scopes.split(" ")).filter(scope -> !scope.isBlank()).collect(Collectors.toUnmodifiableSet());
     }
 
+    /** V73 (FR-73-27): takes one scope away, keeping the rest in their order. */
+    public void removeScope(String scope) {
+        scopes = Arrays.stream(scopes.split(" ")).filter(each -> !each.isBlank() && !each.equals(scope))
+                .collect(Collectors.joining(" "));
+    }
+
     public boolean isActive() {
         return revokedAt == null;
     }

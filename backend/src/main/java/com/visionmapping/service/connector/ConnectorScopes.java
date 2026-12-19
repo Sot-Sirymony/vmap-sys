@@ -14,10 +14,16 @@ public final class ConnectorScopes {
     public static final String PLAN_WRITE = "plan.write";
     /** V72.1 (FR-72.1-25): archive and restore items. Only with {@link #PLAN_WRITE}. */
     public static final String PLAN_ARCHIVE = "plan.archive";
+    /**
+     * V73 (FR-73-23): read and write private reflections (fear and attitude
+     * journals, gratitude, Daily Log reflections, growth logs). Its own box,
+     * unticked; it does not need {@link #PLAN_WRITE}.
+     */
+    public static final String REFLECTIONS = "reflections";
     /** Ask for refresh tokens (Claude asks for it when listed). */
     public static final String OFFLINE_ACCESS = "offline_access";
 
-    public static final List<String> SUPPORTED = List.of(PLAN_READ, PLAN_WRITE, PLAN_ARCHIVE, OFFLINE_ACCESS);
+    public static final List<String> SUPPORTED = List.of(PLAN_READ, PLAN_WRITE, PLAN_ARCHIVE, REFLECTIONS, OFFLINE_ACCESS);
 
     private ConnectorScopes() {
     }

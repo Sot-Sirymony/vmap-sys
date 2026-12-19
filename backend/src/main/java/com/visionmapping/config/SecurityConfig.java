@@ -196,6 +196,8 @@ public class SecurityConfig {
                         // V19 RM-FR-47: a reviewer opens a shared final report, and its
                         // PDF, without an account. Read-only; the token is the key.
                         .requestMatchers(HttpMethod.GET, ApiPaths.underBothPrefixes("/public/reports/*")).permitAll()
+                        // V73 (FR-73-30): a one-time download link from Claude is its own proof.
+                        .requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/connector/downloads/*").permitAll()
                         // V10 (SEC-01-03): role rules by path, checked before any
                         // controller or request-body validation runs. Services check
                         // again through Roles. The role comes from the database on

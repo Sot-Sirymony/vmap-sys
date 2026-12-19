@@ -1496,6 +1496,51 @@ change touched the same item (otherwise the answer names that change). A batch i
 take it off Today in the app. Changes older than 90 days and previews that expired more than a day ago are deleted
 each night (`app.connector.cleanup-cron`, default `0 5 4 * * *`).
 
+**V73: Claude can use all of VMS (BRD V73.0.0).** The V72.1 tools stay as they are (D-73-02). Every other kind of
+record is served by a **record catalogue** and a few kind-based tools (D-73-01), so the tool list stays under 55
+(54 with every permission).
+
+| Scope | Tools |
+|---|---|
+| `plan.read` | `describe_kinds` (no `kind`: one short line per kind, under 8 KB in all; with `kind`: its fields with type, allowed values and "required", its views and its action inputs), `list_records` (`kind`, `parent`, `status`, `include_archived`, `limit` ≤ 50), `get_record` (`kind`, `id` or code, optional `view`) |
+| `plan.read` | `get_insight` (`view`: `catch_up`, `dashboard`, `progress`, `insights`, `streamline_results`, `management_report`, `work_style`, `partner_balance`, `weekly_summary`, `monthly_summary`, `growth_dashboard`, `plan_status`, `profile_assessment`, `chain_full_check`, `chain_plans`, `learning_journey`, `next_module`; the two summaries also need `reflections`) |
+| `plan.read` | `export_file` (`what`: `workbook`, or `report` with `report` and `format` `pdf`/`excel`): answers a one-time download link |
+| `plan.write` | `add_record`, `update_record` (`kind`, `parent`, `fields`; unknown or read-only fields are refused by name; an update answers before and after values), `run_action` (`kind`, `id`, `action`, `inputs`), `set_today` (the full ordered Focus, up to 3; an empty list clears it), `close_day` |
+| `reflections` | `add_record`, `update_record` and `list_records`/`get_record` for the reflection kinds, and the private parts of `close_day` (`applied`, `lesson`, `what_happened`, `grateful_for`). Can be granted without `plan.write` |
+| `plan.archive` | `archive_item` and `restore_item` also take `record_kind` with `id` (or `item`) for a catalogue kind that can be archived |
+
+**Kinds.** Day: `week_plan`, `due_review`, `review_rhythm`, `follow_up`, `follow_up_due`, `coach_comment` (read and
+`mark_read`). Task: `checklist`, `repeat_rule`, `contact_log`, `blocked_without_obstacle` (action `mark_blocked`, V28).
+Dream: `milestone`, `habit` (`check`, `uncheck`), `synergy_link`, `plan_status` (`nothing_needed`,
+`clear_nothing_needed`), `inner_blocker`, `inner_checkin`, `strengths`, `ideal_partner`. Guided: `streamline_review`
+(`start`, `update_item`, `delete_item`, `restore_item`, `set_target`, `complete_stage`, `not_needed`, `abandon`,
+`cancel`), `self_assessment`, `chain_assessment`, `saved_report` (`write_commentary`, `finalize`, `copy`),
+`learning_module` (`complete`, `complete_action_step`). Reflections: `fear`, `gratitude`, `attitude_checkin`,
+`daily_log`, `goal_gap` (`close`, `reopen`), `setback`, `character_entry`, `relationship_entry`. The V72.1 kinds
+(dream, goal, step, task, obstacle, helper, partner, message, review, progress note) can be listed and read here but
+are changed only with their V72.1 tools. Criticism entries and obstacle conflict notes are never served.
+
+**Rules.** Every call runs through the app's owner-scoped services, so every app rule applies (Today holds 3, the
+Streamline stages go in order, a final report stays final). A reflection kind needs the `reflections` scope **and**
+AI turned on in Settings → AI; otherwise it answers with what to do and reads nothing. Each write is recorded in
+`connector_changes` and can be undone for 7 days, except where the catalogue says it cannot (for example `finalize`,
+or a stage completed). A reflection's text is never kept there, so a reflection edit is not undone (Q-73-02).
+
+**Prompts** (`prompts/list`, `prompts/get`): `plan_my_day`, `close_my_day`, `weekly_review`, `monthly_review` and
+`plan_12_months` (`dream`). Each says which tools to read first, which questions to ask, and to preview before saving.
+
+**Download links.** `export_file` keeps the file on the server for 10 minutes. The link holds a random 256-bit
+token stored only as SHA-256, bound to the person and the file. At most 10 files an hour per person. Expired links
+are swept every 15 minutes (`app.connector.download-sweep-ms`).
+
+```text
+GET    /api/v1/connector/downloads/{token}       no sign-in: the file, once (XLSX or PDF); 404 when used, expired or unknown
+GET    /api/v1/connector/coverage                (JWT) { plan: [..], records: [{ name, label, description, reflection,
+                                                   canAdd, canChange, canArchive, actions }], notReachable: ["part: reason", ..] }
+DELETE /api/v1/connector/grants/{id}/reflections (JWT) stop sharing reflections with one app; it keeps its other
+                                                   scopes → the app; 404 for another person's connection
+```
+
 The signed-in person's side (JWT, under `/api/v1`):
 
 ```text

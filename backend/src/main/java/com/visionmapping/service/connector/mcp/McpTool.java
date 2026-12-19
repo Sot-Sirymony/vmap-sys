@@ -5,6 +5,8 @@ import com.visionmapping.service.connector.ConnectorScopes;
 import com.visionmapping.util.Copies;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import org.springframework.lang.Nullable;
 
 /**
  * V72 (FR-72-12, FR-72-14, FR-72-15): one tool the MCP server offers.
@@ -13,10 +15,20 @@ import java.util.function.Function;
  * each call; {@code plan.archive} tools are also marked destructive.
  */
 public record McpTool(String name, String title, String description, Map<String, Object> inputSchema, String scope,
-                      Function<JsonNode, Object> handler) {
+                      Function<JsonNode, Object> handler, @Nullable String altScope) {
 
     public McpTool {
         inputSchema = Copies.map(inputSchema);
+    }
+
+    public McpTool(String name, String title, String description, Map<String, Object> inputSchema, String scope,
+                   Function<JsonNode, Object> handler) {
+        this(name, title, description, inputSchema, scope, handler, null);
+    }
+
+    /** V73: a tool is offered with its scope, or with its other scope when it has one (FR-73-23). */
+    public boolean allowedBy(Predicate<String> hasScope) {
+        return hasScope.test(scope) || (altScope != null && hasScope.test(altScope));
     }
 
     /** True for a tool that adds, changes, archives or restores. */
@@ -37,6 +49,12 @@ public record McpTool(String name, String title, String description, Map<String,
     static McpTool write(String name, String title, String description, Map<String, Object> schema,
                          Function<JsonNode, Object> handler) {
         return new McpTool(name, title, description, schema, ConnectorScopes.PLAN_WRITE, handler);
+    }
+
+    /** V73: a write tool that also serves private reflections, so {@code reflections} alone allows it. */
+    static McpTool writeOrReflections(String name, String title, String description, Map<String, Object> schema,
+                                      Function<JsonNode, Object> handler) {
+        return new McpTool(name, title, description, schema, ConnectorScopes.PLAN_WRITE, handler, ConnectorScopes.REFLECTIONS);
     }
 
     static McpTool archive(String name, String title, String description, Map<String, Object> schema,

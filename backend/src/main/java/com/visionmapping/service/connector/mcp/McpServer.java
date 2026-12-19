@@ -26,6 +26,8 @@ import org.springframework.stereotype.Service;
  * each POST to {@code /mcp} is answered on its own, with no session to keep.
  * Supports {@code initialize}, {@code ping}, {@code tools/list} and
  * {@code tools/call}; notifications are accepted and not answered.
+ * V73 (FR-73-18 to 20): {@code prompts/list} and {@code prompts/get}; a tool
+ * that also serves private reflections is allowed by either of its scopes.
  */
 @Slf4j
 @Service
@@ -38,22 +40,29 @@ public class McpServer {
     static final int INVALID_REQUEST = -32600;
     static final int METHOD_NOT_FOUND = -32601;
     static final int INVALID_PARAMS = -32602;
-    static final String SERVER_VERSION = "72.1.0";
+    static final String SERVER_VERSION = "73.0.0";
     static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, disconnect in Vision Mapping "
             + "(Account → Connected apps), connect again and tick \"Add and change items in my plan\".";
     static final String NEEDS_ARCHIVE = "Claude may not archive or restore items in this plan. To allow it, disconnect in Vision "
             + "Mapping (Account → Connected apps), connect again and tick \"Archive and restore items\".";
+    static final String NEEDS_REFLECTIONS_OR_WRITE = "Claude may only read this plan. To let Claude make changes, disconnect "
+            + "in Vision Mapping (Account → Connected apps), connect again and tick \"Add and change items in my plan\" (or "
+            + "\"Read and write my private reflections\" for journal entries).";
     static final String INSTRUCTIONS = "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, "
             + "with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling "
             + "other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once (for example "
             + "a 12-month timeline), call preview_plan_changes, show the user the table it returns, and call apply_plan_changes "
             + "only after they agree. Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive "
-            + "and restore need the user's permission.";
+            + "and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, "
+            + "follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, "
+            + "add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user "
+            + "allowed them. Files come as one-time links from export_file.";
 
     private final ObjectMapper objectMapper;
     private final McpToolService tools;
     private final RequestRateLimiter rateLimiter;
     private final SecurityEventService securityEvents;
+    private final McpPrompts prompts;
 
     /**
      * Answers one message. Empty for a notification or a response, which get
@@ -88,6 +97,8 @@ public class McpServer {
             case "ping" -> result(id, objectMapper.createObjectNode());
             case "tools/list" -> result(id, listTools(caller));
             case "tools/call" -> callTool(id, params, caller);
+            case "prompts/list" -> result(id, listPrompts());
+            case "prompts/get" -> getPrompt(id, params);
             default -> error(id, METHOD_NOT_FOUND, "Unknown method: " + method);
         });
     }
@@ -98,6 +109,7 @@ public class McpServer {
         answer.put("protocolVersion", SUPPORTED_PROTOCOLS.contains(asked) ? asked : LATEST_PROTOCOL);
         ObjectNode capabilities = answer.putObject("capabilities");
         capabilities.putObject("tools").put("listChanged", false);
+        capabilities.putObject("prompts").put("listChanged", false);
         ObjectNode info = answer.putObject("serverInfo");
         info.put("name", "vision-mapping");
         info.put("title", "Vision Mapping");
@@ -111,7 +123,7 @@ public class McpServer {
         ObjectNode answer = objectMapper.createObjectNode();
         ArrayNode list = answer.putArray("tools");
         for (McpTool tool : tools.all()) {
-            if (!caller.hasScope(tool.scope())) {
+            if (!tool.allowedBy(caller::hasScope)) {
                 continue;
             }
             ObjectNode item = list.addObject();
@@ -136,10 +148,15 @@ public class McpServer {
             return error(id, INVALID_PARAMS, "Unknown tool: " + name);
         }
         Long userId = caller.getPrincipal().getId();
-        if (!caller.hasScope(tool.scope())) {
+        if (!tool.allowedBy(caller::hasScope)) {
             record(userId, SecurityOutcome.DENIED, tool.name());
-            return result(id, toolResult(tool.destructive() && caller.hasScope(ConnectorScopes.PLAN_WRITE)
-                    ? NEEDS_ARCHIVE : NEEDS_WRITE, true));
+            String refusal;
+            if (tool.destructive() && caller.hasScope(ConnectorScopes.PLAN_WRITE)) {
+                refusal = NEEDS_ARCHIVE;
+            } else {
+                refusal = tool.altScope() != null ? NEEDS_REFLECTIONS_OR_WRITE : NEEDS_WRITE;
+            }
+            return result(id, toolResult(refusal, true));
         }
         JsonNode arguments = params.path("arguments");
         if (!arguments.isMissingNode() && !arguments.isNull() && !arguments.isObject()) {
@@ -165,6 +182,46 @@ public class McpServer {
             record(userId, SecurityOutcome.FAILURE, tool.name());
             return result(id, toolResult("Something went wrong in Vision Mapping. Try again in a moment.", true));
         }
+    }
+
+    /** FR-73-18: the ready-made conversations, for Claude's prompt menu. */
+    private ObjectNode listPrompts() {
+        ObjectNode answer = objectMapper.createObjectNode();
+        ArrayNode list = answer.putArray("prompts");
+        for (McpPrompts.Prompt prompt : prompts.all()) {
+            ObjectNode item = list.addObject();
+            item.put("name", prompt.name());
+            item.put("title", prompt.title());
+            item.put("description", prompt.description());
+            ArrayNode arguments = item.putArray("arguments");
+            for (McpPrompts.Argument argument : prompt.arguments()) {
+                arguments.addObject().put("name", argument.name()).put("description", argument.description())
+                        .put("required", argument.required());
+            }
+        }
+        return answer;
+    }
+
+    /** FR-73-19: one prompt's words, with its arguments filled in. */
+    private ObjectNode getPrompt(JsonNode id, JsonNode params) {
+        McpPrompts.Prompt prompt = prompts.find(params.path("name").asText(null));
+        if (prompt == null) {
+            return error(id, INVALID_PARAMS, "Unknown prompt: " + params.path("name").asText(""));
+        }
+        java.util.Map<String, String> values = new java.util.HashMap<>();
+        params.path("arguments").properties().forEach(entry -> values.put(entry.getKey(), entry.getValue().asText("")));
+        String text;
+        try {
+            text = prompt.text(values);
+        } catch (McpToolException missing) {
+            return error(id, INVALID_PARAMS, missing.getMessage());
+        }
+        ObjectNode answer = objectMapper.createObjectNode();
+        answer.put("description", prompt.description());
+        ObjectNode message = answer.putArray("messages").addObject();
+        message.put("role", "user");
+        message.putObject("content").put("type", "text").put("text", text);
+        return result(id, answer);
     }
 
     /** FR-72-21: the tool name only, never what was sent or answered. */

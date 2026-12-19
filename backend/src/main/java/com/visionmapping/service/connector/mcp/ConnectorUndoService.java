@@ -26,6 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
  * Only the fields the change set are put back, and only while they still
  * hold the values it set: a later change, in Claude or in the app, is never
  * overwritten. An applied preview is undone as a whole, or not at all.
+ * V73 (FR-73-09, D-73-04): catalogue kinds too. An added record with no
+ * archive is taken away with the app's own removal (a follow-up, a contact
+ * log entry, a synergy link); a reflection edit is never undone, because its
+ * text is not kept.
  */
 @Service
 @RequiredArgsConstructor
@@ -41,6 +45,7 @@ public class ConnectorUndoService {
     private final McpPlanOps ops;
     private final McpSupport support;
     private final EntityLookup lookup;
+    private final McpCatalog catalog;
     private final Clock clock;
 
     /** Whether a change can still be undone: under 7 days old, not undone, and of a kind that can be. */
@@ -85,7 +90,7 @@ public class ConnectorUndoService {
                 revert(each);
                 support.evictCaches();
                 each.setUndoneAt(now);
-                items.add(Objects.requireNonNullElse(each.getRecordCode(), McpKind.valueOf(each.getRecordKind()).label()));
+                items.add(Objects.requireNonNullElse(each.getRecordCode(), kindLabel(each.getRecordKind())));
             }
         }
         return new Undone(items.size(), items, Objects.requireNonNullElse(change.getBatchId(), ""));
@@ -101,6 +106,11 @@ public class ConnectorUndoService {
     }
 
     private void revert(ConnectorChange change) {
+        McpCatalogKind catalogKind = catalog.byStore(change.getRecordKind());
+        if (catalogKind != null) {
+            revertCatalog(change, catalogKind);
+            return;
+        }
         McpKind kind = McpKind.valueOf(change.getRecordKind());
         Long id = change.getRecordId();
         switch (change.getAction()) {
@@ -168,6 +178,46 @@ public class ConnectorUndoService {
         }
     }
 
+    private void revertCatalog(ConnectorChange change, McpCatalogKind kind) {
+        Long id = change.getRecordId();
+        switch (change.getAction()) {
+            case "updated" -> {
+                requireStill(change, catalog.requestShape(kind, catalog.get(kind, id)), merge.read(change.getAfterValues()));
+                Map<String, JsonNode> before = new LinkedHashMap<>();
+                merge.read(change.getBeforeValues()).properties().forEach(entry -> before.put(entry.getKey(), entry.getValue()));
+                catalog.revertFields(kind, id, before);
+            }
+            case "added" -> {
+                if (kind.canArchive()) {
+                    if (!catalogArchived(kind, id)) {
+                        Objects.requireNonNull(kind.archive()).accept(id);
+                    }
+                } else if (kind.remove() != null) {
+                    kind.remove().accept(id);
+                } else {
+                    throw new BusinessRuleException("A " + kind.label() + " cannot be taken away here. Change it in the app.");
+                }
+            }
+            case "archived" -> {
+                if (catalogArchived(kind, id)) {
+                    Objects.requireNonNull(kind.restore(), "restore").accept(id);
+                }
+            }
+            case "restored" -> Objects.requireNonNull(kind.archive(), "archive").accept(id);
+            default -> throw new BusinessRuleException("This change cannot be undone here.");
+        }
+    }
+
+    private boolean catalogArchived(McpCatalogKind kind, Long id) {
+        Object record = catalog.find(kind, id);
+        return record == null || merge.value(record, "archived").asBoolean(false);
+    }
+
+    private String kindLabel(String recordKind) {
+        McpCatalogKind catalogKind = catalog.byStore(recordKind);
+        return catalogKind != null ? catalogKind.label() : McpKind.valueOf(recordKind).label();
+    }
+
     /** BR-72.1-06: every field the change set must still hold the value it set. */
     private void requireStill(ConnectorChange change, Object current, JsonNode after) {
         List<String> changedSince = new ArrayList<>();
@@ -188,8 +238,8 @@ public class ConnectorUndoService {
         return ids;
     }
 
-    private static String label(ConnectorChange change) {
+    private String label(ConnectorChange change) {
         return change.getRecordCode() != null ? change.getRecordCode()
-                : McpKind.valueOf(change.getRecordKind()).label() + " " + change.getRecordId();
+                : kindLabel(change.getRecordKind()) + " " + change.getRecordId();
     }
 }

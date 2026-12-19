@@ -86,5 +86,9 @@ public enum SecurityEventType {
     CONNECTOR_DISCONNECTED,
     CONNECTOR_TOKEN_REUSED,
     CONNECTOR_SETTINGS_CHANGED,
-    CONNECTOR_TOOL_CALLED
+    CONNECTOR_TOOL_CALLED,
+    /** V73 (FR-73-31): a file Claude made was downloaded through its one-time link. */
+    CONNECTOR_FILE_DOWNLOADED,
+    /** V73 (FR-73-27): the person stopped sharing private reflections with a connected app. */
+    CONNECTOR_SCOPE_CHANGED
 }

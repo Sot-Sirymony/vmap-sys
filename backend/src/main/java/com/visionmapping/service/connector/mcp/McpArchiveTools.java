@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
@@ -42,6 +43,7 @@ public class McpArchiveTools implements McpToolProvider {
     private final ConnectorUndoService undo;
     private final ConnectorChangeRepository changes;
     private final EntityLookup lookup;
+    private final McpCatalog catalog;
 
     @Override
     public int order() {
@@ -53,7 +55,9 @@ public class McpArchiveTools implements McpToolProvider {
         Map<String, Object> target = Map.of(
                 "item", prop("string", "The item's code, such as D-007, G-003 or P-002."),
                 "kind", enumProp("Instead of a code: the kind of item, with id.", KINDS),
-                "id", prop("integer", "Instead of a code: the item's id, for obstacles, messages and reviews."));
+                "id", prop("integer", "Instead of a code: the item's id, for obstacles, messages and reviews."),
+                "record_kind", prop("string", "For a record kind from describe_kinds (such as habit or saved_report): "
+                        + "its name, with id or item."));
         Map<String, Object> archiveFields = new LinkedHashMap<>(target);
         archiveFields.put("confirmed", prop("boolean", "true after the user saw what goes with it and agreed."));
         archiveFields.put("reason", prop("string", "Optional: why it is archived."));
@@ -96,6 +100,9 @@ public class McpArchiveTools implements McpToolProvider {
     }
 
     private Object archiveItem(JsonNode args) {
+        if (optionalText(args, "record_kind") != null) {
+            return archiveRecord(args, true);
+        }
         McpRecords.Found found = target(args);
         Long id = support.records().id(found.record());
         if (support.records().archived(found.record())) {
@@ -128,6 +135,9 @@ public class McpArchiveTools implements McpToolProvider {
     }
 
     private Object restoreItem(JsonNode args) {
+        if (optionalText(args, "record_kind") != null) {
+            return archiveRecord(args, false);
+        }
         McpRecords.Found found = target(args);
         Long id = support.records().id(found.record());
         if (!support.records().archived(found.record())) {
@@ -136,6 +146,39 @@ public class McpArchiveTools implements McpToolProvider {
         support.records().restore(found.kind(), id);
         support.recordChange("restore_item", found.kind().name(), id, support.records().code(found.record()), "restored", null, null);
         return Map.of("restored", support.summary(found.kind(), support.records().get(found.kind(), id)));
+    }
+
+    /** V73 (FR-73-10): archive or restore a catalogue record, for kinds the app can archive. */
+    private Object archiveRecord(JsonNode args, boolean archive) {
+        McpCatalogKind kind = catalog.kind(Objects.requireNonNull(optionalText(args, "record_kind")));
+        catalog.requireAccess(kind, true);
+        if (!kind.canArchive()) {
+            throw new McpToolException("A " + kind.label() + " is not archived. See its actions in describe_kinds.");
+        }
+        String ref = optionalText(args, "item");
+        Long id = catalog.recordId(kind, ref != null ? ref : String.valueOf(requiredLong(args, "id")));
+        Object record = catalog.get(kind, id);
+        boolean archived = support.merge().value(record, "archived").asBoolean(false);
+        if (archive == archived) {
+            throw new McpToolException(archive ? "It is already archived." : "It is not archived.");
+        }
+        if (archive) {
+            Instant hourAgo = support.clock().instant().minus(Duration.ofHours(1));
+            if (changes.countByUserIdAndActionAndChangedAtAfter(lookup.userId(), "archived", hourAgo) >= MAX_ARCHIVES_PER_HOUR) {
+                throw new McpToolException("At most " + MAX_ARCHIVES_PER_HOUR + " archives an hour through Claude. Try again later, "
+                        + "or archive in the app.");
+            }
+            Objects.requireNonNull(kind.archive()).accept(id);
+        } else {
+            Objects.requireNonNull(kind.restore()).accept(id);
+        }
+        String code = McpCatalog.code(support.merge().tree(record), kind, id);
+        ConnectorChange change = support.recordChange(archive ? "archive_item" : "restore_item", kind.store(), id, code,
+                archive ? "archived" : "restored", null, null);
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put(archive ? "archived" : "restored", kind.name() + " " + code);
+        answer.put("undo", "undo_change " + change.getId());
+        return answer;
     }
 
     private Object undoChange(JsonNode args) {

@@ -199,7 +199,20 @@ security log.
 | I: before and after values leaking private text | Only plan fields that the tools may change are stored; journal, conflict and criticism fields are never sent or kept; rows deleted after 90 days |
 | T: a dry run leaving stale values in the cache | The preview runs in its own transaction that is rolled back, and every connector write and rollback clears the person's cached reads (`UserCacheEvictor.evictNow`) |
 
-**Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md); CAC-09 to CAC-14 in [UAT_V72_1.md](UAT_V72_1.md).
+**V73: every record kind, private reflections and one-time downloads.**
+
+| Threat | Control |
+| --- | --- |
+| E: a catalogue kind reaching another person's record | Every kind's list, read, add, update, action and undo calls the app's owner-scoped service (404); `AccessControlSweepTests`, `ClaudeConnectorV73FlowTests` (strangers) |
+| I: private reflections leaving VMS without clear consent | Separate `reflections` scope, unticked, in its own section with a plain warning; also needs AI turned on in Settings → AI; either off stops access at once; "Stop sharing reflections" removes the scope from a live connection (`CONNECTOR_SCOPE_CHANGED`) |
+| I: text naming other people reaching Claude | Criticism entries and obstacle conflict notes have no catalogue kind and are left out of every answer, even with `reflections` |
+| I: reflection text kept in the change store | Reflection changes are recorded without before and after values, so they are not undone (Q-73-02) |
+| S: a download link shared or guessed | Random 256-bit token stored only as SHA-256, bound to the person and the file; works once; 10 minutes; expired files swept every 15 minutes; `CONNECTOR_FILE_DOWNLOADED` in the security log |
+| D: exports used to load the server | At most 10 files an hour per person, on top of 60 calls a minute and 2,000 a day |
+| T: Claude breaking an app rule through a generic tool | `add_record`, `update_record` and `run_action` call the same service methods as the app (Today holds 3, stages in order, a final report stays final); unknown or read-only fields are refused by name |
+| E: reaching account, admin, coach or settings | No catalogue kind or tool exists for them (BR-73-02); the coverage table lists them as never reachable, with the reason |
+
+**Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md); CAC-09 to CAC-14 in [UAT_V72_1.md](UAT_V72_1.md); CAC-15 to CAC-20 in [UAT_V73.md](UAT_V73.md).
 
 ## Residual risks
 

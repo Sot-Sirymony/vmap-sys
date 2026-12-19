@@ -128,6 +128,8 @@ public class AccountService {
             // with their connections (ON DELETE CASCADE).
             "connector_changes",
             "connector_previews",
+            // V73: one-time download links (their files end within 10 minutes and are swept).
+            "connector_downloads",
             "oauth_authorization_requests",
             "oauth_grants",
             "connector_pilot_users",

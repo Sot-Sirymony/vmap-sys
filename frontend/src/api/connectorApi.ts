@@ -1,6 +1,8 @@
 import { apiClient } from './apiClient';
 import type {
   ConnectorAdminSettings, ConnectorClient, ConnectorMode, ConnectorStatus, ConnectorUndone, ConsentRequest, CreatedConnectorClient,
+  ConnectedApp,
+  ConnectorCoverage,
 } from '../types/connector';
 
 /** V72 (BRD V72.0.0): connect Claude to the plan, and see or end connections. */
@@ -60,4 +62,14 @@ export function createConnectorClient(token: string, name: string) {
 
 export function disableConnectorClient(token: string, id: number) {
   return apiClient<ConnectorClient>(`/admin/connector/clients/${id}/disable`, { method: 'POST', token });
+}
+
+/** V73 (FR-73-27): stop sharing private reflections with one connected app; it keeps its other permissions. */
+export function stopSharingReflections(token: string, grantId: number) {
+  return apiClient<ConnectedApp>(`/connector/grants/${grantId}/reflections`, { method: 'DELETE', token });
+}
+
+/** V73 (FR-73-32): what a connected Claude can reach, for the help page. */
+export function getConnectorCoverage(token: string) {
+  return apiClient<ConnectorCoverage>('/connector/coverage', { token });
 }

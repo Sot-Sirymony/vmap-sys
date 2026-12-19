@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * V72.1 (FR-72.1-33): the daily clean-up of the connector's change history
  * (kept 90 days) and of timeline previews (a day after they end).
+ * V73 (FR-73-30): download files and links, every 15 minutes once they end.
  */
 @Slf4j
 @Component
@@ -26,6 +27,15 @@ public class ConnectorCleanupJob {
     private final ConnectorChangeRepository changes;
     private final ConnectorPreviewRepository previews;
     private final Clock clock;
+    private final ConnectorDownloadService downloads;
+
+    @Scheduled(fixedDelayString = "${app.connector.download-sweep-ms:900000}", initialDelayString = "${app.connector.download-sweep-ms:900000}")
+    public void deleteEndedDownloads() {
+        int gone = downloads.deleteExpired();
+        if (gone > 0) {
+            log.info("Deleted {} ended connector downloads", gone);
+        }
+    }
 
     @Scheduled(cron = "${app.connector.cleanup-cron:0 5 4 * * *}")
     @Transactional

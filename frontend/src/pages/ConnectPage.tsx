@@ -24,6 +24,9 @@ import { forgetConnectRequest, pendingConnectRequest } from '../utils/connectReq
  * the plan is always included; changing it is a separate box, unticked by
  * default (Q-72-03). Allow is the one primary button (DESIGN.md).
  * V72.1 (FR-72.1-30): a third box, archive and restore, only with changing.
+ * V73 (FR-73-23, FR-73-34): two groups, "Your plan" and "Private
+ * reflections". The fourth box, reflections, is unticked by default and does
+ * not need the others; Claude also needs AI turned on in Settings to use it.
  */
 export function ConnectPage() {
   const { token, user } = useAuth();
@@ -33,6 +36,7 @@ export function ConnectPage() {
   const [error, setError] = useState('');
   const [allowWrite, setAllowWrite] = useState(false);
   const [allowArchive, setAllowArchive] = useState(false);
+  const [allowReflections, setAllowReflections] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -67,6 +71,7 @@ export function ConnectPage() {
       'plan.read',
       ...(allowWrite ? ['plan.write'] : []),
       ...(allowWrite && allowArchive ? ['plan.archive'] : []),
+      ...(asksReflections && allowReflections ? ['reflections'] : []),
       'offline_access',
     ];
     void finish(() => approveConsentRequest(token, key, scopes));
@@ -80,6 +85,7 @@ export function ConnectPage() {
   const asksWrite = request?.scopes.includes('plan.write') ?? false;
   // Claude asks for every scope it supports; archive is offered whenever changing is.
   const asksArchive = asksWrite;
+  const asksReflections = request?.scopes.includes('reflections') ?? false;
 
   return (
     <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
@@ -123,10 +129,12 @@ export function ConnectPage() {
                   <Alert severity="info">{request.notAllowedReason}</Alert>
                 ) : (
                   <>
+                    <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>{tr('Your plan')}</Typography>
                     <Box>
                       <Typography sx={{ fontWeight: 600 }}>{tr('Claude will be able to:')}</Typography>
                       <Box component="ul" sx={{ mt: 0.5, mb: 0, pl: 3 }}>
                         <li><Typography variant="body2">{tr('Read your dreams, goals, steps, tasks, obstacles and helpers, and what is on Today.')}</Typography></li>
+                        <li><Typography variant="body2">{tr('Read your week plan, reviews, follow-ups, checklists, habits, Streamline reviews, assessments, saved reports and learning journey, and make files you can download once.')}</Typography></li>
                       </Box>
                     </Box>
                     {asksWrite && (
@@ -163,10 +171,33 @@ export function ConnectPage() {
                         )}
                       />
                     )}
+                    {asksReflections && (
+                      <>
+                        <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, pt: 1 }}>{tr('Private reflections')}</Typography>
+                        <FormControlLabel
+                          control={<Checkbox checked={allowReflections} onChange={(event) => setAllowReflections(event.target.checked)} />}
+                          label={(
+                            <Box>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Read and write my private reflections')}</Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                {tr('Your fear and gratitude journals, attitude check-ins, Daily Log reflections, goal gaps, setbacks, and character and relationship entries. Claude also needs AI turned on in Settings → AI.')}
+                              </Typography>
+                            </Box>
+                          )}
+                        />
+                        {allowReflections && (
+                          <Alert severity="warning">
+                            {tr('Your reflections are personal. When Claude reads them, they are sent to Anthropic. You can stop sharing them any time in Account → Connected apps.')}
+                          </Alert>
+                        )}
+                      </>
+                    )}
                     <Box>
                       <Typography sx={{ fontWeight: 600 }}>{tr('Claude will not see:')}</Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {tr('Your journals, Daily Log reflections, gratitude, private logs, or your account and security settings.')}
+                        {asksReflections && allowReflections
+                          ? tr('Your criticism journal, obstacle conflict notes, or your account, security and admin settings.')
+                          : tr('Your journals, Daily Log reflections, gratitude, private logs, or your account and security settings.')}
                       </Typography>
                     </Box>
                     <Typography variant="body2" color="text.secondary">

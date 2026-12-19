@@ -9,7 +9,7 @@ import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { disconnectApp, getConnectorStatus, undoConnectorChange } from '../../api/connectorApi';
+import { disconnectApp, getConnectorStatus, stopSharingReflections, undoConnectorChange } from '../../api/connectorApi';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { ConnectorChange, ConnectorStatus } from '../../types/connector';
@@ -21,19 +21,23 @@ const RECORD_PATHS: Record<string, string> = { DREAM: '/dreams/', GOAL: '/goals/
 function changeLine(change: ConnectorChange): string {
   const item = change.recordCode ?? tr(change.recordKind === 'OBSTACLE' ? 'an obstacle' : 'an item');
   if (change.action === 'focused') return tr('{item} put on Today', { item });
-  if (change.action === 'updated' || change.action === 'progress') return tr('{item} changed', { item });
+  if (change.action === 'updated' || change.action === 'progress' || change.action === 'edited') return tr('{item} changed', { item });
   if (change.action === 'reordered') return tr('{item} reordered', { item });
   if (change.action === 'current') return tr('{item} made the current dream', { item });
   if (change.action === 'archived') return tr('{item} archived', { item });
   if (change.action === 'restored') return tr('{item} restored', { item });
   if (change.action === 'sent') return tr('{item} marked sent', { item });
-  return tr('{item} added', { item });
+  if (change.action === 'added') return tr('{item} added', { item });
+  // V73: other actions on records, such as a habit checked or a day closed.
+  return tr('{item} updated', { item });
 }
 
 /**
  * V72 (FR-72-07, FR-72-18, FR-72-20): the apps connected to this account,
  * Disconnect, and the last changes made through them ("via Claude").
  * V72.1 (FR-72.1-31): Undo on each change that can still be undone.
+ * V73 (FR-73-27): "Stop sharing reflections" for an app that can read them;
+ * it keeps its other permissions.
  */
 export function ConnectedAppsCard({ token }: { token: string | null }) {
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
@@ -41,6 +45,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
   const [confirming, setConfirming] = useState<number | null>(null);
   const [undoing, setUndoing] = useState<ConnectorChange | null>(null);
   const [notice, setNotice] = useState('');
+  const [stopping, setStopping] = useState<number | null>(null);
 
   const load = useCallback(() => {
     if (!token) return;
@@ -60,6 +65,21 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
       load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('Could not disconnect the app.'));
+    }
+  };
+
+  const stopReflections = async (id: number) => {
+    if (!token) return;
+    setError('');
+    setNotice('');
+    try {
+      await stopSharingReflections(token, id);
+      setStopping(null);
+      setNotice(tr('Claude can no longer read your private reflections.'));
+      load();
+    } catch (caught) {
+      setStopping(null);
+      setError(caught instanceof Error ? caught.message : tr('Could not stop sharing reflections.'));
     }
   };
 
@@ -109,6 +129,15 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
                   {tr('Connected {date}', { date: formatDate(new Date(app.connectedAt), { year: true }) })}
                   {app.lastUsedAt && ` · ${tr('Last used {date}', { date: formatDate(new Date(app.lastUsedAt), { year: true }) })}`}
                 </Typography>
+                {app.scopes.includes('reflections') && (
+                  <Typography variant="body2" color="text.secondary">
+                    {tr('Can read your private reflections')}
+                    {' · '}
+                    <Link component="button" type="button" variant="body2" onClick={() => setStopping(app.id)}>
+                      {tr('Stop sharing reflections')}
+                    </Link>
+                  </Typography>
+                )}
               </Box>
               <Button variant="secondary" onClick={() => setConfirming(app.id)}>{tr('Disconnect')}</Button>
             </Stack>
@@ -162,6 +191,15 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
           confirmLabel={tr('Undo')}
           onConfirm={() => void undo(undoing)}
           onClose={() => setUndoing(null)}
+        />
+      )}
+      {stopping !== null && (
+        <ConfirmDialog
+          title={tr('Stop sharing reflections?')}
+          message={tr('Claude can no longer read or write your journals, Daily Log reflections and growth logs. It keeps its other permissions. To share them again, disconnect and connect again.')}
+          confirmLabel={tr('Stop sharing')}
+          onConfirm={() => void stopReflections(stopping)}
+          onClose={() => setStopping(null)}
         />
       )}
       {confirming !== null && (

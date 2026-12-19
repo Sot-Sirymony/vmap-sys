@@ -17,6 +17,35 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 73.0.0 — Claude can use all of VMS: a record catalogue, Today and Close the day, guided work, private reflections and one-time downloads (built; awaiting UAT, the Khmer review and sign-off)
+
+Implements [BRD 73.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v73.0.0.md), phases 1 to 7, on the proposed
+answers to Q-73-01 to Q-73-07. Migration `V157__connector_downloads.sql` adds the `connector_downloads` table.
+
+- **Phase 1, catalogue** (FR-73-01 to 09): a record catalogue built from code (`McpCatalog` and one contributor per
+  area) and the tools `describe_kinds`, `list_records`, `get_record`, `add_record`, `update_record` and `run_action`.
+  Field types, allowed values and "required" come from each request's own validation. Catalogue writes are recorded
+  in `connector_changes` and can be undone for 7 days unless the catalogue says otherwise.
+- **Phase 2, the day** (FR-73-10 to 16): `set_today` (the whole ordered Focus), Catch up, `close_day`, week plan,
+  reviews due, review rhythm, follow-ups (snooze, wake, answer), task checklists, repeat rules, contact logs,
+  blocked work with no obstacle (`mark_blocked`), milestones, habits, synergy links, plan status, inner blockers and
+  their check-in, strengths, ideal partners.
+- **Phase 3, insight** (FR-73-17, 18): `get_insight` with 17 views, and five MCP prompts (`plan_my_day`,
+  `close_my_day`, `weekly_review`, `monthly_review`, `plan_12_months`).
+- **Phase 4, guided work** (FR-73-19 to 22): Streamline reviews, self-assessment, the six-chain assessment, saved
+  reports (commentary, finalise, copy) and learning modules.
+- **Phase 5, private reflections** (FR-73-23 to 28): a new scope `reflections`, a fourth unticked box on the consent
+  page, eight reflection kinds that also need AI consent, and **Stop sharing reflections** in Connected apps.
+- **Phase 6, files** (FR-73-29 to 31): `export_file` for the plan workbook or a saved report (PDF or Excel) through a
+  one-time, 10-minute download link (`GET /api/v1/connector/downloads/{token}`).
+- **Phase 7** (FR-73-32 to 35): consent page grouped into *Your plan* and *Private reflections*; the help page shows
+  the coverage table from `GET /api/v1/connector/coverage` (never-reachable parts with their reasons) and new
+  prompts; Khmer drafts in `docs/km-review-v73.csv`; [UAT_V73.md](UAT_V73.md).
+
+Decisions taken while building: **D-73-04** undo of an added record with no archive uses the app's own removal;
+**D-73-05** one `set_today` with the full ordered list replaces `remove_from_today` and `reorder_today`;
+**D-73-06** Catch up is the `catch_up` view of `get_insight`, so the tool list stays at 54 (NFR-73-02).
+
 ## 72.1.0 — Claude can change everything: edits, start dates, a 12-month timeline, archive and undo (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 72.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v72.1.0.md), all phases (1a, 1b, 2, 3, 4),

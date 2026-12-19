@@ -6,18 +6,25 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import { getConnectorStatus } from '../api/connectorApi';
+import { getConnectorCoverage, getConnectorStatus } from '../api/connectorApi';
 import { Button } from '../components/common/Button';
 import { useAuth } from '../context/AuthContext';
 import { tr } from '../i18n/translate';
-import type { ConnectorStatus } from '../types/connector';
+import type { ConnectorCoverage, ConnectorRecordKind, ConnectorStatus } from '../types/connector';
 import { PageSection } from './PageSection';
 
 /**
  * V72 (FR-72-20): how to add Vision Mapping to Claude as a custom connector,
  * what Claude can and cannot do, and how to disconnect.
  * V72.1 (FR-72.1-32): prompts to try, including a 12-month timeline, and Undo.
+ * V73 (FR-73-32 to 35): what Claude can reach, as a table built from the
+ * server's live catalogue, the ready-made prompts, and private reflections.
  */
 const PROMPTS = [
   'Set start and target dates and priorities for all my dreams for the next 12 months, preview them, then save.',
@@ -29,15 +36,43 @@ const PROMPTS = [
   'Draft a message to P-002 asking for 30 minutes of advice on my concept note.',
   'Write my weekly review from what I finished this week.',
   'Undo the last change you made.',
+  'Plan my day: what is late, and what should be my three things for today?',
+  'Help me close my day and save my review.',
+  'Which follow-ups are due this week? Snooze the ones that can wait until Monday.',
+  'Add a checklist to T-004: open PubMed, search three keywords, save 15 articles.',
+  'Start a Streamline review for G-002 and take me through the first stage.',
+  'Give me my saved December report as a PDF.',
+  'Export my plan to Excel.',
 ];
+
+/** Ready-made conversations in Claude's prompt menu (FR-73-18). */
+const READY_MADE = [
+  { name: 'plan_my_day', label: 'Plan my day' },
+  { name: 'close_my_day', label: 'Close my day' },
+  { name: 'weekly_review', label: 'Weekly review' },
+  { name: 'monthly_review', label: 'Monthly review' },
+  { name: 'plan_12_months', label: 'Plan 12 months' },
+];
+
+function canText(kind: ConnectorRecordKind): string {
+  const parts = [tr('read')];
+  if (kind.canAdd) parts.push(tr('add'));
+  if (kind.canChange) parts.push(tr('change'));
+  if (kind.canArchive) parts.push(tr('archive'));
+  if (kind.actions.length > 0) parts.push(tr('{count} more actions', { count: kind.actions.length }));
+  return parts.join(', ');
+}
+
 export function ConnectClaudeHelpPage() {
   const { token } = useAuth();
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
   const [copied, setCopied] = useState(false);
+  const [coverage, setCoverage] = useState<ConnectorCoverage | null>(null);
 
   useEffect(() => {
     if (!token) return;
     getConnectorStatus(token).then(setStatus).catch(() => setStatus(null));
+    getConnectorCoverage(token).then(setCoverage).catch(() => setCoverage(null));
   }, [token]);
 
   const copy = async () => {
@@ -89,16 +124,56 @@ export function ConnectClaudeHelpPage() {
               <li><Typography variant="body2">{tr('Read Today, your dreams, goals, steps, tasks, what is late or blocked, and the helpers for an obstacle.')}</Typography></li>
               <li><Typography variant="body2">{tr('If you tick "Add and change items in my plan": add and edit vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages and reviews; set start and target dates, priorities, statuses and progress; reorder and move items; and plan many dates at once with a preview. Claude asks you before each change.')}</Typography></li>
               <li><Typography variant="body2">{tr('If you also tick "Archive and restore items": archive an item after showing you what else is affected, and restore it later.')}</Typography></li>
+              <li><Typography variant="body2">{tr('Beyond the plan: your week plan, follow-ups, checklists, habits, Streamline reviews, assessments, saved reports and learning journey. Files such as your Excel export come as a link that works once, for 10 minutes.')}</Typography></li>
+              <li><Typography variant="body2">{tr('If you tick "Read and write my private reflections" and AI is turned on in Settings: your journals, Daily Log reflections, goal gaps and growth logs. Your criticism journal is never shared.')}</Typography></li>
               <li><Typography variant="body2">{tr('Undo: ask Claude, or choose Undo under Account → Connected apps. A change can be undone for 7 days if nothing changed it since.')}</Typography></li>
             </Box>
             <Typography variant="h6" component="h2">{tr('What Claude cannot do')}</Typography>
             <Box component="ul" sx={{ pl: 3, mb: 0 }}>
               <li><Typography variant="body2">{tr('Delete anything for good, or change your account or security settings.')}</Typography></li>
-              <li><Typography variant="body2">{tr('See your journals, Daily Log reflections, gratitude or private logs.')}</Typography></li>
+              <li><Typography variant="body2">{tr('See your private reflections, unless you tick that box when you connect.')}</Typography></li>
+              <li><Typography variant="body2">{tr('Use admin or coach pages, settings, Excel import, share links or the dream commitment pledge.')}</Typography></li>
               <li><Typography variant="body2">{tr("See anyone else's plan, even if you are a coach or an admin.")}</Typography></li>
             </Box>
           </CardContent>
         </Card>
+
+        {coverage && (
+          <Card component="section" aria-labelledby="connect-coverage-heading">
+            <CardContent>
+              <Typography id="connect-coverage-heading" variant="h6" component="h2">{tr('Everything Claude can reach')}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                {tr('Your plan: {items}.', { items: coverage.plan.map((item) => tr(item)).join(', ') })}
+              </Typography>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small" aria-labelledby="connect-coverage-heading">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>{tr('Record')}</TableCell>
+                      <TableCell>{tr('Claude can')}</TableCell>
+                      <TableCell>{tr('Private')}</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {coverage.records.map((kind) => (
+                      <TableRow key={kind.name}>
+                        <TableCell>{tr(kind.label)}</TableCell>
+                        <TableCell>{canText(kind)}</TableCell>
+                        <TableCell>{kind.reflection ? tr('Yes, needs the reflections box') : ''}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+              <Typography variant="subtitle2" component="h3" sx={{ mt: 2 }}>{tr('Never reachable, and why')}</Typography>
+              <Box component="ul" sx={{ pl: 3, my: 0 }}>
+                {coverage.notReachable.map((item) => (
+                  <li key={item}><Typography variant="body2" color="text.secondary">{tr(item)}</Typography></li>
+                ))}
+              </Box>
+            </CardContent>
+          </Card>
+        )}
 
         <Card component="section" aria-labelledby="connect-prompts-heading">
           <CardContent>
@@ -111,6 +186,15 @@ export function ConnectClaudeHelpPage() {
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
               {tr('Codes such as G-003 and S-004 are shown on each item in your plan.')}
             </Typography>
+            <Typography variant="subtitle2" component="h3" sx={{ mt: 2 }}>{tr('Ready-made in Claude')}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {tr('In Claude, open the + menu and choose Vision Mapping to start one of these:')}
+            </Typography>
+            <Box component="ul" sx={{ pl: 3, mb: 0 }}>
+              {READY_MADE.map((prompt) => (
+                <li key={prompt.name}><Typography variant="body2">{tr(prompt.label)}</Typography></li>
+              ))}
+            </Box>
           </CardContent>
         </Card>
 
