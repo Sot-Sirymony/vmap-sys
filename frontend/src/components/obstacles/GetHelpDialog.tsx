@@ -74,6 +74,8 @@ type Props = {
   obstacle?: Obstacle | null;
   /** D-39-2, GH-FR-03: a Blocked task fills step 1. */
   fromTask?: TaskItem | null;
+  /** V71 (FR-71-15): a blocked step fills step 1 the same way; the obstacle is saved on it (D-17-1). */
+  fromStep?: VisionStep | null;
   defaultOwner?: string;
   onClose: () => void;
   /** Something was saved, so the page that opened the dialog can reload. */
@@ -91,7 +93,7 @@ function followUpDefault() {
  * request and a follow-up date. Each step saves what it has (D-39-7), using the
  * same APIs as the full pages, which stay as they are (D-39-1).
  */
-export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask = null, defaultOwner = '', onClose, onChanged }: Readonly<Props>) {
+export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask = null, fromStep = null, defaultOwner = '', onClose, onChanged }: Readonly<Props>) {
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('sm'));
   const { showToast } = useToast();
@@ -121,10 +123,10 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   // Step 1: what is blocking you.
-  const [title, setTitle] = useState(fromTask ? (fromTask.blockerReason?.trim() || fromTask.title) : '');
+  const [title, setTitle] = useState(fromTask ? (fromTask.blockerReason?.trim() || fromTask.title) : (fromStep?.title ?? ''));
   const [obstacleType, setObstacleType] = useState<ObstacleType>(startObstacle?.obstacleType ?? 'KNOWLEDGE');
   const [severity, setSeverity] = useState<Severity>('MEDIUM');
-  const [stepId, setStepId] = useState(fromTask ? String(fromTask.stepId) : '');
+  const [stepId, setStepId] = useState(fromTask ? String(fromTask.stepId) : (fromStep ? String(fromStep.id) : ''));
   const [taskId, setTaskId] = useState(fromTask ? String(fromTask.id) : '');
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -302,7 +304,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   async function suggestDescribe(answers?: { question: string; answer: string }[]) {
     setDescribeAnswer(await assistant.ask({
       mode: 'DESCRIBE', description, answers,
-      stepId: fromTask ? fromTask.stepId : null, taskId: fromTask ? fromTask.id : null,
+      stepId: fromTask ? fromTask.stepId : (fromStep?.id ?? null), taskId: fromTask ? fromTask.id : null,
     }));
   }
 

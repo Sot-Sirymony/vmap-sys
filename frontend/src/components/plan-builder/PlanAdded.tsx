@@ -8,12 +8,16 @@ import { Link as RouterLink } from 'react-router';
 import { tr } from '../../i18n/translate';
 import type { PlanAddResult } from '../../types/vision';
 import { Button } from '../common/Button';
+import { PutFirstTaskButton } from '../today/PutFirstTaskButton';
 import { type NewContact, NewContactsOutreach } from './NewContactsOutreach';
 
 /**
  * V53 (FR-53-19, BR-53-14): after Add plan, what was added, Undo for this
  * visit, and the next useful steps one tap away. Build more starts an empty
  * draft at Goals.
+ *
+ * V71 (FR-71-06, Q-71-04): Put my first task on Today is the primary next
+ * step; the vision map link becomes a secondary one.
  */
 export function PlanAdded({ result, goalTitles, dreamId, dreamTitle, newContacts, aiReady, token, language, busy, onUndo, onBuildMore }: {
   result: PlanAddResult;
@@ -51,7 +55,8 @@ export function PlanAdded({ result, goalTitles, dreamId, dreamTitle, newContacts
       <Box component="nav" aria-label={tr('Next steps')} sx={{ display: 'grid', gap: 1 }}>
         <Typography variant="subtitle2" component="h4">{tr('Next steps')}</Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <MuiButton variant="contained" size="small" component={RouterLink} to={`/dreams/${dreamId}`}>{tr('See it on the vision map')}</MuiButton>
+          <PutFirstTaskButton token={token} dreamId={dreamId} refreshKey={`${result.taskIds?.length ?? 0}-${busy}`} />
+          <MuiButton variant="outlined" size="small" component={RouterLink} to={`/dreams/${dreamId}`}>{tr('See it on the vision map')}</MuiButton>
           <MuiButton variant="outlined" size="small" component={RouterLink} to={`/plan?dreamId=${dreamId}`}>{tr('Open the plan checklist')}</MuiButton>
           {newContacts.length > 0 && (aiReady ? (
             <Button variant="secondary" aria-expanded={writing} onClick={() => setWriting(!writing)}>

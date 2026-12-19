@@ -1368,6 +1368,71 @@ Earlier items that are not late are under **Show earlier**.
 
 A shared, view-only plan shows the same notes and Date problems, without fixes or ways to change dates.
 
+## Today: one daily flow (V71)
+
+New accounts open on **Today** after sign-in. You can turn this off in Customise Today.
+
+### Daily Log on Today
+
+When the wisdom features are shown, the Daily Log card on Today lets you do the first two steps without leaving the
+page:
+
+1. **Read:** the chapter for the date, with **Read the chapter** and **Mark as read**.
+2. **Capture:** **Capture a verse** opens the same fields as the Daily Log page (reference, your own words, life area,
+   why it matters).
+
+Plan and Reflect stay on the Daily Log page (**Open the Daily Log**). Everything saves to the same Daily Log, so the
+page shows it at once. To hide the card, turn off **Daily Log** in Customise Today.
+
+### Close the day
+
+**Close the day** is one sheet in three parts:
+
+1. **Your day:** the five review questions, drafted from your day.
+2. **Reflect (Daily Log):** did you live it out, what happened, the lesson. Only shown with the wisdom features.
+3. **Gratitude (optional):** one thing you are grateful for today.
+
+One Save saves each part to its own place: Reviews, the Daily Log and Gratitude. Each part says *Saved* or *Not saved*.
+If one part is not saved, its text stays; tap **Try again** for that part, or **Close without the rest**.
+
+### Put my first task on Today
+
+After Build my plan, **Put my first task on Today** adds your plan's first open task (the earliest due date, then plan
+order) to today's top 3. Today then opens with that task outlined. If your top 3 is full, Today asks which one to
+replace, or you keep your three.
+
+### Catch up
+
+When 5 or more items are late, or you have been away 3 days or more with at least one late item, Today offers
+**Catch up**. It shows the late items one at a time, oldest first. For each, choose:
+
+- **Done:** it is finished. Undo is offered for 10 seconds.
+- **Do today:** it goes into your top 3.
+- **Move:** to tomorrow, next week, or a date you pick.
+- **Archive:** after you confirm. You can restore it later.
+- **Skip:** nothing changes.
+
+At the end you see what changed, then **Back to Today**. **Not now** hides the offer until tomorrow on this device.
+
+### When something is stuck
+
+A blocked task offers the same two actions everywhere: on Today, the Tasks board, the Vision Map and the details
+drawer.
+
+- **Get help** opens the Get help dialog with that task already chosen. The obstacle you add is saved on that task.
+- **Break into smaller tasks** splits the task.
+
+A blocked step offers **Get help**.
+
+### Text you have not saved
+
+While you write a dream, an obstacle, a message, a Daily Log reflection or Close the day, the app keeps what you type
+in this browser tab. If the page reloads, the form offers **Restore what you typed** or **Discard**. The text is never
+sent anywhere until you save. It is removed when you save, discard or sign out.
+
+On a phone, Catch up and Close the day fill the screen, with their buttons in a bar at the bottom. The details drawer
+also has a bar at the bottom, with Get help or Mark complete.
+
 ## Personal growth system (V66)
 
 V66 adds daily habits, two assessments and a few short logs around the plan you already have. Nothing was removed:

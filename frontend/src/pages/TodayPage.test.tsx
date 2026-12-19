@@ -258,12 +258,44 @@ describe('TodayPage (V52)', () => {
     expect(await screen.findByRole('link', { name: 'Create your first dream' })).toBeInTheDocument();
   });
 
-  it('suggests Move dates when more than five items are late (FR-52-20)', async () => {
+  it('offers Catch up for many late items; after Not now, Move dates comes back (FR-71-09, FR-71-10, FR-52-20)', async () => {
     const many = Array.from({ length: 6 }, (_, index) => ({ ...lateStep, id: 100 + index, title: `Late ${index}` }));
     vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, late: many });
     renderPage();
 
+    expect(await screen.findByText('6 items moved past their dates. Sort them one at a time?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Catch up' })).toBeInTheDocument();
+    expect(screen.queryByText('Lots of late items? Move the ones that can wait.')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /^Not now:/ }));
     expect(await screen.findByText('Lots of late items? Move the ones that can wait.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Catch up' })).not.toBeInTheDocument();
+  });
+
+  it('offers Catch up after three days away, and sorts one item at a time (FR-71-11, FR-71-12)', async () => {
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, daysSinceActivity: 4 });
+    vi.mocked(updateStepStatus).mockResolvedValue({} as VisionStep);
+    renderPage();
+
+    expect(await screen.findByText('1 item moved past its date. Sort it now?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Catch up' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Catch up' });
+    expect(within(dialog).getByText('1 of 1')).toBeInTheDocument();
+    expect(within(dialog).getByText('Compare loans')).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(updateStepStatus).toHaveBeenCalled());
+    expect(await within(dialog).findByText('All sorted. Here is what changed:')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 done')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Back to Today' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Catch up' })).not.toBeInTheDocument());
+  });
+
+  it('does not offer Catch up for one late item on an active day (Q-71-02)', async () => {
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, daysSinceActivity: 0 });
+    renderPage();
+    expect(await screen.findAllByText('Compare loans')).not.toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Catch up' })).not.toBeInTheDocument();
   });
 
   it('saves the attitude score with its word, and a note on its own (FR-52-14)', async () => {

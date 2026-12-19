@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { RecordCode } from '../components/common/RecordCode';
 import { OutcomeOnlyHint } from '../components/coaching/OutcomeOnlyHint';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -61,6 +61,8 @@ import { priorityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { safeHttpUrl } from '../utils/safeUrl';
+import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
+import { useSessionDraft } from '../hooks/useSessionDraft';
 
 export function DreamsPage() {
   const { token } = useAuth();
@@ -184,6 +186,12 @@ export function DreamsPage() {
     && (priority === 'HIGH' || priority === 'CRITICAL')
     && status === 'ACTIVE';
 
+  // V71 (FR-71-18): the dream's text survives a reload in this tab, until saved or cancelled.
+  const dreamFormOpen = flatCreateOpen || crud.editingId != null;
+  const dreamDraft = useSessionDraft(dreamFormOpen ? `dream:${crud.editingId ?? 'new'}` : null,
+    useMemo(() => ({ title, description, whyImportant, successDefinition }), [title, description, whyImportant, successDefinition]),
+    (draft) => !draft.title.trim() && !draft.description.trim() && !draft.whyImportant.trim() && !draft.successDefinition.trim());
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!visionAreaId) {
@@ -218,6 +226,7 @@ export function DreamsPage() {
       decisionDismissedDisagreeingAdvice: decisionAnswers.decisionDismissedDisagreeingAdvice ?? undefined,
     });
     if (success) {
+      dreamDraft.clear();
       setTitle('');
       setDescription('');
       setWhyImportant('');
@@ -266,6 +275,7 @@ export function DreamsPage() {
   }
 
   function cancelEdit() {
+    dreamDraft.clear();
     crud.cancelEdit();
     setTitle('');
     setDescription('');
@@ -524,6 +534,18 @@ export function DreamsPage() {
 
   const formFields = (
     <>
+      {dreamDraft.offer && (
+        <DraftRestoreBar
+          onRestore={() => {
+            const draft = dreamDraft.restore();
+            if (!draft) return;
+            setTitle(draft.title);
+            setDescription(draft.description);
+            setWhyImportant(draft.whyImportant);
+            setSuccessDefinition(draft.successDefinition);
+          }}
+          onDiscard={dreamDraft.discard} />
+      )}
       <label>
         {tr('Vision Area')}
         <FormControl fullWidth size="small" required>

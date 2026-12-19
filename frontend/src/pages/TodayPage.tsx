@@ -14,6 +14,11 @@ import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
 import { getTodayPreferences } from '../api/dailyPlanApi';
 import { getObstacle } from '../api/obstacleApi';
+import { archiveStep, getStep } from '../api/stepApi';
+import { archiveTask, getTask } from '../api/taskApi';
+import { CatchUpDialog } from '../components/today/CatchUpDialog';
+import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
+import { FocusFullChoice } from '../components/today/FocusFullChoice';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -39,7 +44,8 @@ import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
 import { TodayRow } from '../components/today/TodayRow';
 import { TomorrowPanel } from '../components/today/TomorrowPanel';
 import {
-  addDaysIso, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf, planInviteHidden,
+  addDaysIso, catchUpItems, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf,
+  offerCatchUp, planInviteHidden,
   type DayGroupName,
 } from '../components/today/todayModel';
 import { WeekStrip } from '../components/today/WeekStrip';
@@ -49,7 +55,7 @@ import { useToast } from '../context/ToastContext';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
-import type { DailyPlanItem, Obstacle, ObstacleType, TodayBlock, TodayPreferences } from '../types/vision';
+import type { DailyPlanItem, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
 import { PageSection } from './PageSection';
 
@@ -91,7 +97,13 @@ export function TodayPage() {
   const [panel, setPanel] = useState<Panel>(null);
   const [blocking, setBlocking] = useState<DailyPlanItem | null>(null);
   const [helpWith, setHelpWith] = useState<Obstacle | null>(null);
+  // V71 (FR-71-14, FR-71-15): Get help for a blocked item with no obstacle yet, and Break into smaller tasks.
+  const [helpTask, setHelpTask] = useState<TaskItem | null>(null);
+  const [helpStep, setHelpStep] = useState<VisionStep | null>(null);
+  const [breakTask, setBreakTask] = useState<TaskItem | null>(null);
   const [closing, setClosing] = useState(false);
+  // V71 (FR-71-11): the late items Catch up sorts, fixed when it opens.
+  const [catchingUp, setCatchingUp] = useState<DailyPlanItem[] | null>(null);
   // V55: Plan my day, Add to today, Customise Today and the hidden blocks.
   const [planning, setPlanning] = useState(false);
   const [inviteHidden, setInviteHidden] = useState(() => planInviteHidden(date));
@@ -103,13 +115,25 @@ export function TodayPage() {
   // V15 (AH-FR-26): "Add as a habit" opens here with the habit name filled.
   const [searchParams, setSearchParams] = useSearchParams();
   const [suggestedHabit] = useState(() => (searchParams.get('habit') ?? '').slice(0, 100));
+  // V71 (FR-71-06, FR-71-07): from Put my first task on Today, the task to highlight,
+  // or the task to put in a Focus that is already full.
+  const [highlight, setHighlight] = useState(() => searchParams.get('highlight') ?? '');
+  const [focusAdd, setFocusAdd] = useState<TaskItem | null>(null);
+  const [focusAddId] = useState(() => Number(searchParams.get('focusAdd')) || 0);
+  const [replacing, setReplacing] = useState(false);
   useEffect(() => {
-    if (!searchParams.get('habit')) return;
+    if (!searchParams.get('habit') && !searchParams.get('highlight') && !searchParams.get('focusAdd')) return;
     const next = new URLSearchParams(searchParams);
     next.delete('habit');
+    next.delete('highlight');
+    next.delete('focusAdd');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (!token || !focusAddId) return;
+    getTask(token, focusAddId).then(setFocusAdd).catch(() => setFocusAdd(null));
+  }, [token, focusAddId]);
 
   // FR-52-03: what the notices need, each failing soft.
   useEffect(() => {
@@ -147,9 +171,23 @@ export function TodayPage() {
   const soon = addDaysIso(date, 3);
   const followUpsDue = followUps.all.filter((row) => row.open && row.date && row.date <= soon);
 
+  const lateItems = useMemo(() => catchUpItems(groups, date), [groups, date]);
+  const catchUpOffered = Boolean(plan) && offerCatchUp(lateItems.length, plan?.daysSinceActivity) && !hidden.includes('catchup');
+
   const notices = useMemo<Notice[]>(() => {
     if (!plan) return [];
     const all: Notice[] = [];
+    // V71 (FR-71-09, FR-71-10, FR-71-13): Catch up first, with Not now (until tomorrow, on this device).
+    if (offerCatchUp(lateItems.length, plan.daysSinceActivity)) {
+      all.push({
+        id: 'catchup',
+        text: tr(lateItems.length === 1 ? '1 item moved past its date. Sort it now?' : '{n} items moved past their dates. Sort them one at a time?', { n: lateItems.length }),
+        actionLabel: tr('Catch up'),
+        onAction: () => setCatchingUp(lateItems),
+        primary: true,
+        hideLabel: tr('Not now'),
+      });
+    }
     if (unreadComments > 0) {
       all.push({ id: 'coach', text: tr(unreadComments === 1 ? 'Your coach wrote to you.' : 'Your coach wrote {count} new comments.', { count: unreadComments }), actionLabel: tr('Read'), onAction: () => setPanel('coach') });
     }
@@ -175,7 +213,7 @@ export function TodayPage() {
       });
     }
     return all.filter((notice) => !hidden.includes(notice.id));
-  }, [plan, unreadComments, slipping, hidden, navigate]);
+  }, [plan, unreadComments, slipping, hidden, navigate, lateItems]);
 
   const openItem = useCallback((item: Pick<DailyPlanItem, 'kind' | 'id'>) => {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);
@@ -183,10 +221,34 @@ export function TodayPage() {
 
   /** FR-55-04: Get help opens with the item's obstacle (BRD 39). */
   const getHelp = (item: DailyPlanItem) => {
+    if (!token) return;
+    const failed = () => showToast(tr('Unable to open Get help.'), { kind: 'error' });
     const obstacleId = item.details?.obstacleId;
-    if (!token || !obstacleId) return;
-    getObstacle(token, obstacleId).then(setHelpWith)
-      .catch(() => showToast(tr('Unable to open Get help.'), { kind: 'error' }));
+    if (obstacleId) getObstacle(token, obstacleId).then(setHelpWith).catch(failed);
+    // V71 (FR-71-15): no obstacle yet, so Get help starts from the task or step itself.
+    else if (item.kind === 'TASK') getTask(token, item.id).then(setHelpTask).catch(failed);
+    else getStep(token, item.id).then(setHelpStep).catch(failed);
+  };
+  /** V71 (FR-71-16): the Vision Map's Break into smaller tasks, for a blocked task. */
+  const breakDown = (item: DailyPlanItem) => {
+    if (!token || item.kind !== 'TASK') return;
+    getTask(token, item.id).then(setBreakTask)
+      .catch(() => showToast(tr('Unable to load this.'), { kind: 'error' }));
+  };
+  /** V71 (FR-71-07): replace one Focus item with the task from Put my first task on Today. */
+  const replaceInFocus = async (out: DailyPlanItem) => {
+    if (!focusAdd) return;
+    setReplacing(true);
+    try {
+      await day.saveFocus([...groups.focus.filter((row) => itemKey(row) !== itemKey(out)), { kind: 'TASK', id: focusAdd.id }]);
+      setHighlight(`TASK-${focusAdd.id}`);
+      setFocusAdd(null);
+      showToast(tr('Your focus is set.'));
+    } catch {
+      showToast(tr('Unable to save this.'), { kind: 'error' });
+    } finally {
+      setReplacing(false);
+    }
   };
   /** FR-55-05: Follow up opens the partner message, or the record when there is none. */
   const followUp = (item: DailyPlanItem) => {
@@ -204,10 +266,11 @@ export function TodayPage() {
     onUnblock: day.unblock,
     onGetHelp: getHelp,
     onFollowUp: followUp,
+    onBreakDown: breakDown,
   };
   const renderRow = (item: DailyPlanItem, group: DayGroupName) => (
     <TodayRow key={itemKey(item)} item={item} today={date} userName={user?.fullName} done={group === 'doneToday'}
-      group={group} showWhy={shows('WHY')}
+      group={group} showWhy={shows('WHY')} highlighted={highlight === itemKey(item) && group !== 'doneToday'}
       busy={day.busy.has(itemKey(item))} error={day.rowErrors[itemKey(item)]} {...rowActions} />
   );
 
@@ -245,7 +308,7 @@ export function TodayPage() {
           </Box>
 
           <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
-          <DailyLogTodayCard token={token} />
+          <DailyLogTodayCard token={token} visible={shows('DAILY_LOG')} />
 
           <Card component="section" aria-labelledby="your-day-heading">
             <CardContent>
@@ -254,11 +317,19 @@ export function TodayPage() {
                 <Button variant="secondary" startIcon={<Plus size={16} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
                 {aiOn && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
               </Box>
+              {focusAdd && (
+                <Box sx={{ mt: 1 }}>
+                  <FocusFullChoice title={focusAdd.title} focus={groups.focus} busy={replacing}
+                    onReplace={(item) => void replaceInFocus(item)}
+                    onKeep={() => setFocusAdd(null)} />
+                </Box>
+              )}
               {invite && (
                 <Box data-testid="plan-invite" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 1, p: 1,
                   border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)' }}>
                   <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }}>{tr('Plan your day · 1 minute')}</Typography>
-                  <Button onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
+                  {/* V71 (FR-71-13): while Catch up is offered it is the one primary button. */}
+                  <Button variant={catchUpOffered ? 'secondary' : 'primary'} onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
                   <Button variant="text" onClick={() => {
                     hidePlanInvite(date);
                     setInviteHidden(true);
@@ -293,7 +364,7 @@ export function TodayPage() {
                 </Box>
               ) : (
                 <>
-                  {groups.late.length > MANY_LATE && (
+                  {groups.late.length > MANY_LATE && !catchUpOffered && (
                     <Alert severity="info" sx={{ mt: 1 }}>
                       {tr('Lots of late items? Move the ones that can wait.')} <Link to="/vision-map/timeline">{tr('Move dates')}</Link>
                     </Alert>
@@ -417,9 +488,41 @@ export function TodayPage() {
           }}
         />
       )}
+      {(helpTask || helpStep) && token && (
+        <GetHelpDialog token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
+          onClose={() => {
+            setHelpTask(null);
+            setHelpStep(null);
+          }}
+          onChanged={() => void day.load()} />
+      )}
+      {breakTask && token && (
+        <BreakDownDialog token={token} task={breakTask} onClose={() => setBreakTask(null)}
+          onSaved={() => {
+            setBreakTask(null);
+            void day.load();
+          }} />
+      )}
       {helpWith && token && (
         <GetHelpDialog token={token} obstacle={helpWith} defaultOwner={user?.fullName ?? ''}
           onClose={() => setHelpWith(null)} onChanged={() => void day.load()} />
+      )}
+      {catchingUp && token && (
+        <CatchUpDialog today={date} items={catchingUp} focus={groups.focus}
+          actions={{
+            onDone: day.complete,
+            onMove: day.move,
+            onSaveFocus: day.saveFocus,
+            onArchive: async (item) => {
+              if (item.kind === 'TASK') await archiveTask(token, item.id);
+              else await archiveStep(token, item.id);
+              await day.load();
+            },
+          }}
+          onClose={() => {
+            setCatchingUp(null);
+            void day.load();
+          }} />
       )}
       {planning && plan && (
         <PlanMyDayDialog date={date} groups={groups} yesterdayFocus={plan.yesterdayFocus ?? []} dailyHours={plan.load?.dailyHours}

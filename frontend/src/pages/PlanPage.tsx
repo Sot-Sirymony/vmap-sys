@@ -23,6 +23,7 @@ import {
   restoreMilestone,
 } from '../api/planApi';
 import { Button } from '../components/common/Button';
+import { PutFirstTaskButton } from '../components/today/PutFirstTaskButton';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -314,7 +315,9 @@ export function PlanPage() {
                       <Alert severity="success" icon={<PartyPopper size={20} />}
                         action={(
                           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                            <Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>
+                            {token && dreamId ? (
+                              <PutFirstTaskButton token={token} dreamId={dreamId} variant="text" fallback={<Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>} />
+                            ) : <Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>}
                             <Button variant="text" onClick={() => navigate('/vision-map/timeline')}>{t('See the timeline')}</Button>
                           </Box>
                         )}>
@@ -323,7 +326,9 @@ export function PlanPage() {
                     ) : (
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                         <Typography variant="body2" sx={{ flex: 1 }}>{t('Your core plan is ready.')}</Typography>
-                        <Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>
+                        {token && dreamId ? (
+                              <PutFirstTaskButton token={token} dreamId={dreamId} variant="text" fallback={<Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>} />
+                            ) : <Button variant="text" onClick={() => navigate('/today')}>{t('Go to Today')}</Button>}
                         <Button variant="text" onClick={() => navigate('/vision-map/timeline')}>{t('See the timeline')}</Button>
                       </Box>
                     )

@@ -14,6 +14,8 @@ import { startOnTodayKey } from './todayModel';
 /** FR-55-12: the blocks a user can hide, in page order. */
 const BLOCKS: { block: TodayBlock; label: string }[] = [
   { block: 'WHY', label: 'Why line on focus items' },
+  // V71 (FR-71-03): hidden with the wisdom features too, whatever this says.
+  { block: 'DAILY_LOG', label: 'Daily Log' },
   { block: 'ALSO_TODAY', label: 'Also today' },
   { block: 'CHECK_IN', label: 'Check-in' },
   { block: 'HABITS', label: 'Habits' },

@@ -170,7 +170,8 @@ describe('PlanPage (Plan checklist, V54)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Your core plan is ready.');
     expect(screen.queryByRole('button', { name: /^Do this next/ })).not.toBeInTheDocument();
-    await userEvent.click(within(alert).getByRole('button', { name: 'Go to Today' }));
+    // V71 (FR-71-08): with no open task, Go to Today stays (after the task lookup).
+    await userEvent.click(await within(alert).findByRole('button', { name: 'Go to Today' }));
     expect(currentLocation()).toBe('/today');
     first.unmount();
 

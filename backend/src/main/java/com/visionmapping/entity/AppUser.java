@@ -103,14 +103,17 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "plan_hours_per_week", precision = 5, scale = 1)
     private java.math.BigDecimal planHoursPerWeek;
 
-    /** V55 (FR-55-12): Today blocks the user hid, as a comma list (CHECK_IN, HABITS, ALSO_TODAY, WEEK, WHY). */
+    /** V55 (FR-55-12): Today blocks the user hid, as a comma list (CHECK_IN, HABITS, ALSO_TODAY, WEEK, WHY; V71 adds DAILY_LOG). */
     @Column(name = "today_hidden_blocks", length = 120)
     private String todayHiddenBlocks;
 
-    /** V55 (FR-55-13): when on, / after sign-in opens Today. */
+    /**
+     * V55 (FR-55-13): when on, / after sign-in opens Today. V71 (Q-71-01): on
+     * for accounts created from V71; existing rows keep the value they had.
+     */
     @Column(name = "start_on_today", nullable = false)
     @Builder.Default
-    private boolean startOnToday = false;
+    private boolean startOnToday = true;
 
     /** V66 (BR-01): the user's own time zone, which decides "today" for the Daily Log. */
     @Column(name = "time_zone", length = 60)

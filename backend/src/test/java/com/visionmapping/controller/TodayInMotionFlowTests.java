@@ -147,22 +147,38 @@ class TodayInMotionFlowTests {
     }
 
     @Test
+    void catchUpKnowsHowLongTheUserHasBeenAway() throws Exception {
+        // V71 (FR-71-09): whole days since the last plan activity.
+        String token = registerAndToken("away");
+        long goalId = goal(token, dream(token, "To finish what I start."));
+        long stepId = step(token, goalId, "Old step", TODAY.plusDays(30));
+        plan(token, TODAY).andExpect(jsonPath("$.daysSinceActivity").value(0));
+        plan(token, TODAY.plusDays(4)).andExpect(jsonPath("$.daysSinceActivity").value(4));
+        jdbcTemplate.update("update vision_steps set updated_at = ? where id = ?",
+                java.sql.Timestamp.from(TODAY.minusDays(5).atStartOfDay(ZoneId.of(ZONE)).plusHours(12).toInstant()), stepId);
+        plan(token, TODAY).andExpect(jsonPath("$.daysSinceActivity").value(5));
+    }
+
+    @Test
     void customiseTodayIsKeptOnTheUser() throws Exception {
         String token = registerAndToken("today-prefs");
         mockMvc.perform(get("/api/today-preferences").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hiddenBlocks.length()").value(0))
-                .andExpect(jsonPath("$.startOnToday").value(false));
+                // V71 (Q-71-01): a new account opens Today first.
+                .andExpect(jsonPath("$.startOnToday").value(true));
         send(put("/api/today-preferences"), token, Map.of("hiddenBlocks", List.of("HABITS", "NOPE"), "startOnToday", true))
                 .andExpect(status().isBadRequest());
-        send(put("/api/today-preferences"), token, Map.of("hiddenBlocks", List.of("WEEK", "HABITS", "HABITS"), "startOnToday", true))
+        // V71 (FR-71-03): the Daily Log card is a block too.
+        send(put("/api/today-preferences"), token, Map.of("hiddenBlocks", List.of("WEEK", "HABITS", "HABITS", "DAILY_LOG"), "startOnToday", false))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.hiddenBlocks[0]").value("HABITS"))
-                .andExpect(jsonPath("$.hiddenBlocks[1]").value("WEEK"))
-                .andExpect(jsonPath("$.startOnToday").value(true));
+                .andExpect(jsonPath("$.hiddenBlocks[0]").value("DAILY_LOG"))
+                .andExpect(jsonPath("$.hiddenBlocks[1]").value("HABITS"))
+                .andExpect(jsonPath("$.hiddenBlocks[2]").value("WEEK"))
+                .andExpect(jsonPath("$.startOnToday").value(false));
         mockMvc.perform(get("/api/today-preferences").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.hiddenBlocks.length()").value(2))
-                .andExpect(jsonPath("$.startOnToday").value(true));
+                .andExpect(jsonPath("$.hiddenBlocks.length()").value(3))
+                .andExpect(jsonPath("$.startOnToday").value(false));
     }
 
     private ResultActions plan(String token, LocalDate date) throws Exception {

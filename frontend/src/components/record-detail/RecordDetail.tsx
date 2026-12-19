@@ -48,6 +48,8 @@ import { InlineEditText } from './InlineEditText';
 import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
+import { GetHelpDialog } from '../obstacles/GetHelpDialog';
+import { STUCK_ACTIONS } from '../../utils/terms';
 import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
 import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
 import { TaskChecklist } from './TaskChecklist';
@@ -147,6 +149,8 @@ export function RecordDetail({
   // BRD 47 (A-02): what the Tree's task form also asked, now asked here.
   const [leavingBlocked, setLeavingBlocked] = useState<WorkStatus | null>(null);
   const [breakingDown, setBreakingDown] = useState(false);
+  // V71 (FR-71-14): Get help for a blocked task or step.
+  const [gettingHelp, setGettingHelp] = useState(false);
   const energyNudge = useEnergyOvercommitNudge();
   const [confirmGoalComplete, setConfirmGoalComplete] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
@@ -196,6 +200,7 @@ export function RecordDetail({
     ? plan.followUps.find((row) => row.kind === (kind === 'task' ? 'TASK' : 'STEP') && row.recordId === id)
     : undefined;
   const step = plan ? (kind === 'step' ? (record as VisionStep | null) : task ? plan.steps.find((item) => item.id === task.stepId) ?? null : null) : null;
+  const stuckRecord = !record?.archived && ((kind === 'task' && task?.status === 'BLOCKED') || (kind === 'step' && step?.status === 'BLOCKED'));
   const goal = plan ? (kind === 'goal' ? (record as Goal | null) : step ? plan.goals.find((item) => item.id === step.goalId) ?? null : null) : null;
   const dream = plan && goal ? plan.dreams.find((item) => item.id === goal.dreamId) ?? null : null;
   const area = plan && dream ? plan.areas.find((item) => item.id === dream.visionAreaId) ?? null : null;
@@ -652,8 +657,11 @@ export function RecordDetail({
                 <IconButton size="small" aria-label={tr('More actions')} aria-haspopup="menu" onClick={(event) => setMoreMenu(event.currentTarget)}><MoreHorizontal size={16} /></IconButton>
               </Tooltip>
               <Menu anchorEl={moreMenu} open={Boolean(moreMenu)} onClose={() => setMoreMenu(null)}>
+                {stuckRecord && (
+                  <MenuItem onClick={() => { setMoreMenu(null); setGettingHelp(true); }}>{tr(STUCK_ACTIONS.getHelp)}</MenuItem>
+                )}
                 {task && canBreakDown(task) && (
-                  <MenuItem onClick={() => { setMoreMenu(null); setBreakingDown(true); }}>{tr('Break into smaller tasks')}</MenuItem>
+                  <MenuItem onClick={() => { setMoreMenu(null); setBreakingDown(true); }}>{tr(STUCK_ACTIONS.breakDown)}</MenuItem>
                 )}
                 <MenuItem onClick={() => void archiveOrRestore()}>{record.archived ? tr('Restore') : tr('Archive')}</MenuItem>
               </Menu>
@@ -666,6 +674,18 @@ export function RecordDetail({
           )}
         </div>
       </header>
+
+      {/* V71 (FR-71-20): on a phone the drawer's main action stays at the bottom, in reach. */}
+      {variant === 'drawer' && !readOnly && !locked && !record.archived && (stuckRecord || status !== 'COMPLETED') && (
+        <div className="record-phone-bar" data-testid="record-phone-bar">
+          {stuckRecord ? (
+            <Button type="button" onClick={() => setGettingHelp(true)}>{tr(STUCK_ACTIONS.getHelp)}</Button>
+          ) : (
+            <Button type="button" onClick={() => void changeStatus('COMPLETED')}>{tr('Mark complete')}</Button>
+          )}
+          {onClose && <Button type="button" variant="secondary" onClick={onClose}>{tr('Close')}</Button>}
+        </div>
+      )}
 
       {record.archived && (
         <div className="record-banner" role="status">
@@ -916,6 +936,10 @@ export function RecordDetail({
       {breakingDown && task && (
         <BreakDownDialog token={token} task={task} onClose={() => setBreakingDown(false)}
           onSaved={() => { setBreakingDown(false); void afterSave(); }} />
+      )}
+      {gettingHelp && stuckRecord && (
+        <GetHelpDialog token={token} fromTask={kind === 'task' ? task : null} fromStep={kind === 'step' ? step : null}
+          onClose={() => setGettingHelp(false)} onChanged={() => void afterSave()} />
       )}
       {energyNudge.dialog}
       {confirmGoalComplete && (

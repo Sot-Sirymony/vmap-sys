@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { Link } from 'react-router';
 import Alert from '@mui/material/Alert';
@@ -23,6 +23,7 @@ import { tr } from '../../i18n/translate';
 import { statusColors } from '../../theme';
 import type { DailyPlanItem } from '../../types/vision';
 import { priorityLabels, workStatusLabels } from '../../utils/enumLabels';
+import { STUCK_ACTIONS } from '../../utils/terms';
 import { addDaysIso, dayText, lateText, nextMondayIso, whyLine, type DayGroupName } from './todayModel';
 import type { RowError } from './useTodayDay';
 
@@ -50,6 +51,10 @@ type Props = RowActions & {
   /** FR-55-04: Unblock and Get help on a Stuck row. */
   onUnblock?: (item: DailyPlanItem) => void;
   onGetHelp?: (item: DailyPlanItem) => void;
+  /** V71 (FR-71-14): Break into smaller tasks on a blocked task. */
+  onBreakDown?: (item: DailyPlanItem) => void;
+  /** V71 (FR-71-06): the row Put my first task on Today added, outlined and scrolled into view. */
+  highlighted?: boolean;
   /** FR-55-05: Follow up on a Waiting row. */
   onFollowUp?: (item: DailyPlanItem) => void;
 };
@@ -63,9 +68,17 @@ type Choice = { key: string; label: string; run: () => void };
  */
 export function TodayRow({
   item, today, userName, done = false, busy = false, error, moveOnly = false, group, showWhy = true,
-  onDone, onStart, onMove, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp,
+  onDone, onStart, onMove, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp, onBreakDown, highlighted = false,
 }: Readonly<Props>) {
   const phone = useMediaQuery('(max-width:599.95px)');
+  const rowRef = useRef<HTMLLIElement>(null);
+  // V71 (FR-71-06): the task just put on Today comes into view once.
+  useEffect(() => {
+    if (!highlighted || !rowRef.current) return;
+    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    rowRef.current.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    rowRef.current.focus({ preventScroll: true });
+  }, [highlighted]);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [sheet, setSheet] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -102,7 +115,12 @@ export function TodayRow({
   };
 
   return (
-    <Box component="li" data-testid={`today-row-${item.kind}-${item.id}`} sx={{ listStyle: 'none', py: 0.5 }}>
+    <Box component="li" ref={rowRef} data-testid={`today-row-${item.kind}-${item.id}`} data-highlighted={highlighted || undefined}
+      tabIndex={highlighted ? -1 : undefined}
+      sx={{
+        listStyle: 'none', py: 0.5,
+        ...(highlighted ? { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2, borderRadius: 'var(--style-radius-control)' } : {}),
+      }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
         {moveOnly ? <Box sx={{ width: 12 }} /> : <Checkbox
           checked={done}
@@ -154,8 +172,9 @@ export function TodayRow({
               <Link to={`/dreams/${item.dreamId}`}>{why}</Link>
             </Typography>
           )}
-          {!done && group === 'stuck' && (
-            <Box sx={{ mt: 0.5 }}>
+          {/* V71 (FR-71-14): every blocked row offers the same actions, in any group. */}
+          {!done && (group === 'stuck' || item.status === 'BLOCKED') && (
+            <Box sx={{ mt: 0.5 }} data-testid="stuck-actions">
               {details?.blockerReason && (
                 <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{details.blockerReason}</Typography>
               )}
@@ -165,8 +184,11 @@ export function TodayRow({
                 </Typography>
               )}
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
-                {details?.obstacleId && onGetHelp && <Button variant="secondary" disabled={busy} onClick={() => onGetHelp(item)}>{tr('Get help')}</Button>}
-                {onUnblock && <Button variant="text" disabled={busy} onClick={() => onUnblock(item)}>{tr('Unblock')}</Button>}
+                {onGetHelp && <Button variant="secondary" disabled={busy} onClick={() => onGetHelp(item)}>{tr(STUCK_ACTIONS.getHelp)}</Button>}
+                {onBreakDown && item.kind === 'TASK' && (
+                  <Button variant="text" disabled={busy} onClick={() => onBreakDown(item)}>{tr(STUCK_ACTIONS.breakDown)}</Button>
+                )}
+                {onUnblock && <Button variant="text" disabled={busy} onClick={() => onUnblock(item)}>{tr(STUCK_ACTIONS.unblock)}</Button>}
               </Box>
             </Box>
           )}

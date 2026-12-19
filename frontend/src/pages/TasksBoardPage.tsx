@@ -63,6 +63,7 @@ import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { STUCK_ACTIONS } from '../utils/terms';
 import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
@@ -460,8 +461,8 @@ export function TasksBoardPage() {
   // V39 (D-39-2): a Blocked task can open Get help, filled from the task.
   function breakDownActions(task: TaskItem) {
     return [
-      ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr('Get help'), onClick: () => setGetHelpTask(task) }] : []),
-      ...(canBreakDown(task) ? [{ label: tr('Break into smaller tasks'), onClick: () => setBreakTask(task) }] : []),
+      ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setGetHelpTask(task) }] : []),
+      ...(canBreakDown(task) ? [{ label: tr(STUCK_ACTIONS.breakDown), onClick: () => setBreakTask(task) }] : []),
     ];
   }
 
@@ -476,7 +477,7 @@ export function TasksBoardPage() {
         <strong>{tr('Blocked {count} times', { count: task.blockedCount ?? 0 })}</strong>
         <p>{tr('This keeps getting stuck. Break it into smaller tasks, or record what is in the way as an obstacle on this task.')}</p>
         <div className="row-actions">
-          <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr('Break into smaller tasks')}</Button>
+          <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr(STUCK_ACTIONS.breakDown)}</Button>
           <Link to={obstacleLink}>{tr('Add an obstacle on this task')}</Link>
         </div>
       </div>
@@ -846,7 +847,7 @@ export function TasksBoardPage() {
       {editingTask && canBreakDown(editingTask) && (
         <div className="field-full">
           <Button type="button" variant="secondary" onClick={() => { const task = editingTask; cancelEdit(); setBreakTask(task); }}>
-            {tr('Break into smaller tasks')}
+            {tr(STUCK_ACTIONS.breakDown)}
           </Button>
         </div>
       )}
@@ -1159,13 +1160,13 @@ export function TasksBoardPage() {
               {task.status === 'BLOCKED' && statusShape === 'lozenge' && <StatusBadge status="BLOCKED" />}
               {task.blockerReason && <p className="task-card-blocker">{task.blockerReason}</p>}
               {task.status === 'BLOCKED' && !task.archived && (
-                <Button type="button" variant="secondary" onClick={() => setGetHelpTask(task)}>{tr('Get help')}</Button>
+                <Button type="button" variant="secondary" onClick={() => setGetHelpTask(task)}>{tr(STUCK_ACTIONS.getHelp)}</Button>
               )}
               {task.status === 'BLOCKED' && profileByStepId.has(task.stepId) && (
                 <p><Link to="/partners">{tr('Ideal partner profile defined for this step →')}</Link></p>
               )}
               {isRepeatedlyBlocked(task) ? repeatedBlockNote(task) : canBreakDown(task) && (
-                <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr('Break into smaller tasks')}</Button>
+                <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr(STUCK_ACTIONS.breakDown)}</Button>
               )}
               <div className="board-card-foot">
                 <RecordCode code={task.code} />

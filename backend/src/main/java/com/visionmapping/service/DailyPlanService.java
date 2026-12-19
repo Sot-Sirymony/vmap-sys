@@ -25,6 +25,7 @@ import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import org.springframework.data.domain.PageRequest;
 import java.util.Comparator;
 import java.util.List;
@@ -57,6 +58,7 @@ public class DailyPlanService {
     private final HabitService habitService;
     private final StreamlineReminders streamlineReminders;
     private final TodayInMotion inMotion;
+    private final ActivityService activityService;
     private final Clock clock;
 
     public DailyPlanResponse planFor(LocalDate date) {
@@ -83,7 +85,17 @@ public class DailyPlanService {
                 visionStepRepository.countByUser_IdAndArchivedFalseAndTargetDateIsNull(userId),
                 streamlineReminders.dueFor(userId, date),
                 day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
-                dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus());
+                dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
+                daysSinceActivity(zone, date));
+    }
+
+    /**
+     * V71 (FR-71-09, Q-71-02): Today visits are not recorded, so Catch up reads
+     * "away" as no plan activity, the same measure reminders and coaches use.
+     */
+    private long daysSinceActivity(ZoneId zone, LocalDate date) {
+        LocalDate last = activityService.lastActivity(lookup.currentUser()).atZone(zone).toLocalDate();
+        return Math.max(0, ChronoUnit.DAYS.between(last, date));
     }
 
     /**

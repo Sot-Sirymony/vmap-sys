@@ -17,6 +17,44 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 71.0.0 — One daily flow, Catch up, the same stuck actions everywhere, safer forms (built; awaiting UAT, the Khmer review and sign-off)
+
+Implements [BRD 71.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v71.0.0.md), FR-71-01 to FR-71-23. It uses
+the proposed answers to Q-71-01 to Q-71-05. No migration, no new endpoint and no AI call (BR-71-04).
+
+- **One daily flow** (FR-71-01 to 05):
+  - Today's Daily Log card now does steps 1 and 2: Read (with Mark as read) and Capture a verse. It saves to the same
+    records as the Daily Log page.
+  - Daily Log is a new Customise Today block. It is still hidden with the wisdom features.
+  - Close the day is one sheet in three parts: the daily review, the Daily Log reflection and an optional gratitude
+    note (Q-71-05). Each part saves on its own and shows its own state. A part that fails keeps its text and offers
+    Try again for that part only.
+- **From plan to action** (FR-71-06 to 08): **Put my first task on Today** is the main button on Plan added and on the
+  Plan checklist's ready message (Q-71-04). It adds the plan's first open task (earliest due date, then plan order) to
+  Focus and opens Today with that task highlighted. When Focus is full, Today asks which item to replace.
+- **Catch up** (FR-71-09 to 13): a notice appears at 5 late items, or after 3 days without plan activity with at least
+  1 late item (Q-71-02). It sorts the late items one at a time (Done, Do today, Move, Archive, Skip), then shows a
+  summary. Not now hides it until tomorrow, on this device (Q-71-03). While it shows, Plan my day becomes a secondary
+  button.
+- **Stuck actions** (FR-71-14 to 17): on Today, the Tasks board, the Vision Map tree and the record details drawer, a
+  blocked task offers Get help, then Break into smaller tasks (a blocked step offers Get help). Get help opens with
+  the task or step already chosen.
+  - The labels come from one term list, `utils/terms.ts`.
+  - `terms.test.ts` fails if one of those screens writes them out by hand.
+- **Safer forms** (FR-71-18 to 23):
+  - The Dream, Obstacle and Message forms, the Daily Log reflection and Close the day keep unsaved text in
+    `sessionStorage`. After a reload they offer Restore what you typed. Drafts are cleared on save, on Discard and on
+    sign-out.
+  - On a phone, Catch up and Close the day fill the screen with their buttons in a bar at the bottom, and the record
+    drawer has a bottom bar. All are at least 44 px tall.
+  - A new `SaveState` shows Saving…, Saved or Not saved with Try again.
+  - `khmerV71.test.ts` fails when a V71 component uses text with no Khmer entry.
+- **Backend:**
+  - `GET /api/daily-plan` returns `daysSinceActivity`.
+  - Today preferences accept the `DAILY_LOG` block.
+  - New accounts have Start on Today on (Q-71-01).
+- **Docs:** [`UAT_V71.md`](UAT_V71.md), [`km-review-v71.csv`](km-review-v71.csv), the User Guide's "Today, V71" section.
+
 ## 66.0.0 — Personal growth system: fill the gaps, keep everything (built; awaiting UAT, the content review, the Khmer review and sign-off)
 
 Implements [BRD 66.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases (Must, Should, Could), on decision D-66-1: keep every

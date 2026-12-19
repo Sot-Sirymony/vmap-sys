@@ -1183,7 +1183,8 @@ export type DailyPlanLoad = { plannedHours: number; unestimated: number; dailyHo
 export type DailyPlanWeekDay = { date: string; done: number; closed: boolean; items: DailyPlanItemRef[] };
 
 /** V55 (FR-55-12): the Today blocks that can be hidden. */
-export type TodayBlock = 'CHECK_IN' | 'HABITS' | 'ALSO_TODAY' | 'WEEK' | 'WHY';
+// V71 (FR-71-03): DAILY_LOG is the Daily Log card.
+export type TodayBlock = 'CHECK_IN' | 'HABITS' | 'ALSO_TODAY' | 'WEEK' | 'WHY' | 'DAILY_LOG';
 
 /** V55 (FR-55-12, FR-55-13): Customise Today, stored on the server. */
 export type TodayPreferences = { hiddenBlocks: TodayBlock[]; startOnToday: boolean };
@@ -1216,6 +1217,8 @@ export type DailyPlan = {
   focusPlanned?: boolean;
   /** V55 (BR-55-13): yesterday's unfinished Focus items. */
   yesterdayFocus?: DailyPlanItemRef[];
+  /** V71 (FR-71-09): whole days since the last plan activity. */
+  daysSinceActivity?: number | null;
 };
 
 // FR-59.1: what kind of thing a gratitude entry is about.

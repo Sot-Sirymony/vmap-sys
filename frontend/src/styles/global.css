@@ -6725,3 +6725,33 @@ h4 {
   color: var(--accent-foreground);
   font-weight: 700;
 }
+
+/* V71 (FR-71-20): the record drawer's main action, pinned to the bottom on a phone. */
+.record-phone-bar {
+  display: none;
+}
+
+@media (max-width: 599.95px) {
+  .record-detail--drawer {
+    position: relative;
+  }
+
+  .record-phone-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    order: 99;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: auto;
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--style-card-bg, #fff);
+    border-top: 1px solid var(--mui-palette-divider, rgba(0, 0, 0, 0.12));
+  }
+
+  .record-phone-bar .MuiButton-root {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

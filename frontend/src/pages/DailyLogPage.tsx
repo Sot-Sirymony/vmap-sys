@@ -19,6 +19,8 @@ import { createVerse, getDailyLog, getTopThree, saveDailyLog, saveTimeZone, scor
 import { getDailyPlan, saveDailyFocus } from '../api/dailyPlanApi';
 import { updateStepStatus } from '../api/stepApi';
 import { LifeAreaSelect } from '../components/growth/LifeAreaSelect';
+import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
+import { useSessionDraft } from '../hooks/useSessionDraft';
 import { ScaleButtons } from '../components/growth/ScaleButtons';
 import { PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { groupsOf } from '../components/today/todayModel';
@@ -552,11 +554,26 @@ function ReflectCard({ log, onSave }: { log: DailyLog; onSave: (request: DailyEn
   const [lesson, setLesson] = useState(log.entry?.lesson ?? '');
   const [whatHappened, setWhatHappened] = useState(log.entry?.whatHappened ?? '');
   const tooLong = whatHappened.length > MAX_WHAT_HAPPENED;
+  // V71 (FR-71-18): the reflection survives a reload in this tab, until it is saved.
+  const reflection = useMemo(() => ({ applied, lesson, whatHappened }), [applied, lesson, whatHappened]);
+  const draft = useSessionDraft(`reflection:${log.date}`, reflection,
+    (value) => !value.lesson.trim() && !value.whatHappened.trim());
   return (
     <Card>
       <CardHeader title={t('5. Reflect: this evening')} />
       <CardContent>
         <Stack spacing={2}>
+          {draft.offer && (
+            <DraftRestoreBar
+              onRestore={() => {
+                const found = draft.restore();
+                if (!found) return;
+                setApplied(found.applied);
+                setLesson(found.lesson);
+                setWhatHappened(found.whatHappened);
+              }}
+              onDiscard={draft.discard} />
+          )}
           {log.verseOfDay && <Typography variant="body2">{t('Verse')}: {log.verseOfDay.reference}: {log.verseOfDay.ownWords}</Typography>}
           {log.entry?.actionText && <Typography variant="body2">{t('Action')}: {log.entry.actionText}</Typography>}
           <Typography variant="subtitle2" id="applied-label">{t('Did I live it out today?')}</Typography>
@@ -572,7 +589,11 @@ function ReflectCard({ log, onSave }: { log: DailyLog; onSave: (request: DailyEn
             helperText={tooLong ? t('Keep it to 2,000 characters.') : `${whatHappened.length} / 2,000`} />
           <TextField size="small" label={t('Lesson')} value={lesson} multiline minRows={2} onChange={(event) => setLesson(event.target.value)} />
           <Button disabled={!applied || tooLong}
-            onClick={() => applied && onSave({ applied, lesson: lesson.trim(), whatHappened: whatHappened.trim() })}>{t('Save reflection')}</Button>
+            onClick={() => {
+              if (!applied) return;
+              draft.clear();
+              onSave({ applied, lesson: lesson.trim(), whatHappened: whatHappened.trim() });
+            }}>{t('Save reflection')}</Button>
         </Stack>
       </CardContent>
     </Card>

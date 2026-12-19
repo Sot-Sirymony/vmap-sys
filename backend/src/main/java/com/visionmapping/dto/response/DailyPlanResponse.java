@@ -36,7 +36,10 @@ public record DailyPlanResponse(
         List<WeekDay> week,
         // V55 (FR-55-06, BR-55-13): whether a Focus was saved for the date, and yesterday's unfinished Focus items.
         boolean focusPlanned,
-        List<ItemRef> yesterdayFocus
+        List<ItemRef> yesterdayFocus,
+        // V71 (FR-71-09): whole days from the user's last plan activity (a step, task or
+        // check-in change, as ActivityService reads it) to the date; 0 when there was some that day.
+        long daysSinceActivity
 ) {
 
     public DailyPlanResponse {

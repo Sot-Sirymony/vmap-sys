@@ -227,3 +227,22 @@ export function draftDailyReview(day: DayRecord) {
     nextActions: day.firstTomorrow ? line(day.firstTomorrow) : '',
   };
 }
+
+/**
+ * V71 (FR-71-09, Q-71-02): when Catch up is offered. Both thresholds live here
+ * so they are easy to change: 5 or more late items, or 3 or more days without
+ * plan activity with at least one late item.
+ */
+export const CATCH_UP_LATE = 5;
+export const CATCH_UP_AWAY_DAYS = 3;
+
+/** FR-71-11: the late items Catch up sorts, oldest first, then by priority (Plan my day's order). */
+export function catchUpItems(groups: DayGroups, today: string): DailyPlanItem[] {
+  const lateFocus = groups.focus.filter((item) => isLate(item, today));
+  return [...groups.late, ...lateFocus].sort(byLatenessThenPriority);
+}
+
+export function offerCatchUp(lateCount: number, daysAway: number | null | undefined): boolean {
+  if (lateCount >= CATCH_UP_LATE) return true;
+  return lateCount >= 1 && (daysAway ?? 0) >= CATCH_UP_AWAY_DAYS;
+}

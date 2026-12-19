@@ -4,6 +4,7 @@ import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher } from '../a
 import { logoutSession, refreshSession } from '../api/authApi';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
+import { clearAllDrafts } from '../utils/sessionDrafts';
 
 export type AuthContextValue = AuthState & {
   isAuthenticated: boolean;
@@ -164,6 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback((expired: boolean) => {
     clearApiCache();
     clearStored();
+    // V71 (FR-71-19): unsaved form text goes with the session.
+    clearAllDrafts();
     tokenRef.current = null;
     setAppearance(null);
     setSessionExpired(expired);

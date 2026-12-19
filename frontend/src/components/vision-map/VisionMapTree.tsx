@@ -19,6 +19,8 @@ import { safeHttpUrl } from '../../utils/safeUrl';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../../utils/taskBreakdown';
 import { BlockerRollupLink } from '../coaching/BlockerRollupLink';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
+import { GetHelpDialog } from '../obstacles/GetHelpDialog';
+import { STUCK_ACTIONS } from '../../utils/terms';
 import { GapStepDialog } from '../coaching/GapStepDialog';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { PriorityBadge } from '../common/PriorityBadge';
@@ -150,6 +152,9 @@ export function VisionMapTree({
   const [editingDream, setEditingDream] = useState(false);
   const [dreamEditStatus, setDreamEditStatus] = useState<DreamStatus | undefined>(undefined);
   const [breakTask, setBreakTask] = useState<TaskItem | null>(null);
+  // V71 (FR-71-14, FR-71-15): Get help from a blocked task or step; the obstacle is saved on it (D-17-1).
+  const [helpTask, setHelpTask] = useState<TaskItem | null>(null);
+  const [helpStep, setHelpStep] = useState<VisionStep | null>(null);
   const [pendingTaskMove, setPendingTaskMove] = useState<{ task: TaskItem; status: string } | null>(null);
   const [gapSourceStep, setGapSourceStep] = useState<VisionStep | null>(null);
 
@@ -554,7 +559,10 @@ export function VisionMapTree({
             onRestore={() => void mutations.restore('task', task.id)}
             onDeletePermanently={() => void mutations.remove('task', task.id)}
             archived={task.archived}
-            extraActions={canBreakDown(task) ? [{ label: tr('Break into smaller tasks'), onClick: () => setBreakTask(task) }] : []}
+            extraActions={[
+              ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpTask(task) }] : []),
+              ...(canBreakDown(task) ? [{ label: tr(STUCK_ACTIONS.breakDown), onClick: () => setBreakTask(task) }] : []),
+            ]}
             label={tr('Task actions')}
           />
         </div>
@@ -602,6 +610,7 @@ export function VisionMapTree({
             archived={step.archived}
             confirmArchive={() => archiveMessage('step', step)}
             extraActions={step.archived ? [] : [
+              ...(step.status === 'BLOCKED' ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpStep(step) }] : []),
               // V27 SR-FR-11: trim this step's tasks.
               { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) },
               ...(step.resources?.trim() ? [{ label: tr('Turn this gap into a step'), onClick: () => setGapSourceStep(step) }] : []),
@@ -711,6 +720,11 @@ export function VisionMapTree({
       {breakTask && (
         <BreakDownDialog token={token} task={breakTask} onClose={() => setBreakTask(null)}
           onSaved={() => { setBreakTask(null); void onDataChange(); }} />
+      )}
+      {(helpTask || helpStep) && (
+        <GetHelpDialog token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
+          onClose={() => { setHelpTask(null); setHelpStep(null); }}
+          onChanged={() => void onDataChange()} />
       )}
       {pendingTaskMove && (
         <WhatChangedDialog taskTitle={pendingTaskMove.task.title} onCancel={() => setPendingTaskMove(null)}

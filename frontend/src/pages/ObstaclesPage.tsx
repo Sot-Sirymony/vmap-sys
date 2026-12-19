@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import { followUpsBySource } from '../components/follow-ups/FollowUpHistory';
@@ -56,6 +56,9 @@ import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { tr } from '../i18n/translate';
+import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
+import { useSessionDraft } from '../hooks/useSessionDraft';
+import type { ObstacleTextField } from '../components/obstacles/useObstacleForm';
 
 export { hasNoNextAction, helperSummary };
 
@@ -217,10 +220,19 @@ export function ObstaclesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
+  // V71 (FR-71-18): the obstacle's text survives a reload in this tab. The private note never goes into it.
+  const draftText = useMemo(() => {
+    const { conflictPrivateNote: _privateNote, ...rest } = form.text;
+    return rest;
+  }, [form.text]);
+  const obstacleDraft = useSessionDraft((createOpen || crud.editingId !== null) ? `obstacle:${crud.editingId ?? 'new'}` : null,
+    draftText, (draft) => !draft.title.trim() && !draft.description.trim() && !draft.solution.trim());
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const success = await crud.save(form.toRequest());
     if (success) {
+      obstacleDraft.clear();
       form.clearAfterSave();
     }
     return success;
@@ -232,6 +244,7 @@ export function ObstaclesPage() {
   }
 
   function cancelEdit() {
+    obstacleDraft.clear();
     crud.cancelEdit();
     form.reset();
   }
@@ -384,6 +397,15 @@ export function ObstaclesPage() {
         onCreated={(keptOpen) => setOfferHelp(keptOpen ? null : lastCreated.current)}
         onCancelEdit={cancelEdit}
       >
+        {obstacleDraft.offer && (
+          <DraftRestoreBar
+            onRestore={() => {
+              const draft = obstacleDraft.restore();
+              if (!draft) return;
+              (Object.entries(draft) as [ObstacleTextField, string][]).forEach(([field, value]) => form.set(field)(value));
+            }}
+            onDiscard={obstacleDraft.discard} />
+        )}
         <ObstacleFormFields
           key={crud.editingId ?? 'new'}
           form={form} token={token} editingId={crud.editingId}
