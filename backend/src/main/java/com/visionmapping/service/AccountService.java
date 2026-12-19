@@ -127,6 +127,7 @@ public class AccountService {
             // V72: connected apps. The change log and allow requests point at connections, so first; tokens go
             // with their connections (ON DELETE CASCADE).
             "connector_changes",
+            "connector_previews",
             "oauth_authorization_requests",
             "oauth_grants",
             "connector_pilot_users",

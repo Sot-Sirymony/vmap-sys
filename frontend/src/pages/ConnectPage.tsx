@@ -23,6 +23,7 @@ import { forgetConnectRequest, pendingConnectRequest } from '../utils/connectReq
  * the browser here; the user is already signed in (ProtectedRoute). Reading
  * the plan is always included; changing it is a separate box, unticked by
  * default (Q-72-03). Allow is the one primary button (DESIGN.md).
+ * V72.1 (FR-72.1-30): a third box, archive and restore, only with changing.
  */
 export function ConnectPage() {
   const { token, user } = useAuth();
@@ -31,6 +32,7 @@ export function ConnectPage() {
   const [request, setRequest] = useState<ConsentRequest | null>(null);
   const [error, setError] = useState('');
   const [allowWrite, setAllowWrite] = useState(false);
+  const [allowArchive, setAllowArchive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -61,7 +63,12 @@ export function ConnectPage() {
 
   const allow = () => {
     if (!token || !key) return;
-    const scopes = ['plan.read', ...(allowWrite ? ['plan.write'] : []), 'offline_access'];
+    const scopes = [
+      'plan.read',
+      ...(allowWrite ? ['plan.write'] : []),
+      ...(allowWrite && allowArchive ? ['plan.archive'] : []),
+      'offline_access',
+    ];
     void finish(() => approveConsentRequest(token, key, scopes));
   };
 
@@ -71,6 +78,8 @@ export function ConnectPage() {
   };
 
   const asksWrite = request?.scopes.includes('plan.write') ?? false;
+  // Claude asks for every scope it supports; archive is offered whenever changing is.
+  const asksArchive = asksWrite;
 
   return (
     <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
@@ -127,7 +136,28 @@ export function ConnectPage() {
                           <Box>
                             <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Add and change items in my plan')}</Typography>
                             <Typography variant="body2" color="text.secondary">
-                              {tr('Claude asks you before each change. It can never delete or archive anything.')}
+                              {tr('Edit titles, dates, priorities, statuses, progress and order; move items; add notes, helpers, partners, messages and reviews. Claude shows you each change first, and you can undo it for 7 days.')}
+                            </Typography>
+                          </Box>
+                        )}
+                      />
+                    )}
+                    {asksArchive && (
+                      <FormControlLabel
+                        disabled={!allowWrite}
+                        control={(
+                          <Checkbox
+                            checked={allowWrite && allowArchive}
+                            onChange={(event) => setAllowArchive(event.target.checked)}
+                          />
+                        )}
+                        label={(
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Archive and restore items')}</Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {allowWrite
+                                ? tr('Claude shows what else is affected and asks you first. Archived items can be restored. Nothing is ever deleted.')
+                                : tr('Tick the box above first.')}
                             </Typography>
                           </Box>
                         )}

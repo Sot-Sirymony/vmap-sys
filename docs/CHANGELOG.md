@@ -17,6 +17,40 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 72.1.0 — Claude can change everything: edits, start dates, a 12-month timeline, archive and undo (built; awaiting UAT, the Khmer review and sign-off)
+
+Implements [BRD 72.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v72.1.0.md), all phases (1a, 1b, 2, 3, 4),
+on the proposed answers to Q-72.1-01 to Q-72.1-07. Migration `V156__plan_start_dates_and_connector_undo.sql` adds
+`start_date` to dreams, goals and steps; before and after values, a batch id and `undone_at` to `connector_changes`;
+and the `connector_previews` table.
+
+- **Start dates** (FR-72.1-34 to 37): dreams, goals and steps have an optional start date in the API, the forms
+  (Dreams, Goals, Steps, the dream edit dialog, the Timeline's add form), the record details and the Excel
+  workbook. A start after the target date is refused. The Timeline draws bars from the start date when set.
+- **Phase 1, edit** (MCP tools): `add_vision_area`, `update_vision_area`, `add_dream` (asks the clarity questions
+  when parts are missing), `update_dream` (also making it the current dream), `update_goal` (`confirm_override`
+  for Completed), `update_step`, a wider `update_task`, `set_progress`, `reorder` and `move_item`. Each update
+  changes only the fields sent and answers the before and after values.
+- **Phase 2, timeline**: `preview_plan_changes` (up to 100 changes; a dry run in a rolled-back transaction lists
+  what would be refused and parent-child date warnings), `apply_plan_changes` (all or nothing; refused when the
+  preview expired after 30 minutes, was applied, or an item changed since), `shift_dates` and `list_date_problems`.
+- **Phase 3, records**: `update_obstacle`, `add_helper`, `update_helper`, `link_helper`, `add_partner`,
+  `update_partner`, `draft_message`, `update_message`, `mark_message_sent`, `add_review`, `update_review`,
+  `add_progress_note`.
+- **Phase 4, archive and undo**: a new scope `plan.archive`, only with `plan.write`, a third unticked box on the
+  consent page. `archive_item` shows what else is affected and needs confirmation (20 an hour); `restore_item`.
+  `undo_change` and `list_my_changes` in Claude, and **Undo** in Account → Connected apps
+  (`POST /api/v1/connector/changes/{id}/undo`): 7 days, refused after a later change, a batch as a whole. Changes
+  older than 90 days and old previews are deleted each night.
+- **Help page**: what Claude can now do, Undo, and prompts to try, including a 12-month timeline.
+- **Under the hood**: the tool list is split into providers (`McpCoreTools`, `McpPlanEditTools`,
+  `McpTimelineTools`, `McpRecordTools`, `McpArchiveTools`) under one registry. Every connector write clears the
+  person's cached reads at once (`UserCacheEvictor.evictNow`), so reads in the same call and after a rolled-back
+  preview are fresh. Decision D-72.1-04: undoing an "added" change needs only `plan.write`.
+- **Tests**: `ClaudeConnectorEditFlowTests` (8 flows), `McpRecordMergeTest`, an access sweep entry for the undo
+  endpoint; frontend tests for the consent page, Connected apps Undo, the help page, timeline start dates and Khmer
+  entries (`khmerV72_1.test.ts`). UAT: [UAT_V72_1.md](UAT_V72_1.md). Khmer review: [km-review-v72-1.csv](km-review-v72-1.csv).
+
 ## 72.0.0 — Use VMS in Claude: a custom connector with Sign in with VMS (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 72.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v72.0.0.md), FR-72-01 to FR-72-21, on the

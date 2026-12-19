@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import type {
-  ConnectorAdminSettings, ConnectorClient, ConnectorMode, ConnectorStatus, ConsentRequest, CreatedConnectorClient,
+  ConnectorAdminSettings, ConnectorClient, ConnectorMode, ConnectorStatus, ConnectorUndone, ConsentRequest, CreatedConnectorClient,
 } from '../types/connector';
 
 /** V72 (BRD V72.0.0): connect Claude to the plan, and see or end connections. */
@@ -21,6 +21,11 @@ export function approveConsentRequest(token: string, key: string, scopes: string
 
 export function denyConsentRequest(token: string, key: string) {
   return apiClient<{ redirectUrl: string }>(`/connector/requests/${encodeURIComponent(key)}/deny`, { method: 'POST', token });
+}
+
+/** V72.1 (FR-72.1-31): undo one change made through Claude (a batch as a whole). */
+export function undoConnectorChange(token: string, changeId: number) {
+  return apiClient<ConnectorUndone>(`/connector/changes/${changeId}/undo`, { method: 'POST', token });
 }
 
 export function disconnectApp(token: string, grantId: number) {

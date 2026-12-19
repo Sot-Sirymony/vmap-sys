@@ -305,7 +305,8 @@ public class PlanAssistantService {
                 default -> throw new BusinessRuleException("That part of a goal cannot be changed here.");
             }
             GoalRequest update = new GoalRequest(dream.getId(), title, goal.getDescription(), success, goal.getPriority(),
-                    goal.getLetterRank(), date, goal.getStatus(), goal.isMoonshot(), goal.getMoonshotVision(), goal.getScheduleMode());
+                    goal.getLetterRank(), date, goal.getStatus(), goal.isMoonshot(), goal.getMoonshotVision(), goal.getScheduleMode(),
+                    null, goal.getStartDate());
             check(update);
             return new AssistantApplied("GOAL", goalService.updateGoal(goal.getId(), update).id());
         }
@@ -323,7 +324,7 @@ public class PlanAssistantService {
             // Resources, hours and "starts after" left out keep what is saved.
             VisionStepRequest update = new VisionStepRequest(step.getGoal().getId(), title, step.getDescription(), owner,
                     step.getSequenceNumber() == null ? 1 : step.getSequenceNumber(), step.isComplex(), step.getPriority(), date,
-                    step.getStatus(), null, null, null);
+                    step.getStatus(), null, null, null, null, step.getStartDate());
             check(update);
             return new AssistantApplied("STEP", stepService.updateStep(step.getId(), update).id());
         }

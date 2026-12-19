@@ -2,19 +2,21 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { disconnectApp, getConnectorStatus } from '../../api/connectorApi';
+import { disconnectApp, getConnectorStatus, undoConnectorChange } from '../../api/connectorApi';
 import type { ConnectorStatus } from '../../types/connector';
 import { ConnectedAppsCard } from './ConnectedAppsCard';
 
-vi.mock('../../api/connectorApi', () => ({ getConnectorStatus: vi.fn(), disconnectApp: vi.fn() }));
+vi.mock('../../api/connectorApi', () => ({ getConnectorStatus: vi.fn(), disconnectApp: vi.fn(), undoConnectorChange: vi.fn() }));
 
 const connected: ConnectorStatus = {
   available: true,
   mcpUrl: 'https://vms.example/mcp',
   apps: [{ id: 7, appName: 'Claude', scopes: ['plan.read', 'plan.write'], connectedAt: '2026-12-01T08:00:00Z', lastUsedAt: '2026-12-18T08:00:00Z' }],
   recentChanges: [
-    { appName: 'Claude', tool: 'add_task', recordKind: 'TASK', recordId: 12, recordCode: 'T-012', action: 'added', changedAt: '2026-12-18T08:00:00Z' },
-    { appName: 'Claude', tool: 'add_obstacle', recordKind: 'OBSTACLE', recordId: 3, recordCode: null, action: 'added', changedAt: '2026-12-18T08:00:00Z' },
+    { id: 1, appName: 'Claude', tool: 'add_task', recordKind: 'TASK', recordId: 12, recordCode: 'T-012', action: 'added',
+      changedAt: '2026-12-18T08:00:00Z', canUndo: false, undoneAt: null, batchId: null },
+    { id: 2, appName: 'Claude', tool: 'add_obstacle', recordKind: 'OBSTACLE', recordId: 3, recordCode: null, action: 'added',
+      changedAt: '2026-12-18T08:00:00Z', canUndo: false, undoneAt: null, batchId: null },
   ],
 };
 
@@ -46,6 +48,55 @@ describe('ConnectedAppsCard (V72 FR-72-07, FR-72-18)', () => {
 
     await waitFor(() => expect(disconnectApp).toHaveBeenCalledWith('token', 7));
     expect(await screen.findByText('No apps are connected.')).toBeInTheDocument();
+  });
+
+  it('says how to add archive, and undoes a change after asking (V72.1 FR-72.1-31)', async () => {
+    const withUndo: ConnectorStatus = {
+      ...connected,
+      recentChanges: [{
+        id: 9, appName: 'Claude', tool: 'apply_plan_changes', recordKind: 'DREAM', recordId: 4, recordCode: 'D-004', action: 'updated',
+        changedAt: '2026-12-18T08:00:00Z', canUndo: true, undoneAt: null, batchId: 'pv_1',
+      }],
+    };
+    vi.mocked(getConnectorStatus).mockResolvedValueOnce(withUndo).mockResolvedValueOnce({
+      ...withUndo, recentChanges: [{ ...withUndo.recentChanges[0], canUndo: false, undoneAt: '2026-12-18T09:00:00Z' }],
+    });
+    vi.mocked(undoConnectorChange).mockResolvedValue({ changes: 3, items: ['D-004', 'G-001', 'S-002'], batch: 'pv_1' });
+    renderCard();
+
+    expect(await screen.findByText(/To let Claude archive and restore items/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'D-004 changed' })).toHaveAttribute('href', '/dreams/4');
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/made together with others/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() => expect(undoConnectorChange).toHaveBeenCalledWith('token', 9));
+    expect(await screen.findByText('Undone: 3 changes.')).toBeInTheDocument();
+    expect(await screen.findByText(/undone/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('shows why an undo was refused', async () => {
+    const withUndo: ConnectorStatus = {
+      ...connected,
+      apps: [{ ...connected.apps[0], scopes: ['plan.read', 'plan.write', 'plan.archive'] }],
+      recentChanges: [{
+        id: 5, appName: 'Claude', tool: 'update_step', recordKind: 'STEP', recordId: 2, recordCode: 'S-002', action: 'updated',
+        changedAt: '2026-12-18T08:00:00Z', canUndo: true, undoneAt: null, batchId: null,
+      }],
+    };
+    vi.mocked(getConnectorStatus).mockResolvedValue(withUndo);
+    vi.mocked(undoConnectorChange).mockRejectedValue(new Error('S-002 was changed again after this.'));
+    renderCard();
+
+    expect(await screen.findByText(/Can read, change and archive in your plan/)).toBeInTheDocument();
+    expect(screen.queryByText(/To let Claude archive and restore items/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/goes back to how it was/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('S-002 was changed again after this.')).toBeInTheDocument();
   });
 
   it('says when the connector is not on for this account', async () => {

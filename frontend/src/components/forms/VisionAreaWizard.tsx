@@ -97,6 +97,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
       await createDream(token, {
         visionAreaId: createdArea.id,
         title: dreamTitle.trim(),
+        startDate: null,
         dreamType: 'LONG_TERM',
         priority: 'MEDIUM',
         status: 'IDEA',

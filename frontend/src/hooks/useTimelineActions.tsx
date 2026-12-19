@@ -108,14 +108,14 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
       if (kind === 'goal') {
         await createGoal(token, {
           dreamId: parent.id, title: title.trim(), priority, status: 'NOT_STARTED',
-          moonshot: false, scheduleMode: 'BOTTOM_UP', targetDate: endDate || undefined,
+          moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: startDate || null, targetDate: endDate || undefined,
         });
       } else if (kind === 'step') {
         const nextSequence = steps.filter((step) => step.goalId === parent.id)
           .reduce((max, step) => Math.max(max, step.sequenceNumber), 0) + 1;
         await createStep(token, {
           goalId: parent.id, title: title.trim(), owner: owner.trim(), sequenceNumber: nextSequence,
-          complex: false, priority, targetDate: endDate || undefined, status: 'NOT_STARTED',
+          complex: false, priority, startDate: startDate || null, targetDate: endDate || undefined, status: 'NOT_STARTED',
         });
       } else {
         await createTask(token, {
@@ -229,12 +229,10 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
                 {PRIORITIES.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
               </Select>
             </label>
-            {adding.kind === 'task' && (
-              <label>
-                {tr('Start Date')}
-                <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-              </label>
-            )}
+            <label>
+              {tr('Start Date')}
+              <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+            </label>
             <label>
               {endLabel}
               <Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />

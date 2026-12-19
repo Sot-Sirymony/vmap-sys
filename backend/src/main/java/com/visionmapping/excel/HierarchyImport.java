@@ -162,7 +162,9 @@ class HierarchyImport {
                     null,
                     null,
                     ScheduleMode.BOTTOM_UP,
-                    null, null, null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, null,
+                    // V72.1 (FR-72.1-37): the last column, empty in older workbooks.
+                    reader.dateOrNull(10));
             long newId = dreamService.createDream(valid(request)).id();
             mapWorkbookId(reader, newDreamIds, newId);
         });
@@ -182,7 +184,9 @@ class HierarchyImport {
                     reader.enumValue(WorkStatus.class, 7, STATUS),
                     false,
                     null,
-                    ScheduleMode.BOTTOM_UP);
+                    ScheduleMode.BOTTOM_UP,
+                    null,
+                    reader.dateOrNull(9));
             long newId = goalService.createGoal(valid(request)).id();
             mapWorkbookId(reader, newGoalIds, newId);
         });
@@ -201,7 +205,8 @@ class HierarchyImport {
                     reader.enumValue(Priority.class, 6, PRIORITY),
                     reader.dateOrNull(7),
                     reader.enumValue(WorkStatus.class, 8, STATUS),
-                    null, null, null);
+                    null, null, null, null,
+                    reader.dateOrNull(12));
             long newId = stepService.createStep(valid(request)).id();
             mapWorkbookId(reader, newStepIds, newId);
         });

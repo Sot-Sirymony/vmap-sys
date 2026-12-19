@@ -1,0 +1,444 @@
+package com.visionmapping.service.connector.mcp;
+
+import static com.visionmapping.service.connector.mcp.McpArgs.optionalEnum;
+import static com.visionmapping.service.connector.mcp.McpArgs.parseId;
+import static com.visionmapping.service.connector.mcp.McpArgs.text;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.visionmapping.dto.response.DailyPlanResponse;
+import com.visionmapping.dto.response.DreamResponse;
+import com.visionmapping.dto.response.GoalResponse;
+import com.visionmapping.dto.response.ObstacleHelperLinkResponse;
+import com.visionmapping.dto.response.ObstacleResponse;
+import com.visionmapping.dto.response.TaskItemResponse;
+import com.visionmapping.dto.response.VisionStepResponse;
+import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.ConnectorChange;
+import com.visionmapping.entity.enums.Priority;
+import com.visionmapping.entity.enums.WorkStatus;
+import com.visionmapping.repository.ConnectorChangeRepository;
+import com.visionmapping.security.ConnectorAuthentication;
+import com.visionmapping.service.DreamService;
+import com.visionmapping.service.GoalService;
+import com.visionmapping.service.TaskItemService;
+import com.visionmapping.service.VisionStepService;
+import com.visionmapping.service.connector.ConnectorProperties;
+import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.UserCacheEvictor;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
+import java.time.Clock;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
+import org.springframework.lang.Nullable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+
+/**
+ * V72.1: what the connector tools share: finding records, short summaries,
+ * partial edits and the "via Claude" change history with before and after
+ * values (FR-72.1-11, FR-72.1-33).
+ */
+@Component
+@RequiredArgsConstructor
+public class McpSupport {
+
+    private final DreamService dreams;
+    private final GoalService goals;
+    private final VisionStepService steps;
+    private final TaskItemService tasks;
+    private final McpRecords records;
+    private final McpRecordMerge merge;
+    private final EntityLookup lookup;
+    private final ConnectorProperties properties;
+    private final ConnectorChangeRepository changes;
+    private final Validator validator;
+    private final Clock clock;
+    private final UserCacheEvictor cacheEvictor;
+
+    McpRecords records() {
+        return records;
+    }
+
+    McpRecordMerge merge() {
+        return merge;
+    }
+
+    Clock clock() {
+        return clock;
+    }
+
+    String frontendUrl() {
+        return properties.frontendUrl();
+    }
+
+    // ------------------------------------------------------------------ resolving
+
+    DreamResponse resolveDream(String ref) {
+        List<DreamResponse> all = dreams.listDreams(ArchiveFilter.ACTIVE_ONLY);
+        String upper = ref.strip().toUpperCase(Locale.ROOT);
+        Long id = parseId(ref);
+        List<DreamResponse> found = all.stream()
+                .filter(dream -> upper.equals(dream.code()) || (id != null && id.equals(dream.id())))
+                .toList();
+        if (found.isEmpty()) {
+            String lower = ref.strip().toLowerCase(Locale.ROOT);
+            found = all.stream().filter(dream -> dream.title() != null && dream.title().toLowerCase(Locale.ROOT).contains(lower)).toList();
+        }
+        if (found.size() == 1) {
+            return found.get(0);
+        }
+        if (found.isEmpty()) {
+            throw new McpToolException("No dream matches \"" + ref + "\". Use list_dreams to see the user's dreams.");
+        }
+        throw new McpToolException("More than one dream matches \"" + ref + "\": "
+                + String.join(", ", found.stream().map(DreamResponse::code).toList()) + ". Use the code.");
+    }
+
+    GoalResponse resolveGoal(String ref) {
+        return resolve(goals.listGoals(ArchiveFilter.ACTIVE_ONLY), GoalResponse::code, GoalResponse::id, ref, "goal");
+    }
+
+    VisionStepResponse resolveStep(String ref) {
+        return resolve(steps.listSteps(ArchiveFilter.ACTIVE_ONLY), VisionStepResponse::code, VisionStepResponse::id, ref, "step");
+    }
+
+    TaskItemResponse resolveTask(String ref) {
+        return resolve(tasks.listTasks(ArchiveFilter.ACTIVE_ONLY), TaskItemResponse::code, TaskItemResponse::id, ref, "task");
+    }
+
+    static <T> T resolve(List<T> all, Function<T, String> code, Function<T, Long> id, String ref, String label) {
+        Long wanted = parseId(ref);
+        String upper = ref.strip().toUpperCase(Locale.ROOT);
+        return all.stream()
+                .filter(item -> upper.equals(code.apply(item)) || (wanted != null && wanted.equals(id.apply(item))))
+                .findFirst()
+                .orElseThrow(() -> new McpToolException("No open " + label + " matches \"" + ref
+                        + "\". Use find_items to look it up."));
+    }
+
+    static <T> T byCode(List<T> all, Function<T, String> code, String wanted, String label) {
+        return all.stream().filter(item -> wanted.equals(code.apply(item))).findFirst()
+                .orElseThrow(() -> new McpToolException("No " + label + " has the code " + wanted + "."));
+    }
+
+    // ------------------------------------------------------------------ editing
+
+    /** The result of one edit: the record after it and the fields it changed. */
+    record Edit(Object after, McpRecordMerge.Diff diff) {
+    }
+
+    /**
+     * Changes only the given request fields of one record (FR-72.1-01 to 06),
+     * through the app's own update service, and stores what changed.
+     */
+    Edit edit(String tool, McpKind kind, Object current, Map<String, ?> fieldChanges, @Nullable String batchId) {
+        Class<?> type = Objects.requireNonNull(records.requestType(kind));
+        Object request = valid(merge.merge(current, type, fieldChanges));
+        Long id = records.id(current);
+        Object after = records.update(kind, id, request);
+        McpRecordMerge.Diff diff = merge.diff(current, after, McpRecordMerge.fields(type));
+        if (!diff.isEmpty()) {
+            recordChange(tool, kind.name(), id, records.code(after), "updated", diff, batchId);
+        }
+        return new Edit(after, diff);
+    }
+
+    /** FR-72.1-11: the new values, the fields that changed and the app link. */
+    Map<String, Object> editAnswer(McpKind kind, Edit edit) {
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("updated", summary(kind, edit.after()));
+        answer.put("changed", edit.diff().after().keySet().stream().map(McpSupport::snake).toList());
+        if (edit.diff().isEmpty()) {
+            answer.put("note", "Nothing changed: the values were already set.");
+        }
+        return answer;
+    }
+
+    static String snake(String camel) {
+        return camel.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
+    }
+
+    // ---------------------------------------------------------------- summaries
+
+    /** A short summary of any record, for kinds without their own. */
+    Map<String, Object> summary(McpKind kind, Object response) {
+        if (response instanceof DreamResponse dream) {
+            return dreamSummary(dream);
+        }
+        if (response instanceof GoalResponse goal) {
+            return goalSummary(goal);
+        }
+        if (response instanceof VisionStepResponse step) {
+            return stepSummary(step);
+        }
+        if (response instanceof TaskItemResponse task) {
+            return taskSummary(task);
+        }
+        if (response instanceof ObstacleResponse obstacle) {
+            return obstacleSummary(obstacle);
+        }
+        JsonNode node = merge.tree(response);
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("kind", kind.name());
+        item.put("id", node.path("id").asLong());
+        for (String field : List.of("code", "name", "title", "subject", "reviewType", "reviewDate", "status", "priority",
+                "supportType", "helpStatus", "followUpDate", "progressPercentAfter")) {
+            JsonNode value = node.get(field);
+            if (value != null && !value.isNull()) {
+                item.put(snake(field), value.isNumber() ? value.numberValue() : value.asText());
+            }
+        }
+        if (node.path("archived").asBoolean(false)) {
+            item.put("archived", true);
+        }
+        item.put("link", frontendUrl() + kind.path(node.path("id").asLong()));
+        return item;
+    }
+
+    Map<String, Object> dreamSummary(DreamResponse dream) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("kind", "DREAM");
+        item.put("id", dream.id());
+        item.put("code", dream.code());
+        item.put("title", dream.title());
+        item.put("status", text(dream.status()));
+        item.put("priority", text(dream.priority()));
+        item.put("start_date", text(dream.startDate()));
+        item.put("target_date", text(dream.targetDate()));
+        item.put("progress", dream.progressPercent());
+        if (dream.archived()) {
+            item.put("archived", true);
+        }
+        item.put("link", frontendUrl() + "/dreams/" + dream.id());
+        return item;
+    }
+
+    Map<String, Object> goalSummary(GoalResponse goal) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("kind", "GOAL");
+        item.put("id", goal.id());
+        item.put("code", goal.code());
+        item.put("title", goal.title());
+        item.put("status", text(goal.status()));
+        item.put("priority", text(goal.priority()));
+        item.put("start_date", text(goal.startDate()));
+        item.put("target_date", text(goal.targetDate()));
+        item.put("progress", goal.progressPercent());
+        if (goal.archived()) {
+            item.put("archived", true);
+        }
+        item.put("link", frontendUrl() + "/goals/" + goal.id());
+        return item;
+    }
+
+    Map<String, Object> stepSummary(VisionStepResponse step) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("kind", "STEP");
+        item.put("id", step.id());
+        item.put("code", step.code());
+        item.put("title", step.title());
+        item.put("status", text(step.status()));
+        item.put("owner", step.owner());
+        item.put("start_date", text(step.startDate()));
+        item.put("target_date", text(step.targetDate()));
+        item.put("progress", step.progressPercent());
+        if (step.archived()) {
+            item.put("archived", true);
+        }
+        item.put("link", frontendUrl() + "/steps/" + step.id());
+        return item;
+    }
+
+    Map<String, Object> taskSummary(TaskItemResponse task) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("kind", "TASK");
+        item.put("id", task.id());
+        item.put("code", task.code());
+        item.put("title", task.title());
+        item.put("status", text(task.status()));
+        item.put("owner", task.owner());
+        item.put("priority", text(task.priority()));
+        item.put("start_date", text(task.startDate()));
+        item.put("due_date", text(task.dueDate()));
+        item.put("progress", task.progressPercent());
+        if (task.blockerReason() != null && task.status() == WorkStatus.BLOCKED) {
+            item.put("blocker_reason", task.blockerReason());
+        }
+        if (task.nextAction() != null) {
+            item.put("next_action", task.nextAction());
+        }
+        if (task.archived()) {
+            item.put("archived", true);
+        }
+        item.put("link", frontendUrl() + "/tasks/" + task.id());
+        return item;
+    }
+
+    List<Map<String, Object>> planItems(@Nullable List<DailyPlanResponse.Item> items) {
+        if (items == null) {
+            return List.of();
+        }
+        return items.stream().limit(McpArgs.MAX_LIST).map(planItem -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("kind", planItem.kind().name());
+            item.put("id", planItem.id());
+            item.put("code", planItem.code());
+            item.put("title", planItem.title());
+            item.put("status", text(planItem.status()));
+            item.put("due_date", text(planItem.dueDate()));
+            item.put("overdue", planItem.overdue());
+            item.put("dream", planItem.dreamTitle());
+            if (planItem.details() != null && planItem.details().blockerReason() != null) {
+                item.put("blocker_reason", planItem.details().blockerReason());
+            }
+            if (planItem.details() != null && planItem.details().nextAction() != null) {
+                item.put("next_action", planItem.details().nextAction());
+            }
+            String path = planItem.kind() == DailyPlanResponse.Kind.TASK ? "/tasks/" : "/steps/";
+            item.put("link", frontendUrl() + path + planItem.id());
+            return item;
+        }).toList();
+    }
+
+    /** An obstacle without its conflict and criticism fields (BR-72-04). */
+    Map<String, Object> obstacleSummary(ObstacleResponse obstacle) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("kind", "OBSTACLE");
+        item.put("id", obstacle.id());
+        item.put("title", obstacle.title());
+        item.put("type", text(obstacle.obstacleType()));
+        item.put("severity", text(obstacle.severity()));
+        item.put("status", text(obstacle.status()));
+        if (obstacle.solution() != null) {
+            item.put("solution", obstacle.solution());
+        }
+        item.put("helpers", obstacle.helpers() == null ? 0 : obstacle.helpers().size());
+        if (obstacle.archived()) {
+            item.put("archived", true);
+        }
+        return item;
+    }
+
+    Map<String, Object> helperLinkSummary(ObstacleHelperLinkResponse helper) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("helper_id", helper.helperId());
+        item.put("code", helper.code());
+        item.put("name", helper.name());
+        item.put("kind", text(helper.kind()));
+        item.put("help_status", text(helper.helpStatus()));
+        if (helper.note() != null) {
+            item.put("note", helper.note());
+        }
+        if (helper.partnerId() != null) {
+            item.put("partner", lookup.partner(helper.partnerId()).getName());
+        }
+        return item;
+    }
+
+    // ------------------------------------------------------------------ history
+
+    /** FR-72-18, FR-72.1-33: one "via Claude" change, with the values it set. */
+    ConnectorChange recordChange(String tool, String kind, Long recordId, @Nullable String code, String action,
+                                 @Nullable McpRecordMerge.Diff diff, @Nullable String batchId) {
+        Long grantId = null;
+        String appName = "Claude";
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof ConnectorAuthentication connector) {
+            grantId = connector.access().grant().getId();
+            appName = connector.access().grant().getClient().getName();
+        }
+        evictCaches();
+        return changes.save(ConnectorChange.builder()
+                .userId(lookup.userId())
+                .grantId(grantId)
+                .appName(appName.length() <= 120 ? appName : appName.substring(0, 120))
+                .tool(tool)
+                .recordKind(kind)
+                .recordId(recordId)
+                .recordCode(code == null || code.length() <= 20 ? code : code.substring(0, 20))
+                .action(action)
+                .changedAt(clock.instant())
+                .beforeValues(diff == null ? null : merge.write(diff.before()))
+                .afterValues(diff == null ? null : merge.write(diff.after()))
+                .batchId(batchId)
+                .build());
+    }
+
+    /** Later reads in this call see its writes, and nothing read in a rolled-back try stays cached. */
+    void evictCaches() {
+        cacheEvictor.evictNow(lookup.userId());
+    }
+
+    ConnectorChange recordAdded(String tool, McpKind kind, Object response) {
+        return recordChange(tool, kind.name(), records.id(response), records.code(response), "added", null, null);
+    }
+
+    /** The first change of an applied preview, which undoes the whole batch. */
+    @Nullable
+    Long firstChangeOf(String batchId) {
+        List<ConnectorChange> batch = changes.findByUserIdAndBatchIdOrderByIdDesc(lookup.userId(), batchId);
+        return batch.isEmpty() ? null : batch.get(batch.size() - 1).getId();
+    }
+
+    /** The grant of the calling connection, or null outside a connector call. */
+    @Nullable
+    Long grantId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication instanceof ConnectorAuthentication connector ? connector.access().grant().getId() : null;
+    }
+
+    // ------------------------------------------------------------------ support
+
+    <T> T valid(T request) {
+        Set<ConstraintViolation<T>> violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            ConstraintViolation<T> first = violations.stream()
+                    .min(Comparator.comparing(violation -> violation.getPropertyPath().toString())).orElseThrow();
+            throw new McpToolException(snake(first.getPropertyPath().toString()) + ": " + first.getMessage());
+        }
+        return request;
+    }
+
+    String defaultOwner() {
+        AppUser user = lookup.currentUser();
+        return user.getFullName() == null || user.getFullName().isBlank() ? "Me" : user.getFullName();
+    }
+
+    @Nullable
+    String zoneName() {
+        return lookup.currentUser().getReminderTimeZone();
+    }
+
+    LocalDate today() {
+        String zone = zoneName();
+        try {
+            return LocalDate.now(clock.withZone(zone == null || zone.isBlank() ? clock.getZone() : ZoneId.of(zone)));
+        } catch (DateTimeException badZone) {
+            return LocalDate.now(clock);
+        }
+    }
+
+    static Priority priority(JsonNode args) {
+        return Objects.requireNonNullElse(optionalEnum(args, "priority", Priority.class), Priority.MEDIUM);
+    }
+
+    /** Adds a field change when Claude sent the argument; "" or null clears an optional field. */
+    static void put(Map<String, Object> changes, JsonNode args, String argument, String field, Function<JsonNode, Object> read) {
+        if (args.has(argument)) {
+            changes.put(field, read.apply(args));
+        }
+    }
+}

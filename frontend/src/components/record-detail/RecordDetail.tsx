@@ -597,6 +597,8 @@ export function RecordDetail({
         ),
       },
       { label: tr('Priority'), value: prioritySelect(step.priority, (next) => save(() => saveStep({ priority: next }))()) },
+      // V72.1 (FR-72.1-35): the start date, beside the target date.
+      { label: tr('Start date'), value: dateInput(tr('Start date'), step.startDate ?? undefined, (next) => save(() => saveStep({ startDate: next || null }))()) },
       { label: tr('Target date'), value: dateInput(tr('Target date'), step.targetDate, (next) => save(() => saveStep({ targetDate: next || undefined }))()) },
       {
         label: tr('Progress'),
@@ -613,6 +615,8 @@ export function RecordDetail({
     detailRows.push(
       { label: tr('Dream'), value: dream ? <Link to={`/dreams/${dream.id}`}>{dream.title}</Link> : <span>—</span> },
       { label: tr('Priority'), value: prioritySelect(goal.priority, (next) => save(() => saveGoal({ priority: next }))()) },
+      // V72.1 (FR-72.1-35): the start date, beside the target date.
+      { label: tr('Start date'), value: dateInput(tr('Start date'), goal.startDate ?? undefined, (next) => save(() => saveGoal({ startDate: next || null }))()) },
       { label: tr('Target date'), value: dateInput(tr('Target date'), goal.targetDate, (next) => save(() => saveGoal({ targetDate: next || undefined }))()) },
       {
         label: tr('Progress'),

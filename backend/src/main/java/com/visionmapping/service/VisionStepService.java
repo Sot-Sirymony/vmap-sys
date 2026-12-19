@@ -23,6 +23,7 @@ import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ObstacleAnchorSync;
 import com.visionmapping.service.support.PermanentDeleteCascade;
+import com.visionmapping.service.support.PlanDates;
 import com.visionmapping.service.support.ProgressCalculator;
 import com.visionmapping.service.support.ProgressOverride;
 import java.math.BigDecimal;
@@ -71,6 +72,7 @@ public class VisionStepService {
 
     /** CLAUDE.md Core Business Rule 3: the new record belongs to one goal, which must be the caller's own. */
     public VisionStepResponse createStep(VisionStepRequest request) {
+        PlanDates.requireStartNotAfterTarget(request.startDate(), request.targetDate());
         AppUser user = lookup.currentUser();
         Goal goal = lookup.goal(request.goalId());
         VisionStep entity = VisionStep.builder()
@@ -84,6 +86,7 @@ public class VisionStepService {
                 .sequenceNumber(request.sequenceNumber())
                 .complex(request.complex())
                 .priority(request.priority())
+                .startDate(request.startDate())
                 .targetDate(request.targetDate())
                 .status(request.status())
                 .resources(blankToNull(request.resources()))
@@ -107,8 +110,10 @@ public class VisionStepService {
     }
 
     public VisionStepResponse updateStep(Long id, VisionStepRequest request) {
+        PlanDates.requireStartNotAfterTarget(request.startDate(), request.targetDate());
         VisionStep entity = lookup.step(id);
         Goal oldGoal = entity.getGoal();
+        entity.setStartDate(request.startDate());
         entity.setGoal(lookup.goal(request.goalId()));
         entity.setTitle(request.title());
         entity.setDescription(request.description());

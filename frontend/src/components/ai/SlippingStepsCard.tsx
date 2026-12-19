@@ -92,6 +92,7 @@ export function SlippingStepsCard({ token }: { token: string | null }) {
       sequenceNumber: 0,
       complex: false,
       priority: 'HIGH',
+      startDate: null,
       targetDate: date ?? localDateIso(soon),
       status: 'NOT_STARTED',
     });

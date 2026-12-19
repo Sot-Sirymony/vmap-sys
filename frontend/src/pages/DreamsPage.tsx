@@ -90,6 +90,8 @@ export function DreamsPage() {
   const [priority, setPriority] = useState<Priority>('HIGH');
   const [letterRank, setLetterRank] = useState('');
   const [targetDate, setTargetDate] = useState('');
+  // V72.1 (FR-72.1-35): optional start date.
+  const [startDate, setStartDate] = useState('');
   const [status, setStatus] = useState<DreamStatus>('ACTIVE');
   const [moonshot, setMoonshot] = useState(false);
   const [moonshotVision, setMoonshotVision] = useState('');
@@ -210,6 +212,7 @@ export function DreamsPage() {
       dreamType,
       priority,
       letterRank: letterRank || undefined,
+      startDate: startDate || null,
       targetDate: targetDate || undefined,
       status,
       moonshot,
@@ -256,6 +259,7 @@ export function DreamsPage() {
     setPriority(dream.priority);
     setLetterRank(dream.letterRank ?? '');
     setTargetDate(dream.targetDate ?? '');
+    setStartDate(dream.startDate ?? '');
     setStatus(dream.status);
     setMoonshot(dream.moonshot);
     setMoonshotVision(dream.moonshotVision ?? '');
@@ -285,6 +289,7 @@ export function DreamsPage() {
     setPriority('HIGH');
     setLetterRank('');
     setTargetDate('');
+    setStartDate('');
     setStatus('ACTIVE');
     setMoonshot(false);
     setMoonshotVision('');
@@ -568,6 +573,11 @@ export function DreamsPage() {
             <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
           </Select>
         </FormControl>
+      </label>
+      <label>
+        {tr('Start Date')}
+        <Input type="date" value={startDate} max={targetDate || undefined}
+          onChange={(event) => setStartDate(event.target.value)} />
       </label>
       <label>
         {tr('Target Date')}

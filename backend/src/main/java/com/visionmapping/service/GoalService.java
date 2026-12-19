@@ -25,6 +25,7 @@ import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ObstacleAnchorSync;
 import com.visionmapping.service.support.PermanentDeleteCascade;
+import com.visionmapping.service.support.PlanDates;
 import com.visionmapping.service.support.ProgressOverride;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -71,6 +72,7 @@ public class GoalService {
 
     /** CLAUDE.md Core Business Rule 2: the new record belongs to one dream, which must be the caller's own. */
     public GoalResponse createGoal(GoalRequest request) {
+        PlanDates.requireStartNotAfterTarget(request.startDate(), request.targetDate());
         AppUser user = lookup.currentUser();
         Dream dream = lookup.dream(request.dreamId());
         Goal entity = Goal.builder()
@@ -82,6 +84,7 @@ public class GoalService {
                 .successCriteria(request.successCriteria())
                 .priority(request.priority())
                 .letterRank(request.letterRank())
+                .startDate(request.startDate())
                 .targetDate(request.targetDate())
                 .status(request.status())
                 .progressPercent(ZERO)
@@ -111,8 +114,10 @@ public class GoalService {
     }
 
     public GoalResponse updateGoal(Long id, GoalRequest request) {
+        PlanDates.requireStartNotAfterTarget(request.startDate(), request.targetDate());
         Goal entity = lookup.goal(id);
         Long oldDreamId = entity.getDream().getId();
+        entity.setStartDate(request.startDate());
         entity.setDream(lookup.dream(request.dreamId()));
         entity.setTitle(request.title());
         entity.setDescription(request.description());

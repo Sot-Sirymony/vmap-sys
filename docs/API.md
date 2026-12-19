@@ -1472,6 +1472,30 @@ unticked by default (Q-72-03). Without it, write tools are left out of `tools/li
 `add_obstacle`, `add_to_today`. Writes go through the same services and rules as the app (a Blocked task needs a
 reason, Today holds at most 3). Each write is recorded in `connector_changes`. Lists stop at 50 items.
 
+**V72.1: full edit (BRD V72.1.0).** A third scope, `plan.archive`, is granted only together with `plan.write` and
+only when the person ticks it. Tools added:
+
+| Scope | Tools |
+|---|---|
+| `plan.write` | `add_vision_area`, `update_vision_area`, `add_dream`, `update_dream` (also `current`), `update_goal` (`confirm_override` for Completed), `update_step`, `set_progress` (a number, or `null` to go back to Auto), `reorder`, `move_item` |
+| `plan.write` | `preview_plan_changes` (up to 100 changes; saves nothing, answers `preview_id`, the before and after of each change, `would_be_refused` and parent-child `warnings`), `apply_plan_changes` (`preview_id`; all or nothing; refused when the preview is older than 30 minutes, was already applied, or an item changed since), `shift_dates` (±3,650 days, answers a preview) |
+| `plan.write` | `update_obstacle`, `add_helper`, `update_helper`, `link_helper` (link, change the help status or note, or unlink; at most 10 per obstacle), `add_partner`, `update_partner`, `draft_message`, `update_message`, `mark_message_sent`, `add_review`, `update_review`, `add_progress_note` |
+| `plan.write` | `undo_change` (`change_id`) |
+| `plan.read` | `list_date_problems`, `list_my_changes` (the last 7 days, up to 50, each with `can_undo`) |
+| `plan.archive` | `archive_item` (shows what else is affected first and needs `confirmed: true`; at most 20 an hour), `restore_item` |
+
+`add_goal`, `add_step`, `add_task`, `update_task` and every dream, goal and step tool take `start_date`
+(`YYYY-MM-DD`). A start after the target or due date is refused. An update changes only the fields sent; the answer
+lists each changed field with its before and after value. Status `ARCHIVED` is refused in the update tools: use
+`archive_item`.
+
+**Undo.** Each change stores the fields it changed with their before and after values (`before_values`,
+`after_values`) and, for an applied preview, `batch_id`. A change can be undone for 7 days, and only while no later
+change touched the same item (otherwise the answer names that change). A batch is undone as a whole. Undoing an
+"added" change archives the new item; undoing an archive restores it. Putting an item on Today is not undone here:
+take it off Today in the app. Changes older than 90 days and previews that expired more than a day ago are deleted
+each night (`app.connector.cleanup-cron`, default `0 5 4 * * *`).
+
 The signed-in person's side (JWT, under `/api/v1`):
 
 ```text
@@ -1482,7 +1506,12 @@ GET    /api/v1/connector/requests/{key}          the consent page: { appName, sc
 POST   /api/v1/connector/requests/{key}/approve  { scopes } → { redirectUrl } (back to Claude with a code)
 POST   /api/v1/connector/requests/{key}/deny     → { redirectUrl } (error=access_denied)
 DELETE /api/v1/connector/grants/{id}             disconnect; 404 for another person's connection
+POST   /api/v1/connector/changes/{id}/undo        V72.1: → { changes, items, batch }; 404 for another person's
+                                                   change, 400 when it can no longer be undone (and why)
 ```
+
+Since V72.1 each entry in `recentChanges` is `{ id, appName, tool, recordKind, recordId, recordCode, action,
+changedAt, canUndo, undoneAt, batchId }`. Dreams, goals and steps carry `startDate` in requests and responses.
 
 Admin (reading needs *Manage roles* or *View security log*; changing needs *Manage roles*):
 

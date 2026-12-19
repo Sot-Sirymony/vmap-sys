@@ -3,6 +3,7 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.ConnectorApproveRequest;
 import com.visionmapping.service.connector.ConnectedAppsService;
 import com.visionmapping.service.connector.OAuthServerService;
+import com.visionmapping.service.connector.mcp.ConnectorUndoService;
 import com.visionmapping.web.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +37,7 @@ public class ConnectorController {
 
     private final OAuthServerService oauth;
     private final ConnectedAppsService connectedApps;
+    private final ConnectorUndoService undo;
 
     /** Where the browser goes next. */
     public record RedirectResponse(String redirectUrl) {
@@ -64,6 +66,12 @@ public class ConnectorController {
     @PostMapping("/requests/{key}/deny")
     public ResponseEntity<RedirectResponse> deny(@PathVariable @NotBlank @Size(max = 100) String key) {
         return ResponseEntity.ok(new RedirectResponse(oauth.deny(key).toString()));
+    }
+
+    @Operation(summary = "Undo a change made through a connected app in the last 7 days (a saved timeline as a whole)")
+    @PostMapping("/changes/{id}/undo")
+    public ResponseEntity<ConnectorUndoService.Undone> undo(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(undo.undo(id));
     }
 
     @Operation(summary = "Disconnect an app")

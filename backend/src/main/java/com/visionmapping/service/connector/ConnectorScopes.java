@@ -12,10 +12,12 @@ public final class ConnectorScopes {
     public static final String PLAN_READ = "plan.read";
     /** Add and change goals, steps, tasks and obstacles, and change Today's top 3. */
     public static final String PLAN_WRITE = "plan.write";
+    /** V72.1 (FR-72.1-25): archive and restore items. Only with {@link #PLAN_WRITE}. */
+    public static final String PLAN_ARCHIVE = "plan.archive";
     /** Ask for refresh tokens (Claude asks for it when listed). */
     public static final String OFFLINE_ACCESS = "offline_access";
 
-    public static final List<String> SUPPORTED = List.of(PLAN_READ, PLAN_WRITE, OFFLINE_ACCESS);
+    public static final List<String> SUPPORTED = List.of(PLAN_READ, PLAN_WRITE, PLAN_ARCHIVE, OFFLINE_ACCESS);
 
     private ConnectorScopes() {
     }

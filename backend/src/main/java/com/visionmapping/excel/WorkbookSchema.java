@@ -33,4 +33,6 @@ final class WorkbookSchema {
     static final String TYPE = "Type";
     static final String PRIORITY = "Priority";
     static final String STATUS = "Status";
+    /** V72.1 (FR-72.1-37): the last column of Dreams, Goals and Steps. */
+    static final String START_DATE = "Start Date";
 }

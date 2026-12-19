@@ -81,6 +81,10 @@ public class Dream extends BaseAuditableEntity {
     @Column(name = "letter_rank", length = 1)
     private String letterRank;
 
+    /** V72.1 (FR-72.1-34): when work on the dream starts; optional. Not the commitment start date. */
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
     @Column(name = "target_date")
     private LocalDate targetDate;
 

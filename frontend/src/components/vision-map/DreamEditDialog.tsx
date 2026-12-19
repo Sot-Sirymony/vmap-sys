@@ -56,6 +56,8 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
   const [dreamPriority, setDreamPriority] = useState<Priority>(dream.priority);
   const [dreamLetterRank, setDreamLetterRank] = useState(dream.letterRank ?? '');
   const [dreamTargetDate, setDreamTargetDate] = useState(dream.targetDate ?? '');
+  // V72.1 (FR-72.1-35): optional start date.
+  const [dreamStartDate, setDreamStartDate] = useState(dream.startDate ?? '');
   const [dreamStatusField, setDreamStatusField] = useState<DreamStatus>(initialStatus ?? dream.status);
   const [dreamMoonshot, setDreamMoonshot] = useState(dream.moonshot);
   const [dreamMoonshotVision, setDreamMoonshotVision] = useState(dream.moonshotVision ?? '');
@@ -97,6 +99,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
         dreamType: dreamTypeField,
         priority: dreamPriority,
         letterRank: dreamLetterRank || undefined,
+        startDate: dreamStartDate || null,
         targetDate: dreamTargetDate || undefined,
         status: dreamStatusField,
         moonshot: dreamMoonshot,
@@ -147,6 +150,11 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
             <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
           </Select>
         </FormControl>
+      </label>
+      <label>
+        {tr('Start Date (optional)')}
+        <Input type="date" value={dreamStartDate} max={dreamTargetDate || undefined}
+          onChange={(event) => setDreamStartDate(event.target.value)} />
       </label>
       <label>
         {tr('Target Date (optional)')}

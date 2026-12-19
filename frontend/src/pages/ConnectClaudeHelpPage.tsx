@@ -17,7 +17,19 @@ import { PageSection } from './PageSection';
 /**
  * V72 (FR-72-20): how to add Vision Mapping to Claude as a custom connector,
  * what Claude can and cannot do, and how to disconnect.
+ * V72.1 (FR-72.1-32): prompts to try, including a 12-month timeline, and Undo.
  */
+const PROMPTS = [
+  'Set start and target dates and priorities for all my dreams for the next 12 months, preview them, then save.',
+  'Move every date in my health dream two weeks later. Show me the preview first.',
+  'Which dates in my plan do not fit together? Fix them after I agree.',
+  'Change G-003 to "Finish the concept note", priority high, target 31 March.',
+  'Put the steps of G-001 in this order: S-004, S-001, S-002.',
+  'Add a helper for my time obstacle on S-005: my sister, who can look after the children on Saturdays.',
+  'Draft a message to P-002 asking for 30 minutes of advice on my concept note.',
+  'Write my weekly review from what I finished this week.',
+  'Undo the last change you made.',
+];
 export function ConnectClaudeHelpPage() {
   const { token } = useAuth();
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
@@ -39,7 +51,7 @@ export function ConnectClaudeHelpPage() {
   };
 
   return (
-    <PageSection title={tr('Use VMS in Claude')} subtitle={tr('Ask Claude about your plan, and let it add tasks for you.')}>
+    <PageSection title={tr('Use VMS in Claude')} subtitle={tr('Ask Claude about your plan, and let it change your plan for you.')}>
       <Stack spacing={2}>
         {status && !status.available && (
           <Alert severity="info">{tr('The Claude connector is not turned on for your account yet. Ask your admin.')}</Alert>
@@ -75,14 +87,30 @@ export function ConnectClaudeHelpPage() {
             <Typography id="connect-can-heading" variant="h6" component="h2">{tr('What Claude can do')}</Typography>
             <Box component="ul" sx={{ pl: 3, mb: 1 }}>
               <li><Typography variant="body2">{tr('Read Today, your dreams, goals, steps, tasks, what is late or blocked, and the helpers for an obstacle.')}</Typography></li>
-              <li><Typography variant="body2">{tr('If you tick "Add and change items in my plan": add goals, steps, tasks and obstacles, update a task or a step, and put items on Today. Claude asks you before each change.')}</Typography></li>
+              <li><Typography variant="body2">{tr('If you tick "Add and change items in my plan": add and edit vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages and reviews; set start and target dates, priorities, statuses and progress; reorder and move items; and plan many dates at once with a preview. Claude asks you before each change.')}</Typography></li>
+              <li><Typography variant="body2">{tr('If you also tick "Archive and restore items": archive an item after showing you what else is affected, and restore it later.')}</Typography></li>
+              <li><Typography variant="body2">{tr('Undo: ask Claude, or choose Undo under Account → Connected apps. A change can be undone for 7 days if nothing changed it since.')}</Typography></li>
             </Box>
             <Typography variant="h6" component="h2">{tr('What Claude cannot do')}</Typography>
             <Box component="ul" sx={{ pl: 3, mb: 0 }}>
-              <li><Typography variant="body2">{tr('Delete or archive anything, or change your account or security settings.')}</Typography></li>
+              <li><Typography variant="body2">{tr('Delete anything for good, or change your account or security settings.')}</Typography></li>
               <li><Typography variant="body2">{tr('See your journals, Daily Log reflections, gratitude or private logs.')}</Typography></li>
               <li><Typography variant="body2">{tr("See anyone else's plan, even if you are a coach or an admin.")}</Typography></li>
             </Box>
+          </CardContent>
+        </Card>
+
+        <Card component="section" aria-labelledby="connect-prompts-heading">
+          <CardContent>
+            <Typography id="connect-prompts-heading" variant="h6" component="h2">{tr('Things to ask Claude')}</Typography>
+            <Box component="ul" sx={{ pl: 3, mb: 0 }}>
+              {PROMPTS.map((prompt) => (
+                <li key={prompt}><Typography variant="body2">“{tr(prompt)}”</Typography></li>
+              ))}
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              {tr('Codes such as G-003 and S-004 are shown on each item in your plan.')}
+            </Typography>
           </CardContent>
         </Card>
 

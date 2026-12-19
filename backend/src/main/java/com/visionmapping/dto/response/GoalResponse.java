@@ -39,6 +39,8 @@ public record GoalResponse(
         // V29 AR-FR-06: why it was archived, or null.
         String archiveReason,
         // V66 (D-66-7): the goal's own life area, or null.
-        Long visionAreaId
+        Long visionAreaId,
+        // V72.1 (FR-72.1-34): optional start date.
+        LocalDate startDate
 ) {
 }

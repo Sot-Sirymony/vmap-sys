@@ -1390,6 +1390,27 @@ person. Changes follow the same rules as the app: a blocked task needs a reason,
 used, and the last changes Claude made, each with a link to the item. **Disconnect** stops Claude's access at once.
 Changing your password or turning on two-step sign-in also disconnects every app, so you then connect again.
 
+### Claude can change everything (V72.1)
+
+Since V72.1, with **Add and change items in my plan** ticked, Claude can also add and edit vision areas and dreams,
+edit goals and steps, set **start and target dates**, priorities, statuses and progress, reorder and move items, and
+add or edit helpers, partners, messages, reviews and progress notes. A third box, **Archive and restore items**, can be
+ticked only together with changing. Without it Claude cannot archive anything. With it, Claude shows what else would
+be archived and asks you first; nothing is ever deleted, and **restore** brings it back.
+
+**Start dates.** Dreams, goals and steps now have an optional **Start Date** next to the target date, in their forms
+and in the record details. The Timeline draws their bars from that date when it is set.
+
+**Plan a year at once.** Ask, for example: "Set start and target dates and priorities for D-001 to D-007 for the next
+12 months, preview them, then save." Claude first shows a **preview** of every change, with anything that would be
+refused and any child that falls outside its parent's dates. Nothing is saved until you agree. Then Claude saves
+all of it, or nothing if anything changed in the meantime. "Move every date in D-002 two weeks later" works the same
+way, and "Which dates do not fit together?" lists date problems.
+
+**Undo.** Ask Claude to undo a change, or choose **Undo** next to it under **Account → Connected apps**. A change can
+be undone for 7 days, as long as nothing changed that item since. Changes saved together from one preview are undone
+together. If you connected before V72.1 and want Claude to archive, disconnect and connect again.
+
 **For admins.** **Security access → Claude connector** turns the connector **Off**, on for a **Pilot** list, or on for
 **Everyone**. It starts in Pilot, and admins can always connect in Pilot. An admin with *Manage roles* can add or
 remove pilot accounts and make a fixed app client for a team. The client's secret is shown once.

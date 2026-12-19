@@ -120,6 +120,7 @@ public class VisionMappingMapper {
                 .updatedAt(entity.getUpdatedAt())
                 .archiveReason(entity.getArchiveReason())
                 .current(entity.isCurrent())
+                .startDate(entity.getStartDate())
                 .build();
     }
 
@@ -155,6 +156,7 @@ public class VisionMappingMapper {
                 .updatedAt(entity.getUpdatedAt())
                 .archiveReason(entity.getArchiveReason())
                 .visionAreaId(entity.getVisionArea() == null ? null : entity.getVisionArea().getId())
+                .startDate(entity.getStartDate())
                 .build();
     }
 
@@ -168,7 +170,7 @@ public class VisionMappingMapper {
                 entity.getCoversStep() == null ? null : entity.getCoversStep().getCode(),
                 id(entity.getCoversObstacle()), id(entity.getCreatedPartner()), entity.getArchiveReason(),
                 entity.isProgressCustom(), entity.getBackupPath(), entity.getSwitchTrigger(), entity.getActivePath(),
-                entity.getPlannedWeek());
+                entity.getPlannedWeek(), entity.getStartDate());
     }
 
     public TaskItemResponse toResponse(TaskItem entity) {

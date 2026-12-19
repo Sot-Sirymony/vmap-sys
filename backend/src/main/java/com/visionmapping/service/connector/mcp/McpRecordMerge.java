@@ -1,0 +1,122 @@
+package com.visionmapping.service.connector.mcp;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.NullNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.lang.reflect.RecordComponent;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.lang.Nullable;
+import org.springframework.stereotype.Component;
+
+/**
+ * V72.1 (FR-72.1-01 to 06, 19 to 23): partial edits. The full request is
+ * built from the record's current response, then only the fields Claude sent
+ * change, so an edit never clears what it did not name. The fields compared
+ * before and after are stored for undo (FR-72.1-33).
+ */
+@Component
+public class McpRecordMerge {
+
+    /**
+     * Request fields a response does not carry, with the value an edit sends:
+     * each is safe as null on an edit, so it is left null.
+     */
+    static final Map<String, String> FILLED = Map.of(
+            "ReviewRequest.gratitudeNote", "null: an edit adds no new gratitude entry",
+            "HelperRequest.alsoAddAsPartner", "null: an edit makes no new partner",
+            "TaskItemRequest.changeNote", "null unless Claude sends a note for the change");
+
+    private final ObjectMapper mapper;
+
+    public McpRecordMerge(ObjectMapper objectMapper) {
+        this.mapper = objectMapper.copy().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
+
+    /** The request for {@code current} with {@code changes} (camelCase request field → value) laid over it. */
+    public <Q> Q merge(Object current, Class<Q> requestType, Map<String, ?> changes) {
+        ObjectNode node = mapper.valueToTree(current);
+        changes.forEach((field, value) -> node.set(field, value instanceof JsonNode json ? json : mapper.valueToTree(value)));
+        try {
+            return mapper.treeToValue(node, requestType);
+        } catch (JsonProcessingException wrongShape) {
+            throw new McpToolException("A value has the wrong form: " + wrongShape.getOriginalMessage());
+        }
+    }
+
+    /** The request field names of a request type, for {@link #diff}. */
+    public static List<String> fields(Class<?> requestType) {
+        return java.util.Arrays.stream(requestType.getRecordComponents()).map(RecordComponent::getName).toList();
+    }
+
+    /** The fields whose value differs between two responses: before values and after values. */
+    public Diff diff(Object before, Object after, List<String> fields) {
+        JsonNode old = mapper.valueToTree(before);
+        JsonNode now = mapper.valueToTree(after);
+        Map<String, JsonNode> was = new LinkedHashMap<>();
+        Map<String, JsonNode> is = new LinkedHashMap<>();
+        for (String field : fields) {
+            JsonNode a = old.path(field).isMissingNode() ? NullNode.getInstance() : old.get(field);
+            JsonNode b = now.path(field).isMissingNode() ? NullNode.getInstance() : now.get(field);
+            if (!same(a, b)) {
+                was.put(field, a);
+                is.put(field, b);
+            }
+        }
+        return new Diff(was, is);
+    }
+
+    /** One response field as JSON, null when absent. */
+    public JsonNode value(Object response, String field) {
+        JsonNode node = mapper.valueToTree(response).get(field);
+        return node == null ? NullNode.getInstance() : node;
+    }
+
+    public JsonNode tree(Object value) {
+        return mapper.valueToTree(value);
+    }
+
+    public String write(@Nullable Object value) {
+        try {
+            return mapper.writeValueAsString(value);
+        } catch (JsonProcessingException cannot) {
+            throw new IllegalStateException("Cannot write the change values", cannot);
+        }
+    }
+
+    public JsonNode read(@Nullable String json) {
+        if (json == null || json.isBlank()) {
+            return mapper.createObjectNode();
+        }
+        try {
+            return mapper.readTree(json);
+        } catch (JsonProcessingException cannot) {
+            throw new IllegalStateException("Cannot read the stored change values", cannot);
+        }
+    }
+
+    /** Two JSON values are the same, treating 5 and 5.00 as one number. */
+    static boolean same(JsonNode a, JsonNode b) {
+        if (a.isNumber() && b.isNumber()) {
+            return a.decimalValue().compareTo(b.decimalValue()) == 0;
+        }
+        return a.equals(b);
+    }
+
+    /** What a change set: the same fields, before and after. */
+    public record Diff(Map<String, JsonNode> before, Map<String, JsonNode> after) {
+
+        public Diff {
+            before = com.visionmapping.util.Copies.map(before);
+            after = com.visionmapping.util.Copies.map(after);
+        }
+
+        public boolean isEmpty() {
+            return after.isEmpty();
+        }
+    }
+}

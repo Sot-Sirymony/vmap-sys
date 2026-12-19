@@ -9,30 +9,38 @@ import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { disconnectApp, getConnectorStatus } from '../../api/connectorApi';
+import { disconnectApp, getConnectorStatus, undoConnectorChange } from '../../api/connectorApi';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { ConnectorChange, ConnectorStatus } from '../../types/connector';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 
-const RECORD_PATHS: Record<string, string> = { GOAL: '/goals/', STEP: '/steps/', TASK: '/tasks/' };
+const RECORD_PATHS: Record<string, string> = { DREAM: '/dreams/', GOAL: '/goals/', STEP: '/steps/', TASK: '/tasks/' };
 
 function changeLine(change: ConnectorChange): string {
   const item = change.recordCode ?? tr(change.recordKind === 'OBSTACLE' ? 'an obstacle' : 'an item');
   if (change.action === 'focused') return tr('{item} put on Today', { item });
-  if (change.action === 'updated') return tr('{item} changed', { item });
+  if (change.action === 'updated' || change.action === 'progress') return tr('{item} changed', { item });
+  if (change.action === 'reordered') return tr('{item} reordered', { item });
+  if (change.action === 'current') return tr('{item} made the current dream', { item });
+  if (change.action === 'archived') return tr('{item} archived', { item });
+  if (change.action === 'restored') return tr('{item} restored', { item });
+  if (change.action === 'sent') return tr('{item} marked sent', { item });
   return tr('{item} added', { item });
 }
 
 /**
  * V72 (FR-72-07, FR-72-18, FR-72-20): the apps connected to this account,
  * Disconnect, and the last changes made through them ("via Claude").
+ * V72.1 (FR-72.1-31): Undo on each change that can still be undone.
  */
 export function ConnectedAppsCard({ token }: { token: string | null }) {
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState<number | null>(null);
+  const [undoing, setUndoing] = useState<ConnectorChange | null>(null);
+  const [notice, setNotice] = useState('');
 
   const load = useCallback(() => {
     if (!token) return;
@@ -55,6 +63,25 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
     }
   };
 
+  const undo = async (change: ConnectorChange) => {
+    if (!token) return;
+    setError('');
+    setNotice('');
+    try {
+      const result = await undoConnectorChange(token, change.id);
+      setUndoing(null);
+      setNotice(result.changes > 1
+        ? tr('Undone: {count} changes.', { count: result.changes })
+        : tr('Undone.'));
+      load();
+    } catch (caught) {
+      setUndoing(null);
+      setError(caught instanceof Error ? caught.message : tr('Could not undo the change.'));
+    }
+  };
+
+  const archiveMissing = status?.apps.some((app) => app.scopes.includes('plan.write') && !app.scopes.includes('plan.archive')) ?? false;
+
   return (
     <Card component="section" aria-labelledby="connected-apps-heading">
       <CardHeader
@@ -64,6 +91,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
       <CardContent>
         <Stack spacing={1.5}>
           {error && <Alert severity="error">{error}</Alert>}
+          {notice && <Alert severity="success">{notice}</Alert>}
           {status && status.apps.length === 0 && (
             <Typography variant="body2" color="text.secondary">
               {status.available ? tr('No apps are connected.') : tr('The Claude connector is not turned on for your account yet.')}
@@ -74,7 +102,9 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 600 }}>{app.appName}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {app.scopes.includes('plan.write') ? tr('Can read and change your plan') : tr('Can read your plan')}
+                  {app.scopes.includes('plan.archive')
+                    ? tr('Can read, change and archive in your plan')
+                    : app.scopes.includes('plan.write') ? tr('Can read and change your plan') : tr('Can read your plan')}
                   {' · '}
                   {tr('Connected {date}', { date: formatDate(new Date(app.connectedAt), { year: true }) })}
                   {app.lastUsedAt && ` · ${tr('Last used {date}', { date: formatDate(new Date(app.lastUsedAt), { year: true }) })}`}
@@ -83,6 +113,11 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
               <Button variant="secondary" onClick={() => setConfirming(app.id)}>{tr('Disconnect')}</Button>
             </Stack>
           ))}
+          {archiveMissing && (
+            <Typography variant="body2" color="text.secondary">
+              {tr('To let Claude archive and restore items, disconnect and connect again, and tick "Archive and restore items".')}
+            </Typography>
+          )}
           {status && status.recentChanges.length > 0 && (
             <>
               <Divider />
@@ -92,13 +127,22 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
                   const path = RECORD_PATHS[change.recordKind];
                   const line = changeLine(change);
                   return (
-                    <li key={`${change.changedAt}-${change.recordKind}-${change.recordId}-${change.action}`}>
+                    <li key={change.id}>
                       <Typography variant="body2">
                         {path ? <Link component={RouterLink} to={`${path}${change.recordId}`}>{line}</Link> : line}
                         {' · '}
                         <Typography component="span" variant="body2" color="text.secondary">
                           {formatDate(new Date(change.changedAt), { year: true })}
+                          {change.undoneAt && ` · ${tr('undone')}`}
                         </Typography>
+                        {change.canUndo && !change.undoneAt && (
+                          <>
+                            {' · '}
+                            <Link component="button" type="button" variant="body2" onClick={() => setUndoing(change)}>
+                              {tr('Undo')}
+                            </Link>
+                          </>
+                        )}
                       </Typography>
                     </li>
                   );
@@ -109,6 +153,17 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
           <Link component={RouterLink} to="/connect/claude">{tr('How to use VMS in Claude')}</Link>
         </Stack>
       </CardContent>
+      {undoing && (
+        <ConfirmDialog
+          title={tr('Undo this change?')}
+          message={undoing.batchId
+            ? tr('This change was made together with others. Undo puts all of them back as they were.')
+            : tr('The item goes back to how it was before Claude changed it.')}
+          confirmLabel={tr('Undo')}
+          onConfirm={() => void undo(undoing)}
+          onClose={() => setUndoing(null)}
+        />
+      )}
       {confirming !== null && (
         <ConfirmDialog
           title={tr('Disconnect this app?')}

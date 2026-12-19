@@ -54,6 +54,22 @@ describe('ConnectPage (V72 FR-72-04)', () => {
     await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY, ['plan.read', 'plan.write', 'offline_access']));
   });
 
+  it('offers archive only after changing is ticked (V72.1 FR-72.1-30)', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    vi.mocked(approveConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb' });
+    renderAt(`/connect?request=${KEY}`);
+
+    const archive = await screen.findByRole('checkbox', { name: /Archive and restore items/ });
+    expect(archive).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Add and change items in my plan/ }));
+    expect(archive).toBeEnabled();
+    await userEvent.click(archive);
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY,
+      ['plan.read', 'plan.write', 'plan.archive', 'offline_access']));
+  });
+
   it('cancels back to Claude', async () => {
     vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
     vi.mocked(denyConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb?error=access_denied' });

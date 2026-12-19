@@ -163,6 +163,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "connectorApi.getConsentRequest(token, key) -> GET /connector/requests/text [auth]",
   "connectorApi.removeConnectorPilotUser(token, userId) -> DELETE /admin/connector/pilot-users/11 [auth]",
   "connectorApi.setConnectorMode(token, mode) -> PUT /admin/connector/mode [auth] {"mode":"text"}",
+  "connectorApi.undoConnectorChange(token, changeId) -> POST /connector/changes/11/undo [auth]",
   "contactLogApi.archiveContactLog(token, id) -> DELETE /contact-logs/11 [auth]",
   "contactLogApi.createContactLog(token, request) -> POST /contact-logs [auth] {"sample":"value"}",
   "contactLogApi.listContactLogs(token, partnerId) -> GET /contact-logs?partnerId=11 [auth]",

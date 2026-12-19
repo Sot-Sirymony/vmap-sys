@@ -50,6 +50,19 @@ describe('timeline date rules (BRD 16.0.0)', () => {
     expect(rowOf(uncommitted.rows, 'goal-10')).toMatchObject({ startDate: '2026-12-01', startWorkedOut: 'from-first-step' });
   });
 
+  it('starts a dream, goal and step on their own start dates when set (V72.1 FR-72.1-37)', () => {
+    const step = aStep({ id: 20, goalId: 10, startDate: '2027-01-05', targetDate: '2027-02-28' });
+    const task = aTask({ id: 30, stepId: 20, startDate: '2027-01-10', dueDate: '2027-01-20' });
+    const { rows } = buildDreamTimeline(
+      aDream({ id: 1, targetDate: '2027-12-31', commitmentStartDate: '2026-11-01', startDate: '2027-01-01' }),
+      [aGoal({ id: 10, dreamId: 1, startDate: '2027-01-02', targetDate: '2027-03-31' })], [step], [task], TODAY,
+    );
+
+    expect(rowOf(rows, 'dream-1')).toMatchObject({ startDate: '2027-01-01', startWorkedOut: null });
+    expect(rowOf(rows, 'goal-10')).toMatchObject({ startDate: '2027-01-02', endDate: '2027-03-31', startWorkedOut: null });
+    expect(rowOf(rows, 'step-20')).toMatchObject({ startDate: '2027-01-05', endDate: '2027-02-28', startWorkedOut: null });
+  });
+
   it('falls back to the day the dream was created when nothing else has a date', () => {
     const { rows } = buildDreamTimeline(aDream({ id: 1, commitmentStartDate: null, createdAt: '2026-10-10T08:00:00Z' }), [], [], [], TODAY);
     expect(rowOf(rows, 'dream-1')).toMatchObject({ startDate: '2026-10-10', startWorkedOut: 'from-created' });

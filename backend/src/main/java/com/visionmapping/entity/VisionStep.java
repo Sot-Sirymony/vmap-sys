@@ -77,6 +77,10 @@ public class VisionStep extends BaseAuditableEntity {
     @Column(nullable = false, length = 40)
     private Priority priority;
 
+    /** V72.1 (FR-72.1-34): when work on the step starts; optional. */
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
     @Column(name = "target_date")
     private LocalDate targetDate;
 

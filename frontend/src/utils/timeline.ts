@@ -157,15 +157,17 @@ export function buildDreamTimeline(
     }
   }
 
-  // --- 2. Steps' own start: first task, else the day after the previous step's target date.
-  const stepOwnStart = new Map<number, { day: number; why: WorkedOutReason } | null>();
+  // --- 2. Steps' own start: its start date (V72.1, FR-72.1-37), else first task, else the day after the previous step's target date.
+  const stepOwnStart = new Map<number, { day: number; why: WorkedOutReason | null } | null>();
   const stepEnd = new Map<number, { day: number | null; why: WorkedOutReason | null }>();
   for (const goalSteps of stepsByGoal.values()) {
     goalSteps.forEach((step, index) => {
       const childStarts = (tasksByStep.get(step.id) ?? []).map((task) => taskSpan.get(task.id)?.start ?? null);
       const firstTask = minOf(childStarts);
       const previous = index > 0 ? goalSteps[index - 1] : undefined;
-      if (firstTask !== null) {
+      if (step.startDate) {
+        stepOwnStart.set(step.id, { day: toDay(step.startDate), why: null });
+      } else if (firstTask !== null) {
         stepOwnStart.set(step.id, { day: firstTask, why: 'from-first-task' });
       } else if (previous?.targetDate) {
         stepOwnStart.set(step.id, { day: toDay(previous.targetDate) + 1, why: 'after-previous-step' });
@@ -179,23 +181,28 @@ export function buildDreamTimeline(
     });
   }
 
-  // --- 3. Goals' own start: first step's own start. End: target date, else last step end.
+  // --- 3. Goals' own start: its start date (V72.1), else first step's own start. End: target date, else last step end.
   const goalOwnStart = new Map<number, number | null>();
   const goalEnd = new Map<number, { day: number | null; why: WorkedOutReason | null }>();
   for (const goal of dreamGoals) {
     const goalSteps = stepsByGoal.get(goal.id) ?? [];
-    goalOwnStart.set(goal.id, minOf(goalSteps.map((step) => stepOwnStart.get(step.id)?.day ?? null)));
+    goalOwnStart.set(goal.id, goal.startDate
+      ? toDay(goal.startDate)
+      : minOf(goalSteps.map((step) => stepOwnStart.get(step.id)?.day ?? null)));
     const lastStep = maxOf(goalSteps.map((step) => stepEnd.get(step.id)?.day ?? null));
     goalEnd.set(goal.id, goal.targetDate
       ? { day: toDay(goal.targetDate), why: null }
       : { day: lastStep, why: lastStep === null ? null : 'from-last-step' });
   }
 
-  // --- 4. Dream: commitment start, else first goal, else the day it was created.
+  // --- 4. Dream: its start date (V72.1), else commitment start, else first goal, else the day it was created.
   const firstGoal = minOf(dreamGoals.map((goal) => goalOwnStart.get(goal.id) ?? null));
   let dreamStart: number | null;
   let dreamStartWhy: WorkedOutReason | null;
-  if (dream.commitmentStartDate) {
+  if (dream.startDate) {
+    dreamStart = toDay(dream.startDate);
+    dreamStartWhy = null;
+  } else if (dream.commitmentStartDate) {
     dreamStart = toDay(dream.commitmentStartDate);
     dreamStartWhy = null;
   } else if (firstGoal !== null) {
@@ -265,7 +272,7 @@ export function buildDreamTimeline(
       hasChildren: goalSteps.length > 0,
     }, {
       start: goalStart, end: end.day,
-      startWhy: own !== null ? 'from-first-step' : (goalStart !== null ? 'from-dream' : null), endWhy: end.why,
+      startWhy: goal.startDate ? null : own !== null ? 'from-first-step' : (goalStart !== null ? 'from-dream' : null), endWhy: end.why,
     }, Boolean(goal.targetDate), dreamEnd);
 
     for (const step of goalSteps) {
@@ -281,7 +288,7 @@ export function buildDreamTimeline(
         hasChildren: stepTasks.length > 0,
       }, {
         start: stepStart, end: stepEndInfo.day,
-        startWhy: ownStart?.why ?? (stepStart !== null ? 'from-goal' : null), endWhy: stepEndInfo.why,
+        startWhy: ownStart ? ownStart.why : (stepStart !== null ? 'from-goal' : null), endWhy: stepEndInfo.why,
       }, Boolean(step.targetDate), end.day);
 
       for (const task of stepTasks) {

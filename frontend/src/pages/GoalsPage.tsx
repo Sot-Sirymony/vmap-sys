@@ -105,6 +105,8 @@ export function GoalsPage() {
   const [priority, setPriority] = useState<Priority>('HIGH');
   const [letterRank, setLetterRank] = useState('');
   const [targetDate, setTargetDate] = useState('');
+  // V72.1 (FR-72.1-35): optional start date.
+  const [startDate, setStartDate] = useState('');
   const [status, setStatus] = useState<WorkStatus>('NOT_STARTED');
   const [moonshot, setMoonshot] = useState(false);
   const [moonshotVision, setMoonshotVision] = useState('');
@@ -204,6 +206,7 @@ export function GoalsPage() {
       successCriteria,
       priority,
       letterRank: letterRank || undefined,
+      startDate: startDate || null,
       targetDate: targetDate || undefined,
       status,
       moonshot,
@@ -237,6 +240,7 @@ export function GoalsPage() {
     setPriority(goal.priority);
     setLetterRank(goal.letterRank ?? '');
     setTargetDate(goal.targetDate ?? '');
+    setStartDate(goal.startDate ?? '');
     setStatus(goal.status);
     setMoonshot(goal.moonshot);
     setMoonshotVision(goal.moonshotVision ?? '');
@@ -252,6 +256,7 @@ export function GoalsPage() {
     setPriority('HIGH');
     setLetterRank('');
     setTargetDate('');
+    setStartDate('');
     setStatus('NOT_STARTED');
     setMoonshot(false);
     setMoonshotVision('');
@@ -367,6 +372,7 @@ export function GoalsPage() {
       await createGoal(token, {
         dreamId: Number(quickAddParentId),
         title,
+        startDate: null,
         priority: 'MEDIUM',
         status: 'NOT_STARTED',
         moonshot: false,
@@ -617,6 +623,11 @@ export function GoalsPage() {
             <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
           </Select>
         </FormControl>
+      </label>
+      <label>
+        {tr('Start Date')}
+        <Input type="date" value={startDate} max={targetDate || undefined}
+          onChange={(event) => setStartDate(event.target.value)} />
       </label>
       <label>
         {tr('Target Date')}

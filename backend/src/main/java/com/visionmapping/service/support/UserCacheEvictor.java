@@ -63,6 +63,25 @@ public class UserCacheEvictor {
         }
     }
 
+    /**
+     * V72.1: drops the user's cached reads now, so later reads in the same
+     * transaction see its own writes, and again when the transaction ends,
+     * committed or rolled back. A connector call makes many changes in one
+     * transaction, and a timeline preview's trial run is always rolled back:
+     * nothing read during it may stay cached.
+     */
+    public void evictNow(Long userId) {
+        bump(userId);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    bump(userId);
+                }
+            });
+        }
+    }
+
     private void bump(Long userId) {
         stamp(userId).updateAndGet(current -> Math.max(current + 1, nowMillis()));
     }

@@ -186,7 +186,20 @@ security log.
 | E: access outliving a security change | Password change or reset, two-step turned on or reset, blocking and deletion end connections; mode, pilot and client are checked on every call |
 | R: denying a connection or change | `CONNECTOR_*` security events (connected, denied, disconnected, tool called, client registered, mode changed) and `connector_changes` |
 
-**Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md).
+**V72.1: full edit, timeline, archive and undo.**
+
+| Threat | Control |
+| --- | --- |
+| T: one prompt rewriting many dates by mistake | Bulk date changes go through `preview_plan_changes` or `shift_dates` first (nothing saved); `apply_plan_changes` saves all or nothing; one Undo reverts the whole batch |
+| T: a preview applied over newer edits | Each item's `updatedAt` is kept with the preview and checked again on apply; a changed item refuses the whole apply; previews last 30 minutes and apply once |
+| E: Claude archiving without the person knowing | `plan.archive` is a separate box, only with `plan.write`, unticked by default; `archive_item` shows what else is affected and needs `confirmed`; marked destructive; at most 20 an hour; nothing is ever deleted and `restore_item` brings it back |
+| E: moving an item under another person's parent | `move_item` and the add tools look up the target through the owner-scoped services (404) |
+| T: Undo overwriting a later change | Undo checks the item still has the values the change set, and refuses while a later change exists outside the same batch; 7-day window |
+| E: undoing another person's change | `connector_changes` is read by id **and** owner (404); `AccessControlSweepTests` |
+| I: before and after values leaking private text | Only plan fields that the tools may change are stored; journal, conflict and criticism fields are never sent or kept; rows deleted after 90 days |
+| T: a dry run leaving stale values in the cache | The preview runs in its own transaction that is rolled back, and every connector write and rollback clears the person's cached reads (`UserCacheEvictor.evictNow`) |
+
+**Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md); CAC-09 to CAC-14 in [UAT_V72_1.md](UAT_V72_1.md).
 
 ## Residual risks
 

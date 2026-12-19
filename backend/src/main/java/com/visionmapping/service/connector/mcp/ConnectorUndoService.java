@@ -1,0 +1,195 @@
+package com.visionmapping.service.connector.mcp;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.visionmapping.entity.ConnectorChange;
+import com.visionmapping.exception.BusinessRuleException;
+import com.visionmapping.exception.ResourceNotFoundException;
+import com.visionmapping.repository.ConnectorChangeRepository;
+import com.visionmapping.service.support.EntityLookup;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * V72.1 (FR-72.1-27, FR-72.1-29, BR-72.1-06): undoes a change made through
+ * Claude in the last 7 days, from Claude or from Account → Connected apps.
+ * Only the fields the change set are put back, and only while they still
+ * hold the values it set: a later change, in Claude or in the app, is never
+ * overwritten. An applied preview is undone as a whole, or not at all.
+ */
+@Service
+@RequiredArgsConstructor
+public class ConnectorUndoService {
+
+    public static final Duration UNDO_WINDOW = Duration.ofDays(7);
+    static final String UNDO_REASON = "Undone: added through Claude";
+    static final Set<String> UNDOABLE = Set.of("updated", "progress", "reordered", "added", "archived", "restored");
+
+    private final ConnectorChangeRepository changes;
+    private final McpRecords records;
+    private final McpRecordMerge merge;
+    private final McpPlanOps ops;
+    private final McpSupport support;
+    private final EntityLookup lookup;
+    private final Clock clock;
+
+    /** Whether a change can still be undone: under 7 days old, not undone, and of a kind that can be. */
+    public static boolean canUndo(ConnectorChange change, Instant now) {
+        return change.getUndoneAt() == null && UNDOABLE.contains(change.getAction())
+                && change.getChangedAt().isAfter(now.minus(UNDO_WINDOW));
+    }
+
+    /** What was undone. */
+    public record Undone(int changes, List<String> items, String batch) {
+
+        public Undone {
+            items = com.visionmapping.util.Copies.list(items);
+        }
+    }
+
+    @Transactional
+    public Undone undo(Long changeId) {
+        Long userId = lookup.userId();
+        ConnectorChange change = changes.findByIdAndUserId(changeId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("No change made through Claude has the id " + changeId + "."));
+        Instant now = clock.instant();
+        if (change.getUndoneAt() != null) {
+            throw new BusinessRuleException("This change was already undone.");
+        }
+        if (!UNDOABLE.contains(change.getAction())) {
+            throw new BusinessRuleException(change.getAction().equals("focused")
+                    ? "Today's focus is changed in the app: open Today and remove the item there."
+                    : "This change cannot be undone here. Change it in the app.");
+        }
+        if (!change.getChangedAt().isAfter(now.minus(UNDO_WINDOW))) {
+            throw new BusinessRuleException("Only changes from the last 7 days can be undone. Change it in the app.");
+        }
+        List<ConnectorChange> group = change.getBatchId() == null ? List.of(change)
+                : changes.findByUserIdAndBatchIdOrderByIdDesc(userId, change.getBatchId());
+        for (ConnectorChange each : group) {
+            refuseIfChangedLater(userId, each);
+        }
+        List<String> items = new ArrayList<>();
+        for (ConnectorChange each : group) {
+            if (each.getUndoneAt() == null) {
+                revert(each);
+                support.evictCaches();
+                each.setUndoneAt(now);
+                items.add(Objects.requireNonNullElse(each.getRecordCode(), McpKind.valueOf(each.getRecordKind()).label()));
+            }
+        }
+        return new Undone(items.size(), items, Objects.requireNonNullElse(change.getBatchId(), ""));
+    }
+
+    private void refuseIfChangedLater(Long userId, ConnectorChange change) {
+        for (ConnectorChange later : changes.findLaterChanges(userId, change.getRecordKind(), change.getRecordId(), change.getId())) {
+            if (change.getBatchId() == null || !change.getBatchId().equals(later.getBatchId())) {
+                throw new BusinessRuleException("Not undone: " + label(change) + " was changed again after this, by change "
+                        + later.getId() + " (" + later.getTool() + "). Undo that change first.");
+            }
+        }
+    }
+
+    private void revert(ConnectorChange change) {
+        McpKind kind = McpKind.valueOf(change.getRecordKind());
+        Long id = change.getRecordId();
+        switch (change.getAction()) {
+            case "updated" -> revertFields(change, kind, id);
+            case "progress" -> revertProgress(change, kind, id);
+            case "reordered" -> revertOrder(change, kind, id);
+            case "added" -> revertAdd(change, kind, id);
+            case "archived" -> {
+                if (records.archived(records.get(kind, id))) {
+                    records.restore(kind, id);
+                }
+            }
+            case "restored" -> records.archive(kind, id, UNDO_REASON);
+            default -> throw new BusinessRuleException("This change cannot be undone here.");
+        }
+    }
+
+    private void revertFields(ConnectorChange change, McpKind kind, Long id) {
+        Object current = records.get(kind, id);
+        JsonNode after = merge.read(change.getAfterValues());
+        requireStill(change, current, after);
+        Map<String, JsonNode> before = new LinkedHashMap<>();
+        merge.read(change.getBeforeValues()).properties().forEach(entry -> before.put(entry.getKey(), entry.getValue()));
+        Object request = support.valid(merge.merge(current, Objects.requireNonNull(records.requestType(kind)), before));
+        records.update(kind, id, request);
+    }
+
+    private void revertProgress(ConnectorChange change, McpKind kind, Long id) {
+        requireStill(change, records.get(kind, id), merge.read(change.getAfterValues()));
+        JsonNode before = merge.read(change.getBeforeValues());
+        Object current = records.get(kind, id);
+        boolean wasCustom = before.has("progressCustom") ? before.get("progressCustom").asBoolean(false)
+                : merge.value(current, "progressCustom").asBoolean(false);
+        BigDecimal percent = before.has("progressPercent") && !before.get("progressPercent").isNull()
+                ? before.get("progressPercent").decimalValue() : merge.value(current, "progressPercent").decimalValue();
+        ops.setProgress(kind, id, wasCustom ? percent : null);
+    }
+
+    private void revertOrder(ConnectorChange change, McpKind kind, Long id) {
+        List<Long> before = ids(merge.read(change.getBeforeValues()).path(McpPlanOps.ORDER));
+        List<Long> after = ids(merge.read(change.getAfterValues()).path(McpPlanOps.ORDER));
+        if (!ops.childIds(kind, id).equals(after)) {
+            throw new BusinessRuleException("Not undone: the order under " + label(change) + " was changed in the app since.");
+        }
+        ops.saveOrder(kind, id, before);
+    }
+
+    private void revertAdd(ConnectorChange change, McpKind kind, Long id) {
+        Object added = records.get(kind, id);
+        if (kind == McpKind.PROGRESS && change.getAfterValues() != null) {
+            // A progress note also set the task's progress: put it back while the task still has it.
+            Long taskId = merge.value(added, "relatedTaskId").asLong();
+            Object task = records.get(McpKind.TASK, taskId);
+            JsonNode after = merge.read(change.getAfterValues());
+            requireStill(change, task, after);
+            Map<String, JsonNode> before = new LinkedHashMap<>();
+            merge.read(change.getBeforeValues()).properties().forEach(entry -> before.put(entry.getKey(), entry.getValue()));
+            if (!before.isEmpty()) {
+                records.update(McpKind.TASK, taskId, support.valid(merge.merge(task, Objects.requireNonNull(
+                        records.requestType(McpKind.TASK)), before)));
+            }
+        }
+        if (!records.archived(added)) {
+            records.archive(kind, id, UNDO_REASON);
+        }
+    }
+
+    /** BR-72.1-06: every field the change set must still hold the value it set. */
+    private void requireStill(ConnectorChange change, Object current, JsonNode after) {
+        List<String> changedSince = new ArrayList<>();
+        after.properties().forEach(entry -> {
+            if (!McpRecordMerge.same(merge.value(current, entry.getKey()), entry.getValue())) {
+                changedSince.add(McpSupport.snake(entry.getKey()));
+            }
+        });
+        if (!changedSince.isEmpty()) {
+            throw new BusinessRuleException("Not undone: " + label(change) + " was changed in the app since ("
+                    + String.join(", ", changedSince) + "). Change it there instead.");
+        }
+    }
+
+    private static List<Long> ids(JsonNode array) {
+        List<Long> ids = new ArrayList<>();
+        array.forEach(node -> ids.add(node.asLong()));
+        return ids;
+    }
+
+    private static String label(ConnectorChange change) {
+        return change.getRecordCode() != null ? change.getRecordCode()
+                : McpKind.valueOf(change.getRecordKind()).label() + " " + change.getRecordId();
+    }
+}

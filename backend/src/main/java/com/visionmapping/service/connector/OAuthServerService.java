@@ -264,6 +264,10 @@ public class OAuthServerService {
         if (requested.contains(ConnectorScopes.OFFLINE_ACCESS)) {
             approved.add(ConnectorScopes.OFFLINE_ACCESS);
         }
+        // V72.1 (FR-72.1-25): archive and restore need the right to change the plan.
+        if (!approved.contains(ConnectorScopes.PLAN_WRITE)) {
+            approved.remove(ConnectorScopes.PLAN_ARCHIVE);
+        }
         String code = ConnectorSecrets.newToken();
         request.setUser(user);
         request.setApprovedScopes(ConnectorScopes.join(approved));

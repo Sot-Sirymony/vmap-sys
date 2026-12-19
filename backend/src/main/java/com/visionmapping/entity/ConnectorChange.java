@@ -11,8 +11,13 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-/** V72 (FR-72-18): one record a connected app added or changed ("via Claude"). Codes only, never content. */
+/**
+ * V72 (FR-72-18): one record a connected app added or changed ("via Claude").
+ * V72.1 (FR-72.1-33): also the before and after values of the fields it set,
+ * so the change can be undone for 7 days. Rows are deleted after 90 days.
+ */
 @Getter
 @Builder
 @NoArgsConstructor
@@ -51,4 +56,21 @@ public class ConnectorChange extends BaseAuditableEntity {
 
     @Column(name = "changed_at", nullable = false)
     private Instant changedAt;
+
+    /** V72.1 (FR-72.1-33): the fields the change set, as JSON, before it. Never a private field. */
+    @Column(name = "before_values", columnDefinition = "TEXT")
+    private String beforeValues;
+
+    /** V72.1 (FR-72.1-33): the same fields after the change, as JSON. */
+    @Column(name = "after_values", columnDefinition = "TEXT")
+    private String afterValues;
+
+    /** V72.1 (FR-72.1-27): the applied preview this change belongs to; undone as a whole. */
+    @Column(name = "batch_id", length = 40)
+    private String batchId;
+
+    /** V72.1 (FR-72.1-27): when the change was undone. */
+    @Setter
+    @Column(name = "undone_at")
+    private Instant undoneAt;
 }

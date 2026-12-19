@@ -21,6 +21,7 @@ import static com.visionmapping.excel.WorkbookSchema.OBSTACLES;
 import static com.visionmapping.excel.WorkbookSchema.PLACED_ON;
 import static com.visionmapping.excel.WorkbookSchema.PLACED_ON_COLUMN;
 import static com.visionmapping.excel.WorkbookSchema.PRIORITY;
+import static com.visionmapping.excel.WorkbookSchema.START_DATE;
 import static com.visionmapping.excel.WorkbookSchema.STATUS;
 import static com.visionmapping.excel.WorkbookSchema.STEPS;
 import static com.visionmapping.excel.WorkbookSchema.TASKS;
@@ -195,19 +196,20 @@ public class ExcelService {
             // V42 (D-42-11): what each follow-up task or step acts on. Read-only; import ignores it.
             java.util.Map<String, String> sources = followUpSources();
 
-            writeRows(workbook, DREAMS, List.of("ID", CODE, "Vision Area ID", TITLE, "Why Important", "Success Definition", TYPE, PRIORITY, "Target Date", STATUS),
+            // V72.1 (FR-72.1-37): "Start Date" is added last, so older workbooks keep their column positions.
+            writeRows(workbook, DREAMS, List.of("ID", CODE, "Vision Area ID", TITLE, "Why Important", "Success Definition", TYPE, PRIORITY, "Target Date", STATUS, START_DATE),
                     dreams.stream()
-                            .map(item -> List.of(item.id(), item.code(), item.visionAreaId(), item.title(), value(item.whyImportant()), value(item.successDefinition()), item.dreamType(), item.priority(), value(item.targetDate()), item.status()))
+                            .map(item -> List.of(item.id(), item.code(), item.visionAreaId(), item.title(), value(item.whyImportant()), value(item.successDefinition()), item.dreamType(), item.priority(), value(item.targetDate()), item.status(), value(item.startDate())))
                             .toList(), headerStyle);
 
-            writeRows(workbook, GOALS, List.of("ID", CODE, "Dream ID", TITLE, "Success Criteria", PRIORITY, "Target Date", STATUS, "Progress"),
+            writeRows(workbook, GOALS, List.of("ID", CODE, "Dream ID", TITLE, "Success Criteria", PRIORITY, "Target Date", STATUS, "Progress", START_DATE),
                     goals.stream()
-                            .map(item -> List.of(item.id(), item.code(), item.dreamId(), item.title(), value(item.successCriteria()), item.priority(), value(item.targetDate()), item.status(), item.progressPercent()))
+                            .map(item -> List.of(item.id(), item.code(), item.dreamId(), item.title(), value(item.successCriteria()), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.startDate())))
                             .toList(), headerStyle);
 
-            writeRows(workbook, STEPS, List.of("ID", CODE, "Goal ID", TITLE, "Sequence", "Complex", PRIORITY, "Target Date", STATUS, "Progress", "Owner", "Source"),
+            writeRows(workbook, STEPS, List.of("ID", CODE, "Goal ID", TITLE, "Sequence", "Complex", PRIORITY, "Target Date", STATUS, "Progress", "Owner", "Source", START_DATE),
                     steps.stream()
-                            .map(item -> List.of(item.id(), item.code(), item.goalId(), item.title(), item.sequenceNumber(), item.complex(), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.owner()), sources.getOrDefault("STEP:" + item.id(), "")))
+                            .map(item -> List.of(item.id(), item.code(), item.goalId(), item.title(), item.sequenceNumber(), item.complex(), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.owner()), sources.getOrDefault("STEP:" + item.id(), ""), value(item.startDate())))
                             .toList(), headerStyle);
 
             // V27 SR-FR-16: "Started" and "Cycle Days" are added last, so older workbooks keep their column positions. Import ignores them.

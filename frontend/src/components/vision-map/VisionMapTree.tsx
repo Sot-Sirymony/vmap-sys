@@ -684,6 +684,7 @@ export function VisionMapTree({
               addRow('step', key, stepFallback(goal), async (title, owner, date, offset) => {
                 await createStep(token, {
                   goalId: goal.id, title, owner, sequenceNumber: nextSequence + offset, complex: false, priority: 'MEDIUM',
+                  startDate: null,
                   targetDate: date, status: 'NOT_STARTED',
                 });
               }))}
@@ -802,7 +803,7 @@ export function VisionMapTree({
               )}
               {!dream.archived && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
                 addRow('goal', DREAM_KEY, null, async (title) => {
-                  await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP' });
+                  await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null });
                 }))}
             </div>
           )}

@@ -28,6 +28,7 @@ import com.visionmapping.service.support.ArchiveCascade;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.PermanentDeleteCascade;
+import com.visionmapping.service.support.PlanDates;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -71,6 +72,7 @@ public class DreamService {
     /** CLAUDE.md Core Business Rule 1: the new record belongs to one vision area, which must be the caller's own. */
     public DreamResponse createDream(DreamRequest request) {
         requireWhy(request, null);
+        PlanDates.requireStartNotAfterTarget(request.startDate(), request.targetDate());
         AppUser user = lookup.currentUser();
         VisionArea visionArea = lookup.visionArea(request.visionAreaId());
         Dream entity = Dream.builder()
@@ -84,6 +86,7 @@ public class DreamService {
                 .dreamType(request.dreamType())
                 .priority(request.priority())
                 .letterRank(request.letterRank())
+                .startDate(request.startDate())
                 .targetDate(request.targetDate())
                 .status(request.status())
                 .moonshot(request.moonshot())
@@ -178,7 +181,9 @@ public class DreamService {
     public DreamResponse updateDream(Long id, DreamRequest request) {
         Dream entity = lookup.dream(id);
         requireWhy(request, entity);
+        PlanDates.requireStartNotAfterTarget(request.startDate(), request.targetDate());
         entity.setVisionArea(lookup.visionArea(request.visionAreaId()));
+        entity.setStartDate(request.startDate());
         entity.setTitle(request.title());
         entity.setDescription(request.description());
         entity.setWhyImportant(request.whyImportant());

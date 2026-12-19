@@ -88,6 +88,8 @@ export function StepsPage() {
   const [complex, setComplex] = useState(false);
   const [priority, setPriority] = useState<Priority>('HIGH');
   const [targetDate, setTargetDate] = useState('');
+  // V72.1 (FR-72.1-35): optional start date.
+  const [startDate, setStartDate] = useState('');
   const [status, setStatus] = useState<WorkStatus>('NOT_STARTED');
   const [resources, setResources] = useState('');
   // V17 BL-FR-18: the kind of gap the resources text describes.
@@ -239,6 +241,7 @@ export function StepsPage() {
       sequenceNumber,
       complex,
       priority,
+      startDate: startDate || null,
       targetDate,
       status,
       resources,
@@ -266,6 +269,7 @@ export function StepsPage() {
     setComplex(step.complex);
     setPriority(step.priority);
     setTargetDate(step.targetDate ?? '');
+    setStartDate(step.startDate ?? '');
     setStatus(step.status);
     setResources(step.resources ?? '');
     setGapKind(step.gapKind ?? '');
@@ -278,6 +282,7 @@ export function StepsPage() {
     setComplex(false);
     setPriority('HIGH');
     setTargetDate('');
+    setStartDate('');
     setStatus('NOT_STARTED');
     setResources('');
     setGapKind('');
@@ -334,6 +339,7 @@ export function StepsPage() {
         sequenceNumber: nextSequence,
         complex: false,
         priority: 'MEDIUM',
+        startDate: null,
         targetDate: dueDate,
         status: 'NOT_STARTED',
       });
@@ -567,6 +573,11 @@ export function StepsPage() {
       <label>
         {tr('Owner')}
         <Input value={owner} onChange={(event) => setOwner(event.target.value)} required />
+      </label>
+      <label>
+        {tr('Start Date')}
+        <Input type="date" value={startDate} max={targetDate || undefined}
+          onChange={(event) => setStartDate(event.target.value)} />
       </label>
       <label>
         {tr('Target Date')}

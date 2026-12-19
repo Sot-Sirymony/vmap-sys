@@ -147,6 +147,7 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
         successDefinition: row.successDefinition ?? undefined,
         dreamType: row.dreamType,
         priority: row.priority,
+        startDate: null,
         targetDate: row.targetDate || undefined,
         status: 'IDEA',
         moonshot: row.moonshot,

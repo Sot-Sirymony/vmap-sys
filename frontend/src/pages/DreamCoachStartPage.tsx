@@ -212,6 +212,7 @@ export function DreamCoachStartPage() {
         successDefinition: fields.successDefinition.trim() || undefined,
         dreamType: fields.dreamType,
         priority: fields.priority,
+        startDate: null,
         targetDate: fields.targetDate ?? undefined,
         status: 'IDEA',
         moonshot: false,

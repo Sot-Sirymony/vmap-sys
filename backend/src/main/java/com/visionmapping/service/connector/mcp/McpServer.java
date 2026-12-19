@@ -38,12 +38,17 @@ public class McpServer {
     static final int INVALID_REQUEST = -32600;
     static final int METHOD_NOT_FOUND = -32601;
     static final int INVALID_PARAMS = -32602;
-    static final String SERVER_VERSION = "72.0.0";
+    static final String SERVER_VERSION = "72.1.0";
     static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, disconnect in Vision Mapping "
             + "(Account → Connected apps), connect again and tick \"Add and change items in my plan\".";
-    static final String INSTRUCTIONS = "Vision Mapping holds the user's plan: dreams → goals → steps → tasks, with obstacles "
-            + "and helpers. Find codes with list_dreams or find_items before calling other tools. Ask the user before every "
-            + "tool that changes the plan. Nothing can be deleted or archived here; send the user the link for that.";
+    static final String NEEDS_ARCHIVE = "Claude may not archive or restore items in this plan. To allow it, disconnect in Vision "
+            + "Mapping (Account → Connected apps), connect again and tick \"Archive and restore items\".";
+    static final String INSTRUCTIONS = "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, "
+            + "with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling "
+            + "other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once (for example "
+            + "a 12-month timeline), call preview_plan_changes, show the user the table it returns, and call apply_plan_changes "
+            + "only after they agree. Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive "
+            + "and restore need the user's permission.";
 
     private final ObjectMapper objectMapper;
     private final McpToolService tools;
@@ -101,13 +106,12 @@ public class McpServer {
         return answer;
     }
 
-    /** FR-72-11: write tools are listed only with {@code plan.write}. */
+    /** FR-72-11, FR-72.1-25: a tool is listed only with the scope it needs. */
     private ObjectNode listTools(ConnectorAuthentication caller) {
-        boolean canWrite = caller.hasScope(ConnectorScopes.PLAN_WRITE);
         ObjectNode answer = objectMapper.createObjectNode();
         ArrayNode list = answer.putArray("tools");
         for (McpTool tool : tools.all()) {
-            if (tool.write() && !canWrite) {
+            if (!caller.hasScope(tool.scope())) {
                 continue;
             }
             ObjectNode item = list.addObject();
@@ -118,7 +122,7 @@ public class McpServer {
             ObjectNode annotations = item.putObject("annotations");
             annotations.put("title", tool.title());
             annotations.put("readOnlyHint", !tool.write());
-            annotations.put("destructiveHint", false);
+            annotations.put("destructiveHint", tool.destructive());
             annotations.put("idempotentHint", !tool.write());
             annotations.put("openWorldHint", false);
         }
@@ -132,9 +136,10 @@ public class McpServer {
             return error(id, INVALID_PARAMS, "Unknown tool: " + name);
         }
         Long userId = caller.getPrincipal().getId();
-        if (tool.write() && !caller.hasScope(ConnectorScopes.PLAN_WRITE)) {
+        if (!caller.hasScope(tool.scope())) {
             record(userId, SecurityOutcome.DENIED, tool.name());
-            return result(id, toolResult(NEEDS_WRITE, true));
+            return result(id, toolResult(tool.destructive() && caller.hasScope(ConnectorScopes.PLAN_WRITE)
+                    ? NEEDS_ARCHIVE : NEEDS_WRITE, true));
         }
         JsonNode arguments = params.path("arguments");
         if (!arguments.isMissingNode() && !arguments.isNull() && !arguments.isObject()) {

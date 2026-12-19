@@ -105,6 +105,8 @@ export type Dream = {
   progressPercent?: number;
   /** V38.13: true while the typed progress is used instead of the children's average. */
   progressCustom?: boolean;
+  /** V72.1 (FR-72.1-34): optional start date, beside the target date. */
+  startDate?: string | null;
   targetDate?: string;
   status: DreamStatus;
   moonshot: boolean;
@@ -155,6 +157,8 @@ export type DreamRequest = {
   dreamType: DreamType;
   priority: Priority;
   letterRank?: string | null;
+  /** V72.1 (FR-72.1-34): the start date; send what is saved, or null for none. Required so no save wipes it. */
+  startDate: string | null;
   targetDate?: string;
   status: DreamStatus;
   moonshot: boolean;
@@ -184,6 +188,8 @@ export type Goal = {
   // Same pattern as Dream.letterRank (FR-57): optional single uppercase
   // letter, a label not a strict order — ties allowed.
   letterRank?: string | null;
+  /** V72.1 (FR-72.1-34): optional start date, beside the target date. */
+  startDate?: string | null;
   targetDate?: string;
   status: WorkStatus;
   progressPercent: number;
@@ -216,6 +222,8 @@ export type GoalRequest = {
   successCriteria?: string;
   priority: Priority;
   letterRank?: string | null;
+  /** V72.1 (FR-72.1-34): the start date; send what is saved, or null for none. Required so no save wipes it. */
+  startDate: string | null;
   targetDate?: string;
   status: WorkStatus;
   moonshot: boolean;
@@ -238,6 +246,8 @@ export type VisionStep = {
   sequenceNumber: number;
   complex: boolean;
   priority: Priority;
+  /** V72.1 (FR-72.1-34): optional start date, beside the target date. */
+  startDate?: string | null;
   targetDate?: string;
   status: WorkStatus;
   progressPercent: number;
@@ -272,6 +282,8 @@ export type VisionStepRequest = {
   sequenceNumber: number;
   complex: boolean;
   priority: Priority;
+  /** V72.1 (FR-72.1-34): the start date; send what is saved, or null for none. Required so no save wipes it. */
+  startDate: string | null;
   targetDate?: string;
   status: WorkStatus;
   // Left out keeps what is saved; an empty string clears it.

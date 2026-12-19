@@ -44,6 +44,8 @@ public record VisionStepResponse(
         String backupPath,
         String switchTrigger,
         String activePath,
-        java.time.LocalDate plannedWeek
+        java.time.LocalDate plannedWeek,
+        // V72.1 (FR-72.1-34): optional start date.
+        LocalDate startDate
 ) {
 }
