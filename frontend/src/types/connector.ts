@@ -3,8 +3,16 @@
 /**
  * V72.1: plan.archive lets Claude archive and restore items (FR-72.1-30).
  * V73: reflections lets Claude read and write private reflections (FR-73-23).
+ * V74: sharing lets Claude create share links (FR-74-27); criticism adds the criticism log (FR-74-50).
  */
-export type ConnectorScope = 'plan.read' | 'plan.write' | 'plan.archive' | 'reflections' | 'offline_access';
+export type ConnectorScope =
+  | 'plan.read'
+  | 'plan.write'
+  | 'plan.archive'
+  | 'reflections'
+  | 'sharing'
+  | 'criticism'
+  | 'offline_access';
 
 export type ConsentRequest = {
   appName: string;
@@ -67,7 +75,24 @@ export type ConnectorCoverage = {
   plan: string[];
   records: ConnectorRecordKind[];
   notReachable: string[];
+  /** V74 (FR-74-22, 23): resources and templates Claude can attach. */
+  resources?: string[];
+  /** V74 (FR-74-24, 54): prompt names. */
+  prompts?: string[];
+  /** V74 (FR-74-57): one section per growth system. */
+  growth?: ConnectorGrowthSystem[];
 };
+
+/** V74 (FR-74-57): one source requirement and how Claude reaches it. */
+export type ConnectorGrowthRow = {
+  source: string;
+  feature: string;
+  reach: 'change' | 'read' | 'out';
+  through: string;
+  reason: string | null;
+};
+
+export type ConnectorGrowthSystem = { name: string; rows: ConnectorGrowthRow[] };
 
 export type ConnectorMode = 'OFF' | 'PILOT' | 'ALL';
 

@@ -37,6 +37,8 @@ export function ConnectPage() {
   const [allowWrite, setAllowWrite] = useState(false);
   const [allowArchive, setAllowArchive] = useState(false);
   const [allowReflections, setAllowReflections] = useState(false);
+  const [allowSharing, setAllowSharing] = useState(false);
+  const [allowCriticism, setAllowCriticism] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -72,6 +74,8 @@ export function ConnectPage() {
       ...(allowWrite ? ['plan.write'] : []),
       ...(allowWrite && allowArchive ? ['plan.archive'] : []),
       ...(asksReflections && allowReflections ? ['reflections'] : []),
+      ...(asksSharing && allowWrite && allowSharing ? ['sharing'] : []),
+      ...(asksCriticism && allowReflections && allowCriticism ? ['criticism'] : []),
       'offline_access',
     ];
     void finish(() => approveConsentRequest(token, key, scopes));
@@ -86,6 +90,9 @@ export function ConnectPage() {
   // Claude asks for every scope it supports; archive is offered whenever changing is.
   const asksArchive = asksWrite;
   const asksReflections = request?.scopes.includes('reflections') ?? false;
+  // V74 (FR-74-27, FR-74-50): both unticked; sharing needs changing, criticism needs reflections.
+  const asksSharing = asksWrite && (request?.scopes.includes('sharing') ?? false);
+  const asksCriticism = asksReflections && (request?.scopes.includes('criticism') ?? false);
 
   return (
     <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
@@ -171,6 +178,27 @@ export function ConnectPage() {
                         )}
                       />
                     )}
+                    {asksSharing && (
+                      <FormControlLabel
+                        disabled={!allowWrite}
+                        control={(
+                          <Checkbox
+                            checked={allowWrite && allowSharing}
+                            onChange={(event) => setAllowSharing(event.target.checked)}
+                          />
+                        )}
+                        label={(
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Create links that show my plan to people outside VMS')}</Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {allowWrite
+                                ? tr('Claude asks you first, and you can revoke a link any time in the app.')
+                                : tr('Tick "Add and change items in my plan" first.')}
+                            </Typography>
+                          </Box>
+                        )}
+                      />
+                    )}
                     {asksReflections && (
                       <>
                         <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, pt: 1 }}>{tr('Private reflections')}</Typography>
@@ -185,6 +213,27 @@ export function ConnectPage() {
                             </Box>
                           )}
                         />
+                        {asksCriticism && (
+                          <FormControlLabel
+                            disabled={!allowReflections}
+                            control={(
+                              <Checkbox
+                                checked={allowReflections && allowCriticism}
+                                onChange={(event) => setAllowCriticism(event.target.checked)}
+                              />
+                            )}
+                            label={(
+                              <Box>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Include my criticism log')}</Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                  {allowReflections
+                                    ? tr('What was said, what is useful and what you will change. Who said it is never sent.')
+                                    : tr('Tick the box above first.')}
+                                </Typography>
+                              </Box>
+                            )}
+                          />
+                        )}
                         {allowReflections && (
                           <Alert severity="warning">
                             {tr('Your reflections are personal. When Claude reads them, they are sent to Anthropic. You can stop sharing them any time in Account → Connected apps.')}
@@ -196,7 +245,9 @@ export function ConnectPage() {
                       <Typography sx={{ fontWeight: 600 }}>{tr('Claude will not see:')}</Typography>
                       <Typography variant="body2" color="text.secondary">
                         {asksReflections && allowReflections
-                          ? tr('Your criticism journal, obstacle conflict notes, or your account, security and admin settings.')
+                          ? (allowCriticism && asksCriticism
+                            ? tr('Who said a criticism, obstacle conflict notes, or your account, security and admin settings.')
+                            : tr('Your criticism journal, obstacle conflict notes, or your account, security and admin settings.'))
                           : tr('Your journals, Daily Log reflections, gratitude, private logs, or your account and security settings.')}
                       </Typography>
                     </Box>

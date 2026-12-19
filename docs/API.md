@@ -1576,6 +1576,22 @@ those connections at once. They work again if the change is undone. Changing or 
 on two-step sign-in, an admin resetting it, being blocked and deleting the account end every connection for good.
 
 
+**V74: connector gaps (BRD V74.0.0).** Still 54 tools; new reach goes into existing tools and MCP methods.
+
+| Area | What changed |
+|---|---|
+| Scopes | `sharing` (only with `plan.write`, unticked) lets `run_action` `plan_share` / `create_link` make a share link. `criticism` (only with `reflections`, unticked) adds the `criticism_entry` kind. Without its parent scope each is dropped at approval. |
+| Connected apps | `DELETE /api/v1/connector/grants/{id}/sharing` and `DELETE /api/v1/connector/grants/{id}/criticism` remove one scope from a live connection and answer the connection; another person's grant answers 404. |
+| Coverage | `GET /api/v1/connector/coverage` adds `resources`, `prompts` and `growth` (one section per growth system; each row has `source`, `feature`, `reach` = change, read or out, `through`, `reason`). |
+| `/mcp` methods | `resources/list`, `resources/templates/list`, `resources/read` (unknown URI: error `-32002`), `completion/complete` (up to 20 own codes for an argument named dream, goal, step, task or partner). `initialize` declares `resources` and `completions`. |
+| Structured output | `get_today`, `get_plan`, `list_dreams`, `find_items`, `list_records`, `get_record` and `get_insight` list `outputSchema: {"type":"object"}` and answer `structuredContent` beside the text (a list is wrapped as `{"result": …}`). |
+| Preview | `preview_plan_changes` takes up to 200 rows: `add_dream_to` (a VA- code), `ref` on a new item and `new:<ref>` as a later row's parent, and `add_record` {kind, parent, fields} for kinds marked bulk. A new item whose title already sits under the same parent is shown as `already_there` and skipped. |
+| `get_insight` views | `check_item` (`id`, or `type: dream` and `draft`), `support_match` (`type` or an obstacle or blocked item `id`), `priorities`, `changes_since` (`since`: a date or `last_visit`), `calendar` (`from`, `to`, optional `dream`), `daily_routine`, `growth_settings`, `time_check`. |
+| `export_file` | `calendar` (.ics) and `account` (`format` csv zip or pdf; needs `reflections`). |
+| Messages and partners | `draft_message` takes `template` (standard, pitch, request) and answers `email_ready` (to, subject, body, mailto). Partners take `brings` and `i_offer`. |
+| Steps | `update_step` takes `backup_path`, `switch_trigger` and `active_path` (not undoable). |
+| New kinds | `daily_plan_parts`, `top_three`, `verse`, `monthly_check`, `profile_assessment`, `chain_full_check`, `chain_plan`, `passion_check`, `goal_gap` (plan scopes), `criticism_entry` (needs `criticism`), `today_preferences`, `issue_report`, `plan_share`, `vision_area`, `progress_note`. |
+
 ## Streamline review (V27)
 
 A guided review that trims a goal or a step in five stages, in order: question,

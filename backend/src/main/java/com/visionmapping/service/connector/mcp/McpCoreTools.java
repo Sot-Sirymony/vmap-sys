@@ -33,6 +33,7 @@ import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.ScheduleMode;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
+import com.visionmapping.service.DailyLogService;
 import com.visionmapping.service.DailyPlanService;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
@@ -79,6 +80,8 @@ public class McpCoreTools implements McpToolProvider {
     private final TaskItemService tasks;
     private final ObstacleService obstacles;
     private final DailyPlanService dailyPlan;
+    private final DailyLogService dailyLog;
+    private final McpCatalog catalog;
 
     @Override
     public int order() {
@@ -102,10 +105,12 @@ public class McpCoreTools implements McpToolProvider {
                         "One dream's goals, steps and tasks with status, dates and progress. Give the dream code (D-001), id or part of its title.",
                         schema(Map.of("dream", prop("string", "Dream code such as D-001, its id, or part of its title.")), List.of("dream")),
                         this::getPlan),
-                read("find_items", "Find goals, steps and tasks",
-                        "Searches the titles of the user's goals, steps and tasks. Use it to find the code of an item the user names.",
-                        schema(Map.of("query", prop("string", "Words to look for in titles."),
-                                "kind", enumProp("Limit to one kind.", List.of("goal", "step", "task"))), List.of("query")),
+                read("find_items", "Find anything by name",
+                        "Searches the names of everything the user keeps: vision areas, dreams, goals, steps, tasks, obstacles, helpers, "
+                                + "partners, messages and every kind from describe_kinds (milestones, habits, verses, …). Use it to "
+                                + "find the code or id of what the user names. Private reflections only with their permission.",
+                        schema(Map.of("query", prop("string", "Words to look for in names and titles."),
+                                "kind", prop("string", "Optional: limit to one kind, such as goal, partner or verse.")), List.of("query")),
                         this::findItems),
                 read("list_blocked", "Blocked work",
                         "Blocked tasks and steps with the blocker reason and the open obstacles on them. Use it when the user is stuck.",
@@ -208,6 +213,8 @@ public class McpCoreTools implements McpToolProvider {
         DailyPlanResponse.Groups groups = plan.groups();
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("date", plan.date().toString());
+        // V74 (FR-74-51): the next open dream step comes first, as on Today in the app.
+        answer.put("next_dream_step", dailyLog.nextDreamStep());
         if (groups != null) {
             answer.put("focus", support.planItems(groups.focus()));
             answer.put("stuck", support.planItems(groups.stuck()));
@@ -275,24 +282,94 @@ public class McpCoreTools implements McpToolProvider {
         return answer;
     }
 
+    /** Fields of a catalogue record that name it, in the order they are tried. */
+    static final List<String> NAME_FIELDS = List.of("title", "name", "reference", "ownWords", "subject", "description", "whatSaid",
+            "blocker", "label");
+    static final int MAX_FOUND = 25;
+
+    /** V74 (FR-74-08): every kind the connection may read, by name; reflections only with their permission. */
     private Object findItems(JsonNode args) {
         String query = requiredText(args, "query").toLowerCase(Locale.ROOT);
         String kind = optionalText(args, "kind");
+        String only = kind == null ? null : kind.strip().toLowerCase(Locale.ROOT).replace(' ', '_');
         Predicate<String> matches = title -> title != null && title.toLowerCase(Locale.ROOT).contains(query);
         List<Map<String, Object>> found = new ArrayList<>();
-        if (kind == null || "goal".equals(kind)) {
+        if (wanted(only, "vision_area")) {
+            areas.listVisionAreas(ArchiveFilter.ACTIVE_ONLY).stream().filter(area -> matches.test(area.name()))
+                    .map(area -> support.summary(McpKind.AREA, area)).forEach(found::add);
+        }
+        if (wanted(only, "dream")) {
+            dreams.listDreams(ArchiveFilter.ACTIVE_ONLY).stream().filter(dream -> matches.test(dream.title()))
+                    .map(support::dreamSummary).forEach(found::add);
+        }
+        if (wanted(only, "goal")) {
             goals.listGoals(ArchiveFilter.ACTIVE_ONLY).stream().filter(goal -> matches.test(goal.title()))
                     .map(support::goalSummary).forEach(found::add);
         }
-        if (kind == null || "step".equals(kind)) {
+        if (wanted(only, "step")) {
             steps.listSteps(ArchiveFilter.ACTIVE_ONLY).stream().filter(step -> matches.test(step.title()))
                     .map(support::stepSummary).forEach(found::add);
         }
-        if (kind == null || "task".equals(kind)) {
+        if (wanted(only, "task")) {
             tasks.listTasks(ArchiveFilter.ACTIVE_ONLY).stream().filter(task -> matches.test(task.title()))
                     .map(support::taskSummary).forEach(found::add);
         }
-        return capped("items", found);
+        for (McpCatalogKind each : catalog.all()) {
+            if (found.size() >= MAX_FOUND) {
+                break;
+            }
+            if (!wanted(only, each.name()) || !catalog.visible(each) || PLAN_STORES.contains(each.store())
+                    || each.key() != McpCatalogKind.Key.ID) {
+                continue;
+            }
+            try {
+                for (Object record : each.list().apply(new McpCatalogKind.Query(null, false))) {
+                    Map<String, Object> view = catalog.view(each, record);
+                    String name = nameOf(view);
+                    if (matches.test(name)) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("kind", each.name());
+                        row.put("id", view.get("id"));
+                        Object code = view.containsKey("code") ? view.get("code") : view.get("reference_code");
+                        if (code != null) {
+                            row.put("code", code);
+                        }
+                        row.put("name", name);
+                        found.add(row);
+                    }
+                }
+            } catch (McpToolException | org.springframework.dao.DataAccessException skipped) {
+                // A kind that cannot be listed this way is left out of the search.
+            }
+        }
+        if (only != null && found.isEmpty() && !isKnown(only)) {
+            throw new McpToolException("Unknown kind \"" + kind + "\". Use a plan kind (vision_area, dream, goal, step, task) "
+                    + "or one from describe_kinds.");
+        }
+        return capped("items", found.stream().limit(MAX_FOUND).toList());
+    }
+
+    /** The catalogue's read views of plan kinds: their plan tools already search them. */
+    static final java.util.Set<String> PLAN_STORES = java.util.Set.of("PLANTASK", "PLANSTEP", "PLANAREA");
+
+    private static boolean wanted(String only, String kind) {
+        return only == null || only.equals(kind);
+    }
+
+    private boolean isKnown(String kind) {
+        return List.of("vision_area", "dream", "goal", "step", "task").contains(kind)
+                || catalog.all().stream().anyMatch(each -> each.name().equals(kind));
+    }
+
+    private static String nameOf(Map<String, Object> view) {
+        for (String field : NAME_FIELDS) {
+            Object value = view.get(McpSupport.snake(field));
+            String text = value instanceof JsonNode node ? (node.isTextual() ? node.asText() : null) : (value == null ? null : value.toString());
+            if (text != null && !text.isBlank()) {
+                return text;
+            }
+        }
+        return null;
     }
 
     private Object listBlocked(JsonNode args) {

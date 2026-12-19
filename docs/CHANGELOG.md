@@ -17,6 +17,38 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 74.0.0 — Claude connector gaps: bigger previews, checks, calendar and email, resources and prompts, share links, and the three growth systems (built; awaiting UAT, the Khmer review and sign-off)
+
+Implements [BRD 74.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v74.0.0.md), phases 0 to 7, on the proposed
+answers to Q-74-01 to Q-74-12. No migration. Still 54 tools (D-74-01); the MCP server reports version 74.0.0.
+
+- **Phase 1, catalogue reach:** `find_items` searches every visible kind; `vision_area` and `progress_note` are
+  readable as kinds; `issue_report` (at most 5 a day, marked as sent from Claude), `today_preferences` (read only) and
+  `plan_share` (list and revoke; create needs `sharing`).
+- **Phase 2, bigger previews** (FR-74-09 to 11): `preview_plan_changes` takes up to 200 rows, new dreams
+  (`add_dream_to`), parents named by an earlier row's `ref` (`new:<ref>`), rows of bulk kinds (`add_record`:
+  milestone, habit, follow-up, synergy link, inner blocker, verse) and skips items whose title is already under the
+  same parent. One undo takes the whole batch back.
+- **Phase 3, checks:** `get_insight` views `check_item` (Dream Coach and plan rules, with questions to ask),
+  `support_match` and `priorities`.
+- **Phase 4, outside the app:** `calendar` view and `export_file` `calendar` (.ics, stable UIDs), `export_file`
+  `account` (needs `reflections`), `email_ready` on drafted messages, message templates (pitch, request), partner
+  `brings` / `i_offer`, and `changes_since` (a date or the last visit).
+- **Phase 5, MCP:** resources (`vms://method`, coaching and review questions, support types, message template, five
+  growth guides), templates (`vms://plan/{dream}`, `vms://today`, `vms://week`), `completion/complete` for codes,
+  `structuredContent` with an `outputSchema` on seven read tools, and twelve new prompts.
+- **Phase 6, permissions:** new unticked scopes `sharing` (needs `plan.write`) and `criticism` (needs `reflections`)
+  on the consent page, **Stop creating share links** and **Stop sharing the criticism log** in Connected apps
+  (`DELETE /api/v1/connector/grants/{id}/sharing` and `/criticism`), and the help page's coverage table gains
+  resources, prompts and one section per growth system.
+- **Phase 7, growth systems:** kinds `daily_plan_parts`, `top_three` (rate), `verse`, `monthly_check`,
+  `profile_assessment`, `chain_full_check` (with the not-therapy note and help lines), `chain_plan`, `passion_check`,
+  `goal_gap` (now plan data, D-74-04) and `criticism_entry` (who said it is never sent); views `daily_routine`,
+  `growth_settings` and `time_check`; `update_step` backup paths; `get_today` lists the next dream step.
+- Fixed while building: `changes_since` failed for a person with no time zone set.
+- Tests: `ClaudeConnectorV74FlowTests`, access sweep cases for the two new endpoints, Khmer test `khmerV74.test.ts`.
+  Khmer drafts for review in [km-review-v74.csv](km-review-v74.csv). UAT: [UAT_V74.md](UAT_V74.md).
+
 ## 73.0.0 — Claude can use all of VMS: a record catalogue, Today and Close the day, guided work, private reflections and one-time downloads (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 73.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v73.0.0.md), phases 1 to 7, on the proposed

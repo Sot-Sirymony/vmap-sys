@@ -81,6 +81,20 @@ public class ConnectorController {
         return ResponseEntity.ok(connectedApps.stopReflections(id));
     }
 
+    /** V74 (FR-74-27): the app keeps its other permissions. */
+    @Operation(summary = "Stop an app making share links")
+    @DeleteMapping("/grants/{id}/sharing")
+    public ResponseEntity<ConnectedAppsService.ConnectedApp> stopSharing(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(connectedApps.stopSharing(id));
+    }
+
+    /** V74 (FR-74-50): the app keeps the other reflections. */
+    @Operation(summary = "Stop sharing the criticism log with an app")
+    @DeleteMapping("/grants/{id}/criticism")
+    public ResponseEntity<ConnectedAppsService.ConnectedApp> stopCriticism(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(connectedApps.stopCriticism(id));
+    }
+
     /** V73 (FR-73-32): what Claude can reach, for the help page. */
     @Operation(summary = "What a connected Claude can reach")
     @GetMapping("/coverage")

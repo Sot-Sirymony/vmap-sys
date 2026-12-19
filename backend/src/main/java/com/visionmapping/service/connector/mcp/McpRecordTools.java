@@ -133,7 +133,8 @@ public class McpRecordTools implements McpToolProvider {
                         this::updatePartner),
                 write("draft_message", "Draft a message to a partner",
                         "Saves a draft message to ask a partner for help: audience, purpose, hook, problem, request, benefit, expected "
-                                + "outcome and the full text. Vision Mapping never sends it; the user sends it themselves. Ask the user before calling.",
+                                + "outcome and the full text, or a pitch or request template (V74). Answers email_ready for the user's "
+                                + "email app. Vision Mapping never sends it; the user sends it themselves. Ask the user before calling.",
                         schema(messageFields(true), List.of("subject")),
                         this::draftMessage),
                 write("update_message", "Update a message",
@@ -177,6 +178,9 @@ public class McpRecordTools implements McpToolProvider {
         fields.put("status", enumProp(adding ? "Default TO_CONTACT." : "New status.", names(PartnerStatus.values())));
         fields.put("notes", prop(TEXT, "Notes."));
         fields.put("related", prop(TEXT, "Code of the vision area, dream, goal, step or task they help with."));
+        // V74 (FR-74-42): the super-achiever partner tracker's give and get.
+        fields.put("brings", prop(TEXT, "What they bring to the user's dream; \"\" clears it."));
+        fields.put("i_offer", prop(TEXT, "What the user offers them in return; \"\" clears it."));
         return fields;
     }
 
@@ -193,8 +197,62 @@ public class McpRecordTools implements McpToolProvider {
             fields.put(field, prop(TEXT, field.replace('_', ' ') + "."));
         }
         fields.put("follow_up_date", prop(TEXT, "YYYY-MM-DD to follow up."));
+        if (adding) {
+            // V74 (FR-74-44): the super-achiever pitch and the dream conversion request, mapped onto the message's parts.
+            fields.put("template", enumProp("standard (default), pitch or request.", List.of("standard", "pitch", "request")));
+            for (String field : List.of("who", "what_i_want", "their_gain", "their_risk_of_loss", "my_proof", "my_ask",
+                    "what_i_ask", "their_benefit", "next_step")) {
+                fields.put(field, prop(TEXT, "For a pitch or request: " + field.replace('_', ' ') + "."));
+            }
+        }
         return fields;
     }
+
+    /** FR-74-44: a pitch or request's parts as the stored message fields, so the app shows it as usual. */
+    static void applyTemplate(JsonNode args, Map<String, Object> fields) {
+        String template = Objects.requireNonNullElse(optionalText(args, "template"), "standard").toLowerCase(java.util.Locale.ROOT);
+        if ("standard".equals(template)) {
+            return;
+        }
+        boolean pitch = "pitch".equals(template);
+        if (!pitch && !"request".equals(template)) {
+            throw new McpToolException("template must be standard, pitch or request.");
+        }
+        fill(fields, "audience", optionalText(args, "who"));
+        fill(fields, "purpose", optionalText(args, pitch ? "what_i_want" : "what_i_ask"));
+        fill(fields, "benefitToPartner", optionalText(args, pitch ? "their_gain" : "their_benefit"));
+        fill(fields, "hook", optionalText(args, "my_proof"));
+        fill(fields, "request", optionalText(args, pitch ? "my_ask" : "next_step"));
+        if (pitch) {
+            fill(fields, "problem", optionalText(args, "their_risk_of_loss"));
+        }
+        if (fields.get("messageBody") == null) {
+            StringBuilder body = new StringBuilder();
+            line(body, "", (String) fields.get("hook"));
+            line(body, pitch ? "What I want: " : "What I ask: ", (String) fields.get("purpose"));
+            line(body, pitch ? "What you gain: " : "How it helps you: ", (String) fields.get("benefitToPartner"));
+            if (pitch) {
+                line(body, "What is at stake if we wait: ", (String) fields.get("problem"));
+            }
+            line(body, pitch ? "My ask: " : "Next step: ", (String) fields.get("request"));
+            if (!body.isEmpty()) {
+                fields.put("messageBody", body.toString().strip());
+            }
+        }
+    }
+
+    private static void fill(Map<String, Object> fields, String field, @Nullable String value) {
+        if (value != null && fields.get(field) == null) {
+            fields.put(field, value);
+        }
+    }
+
+    private static void line(StringBuilder body, String label, @Nullable String value) {
+        if (value != null && !value.isBlank()) {
+            body.append(label).append(value.strip()).append("\n\n");
+        }
+    }
+
 
     private static Map<String, Object> reviewFields(boolean adding) {
         Map<String, Object> fields = new LinkedHashMap<>();
@@ -332,6 +390,8 @@ public class McpRecordTools implements McpToolProvider {
         for (String field : List.of("name", "role", "organization", "email", "phone", "strength", "notes")) {
             McpSupport.put(changes, args, field, field, a -> optionalText(a, field));
         }
+        McpSupport.put(changes, args, "brings", "brings", a -> Objects.toString(optionalText(a, "brings"), ""));
+        McpSupport.put(changes, args, "i_offer", "iOffer", a -> Objects.toString(optionalText(a, "i_offer"), ""));
         McpSupport.put(changes, args, "support_type", "supportType", a -> optionalEnum(a, "support_type", PartnerSupportType.class));
         McpSupport.put(changes, args, "status", "status", a -> optionalEnum(a, "status", PartnerStatus.class));
         if (args.has("related")) {
@@ -361,6 +421,7 @@ public class McpRecordTools implements McpToolProvider {
 
     private Object draftMessage(JsonNode args) {
         Map<String, Object> fields = messageChanges(args);
+        applyTemplate(args, fields);
         fields.put("status", CommunicationStatus.DRAFT);
         CommunicationMessageRequest request = support.valid(support.merge().merge(Map.of(), CommunicationMessageRequest.class, fields));
         CommunicationMessageResponse message = messages.createCommunicationMessage(request);
@@ -368,6 +429,7 @@ public class McpRecordTools implements McpToolProvider {
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("added", support.summary(McpKind.MESSAGE, message));
         answer.put("note", "Saved as a draft. The user sends it themselves, then you can call mark_message_sent.");
+        answer.put("email_ready", support.emailReady(message));
         return answer;
     }
 

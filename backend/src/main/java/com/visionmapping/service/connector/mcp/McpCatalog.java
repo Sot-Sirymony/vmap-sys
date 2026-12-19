@@ -32,6 +32,8 @@ public class McpCatalog {
     static final String NEEDS_REFLECTIONS = "Claude may not read or write private reflections. To allow it, disconnect in Vision "
             + "Mapping (Account → Connected apps), connect again and tick \"Read and write my private reflections\".";
     static final String NEEDS_CONSENT = "Turn on AI in Settings → AI first: reflections are only shared with an AI when you allow it.";
+    static final String NEEDS_CRITICISM = "Claude may not read the criticism log. To allow it, disconnect in Vision Mapping "
+            + "(Account → Connected apps), connect again and tick \"Include my criticism log\". Who said it is never shared.";
     static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, connect again and tick "
             + "\"Add and change items in my plan\".";
 
@@ -90,7 +92,8 @@ public class McpCatalog {
 
     /** Whether the calling connection may use this kind at all (reflections need their scope). */
     public boolean visible(McpCatalogKind kind) {
-        return !kind.reflection() || hasScope(ConnectorScopes.REFLECTIONS);
+        return (!kind.reflection() || hasScope(ConnectorScopes.REFLECTIONS))
+                && (kind.extraScope() == null || hasScope(kind.extraScope()));
     }
 
     /**
@@ -106,6 +109,9 @@ public class McpCatalog {
             if (!hasScope(ConnectorScopes.REFLECTIONS)) {
                 throw new McpToolException(NEEDS_REFLECTIONS);
             }
+            if (kind.extraScope() != null && !hasScope(kind.extraScope())) {
+                throw new McpToolException(NEEDS_CRITICISM);
+            }
             if (lookup.currentUser().getAiConsentAt() == null) {
                 throw new McpToolException(NEEDS_CONSENT);
             }
@@ -114,7 +120,12 @@ public class McpCatalog {
         }
     }
 
-    boolean hasScope(String scope) {
+    public boolean hasScope(String scope) {
+        return scopeAllowed(scope);
+    }
+
+    /** Whether the calling connection holds a scope; outside a connector call the person acts for themselves. */
+    static boolean scopeAllowed(String scope) {
         Authentication authentication = currentAuthentication();
         return !(authentication instanceof ConnectorAuthentication connector) || connector.hasScope(scope);
     }
@@ -300,6 +311,11 @@ public class McpCatalog {
 
     /** Adds a record through the app's service and records it (FR-73-05, FR-73-08). */
     public Object add(String tool, McpCatalogKind kind, @Nullable Long parentId, JsonNode fields) {
+        return add(tool, kind, parentId, fields, null);
+    }
+
+    /** V74 (FR-74-09): the same, as one row of a saved preview, so one undo takes the whole batch back. */
+    public Object add(String tool, McpCatalogKind kind, @Nullable Long parentId, JsonNode fields, @Nullable String batchId) {
         if (!kind.canAdd()) {
             throw new McpToolException("A " + kind.label() + " cannot be added here." + actionHint(kind));
         }
@@ -314,7 +330,7 @@ public class McpCatalog {
         Object added = Objects.requireNonNull(kind.add()).apply(parentId, request);
         JsonNode node = support.merge().tree(added);
         Long id = kind.key() == McpCatalogKind.Key.ID ? node.path("id").asLong() : Objects.requireNonNullElse(parentId, 0L);
-        support.recordChange(tool, kind.store(), id, code(node), "added", null, null);
+        support.recordChange(tool, kind.store(), id, code(node), "added", null, batchId);
         return added;
     }
 

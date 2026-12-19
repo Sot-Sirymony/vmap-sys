@@ -265,9 +265,8 @@ public class OAuthServerService {
             approved.add(ConnectorScopes.OFFLINE_ACCESS);
         }
         // V72.1 (FR-72.1-25): archive and restore need the right to change the plan.
-        if (!approved.contains(ConnectorScopes.PLAN_WRITE)) {
-            approved.remove(ConnectorScopes.PLAN_ARCHIVE);
-        }
+        // V74 (FR-74-27, FR-74-50): so do share links; the criticism log needs the reflections box.
+        ConnectorScopes.dropOrphans(approved);
         String code = ConnectorSecrets.newToken();
         request.setUser(user);
         request.setApprovedScopes(ConnectorScopes.join(approved));

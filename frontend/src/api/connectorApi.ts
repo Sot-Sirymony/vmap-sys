@@ -64,6 +64,16 @@ export function disableConnectorClient(token: string, id: number) {
   return apiClient<ConnectorClient>(`/admin/connector/clients/${id}/disable`, { method: 'POST', token });
 }
 
+/** V74 (FR-74-27): stop one connected app creating share links; it keeps its other permissions. */
+export function stopCreatingShareLinks(token: string, grantId: number) {
+  return apiClient<ConnectedApp>(`/connector/grants/${grantId}/sharing`, { method: 'DELETE', token });
+}
+
+/** V74 (FR-74-50): stop sharing the criticism log with one connected app. */
+export function stopSharingCriticism(token: string, grantId: number) {
+  return apiClient<ConnectedApp>(`/connector/grants/${grantId}/criticism`, { method: 'DELETE', token });
+}
+
 /** V73 (FR-73-27): stop sharing private reflections with one connected app; it keeps its other permissions. */
 export function stopSharingReflections(token: string, grantId: number) {
   return apiClient<ConnectedApp>(`/connector/grants/${grantId}/reflections`, { method: 'DELETE', token });

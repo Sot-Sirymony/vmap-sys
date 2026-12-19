@@ -20,10 +20,21 @@ public final class ConnectorScopes {
      * unticked; it does not need {@link #PLAN_WRITE}.
      */
     public static final String REFLECTIONS = "reflections";
+    /**
+     * V74 (FR-74-27, BR-74-03): create links that show the plan to people
+     * outside VMS. Its own box, unticked; only with {@link #PLAN_WRITE}.
+     */
+    public static final String SHARING = "sharing";
+    /**
+     * V74 (FR-74-50, Q-74-09): include the criticism log, never its "by whom"
+     * field. Its own box, unticked; only with {@link #REFLECTIONS}.
+     */
+    public static final String CRITICISM = "criticism";
     /** Ask for refresh tokens (Claude asks for it when listed). */
     public static final String OFFLINE_ACCESS = "offline_access";
 
-    public static final List<String> SUPPORTED = List.of(PLAN_READ, PLAN_WRITE, PLAN_ARCHIVE, REFLECTIONS, OFFLINE_ACCESS);
+    public static final List<String> SUPPORTED = List.of(PLAN_READ, PLAN_WRITE, PLAN_ARCHIVE, REFLECTIONS, SHARING, CRITICISM,
+            OFFLINE_ACCESS);
 
     private ConnectorScopes() {
     }
@@ -43,6 +54,17 @@ public final class ConnectorScopes {
 
     public static boolean allSupported(Set<String> scopes) {
         return SUPPORTED.containsAll(scopes);
+    }
+
+    /** The scopes that only make sense with another: archive and sharing need write, criticism needs reflections. */
+    public static void dropOrphans(Set<String> scopes) {
+        if (!scopes.contains(PLAN_WRITE)) {
+            scopes.remove(PLAN_ARCHIVE);
+            scopes.remove(SHARING);
+        }
+        if (!scopes.contains(REFLECTIONS)) {
+            scopes.remove(CRITICISM);
+        }
     }
 
     public static String join(Set<String> scopes) {

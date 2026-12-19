@@ -224,9 +224,9 @@ class ClaudeConnectorV73FlowTests {
 
         JsonNode init = rpc(token, "initialize", Map.of("protocolVersion", "2025-06-18"));
         assertThat(init.at("/result/capabilities/prompts").isObject()).isTrue();
-        assertThat(init.at("/result/serverInfo/version").asText()).isEqualTo("73.0.0");
+        assertThat(init.at("/result/serverInfo/version").asText()).isEqualTo("74.0.0");
         JsonNode prompts = rpc(token, "prompts/list", Map.of());
-        assertThat(prompts.at("/result/prompts").size()).isEqualTo(5);
+        assertThat(prompts.at("/result/prompts").size()).isEqualTo(17);
         JsonNode day = rpc(token, "prompts/get", Map.of("name", "plan_my_day"));
         assertThat(day.at("/result/messages/0/content/text").asText()).contains("set_today").contains("Ask me before");
         JsonNode twelve = rpc(token, "prompts/get", Map.of("name", "plan_12_months", "arguments", Map.of("dream", "D-001")));
@@ -397,7 +397,7 @@ class ClaudeConnectorV73FlowTests {
         mockMvc.perform(get("/api/v1/connector/downloads/not-a-real-token")).andExpect(status().isNotFound());
         assertThat(jdbcTemplate.queryForObject("select count(*) from connector_downloads where token_hash = ?", Long.class,
                 path.substring(path.lastIndexOf('/') + 1))).isZero();
-        assertError(tool(token, "export_file", Map.of("what", "photo")), "workbook or report");
+        assertError(tool(token, "export_file", Map.of("what", "photo")), "workbook, report");
     }
 
     // ------------------------------------------------------------------ the UAT's everyday asks (AC-73-01, 03 to 06)
@@ -507,7 +507,7 @@ class ClaudeConnectorV73FlowTests {
         User user = register("coverage");
         JsonNode coverage = api(user, "/api/v1/connector/coverage");
         assertThat(coverage.get("records").size()).isGreaterThan(30);
-        assertThat(coverage.toString()).contains("\"fear\"").contains("Criticism journal and obstacle conflict notes: they name other people").doesNotContain("\"criticism\"");
+        assertThat(coverage.toString()).contains("\"fear\"").contains("Obstacle conflict notes and who said a criticism: they name other people").doesNotContain("\"criticism\"");
     }
 
     private void consent(User user) {

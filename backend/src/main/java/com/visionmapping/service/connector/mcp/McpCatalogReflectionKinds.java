@@ -1,7 +1,5 @@
 package com.visionmapping.service.connector.mcp;
 
-import static com.visionmapping.service.connector.mcp.McpCatalogHelp.actions;
-import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 
 import com.visionmapping.dto.request.AttitudeCheckInRequest;
@@ -28,7 +26,8 @@ import org.springframework.stereotype.Component;
  * V73 phase 5 (FR-73-23 to 28, BR-73-03, BR-73-04): private reflections.
  * Every kind here is a reflection: it needs the {@code reflections} scope and
  * the person's AI consent, and its text is never kept in the change store.
- * Criticism entries are not offered at all, because they name other people.
+ * Criticism entries live with the growth kinds behind their own box (V74, FR-74-50); goal gaps
+ * moved there too, as plan data (D-74-04).
  */
 @Component
 @RequiredArgsConstructor
@@ -50,7 +49,7 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
 
     @Override
     public List<McpCatalogKind> kinds() {
-        return List.of(fearKind(), gratitudeKind(), attitudeKind(), dailyLogKind(), goalGapKind(), setbackKind(), characterKind(),
+        return List.of(fearKind(), gratitudeKind(), attitudeKind(), dailyLogKind(), setbackKind(), characterKind(),
                 relationshipKind());
     }
 
@@ -123,23 +122,6 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
         base.put("lesson", entry.lesson());
         base.put("whatHappened", entry.whatHappened());
         return base;
-    }
-
-    private McpCatalogKind goalGapKind() {
-        return reflection("goal_gap", "GOALGAP", "goal gap",
-                "Something a goal needs that the user does not have yet: knowledge, skill, money, a person or a resource (V67).")
-                .parent(McpKind.GOAL).parentField("goalId")
-                .requestType(GrowthRequests.GoalGapRequest.class)
-                .list(query -> growthLog.gaps(query.parentId()))
-                .add((goalId, request) -> growthLog.createGap((GrowthRequests.GoalGapRequest) request))
-                .update((id, request) -> growthLog.updateGap(id, (GrowthRequests.GoalGapRequest) request))
-                .archive(growthLog::archiveGap)
-                .actions(actions(
-                        onRecord("close", "Marks the gap closed.", Map.of(), List.of(), "Undo with reopen.",
-                                (id, in) -> growthLog.setGapClosed(id, true)),
-                        onRecord("reopen", "Marks the gap open again.", Map.of(), List.of(), "Undo with close.",
-                                (id, in) -> growthLog.setGapClosed(id, false))))
-                .build();
     }
 
     private McpCatalogKind setbackKind() {

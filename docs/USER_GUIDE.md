@@ -1441,6 +1441,26 @@ change your settings, import Excel files, make share links, take the dream commi
 good. The help page (**Use VMS in Claude**) lists every part of VMS and whether Claude can read it, change it, or not
 reach it, and why. If you connected before V73, plan tools work at once; to share reflections, connect again.
 
+### More with Claude (V74)
+
+- **Bring in a plan.** Paste a plan from elsewhere and say "Bring this into VMS under Career". Claude shows every new
+  dream, goal, step and task first, skips the ones you already have, and saves only after you agree. One Undo takes
+  it all back.
+- **Checks and help.** "Check my research dream" uses the same rules as the Dream Coach and asks you what is missing.
+  "I'm stuck on T-045" finds the kind of help that fits and the partners and helpers you already have.
+- **Calendar and email.** Claude can list your dated items for a week, give you a calendar file, or draft an email
+  to a partner, ready to send. Claude marks a message sent only after you say you sent it.
+- **What changed.** "What's changed since last week?" lists what was added, finished, late or newly blocked.
+- **Growth systems.** Claude can run your wisdom morning and evening, rate your top three, keep your verses, take the
+  achiever profile and the six-chain check, save chain plans, passion checks and goal gaps, and add backup paths.
+  Chain answers always come with a note that this is not therapy.
+- **Two new boxes when you connect**, both unticked: **Create links that show my plan to people outside VMS** (needs
+  changing the plan) and **Include my criticism log** (needs private reflections). Who said a criticism is never sent.
+  You can stop either one in Account → Connected apps without disconnecting.
+- **Ready-made in Claude:** Get unstuck, Clarify a dream, Break it down, Ask a partner for help, Plan my week, Bring
+  in a plan, Wisdom morning, Wisdom evening, Mentoring session, Chain-cutting week, and the growth weekly and monthly
+  reviews.
+
 ## Today: one daily flow (V71)
 
 New accounts open on **Today** after sign-in. You can turn this off in Customise Today.

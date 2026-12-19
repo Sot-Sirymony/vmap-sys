@@ -18,14 +18,17 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
+import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.ConnectorPreview;
 import com.visionmapping.entity.enums.DreamStatus;
+import com.visionmapping.entity.enums.DreamType;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.ScheduleMode;
 import com.visionmapping.entity.enums.WorkStatus;
@@ -33,6 +36,7 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.exception.StateConflictException;
 import com.visionmapping.repository.ConnectorPreviewRepository;
+import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.TaskItemService;
 import com.visionmapping.service.VisionStepService;
@@ -66,7 +70,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 public class McpTimelineTools implements McpToolProvider {
 
-    static final int MAX_CHANGES = 100;
+    /** FR-74-11: up to 200 rows, so a whole outside plan fits in one preview. */
+    static final int MAX_CHANGES = 200;
     static final int MAX_OPEN_PREVIEWS = 10;
     static final int MAX_SHIFT_DAYS = 3650;
     static final Duration PREVIEW_LIFETIME = Duration.ofMinutes(30);
@@ -77,6 +82,12 @@ public class McpTimelineTools implements McpToolProvider {
     static final String TARGET = "target_date";
     static final String DUE = "due_date";
     static final String ORDER = "order";
+    static final String REF = "ref";
+    static final String NEW = "new:";
+    static final String PARENT_REF = "parent_ref";
+    static final String RECORD = "add_record";
+    static final String SKIP = "matches";
+    static final List<String> ADD_KEYS = List.of("add_dream_to", "add_goal_to", "add_step_to", "add_task_to");
 
     private final McpSupport support;
     private final McpPlanOps ops;
@@ -86,11 +97,15 @@ public class McpTimelineTools implements McpToolProvider {
     private final ConnectorPreviewRepository previews;
     private final EntityLookup lookup;
     private final TransactionTemplate dryRun;
+    private final McpCatalog catalog;
+    private final DreamService dreams;
 
     @SuppressWarnings("java:S107")
     public McpTimelineTools(McpSupport support, McpPlanOps ops, GoalService goals, VisionStepService steps,
                             TaskItemService tasks, ConnectorPreviewRepository previews, EntityLookup lookup,
-                            PlatformTransactionManager transactionManager) {
+                            PlatformTransactionManager transactionManager, McpCatalog catalog, DreamService dreams) {
+        this.catalog = catalog;
+        this.dreams = dreams;
         this.support = support;
         this.ops = ops;
         this.goals = goals;
@@ -114,6 +129,11 @@ public class McpTimelineTools implements McpToolProvider {
                 Map.entry("add_goal_to", prop("string", "Instead of item: a dream code, to add a new goal under it.")),
                 Map.entry("add_step_to", prop("string", "Instead of item: a goal code, to add a new step under it.")),
                 Map.entry("add_task_to", prop("string", "Instead of item: a step code, to add a new task under it (needs due_date).")),
+                Map.entry("add_dream_to", prop("string", "Instead of item: a vision area code (VA-), to add a new dream under it.")),
+                Map.entry(REF, prop("string", "A short name for a new item, so later rows can add under it with new:<ref>, such "
+                        + "as add_step_to new:g1.")),
+                Map.entry(RECORD, prop("object", "Instead of item: a new record of a kind marked bulk in describe_kinds "
+                        + "(milestone, habit, verse, …): {kind, parent, fields}.")),
                 Map.entry("title", prop("string", "New title, or the title of a new item.")),
                 Map.entry(START, prop("string", "Start date, YYYY-MM-DD; \"\" clears it.")),
                 Map.entry(TARGET, prop("string", "Target date of a dream, goal or step, YYYY-MM-DD; \"\" clears it.")),
@@ -123,10 +143,12 @@ public class McpTimelineTools implements McpToolProvider {
                 Map.entry(ORDER, prop("integer", "New place among its siblings, 1 = first."))), List.of());
         return List.of(
                 write("preview_plan_changes", "Preview many plan changes",
-                        "Plans up to 100 changes at once without saving: dates, priorities, statuses, titles, order, and new goals, "
-                                + "steps or tasks. Use it for a timeline or for more than 3 items. It answers a preview_id (valid 30 minutes), "
-                                + "a table of old → new values, warnings and refusals. Show the table to the user, and call "
-                                + "apply_plan_changes only after they agree.",
+                        "Plans up to 200 changes at once without saving: dates, priorities, statuses, titles, order, new dreams, goals, "
+                                + "steps or tasks, and new records of bulk kinds such as milestones (V74). To bring in a plan from "
+                                + "elsewhere, give each new item a ref and add its children under new:<ref>; items whose title already "
+                                + "exists under the same parent are matched and skipped. Use it for a timeline or for more than 3 items. "
+                                + "It answers a preview_id (valid 30 minutes), a table of old → new values, warnings and refusals. Show "
+                                + "the table to the user, and call apply_plan_changes only after they agree.",
                         schema(Map.of("changes", arrayProp("The changes, in order.", MAX_CHANGES, change)), List.of("changes")),
                         this::preview),
                 write("apply_plan_changes", "Save a previewed plan",
@@ -158,8 +180,9 @@ public class McpTimelineTools implements McpToolProvider {
             throw new McpToolException("At most " + MAX_CHANGES + " changes in one preview. Split them into parts.");
         }
         List<ObjectNode> planned = new ArrayList<>();
+        Map<String, Long> refs = new LinkedHashMap<>();
         for (JsonNode change : list) {
-            planned.add(normalize(change));
+            planned.add(normalize(change, refs));
         }
         return savePreview(planned);
     }
@@ -211,16 +234,28 @@ public class McpTimelineTools implements McpToolProvider {
         return java.util.Optional.of(LocalDate.parse(value.asText()).plusDays(days).toString());
     }
 
-    /** Checks one change and fills in the item's id, kind and last-changed time. */
     private ObjectNode normalize(JsonNode change) {
+        return normalize(change, new LinkedHashMap<>());
+    }
+
+    /**
+     * Checks one change and fills in the item's id, kind and last-changed time.
+     * V74 (FR-74-09, FR-74-10): a bulk record, a new dream, and parents named by
+     * an earlier row's ref; {@code refs} maps each ref to the matched record's
+     * id, or to null when the item is new.
+     */
+    private ObjectNode normalize(JsonNode change, Map<String, Long> refs) {
         if (!change.isObject()) {
             throw new McpToolException("Each change must be an object.");
+        }
+        if (change.has(RECORD)) {
+            return normalizeRecord(change.get(RECORD));
         }
         ObjectNode planned = JsonNodeFactory.instance.objectNode();
         String itemRef = optionalText(change, ITEM);
         String addKind = null;
         String parentRef = null;
-        for (String key : List.of("add_goal_to", "add_step_to", "add_task_to")) {
+        for (String key : ADD_KEYS) {
             String ref = optionalText(change, key);
             if (ref != null) {
                 if (addKind != null || itemRef != null) {
@@ -231,7 +266,7 @@ public class McpTimelineTools implements McpToolProvider {
             }
         }
         if (itemRef == null && addKind == null) {
-            throw new McpToolException("Each change needs item, add_goal_to, add_step_to or add_task_to.");
+            throw new McpToolException("Each change needs item, add_dream_to, add_goal_to, add_step_to, add_task_to or add_record.");
         }
         McpKind kind;
         if (itemRef != null) {
@@ -249,18 +284,56 @@ public class McpTimelineTools implements McpToolProvider {
         } else {
             kind = McpKind.valueOf(addKind);
             McpKind parentKind = Objects.requireNonNull(McpPlanOps.parentKind(kind));
-            Object parent = support.records().find(parentKind, parentRef);
-            planned.put(ADD, kind.name());
-            planned.put(PARENT, support.records().code(parent));
-            planned.put("parent_id", support.records().id(parent));
-            if (optionalText(change, "title") == null) {
+            String title = optionalText(change, "title");
+            if (title == null) {
                 throw new McpToolException("A new " + kind.label() + " under " + parentRef + " needs a title.");
+            }
+            planned.put(ADD, kind.name());
+            Long matchedParent = null;
+            boolean parentIsNew = false;
+            if (parentRef.regionMatches(true, 0, NEW, 0, NEW.length())) {
+                String name = parentRef.substring(NEW.length()).strip();
+                if (!refs.containsKey(name)) {
+                    throw new McpToolException(parentRef + ": no earlier row has ref \"" + name + "\".");
+                }
+                matchedParent = refs.get(name);
+                parentIsNew = matchedParent == null;
+                if (parentIsNew) {
+                    planned.put(PARENT, "new " + name);
+                    planned.put(PARENT_REF, name);
+                }
+            }
+            if (!parentIsNew) {
+                Object parent = matchedParent != null ? support.records().get(parentKind, matchedParent)
+                        : support.records().find(parentKind, parentRef);
+                Long parentId = support.records().id(parent);
+                planned.put(PARENT, support.records().code(parent));
+                planned.put("parent_id", parentId);
+                // FR-74-10: an item whose title is already under the same parent is matched, not added again.
+                for (Object sibling : ops.children(parentKind, parentId)) {
+                    if (title.equalsIgnoreCase(support.merge().value(sibling, "title").asText(""))) {
+                        planned.put(SKIP, support.records().code(sibling));
+                        planned.put("matched_id", support.records().id(sibling));
+                        break;
+                    }
+                }
+            }
+            String ref = optionalText(change, REF);
+            if (ref != null) {
+                if (refs.containsKey(ref)) {
+                    throw new McpToolException("Two rows have ref \"" + ref + "\". Give each new item its own ref.");
+                }
+                refs.put(ref, planned.has("matched_id") ? planned.get("matched_id").asLong() : null);
+                planned.put(REF, ref);
             }
             if (kind == McpKind.TASK && optionalDate(change, DUE) == null) {
                 throw new McpToolException("A new task under " + parentRef + " needs a due_date.");
             }
         }
         planned.put("kind", kind.name());
+        if (kind == McpKind.DREAM && planned.has(ADD) && change.has(DUE)) {
+            throw new McpToolException("Use target_date for a dream; due_date is for tasks.");
+        }
         copyText(change, planned, "title");
         copyDate(change, planned, START);
         if (kind == McpKind.TASK) {
@@ -290,6 +363,27 @@ public class McpTimelineTools implements McpToolProvider {
             }
             planned.put(ORDER, order);
         }
+        return planned;
+    }
+
+    /** FR-74-09: one new record of a bulk catalogue kind, checked now and saved with the rest. */
+    private ObjectNode normalizeRecord(JsonNode record) {
+        if (!record.isObject()) {
+            throw new McpToolException("add_record must be an object: {kind, parent, fields}.");
+        }
+        McpCatalogKind kind = catalog.kind(requiredText(record, "kind"));
+        if (!kind.bulk() || !kind.canAdd()) {
+            throw new McpToolException("A " + kind.label() + " cannot be added in a preview. Use add_record for it.");
+        }
+        catalog.requireAccess(kind, true);
+        ObjectNode planned = JsonNodeFactory.instance.objectNode();
+        planned.put(RECORD, kind.name());
+        Long parentId = catalog.parentId(kind, optionalText(record, PARENT));
+        if (parentId != null) {
+            planned.put("parent_id", parentId);
+            planned.put(PARENT, optionalText(record, PARENT));
+        }
+        planned.set("fields", record.path("fields").isObject() ? record.get("fields") : JsonNodeFactory.instance.objectNode());
         return planned;
     }
 
@@ -358,7 +452,23 @@ public class McpTimelineTools implements McpToolProvider {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (ObjectNode change : planned) {
             Map<String, Object> row = new LinkedHashMap<>();
+            if (change.has(RECORD)) {
+                row.put("new", catalog.kind(change.get(RECORD).asText()).label());
+                if (change.has(PARENT)) {
+                    row.put("under", change.get(PARENT).asText());
+                }
+                row.put("fields", change.get("fields"));
+                rows.add(row);
+                continue;
+            }
             McpKind kind = McpKind.valueOf(change.get("kind").asText());
+            if (change.has(SKIP)) {
+                row.put("already_there", change.get(SKIP).asText());
+                row.put("title", change.path("title").asText());
+                row.put("note", "Same title under " + change.get(PARENT).asText() + ": not added again.");
+                rows.add(row);
+                continue;
+            }
             if (change.has(ADD)) {
                 row.put("new", kind.label());
                 row.put("under", change.get(PARENT).asText());
@@ -473,14 +583,34 @@ public class McpTimelineTools implements McpToolProvider {
         List<Map<String, Object>> added = new ArrayList<>();
         Set<String> touched = new LinkedHashSet<>();
         Map<String, List<ObjectNode>> orders = new LinkedHashMap<>();
+        Map<String, Long> refIds = new LinkedHashMap<>();
         for (ObjectNode change : planned) {
-            String label = change.has(ITEM) ? change.get(ITEM).asText()
+            String label = change.has(ITEM) ? change.get(ITEM).asText() : change.has(RECORD) ? "New " + change.get(RECORD).asText()
                     : "New " + change.get("kind").asText().toLowerCase(Locale.ROOT) + " \"" + change.path("title").asText() + "\"";
             try {
-                if (change.has(ADD)) {
+                if (change.has(RECORD)) {
+                    McpCatalogKind kind = catalog.kind(change.get(RECORD).asText());
+                    Long parentId = change.has("parent_id") ? change.get("parent_id").asLong() : null;
+                    Object record = catalog.add(tool, kind, parentId, change.get("fields"), batchId);
+                    added.add(catalog.view(kind, record));
+                } else if (change.has(SKIP)) {
+                    if (change.has(REF)) {
+                        refIds.put(change.get(REF).asText(), change.get("matched_id").asLong());
+                    }
+                } else if (change.has(ADD)) {
+                    if (change.has(PARENT_REF)) {
+                        Long parentId = refIds.get(change.get(PARENT_REF).asText());
+                        if (parentId == null) {
+                            throw new McpToolException("its parent \"" + change.get(PARENT_REF).asText() + "\" was not added.");
+                        }
+                        change.put("parent_id", parentId);
+                    }
                     Map<String, Object> summary = add(change, tool, batchId);
                     added.add(summary);
                     touched.add(String.valueOf(summary.get("code")));
+                    if (change.has(REF)) {
+                        refIds.put(change.get(REF).asText(), ((Number) summary.get("id")).longValue());
+                    }
                 } else {
                     McpKind kind = McpKind.valueOf(change.get("kind").asText());
                     Object current = support.records().get(kind, change.get("id").asLong());
@@ -549,8 +679,13 @@ public class McpTimelineTools implements McpToolProvider {
         String title = change.get("title").asText();
         LocalDate start = date(change, START);
         Priority priority = change.has("priority") ? Priority.valueOf(change.get("priority").asText()) : Priority.MEDIUM;
-        WorkStatus status = change.has("status") ? WorkStatus.valueOf(change.get("status").asText()) : WorkStatus.NOT_STARTED;
+        WorkStatus status = change.has("status") && kind != McpKind.DREAM ? WorkStatus.valueOf(change.get("status").asText())
+                : WorkStatus.NOT_STARTED;
         Object created = switch (kind) {
+            case DREAM -> dreams.createDream(support.valid(new DreamRequest(parentId, title, null, null, null, DreamType.LONG_TERM,
+                    priority, null, date(change, TARGET), change.has("status") ? DreamStatus.valueOf(change.get("status").asText())
+                    : DreamStatus.IDEA, false, null, null, ScheduleMode.BOTTOM_UP, null, null, null, null, null, null, null, null,
+                    start)));
             case GOAL -> goals.createGoal(support.valid(new GoalRequest(parentId, title, null, null, priority, null,
                     date(change, TARGET), status, false, null, ScheduleMode.BOTTOM_UP, null, start)));
             case STEP -> steps.createStep(support.valid(new VisionStepRequest(parentId, title, null, support.defaultOwner(),
@@ -558,10 +693,13 @@ public class McpTimelineTools implements McpToolProvider {
                     null, null, null, null, start)));
             case TASK -> tasks.createTask(support.valid(new TaskItemRequest(parentId, title, null, support.defaultOwner(),
                     priority, null, start, date(change, DUE), status, BigDecimal.ZERO, null, null, null, null, null, null)));
-            default -> throw new McpToolException("A preview adds goals, steps and tasks.");
+            default -> throw new McpToolException("A preview adds dreams, goals, steps and tasks.");
         };
         support.recordChange(tool, kind.name(), support.records().id(created), support.records().code(created),
                 "added", null, batchId);
+        if (created instanceof DreamResponse dream) {
+            return support.dreamSummary(dream);
+        }
         if (created instanceof GoalResponse goal) {
             return support.goalSummary(goal);
         }

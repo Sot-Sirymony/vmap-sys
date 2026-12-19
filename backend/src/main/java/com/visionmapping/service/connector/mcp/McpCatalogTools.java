@@ -113,11 +113,13 @@ public class McpCatalogTools implements McpToolProvider {
         return answer;
     }
 
+    static final int BRIEF = 50;
+
     /** One line per kind for the full list: what it is, its parent, what Claude can do and its action names. */
     private static Map<String, Object> summary(McpCatalogKind kind) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("kind", kind.name());
-        row.put("what", kind.description());
+        row.put("what", brief(kind.description()));
         if (kind.parent() != null) {
             row.put("parent", kind.parent().label());
         }
@@ -131,6 +133,17 @@ public class McpCatalogTools implements McpToolProvider {
         return row;
     }
 
+    /**
+     * V74 (NFR-74-01): the full list keeps to the first sentence of each kind's
+     * description, so all kinds still answer in under 8 KB; describe_kinds with
+     * a kind gives the whole text.
+     */
+    static String brief(String description) {
+        int end = description.indexOf(". ");
+        String first = end < 0 ? description : description.substring(0, end + 1);
+        return first.length() <= BRIEF ? first : first.substring(0, BRIEF - 1).stripTrailing() + "…";
+    }
+
     private static String can(McpCatalogKind kind) {
         StringBuilder can = new StringBuilder("list, get");
         if (kind.canAdd()) {
@@ -141,6 +154,9 @@ public class McpCatalogTools implements McpToolProvider {
         }
         if (kind.canArchive()) {
             can.append(", archive");
+        }
+        if (kind.bulk()) {
+            can.append(", preview");
         }
         return can.toString();
     }
@@ -171,6 +187,9 @@ public class McpCatalogTools implements McpToolProvider {
         }
         if (kind.canArchive()) {
             can.add("archive and restore (archive_item, restore_item with kind and id)");
+        }
+        if (kind.bulk()) {
+            can.add("many at once in preview_plan_changes, as add_record rows (V74)");
         }
         row.put("can", can);
         if (!kind.views().isEmpty()) {

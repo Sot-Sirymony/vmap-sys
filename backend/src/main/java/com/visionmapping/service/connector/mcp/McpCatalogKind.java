@@ -37,6 +37,8 @@ import org.springframework.lang.Nullable;
  * @param remove      the app's own removal, used only to undo an add made through Claude (D-73-04)
  * @param actions     the kind's actions for {@code run_action}: they change data
  * @param views       extra read-only views of one record for {@code get_record}, such as a task's activity
+ * @param extraScope  V74: a scope needed on top of the usual one, such as {@code criticism}; null for none
+ * @param bulk        V74 (FR-74-09): may be added many at a time through preview_plan_changes
  */
 @Builder
 @SuppressWarnings("java:S107")
@@ -47,7 +49,8 @@ public record McpCatalogKind(String name, String store, String label, String des
                              @Nullable BiFunction<Long, Object, Object> add, @Nullable BiFunction<Long, Object, Object> update,
                              @Nullable Function<Object, Object> editBase,
                              @Nullable LongConsumer archive, @Nullable LongConsumer restore, @Nullable LongConsumer remove,
-                             Map<String, Action> actions, Map<String, Function<Long, Object>> views) {
+                             Map<String, Action> actions, Map<String, Function<Long, Object>> views,
+                             @Nullable String extraScope, boolean bulk) {
 
     /** What a record's id is. */
     public enum Key {

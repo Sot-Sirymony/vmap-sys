@@ -90,7 +90,7 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
 
     private McpCatalogKind milestoneKind() {
         return McpCatalogKind.builder()
-                .name("milestone").store("MILESTONE").label("milestone")
+                .name("milestone").store("MILESTONE").label("milestone").bulk(true)
                 .description("A milestone reached on the way to a dream, with the day it was reached.")
                 .parent(McpKind.DREAM).parentField("dreamId")
                 .requestType(MilestoneRequest.class)
@@ -104,7 +104,7 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
     private McpCatalogKind habitKind() {
         Map<String, Object> day = Map.of("date", prop("string", "Optional day, YYYY-MM-DD; today when left out."));
         return McpCatalogKind.builder()
-                .name("habit").store("HABIT").label("habit")
+                .name("habit").store("HABIT").label("habit").bulk(true)
                 .description("A daily habit with its streak. Check or uncheck a day.")
                 .requestType(HabitRequest.class)
                 .list(query -> habits.listHabits(support.today(), ArchiveFilter.of(query.includeArchived())))
@@ -125,7 +125,7 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
 
     private McpCatalogKind synergyKind() {
         return McpCatalogKind.builder()
-                .name("synergy_link").store("SYNERGY").label("goal synergy link")
+                .name("synergy_link").store("SYNERGY").label("goal synergy link").bulk(true)
                 .description("A link between two goals that help each other (V68). Set related_goal_id to the other goal's id.")
                 .parent(McpKind.GOAL)
                 .requestType(GoalSynergyLinkRequest.class)
@@ -174,7 +174,7 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
 
     private McpCatalogKind innerBlockerKind() {
         return McpCatalogKind.builder()
-                .name("inner_blocker").store("INNERBLOCK").label("inner blocker")
+                .name("inner_blocker").store("INNERBLOCK").label("inner blocker").bulk(true)
                 .description("Something inside the user that holds them back (V34): how it shows up and the practice against it.")
                 .requestType(InnerBlockerRequest.class)
                 .list(query -> innerBlockers.page(null, query.includeArchived(), null, true, support.today(),

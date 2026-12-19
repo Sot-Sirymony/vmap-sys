@@ -16,7 +16,7 @@ import { getConnectorCoverage, getConnectorStatus } from '../api/connectorApi';
 import { Button } from '../components/common/Button';
 import { useAuth } from '../context/AuthContext';
 import { tr } from '../i18n/translate';
-import type { ConnectorCoverage, ConnectorRecordKind, ConnectorStatus } from '../types/connector';
+import type { ConnectorCoverage, ConnectorGrowthRow, ConnectorRecordKind, ConnectorStatus } from '../types/connector';
 import { PageSection } from './PageSection';
 
 /**
@@ -25,6 +25,8 @@ import { PageSection } from './PageSection';
  * V72.1 (FR-72.1-32): prompts to try, including a 12-month timeline, and Undo.
  * V73 (FR-73-32 to 35): what Claude can reach, as a table built from the
  * server's live catalogue, the ready-made prompts, and private reflections.
+ * V74 (FR-74-28, 29, 57): resources, the new prompts, and one coverage
+ * section per growth system.
  */
 const PROMPTS = [
   'Set start and target dates and priorities for all my dreams for the next 12 months, preview them, then save.',
@@ -43,6 +45,12 @@ const PROMPTS = [
   'Start a Streamline review for G-002 and take me through the first stage.',
   'Give me my saved December report as a PDF.',
   'Export my plan to Excel.',
+  'What’s changed since last week?',
+  'Check my research dream against the rules and ask me what is missing.',
+  'I’m stuck on T-045. Who can help?',
+  'Put this week’s tasks in my calendar.',
+  'Bring in this plan (then paste your list).',
+  'Email Dara about the venue.',
 ];
 
 /** Ready-made conversations in Claude's prompt menu (FR-73-18). */
@@ -52,7 +60,25 @@ const READY_MADE = [
   { name: 'weekly_review', label: 'Weekly review' },
   { name: 'monthly_review', label: 'Monthly review' },
   { name: 'plan_12_months', label: 'Plan 12 months' },
+  { name: 'get_unstuck', label: 'Get unstuck' },
+  { name: 'clarify_dream', label: 'Clarify a dream' },
+  { name: 'break_down', label: 'Break it down' },
+  { name: 'partner_outreach', label: 'Ask a partner for help' },
+  { name: 'plan_my_week', label: 'Plan my week' },
+  { name: 'bring_in_my_plan', label: 'Bring in a plan' },
+  { name: 'wisdom_morning', label: 'Wisdom morning' },
+  { name: 'wisdom_evening', label: 'Wisdom evening' },
+  { name: 'mentoring_session', label: 'Mentoring session' },
+  { name: 'chain_cutting_week', label: 'Chain-cutting week' },
+  { name: 'growth_weekly_review', label: 'Growth weekly review' },
+  { name: 'growth_monthly_review', label: 'Growth monthly review' },
 ];
+
+const REACH_TEXT: Record<ConnectorGrowthRow['reach'], string> = {
+  change: 'Read and change',
+  read: 'Read',
+  out: 'Not reachable',
+};
 
 function canText(kind: ConnectorRecordKind): string {
   const parts = [tr('read')];
@@ -165,6 +191,39 @@ export function ConnectClaudeHelpPage() {
                   </TableBody>
                 </Table>
               </Box>
+              {coverage.growth?.map((system) => (
+                <Box key={system.name} sx={{ mt: 2 }}>
+                  <Typography variant="subtitle2" component="h3">{tr(system.name)}</Typography>
+                  <Box sx={{ overflowX: 'auto' }}>
+                    <Table size="small" aria-label={tr(system.name)}>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>{tr('Feature')}</TableCell>
+                          <TableCell>{tr('Claude can')}</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {system.rows.map((row) => (
+                          <TableRow key={`${row.source}-${row.through}`}>
+                            <TableCell>{tr(row.feature)}</TableCell>
+                            <TableCell>{row.reason ? `${tr(REACH_TEXT[row.reach])}: ${tr(row.reason)}` : tr(REACH_TEXT[row.reach])}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Box>
+                </Box>
+              ))}
+              {coverage.resources && coverage.resources.length > 0 && (
+                <>
+                  <Typography variant="subtitle2" component="h3" sx={{ mt: 2 }}>{tr('Resources you can attach in Claude')}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {tr('The method, coaching and review questions, the growth guides, and your plan, today and week: {items}.', {
+                      items: coverage.resources.join(', '),
+                    })}
+                  </Typography>
+                </>
+              )}
               <Typography variant="subtitle2" component="h3" sx={{ mt: 2 }}>{tr('Never reachable, and why')}</Typography>
               <Box component="ul" sx={{ pl: 3, my: 0 }}>
                 {coverage.notReachable.map((item) => (

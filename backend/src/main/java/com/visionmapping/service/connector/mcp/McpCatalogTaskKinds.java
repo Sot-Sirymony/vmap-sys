@@ -76,9 +76,14 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
                         "activity", history::activity,
                         "history", history::history), blockAction("TASK")),
                 planKind(McpKind.STEP, "step", "PLANSTEP", Map.of(), blockAction("STEP")),
+                // V74 (FR-74-16): vision areas read here; their edits through add_vision_area and update_vision_area.
+                planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), null),
                 planKind(McpKind.OBSTACLE, "obstacle", "PLANOBST", Map.of("story", id -> stories.story("obstacle", id)), null),
                 planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history), null),
-                planKind(McpKind.MESSAGE, "message", "PLANMSG", Map.of("story", id -> stories.story("message", id)),
+                planKind(McpKind.MESSAGE, "message", "PLANMSG", Map.of("story", id -> stories.story("message", id),
+                                // V74 (FR-74-20): the message ready for the user's email app.
+                                "email_ready", id -> support.emailReady((com.visionmapping.dto.response.CommunicationMessageResponse)
+                                        support.records().get(McpKind.MESSAGE, id))),
                         onRecord("follow_up_draft", "Drafts a follow-up message to the same partner (V48).",
                                 Map.of("subject", prop("string", "Optional subject."), "message_body", prop("string", "Optional body.")),
                                 List.of(), "Archive the new draft to take it back.",

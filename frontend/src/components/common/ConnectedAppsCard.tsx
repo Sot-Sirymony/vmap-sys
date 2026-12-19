@@ -9,7 +9,14 @@ import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { disconnectApp, getConnectorStatus, stopSharingReflections, undoConnectorChange } from '../../api/connectorApi';
+import {
+  disconnectApp,
+  getConnectorStatus,
+  stopCreatingShareLinks,
+  stopSharingCriticism,
+  stopSharingReflections,
+  undoConnectorChange,
+} from '../../api/connectorApi';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { ConnectorChange, ConnectorStatus } from '../../types/connector';
@@ -38,6 +45,7 @@ function changeLine(change: ConnectorChange): string {
  * V72.1 (FR-72.1-31): Undo on each change that can still be undone.
  * V73 (FR-73-27): "Stop sharing reflections" for an app that can read them;
  * it keeps its other permissions.
+ * V74 (FR-74-27, FR-74-50): the same for share links and the criticism log.
  */
 export function ConnectedAppsCard({ token }: { token: string | null }) {
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
@@ -46,6 +54,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
   const [undoing, setUndoing] = useState<ConnectorChange | null>(null);
   const [notice, setNotice] = useState('');
   const [stopping, setStopping] = useState<number | null>(null);
+  const [stoppingExtra, setStoppingExtra] = useState<{ id: number; which: 'sharing' | 'criticism' } | null>(null);
 
   const load = useCallback(() => {
     if (!token) return;
@@ -80,6 +89,23 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
     } catch (caught) {
       setStopping(null);
       setError(caught instanceof Error ? caught.message : tr('Could not stop sharing reflections.'));
+    }
+  };
+
+  const stopExtra = async (id: number, which: 'sharing' | 'criticism') => {
+    if (!token) return;
+    setError('');
+    setNotice('');
+    try {
+      await (which === 'sharing' ? stopCreatingShareLinks(token, id) : stopSharingCriticism(token, id));
+      setStoppingExtra(null);
+      setNotice(which === 'sharing'
+        ? tr('Claude can no longer create share links.')
+        : tr('Claude can no longer read your criticism log.'));
+      load();
+    } catch (caught) {
+      setStoppingExtra(null);
+      setError(caught instanceof Error ? caught.message : tr('Could not change the permission.'));
     }
   };
 
@@ -135,6 +161,24 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
                     {' · '}
                     <Link component="button" type="button" variant="body2" onClick={() => setStopping(app.id)}>
                       {tr('Stop sharing reflections')}
+                    </Link>
+                  </Typography>
+                )}
+                {app.scopes.includes('criticism') && (
+                  <Typography variant="body2" color="text.secondary">
+                    {tr('Can read your criticism log')}
+                    {' · '}
+                    <Link component="button" type="button" variant="body2" onClick={() => setStoppingExtra({ id: app.id, which: 'criticism' })}>
+                      {tr('Stop sharing the criticism log')}
+                    </Link>
+                  </Typography>
+                )}
+                {app.scopes.includes('sharing') && (
+                  <Typography variant="body2" color="text.secondary">
+                    {tr('Can create share links')}
+                    {' · '}
+                    <Link component="button" type="button" variant="body2" onClick={() => setStoppingExtra({ id: app.id, which: 'sharing' })}>
+                      {tr('Stop creating share links')}
                     </Link>
                   </Typography>
                 )}
@@ -200,6 +244,17 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
           confirmLabel={tr('Stop sharing')}
           onConfirm={() => void stopReflections(stopping)}
           onClose={() => setStopping(null)}
+        />
+      )}
+      {stoppingExtra !== null && (
+        <ConfirmDialog
+          title={stoppingExtra.which === 'sharing' ? tr('Stop creating share links?') : tr('Stop sharing the criticism log?')}
+          message={stoppingExtra.which === 'sharing'
+            ? tr('Claude can no longer create links that show your plan outside VMS. Links already made keep working until you revoke them. It keeps its other permissions.')
+            : tr('Claude can no longer read or write your criticism log. It keeps its other permissions. To share it again, disconnect and connect again.')}
+          confirmLabel={tr('Stop')}
+          onConfirm={() => void stopExtra(stoppingExtra.id, stoppingExtra.which)}
+          onClose={() => setStoppingExtra(null)}
         />
       )}
       {confirming !== null && (

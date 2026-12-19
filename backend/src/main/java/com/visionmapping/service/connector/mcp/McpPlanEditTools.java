@@ -16,6 +16,7 @@ import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.VisionAreaRequest;
 import com.visionmapping.dto.response.DreamResponse;
@@ -32,6 +33,7 @@ import com.visionmapping.service.DreamClarity;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.TaskItemService;
+import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.VisionAreaService;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.ProgressOverride;
@@ -70,6 +72,7 @@ public class McpPlanEditTools implements McpToolProvider {
     private final DreamService dreams;
     private final GoalService goals;
     private final TaskItemService tasks;
+    private final VisionStepService steps;
 
     @Override
     public int order() {
@@ -157,7 +160,8 @@ public class McpPlanEditTools implements McpToolProvider {
                         this::updateGoal),
                 write("update_step", "Update a step",
                         "Changes any of a step's fields: title, description, owner, order number, complex flag, priority, start date, "
-                                + "target date, status and estimated hours. Only the fields sent change. Ask the user before calling.",
+                                + "target date, status and estimated hours, and its backup path (V74: backup_path, switch_trigger, "
+                                + "active_path MAIN or BACKUP to switch). Only the fields sent change. Ask the user before calling.",
                         schema(Map.ofEntries(
                                 Map.entry("step", prop("string", "Step code such as S-007, or its id.")),
                                 Map.entry("title", prop("string", "New title.")),
@@ -169,7 +173,10 @@ public class McpPlanEditTools implements McpToolProvider {
                                 Map.entry("start_date", prop("string", "Start date, " + DATE)),
                                 Map.entry("target_date", prop("string", "Target date, " + DATE)),
                                 Map.entry("status", enumProp("New status.", names(WorkStatus.values()))),
-                                Map.entry("estimated_hours", prop("number", "Hours planned."))),
+                                Map.entry("estimated_hours", prop("number", "Hours planned.")),
+                                Map.entry("backup_path", prop("string", "Another way to finish the step if the main way fails; \"\" clears it.")),
+                                Map.entry("switch_trigger", prop("string", "The sign that it is time to switch to the backup path.")),
+                                Map.entry("active_path", enumProp("The path in use: MAIN or BACKUP.", List.of("MAIN", "BACKUP")))),
                                 List.of("step")),
                         this::updateStep),
                 write("set_progress", "Set custom progress",
@@ -329,9 +336,30 @@ public class McpPlanEditTools implements McpToolProvider {
         McpSupport.put(changes, args, "target_date", "targetDate", a -> optionalDate(a, "target_date"));
         McpSupport.put(changes, args, "status", "status", a -> optionalEnum(a, "status", WorkStatus.class));
         McpSupport.put(changes, args, "estimated_hours", "estimatedHours", a -> optionalNumber(a, "estimated_hours"));
-        McpSupport.Edit edit = support.edit("update_step", McpKind.STEP, step, changes, null);
+        boolean pathSent = args.has("backup_path") || args.has("switch_trigger") || args.has("active_path");
+        if (changes.isEmpty() && !pathSent) {
+            throw new McpToolException("Give at least one field to change.");
+        }
+        McpSupport.Edit edit = changes.isEmpty() ? new McpSupport.Edit(step, new McpRecordMerge.Diff(Map.of(), Map.of()))
+                : support.edit("update_step", McpKind.STEP, step, changes, null);
+        if (pathSent) {
+            // V74 (FR-74-47): the backup path, through the app's own path save; it is not undone by undo_change.
+            String active = optionalText(args, "active_path");
+            VisionStepResponse withPath = steps.updateStepPath(step.id(), support.valid(new GrowthRequests.StepPathRequest(
+                    args.has("backup_path") ? Objects.requireNonNullElse(optionalText(args, "backup_path"), "") : null,
+                    args.has("switch_trigger") ? Objects.requireNonNullElse(optionalText(args, "switch_trigger"), "") : null,
+                    active == null ? null : active.toUpperCase(java.util.Locale.ROOT), null)));
+            support.recordChange("update_step", McpKind.STEP.name(), step.id(), withPath.code(), "path", null, null);
+            edit = new McpSupport.Edit(withPath, edit.diff());
+        }
         Map<String, Object> answer = support.editAnswer(McpKind.STEP, edit);
         VisionStepResponse after = (VisionStepResponse) edit.after();
+        if (pathSent) {
+            answer.put("backup_path", after.backupPath());
+            answer.put("switch_trigger", after.switchTrigger());
+            answer.put("active_path", after.activePath());
+            answer.put("undo", "Backup path changes are not undone by undo_change; change them back with update_step.");
+        }
         boolean hasTasks = tasks.listTasks(ArchiveFilter.ACTIVE_ONLY).stream().anyMatch(task -> after.id().equals(task.stepId()));
         if (after.complex() && !hasTasks) {
             // CLAUDE.md rule 7: a complex step should be broken into tasks.

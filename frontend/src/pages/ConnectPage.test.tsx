@@ -90,6 +90,34 @@ describe('ConnectPage (V72 FR-72-04)', () => {
     await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY, ['plan.read', 'reflections', 'offline_access']));
   });
 
+  it('offers share links and the criticism log unticked, each only after its parent box (V74 FR-74-27, FR-74-50)', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({
+      ...request, scopes: ['plan.read', 'plan.write', 'reflections', 'sharing', 'criticism', 'offline_access'],
+    });
+    vi.mocked(approveConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb' });
+    renderAt(`/connect?request=${KEY}`);
+
+    const sharing = await screen.findByRole('checkbox', { name: /Create links that show my plan to people outside VMS/ });
+    expect(sharing).toBeDisabled();
+    expect(screen.getByText('Tick "Add and change items in my plan" first.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Include my criticism log/ })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Add and change items in my plan/ }));
+    expect(sharing).toBeEnabled();
+    expect(sharing).not.toBeChecked();
+    await userEvent.click(sharing);
+    await userEvent.click(screen.getByRole('checkbox', { name: /Read and write my private reflections/ }));
+    const criticism = screen.getByRole('checkbox', { name: /Include my criticism log/ });
+    expect(criticism).not.toBeChecked();
+    expect(screen.getByText(/Who said it is never sent/)).toBeInTheDocument();
+    await userEvent.click(criticism);
+    expect(screen.getByText(/Who said a criticism, obstacle conflict notes/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY,
+      ['plan.read', 'plan.write', 'reflections', 'sharing', 'criticism', 'offline_access']));
+  });
+
   it('does not show the reflections box when Claude does not ask for it', async () => {
     vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
     renderAt(`/connect?request=${KEY}`);

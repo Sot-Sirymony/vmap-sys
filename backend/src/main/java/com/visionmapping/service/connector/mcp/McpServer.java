@@ -16,6 +16,7 @@ import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.service.connector.ConnectorScopes;
 import com.visionmapping.service.support.RequestRateLimiter;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +41,9 @@ public class McpServer {
     static final int INVALID_REQUEST = -32600;
     static final int METHOD_NOT_FOUND = -32601;
     static final int INVALID_PARAMS = -32602;
-    static final String SERVER_VERSION = "73.0.0";
+    /** The MCP specification's code for an unknown resource. */
+    static final int RESOURCE_NOT_FOUND = -32002;
+    static final String SERVER_VERSION = "74.0.0";
     static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, disconnect in Vision Mapping "
             + "(Account → Connected apps), connect again and tick \"Add and change items in my plan\".";
     static final String NEEDS_ARCHIVE = "Claude may not archive or restore items in this plan. To allow it, disconnect in Vision "
@@ -56,13 +59,20 @@ public class McpServer {
             + "and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, "
             + "follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, "
             + "add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user "
-            + "allowed them. Files come as one-time links from export_file.";
+            + "allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, "
+            + "step or task against the app's rules; changes_since says what changed; calendar lists dated items. The method, "
+            + "coaching and review questions and the growth content are resources (vms://...).";
+
+    /** FR-74-26: tools that also answer structuredContent. */
+    static final java.util.Set<String> STRUCTURED = java.util.Set.of("get_today", "get_plan", "list_dreams", "find_items",
+            "list_records", "get_record", "get_insight");
 
     private final ObjectMapper objectMapper;
     private final McpToolService tools;
     private final RequestRateLimiter rateLimiter;
     private final SecurityEventService securityEvents;
     private final McpPrompts prompts;
+    private final McpResources resources;
 
     /**
      * Answers one message. Empty for a notification or a response, which get
@@ -99,6 +109,10 @@ public class McpServer {
             case "tools/call" -> callTool(id, params, caller);
             case "prompts/list" -> result(id, listPrompts());
             case "prompts/get" -> getPrompt(id, params);
+            case "resources/list" -> result(id, listResources());
+            case "resources/templates/list" -> result(id, listTemplates());
+            case "resources/read" -> readResource(id, params, caller);
+            case "completion/complete" -> result(id, complete(params));
             default -> error(id, METHOD_NOT_FOUND, "Unknown method: " + method);
         });
     }
@@ -110,6 +124,8 @@ public class McpServer {
         ObjectNode capabilities = answer.putObject("capabilities");
         capabilities.putObject("tools").put("listChanged", false);
         capabilities.putObject("prompts").put("listChanged", false);
+        capabilities.putObject("resources").put("listChanged", false).put("subscribe", false);
+        capabilities.putObject("completions");
         ObjectNode info = answer.putObject("serverInfo");
         info.put("name", "vision-mapping");
         info.put("title", "Vision Mapping");
@@ -131,6 +147,9 @@ public class McpServer {
             item.put("title", tool.title());
             item.put("description", tool.description());
             item.set("inputSchema", objectMapper.valueToTree(tool.inputSchema()));
+            if (STRUCTURED.contains(tool.name())) {
+                item.putObject("outputSchema").put("type", "object");
+            }
             ObjectNode annotations = item.putObject("annotations");
             annotations.put("title", tool.title());
             annotations.put("readOnlyHint", !tool.write());
@@ -172,7 +191,11 @@ public class McpServer {
         try {
             Object answer = tools.call(tool, arguments.isObject() ? arguments : objectMapper.createObjectNode());
             record(userId, SecurityOutcome.SUCCESS, tool.name());
-            return result(id, toolResult(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(answer), false));
+            ObjectNode done = toolResult(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(answer), false);
+            if (STRUCTURED.contains(tool.name())) {
+                done.set("structuredContent", structured(answer));
+            }
+            return result(id, done);
         } catch (McpToolException | BusinessRuleException | ResourceNotFoundException | StateConflictException refused) {
             // FR-72-16: the plain message the app shows, so Claude can tell the user.
             record(userId, SecurityOutcome.FAILURE, tool.name());
@@ -222,6 +245,69 @@ public class McpServer {
         message.put("role", "user");
         message.putObject("content").put("type", "text").put("text", text);
         return result(id, answer);
+    }
+
+    /** FR-74-26: the answer as an object; a list or a plain value is wrapped as {"result": …}. */
+    private JsonNode structured(Object answer) {
+        JsonNode tree = objectMapper.valueToTree(answer);
+        if (tree != null && tree.isObject()) {
+            return tree;
+        }
+        ObjectNode wrapped = objectMapper.createObjectNode();
+        wrapped.set("result", tree);
+        return wrapped;
+    }
+
+    /** FR-74-22: the fixed resources. */
+    private ObjectNode listResources() {
+        ObjectNode answer = objectMapper.createObjectNode();
+        ArrayNode list = answer.putArray("resources");
+        for (McpResources.Resource resource : resources.all()) {
+            list.addObject().put("uri", resource.uri()).put("name", resource.name()).put("title", resource.title())
+                    .put("description", resource.description()).put("mimeType", McpResources.MARKDOWN);
+        }
+        return answer;
+    }
+
+    /** FR-74-23: the person's own data as templates. */
+    private ObjectNode listTemplates() {
+        ObjectNode answer = objectMapper.createObjectNode();
+        ArrayNode list = answer.putArray("resourceTemplates");
+        for (McpResources.Template template : resources.templates()) {
+            list.addObject().put("uriTemplate", template.uriTemplate()).put("name", template.name())
+                    .put("title", template.title()).put("description", template.description())
+                    .put("mimeType", McpResources.JSON);
+        }
+        return answer;
+    }
+
+    private ObjectNode readResource(JsonNode id, JsonNode params, ConnectorAuthentication caller) {
+        if (!caller.hasScope(ConnectorScopes.PLAN_READ)) {
+            return error(id, INVALID_REQUEST, "This connection may not read the plan.");
+        }
+        String uri = params.path("uri").asText(null);
+        Map.Entry<String, String> read;
+        try {
+            read = resources.read(uri);
+        } catch (McpToolException | BusinessRuleException | ResourceNotFoundException unknown) {
+            return error(id, RESOURCE_NOT_FOUND, unknown.getMessage());
+        }
+        ObjectNode answer = objectMapper.createObjectNode();
+        answer.putArray("contents").addObject().put("uri", uri).put("mimeType", read.getKey()).put("text", read.getValue());
+        return result(id, answer);
+    }
+
+    /** FR-74-25: codes for a prompt or resource argument. */
+    private ObjectNode complete(JsonNode params) {
+        java.util.List<String> values = resources.complete(params.path("argument").path("name").asText(null),
+                params.path("argument").path("value").asText(""));
+        ObjectNode answer = objectMapper.createObjectNode();
+        ObjectNode completion = answer.putObject("completion");
+        ArrayNode list = completion.putArray("values");
+        values.forEach(list::add);
+        completion.put("total", values.size());
+        completion.put("hasMore", false);
+        return answer;
     }
 
     /** FR-72-21: the tool name only, never what was sent or answered. */

@@ -212,7 +212,18 @@ security log.
 | T: Claude breaking an app rule through a generic tool | `add_record`, `update_record` and `run_action` call the same service methods as the app (Today holds 3, stages in order, a final report stays final); unknown or read-only fields are refused by name |
 | E: reaching account, admin, coach or settings | No catalogue kind or tool exists for them (BR-73-02); the coverage table lists them as never reachable, with the reason |
 
-**Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md); CAC-09 to CAC-14 in [UAT_V72_1.md](UAT_V72_1.md); CAC-15 to CAC-20 in [UAT_V73.md](UAT_V73.md).
+**V74: connector gaps.**
+
+| Threat | Control |
+| --- | --- |
+| I: a share link made without the person meaning to | Separate `sharing` scope, unticked, only with `plan.write`; `create_link` asks in the chat; links listed and revoked in the app; "Stop creating share links" removes the scope |
+| I: criticism names leaving VMS | Separate `criticism` scope, only with `reflections`; the "who said it" field is hidden and refused when sent; conflict notes still have no kind |
+| E: search, completion, resources or calendar reaching another person | Every one calls owner-scoped services; resource templates go through the same tools and scopes; `ClaudeConnectorV74FlowTests`, `AccessControlSweepTests` (the two new endpoints) |
+| T: a bulk preview adding the wrong things | Up to 200 rows, run as a rolled-back dry run first; titles already under the same parent are skipped; refs must point to an earlier row; one undo takes the batch back |
+| I: chain or criticism answers read as diagnosis | Every chain answer carries the not-therapy note, with help lines when a chain scores 9 or more; prompts tell Claude not to diagnose |
+| D: issue reports flooding the admin | At most 5 a day from Claude, marked as sent from Claude |
+
+**Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md); CAC-09 to CAC-14 in [UAT_V72_1.md](UAT_V72_1.md); CAC-15 to CAC-20 in [UAT_V73.md](UAT_V73.md); CAC-21 to CAC-25 in [UAT_V74.md](UAT_V74.md).
 
 ## Residual risks
 

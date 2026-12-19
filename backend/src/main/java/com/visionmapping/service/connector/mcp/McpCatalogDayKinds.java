@@ -113,7 +113,7 @@ public class McpCatalogDayKinds implements McpCatalogContributor {
 
     private McpCatalogKind followUpKind() {
         return McpCatalogKind.builder()
-                .name("follow_up").store("FOLLOWUP").label("follow-up")
+                .name("follow_up").store("FOLLOWUP").label("follow-up").bulk(true)
                 .description("A follow-up task or step made from an obstacle, a helper, a partner or a message (V42).")
                 .requestType(FollowUpRequest.class)
                 .list(query -> followUps.all())

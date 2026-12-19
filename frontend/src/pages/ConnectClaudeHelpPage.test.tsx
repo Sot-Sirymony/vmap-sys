@@ -50,6 +50,34 @@ describe('ConnectClaudeHelpPage (V72 FR-72-20, V72.1 FR-72.1-32, V73 FR-73-34)',
     expect(screen.getByText('Criticism journal and obstacle conflict notes: they name other people')).toBeInTheDocument();
   });
 
+  it('shows one section per growth system, the resources and the new prompts (V74 FR-74-28, 29, 57)', async () => {
+    vi.mocked(getConnectorStatus).mockResolvedValue({ available: true, mcpUrl: 'https://vms.example/mcp', apps: [], recentChanges: [] });
+    vi.mocked(getConnectorCoverage).mockResolvedValue({
+      plan: ['dreams'],
+      records: [],
+      notReachable: [],
+      resources: ['vms://method', 'vms://today'],
+      prompts: ['get_unstuck'],
+      growth: [
+        { name: 'Dream conversion system', rows: [
+          { source: 'FR-04', feature: 'Six-chain full check, every 30 days', reach: 'change', through: 'chain_full_check', reason: null },
+          { source: 'FR-16', feature: 'Weekly time check', reach: 'read', through: 'time_check', reason: null },
+          { source: 'FR-99', feature: 'Launch dashboard', reach: 'out', through: 'x', reason: 'Not reachable from Claude yet' },
+        ] },
+      ],
+    });
+    render(<MemoryRouter><ConnectClaudeHelpPage /></MemoryRouter>);
+
+    expect(await screen.findByRole('heading', { name: 'Dream conversion system' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Read and change' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Read' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Not reachable: Not reachable from Claude yet' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Resources you can attach in Claude' })).toBeInTheDocument();
+    expect(screen.getByText(/vms:\/\/method, vms:\/\/today/)).toBeInTheDocument();
+    expect(screen.getByText('Get unstuck')).toBeInTheDocument();
+    expect(screen.getByText(/What’s changed since last week/)).toBeInTheDocument();
+  });
+
   it('hides the coverage table when it cannot be loaded', async () => {
     vi.mocked(getConnectorStatus).mockResolvedValue({ available: true, mcpUrl: 'https://vms.example/mcp', apps: [], recentChanges: [] });
     render(<MemoryRouter><ConnectClaudeHelpPage /></MemoryRouter>);

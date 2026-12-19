@@ -423,11 +423,16 @@ public class McpSupport {
     }
 
     LocalDate today() {
+        return LocalDate.now(clock.withZone(zone()));
+    }
+
+    /** The user's time zone; the server's when none is set or the stored one is not valid. */
+    ZoneId zone() {
         String zone = zoneName();
         try {
-            return LocalDate.now(clock.withZone(zone == null || zone.isBlank() ? clock.getZone() : ZoneId.of(zone)));
+            return zone == null || zone.isBlank() ? clock.getZone() : ZoneId.of(zone);
         } catch (DateTimeException badZone) {
-            return LocalDate.now(clock);
+            return clock.getZone();
         }
     }
 
@@ -440,5 +445,27 @@ public class McpSupport {
         if (args.has(argument)) {
             changes.put(field, read.apply(args));
         }
+    }
+
+    /** FR-74-20: a message ready for any email app: subject, plain body, the partner's email and a mailto link. */
+    Map<String, Object> emailReady(com.visionmapping.dto.response.CommunicationMessageResponse message) {
+        Map<String, Object> email = new LinkedHashMap<>();
+        String to = null;
+        if (message.partnerId() != null) {
+            to = ((com.visionmapping.dto.response.PartnerResponse) records.get(McpKind.PARTNER, message.partnerId())).email();
+        }
+        String subject = Objects.toString(message.subject(), "");
+        String body = Objects.toString(message.messageBody(), "");
+        email.put("to", to);
+        email.put("subject", subject);
+        email.put("body", body);
+        email.put("mailto", "mailto:" + (to == null ? "" : to) + "?subject=" + encode(subject) + "&body=" + encode(body));
+        email.put("note", "Offer to put this in the user's email drafts with their email connector. Call mark_message_sent only "
+                + "after the user says they sent it.");
+        return email;
+    }
+
+    private static String encode(String text) {
+        return java.net.URLEncoder.encode(text, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
     }
 }

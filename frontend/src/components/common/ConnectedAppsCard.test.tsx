@@ -2,12 +2,20 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { disconnectApp, getConnectorStatus, stopSharingReflections, undoConnectorChange } from '../../api/connectorApi';
+import {
+  disconnectApp,
+  getConnectorStatus,
+  stopCreatingShareLinks,
+  stopSharingCriticism,
+  stopSharingReflections,
+  undoConnectorChange,
+} from '../../api/connectorApi';
 import type { ConnectorStatus } from '../../types/connector';
 import { ConnectedAppsCard } from './ConnectedAppsCard';
 
 vi.mock('../../api/connectorApi', () => ({
   getConnectorStatus: vi.fn(), disconnectApp: vi.fn(), undoConnectorChange: vi.fn(), stopSharingReflections: vi.fn(),
+  stopCreatingShareLinks: vi.fn(), stopSharingCriticism: vi.fn(),
 }));
 
 const connected: ConnectorStatus = {
@@ -123,6 +131,40 @@ describe('ConnectedAppsCard (V72 FR-72-07, FR-72-18)', () => {
     expect(disconnectApp).not.toHaveBeenCalled();
     expect(await screen.findByText('Claude can no longer read your private reflections.')).toBeInTheDocument();
     expect(screen.queryByText(/Can read your private reflections/)).not.toBeInTheDocument();
+  });
+
+  it('stops share links and the criticism log separately (V74 FR-74-27, FR-74-50)', async () => {
+    const extra: ConnectorStatus = {
+      ...connected, apps: [{ ...connected.apps[0], scopes: ['plan.read', 'plan.write', 'reflections', 'sharing', 'criticism'] }],
+    };
+    vi.mocked(getConnectorStatus).mockResolvedValue(extra);
+    vi.mocked(stopSharingCriticism).mockResolvedValue(connected.apps[0]);
+    vi.mocked(stopCreatingShareLinks).mockRejectedValue(new Error('Not now.'));
+    renderCard();
+
+    expect(await screen.findByText(/Can read your criticism log/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop sharing the criticism log' }));
+    let dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(stopSharingCriticism).toHaveBeenCalledWith('token', 7));
+    expect(await screen.findByText('Claude can no longer read your criticism log.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Stop creating share links' }));
+    dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Links already made keep working/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop' }));
+    expect(await screen.findByText('Not now.')).toBeInTheDocument();
+    expect(disconnectApp).not.toHaveBeenCalled();
+  });
+
+  it('closes the share-link question without stopping', async () => {
+    const extra: ConnectorStatus = { ...connected, apps: [{ ...connected.apps[0], scopes: ['plan.read', 'plan.write', 'sharing'] }] };
+    vi.mocked(getConnectorStatus).mockResolvedValue(extra);
+    vi.mocked(stopCreatingShareLinks).mockRejectedValue('plain');
+    renderCard();
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop creating share links' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Stop' }));
+    expect(await screen.findByText('Could not change the permission.')).toBeInTheDocument();
   });
 
   it('shows why stopping reflections failed', async () => {

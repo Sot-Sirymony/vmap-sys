@@ -10,6 +10,7 @@ import static com.visionmapping.service.connector.mcp.McpTool.read;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.excel.ExcelService;
+import com.visionmapping.service.AccountFilesService;
 import com.visionmapping.service.DashboardService;
 import com.visionmapping.service.GrowthAssessmentService;
 import com.visionmapping.service.GrowthSummaryService;
@@ -43,6 +44,8 @@ import org.springframework.stereotype.Component;
 public class McpInsightTools implements McpToolProvider {
 
     static final String LANGUAGE = "en";
+    static final String CALENDAR = "text/calendar";
+    static final String ZIP = "application/zip";
 
     /** Views built partly from private reflections (setbacks, character, fears), so they need that permission. */
     static final Set<String> REFLECTION_VIEWS = Set.of("weekly_summary", "monthly_summary");
@@ -55,10 +58,15 @@ public class McpInsightTools implements McpToolProvider {
     private final ConnectorDownloadService downloads;
     private final Map<String, Function<JsonNode, Object>> views = new LinkedHashMap<>();
 
+    private final McpViews v74;
+    private final AccountFilesService accountFiles;
+
     @SuppressWarnings("java:S107")
     public McpInsightTools(McpSupport support, McpCatalog catalog, EntityLookup lookup, ExcelService excel,
                            SavedReportService savedReports, ConnectorDownloadService downloads, Insights insights,
-                           McpDayTools day) {
+                           McpDayTools day, McpViews v74, AccountFilesService accountFiles) {
+        this.v74 = v74;
+        this.accountFiles = accountFiles;
         this.support = support;
         this.catalog = catalog;
         this.lookup = lookup;
@@ -85,6 +93,15 @@ public class McpInsightTools implements McpToolProvider {
         views.put("chain_plans", args -> insights.assessment().plans());
         views.put("learning_journey", args -> insights.journey().journey(LANGUAGE));
         views.put("next_module", args -> insights.journey().next(LANGUAGE));
+        // V74 (FR-74-04 to 07, 17, 21, 31, 37, 53).
+        views.put("check_item", v74::checkItem);
+        views.put("support_match", v74::supportMatch);
+        views.put("priorities", v74::priorities);
+        views.put("changes_since", v74::changesSince);
+        views.put("calendar", v74::calendar);
+        views.put("daily_routine", v74::dailyRoutine);
+        views.put("growth_settings", v74::growthSettings);
+        views.put("time_check", v74::timeCheck);
     }
 
     /** The insight services, grouped so the tool group stays small. */
@@ -109,23 +126,38 @@ public class McpInsightTools implements McpToolProvider {
                                 + "reviews and follow-ups due, each with the tool that moves it on), dashboard, progress, insights, streamline_results, "
                                 + "management_report, work_style, partner_balance, weekly_summary, monthly_summary, "
                                 + "growth_dashboard, plan_status, profile_assessment, chain_full_check, chain_plans, "
-                                + "learning_journey or next_module. weekly_summary and monthly_summary draw on private "
-                                + "reflections and need the reflections permission.",
-                        schema(Map.of("view", enumProp("Which view.", List.copyOf(views.keySet())),
-                                "date", prop("string", "Optional day for progress or weekly_summary, " + McpCoreTools.DATE),
-                                "from", prop("string", "Optional start for dashboard or management_report, " + McpCoreTools.DATE),
-                                "to", prop("string", "Optional end for dashboard or management_report, " + McpCoreTools.DATE),
-                                "period", prop("string", "Optional period for management_report, such as THIS_MONTH."),
-                                "month", prop("string", "Optional month for monthly_summary, YYYY-MM."),
-                                "query", prop("string", "Optional words to search insights for.")), List.of("view")),
+                                + "learning_journey, next_module; V74: check_item (the app's rules on a D-/G-/S-/T- id, or a "
+                                + "dream draft), support_match (who can help with an obstacle), priorities, changes_since (since "
+                                + "a date or last_visit), calendar (dated items from..to), daily_routine (wisdom routine, top three, "
+                                + "next dream step), growth_settings and time_check. weekly_summary and monthly_summary draw on "
+                                + "private reflections and need the reflections permission.",
+                        schema(Map.ofEntries(
+                                Map.entry("view", enumProp("Which view.", List.copyOf(views.keySet()))),
+                                Map.entry("date", prop("string", "Optional day for progress or weekly_summary, " + McpCoreTools.DATE)),
+                                Map.entry("from", prop("string", "Optional start for dashboard or management_report, " + McpCoreTools.DATE)),
+                                Map.entry("to", prop("string", "Optional end for dashboard or management_report, " + McpCoreTools.DATE)),
+                                Map.entry("period", prop("string", "Optional period for management_report, such as THIS_MONTH.")),
+                                Map.entry("month", prop("string", "Optional month for monthly_summary, YYYY-MM.")),
+                                Map.entry("query", prop("string", "Optional words to search insights for.")),
+                                Map.entry("id", prop("string", "For check_item or support_match: a code such as T-004, or an obstacle id.")),
+                                Map.entry("draft", prop("object", "For check_item: an unsaved dream's title, why_important, "
+                                        + "success_definition, target_date and priority.")),
+                                Map.entry("type", prop("string", "For support_match: what is missing, such as MONEY or SKILL.")),
+                                Map.entry("since", prop("string", "For changes_since: YYYY-MM-DD or last_visit (default).")),
+                                Map.entry("dream", prop("string", "Optional dream code for calendar."))), List.of("view")),
                         this::insight),
                 read("export_file", "Get a file",
                         "Makes a file and answers a one-time download link that works for 10 minutes: what workbook "
-                                + "(the whole plan as Excel) or report (a saved report as pdf or excel). Give the user the "
-                                + "link; do not open it yourself.",
-                        schema(Map.of("what", enumProp("Which file.", List.of("workbook", "report")),
+                                + "(the whole plan as Excel), report (a saved report as pdf or excel), calendar (dated items "
+                                + "from..to as an .ics file for any calendar app) or account (all the user's records as csv zip "
+                                + "or pdf; needs the reflections permission). Give the user the link; do not open it yourself.",
+                        schema(Map.of("what", enumProp("Which file.", List.of("workbook", "report", "calendar", "account")),
                                 "report", prop("string", "For a report: the saved report's code or id."),
-                                "format", enumProp("For a report: pdf (default) or excel.", List.of("pdf", "excel"))),
+                                "format", enumProp("For a report: pdf (default) or excel. For account: csv (default) or pdf.",
+                                        List.of("pdf", "excel", "csv")),
+                                "from", prop("string", "For calendar: first day, " + McpCoreTools.DATE),
+                                "to", prop("string", "For calendar: last day, " + McpCoreTools.DATE),
+                                "dream", prop("string", "For calendar: optional dream code.")),
                                 List.of("what")),
                         this::exportFile));
     }
@@ -158,8 +190,18 @@ public class McpInsightTools implements McpToolProvider {
             boolean asExcel = "excel".equalsIgnoreCase(optionalText(args, "format"));
             ManagementReportService.ReportFile file = asExcel ? savedReports.excel(id, LANGUAGE) : savedReports.pdf(id, LANGUAGE, null);
             link = downloads.offer(userId, file.fileName(), asExcel ? FileDownloads.XLSX : FileDownloads.PDF, file.content());
+        } else if ("calendar".equals(what)) {
+            // FR-74-18: all-day events with a stable UID per item, so importing again updates instead of doubling.
+            link = downloads.offer(userId, "vision-mapping-calendar-" + support.today() + ".ics", CALENDAR,
+                    v74.ics(v74.calendarItems(args)));
+        } else if ("account".equals(what)) {
+            // FR-74-19, Q-74-03: the account file holds private reflections, so it needs their permission.
+            catalog.requireAccess(catalog.kind("daily_log"), false);
+            boolean asPdf = "pdf".equalsIgnoreCase(optionalText(args, "format"));
+            link = asPdf ? downloads.offer(userId, "vision-mapping-records.pdf", FileDownloads.PDF, accountFiles.pdf())
+                    : downloads.offer(userId, "vision-mapping-records.zip", ZIP, accountFiles.csvZip());
         } else {
-            throw new McpToolException("what must be workbook or report.");
+            throw new McpToolException("what must be workbook, report, calendar or account.");
         }
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("download_url", link.url());
