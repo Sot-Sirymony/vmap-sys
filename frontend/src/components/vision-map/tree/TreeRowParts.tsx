@@ -12,6 +12,7 @@ import { StatusBadge } from '../../common/StatusBadge';
 import { tintColors } from '../../common/TintedChip';
 import type { Attention } from './treeModel';
 import type { RowFeedback } from './useTreeMutations';
+import { ICON_SIZE } from '../../../design/sizes';
 
 export const WORK_STATUSES = [
   { value: 'NOT_STARTED', label: tr('Not Started') },
@@ -111,7 +112,7 @@ export function RowFeedbackLine({ feedback, onDismiss }: { feedback?: RowFeedbac
   if (feedback.kind === 'saved') {
     return (
       <span className="map-saved" aria-hidden="true">
-        <CheckCircle2 size={14} /> {tr('Saved')}
+        <CheckCircle2 size={ICON_SIZE.inline} /> {tr('Saved')}
       </span>
     );
   }
@@ -150,7 +151,7 @@ export function Highlight({ text, find }: { text: string; find: string }) {
 export function MapNudge({ children, emphasis = false, action }: { children: ReactNode; emphasis?: boolean; action?: ReactNode }) {
   return (
     <div className={`map-nudge${emphasis ? ' map-nudge--strong' : ''}`}>
-      <Lightbulb size={14} aria-hidden="true" />
+      <Lightbulb size={ICON_SIZE.inline} aria-hidden="true" />
       <span>{children}</span>
       {action}
     </div>

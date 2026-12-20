@@ -49,6 +49,7 @@ import { tr } from '../i18n/translate';
 import type { DashboardSummary as DashboardSummaryData, TaskItem, VisionArea } from '../types/vision';
 import { formatDelta, formatNumber, formatPercent } from '../utils/format';
 import { PageSection } from './PageSection';
+import { ICON_SIZE } from '../design/sizes';
 
 type DashboardPeriod = 'month' | 'quarter' | 'year';
 
@@ -264,7 +265,7 @@ export function DashboardPage() {
         </Box>
       )}
       {slow && (
-        <Box role="status" sx={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{tr('Still loading…')}</Box>
+        <Box role="status" sx={{ color: 'var(--text-secondary)', fontSize: 'var(--font-meta)' }}>{tr('Still loading…')}</Box>
       )}
       {!isFirstRun && !error && <FollowUpsDueLink token={token} />}
       {/* V66 (GS-FR-32): launch stage, this week and the three framework panels. */}
@@ -403,7 +404,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
                 <Box component="span" sx={{ ...tabular, fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>
                   {tr('{critical} Critical · {high} High open', { critical: formatNumber(tasksByPriority.CRITICAL ?? 0), high: formatNumber(tasksByPriority.HIGH ?? 0) })}
                 </Box>
-                <Box component={Link} to={scoped('/tasks')} sx={{ color: 'var(--primary)', fontSize: '0.8125rem', fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
+                <Box component={Link} to={scoped('/tasks')} sx={{ color: 'var(--primary)', fontSize: 'var(--font-meta)', fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
                   {tr('View all tasks')}
                 </Box>
               </Box>
@@ -414,15 +415,15 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
               over the plain canvas, so the 0.74 floor applies). Solid in the other
               styles, and below 600px (the .glass-hero rule in global.css). */}
           <Box component="section" className="glass-hero" aria-label={tr('Overall progress')} sx={{ ...span(3, 4), ...cardSurface, ...heroSurface, order: { xs: 1, md: 0 } }}>
-            <Box component="h3" sx={{ m: 0, mb: 2, fontSize: '1rem', lineHeight: 1.5, fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>{tr('Overall progress')}</Box>
+            <Box component="h3" sx={{ m: 0, mb: 2, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>{tr('Overall progress')}</Box>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: 'center', textAlign: { xs: 'left', sm: 'center' }, gap: { xs: 2, sm: 1.5 } }}>
               {loadingCards && <Skeleton variant="circular" width={120} height={120} aria-hidden="true" />}
               <Box sx={{ display: loadingCards ? 'none' : { xs: 'block', sm: 'none' } }}><ProgressRing value={Number(summary?.averageProgress ?? 0)} label={tr('Overall progress')} size={72} thickness={12} /></Box>
               <Box sx={{ display: loadingCards ? 'none' : { xs: 'none', sm: 'block' } }}><ProgressRing value={Number(summary?.averageProgress ?? 0)} label={tr('Overall progress')} size={140} /></Box>
               <Box sx={{ display: 'grid', gap: 0.5, justifyItems: { xs: 'start', sm: 'center' } }}>
                 {delta !== null && (
-                  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: '0.8125rem', fontWeight: 600, color: delta < 0 ? 'var(--st-declined-fg)' : 'var(--st-done-fg)' }}>
-                    <DeltaIcon size={14} strokeWidth={2} aria-hidden="true" />
+                  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 'var(--font-meta)', fontWeight: 600, color: delta < 0 ? 'var(--st-declined-fg)' : 'var(--st-done-fg)' }}>
+                    <DeltaIcon size={ICON_SIZE.inline} strokeWidth={2} aria-hidden="true" />
                     {formatDelta(delta)}
                     <Box component="span" sx={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{tr('over 12 weeks')}</Box>
                   </Box>
@@ -437,7 +438,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
                 </Box>
                 {(summary?.moonshotGoals ?? 0) + (summary?.moonshotDreams ?? 0) > 0 && (
                   <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 'var(--font-caption)', fontWeight: 600, color: 'var(--moonshot-fg)' }}>
-                    <Rocket size={14} aria-hidden="true" />
+                    <Rocket size={ICON_SIZE.inline} aria-hidden="true" />
                     {tr('{goals} moonshot goals · {dreams} moonshot dreams', { goals: formatNumber(summary?.moonshotGoals ?? 0), dreams: formatNumber(summary?.moonshotDreams ?? 0) })}
                   </Box>
                 )}

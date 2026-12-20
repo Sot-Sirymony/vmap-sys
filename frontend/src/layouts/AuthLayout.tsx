@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BrandMark } from '../components/common/BrandMark';
+import { LOGO_SIZE } from '../design/sizes';
 
 /**
  * The Stitch auth shell: one centred card on the page canvas, an accent-tinted
@@ -28,7 +29,7 @@ export function AuthLayout({
           <header className="auth-head">
             {/* The colour mark replaces the old accent circle — the header is
                 the brand lockup: mark over wordmark. */}
-            <BrandMark size={52} variant="color" />
+            <BrandMark size={LOGO_SIZE.signIn} variant="color" />
             <h1 className="auth-title">Vision Map</h1>
             {subtitle && <h2 className="auth-subtitle">{subtitle}</h2>}
           </header>

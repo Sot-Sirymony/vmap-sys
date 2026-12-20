@@ -13,6 +13,7 @@ import type { WeekPlan, WeekPlanTask, WorkStatus } from '../../types/vision';
 import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Props = {
   token: string;
@@ -118,11 +119,11 @@ export function WeekPlanView({ token, onOpen, onCompleted, onChanged }: Props) {
       <CardContent>
         <div className="list-controls">
           <IconButton aria-label={tr('Previous week')} onClick={() => setWeekStart(addDays(plan.weekStart, -7))}>
-            <ChevronLeft size={18} aria-hidden="true" />
+            <ChevronLeft size={ICON_SIZE.nav} aria-hidden="true" />
           </IconButton>
           <strong>{tr('Week of {date}', { date: plan.weekStart })}</strong>
           <IconButton aria-label={tr('Next week')} onClick={() => setWeekStart(addDays(plan.weekStart, 7))}>
-            <ChevronRight size={18} aria-hidden="true" />
+            <ChevronRight size={ICON_SIZE.nav} aria-hidden="true" />
           </IconButton>
           {plan.weekStart !== plan.thisWeek && (
             <Button type="button" variant="secondary" onClick={() => setWeekStart(plan.thisWeek)}>{tr('This week')}</Button>

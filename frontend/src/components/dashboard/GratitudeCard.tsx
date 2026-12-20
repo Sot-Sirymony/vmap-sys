@@ -17,6 +17,7 @@ import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/Input';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * FR-59.2: this week's count plus the 2-3 most recent entries, with a
@@ -111,7 +112,7 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
                     <strong>{gratitudeCategoryLabels[entry.category]}</strong> — {entry.description}
                   </Typography>
                   <IconButton size="small" aria-label={tr('Remove')} onClick={() => void handleArchive(entry.id)}>
-                    <X size={14} />
+                    <X size={ICON_SIZE.inline} />
                   </IconButton>
                 </Stack>
               ))}

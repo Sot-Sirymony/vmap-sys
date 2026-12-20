@@ -20,6 +20,7 @@ import { LinkPartnerControl } from './LinkPartnerControl';
 import { MessageSendActions } from './MessageSendActions';
 import { StoryPanel } from './StoryPanel';
 import { showDay } from './storyLine';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Loaded =
   | { kind: 'obstacle'; record: Obstacle }
@@ -102,7 +103,7 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, on
     <article className="record-detail record-detail--drawer support-record" aria-labelledby="support-record-title">
       <header className="record-topbar">
         <span className="support-record__kind">{tr(SUPPORT_KIND_LABELS[kind])}</span>
-        <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={16} aria-hidden /></IconButton>
+        <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.control} aria-hidden /></IconButton>
       </header>
       {/* FR-70-01: one padded body under the top bar. */}
       <div className="support-record__content">

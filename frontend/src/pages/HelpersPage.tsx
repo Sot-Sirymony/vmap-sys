@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RecordCode } from '../components/common/RecordCode';
 import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { LifeBuoy } from 'lucide-react';
+import { HelpersIcon } from '../components/common/concept-icons';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -457,7 +457,7 @@ export function HelpersPage() {
     .map(({ optional: _optional, ...column }) => column);
   const optionalColumns = allColumns.filter((column) => column.optional).map((column) => ({ key: column.key, label: String(column.label) }));
 
-  const Icon = category?.icon ?? LifeBuoy;
+  const Icon = category?.icon ?? HelpersIcon;
   const withCount = (label: string, count: number | null | undefined) =>
     (count === null || count === undefined ? label : tr('{label} ({count})', { label, count }));
   const all = helpers ?? [];

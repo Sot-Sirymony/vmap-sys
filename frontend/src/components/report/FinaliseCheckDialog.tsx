@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** V51 FR-51-13: what the finalise check looks at. comparison is null when the series has no final report to compare with. */
 export type FinaliseChecks = { words: boolean; comparison: boolean | null; previewed: boolean };
@@ -15,7 +16,7 @@ function Check({ met, text, action, onAction }: Readonly<{ met: boolean; text: s
   const Icon = met ? CircleCheck : TriangleAlert;
   return (
     <Box component="li" sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', py: 0.75 }}>
-      <Icon size={18} aria-hidden="true" color={met ? 'var(--st-done)' : 'var(--st-blocked-fg)'} style={{ flexShrink: 0, marginTop: 2 }} />
+      <Icon size={ICON_SIZE.nav} aria-hidden="true" color={met ? 'var(--st-done)' : 'var(--st-blocked-fg)'} style={{ flexShrink: 0, marginTop: 2 }} />
       <Box sx={{ flex: 1 }}>
         <Typography variant="body2">
           <span className="sr-only">{met ? tr('Done:') : tr('Warning:')} </span>

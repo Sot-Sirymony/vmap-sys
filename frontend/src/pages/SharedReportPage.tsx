@@ -12,6 +12,7 @@ import { SharedReportView } from '../components/report/SharedReportView';
 import { tr } from '../i18n/translate';
 import type { SharedReport } from '../types/vision';
 import { saveBlob } from '../utils/saveBlob';
+import { LOGO_SIZE } from '../design/sizes';
 
 /**
  * RM-FR-47: keeps the shared page out of search engines and stops the
@@ -69,7 +70,7 @@ export function SharedReportPage() {
     <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', py: 4 }}>
       <Container maxWidth="lg">
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
-          <BrandMark size={36} variant="color" />
+          <BrandMark size={LOGO_SIZE.shared} variant="color" />
           <Typography variant="h6" component="p">Vision Map</Typography>
         </Box>
         {gone && <Alert severity="info">{tr('This report is no longer shared.')}</Alert>}

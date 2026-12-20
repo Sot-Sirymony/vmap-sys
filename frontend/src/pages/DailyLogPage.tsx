@@ -199,7 +199,7 @@ function ReadCard({ log, picked, onPick, onRead }: {
                 <Box key={line.verse} component="button" type="button" onClick={() => toggle(line)}
                   aria-pressed={chosen} aria-label={t('Verse {number}', { number: line.verse })}
                   sx={{
-                    textAlign: 'left', font: 'inherit', fontSize: '0.875rem', color: 'inherit', cursor: 'pointer', minHeight: 44,
+                    textAlign: 'left', font: 'inherit', fontSize: 'var(--font-body-sm)', color: 'inherit', cursor: 'pointer', minHeight: 44,
                     border: 1, borderRadius: 'var(--style-radius-control)', px: 1, py: 0.5,
                     borderColor: chosen ? 'primary.main' : 'transparent',
                     bgcolor: chosen ? 'action.selected' : 'transparent',

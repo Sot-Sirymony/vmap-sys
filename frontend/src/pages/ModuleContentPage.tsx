@@ -24,6 +24,7 @@ import { WhenAiOn } from '../components/ai/WhenAiOn';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { can } from '../utils/permissions';
+import { ICON_SIZE } from '../design/sizes';
 
 const LANGUAGES = [{ value: 'en', label: 'English' }, { value: 'km', label: 'ខ្មែរ (Khmer)' }];
 
@@ -137,10 +138,10 @@ export function ModuleContentPage() {
                 {modules.map((module, index) => (
                   <Box key={module.number} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <IconButton size="small" disabled={index === 0} aria-label={tr('Move {title} up', { title: module.title })} onClick={() => void move(index, -1)}>
-                      <ArrowUp size={14} />
+                      <ArrowUp size={ICON_SIZE.inline} />
                     </IconButton>
                     <IconButton size="small" disabled={index === modules.length - 1} aria-label={tr('Move {title} down', { title: module.title })} onClick={() => void move(index, 1)}>
-                      <ArrowDown size={14} />
+                      <ArrowDown size={ICON_SIZE.inline} />
                     </IconButton>
                     <Button variant={module.number === selectedNumber ? 'primary' : 'secondary'} onClick={() => { setSaved(false); setSelectedNumber(module.number); }}>
                       {module.position}. {module.title}

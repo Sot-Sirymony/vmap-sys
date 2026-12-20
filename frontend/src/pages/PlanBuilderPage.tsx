@@ -49,6 +49,7 @@ import { localDateIso } from '../utils/localDate';
 import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanRule, PlanStage, TaskItem, VisionStep } from '../types/vision';
 import { dreamRequest } from '../utils/entityRequests';
 import { PageSection } from './PageSection';
+import { ICON_SIZE } from '../design/sizes';
 
 const SAVE_DELAY_MS = 800;
 
@@ -430,7 +431,7 @@ export function PlanBuilderPage() {
         // V53 (FR-53-18): Discard sits in a menu, away from the title.
         <>
           <IconButton aria-label={tr('More actions')} aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>
-            <MoreHorizontal size={20} />
+            <MoreHorizontal size={ICON_SIZE.bar} />
           </IconButton>
           <Menu anchorEl={menu} open={menu !== null} onClose={() => setMenu(null)}>
             <MenuItem onClick={() => { setMenu(null); setConfirmDiscard(true); }}>{tr('Discard draft')}</MenuItem>

@@ -9,6 +9,7 @@ import { Button } from '../common/Button';
 import { SCREEN_READER_ONLY } from '../vision-map/tree/TreeSelectionBar';
 import { changeNote } from './changeNotes';
 import { mailtoLink, messageText } from './mailto';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** FR-48-12: how long Undo is offered. */
 export const UNDO_MS = 8000;
@@ -88,16 +89,16 @@ export function MessageSendActions({ token, message, partnerEmail, onChanged }: 
 
   return (
     <div className="send-actions" role="group" aria-label={tr('Send this message')}>
-      <Button variant="secondary" startIcon={<Copy size={16} aria-hidden />} onClick={() => void copy()}>{tr('Copy message')}</Button>
+      <Button variant="secondary" startIcon={<Copy size={ICON_SIZE.control} aria-hidden />} onClick={() => void copy()}>{tr('Copy message')}</Button>
       {href && (
         // The user's own email app opens with To, Subject and Body filled; nothing is sent by VMS.
-        <MuiButton variant="outlined" color="secondary" size="small" href={href} startIcon={<Mail size={16} aria-hidden />}>
+        <MuiButton variant="outlined" color="secondary" size="small" href={href} startIcon={<Mail size={ICON_SIZE.control} aria-hidden />}>
           {tr('Open in email')}
         </MuiButton>
       )}
       {email && !href && <span className="field-hint">{tr('This message is too long to open in email. Copy it instead.')}</span>}
       {message.status === 'DRAFT' && !message.archived && (
-        <Button startIcon={<Send size={16} aria-hidden />} disabled={busy} onClick={() => void sent()}>{tr('I sent it')}</Button>
+        <Button startIcon={<Send size={ICON_SIZE.control} aria-hidden />} disabled={busy} onClick={() => void sent()}>{tr('I sent it')}</Button>
       )}
       {pendingUndo && <Button variant="text" onClick={pendingUndo}>{tr('Undo')}</Button>}
       <span style={SCREEN_READER_ONLY} role="status">{announcement}</span>

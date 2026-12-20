@@ -41,7 +41,7 @@ export function InnerBlockerCard({ blocker, actions, showDream = true }: Props) 
         {resolved && <Chip size="small" color="success" label={tr('No longer holds me back')} />}
         {blocker.archived && <Chip size="small" label={tr('Archived')} />}
       </Box>
-      <Box component="dl" sx={{ m: 0, display: 'grid', gap: 0.5, '& dt': { fontWeight: 600, fontSize: '0.8rem', color: 'text.secondary' }, '& dd': { m: 0 } }}>
+      <Box component="dl" sx={{ m: 0, display: 'grid', gap: 0.5, '& dt': { fontWeight: 600, fontSize: 'var(--font-meta)', color: 'text.secondary' }, '& dd': { m: 0 } }}>
         <dt>{tr('How it shows up')}</dt>
         <dd><Typography variant="body2">{blocker.showsUp || tr('Not written yet')}</Typography></dd>
         <dt>{tr('Short practice')}</dt>

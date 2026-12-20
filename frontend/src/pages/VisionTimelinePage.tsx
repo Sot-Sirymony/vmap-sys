@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MoonStar } from 'lucide-react';
+import { DreamsIcon } from '../components/common/concept-icons';
 import { useNavigate, useSearchParams } from 'react-router';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -188,7 +188,7 @@ export function VisionTimelinePage() {
       {!loading && !error && !hasDreams && (
         <EmptyState
           headline={tr('No dreams on the map yet')}
-          icon={MoonStar}
+          icon={DreamsIcon}
           action={<Button type="button" onClick={() => navigate('/dreams?create=dream')}>{tr('Create your first dream')}</Button>}
         >
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}

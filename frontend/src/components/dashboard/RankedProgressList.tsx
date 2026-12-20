@@ -7,6 +7,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { tr } from '../../i18n/translate';
 import { formatPercent } from '../../utils/format';
 import { tabular } from './surface';
+import { ICON_SIZE } from '../../design/sizes';
 
 const grow = keyframes`
   from { transform: scaleX(0); }
@@ -83,7 +84,7 @@ export function RankedProgressList({ items, limit, label }: RankedProgressListPr
                 {formatPercent(value)}
               </Box>
               <Box sx={{ gridColumn: { xs: 3, sm: 4 }, gridRow: { xs: '1 / 4', sm: '1 / 3' }, alignSelf: 'center', display: 'inline-flex', color: 'var(--text-tertiary)' }}>
-                {item.to && <ChevronRight size={16} aria-hidden="true" />}
+                {item.to && <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
               </Box>
             </>
           );
@@ -119,7 +120,7 @@ export function RankedProgressList({ items, limit, label }: RankedProgressListPr
           type="button"
           aria-expanded={showAll}
           onClick={() => setShowAll((value) => !value)}
-          sx={{ mt: 1, border: 0, bgcolor: 'transparent', p: '2px 0', color: 'var(--primary)', font: 'inherit', fontSize: '0.8125rem', fontWeight: 500, cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
+          sx={{ mt: 1, border: 0, bgcolor: 'transparent', p: '2px 0', color: 'var(--primary)', font: 'inherit', fontSize: 'var(--font-meta)', fontWeight: 500, cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
         >
           {showAll ? tr('Show fewer') : tr('Show all')}
         </Box>

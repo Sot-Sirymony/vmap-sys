@@ -53,6 +53,7 @@ import { STUCK_ACTIONS } from '../../utils/terms';
 import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
 import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
 import { TaskChecklist } from './TaskChecklist';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type RecordKind = 'task' | 'step' | 'goal';
 
@@ -648,17 +649,17 @@ export function RecordDetail({
         </nav>
         <div className="record-actions">
           <Tooltip title={tr('Copy link')}>
-            <IconButton size="small" aria-label={tr('Copy link')} onClick={() => void copyLink()}><Copy size={16} /></IconButton>
+            <IconButton size="small" aria-label={tr('Copy link')} onClick={() => void copyLink()}><Copy size={ICON_SIZE.control} /></IconButton>
           </Tooltip>
           {variant === 'drawer' && (
             <Tooltip title={tr('Full screen')}>
-              <IconButton size="small" aria-label={tr('Full screen')} component={Link} to={recordPath(kind, id)}><Maximize2 size={16} /></IconButton>
+              <IconButton size="small" aria-label={tr('Full screen')} component={Link} to={recordPath(kind, id)}><Maximize2 size={ICON_SIZE.control} /></IconButton>
             </Tooltip>
           )}
           {!readOnly && (
             <>
               <Tooltip title={tr('More actions')}>
-                <IconButton size="small" aria-label={tr('More actions')} aria-haspopup="menu" onClick={(event) => setMoreMenu(event.currentTarget)}><MoreHorizontal size={16} /></IconButton>
+                <IconButton size="small" aria-label={tr('More actions')} aria-haspopup="menu" onClick={(event) => setMoreMenu(event.currentTarget)}><MoreHorizontal size={ICON_SIZE.control} /></IconButton>
               </Tooltip>
               <Menu anchorEl={moreMenu} open={Boolean(moreMenu)} onClose={() => setMoreMenu(null)}>
                 {stuckRecord && (
@@ -673,7 +674,7 @@ export function RecordDetail({
           )}
           {variant === 'drawer' && onClose && (
             <Tooltip title={tr('Close')}>
-              <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={16} /></IconButton>
+              <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.control} /></IconButton>
             </Tooltip>
           )}
         </div>
@@ -712,7 +713,7 @@ export function RecordDetail({
           {quickAdd.length > 0 && (
             <div className="record-quick-add" role="group" aria-label={tr('Add to this {kind}', { kind: kindLabel.toLowerCase() })}>
               {quickAdd.map((item) => (
-                <Link key={item.label} className="record-quick-add-link" to={item.to}><Plus size={14} aria-hidden /> {item.label}</Link>
+                <Link key={item.label} className="record-quick-add-link" to={item.to}><Plus size={ICON_SIZE.inline} aria-hidden /> {item.label}</Link>
               ))}
             </div>
           )}
@@ -837,7 +838,7 @@ export function RecordDetail({
                   disabled={locked}
                 >
                   {lozenges ? <Lozenge label={statusLabel} family={statusFamily(status)} bold mode={resolvedMode} highContrast={settings.highContrast} /> : <StatusBadge status={status} />}
-                  <ChevronDown size={14} aria-hidden />
+                  <ChevronDown size={ICON_SIZE.inline} aria-hidden />
                 </button>
                 <Menu anchorEl={statusMenu} open={Boolean(statusMenu)} onClose={() => setStatusMenu(null)}>
                   {WORK_STATUSES.filter((option) => option !== status).map((option) => (
@@ -852,7 +853,7 @@ export function RecordDetail({
           <section className="record-panel">
             <h2>
               <button type="button" className="record-panel-toggle" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
-                {detailsOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} {tr('Details')}
+                {detailsOpen ? <ChevronDown size={ICON_SIZE.inline} aria-hidden /> : <ChevronRight size={ICON_SIZE.inline} aria-hidden />} {tr('Details')}
               </button>
             </h2>
             {detailsOpen && (
@@ -870,7 +871,7 @@ export function RecordDetail({
           <section className="record-panel">
             <h2>
               <button type="button" className="record-panel-toggle" aria-expanded={obstaclesOpen} onClick={() => setObstaclesOpen((open) => !open)}>
-                {obstaclesOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} {tr('Obstacles')}
+                {obstaclesOpen ? <ChevronDown size={ICON_SIZE.inline} aria-hidden /> : <ChevronRight size={ICON_SIZE.inline} aria-hidden />} {tr('Obstacles')}
                 <span className="record-count">{obstacles.length}</span>
               </button>
             </h2>
@@ -893,7 +894,7 @@ export function RecordDetail({
           <section className="record-panel">
             <h2>
               <button type="button" className="record-panel-toggle" aria-expanded={partnersOpen} onClick={() => setPartnersOpen((open) => !open)}>
-                {partnersOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} {tr('Partners and messages')}
+                {partnersOpen ? <ChevronDown size={ICON_SIZE.inline} aria-hidden /> : <ChevronRight size={ICON_SIZE.inline} aria-hidden />} {tr('Partners and messages')}
                 <span className="record-count">{partners.length + messages.length}</span>
               </button>
             </h2>

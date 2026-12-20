@@ -2,6 +2,7 @@ import { CircleAlert } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
+import { ICON_SIZE } from '../design/sizes';
 
 /**
  * The OAuth error screen: what the user sees when Google sign-in could not be
@@ -17,7 +18,7 @@ export function OAuthGoogleErrorPage() {
     <AuthLayout brand={false}>
       <div className="auth-status">
         <span className="auth-status-icon auth-status-icon--error">
-          <CircleAlert size={32} />
+          <CircleAlert size={ICON_SIZE.empty} />
         </span>
         <h1 className="auth-status-title">{tr('We couldn\'t sign you in with Google')}</h1>
         <p className="auth-status-text">

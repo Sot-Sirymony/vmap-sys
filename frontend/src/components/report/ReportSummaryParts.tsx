@@ -26,6 +26,7 @@ import { ReportChartCard } from './ReportCharts';
 import { surface } from '../../design/surface';
 import { priorityLabels } from '../../utils/enumLabels';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 const HEALTH_ICONS: Record<ReportHealth, { icon: LucideIcon; color: string }> = {
   RED: { icon: CircleX, color: statusColors.DECLINED },
@@ -42,7 +43,7 @@ function HealthBadge({ health }: Readonly<{ health: ReportHealth }>) {
   const { icon: Icon, color } = HEALTH_ICONS[health];
   return (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
-      <Icon size={16} color={color} aria-hidden="true" />
+      <Icon size={ICON_SIZE.control} color={color} aria-hidden="true" />
       <span>{tr(HEALTH_LABELS[health])}</span>
     </Box>
   );
@@ -121,7 +122,7 @@ export function ChangeLine({ value, words }: Readonly<{ value: number; words: st
   const Icon = value > 0 ? ArrowUp : value < 0 ? ArrowDown : Minus;
   return (
     <Typography variant="caption" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
-      <Icon size={12} aria-hidden="true" />
+      <Icon size={ICON_SIZE.inline} aria-hidden="true" />
       <span aria-hidden="true">{signed(value)}</span>
       <Box component="span" sx={visuallyHidden}>{words}</Box>
     </Typography>
@@ -236,7 +237,7 @@ export function SummaryTile({ label, value, valueLabel, sub, tone, to, hint, ext
   const body = (
     <>
       <Typography component="span" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)', fontWeight: 500 }}>{label}</Typography>
-      <Typography component="span" sx={{ fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', color: tone ? valueColor[tone] : 'inherit' }}>
+      <Typography component="span" sx={{ fontSize: 'var(--font-title-page)', fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', color: tone ? valueColor[tone] : 'inherit' }}>
         {valueLabel ? <><span aria-hidden="true">{value}</span><Box component="span" sx={visuallyHidden}>{valueLabel}</Box></> : value}
       </Typography>
       {sub && <Typography component="span" sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>{sub}</Typography>}
@@ -328,7 +329,7 @@ export function GoalHealthList({ goals, action }: Readonly<{ goals: ReportGoal[]
   return (
     <Box component="section" aria-label={tr('Goal health')} sx={surface('card')}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap', mb: 1 }}>
-        <Typography component="h3" sx={{ fontSize: '1rem', fontWeight: 600 }}>{tr('Goal health')}</Typography>
+        <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600 }}>{tr('Goal health')}</Typography>
         {action}
       </Box>
       {sorted.length === 0 && <Typography variant="body2">{tr('No goals in this scope.')}</Typography>}
@@ -383,7 +384,7 @@ export function NeedsAttentionList({ items, onOpenRecord }: Readonly<{
 }>) {
   return (
     <Box component="section" aria-label={tr('Needs attention')} sx={surface('card')}>
-      <Typography component="h3" sx={{ fontSize: '1rem', fontWeight: 600, mb: 1 }}>{tr('Needs attention (up to 10)')}</Typography>
+      <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600, mb: 1 }}>{tr('Needs attention (up to 10)')}</Typography>
       {items.length === 0 && <Typography variant="body2">{tr('Nothing needs attention right now.')}</Typography>}
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         {items.map((item) => {

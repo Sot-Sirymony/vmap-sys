@@ -42,6 +42,7 @@ import {
   localIsoDate, stepKey, taskKey, visibleTree, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
 } from './tree/treeModel';
 import { useTreeMutations } from './tree/useTreeMutations';
+import { ICON_SIZE } from '../../design/sizes';
 
 type VisionMapTreeProps = {
   dream: Dream;
@@ -467,7 +468,7 @@ export function VisionMapTree({
     return (
       <button type="button" className="map-chevron" tabIndex={-1} aria-hidden="true"
         onClick={(event) => { event.stopPropagation(); toggleCollapsed(row.key); }}>
-        {collapsed.has(row.key) ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+        {collapsed.has(row.key) ? <ChevronRight size={ICON_SIZE.control} /> : <ChevronDown size={ICON_SIZE.control} />}
       </button>
     );
   }
@@ -520,7 +521,7 @@ export function VisionMapTree({
   const dreamKey = 'd' + dream.id;
 
   const moonshotChip = (
-    <Chip size="small" icon={<Rocket size={14} />} label={tr('Moonshot')} className="map-secondary"
+    <Chip size="small" icon={<Rocket size={ICON_SIZE.inline} />} label={tr('Moonshot')} className="map-secondary"
       sx={{ bgcolor: moonshotTint, color: moonshotVioletDeep, fontWeight: 700, '& .MuiChip-icon': { color: moonshotViolet } }} />
   );
 

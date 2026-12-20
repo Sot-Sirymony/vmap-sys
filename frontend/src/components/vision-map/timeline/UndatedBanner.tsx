@@ -5,6 +5,7 @@ import { Button } from '../../common/Button';
 import { useI18n } from '../../../i18n/I18nContext';
 import type { UndatedRow } from '../../../utils/timeline';
 import { KIND_LABEL } from './timelineText';
+import { ICON_SIZE } from '../../../design/sizes';
 
 type Props = {
   undated: UndatedRow[];
@@ -26,7 +27,7 @@ export function UndatedBanner({ undated, readOnly, onOpen, onSetDate }: Props) {
   return (
     <section className="vm-undated" aria-label={t('Items with no date')}>
       <div className="vm-undated__head">
-        <CalendarX size={16} aria-hidden="true" />
+        <CalendarX size={ICON_SIZE.control} aria-hidden="true" />
         <span>{t('{count} item(s) have no date, so they are not on the timeline.', { count: undated.length })}</span>
         <button type="button" className="map-link-button" aria-expanded={open} aria-controls="vm-undated-list" onClick={() => setOpen((value) => !value)}>
           {open ? t('Hide') : t('Show')}

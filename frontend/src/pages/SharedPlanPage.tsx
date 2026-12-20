@@ -22,6 +22,7 @@ import { tr } from '../i18n/translate';
 import type { Dream, Goal, SharedPlan, VisionStep } from '../types/vision';
 import { buildDreamTimeline, defaultExpanded } from '../utils/timeline';
 import { workStatusLabels } from '../utils/enumLabels';
+import { ICON_SIZE, LOGO_SIZE } from '../design/sizes';
 
 /** A date-only value is a calendar day, so it is read in local time, not UTC. */
 function localDay(isoDate: string) {
@@ -77,7 +78,7 @@ export function SharedPlanPage() {
     <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', py: 4 }}>
       <Container maxWidth="md">
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
-          <BrandMark size={36} variant="color" />
+          <BrandMark size={LOGO_SIZE.shared} variant="color" />
           <Typography variant="h6" component="p">Vision Map</Typography>
         </Box>
         {error && <ErrorMessage message={error} />}
@@ -124,8 +125,8 @@ export function SharedPlanPage() {
                     onChange={(_, next: 'list' | 'timeline' | null) => next && setView(next)}
                     aria-label={tr('How to show the plan')}
                   >
-                    <ToggleButton value="list"><ListIcon size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('List')}</ToggleButton>
-                    <ToggleButton value="timeline"><ChartGantt size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
+                    <ToggleButton value="list"><ListIcon size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('List')}</ToggleButton>
+                    <ToggleButton value="timeline"><ChartGantt size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
                   </ToggleButtonGroup>
                 )}
               />

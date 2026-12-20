@@ -6,6 +6,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { tr } from '../../i18n/translate';
 import { formatNumber } from '../../utils/format';
 import { cardHover, cardSurface, srOnly, tabular } from './surface';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type KpiDelta = {
   /** The text beside the arrow, e.g. "1 more than last week" or "+8 pts". */
@@ -47,13 +48,13 @@ export function KpiCard({ label, value, format = formatNumber, caption, delta, c
 
   const body = (
     <>
-      <Box component="span" sx={{ fontSize: '0.8125rem', lineHeight: 1.3, color: 'var(--text-secondary)' }}>
+      <Box component="span" sx={{ fontSize: 'var(--font-meta)', lineHeight: 1.3, color: 'var(--text-secondary)' }}>
         {label}
       </Box>
       <Box component="span" sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1.25 }}>
         {clear ? (
-          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, color: 'var(--st-done-fg)', fontSize: '1.25rem', fontWeight: 600, lineHeight: '44px' }}>
-            <CircleCheck size={24} strokeWidth={1.75} aria-hidden="true" />
+          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, color: 'var(--st-done-fg)', fontSize: 'var(--font-title-panel)', fontWeight: 600, lineHeight: '44px' }}>
+            <CircleCheck size={ICON_SIZE.bar} strokeWidth={1.75} aria-hidden="true" />
             {tr('All clear')}
           </Box>
         ) : (
@@ -71,7 +72,7 @@ export function KpiCard({ label, value, format = formatNumber, caption, delta, c
         )}
         {delta && !clear && (
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, fontSize: 'var(--font-caption)', fontWeight: 600, color: DELTA_COLOR[delta.tone] }}>
-            <DeltaIcon size={14} strokeWidth={2} aria-hidden="true" />
+            <DeltaIcon size={ICON_SIZE.inline} strokeWidth={2} aria-hidden="true" />
             {delta.text}
           </Box>
         )}

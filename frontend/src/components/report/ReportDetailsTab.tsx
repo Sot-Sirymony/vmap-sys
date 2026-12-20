@@ -15,6 +15,7 @@ import { ErrorMessage } from '../common/ErrorMessage';
 import { Input } from '../common/Input';
 import { Loading } from '../common/Loading';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Quick = 'OVERDUE' | 'BLOCKED' | 'DUE_SOON';
 type Row = ReportRow & { id: number };
@@ -33,7 +34,7 @@ function RowState({ row }: Readonly<{ row: ReportRow }>) {
     <Stack spacing={0.25}>
       {states.map(({ icon: Icon, label }) => (
         <Box component="span" key={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
-          <Icon size={14} aria-hidden="true" />
+          <Icon size={ICON_SIZE.inline} aria-hidden="true" />
           <span>{label}</span>
         </Box>
       ))}

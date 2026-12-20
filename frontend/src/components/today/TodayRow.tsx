@@ -26,6 +26,7 @@ import { priorityLabels, workStatusLabels } from '../../utils/enumLabels';
 import { STUCK_ACTIONS } from '../../utils/terms';
 import { addDaysIso, dayText, lateText, nextMondayIso, whyLine, type DayGroupName } from './todayModel';
 import type { RowError } from './useTodayDay';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type RowActions = {
   onDone: (item: DailyPlanItem) => void;
@@ -135,7 +136,7 @@ export function TodayRow({
             type="button"
             onClick={() => onOpen(item)}
             sx={{
-              all: 'unset', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', overflowWrap: 'anywhere',
+              all: 'unset', cursor: 'pointer', fontWeight: 600, fontSize: 'var(--font-body-sm)', overflowWrap: 'anywhere',
               textDecoration: done ? 'line-through' : 'none', color: done ? 'text.secondary' : 'text.primary',
               '&:hover': { textDecoration: 'underline' },
               '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
@@ -212,7 +213,7 @@ export function TodayRow({
         {!done && (
           <IconButton aria-label={tr('More actions for {title}', { title: item.title })} onClick={openMenu} disabled={busy}
             sx={{ width: 44, height: 44 }}>
-            <MoreHorizontal size={18} />
+            <MoreHorizontal size={ICON_SIZE.nav} />
           </IconButton>
         )}
       </Box>

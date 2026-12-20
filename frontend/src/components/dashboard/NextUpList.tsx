@@ -7,6 +7,7 @@ import type { Priority } from '../../types/vision';
 import { priorityLabels } from '../../utils/enumLabels';
 import { localDateIso } from '../../utils/localDate';
 import { tabular } from './surface';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type NextUpTask = {
   id: string | number;
@@ -163,7 +164,7 @@ export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplet
                   '&:active': { transform: 'scale(0.9)' },
                 }}
               >
-                <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                <Check size={ICON_SIZE.inline} strokeWidth={2.5} aria-hidden="true" />
               </Box>
             )}
             <Box sx={{ minWidth: 0 }}>
@@ -182,7 +183,7 @@ export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplet
                 component="span"
                 sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 'var(--font-caption)', whiteSpace: 'nowrap', color: urgent ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: urgent ? 600 : 400 }}
               >
-                <Flag size={14} strokeWidth={1.75} aria-hidden="true" />
+                <Flag size={ICON_SIZE.inline} strokeWidth={1.75} aria-hidden="true" />
                 {priorityLabels[task.priority]}
               </Box>
               {due.text && (
@@ -192,7 +193,7 @@ export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplet
               )}
             </Box>
             <Box className="next-chev" sx={{ display: 'inline-flex', color: 'var(--text-tertiary)' }}>
-              {task.to && <ChevronRight size={16} aria-hidden="true" />}
+              {task.to && <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
             </Box>
             {showStatus && (
               <Box sx={{ gridColumn: canComplete ? '2 / 4' : '1 / 3', display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>

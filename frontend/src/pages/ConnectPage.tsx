@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import { tr } from '../i18n/translate';
 import type { ConsentRequest } from '../types/connector';
 import { forgetConnectRequest, pendingConnectRequest } from '../utils/connectRequest';
+import { LOGO_SIZE } from '../design/sizes';
 
 /**
  * V72 (FR-72-03 to FR-72-05): "Allow Claude to use your plan?". Claude sends
@@ -100,7 +101,7 @@ export function ConnectPage() {
         <CardContent>
           <Stack spacing={2}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <BrandMark size={22} variant="color" />
+              <BrandMark size={LOGO_SIZE.connect} variant="color" />
               <Typography variant="subtitle2" color="text.secondary">{tr('Vision Mapping')}</Typography>
             </Stack>
 

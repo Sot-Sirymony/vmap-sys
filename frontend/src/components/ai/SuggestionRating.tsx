@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { ratePlanAnswer } from '../../api/aiPlanApi';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V11 (PB-FR-34): thumbs up or down on one set of plan suggestions. Pressing
@@ -35,11 +36,11 @@ export function SuggestionRating({ token, requestId }: { token: string; requestI
       <Typography variant="caption" color="text.secondary">{tr('Were these suggestions helpful?')}</Typography>
       <IconButton size="small" aria-label={tr('Helpful')} aria-pressed={rating === 1} color={rating === 1 ? 'primary' : 'default'}
         onClick={() => void rate(1)}>
-        <ThumbsUp size={14} />
+        <ThumbsUp size={ICON_SIZE.inline} />
       </IconButton>
       <IconButton size="small" aria-label={tr('Not helpful')} aria-pressed={rating === -1} color={rating === -1 ? 'primary' : 'default'}
         onClick={() => void rate(-1)}>
-        <ThumbsDown size={14} />
+        <ThumbsDown size={ICON_SIZE.inline} />
       </IconButton>
       {failed && <Typography variant="caption" color="error">{tr('Could not save your rating.')}</Typography>}
     </Box>

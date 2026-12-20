@@ -55,6 +55,7 @@ import { PageSection } from './PageSection';
 import { ReportStatusChip } from './SavedReportsPage';
 import { tr } from '../i18n/translate';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
+import { ICON_SIZE } from '../design/sizes';
 
 /** RM-FR-27: commentary is saved at most this often while typing. */
 export const AUTOSAVE_MS = 2000;
@@ -574,7 +575,7 @@ export function SavedReportPage() {
           )}
           <IconButton aria-label={tr('More actions')} aria-haspopup="menu" aria-expanded={Boolean(menu)} onClick={(event) => setMenu(event.currentTarget)}
             disabled={busy}>
-            <MoreHorizontal size={20} aria-hidden="true" />
+            <MoreHorizontal size={ICON_SIZE.bar} aria-hidden="true" />
           </IconButton>
           <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
             {phone && <MenuItem onClick={menuAction(() => confirmLeave() && navigate('/vision-map/reports'))}>{tr('All reports')}</MenuItem>}
@@ -680,7 +681,7 @@ export function SavedReportPage() {
         <Dialog open={sharingOpenOnPhone} onClose={() => setSharingOpenOnPhone(false)} fullScreen aria-labelledby="who-can-see-title">
           <Box sx={{ p: 1, display: 'grid', gap: 1 }}>
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <IconButton aria-label={tr('Close')} onClick={() => setSharingOpenOnPhone(false)}><X size={20} aria-hidden="true" /></IconButton>
+              <IconButton aria-label={tr('Close')} onClick={() => setSharingOpenOnPhone(false)}><X size={ICON_SIZE.bar} aria-hidden="true" /></IconButton>
             </Box>
             {sharingOpenOnPhone && whoCanSee}
           </Box>

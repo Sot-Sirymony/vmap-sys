@@ -17,6 +17,7 @@ import { useSidebarChoices } from '../../hooks/useSidebarChoices';
 import { Button } from '../common/Button';
 import { NO_CHOICES, UNHIDEABLE_LINKS, navGroupsFor, type NavSignal, type SidebarChoices } from './nav-items';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 const MAX_PINS = 5;
 
@@ -158,7 +159,7 @@ export function CustomiseSidebarDialog({ onClose }: { onClose: () => void }) {
                     {group.id !== 'home' && (
                       <ToggleButton value="pin" size="small" selected={pinned} onChange={() => togglePin(item.to)}
                         aria-label={pinned ? tr('Unpin {name}', { name }) : tr('Pin {name}', { name })} sx={{ minWidth: 44, minHeight: 36 }}>
-                        {pinned ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />}
+                        {pinned ? <PinOff size={ICON_SIZE.control} aria-hidden /> : <Pin size={ICON_SIZE.control} aria-hidden />}
                       </ToggleButton>
                     )}
                   </Box>

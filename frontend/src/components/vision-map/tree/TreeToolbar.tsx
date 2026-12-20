@@ -6,6 +6,7 @@ import MenuItem from '@mui/material/MenuItem';
 import { tr } from '../../../i18n/translate';
 import { ProgressLegend } from './TreeRowParts';
 import type { FoldChoice, QuickFilter } from './treeModel';
+import { ICON_SIZE } from '../../../design/sizes';
 
 export const QUICK_LABELS: Record<QuickFilter, string> = {
   attention: 'Needs attention',
@@ -64,7 +65,7 @@ export function TreeToolbar(props: Props) {
 
   const findBox = (
     <div className="map-find" role="search">
-      <Search size={16} aria-hidden="true" className="map-find-icon" />
+      <Search size={ICON_SIZE.control} aria-hidden="true" className="map-find-icon" />
       <input
         ref={findRef}
         className="map-find-input"
@@ -90,13 +91,13 @@ export function TreeToolbar(props: Props) {
             {matchCount === 0 ? tr('No match') : tr('{current} of {total}', { current: Math.max(matchIndex, 0) + 1, total: matchCount })}
           </span>
           <IconButton size="small" aria-label={tr('Previous match')} disabled={matchCount === 0} onClick={() => onJump(-1)}>
-            <ChevronUp size={16} />
+            <ChevronUp size={ICON_SIZE.control} />
           </IconButton>
           <IconButton size="small" aria-label={tr('Next match')} disabled={matchCount === 0} onClick={() => onJump(1)}>
-            <ChevronDown size={16} />
+            <ChevronDown size={ICON_SIZE.control} />
           </IconButton>
           <IconButton size="small" aria-label={tr('Clear find')} onClick={() => onFindChange('')}>
-            <X size={16} />
+            <X size={ICON_SIZE.control} />
           </IconButton>
         </>
       )}
@@ -124,10 +125,10 @@ export function TreeToolbar(props: Props) {
         {findBox}
         {isPhone ? (
           <>
-            <ToolButton label={quick.length ? tr('Filters ({count})', { count: quick.length }) : tr('Filters')} icon={<Filter size={16} />}
+            <ToolButton label={quick.length ? tr('Filters ({count})', { count: quick.length }) : tr('Filters')} icon={<Filter size={ICON_SIZE.control} />}
               onClick={(event) => setFilterMenu(event)} haspopup />
             <IconButton size="small" aria-label={tr('More tree tools')} aria-haspopup="menu" onClick={(event) => setMoreMenu(event.currentTarget)}>
-              <MoreHorizontal size={18} />
+              <MoreHorizontal size={ICON_SIZE.nav} />
             </IconButton>
             <Menu anchorEl={filterMenu} open={Boolean(filterMenu)} onClose={() => setFilterMenu(null)}>
               {(Object.keys(QUICK_LABELS) as QuickFilter[]).map((filter) => (
@@ -148,15 +149,15 @@ export function TreeToolbar(props: Props) {
         ) : (
           <>
             {quickButtons}
-            <ToolButton label={tr('Fold')} icon={<ChevronDown size={16} />} onClick={(event) => setFoldMenu(event)} haspopup />
+            <ToolButton label={tr('Fold')} icon={<ChevronDown size={ICON_SIZE.control} />} onClick={(event) => setFoldMenu(event)} haspopup />
             <Menu anchorEl={foldMenu} open={Boolean(foldMenu)} onClose={() => setFoldMenu(null)}>
               {foldItems(() => setFoldMenu(null))}
             </Menu>
             <button type="button" className={`map-tool${selectMode ? ' map-tool--on' : ''}`} aria-pressed={selectMode} onClick={onToggleSelect}>
-              <ListChecks size={16} aria-hidden="true" /> {tr('Select')}
+              <ListChecks size={ICON_SIZE.control} aria-hidden="true" /> {tr('Select')}
             </button>
             <IconButton size="small" aria-label={tr('Tree help')} aria-expanded={helpOpen} onClick={onToggleHelp}>
-              <CircleHelp size={18} />
+              <CircleHelp size={ICON_SIZE.nav} />
             </IconButton>
           </>
         )}
@@ -182,7 +183,7 @@ function TreeHelp({ onClose }: { onClose: () => void }) {
     <section className="map-help" aria-label={tr('Tree help')}>
       <div className="map-help-head">
         <h3>{tr('Keys')}</h3>
-        <IconButton size="small" aria-label={tr('Close help')} onClick={onClose}><X size={16} /></IconButton>
+        <IconButton size="small" aria-label={tr('Close help')} onClick={onClose}><X size={ICON_SIZE.control} /></IconButton>
       </div>
       <dl className="map-help-keys map-hint--keys">
         {KEYS.map(([key, meaning]) => (

@@ -28,6 +28,7 @@ import { tr } from '../i18n/translate';
 import { useAuth } from '../context/AuthContext';
 import { useHideWisdom } from '../hooks/useHideWisdom';
 import { CustomiseSidebarDialog } from '../components/layout/CustomiseSidebarDialog';
+import { ICON_SIZE } from '../design/sizes';
 
 const MODE_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: tr('Light'), icon: Sun },
@@ -177,7 +178,7 @@ export function AppearanceSettingsPage() {
                         {option.description}
                       </Typography>
                     </Box>
-                    {selected && <Check size={16} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
+                    {selected && <Check size={ICON_SIZE.control} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
                   </Card>
                 );
               })}
@@ -205,7 +206,7 @@ export function AppearanceSettingsPage() {
             >
               {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
                 <ToggleButton key={value} value={value} sx={{ gap: 0.75, textTransform: 'none' }}>
-                  <Icon size={15} />
+                  <Icon size={ICON_SIZE.control} />
                   {label}
                 </ToggleButton>
               ))}
@@ -242,7 +243,7 @@ export function AppearanceSettingsPage() {
                         outlineOffset: 2,
                       }}
                     >
-                      {selected && <Check size={16} aria-hidden />}
+                      {selected && <Check size={ICON_SIZE.control} aria-hidden />}
                     </Box>
                   </Tooltip>
                 );
@@ -300,7 +301,7 @@ export function AppearanceSettingsPage() {
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
                       <Typography variant="caption" sx={{ fontWeight: 600 }} noWrap>{tone.label}</Typography>
-                      {selected && <Check size={12} aria-hidden />}
+                      {selected && <Check size={ICON_SIZE.inline} aria-hidden />}
                     </Box>
                     <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.3 }}>
                       {tone.description}

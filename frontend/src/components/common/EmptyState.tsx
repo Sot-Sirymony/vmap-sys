@@ -1,6 +1,7 @@
 import { Inbox, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Stack from '@mui/material/Stack';
+import { ICON_SIZE } from '../../design/sizes';
 
 type EmptyStateProps = {
   /** Description text (the only content in the compact in-panel form). */
@@ -21,7 +22,7 @@ export function EmptyState({ children, headline, icon: Icon = Inbox, action }: E
   if (!headline) {
     return (
       <Stack className="empty-state" direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        <Icon size={16} />
+        <Icon size={ICON_SIZE.control} />
         <span>{children}</span>
         {/* An action passed to the compact form is shown too, never dropped. */}
         {action}
@@ -31,7 +32,7 @@ export function EmptyState({ children, headline, icon: Icon = Inbox, action }: E
 
   return (
     <Stack className="empty-state empty-state--page" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', py: 6, px: 3 }}>
-      <span className="empty-state-icon"><Icon size={24} /></span>
+      <span className="empty-state-icon"><Icon size={ICON_SIZE.bar} /></span>
       <strong className="empty-state-headline">{headline}</strong>
       <span className="empty-state-body">{children}</span>
       {action}

@@ -21,13 +21,11 @@ export function ZoneHeader({ label, action, id }: ZoneHeaderProps) {
         id={id}
         sx={{
           m: 0,
-          fontSize: 'var(--font-caption)',
+          // V77.1 (FR-77.1-18): a sentence-case label, 13px bold, no letter-spacing.
+          fontSize: 'var(--font-meta)',
           lineHeight: 1.4,
-          fontWeight: 600,
-          color: 'var(--text-tertiary)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.06em',
-          ':root:lang(km) &': { textTransform: 'none', letterSpacing: 0 },
+          fontWeight: 700,
+          color: 'var(--text-secondary)',
         }}
       >
         {label}

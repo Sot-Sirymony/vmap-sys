@@ -3,6 +3,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import TextField from '@mui/material/TextField';
 import { Search, X } from 'lucide-react';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type SearchBarProps = {
   value: string;
@@ -29,13 +30,13 @@ export function SearchBar({ value, onChange, entityLabel }: SearchBarProps) {
         input: {
           startAdornment: (
             <InputAdornment position="start">
-              <Search size={16} />
+              <Search size={ICON_SIZE.control} />
             </InputAdornment>
           ),
           endAdornment: value ? (
             <InputAdornment position="end">
               <IconButton size="small" aria-label={tr('Clear search')} onClick={() => onChange('')}>
-                <X size={16} />
+                <X size={ICON_SIZE.control} />
               </IconButton>
             </InputAdornment>
           ) : null,

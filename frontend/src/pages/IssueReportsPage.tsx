@@ -40,6 +40,7 @@ import { issueReportStatusLabels, reportTypeLabels, severityLabels } from '../ut
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { can } from '../utils/permissions';
+import { ICON_SIZE } from '../design/sizes';
 
 const statuses: IssueReportStatus[] = ['OPEN', 'IN_REVIEW', 'PLANNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'WONT_FIX'];
 
@@ -277,7 +278,7 @@ function ReportActions({ report, isAdmin, onView, onTriage, onArchive, onRestore
   return (
     <>
       <IconButton size="small" aria-label={tr('Report actions')} onClick={(event) => setAnchorEl(event.currentTarget)}>
-        <MoreVertical size={16} />
+        <MoreVertical size={ICON_SIZE.control} />
       </IconButton>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={close}>
         <MenuItem onClick={() => { close(); onView(); }}>{tr('View details')}</MenuItem>

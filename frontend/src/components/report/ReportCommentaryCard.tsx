@@ -14,6 +14,7 @@ import { Button } from '../common/Button';
 import { Select } from '../common/Select';
 import { Textarea } from '../common/Textarea';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type CommentarySection = 'highlights' | 'risks' | 'decisionsNeeded' | 'nextFocus';
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -128,7 +129,7 @@ export function ReportCommentaryCard({
             <Button variant="secondary" onClick={(event) => setMenu(event.currentTarget)} disabled={suggesting}
               aria-haspopup="menu" aria-expanded={Boolean(menu)}>
               {suggesting ? tr('Preparing…') : tr('Suggest text')}
-              <ChevronDown size={16} aria-hidden="true" style={{ marginLeft: 4 }} />
+              <ChevronDown size={ICON_SIZE.control} aria-hidden="true" style={{ marginLeft: 4 }} />
             </Button>
             <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
               <MenuItem onClick={() => suggest('RULES')}>{tr('From your plan (no AI)')}</MenuItem>

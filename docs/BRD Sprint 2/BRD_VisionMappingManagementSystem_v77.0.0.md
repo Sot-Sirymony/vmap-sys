@@ -416,3 +416,4 @@ Files: `V158__sidebar_preferences.sql`, `NavController`, `NavService`, `NavRespo
 `sidebar-context.tsx`, `CommandPalette.tsx`, `AppearanceSettingsPage.tsx`, `navApi.ts`, `useSidebarChoices.ts`,
 `useNavAttention.ts`, `km.ts`.
 
+**Later change (V77.1, 20 Dec 2026):** the sidebar's blue-disc mark is retired; the sidebar and rail use the brand VM mark, and the sidebar follows the page font instead of forcing Nunito Sans (BRD 77.1.0, D-77.1-1, D-77.1-5).

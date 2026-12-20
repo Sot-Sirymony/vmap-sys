@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { useI18n } from '../../../i18n/I18nContext';
 import { MARKER_TYPES, type TimelineMarkerType } from '../../../utils/timeline';
 import { progressToneLegend } from '../../../utils/progressTone';
+import { ICON_SIZE } from '../../../design/sizes';
 
 export const MARKER_INFO: Record<TimelineMarkerType, { icon: LucideIcon; label: string; colour: string }> = {
   commitment: { icon: Flag, label: 'Commitment start', colour: 'var(--progress-done)' },
@@ -30,13 +31,13 @@ export function TimelineLegend({ blockedColour, showBusy }: { blockedColour: str
       <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--dashed" />}>{t('Dashed end: date worked out, not entered')}</LegendItem>
       <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--hatched" />}>{t('Hatched: runs past what it belongs to')}</LegendItem>
       <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--overdue" />}>{t('Red end and "Late": past its date, not completed')}</LegendItem>
-      <LegendItem swatch={<Ban size={14} aria-hidden="true" style={{ color: blockedColour }} />}>{t('Blocked')}</LegendItem>
+      <LegendItem swatch={<Ban size={ICON_SIZE.inline} aria-hidden="true" style={{ color: blockedColour }} />}>{t('Blocked')}</LegendItem>
       <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--today" />}>{t('Line marked "Today": today')}</LegendItem>
-      <LegendItem swatch={<CircleCheck size={14} aria-hidden="true" style={{ color: 'var(--progress-done)' }} />}>{t('Check: the day a task was really completed')}</LegendItem>
+      <LegendItem swatch={<CircleCheck size={ICON_SIZE.inline} aria-hidden="true" style={{ color: 'var(--progress-done)' }} />}>{t('Check: the day a task was really completed')}</LegendItem>
       {MARKER_TYPES.map((type) => {
         const Icon = MARKER_INFO[type].icon;
         return (
-          <LegendItem key={type} swatch={<Icon size={14} aria-hidden="true" style={{ color: MARKER_INFO[type].colour }} />}>
+          <LegendItem key={type} swatch={<Icon size={ICON_SIZE.inline} aria-hidden="true" style={{ color: MARKER_INFO[type].colour }} />}>
             {t(MARKER_INFO[type].label)}
           </LegendItem>
         );

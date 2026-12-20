@@ -10,6 +10,7 @@ import { useSidebarChoices } from '../../hooks/useSidebarChoices';
 import { useHideWisdom } from '../../hooks/useHideWisdom';
 import type { Dream } from '../../types/vision';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Command = {
   key: string;
@@ -160,7 +161,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
               <span className="palette-group">{tr(command.group)}</span>
               <span className="palette-label">{command.label}</span>
               {command.hint && <span className="palette-group">{command.hint}</span>}
-              {command === active && <CornerDownLeft size={14} aria-hidden="true" />}
+              {command === active && <CornerDownLeft size={ICON_SIZE.inline} aria-hidden="true" />}
             </li>
           ))}
         </ul>

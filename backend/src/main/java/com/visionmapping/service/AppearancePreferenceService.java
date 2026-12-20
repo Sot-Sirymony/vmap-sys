@@ -108,7 +108,7 @@ public class AppearancePreferenceService {
                 user.getThemeAccent() == null ? AccentColor.BLUE : user.getThemeAccent(),
                 user.getUiDensity() == null ? UiDensity.COMFORTABLE : user.getUiDensity(),
                 user.getFontSize() == null ? FontSize.MEDIUM : user.getFontSize(),
-                user.getFontFamily() == null ? FontFamily.SYSTEM : user.getFontFamily(),
+                user.getFontFamily() == null ? FontFamily.NUNITO_SANS : user.getFontFamily(),
                 user.getBackgroundTone() == null ? BackgroundTone.NEUTRAL : user.getBackgroundTone(),
                 user.getInterfaceStyle() == null ? InterfaceStyle.MODERN : user.getInterfaceStyle(),
                 user.getInterfaceStyleSource() == null ? InterfaceStyleSource.DEFAULT : user.getInterfaceStyleSource(),

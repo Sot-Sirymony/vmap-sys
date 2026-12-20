@@ -10,7 +10,7 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
-import { Compass } from 'lucide-react';
+import { VisionAreasIcon } from '../components/common/concept-icons';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
@@ -428,7 +428,7 @@ export function VisionAreasPage() {
       {!crud.loading && crud.items.length === 0 && !searchTerm && !filterPriority && !filterLetterRank && !filterStatus ? (
         <EmptyState
           headline={tr('No vision areas yet')}
-          icon={Compass}
+          icon={VisionAreasIcon}
           action={<Button type="button" onClick={() => setWizardOpen(true)}>{tr('Create your first vision area')}</Button>}
         >
           {tr('A vision area is a major part of your life or work — like Career, Health, or Family. Everything else builds under it.')}

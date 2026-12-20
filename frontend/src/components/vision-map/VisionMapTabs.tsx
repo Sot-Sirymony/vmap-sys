@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import { Link, useLocation } from 'react-router';
 import { tr } from '../../i18n/translate';
 import { activeNavTo, visionMapTabs } from '../layout/nav-items';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V37 (D-37-3): one tab bar for the Vision Map pages: Map, Timeline,
@@ -27,7 +28,7 @@ export function VisionMapTabs() {
               '&:hover': { color: 'primary.main' },
               '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
             }}>
-            <tab.icon size={16} aria-hidden />
+            <tab.icon size={ICON_SIZE.control} aria-hidden />
             {tr(tab.label)}
           </Box>
         );

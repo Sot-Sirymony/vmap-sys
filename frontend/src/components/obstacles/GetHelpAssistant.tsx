@@ -11,6 +11,7 @@ import { currentLanguage, tr } from '../../i18n/translate';
 import type { GetHelpAnswer, GetHelpAssistRequest, GetHelpMode, GetHelpOutcome, GetHelpRuleResult } from '../../types/vision';
 import { aiOnFor } from '../ai/aiFocus';
 import { Button } from '../common/Button';
+import { ICON_SIZE } from '../../design/sizes';
 
 type AskMode = Exclude<GetHelpMode, 'CHECK'>;
 
@@ -114,7 +115,7 @@ export function SuggestButton({ assistant, mode, label, onClick, disabled = fals
   return (
     <Box>
       <Button variant="secondary" disabled={disabled || assistant.busy !== null} onClick={onClick}>
-        <Sparkles size={16} aria-hidden="true" style={{ marginRight: 6 }} />
+        <Sparkles size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />
         {thinking ? tr('The Dream Coach is thinking…') : label}
       </Button>
     </Box>
@@ -131,7 +132,7 @@ export function SuggestionCard({ title, children, onUse, onEdit, onDismiss, useL
   return (
     <Paper variant="outlined" role="region" aria-label={title} aria-live="polite" sx={{ p: 1.5, display: 'grid', gap: 1 }}>
       <Typography variant="subtitle2" component="h3" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-        <Sparkles size={16} aria-hidden="true" />{title}
+        <Sparkles size={ICON_SIZE.control} aria-hidden="true" />{title}
       </Typography>
       {children}
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>

@@ -17,6 +17,7 @@ import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { Milestone, PlanItemRef } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Props = {
   dreamId: number;
@@ -94,7 +95,7 @@ export function MilestonesCard({ dreamId, milestones, reachedGoals, onAdd, onRem
         <Stack spacing={1.5}>
           {suggestions.map((goal) => (
             <Box key={goal.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', p: 1, borderRadius: 'var(--style-radius-control)', bgcolor: 'action.hover' }}>
-              <Trophy size={16} aria-hidden />
+              <Trophy size={ICON_SIZE.control} aria-hidden />
               <Typography variant="body2" sx={{ flex: 1, minWidth: 180 }}>
                 {goal.date
                   ? tr('Goal reached: {goal} · {date}', { goal: goal.title, date: milestoneDate(goal.date) })
@@ -116,7 +117,7 @@ export function MilestonesCard({ dreamId, milestones, reachedGoals, onAdd, onRem
                   </Typography>
                   <IconButton size="small" aria-label={tr('Actions for {title}', { title: milestone.title })}
                     onClick={(event) => setMenu({ anchor: event.currentTarget, milestone })}>
-                    <MoreHorizontal size={16} />
+                    <MoreHorizontal size={ICON_SIZE.control} />
                   </IconButton>
                 </Box>
               ))}

@@ -113,3 +113,113 @@ describe('glass placement (D-26-3, D-26-4)', () => {
     expect(css).not.toMatch(/data-style="(?:glass|liquidGlass)"[^{]*\.(?:kanban-column|metric-card|empty-state|auth-card)/);
   });
 });
+
+/**
+ * V77.1 (FR-77.1-22, FR-77.1-23, BR-77.1-03): text and icon sizes come from
+ * tokens only — the seven --font-* sizes and ICON_SIZE — and each concept of
+ * the method has one icon, from concept-icons.tsx.
+ */
+const ICON_IMPORT = /import \{([^}]*)\} from '(?:lucide-react|[./]*(?:components\/)?(?:common\/)?concept-icons)';/g;
+
+function iconNames(text: string): Set<string> {
+  const names = new Set<string>();
+  for (const match of text.matchAll(ICON_IMPORT)) {
+    for (const part of match[1].split(',')) {
+      const name = part.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, '');
+      if (name && !part.trim().startsWith('type ')) names.add(name);
+    }
+  }
+  return names;
+}
+
+function fontSizeOffenders(files: { path: string; text: string }[]): string[] {
+  const found: string[] = [];
+  for (const file of files) {
+    // Recharts' SVG tick labels need a number; that one file is the exception.
+    if (file.path.endsWith('charts/chartTheme.tsx')) continue;
+    file.text.split('\n').forEach((line, index) => {
+      for (const match of line.matchAll(/fontSize:\s*('[^']*'|`[^`]*`|[0-9.]+)/g)) {
+        const value = match[1];
+        // Allowed: a token, inherit, or em (relative to its own text, e.g. a % sign).
+        if (value.includes('var(--') || value === "'inherit'" || /^'[0-9.]+em'$/.test(value)) continue;
+        found.push(`${file.path}:${index + 1}: ${match[0]}`);
+      }
+    });
+  }
+  return found;
+}
+
+function iconSizeOffenders(files: { path: string; text: string }[]): string[] {
+  const found: string[] = [];
+  for (const file of files) {
+    const names = iconNames(file.text);
+    file.text.split('\n').forEach((line, index) => {
+      for (const match of line.matchAll(/<([A-Za-z][\w.]*)\b[^<>]*?\bsize=\{(\d+)\}/g)) {
+        const tag = match[1];
+        if (names.has(tag) || /(?:^|\.)(?:icon|Icon)$/.test(tag) || /Icon$/.test(tag)) {
+          found.push(`${file.path}:${index + 1}: <${tag} size={${match[2]}}>`);
+        }
+      }
+    });
+  }
+  return found;
+}
+
+/** D-77.1-3: lucide icons that stood for a concept, now drawn once in concept-icons.tsx. */
+const REPLACED_CONCEPT_ICONS = ['Target', 'MoonStar', 'Footprints', 'Compass', 'TrafficCone', 'OctagonAlert', 'LifeBuoy', 'Handshake', 'Bot', 'CalendarCheck', 'CheckSquare', 'LayoutDashboard', 'Network'];
+
+function conceptIconOffenders(files: { path: string; text: string }[]): string[] {
+  const found: string[] = [];
+  for (const file of files) {
+    for (const match of file.text.matchAll(/import \{([^}]*)\} from 'lucide-react';/g)) {
+      for (const part of match[1].split(',')) {
+        const name = part.trim().split(/\s+as\s+/)[0];
+        if (REPLACED_CONCEPT_ICONS.includes(name)) found.push(`${file.path}: imports ${name} from lucide-react`);
+      }
+    }
+  }
+  return found;
+}
+
+describe('type and icon sizes come from tokens (V77.1)', () => {
+  it('has no literal font size in components', () => {
+    const found = fontSizeOffenders(FILES);
+    expect(found, `literal fontSize:\n${found.join('\n')}`).toEqual([]);
+  });
+
+  it('has no font size in global.css outside the type tokens and the Text size setting', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    const found = css.split('\n').map((line, index) => ({ line, index }))
+      .filter(({ line }) => /^\s*font-size:(?!\s*var\(--)/.test(line))
+      .filter(({ index, line }) => !(/^\s*font-size:\s*1[47]\.5px;/.test(line) && css.split('\n').slice(Math.max(0, index - 3), index).join('\n').includes('data-fontsize')))
+      .map(({ line, index }) => `global.css:${index + 1}: ${line.trim()}`);
+    expect(found).toEqual([]);
+  });
+
+  it('never sets text under 12px in the type tokens', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    for (const match of css.matchAll(/--font-[a-z-]+:\s*([0-9.]+)rem/g)) {
+      expect(Number(match[1]) * 16).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('sizes every icon with ICON_SIZE', () => {
+    const found = iconSizeOffenders(FILES);
+    expect(found, `literal icon size:\n${found.join('\n')}`).toEqual([]);
+  });
+
+  it('uses the concept icon, not a lucide stand-in, for each idea of the method', () => {
+    const found = conceptIconOffenders(FILES);
+    expect(found, found.join('\n')).toEqual([]);
+  });
+
+  it('fails when a literal font size, icon size or replaced icon is added (AC-77.1-10)', () => {
+    const planted = [{
+      path: 'planted.tsx',
+      text: "import { Target } from 'lucide-react';\nconst a = <Box sx={{ fontSize: 11 }} />;\nconst b = <Target size={15} />;",
+    }];
+    expect(fontSizeOffenders(planted)).toHaveLength(1);
+    expect(iconSizeOffenders(planted)).toHaveLength(1);
+    expect(conceptIconOffenders(planted)).toHaveLength(1);
+  });
+});

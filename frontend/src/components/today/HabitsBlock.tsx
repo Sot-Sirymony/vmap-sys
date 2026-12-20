@@ -21,6 +21,7 @@ import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { addDaysIso, dayText } from './todayModel';
 import { UNDO_MS } from './useTodayDay';
+import { ICON_SIZE } from '../../design/sizes';
 
 const MAX_HABITS = 3;
 
@@ -113,14 +114,14 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
                 <Typography variant="body2" sx={{ flex: 1, minWidth: '8rem' }}>{habit.name}</Typography>
                 {habit.lastSevenDays && <WeekDots days={habit.lastSevenDays} date={date} />}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <Flame size={14} aria-hidden />
+                  <Flame size={ICON_SIZE.inline} aria-hidden />
                   <Typography variant="caption">
                     {tr(habit.currentStreak === 1 ? '{count} day' : '{count} days', { count: habit.currentStreak })}
                   </Typography>
                 </Box>
                 <IconButton aria-label={tr('More actions for {title}', { title: habit.name })} sx={{ width: 44, height: 44 }}
                   onClick={(event) => setMenu({ anchor: event.currentTarget, habit })}>
-                  <MoreHorizontal size={16} />
+                  <MoreHorizontal size={ICON_SIZE.control} />
                 </IconButton>
               </Box>
             );

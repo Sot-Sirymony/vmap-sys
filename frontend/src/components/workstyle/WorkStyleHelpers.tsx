@@ -294,7 +294,7 @@ export function PartnerBalanceCard({ token }: Readonly<{ token: string }>) {
                   <Box sx={{ mt: 1, display: 'grid', gap: 1 }}>
                     {aiOn && (
                       <TextField size="small" label={tr('How do they usually work? (optional, not saved)')} value={notes}
-                        onChange={(event) => setNotes(event.target.value)} slotProps={{ htmlInput: { maxLength: 500, style: { fontSize: 16 } } }} />
+                        onChange={(event) => setNotes(event.target.value)} slotProps={{ htmlInput: { maxLength: 500, style: { fontSize: 'var(--font-input)' } } }} />
                     )}
                     <Box>
                       <Button disabled={busy} onClick={() => void workingWith(partner.id, partner.workStyleType as WorkStyleArchetype)}>

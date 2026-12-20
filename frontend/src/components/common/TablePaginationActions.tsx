@@ -3,6 +3,7 @@ import Box from '@mui/material/Box';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { TablePaginationActionsProps } from '@mui/material/TablePaginationActions';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * Pagination actions for MUI TablePagination: first, previous, next, and last
@@ -20,7 +21,7 @@ export function TablePaginationActions({ count, page, rowsPerPage, onPageChange 
         aria-label={tr('First page')}
         size="small"
       >
-        <ChevronsLeft size={18} />
+        <ChevronsLeft size={ICON_SIZE.nav} />
       </IconButton>
       <IconButton
         onClick={(event) => onPageChange(event, page - 1)}
@@ -28,7 +29,7 @@ export function TablePaginationActions({ count, page, rowsPerPage, onPageChange 
         aria-label={tr('Previous page')}
         size="small"
       >
-        <ChevronLeft size={18} />
+        <ChevronLeft size={ICON_SIZE.nav} />
       </IconButton>
       <IconButton
         onClick={(event) => onPageChange(event, page + 1)}
@@ -36,7 +37,7 @@ export function TablePaginationActions({ count, page, rowsPerPage, onPageChange 
         aria-label={tr('Next page')}
         size="small"
       >
-        <ChevronRight size={18} />
+        <ChevronRight size={ICON_SIZE.nav} />
       </IconButton>
       <IconButton
         onClick={(event) => onPageChange(event, lastPage)}
@@ -44,7 +45,7 @@ export function TablePaginationActions({ count, page, rowsPerPage, onPageChange 
         aria-label={tr('Last page')}
         size="small"
       >
-        <ChevronsRight size={18} />
+        <ChevronsRight size={ICON_SIZE.nav} />
       </IconButton>
     </Box>
   );

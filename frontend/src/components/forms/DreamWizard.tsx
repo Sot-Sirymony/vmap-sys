@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { CheckCircle2, MoonStar, Target } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import { DreamsIcon, GoalsIcon } from '../common/concept-icons';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
@@ -14,6 +15,7 @@ import { Textarea } from '../common/Textarea';
 import type { Dream, DreamType, Priority, VisionArea } from '../../types/vision';
 import { PreDreamCard } from '../coaching/PreDreamCard';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type DreamWizardProps = {
   token: string;
@@ -222,12 +224,12 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
       {step === 3 && createdDream && (
         <div className="form-grid">
           <p className="field-full wizard-created">
-            <MoonStar size={16} /> <strong>{createdDream.title}</strong> is on the map. What major results would make it real?
+            <DreamsIcon size={ICON_SIZE.control} /> <strong>{createdDream.title}</strong> is on the map. What major results would make it real?
           </p>
           {addedGoals.length > 0 && (
             <ul className="field-full wizard-goal-list">
               {addedGoals.map((goal) => (
-                <li key={goal}><CheckCircle2 size={14} /> {goal}</li>
+                <li key={goal}><CheckCircle2 size={ICON_SIZE.inline} /> {goal}</li>
               ))}
             </ul>
           )}
@@ -242,7 +244,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
               {addingGoal ? tr('Adding...') : tr('Add goal')}
             </Button>
           </form>
-          <span className="field-full field-hint"><Target size={14} /> {tr('Aim for 2–4 goals; each one becomes steps and tasks on the Vision Map.')}</span>
+          <span className="field-full field-hint"><GoalsIcon size={ICON_SIZE.inline} /> {tr('Aim for 2–4 goals; each one becomes steps and tasks on the Vision Map.')}</span>
           <div className="field-full row-actions">
             <Button type="button" onClick={() => { finish(); navigate(`/dreams/${createdDream.id}`); }}>{tr('Open the Vision Map')}</Button>
             <Button type="button" variant="secondary" onClick={finish}>{tr('Done')}</Button>

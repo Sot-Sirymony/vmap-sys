@@ -5,6 +5,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { ConfirmDialog } from './ConfirmDialog';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 const DEFAULT_CONFIRM_MESSAGE = 'Archive this record? You can bring it back later with "Show archived".';
 const DEFAULT_DELETE_MESSAGE = 'Permanently delete this record and everything under it? This cannot be undone.';
@@ -70,7 +71,7 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
   return (
     <>
       <IconButton size="small" onClick={handleOpen} aria-label={label}>
-        <MoreVertical size={16} />
+        <MoreVertical size={ICON_SIZE.control} />
       </IconButton>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
         {archived ? ([

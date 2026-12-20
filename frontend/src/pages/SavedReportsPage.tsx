@@ -31,6 +31,7 @@ import { matchesShared, sharingText, type SharedFilter } from '../utils/reportSh
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
+import { ICON_SIZE } from '../design/sizes';
 
 type StatusFilter = 'ALL' | 'DRAFT' | 'FINAL';
 
@@ -66,8 +67,8 @@ function scopeText(report: { scopeKind: SavedReport['scopeKind']; scopeLabel?: s
  */
 export function ReportStatusChip({ status }: Readonly<{ status: SavedReport['status'] }>) {
   return status === 'FINAL'
-    ? <Chip size="small" icon={<Lock size={14} aria-hidden="true" />} label={tr('Final')} color="primary" />
-    : <Chip size="small" icon={<PencilLine size={14} aria-hidden="true" />} label={tr('In progress')} variant="outlined" />;
+    ? <Chip size="small" icon={<Lock size={ICON_SIZE.inline} aria-hidden="true" />} label={tr('Final')} color="primary" />
+    : <Chip size="small" icon={<PencilLine size={ICON_SIZE.inline} aria-hidden="true" />} label={tr('In progress')} variant="outlined" />;
 }
 
 /** V50 R-02: the rename note shows until this day, then disappears. */
@@ -85,7 +86,7 @@ function SeriesCard({ series, onTrend }: Readonly<{ series: ReportSeries; onTren
   const draft = latest.status === 'DRAFT';
   return (
     <Box component="li" aria-labelledby={`series-${series.seriesId}`} sx={{ ...surface('card'), display: 'grid', gap: 1, alignContent: 'start' }}>
-      <Typography id={`series-${series.seriesId}`} component="h3" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+      <Typography id={`series-${series.seriesId}`} component="h3" sx={{ fontWeight: 600, fontSize: 'var(--font-body)' }}>
         {tr('{scope} · {cadence} · {count} report(s)', { scope: title, cadence: tr(CADENCE_LABELS[series.cadence]), count: series.reports })}
       </Typography>
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -102,7 +103,7 @@ function SeriesCard({ series, onTrend }: Readonly<{ series: ReportSeries; onTren
         </Button>
         {series.finals > 0 && (
           <Button variant="text" onClick={onTrend} aria-label={tr('Trend of {series}', { series: title })}>
-            <TrendingUp size={16} aria-hidden="true" style={{ marginRight: 4 }} />{tr('Trend')}
+            <TrendingUp size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 4 }} />{tr('Trend')}
           </Button>
         )}
       </Box>
@@ -279,7 +280,7 @@ export function SavedReportsPage() {
                 <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
                 <Button variant="text" onClick={(event) => setColumnMenu(event.currentTarget)} aria-haspopup="menu" aria-expanded={Boolean(columnMenu)}>
                   {tr('Columns')}
-                  <ChevronDown size={16} aria-hidden="true" style={{ marginLeft: 4 }} />
+                  <ChevronDown size={ICON_SIZE.control} aria-hidden="true" style={{ marginLeft: 4 }} />
                 </Button>
                 <Menu anchorEl={columnMenu} open={Boolean(columnMenu)} onClose={() => setColumnMenu(null)}>
                   {OPTIONAL_COLUMNS.map((column) => (

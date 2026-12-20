@@ -127,6 +127,10 @@ Neutrals are cool greys, matched to the blue so they never look warm next to it.
 
 Nunito Sans carries every Latin role and Noto Sans Khmer carries Khmer; both are already self-hosted through Fontsource (OFL-1.1) with `font-display: swap`. Nunito's rounded terminals keep the tool friendly without being playful, and its figures are equal-width by default, so number columns line up without a monospace face. Khmer gets line-height 1.7 (titles 1.4 to 1.6), because its stacked vowels and subscripts collide at Latin spacing. Scale: page title 28px heavy, section title 20px, body 16px, labels and metadata 13px. Labels are sentence case with no letter-spacing: Khmer has no capitals, and both languages should look like the same product.
 
+Since V77.1 the scale is seven CSS tokens, and no component sets a size of its own (CI checks this): `--font-title-page` 28px/800, `--font-title-panel` 20px/700, `--font-title-card` 16px/700, `--font-body` 16px (Tracker keeps 14px), `--font-body-sm` 14px, `--font-meta` 13px, `--font-caption` 12px. Nothing is smaller than 12px, or 13px in Khmer. Text fields use `--font-input` (16px) so iPhone Safari never zooms. Nunito Sans is the default font for every account; other fonts stay in Appearance, and the Text size setting scales every token at once.
+
+**Icons and logo:** one logo, the brand VM mark, at the sizes in `frontend/src/design/sizes.ts` (`LOGO_SIZE`). Each idea of the method (dream, goal, step, task, obstacle, helper, partner and the others) has one drawing in `concept-icons.tsx`, used wherever that idea appears; generic actions keep lucide. Icons come in four sizes (`ICON_SIZE`): 14px beside small text, 16px in controls, 18px in navigation and rows, 20px in bars, plus 40px for empty states. The full map is in [docs/uxui-icons.md](docs/uxui-icons.md).
+
 ## Layout
 
 A left sidebar (232px) and one content column, max width about 1180px, on a 4px spacing unit (8, 16, 24, 32, 48). Below 900px the sidebar becomes the bottom bar. Related things sit 8 to 16px apart, sections 32 to 48px apart, so grouping reads without boxes. Tables scroll sideways inside their own frame on small screens; lists stack their status under the title instead.
@@ -180,4 +184,5 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-20 | Sidebar (V77): sentence-case headings, primary tint for the current page in every style, quiet grey signal numbers | BRD V77.0.0 D-77-5, D-77-8, D-77-10; blue stays for "act", no red counts in navigation. |
 | 2026-12-20 | Sidebar width 232 px; Ask the coach is a plain row, not an outlined button | One primary per screen; the rail collapses each group to one icon with a flyout (D-77-6). |
 | 2026-12-20 | Sidebar uses the V77 mock's icon set, its blue-disc mark and Nunito Sans whatever font the pages use | Product owner asked to follow the mock; the brand mark stays on sign-in, shared pages and the favicon. |
-
+| 2026-12-20 | V77.1: one logo (brand VM mark) everywhere; the V77 sidebar blue disc is retired | BRD V77.1.0 D-77.1-1; one mark from sign-in to home-screen icon. |
+| 2026-12-20 | V77.1: concept icons app-wide, four icon sizes, seven type tokens, Nunito Sans default, 12px minimum (13px Khmer) | D-77.1-3 to D-77.1-8; enforced in no-hardcoded-style.test.ts. |

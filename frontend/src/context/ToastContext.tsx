@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { ReactNode } from 'react';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import { tr } from '../i18n/translate';
+import { ICON_SIZE } from '../design/sizes';
 
 /** BRD 41 §5.3: what a flag reports. Success by default (a confirmation). */
 export type FlagKind = 'success' | 'info' | 'warning' | 'error';
@@ -81,7 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           const Icon = FLAG_ICONS[toast.kind];
           return (
           <div className={`toast toast--${toast.kind}`} key={toast.id} role={toast.kind === 'error' ? 'alert' : 'status'}>
-            <Icon size={16} aria-hidden className="toast-icon" />
+            <Icon size={ICON_SIZE.control} aria-hidden className="toast-icon" />
             <span className="toast-message">{toast.message}</span>
             {toast.action && (
               <button
@@ -96,7 +97,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               </button>
             )}
             <button type="button" className="toast-close" aria-label={tr('Dismiss')} onClick={() => dismiss(toast.id)}>
-              <X size={14} aria-hidden />
+              <X size={ICON_SIZE.inline} aria-hidden />
             </button>
           </div>
           );

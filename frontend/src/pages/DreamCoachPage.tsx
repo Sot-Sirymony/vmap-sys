@@ -22,6 +22,7 @@ import { tr } from '../i18n/translate';
 import type { AiConversation, AiStatus } from '../types/vision';
 import { AiStatusNotice } from '../components/ai/AiStatusNotice';
 import { PageSection } from './PageSection';
+import { ICON_SIZE } from '../design/sizes';
 
 /**
  * V9: the Dream Coach with all past conversations (AI-FR-25). The same chat
@@ -93,7 +94,7 @@ export function DreamCoachPage() {
             <Card>
               <CardContent sx={{ p: 1, '&:last-child': { pb: 1 } }}>
                 <Button variant="secondary" onClick={() => setActiveId(null)}>
-                  <Plus size={14} aria-hidden="true" /> {tr('New conversation')}
+                  <Plus size={ICON_SIZE.inline} aria-hidden="true" /> {tr('New conversation')}
                 </Button>
                 {conversations.length === 0 && (
                   <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>{tr('No conversations yet.')}</Typography>
@@ -109,14 +110,14 @@ export function DreamCoachPage() {
                         />
                       </ListItemButton>
                       <IconButton size="small" aria-label={tr('Delete conversation {title}', { title: conversation.title })} onClick={() => void handleDelete(conversation.id)}>
-                        <Trash2 size={14} />
+                        <Trash2 size={ICON_SIZE.inline} />
                       </IconButton>
                     </Box>
                   ))}
                 </List>
                 {conversations.length > 0 && (
                   <Button variant="secondary" onClick={() => void handleDeleteAll()}>
-                    <Trash2 size={14} aria-hidden="true" /> {tr('Delete all conversations')}
+                    <Trash2 size={ICON_SIZE.inline} aria-hidden="true" /> {tr('Delete all conversations')}
                   </Button>
                 )}
               </CardContent>

@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V48 (FR-48-05, FR-48-07, FR-48-09, NFR-48-02): a section that opens on
@@ -18,7 +19,7 @@ export function Disclosure({ label, open, onToggle, hint, children, className }:
   return (
     <div className={`disclosure field-full${className ? ` ${className}` : ''}`}>
       <button type="button" className="disclosure__toggle" aria-expanded={open} aria-controls={id} onClick={() => onToggle(!open)}>
-        {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+        {open ? <ChevronDown size={ICON_SIZE.control} aria-hidden /> : <ChevronRight size={ICON_SIZE.control} aria-hidden />}
         <span>{label}</span>
         {hint && !open && <span className="disclosure__hint">{hint}</span>}
       </button>

@@ -236,14 +236,13 @@ public class AppUser extends BaseAuditableEntity {
     private FontSize fontSize = FontSize.MEDIUM;
 
     /**
-     * FR-42: the typeface. SYSTEM is the platform's own UI face and loads
-     * nothing, so this default costs existing users neither a request nor a
-     * visible change.
+     * FR-42: the typeface. V77.1 (D-77.1-5, migration V159): Nunito Sans,
+     * DESIGN.md's face, is the default; SYSTEM stays a choice in Appearance.
      */
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "font_family", nullable = false, length = 20)
-    private FontFamily fontFamily = FontFamily.SYSTEM;
+    private FontFamily fontFamily = FontFamily.NUNITO_SANS;
 
     /**
      * FR-40: which surface set the app paints. NEUTRAL is defined as the values

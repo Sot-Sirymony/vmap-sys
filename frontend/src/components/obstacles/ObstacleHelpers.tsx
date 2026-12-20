@@ -250,7 +250,7 @@ export function ObstacleHelpers({
                 ))}
                 <Chip size="small" label={tr('AI suggestion')} sx={{ alignSelf: 'flex-start' }} />
                 <TextField size="small" label={answer.question} value={whyText} multiline
-                  onChange={(event) => setWhyText(event.target.value)} slotProps={{ htmlInput: { style: { fontSize: 16 } } }} />
+                  onChange={(event) => setWhyText(event.target.value)} slotProps={{ htmlInput: { style: { fontSize: 'var(--font-input)' } } }} />
                 <Typography variant="caption" color="text.secondary">
                   {tr('Question {number} of {total}', { number: whyAnswers.length + 1, total: 3 })}
                 </Typography>

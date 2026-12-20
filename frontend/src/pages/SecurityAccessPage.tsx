@@ -36,6 +36,7 @@ import type { MethodUsage, SecurityAccess, TwoFactorScope } from '../types/secur
 import { can } from '../utils/permissions';
 import { SECURITY_CATALOGUE, SECURITY_GROUPS, type InVms, type SecurityFamily, type SecurityItem } from '../utils/securityCatalogue';
 import { PageSection } from './PageSection';
+import { ICON_SIZE } from '../design/sizes';
 
 type Draft = { passwordSignIn: boolean; googleSignIn: boolean; twoFactorScope: TwoFactorScope };
 type FamilyFilter = 'ALL' | SecurityFamily;
@@ -335,7 +336,7 @@ function CatalogueReference() {
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <IconButton size="small" onClick={() => setOpen(!open)} aria-expanded={open}
             aria-label={open ? tr('Hide the security methods reference') : tr('Show the security methods reference')}>
-            {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+            {open ? <ChevronDown size={ICON_SIZE.nav} /> : <ChevronRight size={ICON_SIZE.nav} />}
           </IconButton>
           <Typography id="catalogue-heading" variant="h6" component="h2">{tr('Security methods reference')}</Typography>
         </Stack>

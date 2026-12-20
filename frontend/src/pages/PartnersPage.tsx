@@ -4,7 +4,7 @@ import { useFollowUps } from '../hooks/useFollowUps';
 import { suggestForPartner } from '../utils/nextActionSuggestion';
 import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { RecordCode } from '../components/common/RecordCode';
-import { Handshake } from 'lucide-react';
+import { PartnersIcon } from '../components/common/concept-icons';
 import { useNavigate } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
@@ -406,7 +406,7 @@ export function PartnersPage() {
       {showFirstRun && (
         <EmptyState
           headline={tr('No partners yet')}
-          icon={Handshake}
+          icon={PartnersIcon}
           action={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Add your first partner')}</Button>}
         >
           {tr('Partners are the mentors, experts, and supporters who help unblock your work — link them to a dream, goal, step, or task.')}

@@ -38,7 +38,7 @@ export function RecoveryCodesPanel({ codes, onDone }: { codes: string[]; onDone:
         {tr('Save these recovery codes now. Each one works once if you lose your phone. They will not be shown again.')}
       </Alert>
       <Box component="ol" aria-label={tr('Recovery codes')}
-        sx={{ fontFamily: 'monospace', fontSize: '1rem', columns: 2, m: 0, pl: 3 }}>
+        sx={{ fontFamily: 'monospace', fontSize: 'var(--font-body)', columns: 2, m: 0, pl: 3 }}>
         {codes.map((code) => <li key={code}>{code}</li>)}
       </Box>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>

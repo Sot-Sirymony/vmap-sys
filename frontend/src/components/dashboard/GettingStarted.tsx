@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { CheckCircle2, Compass, Footprints, MoonStar } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import { DreamsIcon, StepsIcon, VisionAreasIcon } from '../common/concept-icons';
 import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -8,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { semanticTints } from '../../theme';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type GettingStartedProps = {
   hasArea: boolean;
@@ -24,7 +26,7 @@ type GettingStartedProps = {
 export function GettingStarted({ hasArea, hasDream, hasGoal }: GettingStartedProps) {
   const steps = [
     {
-      icon: Compass,
+      icon: VisionAreasIcon,
       done: hasArea,
       title: tr('Create a Vision Area'),
       description: tr('A major area of your life or work — like Career, Health, or Family.'),
@@ -32,7 +34,7 @@ export function GettingStarted({ hasArea, hasDream, hasGoal }: GettingStartedPro
       to: '/vision-areas?create=area',
     },
     {
-      icon: MoonStar,
+      icon: DreamsIcon,
       done: hasDream,
       title: tr('Add a Dream'),
       description: tr('A meaningful outcome you want to reach. A short guide helps you make it clear.'),
@@ -40,7 +42,7 @@ export function GettingStarted({ hasArea, hasDream, hasGoal }: GettingStartedPro
       to: '/dreams?create=dream',
     },
     {
-      icon: Footprints,
+      icon: StepsIcon,
       done: hasGoal,
       title: tr('Break it down'),
       description: tr('Turn the dream into goals, steps, and tasks on the Vision Map.'),
@@ -75,7 +77,7 @@ export function GettingStarted({ hasArea, hasDream, hasGoal }: GettingStartedPro
                     color: step.done ? semanticTints.positive.fg : 'var(--accent-foreground)',
                   }}
                 >
-                  {step.done ? <CheckCircle2 size={18} /> : <step.icon size={18} />}
+                  {step.done ? <CheckCircle2 size={ICON_SIZE.nav} /> : <step.icon size={ICON_SIZE.nav} />}
                 </Box>
                 <Box sx={{ flexGrow: 1 }}>
                   <Typography variant="subtitle1" component="p" sx={{ textDecoration: step.done ? 'line-through' : 'none' }}>

@@ -16,6 +16,7 @@ import { tr } from '../../i18n/translate';
 import type { DailyPlanItem, DailyPlanItemRef } from '../../types/vision';
 import { Button } from '../common/Button';
 import { byLatenessThenPriority, dayText, isLate, itemKey, lateText, type DayGroups } from './todayModel';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** FR-55-06: at most three Focus items (AC-55-09). */
 export const FOCUS_LIMIT = 3;
@@ -186,7 +187,7 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
     <Dialog open onClose={onClose} fullScreen={phone} maxWidth="sm" fullWidth aria-labelledby="plan-my-day-title">
       <DialogTitle id="plan-my-day-title" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <Box component="span" sx={{ flex: 1 }}>{tr('Plan my day')}</Box>
-        <IconButton aria-label={tr('Close')} onClick={onClose}><X size={18} /></IconButton>
+        <IconButton aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.nav} /></IconButton>
       </DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>

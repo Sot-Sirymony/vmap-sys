@@ -19,6 +19,7 @@ import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { Textarea } from './Textarea';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type GoalSynergyDialogProps = {
   goal: Goal;
@@ -112,7 +113,7 @@ export function GoalSynergyDialog({ goal, goals, token, onClose }: GoalSynergyDi
                   {link.note && <Typography variant="caption" color="text.secondary">{link.note}</Typography>}
                 </Box>
                 <IconButton size="small" aria-label={tr('Remove link to {title}', { title: link.relatedGoalTitle })} onClick={() => void handleRemove(link.id)}>
-                  <Trash2 size={16} />
+                  <Trash2 size={ICON_SIZE.control} />
                 </IconButton>
               </Stack>
             ))}

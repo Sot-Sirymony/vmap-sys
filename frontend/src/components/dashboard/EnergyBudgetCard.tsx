@@ -10,6 +10,7 @@ import { EmptyState } from '../common/EmptyState';
 import { semanticTints } from '../../theme';
 import type { DashboardEnergyBudget } from '../../types/vision';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * FR-34.2: the weekly Energy Budget. Shows this week's tasks split by energy
@@ -47,7 +48,7 @@ export function EnergyBudgetCard({ budget }: { budget?: DashboardEnergyBudget })
                   key={cell.label}
                   sx={{ borderRadius: 'var(--radius)', bgcolor: cell.tint.bg, color: cell.tint.fg, py: 1.5, px: 1, textAlign: 'center' }}
                 >
-                  <Typography component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.1 }}>
+                  <Typography component="p" sx={{ fontSize: 'var(--font-title-page)', fontWeight: 700, lineHeight: 1.1 }}>
                     {cell.count}
                   </Typography>
                   <Typography variant="caption" sx={{ fontWeight: 600 }}>{cell.label}</Typography>
@@ -68,7 +69,7 @@ function BalanceLine({ net }: { net: number }) {
   if (net === 0) {
     return (
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'text.secondary' }}>
-        <Minus size={16} />
+        <Minus size={ICON_SIZE.control} />
         <Typography variant="body2">{tr('Balanced — charging and draining work are even this week.')}</Typography>
       </Stack>
     );
@@ -78,7 +79,7 @@ function BalanceLine({ net }: { net: number }) {
   const tone = draining ? semanticTints.warning.fg : semanticTints.positive.fg;
   return (
     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: tone }}>
-      <Icon size={16} />
+      <Icon size={ICON_SIZE.control} />
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
         {tr(draining ? 'Net {net} — this week leans draining. Consider what you could move.' : 'Net {net} — this week leans energising.', { net: net > 0 ? `+${net}` : net })}
       </Typography>

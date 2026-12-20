@@ -6,6 +6,7 @@ import { surface } from '../../design/surface';
 import { tr } from '../../i18n/translate';
 import type { ReportFormat } from '../../api/reportApi';
 import { Button } from '../common/Button';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** V50 FR-50-09: what is done in each of the four steps. */
 export type PrepareSteps = { covers: boolean; words: boolean; checked: boolean; sent: boolean };
@@ -20,7 +21,7 @@ function Step({ number, title, done, children }: Readonly<{ number: number; titl
     <Box component="li" sx={{ display: 'grid', gap: 1, py: 1.5, borderBottom: '1px solid var(--divider)', '&:last-of-type': { borderBottom: 0 } }}
       aria-label={tr('Step {number}: {title}, {state}', { number, title, state: done ? tr('done') : tr('to do') })}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Icon size={18} aria-hidden="true" color={done ? 'var(--st-done)' : 'var(--text-secondary)'} />
+        <Icon size={ICON_SIZE.nav} aria-hidden="true" color={done ? 'var(--st-done)' : 'var(--text-secondary)'} />
         <Typography component="h3" sx={{ fontWeight: 600, fontSize: 'var(--font-body)', flex: 1 }}>{number}. {title}</Typography>
         <Typography component="span" sx={{ fontSize: 'var(--font-caption)', color: done ? 'var(--st-done-fg)' : 'var(--text-secondary)', fontWeight: 600 }}>
           {done ? tr('Done') : tr('To do')}
@@ -71,7 +72,7 @@ export function PrepareReportPanel({
     <Box component="aside" aria-labelledby="prepare-report-title" className="prepare-panel"
       sx={{ ...surface('card'), display: 'grid', gap: 0.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-        <Typography id="prepare-report-title" component="h2" sx={{ fontWeight: 600, fontSize: '1.05rem', flex: 1 }}>
+        <Typography id="prepare-report-title" component="h2" sx={{ fontWeight: 600, fontSize: 'var(--font-body)', flex: 1 }}>
           {tr('Prepare a report')}
         </Typography>
         {onHide && <Button variant="text" onClick={onHide}>{tr('Hide steps')}</Button>}

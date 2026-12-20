@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { loadFont } from '../../fonts';
+import { useRef, useState, type MouseEvent } from 'react';
 import { ChevronsUpDown, LogOut } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import Drawer from '@mui/material/Drawer';
@@ -31,16 +30,16 @@ import {
 import { useCommandPalette } from './command-palette-context';
 import { useSidebarState } from './sidebar-context';
 import { CustomiseSidebarDialog } from './CustomiseSidebarDialog';
-import { ChevronIcon, CustomiseIcon, SearchIcon, SidebarLogo } from './sidebar-icons';
+import { ChevronIcon, CustomiseIcon, SearchIcon } from '../common/concept-icons';
+import { BrandMark } from '../common/BrandMark';
+import { LOGO_SIZE } from '../../design/sizes';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 // V77 (FR-77-18): DESIGN.md's sidebar width.
 const DRAWER_WIDTH = 232;
 const DRAWER_WIDTH_COLLAPSED = 64;
 
-// V77: the type and colours of the approved sidebar mock. Nunito Sans is
-// DESIGN.md's face; Khmer falls back to Noto Sans Khmer.
-const SIDEBAR_FONT = "'Nunito Sans Variable', 'Nunito Sans', 'Noto Sans Khmer Variable', system-ui, sans-serif";
 const MUTED = 'var(--sidebar-muted)';
 
 function initials(name: string) {
@@ -96,8 +95,8 @@ function SidebarSearch() {
           '&:hover': { borderColor: 'primary.main' },
         }}
       >
-        <SearchIcon size={16} aria-hidden />
-        <Typography component="span" sx={{ flex: 1, textAlign: 'left', fontSize: 14, fontFamily: 'inherit' }} noWrap>
+        <SearchIcon size={ICON_SIZE.control} aria-hidden />
+        <Typography component="span" sx={{ flex: 1, textAlign: 'left', fontSize: 'var(--font-body-sm)', fontFamily: 'inherit' }} noWrap>
           {tr('Search')}
         </Typography>
         <Box
@@ -109,7 +108,7 @@ function SidebarSearch() {
             border: '1px solid',
             borderColor: 'var(--sidebar-control-border)',
             fontFamily: 'inherit',
-            fontSize: 12,
+            fontSize: 'var(--font-caption)',
             lineHeight: 1.6,
             flexShrink: 0,
           }}
@@ -127,13 +126,14 @@ function Brand({ collapsed }: { collapsed: boolean }) {
     <Toolbar disableGutters sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: { xs: 56, sm: 56 },
       pt: collapsed ? 1.5 : '18px', pb: 1.5, px: collapsed ? 0 : 2, justifyContent: collapsed ? 'center' : 'flex-start' }}>
       <Box sx={{ display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-        <SidebarLogo size={26} />
+        {/* V77.1 (D-77.1-1, D-77.1-2): the brand mark, as on every other screen. */}
+        <BrandMark size={collapsed ? LOGO_SIZE.rail : LOGO_SIZE.sidebar} variant="color" />
       </Box>
       {!collapsed && (
         <Box sx={{ overflow: 'hidden' }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 800, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Vision Map')}</Typography>
+          <Typography sx={{ fontSize: 'var(--font-body-sm)', fontWeight: 800, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Vision Map')}</Typography>
           {/* V77 (FR-77-22): translated, like every other word in the sidebar. */}
-          <Typography sx={{ fontSize: 12, color: MUTED, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Mapping System')}</Typography>
+          <Typography sx={{ fontSize: 'var(--font-caption)', color: MUTED, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Mapping System')}</Typography>
         </Box>
       )}
     </Toolbar>
@@ -189,16 +189,16 @@ function NavUser({ collapsed, modern, onCustomise }: { collapsed: boolean; moder
           '&:hover': { bgcolor: 'action.hover' },
         }}
       >
-        <Avatar sx={{ width: 32, height: 32, fontSize: 13, fontWeight: 700, fontFamily: 'inherit', bgcolor: 'var(--sidebar-avatar)', color: 'var(--foreground)' }}>
+        <Avatar sx={{ width: 32, height: 32, fontSize: 'var(--font-meta)', fontWeight: 700, fontFamily: 'inherit', bgcolor: 'var(--sidebar-avatar)', color: 'var(--foreground)' }}>
           {initials(name)}
         </Avatar>
         {!collapsed && (
           <>
             <Box sx={{ flex: 1, overflow: 'hidden', textAlign: 'left' }}>
-              <Typography sx={{ fontSize: 14, fontWeight: 700, fontFamily: 'inherit' }} noWrap>{name}</Typography>
-              <Typography sx={{ fontSize: 12, color: MUTED, fontFamily: 'inherit' }} noWrap component="div">{email}</Typography>
+              <Typography sx={{ fontSize: 'var(--font-body-sm)', fontWeight: 700, fontFamily: 'inherit' }} noWrap>{name}</Typography>
+              <Typography sx={{ fontSize: 'var(--font-caption)', color: MUTED, fontFamily: 'inherit' }} noWrap component="div">{email}</Typography>
             </Box>
-            <ChevronsUpDown size={16} aria-hidden />
+            <ChevronsUpDown size={ICON_SIZE.control} aria-hidden />
           </>
         )}
       </ButtonBase>
@@ -213,7 +213,7 @@ function NavUser({ collapsed, modern, onCustomise }: { collapsed: boolean; moder
         {accountMenuItems.map((item) => (
           <MenuItem key={item.to} onClick={() => { setAnchorEl(null); navigate(item.to); }}>
             <ListItemIcon sx={{ minWidth: 32 }}>
-              <item.icon size={16} />
+              <item.icon size={ICON_SIZE.control} />
             </ListItemIcon>
             {tr(item.label)}
           </MenuItem>
@@ -221,14 +221,14 @@ function NavUser({ collapsed, modern, onCustomise }: { collapsed: boolean; moder
         {/* V77 (FR-77-07): Customise sidebar is also here. */}
         <MenuItem onClick={() => { setAnchorEl(null); onCustomise(); }}>
           <ListItemIcon sx={{ minWidth: 32 }}>
-            <CustomiseIcon size={16} />
+            <CustomiseIcon size={ICON_SIZE.control} />
           </ListItemIcon>
           {tr('Customise sidebar')}
         </MenuItem>
         <Divider />
         <MenuItem onClick={handleLogout}>
           <ListItemIcon sx={{ minWidth: 32 }}>
-            <LogOut size={16} />
+            <LogOut size={ICON_SIZE.control} />
           </ListItemIcon>
           {tr('Log out')}
         </MenuItem>
@@ -284,14 +284,14 @@ function NavRow({ item, active, collapsed, classic, onNavigate, label }: {
       }}
     >
       <ListItemIcon sx={{ minWidth: 0, mr: collapsed ? 0 : 1.5, justifyContent: 'center', color: 'inherit' }}>
-        <item.icon size={18} aria-hidden />
+        <item.icon size={ICON_SIZE.nav} aria-hidden />
       </ListItemIcon>
       {!collapsed && (
         <ListItemText primary={name}
-          slotProps={{ primary: { noWrap: true, sx: { fontSize: 14, fontFamily: 'inherit' } } }} sx={{ minWidth: 0, my: 0 }} />
+          slotProps={{ primary: { noWrap: true, sx: { fontSize: 'var(--font-body-sm)', fontFamily: 'inherit' } } }} sx={{ minWidth: 0, my: 0 }} />
       )}
       {signal && !collapsed && (
-        <Box component="span" aria-hidden sx={{ ml: 1, fontSize: 12, fontWeight: 700, color: MUTED, flexShrink: 0 }}>
+        <Box component="span" aria-hidden sx={{ ml: 1, fontSize: 'var(--font-caption)', fontWeight: 700, color: MUTED, flexShrink: 0 }}>
           {signal.text}
         </Box>
       )}
@@ -413,10 +413,10 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
               }}
             >
               {/* V77 (FR-77-17): sentence case, no letter-spacing, one line, 13px bold. */}
-              <Typography component="span" noWrap sx={{ fontSize: 13, fontWeight: 700, fontFamily: 'inherit', minWidth: 0, textAlign: 'left' }}>
+              <Typography component="span" noWrap sx={{ fontSize: 'var(--font-meta)', fontWeight: 700, fontFamily: 'inherit', minWidth: 0, textAlign: 'left' }}>
                 {t(group.label)}
               </Typography>
-              <ChevronIcon size={14} aria-hidden style={{ flexShrink: 0, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 120ms' }} />
+              <ChevronIcon size={ICON_SIZE.inline} aria-hidden style={{ flexShrink: 0, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 120ms' }} />
             </ButtonBase>
           );
           return (
@@ -447,9 +447,9 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
         <li style={{ listStyle: 'none' }}>
           <ListItemButton onClick={onCustomise} sx={{ mt: 2, minHeight: { xs: 44, md: 40 }, px: 1.5, borderRadius: 'var(--radius-md)', color: MUTED,
             '&:hover': { bgcolor: 'var(--sidebar-hover)' } }}>
-            <ListItemIcon sx={{ minWidth: 0, mr: 1.5, color: 'inherit' }}><CustomiseIcon size={18} aria-hidden /></ListItemIcon>
+            <ListItemIcon sx={{ minWidth: 0, mr: 1.5, color: 'inherit' }}><CustomiseIcon size={ICON_SIZE.nav} aria-hidden /></ListItemIcon>
             <ListItemText primary={hiddenCount > 0 ? tr('{count} hidden · Customise', { count: hiddenCount }) : tr('Customise')}
-              slotProps={{ primary: { noWrap: true, sx: { fontSize: 14, fontFamily: 'inherit' } } }} sx={{ my: 0 }} />
+              slotProps={{ primary: { noWrap: true, sx: { fontSize: 'var(--font-body-sm)', fontFamily: 'inherit' } } }} sx={{ my: 0 }} />
           </ListItemButton>
         </li>
       </List>
@@ -516,7 +516,7 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
             '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'var(--sidebar-accent)', color: 'var(--sidebar-accent-foreground)' },
           }}
         >
-          <ListItemIcon sx={{ minWidth: 0, justifyContent: 'center', color: 'inherit' }}><Icon size={18} aria-hidden /></ListItemIcon>
+          <ListItemIcon sx={{ minWidth: 0, justifyContent: 'center', color: 'inherit' }}><Icon size={ICON_SIZE.nav} aria-hidden /></ListItemIcon>
           {waiting && <SignalDot />}
         </ListItemButton>
       </Tooltip>
@@ -528,9 +528,9 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'left' }}
         slotProps={{ paper: { sx: { width: DRAWER_WIDTH, p: 1, ml: 1, borderRadius: 'var(--radius-lg)', border: 1, borderColor: 'divider',
-          boxShadow: 'var(--shadow-8)', fontFamily: SIDEBAR_FONT } } }}
+          boxShadow: 'var(--shadow-8)' } } }}
       >
-        <Typography component="h2" sx={{ fontSize: 13, fontWeight: 700, fontFamily: 'inherit', color: MUTED, px: 1.5, pt: 0.5, pb: 1 }}>
+        <Typography component="h2" sx={{ fontSize: 'var(--font-meta)', fontWeight: 700, fontFamily: 'inherit', color: MUTED, px: 1.5, pt: 0.5, pb: 1 }}>
           {name}
         </Typography>
         <List disablePadding aria-label={name}>
@@ -555,7 +555,7 @@ function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavi
   const [customising, setCustomising] = useState(false);
 
   return (
-    <Box component="nav" aria-label={tr('Sidebar')} sx={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: SIDEBAR_FONT }}>
+    <Box component="nav" aria-label={tr('Sidebar')} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Brand collapsed={collapsed} />
       {/* Collapsed to an icon rail there is no room for the search row, and the
           ⌘K shortcut still works — so it is omitted rather than squeezed. */}
@@ -587,8 +587,6 @@ const sidebarPaper = {
 
 export function Sidebar() {
   const { open, mobileOpen, closeMobile } = useSidebarState();
-  // V77: the sidebar is set in Nunito Sans, as in the mock, whatever font the pages use.
-  useEffect(() => { void loadFont('nunitoSans'); }, []);
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Bot, LifeBuoy, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { CoachIcon, HelpersIcon } from '../../common/concept-icons';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
@@ -31,6 +32,7 @@ import { DreamCoachChat } from '../DreamCoachChat';
 import { SuggestionRating } from '../SuggestionRating';
 import { ChangeCard } from './ChangeCard';
 import { SECTION_HELP } from './sectionHelp';
+import { ICON_SIZE } from '../../../design/sizes';
 
 /** What the assistant is helping with: a section, and optionally one item in it. */
 export type AssistantTopic = { section: AssistantSection; itemRef?: string | null; itemTitle?: string | null };
@@ -128,7 +130,7 @@ export function PlanAssistantProvider({
       {!open && (
         <Fab color="primary" aria-label={tr('Open the plan assistant')} onClick={() => openFor(current)}
           sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
-          <Bot size={24} />
+          <CoachIcon size={ICON_SIZE.bar} />
         </Fab>
       )}
     </PlanAssistantContext.Provider>
@@ -143,7 +145,7 @@ export function HelpWithSectionButton({ section, itemRef, itemTitle, label }: As
     return null;
   }
   return (
-    <MuiButton size="small" variant="text" startIcon={<LifeBuoy size={16} />}
+    <MuiButton size="small" variant="text" startIcon={<HelpersIcon size={ICON_SIZE.control} />}
       aria-label={label
         ? tr('Ask the assistant about {section}', { section: tr(SECTION_HELP[section].label) })
         : tr('Help with {section}', { section: tr(SECTION_HELP[section].label) })}
@@ -270,7 +272,7 @@ function AssistantPanel({
     <Stack spacing={2}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Typography variant="h6" component="h2" tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{tr('Plan assistant')}</Typography>
-        <IconButton aria-label={tr('Close')} onClick={onClose}><X size={18} /></IconButton>
+        <IconButton aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.nav} /></IconButton>
       </Box>
       <Box>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Helping with: {topic}', { topic: topicLabel })}</Typography>

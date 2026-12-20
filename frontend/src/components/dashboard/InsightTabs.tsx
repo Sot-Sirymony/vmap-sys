@@ -12,6 +12,7 @@ import { formatNumber } from '../../utils/format';
 import { localDateIso } from '../../utils/localDate';
 import { RankedBars } from './RankedBars';
 import { cardSurface, tabular } from './surface';
+import { ICON_SIZE } from '../../design/sizes';
 
 /* ------------------------------------------------------------------ */
 /* Reviews: heatmap and streak                                         */
@@ -90,8 +91,8 @@ function ReviewsPanel({ reviewCadence, weeksWithDiligence }: { reviewCadence: Re
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2 }}>
-        <Box component="span" sx={{ ...tabular, fontSize: '2rem', lineHeight: 1.25, fontWeight: 600, letterSpacing: '-0.5px' }}>{formatNumber(streak)}</Box>
-        <Box component="span" sx={{ display: 'inline-flex', color: 'var(--text-secondary)' }}><Flame size={20} strokeWidth={1.75} aria-hidden="true" /></Box>
+        <Box component="span" sx={{ ...tabular, fontSize: 'var(--font-title-page)', lineHeight: 1.25, fontWeight: 600, letterSpacing: '-0.5px' }}>{formatNumber(streak)}</Box>
+        <Box component="span" sx={{ display: 'inline-flex', color: 'var(--text-secondary)' }}><Flame size={ICON_SIZE.bar} strokeWidth={1.75} aria-hidden="true" /></Box>
         <Box component="span" sx={{ color: 'var(--text-secondary)' }}>{tr('week review streak')}</Box>
       </Box>
       <Box sx={{ overflowX: 'auto' }}>
@@ -101,7 +102,7 @@ function ReviewsPanel({ reviewCadence, weeksWithDiligence }: { reviewCadence: Re
           sx={{ display: 'grid', gridTemplateColumns: `auto repeat(${HEATMAP_WEEKS}, 14px)`, gridAutoFlow: 'column', gridTemplateRows: 'repeat(7, 14px)', gap: '3px', alignItems: 'center' }}
         >
           {dayLabels.map((label, index) => (
-            <Box key={`label-${index}`} aria-hidden="true" sx={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', pr: 0.75, lineHeight: 1 }}>{label}</Box>
+            <Box key={`label-${index}`} aria-hidden="true" sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-tertiary)', pr: 0.75, lineHeight: 1 }}>{label}</Box>
           ))}
           {weeks.flat().map((day) => (
             <Tooltip key={day.date} title={heatTooltip(day)} arrow disableHoverListener={day.isFuture}>
@@ -122,7 +123,7 @@ function ReviewsPanel({ reviewCadence, weeksWithDiligence }: { reviewCadence: Re
           ))}
         </Box>
       </Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: '3px', mt: 1.5, fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '3px', mt: 1.5, fontSize: 'var(--font-caption)', color: 'var(--text-tertiary)' }}>
         <Box component="span" sx={{ mr: 0.5 }}>{tr('Less')}</Box>
         {[0, 1, 2, 3, 4].map((level) => (
           <Box key={level} sx={{ width: 12, height: 12, borderRadius: 'var(--style-heat-radius)', bgcolor: `var(--heat-${level})` }} />
@@ -268,8 +269,8 @@ function PartnersPanel({ partnersByStatus }: { partnersByStatus: Record<string, 
               key={stage.label}
               sx={{ bgcolor: 'var(--surface-sunken)', p: '10px 10px 12px', pl: first ? '10px' : '18px', minWidth: 0, clipPath, borderRadius: corners }}
             >
-              <Box sx={{ ...tabular, fontSize: '1.5rem', lineHeight: 1.25, fontWeight: 600 }}>{formatNumber(stageCount)}</Box>
-              <Box sx={{ fontSize: '0.6875rem', lineHeight: 1.3, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{tr(stage.label)}</Box>
+              <Box sx={{ ...tabular, fontSize: 'var(--font-title-page)', lineHeight: 1.25, fontWeight: 600 }}>{formatNumber(stageCount)}</Box>
+              <Box sx={{ fontSize: 'var(--font-caption)', lineHeight: 1.3, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{tr(stage.label)}</Box>
             </Box>
           );
         })}
@@ -357,7 +358,7 @@ export function InsightTabs(props: InsightTabsProps) {
 
   return (
     <Box component="section" aria-labelledby={`${baseId}-title`} sx={cardSurface}>
-      <Box component="h3" id={`${baseId}-title`} sx={{ m: 0, mb: 1.5, fontSize: '1rem', lineHeight: 1.5, fontWeight: 600 }}>{tr('Insights')}</Box>
+      <Box component="h3" id={`${baseId}-title`} sx={{ m: 0, mb: 1.5, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600 }}>{tr('Insights')}</Box>
       <Box role="tablist" aria-label={tr('Insights')} sx={{ display: 'flex', gap: 0.5, p: '3px', mb: 2, bgcolor: 'var(--surface-sunken)', borderRadius: 'var(--radius-md)', overflowX: 'auto' }}>
         {tabs.map((tab) => {
           const selected = tab.id === active;
@@ -376,7 +377,7 @@ export function InsightTabs(props: InsightTabsProps) {
               onKeyDown={onKeyDown}
               sx={{
                 flex: 1, height: 30, px: 1.25, border: 0, borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap', cursor: 'pointer',
-                font: 'inherit', fontSize: '0.8125rem', fontWeight: 500,
+                font: 'inherit', fontSize: 'var(--font-meta)', fontWeight: 500,
                 bgcolor: selected ? 'var(--surface)' : 'transparent',
                 color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
                 boxShadow: selected ? '0 0 0 1px var(--border)' : 'none',

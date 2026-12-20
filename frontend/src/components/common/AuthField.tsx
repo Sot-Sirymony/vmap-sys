@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type AuthFieldProps = {
   id: string;
@@ -98,7 +99,7 @@ export function AuthField({
             aria-label={revealed ? tr('Hide password') : tr('Show password')}
             onClick={() => setRevealed((current) => !current)}
           >
-            {revealed ? <EyeOff size={18} /> : <Eye size={18} />}
+            {revealed ? <EyeOff size={ICON_SIZE.nav} /> : <Eye size={ICON_SIZE.nav} />}
           </button>
         )}
       </div>

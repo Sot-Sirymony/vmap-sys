@@ -58,7 +58,7 @@ class AppearancePreferenceFlowTests {
                 .andExpect(jsonPath("$.uiDensity").value("COMFORTABLE"))
                 .andExpect(jsonPath(FONT_SIZE).value("MEDIUM"))
                 .andExpect(jsonPath("$.backgroundTone").value("NEUTRAL"))
-                .andExpect(jsonPath("$.fontFamily").value("SYSTEM"))
+                .andExpect(jsonPath("$.fontFamily").value("NUNITO_SANS"))
                 .andExpect(jsonPath("$.highContrast").value(false))
                 .andExpect(jsonPath("$.reduceMotion").value(false));
     }

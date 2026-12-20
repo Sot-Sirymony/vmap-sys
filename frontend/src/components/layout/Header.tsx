@@ -23,6 +23,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { listPartners } from '../../api/partnerApi';
 import type { Partner } from '../../types/vision';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 function currentPageLabel(pathname: string) {
   // V66 (D-66-9): /reviews?type=WEEKLY is a link to /reviews, so only the path part is compared.
@@ -117,7 +118,7 @@ function PartnerStack() {
             '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
           }}
         >
-          <Plus size={14} />
+          <Plus size={ICON_SIZE.inline} />
         </IconButton>
       </Tooltip>
     </Box>
@@ -198,7 +199,7 @@ export function Header() {
     >
       <Toolbar sx={{ gap: 1.5, minHeight: `${modern ? 64 : 56}px !important` }}>
         <IconButton onClick={toggle} aria-label={tr('Toggle sidebar')} edge="start" size="small">
-          <PanelLeft size={18} />
+          <PanelLeft size={ICON_SIZE.nav} />
         </IconButton>
 
         {modern ? (
@@ -220,7 +221,7 @@ export function Header() {
         {modern ? (
           <Tooltip title={t('Report an issue')}>
             <IconButton size="small" aria-label={t('Report an issue')} onClick={() => setReportOpen(true)}>
-              <Bug size={18} />
+              <Bug size={ICON_SIZE.nav} />
             </IconButton>
           </Tooltip>
         ) : (
@@ -228,7 +229,7 @@ export function Header() {
             onClick={() => setReportOpen(true)}
             size="small"
             color="inherit"
-            startIcon={<Bug size={16} />}
+            startIcon={<Bug size={ICON_SIZE.control} />}
             sx={{ textTransform: 'none' }}
           >
             {t('Report an issue')}
@@ -244,7 +245,7 @@ export function Header() {
             onClick={() => navigate('/import-export')}
             size="small"
             variant="contained"
-            startIcon={<Upload size={15} />}
+            startIcon={<Upload size={ICON_SIZE.control} />}
             sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}
           >
             Export

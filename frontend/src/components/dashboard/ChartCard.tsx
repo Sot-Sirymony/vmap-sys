@@ -4,6 +4,7 @@ import Skeleton from '@mui/material/Skeleton';
 import { ChartColumn, Table2, TriangleAlert } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import { cardSurface } from './surface';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type ChartCardState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -45,7 +46,7 @@ export function ChartCard({ title, caption, action, state = 'ready', emptyMessag
     content = (
       <Box role="alert" sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', p: 1.75, borderRadius: 'var(--radius-md)', bgcolor: 'var(--surface-sunken)' }}>
         <Box component="span" sx={{ color: 'var(--st-declined-fg)', display: 'inline-flex', mt: '1px' }}>
-          <TriangleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
+          <TriangleAlert size={ICON_SIZE.bar} strokeWidth={1.75} aria-hidden="true" />
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Box>{tr("We couldn't load this part of your dashboard.")}</Box>
@@ -73,7 +74,7 @@ export function ChartCard({ title, caption, action, state = 'ready', emptyMessag
     <Box component="section" aria-labelledby={headingId} aria-busy={state === 'loading' || undefined} sx={cardSurface}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Box component="h3" id={headingId} sx={{ m: 0, fontSize: '1rem', lineHeight: 1.5, fontWeight: 600 }}>
+          <Box component="h3" id={headingId} sx={{ m: 0, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600 }}>
             {title}
           </Box>
           {caption && <Box component="p" sx={{ m: 0, mt: 0.25, fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>{caption}</Box>}
@@ -95,7 +96,7 @@ export function ChartCard({ title, caption, action, state = 'ready', emptyMessag
                 transition: 'background var(--motion-fast) var(--motion-ease), transform var(--motion-fast) var(--motion-ease)',
               }}
             >
-              {asTable ? <ChartColumn size={16} aria-hidden="true" /> : <Table2 size={16} aria-hidden="true" />}
+              {asTable ? <ChartColumn size={ICON_SIZE.control} aria-hidden="true" /> : <Table2 size={ICON_SIZE.control} aria-hidden="true" />}
               {asTable ? tr('View as chart') : tr('View as table')}
             </Box>
           )}

@@ -4,6 +4,7 @@ import { familyOf, STATUS_ICONS, statusLabel, useStatusFill } from '../common/St
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { formatNumber } from '../../utils/format';
 import { tabular } from './surface';
+import { ICON_SIZE } from '../../design/sizes';
 
 const grow = keyframes`
   from { transform: scaleX(0); }
@@ -37,7 +38,7 @@ export function StackedStatusBar({ label, counts, order = WORK_STATUS_ORDER, sho
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75, fontSize: '0.8125rem' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75, fontSize: 'var(--font-meta)' }}>
         <span>{label}</span>
         <Box component="b" sx={{ ...tabular, fontWeight: 600 }}>{formatNumber(total)}</Box>
       </Box>
@@ -73,7 +74,7 @@ export function StackedStatusBar({ label, counts, order = WORK_STATUS_ORDER, sho
             return (
               <Box component="li" key={status} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
                 <Box component="span" sx={{ display: 'inline-flex', color: fill(status) }}>
-                  <Icon size={12} strokeWidth={2} aria-hidden="true" />
+                  <Icon size={ICON_SIZE.inline} strokeWidth={2} aria-hidden="true" />
                 </Box>
                 <Box component="span" sx={{ ...tabular, color: 'var(--text-primary)', fontWeight: 600 }}>{formatNumber(counts[status] ?? 0)}</Box>
                 {statusLabel(status)}

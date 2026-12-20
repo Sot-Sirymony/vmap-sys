@@ -3,9 +3,10 @@ import { useI18n } from '../../i18n/I18nContext';
 import { useSidebarChoices } from '../../hooks/useSidebarChoices';
 import { signalFor, useNavAttention } from '../../hooks/useNavAttention';
 import { navPathname, type NavSignal } from './nav-items';
-import { DashboardIcon, MoreIcon, TasksIcon, TodayIcon, VisionMapIcon } from './sidebar-icons';
+import { DashboardIcon, MoreIcon, TasksIcon, TodayIcon, VisionMapIcon } from '../common/concept-icons';
 import { useSidebarState } from './sidebar-context';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 // V77 (FR-77-27): the four daily destinations in the sidebar's own order:
 // run the day, do the tasks, work the map, see where you stand. Everything else
@@ -46,7 +47,7 @@ export function BottomNav() {
             aria-label={signal ? `${name}, ${signal.spoken}` : undefined}
           >
             <span className="bottom-nav-icon">
-              <tab.icon size={20} aria-hidden />
+              <tab.icon size={ICON_SIZE.bar} aria-hidden />
               {signal && <span className="bottom-nav-signal" aria-hidden>{signal.text}</span>}
             </span>
             <span>{name}</span>
@@ -54,7 +55,7 @@ export function BottomNav() {
         );
       })}
       <button type="button" className="bottom-nav-item" onClick={toggle} aria-label={tr('More navigation')}>
-        <MoreIcon size={20} aria-hidden />
+        <MoreIcon size={ICON_SIZE.bar} aria-hidden />
         <span>{tr('More')}</span>
       </button>
     </nav>

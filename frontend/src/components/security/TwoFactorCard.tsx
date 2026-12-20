@@ -142,7 +142,7 @@ export function TwoFactorCard({ token }: { token: string | null }) {
               </Typography>
               {qr && <Box component="img" src={qr} alt={tr('QR code for your authenticator app')} sx={{ width: 200, height: 200 }} />}
               <Typography variant="body2">{tr('Or type this key into the app:')}</Typography>
-              <Typography component="code" aria-label={tr('Setup key')} sx={{ fontFamily: 'monospace', fontSize: '1rem', wordBreak: 'break-all' }}>
+              <Typography component="code" aria-label={tr('Setup key')} sx={{ fontFamily: 'monospace', fontSize: 'var(--font-body)', wordBreak: 'break-all' }}>
                 {groupKey(setup.secret)}
               </Typography>
               <label>

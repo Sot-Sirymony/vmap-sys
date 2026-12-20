@@ -13,6 +13,7 @@ import { tr } from '../../i18n/translate';
 import type { AiChatTurn, AiFocus, AiMessage, AiStatus } from '../../types/vision';
 import { Button } from '../common/Button';
 import { basedOn } from './aiFocus';
+import { ICON_SIZE } from '../../design/sizes';
 
 const PENDING_ID = -1;
 const STREAMING_ID = -2;
@@ -229,13 +230,13 @@ function MessageBubble({ message, onRate }: { message: AiMessage; onRate: (ratin
       {!mine && message.id > 0 && (
         <Box sx={{ display: 'flex', gap: 0.5, mt: 0.25, alignItems: 'center', flexWrap: 'wrap' }}>
           <IconButton size="small" aria-label={tr('Helpful')} aria-pressed={message.rating === 1} color={message.rating === 1 ? 'primary' : 'default'} onClick={() => onRate(1)}>
-            <ThumbsUp size={14} />
+            <ThumbsUp size={ICON_SIZE.inline} />
           </IconButton>
           <IconButton size="small" aria-label={tr('Not helpful')} aria-pressed={message.rating === -1} color={message.rating === -1 ? 'primary' : 'default'} onClick={() => onRate(-1)}>
-            <ThumbsDown size={14} />
+            <ThumbsDown size={ICON_SIZE.inline} />
           </IconButton>
           <IconButton size="small" aria-label={copied ? tr('Copied') : tr('Copy')} onClick={() => void handleCopy()}>
-            <Copy size={14} />
+            <Copy size={ICON_SIZE.inline} />
           </IconButton>
           {reason && <Typography variant="caption" color="text.secondary">{reason}</Typography>}
         </Box>

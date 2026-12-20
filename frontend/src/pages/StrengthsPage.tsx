@@ -64,6 +64,7 @@ import { InnerBlockerForm } from '../components/inner-blockers/InnerBlockerForm'
 import { GapsRuleLine } from '../components/inner-blockers/GapsRuleLine';
 import { MY_INNER_BLOCKERS_PATH } from '../components/inner-blockers/MyInnerBlockersCard';
 import { PageSection } from './PageSection';
+import { ICON_SIZE } from '../design/sizes';
 
 /** What a cover created, named so the remove question is clear. */
 const LINKED_RECORD: Partial<Record<GapCoverMethod, string>> = {
@@ -313,7 +314,7 @@ export function StrengthsPage() {
                   ? t('{method}: {note}', { method: t(gapCoverMethodLabels[item.coverMethod]), note: item.coverNote })
                   : t(gapCoverMethodLabels[item.coverMethod])}
                 onDelete={() => requestRemoval(item, 'uncover')}
-                deleteIcon={<X size={14} aria-label={t('Change how {name} is covered', { name: item.description })} />}
+                deleteIcon={<X size={ICON_SIZE.inline} aria-label={t('Change how {name} is covered', { name: item.description })} />}
               />
             )}
           </Box>
@@ -333,10 +334,10 @@ export function StrengthsPage() {
           ) : null}
         </Box>
         <IconButton size="small" aria-label={t('Edit {name}', { name: item.description })} onClick={() => startEdit(item)}>
-          <Pencil size={14} />
+          <Pencil size={ICON_SIZE.inline} />
         </IconButton>
         <IconButton size="small" aria-label={t('Remove {name}', { name: item.description })} onClick={() => requestRemoval(item, 'archive')}>
-          <X size={14} />
+          <X size={ICON_SIZE.inline} />
         </IconButton>
       </Box>
       {moving?.id === item.id && token && (
@@ -522,7 +523,7 @@ export function StrengthsPage() {
                               <Typography variant="body2" sx={{ flex: 1 }}>{item.description}</Typography>
                               <IconButton size="small" aria-label={t('Restore {name}', { name: item.description })}
                                 onClick={() => void run(() => restoreSelfAssessmentItem(token as string, item.id), t('Unable to restore this.'))}>
-                                <RotateCcw size={14} />
+                                <RotateCcw size={ICON_SIZE.inline} />
                               </IconButton>
                             </Box>
                           ))}

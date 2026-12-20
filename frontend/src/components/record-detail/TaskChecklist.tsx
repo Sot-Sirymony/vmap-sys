@@ -6,6 +6,7 @@ import { getChecklist, saveChecklist } from '../../api/checklistApi';
 import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Item = { title: string; done: boolean };
 
@@ -78,13 +79,13 @@ export function TaskChecklist({ token, taskId, readOnly = false }: { token: stri
             {!readOnly && (
               <span className="task-checklist-actions">
                 <IconButton size="small" aria-label={tr('Move up: {title}', { title: item.title })} disabled={index === 0} onClick={() => move(index, -1)}>
-                  <ArrowUp size={14} />
+                  <ArrowUp size={ICON_SIZE.inline} />
                 </IconButton>
                 <IconButton size="small" aria-label={tr('Move down: {title}', { title: item.title })} disabled={index === items.length - 1} onClick={() => move(index, 1)}>
-                  <ArrowDown size={14} />
+                  <ArrowDown size={ICON_SIZE.inline} />
                 </IconButton>
                 <IconButton size="small" aria-label={tr('Remove: {title}', { title: item.title })} onClick={() => void save(items.filter((_entry, at) => at !== index))}>
-                  <X size={14} />
+                  <X size={ICON_SIZE.inline} />
                 </IconButton>
               </span>
             )}

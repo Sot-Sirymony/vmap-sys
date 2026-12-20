@@ -10,6 +10,7 @@ import type { ClarityState, DreamPart, Priority } from '../../types/vision';
 import { Button } from '../common/Button';
 import { PART_EXAMPLES, PART_FIELD_IDS, PART_HINTS, PART_LABELS, STATE_LABELS } from './dreamClarity';
 import { PrioritySelect } from './parts';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Props = {
   part: DreamPart;
@@ -35,9 +36,9 @@ type Props = {
 };
 
 const STATE_ICONS: Record<ClarityState, ReactNode> = {
-  CLEAR: <CheckCircle2 size={14} aria-hidden />,
-  COULD_BE_CLEARER: <CircleDot size={14} aria-hidden />,
-  MISSING: <Circle size={14} aria-hidden />,
+  CLEAR: <CheckCircle2 size={ICON_SIZE.inline} aria-hidden />,
+  COULD_BE_CLEARER: <CircleDot size={ICON_SIZE.inline} aria-hidden />,
+  MISSING: <Circle size={ICON_SIZE.inline} aria-hidden />,
 };
 const STATE_COLORS: Record<ClarityState, string> = { CLEAR: 'success.main', COULD_BE_CLEARER: 'warning.dark', MISSING: 'text.secondary' };
 

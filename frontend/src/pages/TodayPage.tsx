@@ -58,6 +58,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { DailyPlanItem, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
 import { PageSection } from './PageSection';
+import { ICON_SIZE } from '../design/sizes';
 
 /** FR-52-08: what can be missing when I'm blocked. */
 const BLOCKED_KINDS: ObstacleType[] = ['KNOWLEDGE', 'SKILL', 'TIME', 'MONEY', 'DECISION', 'PARTNER', 'MOTIVATION'];
@@ -289,7 +290,7 @@ export function TodayPage() {
   return (
     <PageSection title={t('Today')} subtitle={subtitle} actions={plan ? (
       <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
-        <MoreHorizontal size={18} />
+        <MoreHorizontal size={ICON_SIZE.nav} />
       </IconButton>
     ) : undefined}>
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
@@ -314,7 +315,7 @@ export function TodayPage() {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography id="your-day-heading" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Your day')}</Typography>
-                <Button variant="secondary" startIcon={<Plus size={16} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
+                <Button variant="secondary" startIcon={<Plus size={ICON_SIZE.control} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
                 {aiOn && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
               </Box>
               {focusAdd && (
@@ -455,7 +456,7 @@ export function TodayPage() {
             {panel === 'choose' && tr('Help me choose')}
             {panel === 'tomorrow' && tr('Tomorrow')}
           </Typography>
-          <IconButton aria-label={tr('Close')} onClick={() => setPanel(null)}><X size={18} /></IconButton>
+          <IconButton aria-label={tr('Close')} onClick={() => setPanel(null)}><X size={ICON_SIZE.nav} /></IconButton>
         </Box>
         {panel === 'coach' && <CoachCommentsCard token={token} />}
         {panel === 'slipping' && <SlippingStepsCard token={token} />}

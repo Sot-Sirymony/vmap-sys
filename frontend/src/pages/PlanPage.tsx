@@ -42,6 +42,7 @@ import { ChecklistRow } from '../components/plan-checklist/ChecklistRow';
 import { MilestonesCard } from '../components/plan-checklist/MilestonesCard';
 import { NothingNeededDialog } from '../components/plan-checklist/NothingNeededDialog';
 import { coreLabel, dreamThatNeedsWork, planPdfName, rowsOf, stateOf } from '../components/plan-checklist/checklistText';
+import { ICON_SIZE } from '../design/sizes';
 
 export { builderPath, stagePath } from '../components/plan-checklist/checklistActions';
 
@@ -279,7 +280,7 @@ export function PlanPage() {
               )}
             </Box>
             <IconButton aria-label={t('More actions')} onClick={(event) => setMenu(event.currentTarget)} sx={{ alignSelf: { xs: 'flex-end', sm: 'flex-start' } }}>
-              <MoreHorizontal size={18} />
+              <MoreHorizontal size={ICON_SIZE.nav} />
             </IconButton>
             <Menu anchorEl={menu} open={menu !== null} onClose={() => setMenu(null)}>
               <MenuItem onClick={() => void handleDownloadPdf()}>{t('Download PDF')}</MenuItem>
@@ -312,7 +313,7 @@ export function PlanPage() {
                   {/* FR-54-13: the core plan is ready; what comes next. */}
                   {loaded.planReady && (
                     celebrate ? (
-                      <Alert severity="success" icon={<PartyPopper size={20} />}
+                      <Alert severity="success" icon={<PartyPopper size={ICON_SIZE.bar} />}
                         action={(
                           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                             {token && dreamId ? (

@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V52 (FR-52-04, NFR-52-03): one headed region of Your day. An empty group is
@@ -29,7 +30,7 @@ export function DayGroup({ id, title, count, collapsible = false, label, extra, 
             <Box component="button" type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}
               sx={{ all: 'unset', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 0.5, minHeight: 44,
                 '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-              {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+              {open ? <ChevronDown size={ICON_SIZE.control} aria-hidden /> : <ChevronRight size={ICON_SIZE.control} aria-hidden />}
               {text}
             </Box>
           ) : text}

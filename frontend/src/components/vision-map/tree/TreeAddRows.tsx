@@ -5,6 +5,7 @@ import { tr } from '../../../i18n/translate';
 import { Button } from '../../common/Button';
 import { Input } from '../../common/Input';
 import { parseList } from './treeModel';
+import { ICON_SIZE } from '../../../design/sizes';
 
 export type AddKind = 'goal' | 'step' | 'task';
 
@@ -47,7 +48,7 @@ export function AddLink({ kind, parentTitle, onOpen }: { kind: AddKind; parentTi
   return (
     <button type="button" className="map-add-link" onClick={onOpen}
       aria-label={tr('{action} to {title}', { action: tr(TEXT[kind].link), title: parentTitle })}>
-      <Plus size={14} aria-hidden="true" /> {tr(TEXT[kind].link)}
+      <Plus size={ICON_SIZE.inline} aria-hidden="true" /> {tr(TEXT[kind].link)}
     </button>
   );
 }

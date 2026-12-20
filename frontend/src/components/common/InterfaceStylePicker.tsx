@@ -8,6 +8,7 @@ import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInte
 import { useThemeSettings } from '../../context/ThemeModeContext';
 import { interfaceStyles } from '../../theme';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** The note shown under Liquid Glass when it is showing solid panels (§7, ISC-03). */
 export function glassFallbackMessage(reason: GlassFallbackReason): string {
@@ -123,7 +124,7 @@ function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: Interfa
             gap: '5px',
           }}
         >
-          {lozenge && <Box component="span" sx={{ fontFamily: 'var(--style-code-font)', fontSize: 7, lineHeight: 1, color: 'var(--text-secondary)' }}>T-14</Box>}
+          {lozenge && <Box component="span" sx={{ fontFamily: 'var(--style-code-font)', fontSize: 'var(--font-caption)', lineHeight: 1, color: 'var(--text-secondary)' }}>T-14</Box>}
           <Box sx={{ width: 28, height: 5, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--text-primary)', opacity: 0.7 }} />
           {lozenge ? (
             <Box sx={{ ml: 'auto', width: 24, height: 8, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--lz-blue-bg)', borderLeft: '6px solid var(--lz-blue-fg)' }} />
@@ -198,7 +199,7 @@ export function InterfaceStylePicker() {
             <StyleThumbnail style={option.id} mode={resolvedMode} fallback={option.id === 'glass' && fallbackReason !== null} ownNeutrals={ownNeutrals} />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{option.label}</Typography>
-              {selected && <Check size={14} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
+              {selected && <Check size={ICON_SIZE.inline} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: -0.5 }}>
               {option.description}

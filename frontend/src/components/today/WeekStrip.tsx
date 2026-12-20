@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
 import type { DailyPlanWeekDay } from '../../types/vision';
 import { dayText } from './todayModel';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V55 (FR-55-11): This week, Monday to Sunday (Q-55-4), with the items done
@@ -50,7 +51,7 @@ export function WeekStrip({ week, today }: Readonly<{ week: DailyPlanWeekDay[]; 
                   <Typography variant="caption" component="span" aria-hidden>{dayText(day.date, 'short').split(/[ ,]/)[0]}</Typography>
                   <Typography variant="body2" component="span" sx={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 0.25 }} aria-hidden>
                     {past ? day.done : '–'}
-                    {day.closed && <CheckCircle2 size={12} />}
+                    {day.closed && <CheckCircle2 size={ICON_SIZE.inline} />}
                   </Typography>
                 </Box>
               </Box>

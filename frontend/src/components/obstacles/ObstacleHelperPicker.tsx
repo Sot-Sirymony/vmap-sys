@@ -23,6 +23,7 @@ import {
 import { communicationStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { HelperActionDialog, HelperActionSummary, actionIsOpen } from './HelperAction';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** BR-38-1: the most helpers one obstacle can have. */
 export const MAX_HELPERS = 10;
@@ -211,7 +212,7 @@ export function ObstacleHelperPicker({
               </FormControl>
               <TextField size="small" label={tr('Note')} value={link.note ?? ''} sx={{ flex: '1 1 10rem' }}
                 onChange={(event) => update(link.helperId, { note: event.target.value })}
-                slotProps={{ htmlInput: { maxLength: 500, style: { fontSize: 16 } } }} />
+                slotProps={{ htmlInput: { maxLength: 500, style: { fontSize: 'var(--font-input)' } } }} />
               {link.partnerId && (
                 <Button variant="secondary" onClick={() => writeMessage(link)}>{tr('Write a message')}</Button>
               )}
@@ -223,7 +224,7 @@ export function ObstacleHelperPicker({
               )}
               <IconButton aria-label={tr('Remove {name}', { name: link.name })} size="small"
                 onClick={() => onChange(value.filter((item) => item.helperId !== link.helperId))}>
-                <X size={16} aria-hidden />
+                <X size={ICON_SIZE.control} aria-hidden />
               </IconButton>
               {latestMessage(link.helperId) && (
                 <Box sx={{ flexBasis: '100%' }}>
@@ -267,7 +268,7 @@ export function ObstacleHelperPicker({
       {adding && (
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap', mt: 1 }} role="group" aria-label={tr('New helper')}>
           <TextField size="small" label={tr('Helper name')} value={newName} required sx={{ flex: '1 1 12rem' }}
-            onChange={(event) => setNewName(event.target.value)} slotProps={{ htmlInput: { maxLength: 220, style: { fontSize: 16 } } }}
+            onChange={(event) => setNewName(event.target.value)} slotProps={{ htmlInput: { maxLength: 220, style: { fontSize: 'var(--font-input)' } } }}
             helperText={tr('Category: {category}', { category: category.label })} />
           <FormControl size="small" sx={{ minWidth: '9rem' }}>
             <Select SelectDisplayProps={{ 'aria-label': tr('Kind') }} value={newKind} onChange={(event) => setNewKind(event.target.value as HelperKind)}>

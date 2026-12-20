@@ -10,6 +10,7 @@ import { tr } from '../../i18n/translate';
 import { fontCategoryLabel, fontFamilies, previewFontStack, type FontFamilyDefinition, type FontFamilyId } from '../../theme';
 import { Input } from './Input';
 import { Button } from './Button';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Filter = 'ALL' | FontCategory;
 
@@ -73,12 +74,12 @@ const FontCard = memo(function FontCard({ font, index, selected, onPick, onKeyDo
     >
       {/* Set in the font itself, so the sample is the decision rather than a description of it. */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-        <Typography component="span" sx={{ fontFamily: previewFontStack(font.id), fontSize: '1.05rem', fontWeight: 600, lineHeight: 1.3 }}>
+        <Typography component="span" sx={{ fontFamily: previewFontStack(font.id), fontSize: 'var(--font-body)', fontWeight: 600, lineHeight: 1.3 }}>
           {font.label}
         </Typography>
-        {selected && <Check size={14} style={{ marginLeft: 'auto', flexShrink: 0 }} aria-hidden />}
+        {selected && <Check size={ICON_SIZE.inline} style={{ marginLeft: 'auto', flexShrink: 0 }} aria-hidden />}
       </Box>
-      <Typography component="span" sx={{ fontSize: '0.8rem' }} color="text.secondary">
+      <Typography component="span" sx={{ fontSize: 'var(--font-meta)' }} color="text.secondary">
         {font.description}
       </Typography>
     </Card>

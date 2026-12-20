@@ -26,6 +26,7 @@ import { PageSection } from './PageSection';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
 import { ModuleElsewhereCard } from '../components/modules/ModuleElsewhereCard';
 import { ModuleReadinessCheck } from '../components/modules/ModuleReadinessCheck';
+import { ICON_SIZE } from '../design/sizes';
 
 /** v0.1 FR-11: module 11, Make a Clear Ask, holds the pitch (AI-FR-16 practises it). */
 const PITCH_MODULE = 11;
@@ -258,7 +259,7 @@ export function ModuleDetailPage() {
                           aria-label={t('Remove row {number}', { number: index + 1 })}
                           onClick={() => setRows((current) => current.filter((_row, rowIndex) => rowIndex !== index))}
                         >
-                          <X size={14} />
+                          <X size={ICON_SIZE.inline} />
                         </IconButton>
                       </Box>
                     )}

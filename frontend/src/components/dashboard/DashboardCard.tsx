@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { LucideIcon } from 'lucide-react';
 import { semanticTints } from '../../theme';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type DashboardCardTone = 'neutral' | 'positive' | 'warning' | 'critical';
 
@@ -65,7 +66,7 @@ export function DashboardCard({ label, value, icon: Icon, tone = 'neutral', vari
           <Typography
             variant="overline"
             component="p"
-            sx={{ color: 'text.secondary', fontWeight: 600, letterSpacing: '0.06em', lineHeight: 1.4, display: 'block', mb: 0.5 }}
+            sx={{ color: 'text.secondary', fontWeight: 600, lineHeight: 1.4, display: 'block', mb: 0.5 }}
           >
             {label}
           </Typography>
@@ -79,7 +80,7 @@ export function DashboardCard({ label, value, icon: Icon, tone = 'neutral', vari
         </Box>
         {variant === 'rail' && Icon && (
           <Box aria-hidden sx={{ color: tinted ? fg : 'primary.main', opacity: 0.2, display: 'flex', flexShrink: 0 }}>
-            <Icon size={40} strokeWidth={1.6} />
+            <Icon size={ICON_SIZE.empty} strokeWidth={1.6} />
           </Box>
         )}
       </CardContent>

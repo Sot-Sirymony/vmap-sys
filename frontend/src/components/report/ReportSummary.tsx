@@ -69,7 +69,7 @@ function HealthMeaning() {
 function ExecutiveSummaryCard({ sentences }: Readonly<{ sentences: string[] }>) {
   return (
     <Box component="section" aria-label={tr('In short')} sx={{ ...surface('card'), borderLeft: '4px solid var(--primary)' }}>
-      <Typography component="h3" sx={{ fontSize: '1rem', fontWeight: 600, mb: 0.5 }}>{tr('In short')}</Typography>
+      <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600, mb: 0.5 }}>{tr('In short')}</Typography>
       <Typography component="p" sx={{ m: 0, fontSize: 'var(--font-body)' }} data-testid="executive-summary">
         {sentences.join(' ')}
       </Typography>
@@ -163,7 +163,7 @@ export function ReportSummary({
 
   return (
     <Stack spacing={3} className="report-briefing">
-      <Typography component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, m: 0 }}>{tr('Summary')}</Typography>
+      <Typography component="h2" sx={{ fontSize: 'var(--font-title-panel)', fontWeight: 600, m: 0 }}>{tr('Summary')}</Typography>
 
       {report.executiveSummary && report.executiveSummary.length > 0 && <ExecutiveSummaryCard sentences={report.executiveSummary} />}
 
@@ -191,7 +191,7 @@ export function ReportSummary({
           sub={tr('Across {count} active goal(s)', { count: activeGoals })}
           extra={comparison && change(comparison.headline.overallProgress, changeWords('progress', comparison.headline.overallProgress, ''))} />
         <SummaryTile label={tr('Goals by health')}
-          value={<Box component="span" sx={{ fontSize: '1.05rem', display: 'block' }}>{healthWords(headline.goalsByHealth)}</Box>}
+          value={<Box component="span" sx={{ fontSize: 'var(--font-body)', display: 'block' }}>{healthWords(headline.goalsByHealth)}</Box>}
           extra={showGoals ? undefined : meaningToggle} />
         <SummaryTile label={tr('Overdue tasks')} value={headline.overdueTasks} tone={headline.overdueTasks > 0 ? 'red' : undefined}
           to={!shared && headline.overdueTasks > 0 ? overdueTasksLink(filter) : undefined} hint={tr('View overdue tasks')}

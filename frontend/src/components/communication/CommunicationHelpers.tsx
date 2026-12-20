@@ -245,7 +245,7 @@ export function CommunicationHelpers({
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <TextField size="small" label={tr('What do you want to ask, in one sentence?')} value={intent}
               onChange={(event) => setIntent(event.target.value)} sx={{ flex: '1 1 260px' }}
-              slotProps={{ htmlInput: { maxLength: 300, style: { fontSize: 16 } } }} />
+              slotProps={{ htmlInput: { maxLength: 300, style: { fontSize: 'var(--font-input)' } } }} />
             <Button variant="secondary" disabled={busy || !intent.trim()} onClick={() => void run('FILL', { intent: intent.trim() })}>
               {tr('Fill the empty fields')}
             </Button>
@@ -267,7 +267,7 @@ export function CommunicationHelpers({
             // AH-FR-51: the pasted reply is read for this request only and never stored.
             <Box sx={{ display: 'grid', gap: 1, mt: 1 }}>
               <TextField size="small" multiline minRows={3} label={tr('Paste the reply here (not saved)')} value={pasted}
-                onChange={(event) => setPasted(event.target.value)} slotProps={{ htmlInput: { maxLength: 4000, style: { fontSize: 16 } } }} />
+                onChange={(event) => setPasted(event.target.value)} slotProps={{ htmlInput: { maxLength: 4000, style: { fontSize: 'var(--font-input)' } } }} />
               <Box>
                 <Button variant="secondary" disabled={busy || !pasted.trim()} onClick={() => void run('REPLY', { reply: pasted.trim() })}>
                   {tr('Read it')}

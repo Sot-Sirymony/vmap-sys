@@ -9,6 +9,7 @@ import { Button } from '../common/Button';
 import { ReportCoachShareCard } from './ReportCoachShareCard';
 import { ReportExportHistory } from './ReportExportHistory';
 import { ReportShareCard } from './ReportShareCard';
+import { ICON_SIZE } from '../../design/sizes';
 
 const FORMATS: { format: ReportFormat; label: string }[] = [
   { format: 'pdf', label: 'PDF' },
@@ -47,8 +48,8 @@ export function WhoCanSeeThisPanel({
     <Box component="section" aria-labelledby="who-can-see-title" sx={{ display: 'grid', gap: 2 }}>
       <Box sx={{ ...surface('card'), display: 'grid', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Eye size={18} aria-hidden="true" />
-          <Typography id="who-can-see-title" component="h2" sx={{ fontWeight: 600, fontSize: '1.05rem' }}>{tr('Who can see this')}</Typography>
+          <Eye size={ICON_SIZE.nav} aria-hidden="true" />
+          <Typography id="who-can-see-title" component="h2" sx={{ fontWeight: 600, fontSize: 'var(--font-body)' }}>{tr('Who can see this')}</Typography>
         </Box>
         {isDraft ? (
           <>

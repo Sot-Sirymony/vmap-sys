@@ -7,6 +7,7 @@ import { AuthField } from '../components/common/AuthField';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
+import { ICON_SIZE } from '../design/sizes';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -60,7 +61,7 @@ export function ForgotPasswordPage() {
             name="email"
             autoComplete="username"
             placeholder="you@company.com"
-            icon={<Mail size={18} />}
+            icon={<Mail size={ICON_SIZE.nav} />}
             value={email}
             onChange={setEmail}
             required

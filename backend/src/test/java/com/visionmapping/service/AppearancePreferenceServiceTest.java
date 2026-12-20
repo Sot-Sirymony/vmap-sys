@@ -113,8 +113,8 @@ class AppearancePreferenceServiceTest {
         // FR-40, so defaulting to it is a no-op for anyone who never opens the
         // control.
         assertThat(response.backgroundTone()).isEqualTo(BackgroundTone.NEUTRAL);
-        // FR-42: the platform's own UI face, so the default downloads nothing.
-        assertThat(response.fontFamily()).isEqualTo(FontFamily.SYSTEM);
+        // V77.1 (D-77.1-5): DESIGN.md's face is the default.
+        assertThat(response.fontFamily()).isEqualTo(FontFamily.NUNITO_SANS);
         // BRD 26 D-26-7: MODERN is the only default, and nothing was chosen yet.
         assertThat(response.interfaceStyle()).isEqualTo(InterfaceStyle.MODERN);
         assertThat(response.interfaceStyleSource()).isEqualTo(InterfaceStyleSource.DEFAULT);
@@ -148,7 +148,7 @@ class AppearancePreferenceServiceTest {
         assertThat(response.uiDensity()).isEqualTo(UiDensity.COMFORTABLE);
         assertThat(response.fontSize()).isEqualTo(FontSize.MEDIUM);
         assertThat(response.backgroundTone()).isEqualTo(BackgroundTone.NEUTRAL);
-        assertThat(response.fontFamily()).isEqualTo(FontFamily.SYSTEM);
+        assertThat(response.fontFamily()).isEqualTo(FontFamily.NUNITO_SANS);
         assertThat(response.interfaceStyle()).isEqualTo(InterfaceStyle.MODERN);
         assertThat(response.interfaceStyleSource()).isEqualTo(InterfaceStyleSource.DEFAULT);
     }

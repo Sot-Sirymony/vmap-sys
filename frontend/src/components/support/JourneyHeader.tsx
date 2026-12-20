@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import Link from '@mui/material/Link';
-import { LifeBuoy } from 'lucide-react';
+import { HelpersIcon } from '../common/concept-icons';
 import { listFollowUpsDue } from '../../api/followUpsDueApi';
 import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type JourneyPage = 'obstacles' | 'helpers' | 'partners' | 'communication';
 
@@ -45,7 +46,7 @@ export function JourneyHeader({ page, token, onGetHelp, reloadKey }: Readonly<{
     <div className="journey-header" role="region" aria-label={tr('Getting unstuck')}>
       <p className="journey-header__purpose">{tr(PURPOSE[page])}</p>
       <div className="journey-header__actions">
-        <Button startIcon={<LifeBuoy size={16} aria-hidden />} onClick={() => (onGetHelp ? onGetHelp() : navigate('/obstacles?getHelp=new'))}>
+        <Button startIcon={<HelpersIcon size={ICON_SIZE.control} aria-hidden />} onClick={() => (onGetHelp ? onGetHelp() : navigate('/obstacles?getHelp=new'))}>
           {tr('Get help')}
         </Button>
         <Link component={RouterLink} to="/communication?tab=follow-ups" className="journey-header__due">

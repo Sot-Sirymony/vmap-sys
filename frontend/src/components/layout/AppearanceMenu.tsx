@@ -14,6 +14,7 @@ import { Check, Contrast, Monitor, Moon, Settings2, Sun, Waves } from 'lucide-re
 import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, previewFontStack, themePresets, type AccentId, type Density } from '../../theme';
 import { useThemeSettings, type FontSize, type ThemeMode } from '../../context/ThemeModeContext';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 const MODE_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'light', label: tr('Light') },
@@ -90,14 +91,14 @@ export function AppearanceMenu() {
   const ModeIcon = MODE_ICONS[settings.mode];
 
   function check(active: boolean) {
-    return <ListItemIcon sx={{ minWidth: 28 }}>{active && <Check size={16} />}</ListItemIcon>;
+    return <ListItemIcon sx={{ minWidth: 28 }}>{active && <Check size={ICON_SIZE.control} />}</ListItemIcon>;
   }
 
   return (
     <>
       <Tooltip title={tr('Appearance')}>
         <IconButton onClick={(event) => setAnchor(event.currentTarget)} aria-label={tr('Appearance settings')} size="small">
-          <ModeIcon size={18} />
+          <ModeIcon size={ICON_SIZE.nav} />
         </IconButton>
       </Tooltip>
       <Menu
@@ -247,13 +248,13 @@ export function AppearanceMenu() {
             look the user chose, so they compose with mode instead of replacing it. */}
         <ToggleRow
           label={tr('High contrast')}
-          icon={<Contrast size={16} />}
+          icon={<Contrast size={ICON_SIZE.control} />}
           checked={settings.highContrast}
           onToggle={() => update({ highContrast: !settings.highContrast })}
         />
         <ToggleRow
           label={tr('Reduce motion')}
-          icon={<Waves size={16} />}
+          icon={<Waves size={ICON_SIZE.control} />}
           checked={settings.reduceMotion}
           onToggle={() => update({ reduceMotion: !settings.reduceMotion })}
         />
@@ -265,7 +266,7 @@ export function AppearanceMenu() {
             navigate('/settings/appearance');
           }}
         >
-          <ListItemIcon sx={{ minWidth: 28 }}><Settings2 size={16} /></ListItemIcon>
+          <ListItemIcon sx={{ minWidth: 28 }}><Settings2 size={ICON_SIZE.control} /></ListItemIcon>
           <Typography variant="body2">{tr('All appearance settings…')}</Typography>
         </MenuItem>
       </Menu>

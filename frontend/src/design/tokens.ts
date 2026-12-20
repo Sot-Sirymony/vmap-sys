@@ -424,7 +424,8 @@ const modernLight: StyleTokens = {
   buttonRadius: '9999px',
   neutralButton: 'outline',
   neutralSet: 'base',
-  bodySize: '0.9rem',
+  // V77.1 (D-77.1-6): DESIGN.md body, 16px.
+  bodySize: '1rem',
   bodyLineHeight: 1.5,
 };
 

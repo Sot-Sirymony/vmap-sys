@@ -9,6 +9,7 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
+import { ICON_SIZE } from '../design/sizes';
 
 /**
  * The account-linking screen: reached from the Google callback when the
@@ -34,7 +35,7 @@ export function AccountLinkingPage() {
       <AuthLayout brand={false}>
         <div className="auth-status">
           <span className="auth-status-icon auth-status-icon--link">
-            <LinkIcon size={28} />
+            <LinkIcon size={ICON_SIZE.bar} />
           </span>
           <h1 className="auth-status-title">{tr('Link your accounts')}</h1>
           <p className="auth-status-text">
@@ -69,7 +70,7 @@ export function AccountLinkingPage() {
     <AuthLayout brand={false}>
       <div className="auth-status">
         <span className="auth-status-icon auth-status-icon--link">
-          <LinkIcon size={28} />
+          <LinkIcon size={ICON_SIZE.bar} />
         </span>
         <h1 className="auth-status-title">{tr('Link your accounts')}</h1>
         <p className="auth-status-text">

@@ -54,7 +54,8 @@ const DEFAULT_SETTINGS: ThemeSettings = {
   density: 'comfortable',
   fontSize: 'medium',
   backgroundTone: 'neutral',
-  fontFamily: 'system',
+  // V77.1 (D-77.1-5): DESIGN.md's face; "System default" stays a choice.
+  fontFamily: 'nunitoSans',
   interfaceStyle: 'modern',
   highContrast: false,
   reduceMotion: false,
@@ -196,7 +197,7 @@ function initialSettings(): ThemeSettings {
         density: parsed.density === 'compact' ? 'compact' : 'comfortable',
         fontSize: parsed.fontSize === 'small' || parsed.fontSize === 'large' ? parsed.fontSize : 'medium',
         backgroundTone: parsed.backgroundTone && KNOWN_TONES.has(parsed.backgroundTone) ? parsed.backgroundTone : 'neutral',
-        fontFamily: parsed.fontFamily && KNOWN_FONTS.has(parsed.fontFamily) ? parsed.fontFamily : 'system',
+        fontFamily: parsed.fontFamily && KNOWN_FONTS.has(parsed.fontFamily) ? parsed.fontFamily : DEFAULT_SETTINGS.fontFamily,
         interfaceStyle: cachedStyle(parsed.interfaceStyle),
         highContrast: parsed.highContrast === true,
         reduceMotion: parsed.reduceMotion === true,

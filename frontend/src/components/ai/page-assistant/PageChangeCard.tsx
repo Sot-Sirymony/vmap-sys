@@ -54,7 +54,7 @@ export function PageChangeCard({ change, label, onApply, onDismiss }: Readonly<P
             value={value}
             onChange={(event) => setValue(event.target.value)}
             // AH-NFR-10: 16 px text so phones do not zoom into the box.
-            slotProps={{ htmlInput: { style: { fontSize: 16 } } }}
+            slotProps={{ htmlInput: { style: { fontSize: 'var(--font-input)' } } }}
           />
         )}
         {change.reason && <Typography variant="caption" color="text.secondary">{change.reason}</Typography>}

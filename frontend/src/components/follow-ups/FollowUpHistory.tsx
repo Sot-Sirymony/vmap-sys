@@ -7,6 +7,7 @@ import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V44 (FR-05) — every action a source has had, newest first, with its status:
@@ -21,7 +22,7 @@ export function FollowUpHistoryButton({ followUps, sourceName }: { followUps: Fo
   const openCount = followUps.filter((row) => row.open).length;
   return (
     <>
-      <Button type="button" variant="text" startIcon={<History size={14} />} onClick={() => setOpen(true)}
+      <Button type="button" variant="text" startIcon={<History size={ICON_SIZE.inline} />} onClick={() => setOpen(true)}
         aria-label={tr('Actions for {name}: {count} in all, {open} open', { name: sourceName, count: followUps.length, open: openCount })}>
         {tr('Actions ({count})', { count: followUps.length })}
       </Button>

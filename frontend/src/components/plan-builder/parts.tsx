@@ -17,6 +17,7 @@ import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { type FixField, fieldId } from './problems';
 import { useOpenOnFocus } from './focus';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** Questions to think through at each stage: the program's own prompts, so the guide works without AI (PB-FR-05). */
 export function Prompts({ questions }: { questions: string[] }) {
@@ -44,7 +45,7 @@ function ArrangeMenu({ name, actions }: { name: string; actions: ArrangeActions 
     <>
       <IconButton size="small" aria-label={tr('Arrange {title}', { title: name })} aria-haspopup="menu"
         onClick={(event) => setAnchor(event.currentTarget)}>
-        <MoreVertical size={16} />
+        <MoreVertical size={ICON_SIZE.control} />
       </IconButton>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
         {items.filter(([, action]) => action).map(([label, action]) => (
@@ -93,22 +94,22 @@ export function ItemCard({ title, fromAi, existing, edited, locked, onToggleLock
         {existing && <Typography variant="body2" sx={{ fontWeight: 600 }}>{title}</Typography>}
         <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>
           {onAnother && (
-            <MuiButton size="small" disabled={busy} startIcon={<RefreshCw size={14} />} onClick={onAnother}>
+            <MuiButton size="small" disabled={busy} startIcon={<RefreshCw size={ICON_SIZE.inline} />} onClick={onAnother}>
               {tr('Another option')}
             </MuiButton>
           )}
           {arrange && number && (
             <Box sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
               <IconButton size="small" disabled={!arrange.onUp} aria-label={tr('Move {title} up', { title: name })} onClick={arrange.onUp}>
-                <ArrowUp size={16} />
+                <ArrowUp size={ICON_SIZE.control} />
               </IconButton>
               <IconButton size="small" disabled={!arrange.onDown} aria-label={tr('Move {title} down', { title: name })} onClick={arrange.onDown}>
-                <ArrowDown size={16} />
+                <ArrowDown size={ICON_SIZE.control} />
               </IconButton>
             </Box>
           )}
           {onToggleLock && keepToggle && (
-            <MuiButton size="small" variant={locked ? 'contained' : 'outlined'} aria-pressed={!!locked} startIcon={locked ? <Lock size={14} /> : undefined}
+            <MuiButton size="small" variant={locked ? 'contained' : 'outlined'} aria-pressed={!!locked} startIcon={locked ? <Lock size={ICON_SIZE.inline} /> : undefined}
               onClick={onToggleLock}>
               {locked ? tr('Kept') : tr('Keep')}
             </MuiButton>
@@ -117,13 +118,13 @@ export function ItemCard({ title, fromAi, existing, edited, locked, onToggleLock
             <IconButton size="small" aria-pressed={!!locked} color={locked ? 'primary' : 'default'}
               aria-label={locked ? tr('Unlock {title}', { title: name }) : tr('Keep {title} when refining', { title: name })}
               onClick={onToggleLock}>
-              {locked ? <Lock size={16} /> : <LockOpen size={16} />}
+              {locked ? <Lock size={ICON_SIZE.control} /> : <LockOpen size={ICON_SIZE.control} />}
             </IconButton>
           )}
           {arrange && <ArrangeMenu name={name} actions={arrange} />}
           {onRemove && (
             <IconButton size="small" aria-label={tr('Remove {title}', { title: name })} onClick={onRemove}>
-              <Trash2 size={16} />
+              <Trash2 size={ICON_SIZE.control} />
             </IconButton>
           )}
         </Box>
@@ -178,7 +179,7 @@ export function Disclosure({ label, children, open: openProp, onToggle, defaultO
   return (
     <Box>
       <MuiButton size="small" id={id} aria-expanded={open} aria-controls={regionId} onClick={toggle}
-        startIcon={open ? <ChevronDown size={16} /> : <ChevronRight size={16} />} sx={{ textTransform: 'none', px: 0.5 }}>
+        startIcon={open ? <ChevronDown size={ICON_SIZE.control} /> : <ChevronRight size={ICON_SIZE.control} />} sx={{ textTransform: 'none', px: 0.5 }}>
         {label}
       </MuiButton>
       <Collapse in={open} unmountOnExit>
@@ -279,7 +280,7 @@ export function ReviewableItem({ itemKey, title, summary, fromAi, approved, edit
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.5, border: 1, borderColor: 'divider',
       borderRadius: 'var(--style-radius-control)', flexWrap: 'wrap' }}>
-      <Box component="span" sx={{ color: 'success.main', display: 'inline-flex' }} aria-hidden="true"><Check size={16} /></Box>
+      <Box component="span" sx={{ color: 'success.main', display: 'inline-flex' }} aria-hidden="true"><Check size={ICON_SIZE.control} /></Box>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{title || tr('Untitled')}</Typography>
       {summary && <Typography variant="body2" color="text.secondary">{summary}</Typography>}
       <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>{tr('Approved')}</Typography>

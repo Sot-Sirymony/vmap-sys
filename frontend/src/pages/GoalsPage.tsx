@@ -6,7 +6,8 @@ import { BlockerRollupLink, blockerRollupText } from '../components/coaching/Blo
 import { computeBlockerRollup, rollupFor, type BlockerCount } from '../utils/blockerRollup';
 import { OutcomeOnlyHint } from '../components/coaching/OutcomeOnlyHint';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Rocket, Target, TriangleAlert } from 'lucide-react';
+import { Rocket, TriangleAlert } from 'lucide-react';
+import { GoalsIcon } from '../components/common/concept-icons';
 import { listDreams } from '../api/dreamApi';
 import { listSteps } from '../api/stepApi';
 import { archiveGoal, permanentlyDeleteGoal, createGoal, getGoalArchiveImpact, listGoals, reorderGoals, restoreGoal, updateGoal, updateGoalStatus } from '../api/goalApi';
@@ -61,6 +62,7 @@ import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { ICON_SIZE } from '../design/sizes';
 
 const statusOptions: { value: WorkStatus; label: string }[] = [
   { value: 'NOT_STARTED', label: tr('Not Started') },
@@ -489,14 +491,14 @@ export function GoalsPage() {
             {goal.moonshot && (
               <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
                 <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet }} role="img" aria-label={tr('Moonshot goal')}>
-                  <Rocket size={16} />
+                  <Rocket size={ICON_SIZE.control} />
                 </Box>
               </Tooltip>
             )}
             {goal.scheduleOverrun && (
               <Tooltip title={goal.scheduleOverrunDetail || tr('A step runs past this goal\'s fixed target date.')} arrow>
                 <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)' }} role="img" aria-label={tr('Schedule overrun')}>
-                  <TriangleAlert size={16} />
+                  <TriangleAlert size={ICON_SIZE.control} />
                 </Box>
               </Tooltip>
             )}
@@ -778,7 +780,7 @@ export function GoalsPage() {
       {!crud.loading && crud.items.length === 0 ? (
         <EmptyState
           headline={tr('No goals yet')}
-          icon={Target}
+          icon={GoalsIcon}
           action={
             dreams.length === 0 ? (
               <Button type="button" onClick={() => navigate('/dreams?create=dream')}>{tr('Create a dream first')}</Button>
@@ -804,14 +806,14 @@ export function GoalsPage() {
                 {goal.moonshot && (
                   <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
                     <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet, mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Moonshot goal')}>
-                      <Rocket size={16} />
+                      <Rocket size={ICON_SIZE.control} />
                     </Box>
                   </Tooltip>
                 )}
                 {goal.scheduleOverrun && (
                   <Tooltip title={goal.scheduleOverrunDetail || tr('A step runs past this goal\'s fixed target date.')} arrow>
                     <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)', mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Schedule overrun')}>
-                      <TriangleAlert size={16} />
+                      <TriangleAlert size={ICON_SIZE.control} />
                     </Box>
                   </Tooltip>
                 )}

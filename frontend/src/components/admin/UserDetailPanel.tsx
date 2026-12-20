@@ -37,6 +37,7 @@ import {
   ReasonDialog,
   countLabel,
 } from './UserDialogs';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Open = 'edit' | 'role' | 'block' | 'unblock' | 'delete' | 'twoFactor' | null;
 
@@ -121,7 +122,7 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
     <Drawer anchor="right" open onClose={onClose} slotProps={{ paper: { sx: { width: { xs: '100%', sm: 480 } } } }}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.5 }}>
         <Typography variant="h6" component="h2">{account?.fullName ?? tr('Account')}</Typography>
-        <IconButton aria-label={tr('Close')} onClick={onClose} size="small"><X size={18} /></IconButton>
+        <IconButton aria-label={tr('Close')} onClick={onClose} size="small"><X size={ICON_SIZE.nav} /></IconButton>
       </Stack>
       <Divider />
       <Box sx={{ p: 2, overflowY: 'auto' }}>

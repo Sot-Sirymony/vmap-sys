@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { RecordCode } from '../components/common/RecordCode';
-import { Footprints } from 'lucide-react';
+import { StepsIcon } from '../components/common/concept-icons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
@@ -726,7 +726,7 @@ export function StepsPage() {
       {!crud.loading && crud.items.length === 0 ? (
         <EmptyState
           headline={tr('No steps yet')}
-          icon={Footprints}
+          icon={StepsIcon}
           action={
             goals.length === 0 ? (
               <Button type="button" onClick={() => navigate('/goals?create=goal')}>{tr('Create a goal first')}</Button>

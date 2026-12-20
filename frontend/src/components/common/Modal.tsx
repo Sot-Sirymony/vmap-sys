@@ -7,6 +7,7 @@ import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type ModalProps = {
   title: string;
@@ -44,7 +45,7 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         {title}
         <IconButton aria-label={tr('Close')} onClick={onClose} size="small" sx={{ minWidth: 44, minHeight: 44 }}>
-          <X size={18} />
+          <X size={ICON_SIZE.nav} />
         </IconButton>
       </DialogTitle>
       <DialogContent ref={contentRef}>{children}</DialogContent>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router';
-import { Bot, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { CoachIcon } from '../common/concept-icons';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import Fab from '@mui/material/Fab';
@@ -16,6 +17,7 @@ import { Button } from '../common/Button';
 import { AiStatusNotice } from './AiStatusNotice';
 import { DreamCoachChat } from './DreamCoachChat';
 import { assistantPageFor, focusFor, quickActionsFor } from './aiFocus';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V9 (AI-FR-01, AI-FR-02): the Dream Coach on every screen. The button opens a
@@ -66,7 +68,7 @@ export function DreamCoachLauncher() {
         // Above dialogs, so the coach can be opened while a form is open: ask, copy a reply, paste it into the form.
         sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (theme) => theme.zIndex.modal + 1 }}
       >
-        <Bot size={24} />
+        <CoachIcon size={ICON_SIZE.bar} />
       </Fab>
       <Drawer
         anchor="right"
@@ -78,7 +80,7 @@ export function DreamCoachLauncher() {
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
           <Typography variant="h6" component="h2">{tr('Dream Coach')}</Typography>
-          <IconButton aria-label={tr('Close')} onClick={() => setOpen(false)}><X size={18} /></IconButton>
+          <IconButton aria-label={tr('Close')} onClick={() => setOpen(false)}><X size={ICON_SIZE.nav} /></IconButton>
         </Box>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
           <Button variant="secondary" onClick={() => setConversationId(null)}>{tr('New conversation')}</Button>

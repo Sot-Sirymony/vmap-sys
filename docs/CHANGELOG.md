@@ -17,6 +17,26 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 77.1.0 — Icons, logo and type sizes (built; awaiting UAT and Khmer review)
+
+Implements [BRD 77.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.1.0.md), phases 1 to 3, on the proposed
+answers to D-77.1-1 to D-77.1-10. Differences are in the BRD's build note. The map of icons and sizes is in
+[uxui-icons.md](uxui-icons.md).
+
+- **Phase 1, logo and fonts:** the brand VM mark is the one logo, in the sidebar and rail too; the V77 blue disc is
+  gone. Home-screen icons (`apple-touch-icon.png`, 192, 512 and maskable 512 px) and `manifest.webmanifest`
+  ("Vision Map", theme `#0F6CBD`, no offline mode). **Nunito Sans** is the default font: migration `V159` sets the
+  column default and moves accounts still on "System default" to Nunito Sans; the sidebar now follows the page font.
+  The type scale is seven tokens (28 / 20 / 16 / 16 / 14 / 13 / 12 px); Modern body goes from 14.4 to 16 px, Tracker
+  keeps 14 px. Khmer captions are 13 px, Khmer titles have line height 1.5, and Khmer is never uppercase.
+- **Phase 2, icons:** the V77 sidebar drawings moved to `components/common/concept-icons.tsx` and replace the lucide
+  stand-ins for dream, goal, step, vision area, task, obstacle, helper, partner and coach on pages, wizards, cards and
+  assistants. Every icon size is one of `ICON_SIZE` (14 / 16 / 18 / 20, 40 for empty states) across 112 files.
+- **Phase 3, sweep and checks:** every literal `fontSize` in components and every off-scale `font-size` in
+  `global.css` uses a token; uppercase and letter-spaced labels are gone (18 CSS rules, 5 components).
+  `no-hardcoded-style.test.ts` now fails on a literal font size, a font size outside the tokens in `global.css`, a
+  token under 12 px, a numeric icon size, or a lucide import of a replaced concept icon.
+
 ## 77.0.0 — Sidebar UX (built; awaiting UAT and Khmer review)
 
 Implements [BRD 77.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.0.0.md), phases 1 to 3, on the proposed

@@ -19,6 +19,7 @@ import { createTask } from '../../api/taskApi';
 import { tr } from '../../i18n/translate';
 import type { TaskItem, VisionStep } from '../../types/vision';
 import { Button } from '../common/Button';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** FR-55-09: the five most recently used steps come first. */
 const RECENT = 5;
@@ -146,7 +147,7 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
   const header = (
     <Box sx={{ display: 'flex', alignItems: 'center' }}>
       <Typography id="add-to-today-title" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Add to today')}</Typography>
-      <IconButton aria-label={tr('Close')} onClick={onClose}><X size={18} /></IconButton>
+      <IconButton aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.nav} /></IconButton>
     </Box>
   );
 

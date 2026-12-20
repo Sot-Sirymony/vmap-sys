@@ -45,6 +45,7 @@ import { surface } from '../design/surface';
 import { currentLanguage, tr } from '../i18n/translate';
 import type { StreamlineAdvice, StreamlineCandidate, StreamlineItem, StreamlineReview, StreamlineStage } from '../types/streamline';
 import { PageSection } from './PageSection';
+import { ICON_SIZE } from '../design/sizes';
 
 /** BR-27-8: the server refuses to empty a goal or step without confirmation; this is how the page recognises it. */
 function needsEmptyConfirmation(error: unknown): boolean {
@@ -537,13 +538,13 @@ function StageNavigation({ review, stage, phone, onChoose }: {
           <Typography component="span" variant="body2" sx={{ color: 'var(--text-secondary)' }}> · {label(review.stages[stage - 1])}</Typography>
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, justifyContent: 'space-between' }}>
-          <MuiButton size="small" variant="outlined" startIcon={<ChevronLeft size={16} aria-hidden="true" />} disabled={!previous} onClick={() => onChoose(stage - 1)}>
+          <MuiButton size="small" variant="outlined" startIcon={<ChevronLeft size={ICON_SIZE.control} aria-hidden="true" />} disabled={!previous} onClick={() => onChoose(stage - 1)}>
             {tr('Previous')}
           </MuiButton>
           <MuiButton size="small" variant="text" aria-haspopup="menu" aria-expanded={menu !== null} onClick={(event) => setMenu(event.currentTarget)}>
             {tr('All stages')}
           </MuiButton>
-          <MuiButton size="small" variant="outlined" endIcon={following && !following.unlocked ? <Lock size={14} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+          <MuiButton size="small" variant="outlined" endIcon={following && !following.unlocked ? <Lock size={ICON_SIZE.inline} aria-hidden="true" /> : <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
             disabled={!following || !following.unlocked} onClick={() => onChoose(stage + 1)}>
             {following && !following.unlocked ? tr('Next: Locked') : tr('Next')}
           </MuiButton>
@@ -566,7 +567,7 @@ function StageNavigation({ review, stage, phone, onChoose }: {
           <Step key={item.number} completed={item.state !== 'PENDING'} disabled={!item.unlocked}>
             <StepButton
               onClick={() => item.unlocked && onChoose(item.number)}
-              icon={item.unlocked ? undefined : <Lock size={18} aria-hidden="true" />}
+              icon={item.unlocked ? undefined : <Lock size={ICON_SIZE.nav} aria-hidden="true" />}
               // WCAG 2.5.3: the visible name, stage state included, is the accessible name.
               optional={<Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>{label(item)}</Typography>}
             >

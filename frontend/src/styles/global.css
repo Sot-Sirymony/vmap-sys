@@ -32,6 +32,22 @@
 :root:lang(km) .MuiTypography-root {
   letter-spacing: 0;
 }
+/* V77.1 (D-77.1-7, D-77.1-8): Khmer text is never under 13px, never
+   uppercase, and titles get 1.5 line height so stacked vowels clear. */
+:root:lang(km) {
+  --font-caption: 0.8125rem;
+}
+:root:lang(km) .MuiTypography-caption {
+  font-size: var(--font-caption);
+}
+:root:lang(km) h1,
+:root:lang(km) h2,
+:root:lang(km) h3 {
+  line-height: 1.5;
+}
+:root:lang(km) * {
+  text-transform: none !important;
+}
 
 :root {
   color: var(--foreground);
@@ -190,15 +206,19 @@
   --shadow-4: var(--style-shadow-hover);
   --shadow-8: var(--style-shadow-overlay);
   --shadow-16: var(--style-shadow-overlay);
-  /* FR-20.1 type ramp — mirrors theme.ts `typography` (the two must change
-     together). Six sizes are the whole scale; no other font-size values may
-     appear in this file (M-7). */
-  --font-caption: 0.75rem;      /* metadata: codes, dates, hints */
-  --font-meta: 0.8rem;          /* labels, badges, filter captions */
-  --font-body-sm: 0.875rem;     /* secondary/dense text, table cells */
-  --font-body: 0.9rem;          /* default body text */
-  --font-title-panel: 1.25rem;  /* section/panel titles (h2) */
-  --font-title-page: 1.5rem;    /* page title (h1, one per page) */
+  /* FR-20.1 type ramp, V77.1 (D-77.1-6): DESIGN.md's scale. Mirrors theme.ts
+     `typography` (the two must change together). These seven sizes are the
+     whole scale; no other font-size values may appear in this file or in
+     components (no-hardcoded-style.test.ts). Nothing is under 12px (13px in
+     Khmer, below). */
+  --font-caption: 0.75rem;      /* 12px: captions, counts, dates */
+  --font-meta: 0.8125rem;       /* 13px: labels, badges, metadata */
+  --font-body-sm: 0.875rem;     /* 14px: small body, table cells */
+  --font-body: 1rem;            /* 16px: body text */
+  --font-title-card: 1rem;      /* 16px: card and column titles (bold) */
+  --font-title-panel: 1.25rem;  /* 20px: section titles (h2) */
+  --font-title-page: 1.75rem;   /* 28px: page title (h1, one per page) */
+  --font-input: 1rem;           /* 16px in text fields, so iPhone Safari never zooms on focus */
   /* FR-20.4 motion tokens — mirrors theme.ts `transitions`. fast: hover
      feedback; base: open/close; slow: layout shifts. */
   /* BRD 26 §3.5: per-style motion, from the --style-motion-* tokens. */
@@ -799,6 +819,11 @@
 /* FR-18.5: text size scales the root font size, which every rem-based value
    (both this stylesheet's and MUI's typography) builds on — proportions hold,
    unlike browser zoom. Medium is the browser default (16px). */
+html[data-style="tracker"] {
+  /* V77.1 (D-77.1-6): Tracker keeps its dense 14px body. */
+  --font-body: 0.875rem;
+}
+
 :root[data-fontsize="small"] {
   font-size: 14.5px;
 }
@@ -1494,7 +1519,7 @@
   padding: 0 6px;
   border: 1px solid transparent;
   border-radius: var(--style-radius-chip);
-  font-size: 12px;
+  font-size: var(--font-caption);
   font-weight: 700;
   line-height: 18px;
   white-space: nowrap;
@@ -1504,9 +1529,7 @@
 }
 
 .lozenge-upper {
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: var(--font-caption);
 }
 
 /* BRD 26 §5.6 — below 600px the sidebar drawer and the hero card use the
@@ -2014,7 +2037,7 @@ button:focus-visible,
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-foreground);
-  font-size: 11px;
+  font-size: var(--font-caption);
   font-weight: 700;
 }
 
@@ -2255,8 +2278,6 @@ button:focus-visible,
   color: var(--muted-foreground);
   font-size: var(--font-caption);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -2460,8 +2481,6 @@ button:focus-visible,
   margin-top: 6px;
   font-size: var(--font-caption);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-soft);
 }
 
@@ -2486,8 +2505,6 @@ button:focus-visible,
   margin: 0 0 12px;
   font-size: var(--font-caption);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-soft);
 }
 
@@ -2810,8 +2827,6 @@ button:focus-visible,
 .auth-label {
   font-size: var(--font-meta);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--text-label);
 }
 
@@ -3389,8 +3404,6 @@ button:focus-visible,
   margin: 0 0 2px;
   font-size: var(--font-caption);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-soft);
 }
 
@@ -3775,8 +3788,6 @@ button:focus-visible,
 .table-card-label {
   font-size: var(--font-caption);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--text-soft);
 }
 
@@ -4127,7 +4138,7 @@ button:focus-visible,
   }
 
   .quick-add-row input {
-    font-size: 16px;
+    font-size: var(--font-input);
   }
 
   /* Vision Map on a phone (FR-28.3). Each row becomes two lines:
@@ -4221,7 +4232,7 @@ button:focus-visible,
   }
 
   .map-node--dream > .map-row .map-title {
-    font-size: 1.05rem;
+    font-size: var(--font-body);
   }
 
   .map-line {
@@ -4231,7 +4242,7 @@ button:focus-visible,
   /* 16px text stops iOS Safari zooming the page when an input is tapped. */
   .map-tree input,
   .map-filter-bar input {
-    font-size: 16px;
+    font-size: var(--font-input);
   }
 
   /* Quick-add: no hover on touch, so always fully visible. A step or task
@@ -4342,8 +4353,6 @@ button:focus-visible,
   width: 64px;
   font-size: var(--font-caption);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--text-soft);
 }
 
@@ -4485,7 +4494,7 @@ button:focus-visible,
     top: -6px;
     left: 22px;
     color: var(--text-soft);
-    font-size: 11px;
+    font-size: var(--font-caption);
     font-weight: 800;
     line-height: 1;
   }
@@ -4600,7 +4609,7 @@ button:focus-visible,
   position: relative;
   min-width: 0;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--font-caption);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4617,7 +4626,7 @@ button:focus-visible,
   top: 50%;
   transform: translateY(-50%);
   max-width: 220px;
-  font-size: 12px;
+  font-size: var(--font-caption);
   color: var(--muted-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4740,13 +4749,13 @@ button:focus-visible,
 }
 
 .vm-timeline__date--top {
-  font-size: 12px;
+  font-size: var(--font-caption);
   font-weight: 600;
   color: var(--foreground);
 }
 
 .vm-timeline__date--bottom {
-  font-size: 11px;
+  font-size: var(--font-caption);
   color: var(--muted-foreground);
 }
 
@@ -4754,7 +4763,7 @@ button:focus-visible,
   top: 48px;
   height: 22px;
   border-top: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--font-caption);
   line-height: 22px;
   text-align: center;
 }
@@ -4955,7 +4964,7 @@ button:focus-visible,
 /* V17 BL-FR-15: read-only blocker count on dreams and goals. */
 .blocker-rollup {
   display: inline-block;
-  font-size: 0.8rem;
+  font-size: var(--font-meta);
   font-weight: 600;
   color: var(--progress-mid-text);
   text-decoration: underline;
@@ -5201,7 +5210,7 @@ button.inline-edit:hover {
 
 .inline-edit--title,
 .inline-edit-input--title {
-  font-size: 1.5rem;
+  font-size: var(--font-title-page);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -5440,7 +5449,7 @@ button.inline-edit:focus-visible .inline-edit-hint {
   border-radius: 999px;
   background: var(--secondary);
   color: var(--foreground);
-  font-size: 12px;
+  font-size: var(--font-caption);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -5527,7 +5536,7 @@ button.inline-edit:focus-visible .inline-edit-hint {
 .record-audit {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--font-caption);
 }
 
 /* The title links that open the record detail: they look like the title. */
@@ -6295,8 +6304,6 @@ h4 {
   margin: 0;
   color: var(--text-label);
   font-size: var(--font-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .support-record__title {
@@ -6521,7 +6528,7 @@ h4 {
   top: 24px;
   z-index: 1;
   padding: 0 4px;
-  font-size: 11px;
+  font-size: var(--font-caption);
   font-weight: 700;
   line-height: 24px;
   white-space: nowrap;

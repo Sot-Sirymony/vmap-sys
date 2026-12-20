@@ -9,6 +9,7 @@ import { getProgressMetrics } from '../../api/accountApi';
 import type { ProgressMetric } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
 import { useI18n } from '../../i18n/I18nContext';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** FR-75: the six objectives, measured for one person against real data. */
 export function ProgressMetricsCard({ token }: { token: string | null }) {
@@ -34,7 +35,7 @@ export function ProgressMetricsCard({ token }: { token: string | null }) {
           {metrics?.map((metric) => (
             <Box key={metric.id} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
               <Box sx={{ mt: 0.25, flexShrink: 0 }}>
-                {metric.met ? <CheckCircle2 size={16} aria-label={t('Reached')} /> : <Circle size={16} aria-label={t('Not reached yet')} />}
+                {metric.met ? <CheckCircle2 size={ICON_SIZE.control} aria-label={t('Reached')} /> : <Circle size={ICON_SIZE.control} aria-label={t('Not reached yet')} />}
               </Box>
               <Box>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{t(metric.label)}: {t(metric.value)}</Typography>

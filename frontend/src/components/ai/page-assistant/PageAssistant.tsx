@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Bot, LifeBuoy, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { CoachIcon, HelpersIcon } from '../../common/concept-icons';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
@@ -27,6 +28,7 @@ import { SuggestionRating } from '../SuggestionRating';
 import { aiOnFor, basedOn } from '../aiFocus';
 import { PageChangeCard } from './PageChangeCard';
 import { MESSAGE_FIELD_LABELS, OBSTACLE_FIELD_LABELS, PAGE_LABELS, helpFor } from './pageHelp';
+import { ICON_SIZE } from '../../../design/sizes';
 
 /** What the assistant is helping with: an area of the page, and optionally one item. */
 export type PageTopic = { area: string; itemId?: number | null; title?: string | null };
@@ -131,7 +133,7 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
           {!open && (
             <Fab color="primary" aria-label={tr('Open the page assistant')} onClick={() => openFor(current ?? PAGE_TOPIC)}
               sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
-              <Bot size={24} />
+              <CoachIcon size={ICON_SIZE.bar} />
             </Fab>
           )}
         </>
@@ -147,7 +149,7 @@ export function PageHelpButton() {
     return null;
   }
   return (
-    <MuiButton variant="outlined" startIcon={<LifeBuoy size={16} />} onClick={() => context.openFor(PAGE_TOPIC)}
+    <MuiButton variant="outlined" startIcon={<HelpersIcon size={ICON_SIZE.control} />} onClick={() => context.openFor(PAGE_TOPIC)}
       sx={{ minHeight: 40 }}>
       {tr('Help')}
     </MuiButton>
@@ -171,12 +173,12 @@ export function HelpWithThis({ area, itemId, title, label, compact = false }: Re
     // Table rows: an icon only, still at least 40 px to tap (AH-NFR-10).
     return (
       <IconButton size="small" aria-label={ariaLabel} title={tr('Help with this')} onClick={handleClick} sx={{ minWidth: 40, minHeight: 40 }}>
-        <LifeBuoy size={16} />
+        <HelpersIcon size={ICON_SIZE.control} />
       </IconButton>
     );
   }
   return (
-    <MuiButton size="small" variant="text" startIcon={<LifeBuoy size={14} />} aria-label={ariaLabel} onClick={handleClick}
+    <MuiButton size="small" variant="text" startIcon={<HelpersIcon size={ICON_SIZE.inline} />} aria-label={ariaLabel} onClick={handleClick}
       sx={{ minHeight: 40, alignSelf: 'flex-start' }}>
       {tr('Help with this')}
     </MuiButton>
@@ -316,7 +318,7 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
     <Stack spacing={2}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Typography variant="h6" component="h2" tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{tr('Page assistant')}</Typography>
-        <IconButton aria-label={tr('Close')} onClick={onClose} sx={{ minWidth: 40, minHeight: 40 }}><X size={18} /></IconButton>
+        <IconButton aria-label={tr('Close')} onClick={onClose} sx={{ minWidth: 40, minHeight: 40 }}><X size={ICON_SIZE.nav} /></IconButton>
       </Box>
       <Box>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Helping with: {topic}', { topic: topicLabel })}</Typography>

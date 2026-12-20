@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { CheckCircle2, Compass, MoonStar } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import { DreamsIcon, VisionAreasIcon } from '../common/concept-icons';
 import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
@@ -14,6 +15,7 @@ import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import type { Priority, VisionArea } from '../../types/vision';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 // FR-58.1: this product's own already-established category vocabulary
 // (CLAUDE.md's own Vision Area examples), reused here as starter
@@ -195,12 +197,12 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
       {step === 2 && createdArea && (
         <div className="form-grid">
           <p className="field-full wizard-created">
-            <Compass size={16} /> <strong>{createdArea.name}</strong> is on the map. What dreams belong under it?
+            <VisionAreasIcon size={ICON_SIZE.control} /> <strong>{createdArea.name}</strong> is on the map. What dreams belong under it?
           </p>
           {addedDreams.length > 0 && (
             <ul className="field-full wizard-goal-list">
               {addedDreams.map((dream) => (
-                <li key={dream}><CheckCircle2 size={14} /> {dream}</li>
+                <li key={dream}><CheckCircle2 size={ICON_SIZE.inline} /> {dream}</li>
               ))}
             </ul>
           )}
@@ -215,7 +217,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
               {addingDream ? tr('Adding...') : tr('Add dream')}
             </Button>
           </form>
-          <span className="field-full field-hint"><MoonStar size={14} /> {tr('A dream added here can be fleshed out with its own why and success definition any time.')}</span>
+          <span className="field-full field-hint"><DreamsIcon size={ICON_SIZE.inline} /> {tr('A dream added here can be fleshed out with its own why and success definition any time.')}</span>
           <div className="field-full row-actions">
             <Button type="button" onClick={() => { finish(); navigate('/dreams'); }}>{tr('View Dreams')}</Button>
             <Button type="button" variant="secondary" onClick={finish}>{tr('Done')}</Button>

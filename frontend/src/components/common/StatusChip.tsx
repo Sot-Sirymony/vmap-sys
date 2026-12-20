@@ -5,6 +5,7 @@ import type { StatusFamily } from '../../design/tokens';
 import { currentLanguage, tr } from '../../i18n/translate';
 import { statusColor, statusFamily, type StatusToken } from '../../theme';
 import { tintColors } from './TintedChip';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** BRD 25 §5.2 — one icon per meaning family, so status never rests on colour alone (D-25-5). */
 export const STATUS_ICONS: Record<StatusFamily, LucideIcon> = {
@@ -97,7 +98,7 @@ export function StatusChip({ status, variant = 'subtle', label }: StatusChipProp
         verticalAlign: 'middle',
       }}
     >
-      <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+      <Icon size={ICON_SIZE.inline} strokeWidth={1.75} aria-hidden="true" />
       {label ?? statusLabel(status)}
     </Box>
   );

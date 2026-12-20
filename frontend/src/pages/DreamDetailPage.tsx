@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FoldChoice } from '../components/vision-map/tree/treeModel';
 import { RecordCode } from '../components/common/RecordCode';
-import { Bot, ChartGantt, LayoutGrid, ListTree, MoonStar, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
+import { ChartGantt, LayoutGrid, ListTree, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
+import { CoachIcon, DreamsIcon } from '../components/common/concept-icons';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
@@ -55,6 +56,7 @@ import { progressTone } from '../utils/progressTone';
 import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
+import { ICON_SIZE } from '../design/sizes';
 
 /** V16 (TL-FR-01): how one dream is shown. */
 type DreamView = 'tree' | 'timeline';
@@ -291,7 +293,7 @@ export function DreamDetailPage() {
       render: (dream) => (
         <>
           <Link component={RouterLink} to={dreamLink(dream)}>{dream.title}</Link>
-          {dream.moonshot && <Rocket size={14} aria-label={tr('Moonshot')} style={{ color: 'var(--moonshot-fg)', marginLeft: 6, verticalAlign: 'middle' }} />}
+          {dream.moonshot && <Rocket size={ICON_SIZE.inline} aria-label={tr('Moonshot')} style={{ color: 'var(--moonshot-fg)', marginLeft: 6, verticalAlign: 'middle' }} />}
           {dream.archived && <Chip size="small" variant="outlined" label={tr('Archived')} sx={{ ml: 1 }} />}
         </>
       ),
@@ -441,7 +443,7 @@ export function DreamDetailPage() {
                 aria-expanded={filtersOpen}
                 onClick={() => setFiltersOpen((open) => !open)}
               >
-                <SlidersHorizontal size={16} aria-hidden="true" style={{ marginRight: 6 }} />
+                <SlidersHorizontal size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />
                 {filtersOpen ? tr('Hide filters') : tr('Filters')}
                 {!filtersOpen && activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
               </Button>
@@ -501,7 +503,7 @@ export function DreamDetailPage() {
       {overviewMode && !loading && !error && dreams.length === 0 && (
         <EmptyState
           headline={tr('No dreams on the map yet')}
-          icon={MoonStar}
+          icon={DreamsIcon}
           action={<Button type="button" onClick={() => openNewDream(filterVisionAreaId)}>{tr('Create your first dream')}</Button>}
         >
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}
@@ -517,8 +519,8 @@ export function DreamDetailPage() {
             onChange={(_, next: OverviewView | null) => changeOverviewView(next)}
             aria-label={tr('How to show your dreams')}
           >
-            <ToggleButton value="cards"><LayoutGrid size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Cards')}</ToggleButton>
-            <ToggleButton value="table"><Table2 size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Table')}</ToggleButton>
+            <ToggleButton value="cards"><LayoutGrid size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Cards')}</ToggleButton>
+            <ToggleButton value="table"><Table2 size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Table')}</ToggleButton>
           </ToggleButtonGroup>
           <Button onClick={() => openNewDream(filterVisionAreaId)}>{tr('New dream')}</Button>
         </Box>
@@ -559,7 +561,7 @@ export function DreamDetailPage() {
                   sx={{ height: '100%', alignItems: 'stretch' }}
                 >
                   <CardContent sx={{ display: 'grid', gap: 1, height: '100%', alignContent: 'start' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: '0.05em', pr: 4 }} noWrap>
+                    <Typography variant="caption" color="text.secondary" sx={{ pr: 4 }} noWrap>
                       {areaName}
                     </Typography>
                     <Typography sx={{ fontWeight: 600, lineHeight: 1.3, pr: 4 }}>
@@ -568,7 +570,7 @@ export function DreamDetailPage() {
                     </Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                       <StatusBadge status={dream.status} />
-                      {dream.moonshot && <Rocket size={14} aria-label={tr('Moonshot')} style={{ color: 'var(--moonshot-fg)' }} />}
+                      {dream.moonshot && <Rocket size={ICON_SIZE.inline} aria-label={tr('Moonshot')} style={{ color: 'var(--moonshot-fg)' }} />}
                       {dream.targetDate && (
                         <Typography variant="caption" color="text.secondary">target {dream.targetDate}</Typography>
                       )}
@@ -614,8 +616,8 @@ export function DreamDetailPage() {
             onChange={(_, next: DreamView | null) => changeDreamView(next)}
             aria-label={tr('How to show this dream')}
           >
-            <ToggleButton value="tree"><ListTree size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Tree')}</ToggleButton>
-            <ToggleButton value="timeline"><ChartGantt size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
+            <ToggleButton value="tree"><ListTree size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Tree')}</ToggleButton>
+            <ToggleButton value="timeline"><ChartGantt size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
           </ToggleButtonGroup>
           {dreamView === 'timeline' && (
             <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
@@ -629,7 +631,7 @@ export function DreamDetailPage() {
                   setPanelClosedFor(panelClosedFor.filter((id) => id !== selectedDream.id));
                 }
               }}>
-              <Bot size={16} aria-hidden="true" style={{ marginRight: 6 }} />
+              <CoachIcon size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />
               {assistantOn ? tr('Hide assistant') : tr('Show assistant')}
             </Button>
           )}
@@ -638,8 +640,8 @@ export function DreamDetailPage() {
               onClick={() => setPanelClosedFor(panelClosedFor.includes(selectedDream.id)
                 ? panelClosedFor.filter((id) => id !== selectedDream.id) : [...panelClosedFor, selectedDream.id])}>
               {panelClosedFor.includes(selectedDream.id)
-                ? <><PanelRightOpen size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Show dream panel')}</>
-                : <><PanelRightClose size={16} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Hide dream panel')}</>}
+                ? <><PanelRightOpen size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Show dream panel')}</>
+                : <><PanelRightClose size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Hide dream panel')}</>}
             </Button>
           )}
         </Box>

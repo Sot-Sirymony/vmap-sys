@@ -747,7 +747,7 @@ export function TimelineView({
               >
                 <Typography
                   variant="overline"
-                  sx={{ position: 'sticky', left: 0, px: 1.5, color: 'text.secondary', letterSpacing: '0.05em', lineHeight: `${ROW_HEIGHT}px` }}
+                  sx={{ position: 'sticky', left: 0, px: 1.5, color: 'text.secondary', lineHeight: `${ROW_HEIGHT}px` }}
                 >
                   {item.label}
                 </Typography>

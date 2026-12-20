@@ -9,6 +9,7 @@ import { tr } from '../../i18n/translate';
 import type { PlanStatusStage } from '../../types/vision';
 import { builderPath, OLD_PAGE, rowAction, stagePath } from './checklistActions';
 import { missingTotal, NOTHING_NEEDED_ROWS, ROW_NAMES, rowDetail, stateOf } from './checklistText';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Props = {
   stage: PlanStatusStage;
@@ -49,7 +50,7 @@ export function ChecklistRow({ stage, dreamId, primary, expanded, onToggle, onOp
       <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexDirection: { xs: 'column', sm: 'row' } }}>
         <Box sx={{ display: 'flex', gap: 1.5, flex: 1, minWidth: 0 }}>
           <Box sx={{ mt: 0.25, flexShrink: 0, color: state === 'TODO' ? 'text.secondary' : 'success.main' }} aria-hidden>
-            <Icon size={18} />
+            <Icon size={ICON_SIZE.nav} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -62,7 +63,7 @@ export function ChecklistRow({ stage, dreamId, primary, expanded, onToggle, onOp
             )}
             {canExpand && (
               <MuiButton size="small" variant="text" aria-expanded={expanded} aria-controls={listId} onClick={onToggle}
-                endIcon={expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />} sx={{ px: 0, mt: 0.5 }}>
+                endIcon={expanded ? <ChevronUp size={ICON_SIZE.inline} /> : <ChevronDown size={ICON_SIZE.inline} />} sx={{ px: 0, mt: 0.5 }}>
                 {expanded ? tr('Hide what is missing') : tr('Show what is missing')}
               </MuiButton>
             )}

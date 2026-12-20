@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '../common/Button';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * BRD 41 §5.2 / D-41-15 — click-to-edit for one text field of the record
@@ -113,7 +114,7 @@ export function InlineEditText({
           aria-label={tr('Edit {label}', { label })}
         >
           <span className="inline-edit-value">{value || <span className="inline-edit-empty">{placeholder ?? tr('Add {label}', { label: label.toLowerCase() })}</span>}</span>
-          <Pencil size={14} aria-hidden className="inline-edit-hint" />
+          <Pencil size={ICON_SIZE.inline} aria-hidden className="inline-edit-hint" />
         </button>
       </Tag>
     );

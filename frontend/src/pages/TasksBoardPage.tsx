@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { CheckSquare, GripVertical, ListChecks } from 'lucide-react';
+import { GripVertical, ListChecks } from 'lucide-react';
+import { TasksIcon } from '../components/common/concept-icons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
@@ -68,6 +69,7 @@ import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { ICON_SIZE } from '../design/sizes';
 
 const columns: WorkStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING', 'BLOCKED', 'COMPLETED', 'PAUSED'];
 const blockerCategories: ObstacleType[] = ['KNOWLEDGE', 'SKILL', 'TIME', 'MONEY', 'DECISION', 'PARTNER', 'MOTIVATION'];
@@ -634,7 +636,7 @@ export function TasksBoardPage() {
       // A grip beside the number says "drag this row" at a glance.
       render: (task) => (
         <span className="order-cell">
-          {!task.archived && <GripVertical size={16} aria-hidden="true" className="order-grip" />}
+          {!task.archived && <GripVertical size={ICON_SIZE.control} aria-hidden="true" className="order-grip" />}
           {orderNumber.get(task.id) ?? '—'}
         </span>
       ),
@@ -1041,7 +1043,7 @@ export function TasksBoardPage() {
       {!weekView && !crud.loading && crud.items.length === 0 ? (
         <EmptyState
           headline={tr('No tasks yet')}
-          icon={CheckSquare}
+          icon={TasksIcon}
           action={
             steps.length === 0 ? (
               <Button type="button" onClick={() => navigate('/steps?create=step')}>{tr('Create a step first')}</Button>
@@ -1173,7 +1175,7 @@ export function TasksBoardPage() {
                 {followUps.byRecord.get(followUpKey('TASK', task.id)) && <FollowUpSourceIcon followUp={followUps.byRecord.get(followUpKey('TASK', task.id))!} />}
                 {checklistCounts.get(task.id) && (
                   <span className="checklist-count" aria-label={tr('Checklist: {done} of {total} done', { done: checklistCounts.get(task.id)!.done, total: checklistCounts.get(task.id)!.total })}>
-                    <ListChecks size={12} aria-hidden />{checklistCounts.get(task.id)!.done}/{checklistCounts.get(task.id)!.total}
+                    <ListChecks size={ICON_SIZE.inline} aria-hidden />{checklistCounts.get(task.id)!.done}/{checklistCounts.get(task.id)!.total}
                   </span>
                 )}
                 <PriorityBadge priority={task.priority} />

@@ -22,6 +22,7 @@ import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { StatusBadge } from '../common/StatusBadge';
 import { Textarea } from '../common/Textarea';
+import { ICON_SIZE } from '../../design/sizes';
 
 const CHANNELS: ContactChannel[] = ['CALL', 'MESSAGE', 'MEETING', 'EMAIL', 'OTHER'];
 
@@ -140,7 +141,7 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
             </div>
           ))}
           {points.length < 20 && (
-            <Button type="button" variant="secondary" startIcon={<Plus size={14} />}
+            <Button type="button" variant="secondary" startIcon={<Plus size={ICON_SIZE.inline} />}
               onClick={() => setPoints((current) => [...current, { text: '', dueDate: '', makeTask: true }])}>
               {tr('Add a point')}
             </Button>

@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { GripVertical } from 'lucide-react';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type PointerReorderOptions = {
   /** Off while reordering makes no sense (another sort order, a server-paged list). */
@@ -157,7 +158,7 @@ export function usePointerReorder({ enabled, orderedIds, onReorder, canDrop, can
         onDragStart={(event) => event.preventDefault()}
         onKeyDown={(event) => handleKeyDown(event, id)}
       >
-        <GripVertical size={18} aria-hidden="true" />
+        <GripVertical size={ICON_SIZE.nav} aria-hidden="true" />
       </button>
     );
   }

@@ -17,6 +17,7 @@ import { MARKER_INFO } from './TimelineLegend';
 import { BAR_HEIGHT, ROW_HEIGHT } from './timelineScale';
 import { KIND_LABEL, barSentences, shortDay } from './timelineText';
 import type { Shift } from './useBarShift';
+import { ICON_SIZE } from '../../../design/sizes';
 
 const ADD_CHILD_LABEL: Record<Exclude<TimelineKind, 'task'>, string> = {
   dream: 'Add a goal to {title}',
@@ -60,7 +61,7 @@ export function TimelineRowMenu({ row, actions }: { row: TimelineRow; actions: R
         onClick={(event) => { event.stopPropagation(); setAnchor(event.currentTarget); }}
         sx={{ flex: 'none', p: 0.25 }}
       >
-        <MoreVertical size={14} aria-hidden="true" />
+        <MoreVertical size={ICON_SIZE.inline} aria-hidden="true" />
       </IconButton>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
         {items.filter(Boolean)}
@@ -182,14 +183,14 @@ export function TimelineRowView({ row, ctx }: { row: TimelineRow; ctx: RowContex
             aria-label={isExpanded ? t('Collapse {title}', { title: row.title }) : t('Expand {title}', { title: row.title })}
             onClick={() => ctx.onToggle(row.key)}
           >
-            {isExpanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+            {isExpanded ? <ChevronDown size={ICON_SIZE.control} aria-hidden="true" /> : <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
           </button>
         ) : (
           <Box sx={{ width: 24, flex: 'none' }} />
         )}
         <Typography variant="caption" color="text.secondary" sx={{ flex: 'none' }}><RecordCode code={row.code} /></Typography>
         {readOnly ? (
-          <Typography sx={{ fontSize: 14, fontWeight: isDream ? 700 : row.kind === 'goal' ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+          <Typography sx={{ fontSize: 'var(--font-body-sm)', fontWeight: isDream ? 700 : row.kind === 'goal' ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
             {row.title}
           </Typography>
         ) : (
@@ -199,7 +200,7 @@ export function TimelineRowView({ row, ctx }: { row: TimelineRow; ctx: RowContex
             underline="hover"
             color="inherit"
             onClick={() => ctx.onOpen(row)}
-            sx={{ fontSize: 14, fontWeight: isDream ? 700 : row.kind === 'goal' ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', minWidth: 0 }}
+            sx={{ fontSize: 'var(--font-body-sm)', fontWeight: isDream ? 700 : row.kind === 'goal' ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', minWidth: 0 }}
           >
             {row.title}{row.archived ? ` ${t('(archived)')}` : ''}
           </Link>
@@ -212,11 +213,11 @@ export function TimelineRowView({ row, ctx }: { row: TimelineRow; ctx: RowContex
             title={t(ADD_CHILD_LABEL[row.kind], { title: row.title })}
             onClick={() => ctx.onQuickAdd?.(row)}
           >
-            <Plus size={14} aria-hidden="true" />
+            <Plus size={ICON_SIZE.inline} aria-hidden="true" />
           </button>
         )}
         {ctx.actions && <TimelineRowMenu row={row} actions={ctx.actions} />}
-        {row.blocked && <Ban size={14} aria-label={t('Blocked')} style={{ flex: 'none', color: ctx.statusHue('BLOCKED') }} />}
+        {row.blocked && <Ban size={ICON_SIZE.inline} aria-label={t('Blocked')} style={{ flex: 'none', color: ctx.statusHue('BLOCKED') }} />}
         {late && <span className="vm-timeline__late">{t('Late')}</span>}
       </Box>
       <Box sx={{ position: 'relative', minWidth: trackWidth, flexGrow: 1 }}>
@@ -287,7 +288,7 @@ export function TimelineRowView({ row, ctx }: { row: TimelineRow; ctx: RowContex
                 aria-label={text}
                 style={{ left: (marker.day - rangeStart) * pxPerDay + pxPerDay / 2 - 8, top: lane === 0 ? 2 : 18, color: info.colour }}
               >
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={ICON_SIZE.control} aria-hidden="true" />
               </button>
             </Tooltip>
           );
@@ -300,7 +301,7 @@ export function TimelineRowView({ row, ctx }: { row: TimelineRow; ctx: RowContex
               aria-label={completedText(row, ctx.formatDay, t)}
               style={{ left: (row.completedOn - rangeStart) * pxPerDay + pxPerDay / 2 - 8, color: 'var(--progress-done)' }}
             >
-              <CircleCheck size={16} aria-hidden="true" />
+              <CircleCheck size={ICON_SIZE.control} aria-hidden="true" />
             </button>
           </Tooltip>
         )}

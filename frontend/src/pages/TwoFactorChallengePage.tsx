@@ -12,6 +12,7 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import type { TwoFactorChallenge } from '../types/auth';
 import { saveDeviceToken } from '../utils/deviceToken';
+import { ICON_SIZE } from '../design/sizes';
 
 const RESEND_AFTER_SECONDS = 60;
 
@@ -109,7 +110,7 @@ export function TwoFactorChallengePage() {
     <AuthLayout brand={false}>
       <div className="auth-status">
         <span className="auth-status-icon auth-status-icon--link">
-          <ShieldCheck size={28} />
+          <ShieldCheck size={ICON_SIZE.bar} />
         </span>
         <h1 className="auth-status-title">{tr('Two-step sign-in')}</h1>
         <p className="auth-status-text">{prompt}</p>

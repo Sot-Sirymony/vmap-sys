@@ -7,10 +7,12 @@ import CardHeader from '@mui/material/CardHeader';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Ban, CheckCircle2, CircleAlert, GitBranch, MapPinOff, MoonStar, Rocket, Target, TrendingDown } from 'lucide-react';
+import { Ban, CheckCircle2, CircleAlert, GitBranch, MapPinOff, Rocket, TrendingDown } from 'lucide-react';
+import { DreamsIcon, GoalsIcon } from '../common/concept-icons';
 import type { LucideIcon } from 'lucide-react';
 import type { DashboardAttention } from '../../types/vision';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type Finding = {
   key: string;
@@ -69,7 +71,7 @@ function buildFindings(attention: DashboardAttention, visionAreaId?: string): Fi
     },
     {
       key: 'dreams-no-goals',
-      icon: MoonStar,
+      icon: DreamsIcon,
       count: attention.dreamsWithoutGoals.length,
       title: tr('Dreams with no goals'),
       why: 'A dream with no goals is still a wish — nothing can be executed on it.',
@@ -78,7 +80,7 @@ function buildFindings(attention: DashboardAttention, visionAreaId?: string): Fi
     },
     {
       key: 'goals-no-steps',
-      icon: Target,
+      icon: GoalsIcon,
       count: attention.goalsWithoutSteps.length,
       title: tr('Goals with no steps'),
       why: 'This goal has no path to it yet.',
@@ -138,7 +140,7 @@ export function AttentionPanel({ attention, visionAreaId }: { attention: Dashboa
       <Card>
         <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 2.5 }}>
           <Box sx={{ color: semanticTints.positive.fg, display: 'flex' }}>
-            <CheckCircle2 size={18} />
+            <CheckCircle2 size={ICON_SIZE.nav} />
           </Box>
           <Box>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Your map holds together')}</Typography>
@@ -159,7 +161,7 @@ export function AttentionPanel({ attention, visionAreaId }: { attention: Dashboa
       <CardHeader
         avatar={
           <Box sx={{ color: semanticTints.warning.fg, display: 'flex' }}>
-            <CircleAlert size={20} />
+            <CircleAlert size={ICON_SIZE.bar} />
           </Box>
         }
         title={tr('Needs your attention')}
@@ -194,7 +196,7 @@ export function AttentionPanel({ attention, visionAreaId }: { attention: Dashboa
                   color: semanticTints.warning.fg,
                 }}
               >
-                <finding.icon size={20} />
+                <finding.icon size={ICON_SIZE.bar} />
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
@@ -202,7 +204,7 @@ export function AttentionPanel({ attention, visionAreaId }: { attention: Dashboa
                   <Chip
                     size="small"
                     label={tr(finding.count === 1 ? tr('1 issue') : '{count} issues', { count: finding.count })}
-                    sx={{ height: 20, fontWeight: 700, fontSize: '0.625rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                    sx={{ height: 20, fontWeight: 700, fontSize: 'var(--font-caption)' }}
                   />
                 </Stack>
                 <Typography variant="caption" color="text.secondary">{finding.why}</Typography>

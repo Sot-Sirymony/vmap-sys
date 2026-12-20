@@ -1,6 +1,6 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Network, Palette, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout } from 'lucide-react';
+import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Palette, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import {
   BuildPlanIcon, ChainAssessmentIcon, ChainPlansIcon, CharacterIcon, ChecklistIcon, CoachIcon, CriticismIcon, DailyLogIcon,
@@ -8,7 +8,7 @@ import {
   PartnersIcon, PassionIcon, ProfileIcon, RelationshipIcon, RequestsIcon, SessionPathIcon, SetbacksIcon, StepsIcon,
   StreamlineIcon, StrengthsIcon, TasksIcon, TodayIcon, VersesIcon, VisionAreasIcon, VisionMapIcon, WeeklyReviewIcon,
   WorkStyleIcon,
-} from './sidebar-icons';
+} from '../common/concept-icons';
 
 /** V77 (FR-77-14, D-77-5): the attention count a link shows. */
 export type NavSignal = 'today' | 'obstacles' | 'requests' | 'weeklyReview' | 'monthlyReview';
@@ -202,7 +202,7 @@ export const UNHIDEABLE_LINKS = ['/today'];
 
 /** V37 (D-37-3): the tabs shared by the Vision Map pages. */
 export const visionMapTabs: NavItem[] = [
-  { to: '/vision-map', label: tr('Map'), icon: Network },
+  { to: '/vision-map', label: tr('Map'), icon: VisionMapIcon },
   // V16 (TL-FR-05): every dream on one calendar.
   { to: '/vision-map/timeline', label: tr('Timeline'), icon: ChartGantt },
   // V18 (MR-FR-01): plan health and documents to share.

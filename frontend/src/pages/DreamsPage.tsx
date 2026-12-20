@@ -15,7 +15,8 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { MoonStar, Rocket, TriangleAlert } from 'lucide-react';
+import { Rocket, TriangleAlert } from 'lucide-react';
+import { DreamsIcon } from '../components/common/concept-icons';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
@@ -63,6 +64,7 @@ import { tr } from '../i18n/translate';
 import { safeHttpUrl } from '../utils/safeUrl';
 import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { useSessionDraft } from '../hooks/useSessionDraft';
+import { ICON_SIZE } from '../design/sizes';
 
 export function DreamsPage() {
   const { token } = useAuth();
@@ -471,7 +473,7 @@ export function DreamsPage() {
             {dream.moonshot && (
               <Tooltip title={dream.moonshotVision || tr('Moonshot dream')} arrow>
                 <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet }} role="img" aria-label={tr('Moonshot dream')}>
-                  <Rocket size={16} />
+                  <Rocket size={ICON_SIZE.control} />
                 </Box>
               </Tooltip>
             )}
@@ -479,7 +481,7 @@ export function DreamsPage() {
               // FR-51.2: fixed top-down deadline, but a goal now runs past it — informational only.
               <Tooltip title={dream.scheduleOverrunDetail || tr('A goal runs past this dream\'s fixed target date.')} arrow>
                 <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)' }} role="img" aria-label={tr('Schedule overrun')}>
-                  <TriangleAlert size={16} />
+                  <TriangleAlert size={ICON_SIZE.control} />
                 </Box>
               </Tooltip>
             )}
@@ -846,7 +848,7 @@ export function DreamsPage() {
       {!crud.loading && crud.items.length === 0 && !hasFilters ? (
         <EmptyState
           headline={tr('No dreams yet')}
-          icon={MoonStar}
+          icon={DreamsIcon}
           action={
             visionAreas.length === 0 ? (
               <Button type="button" onClick={() => navigate('/vision-areas?create=area')}>{tr('Create a vision area first')}</Button>
@@ -911,14 +913,14 @@ export function DreamsPage() {
                 {dream.moonshot && (
                   <Tooltip title={dream.moonshotVision || tr('Moonshot dream')} arrow>
                     <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet, mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Moonshot dream')}>
-                      <Rocket size={16} />
+                      <Rocket size={ICON_SIZE.control} />
                     </Box>
                   </Tooltip>
                 )}
                 {dream.scheduleOverrun && (
                   <Tooltip title={dream.scheduleOverrunDetail || tr('A goal runs past this dream\'s fixed target date.')} arrow>
                     <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)', mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Schedule overrun')}>
-                      <TriangleAlert size={16} />
+                      <TriangleAlert size={ICON_SIZE.control} />
                     </Box>
                   </Tooltip>
                 )}

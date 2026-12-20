@@ -11,6 +11,7 @@ import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import { type BuilderStage, STAGES } from './draftModel';
 import type { Problem, StageMark } from './problems';
+import { ICON_SIZE } from '../../design/sizes';
 
 function markText(mark: StageMark) {
   if (mark.state === 'fix') {
@@ -60,7 +61,7 @@ export function BuilderStepper({ stage, marks, onChoose }: {
                   variant={current ? 'contained' : 'outlined'} size="small"
                   sx={{ textTransform: 'none', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', py: 0.5, height: '100%' }}>
                   <Box component="span" sx={{ fontWeight: 600 }}>{`${position + 1}. ${tr(item.label)}`}</Box>
-                  <Box component="span" sx={{ fontSize: '0.75rem', color: current ? 'inherit' : markColor(mark) }}>{markText(mark)}</Box>
+                  <Box component="span" sx={{ fontSize: 'var(--font-caption)', color: current ? 'inherit' : markColor(mark) }}>{markText(mark)}</Box>
                 </MuiButton>
               )}
             </Box>
@@ -148,7 +149,7 @@ export function ThingsToFix({ open, problems, onClose, onShowMe }: {
       slotProps={{ paper: { sx: { width: phone ? '100%' : 420, p: 2 }, role: 'dialog', 'aria-labelledby': 'pb-fix-title' } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
         <Typography id="pb-fix-title" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Things to fix')}</Typography>
-        <IconButton aria-label={tr('Close')} onClick={onClose}><X size={18} /></IconButton>
+        <IconButton aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.nav} /></IconButton>
       </Box>
       {shown.length === 0 && <Typography variant="body2">{tr('Nothing to fix')}</Typography>}
       {STAGES.map((stage) => {

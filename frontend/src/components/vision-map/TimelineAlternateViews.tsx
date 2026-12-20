@@ -14,6 +14,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import type { TimelineKind, TimelineMarker, TimelineRow, UndatedRow } from '../../utils/timeline';
 import { weekEndDay } from './timeline/timelineScale';
 import { KIND_LABEL, shortDay } from './timeline/timelineText';
+import { ICON_SIZE } from '../../design/sizes';
 
 /** What both views need from the timeline that hosts them. */
 type SharedProps = {
@@ -132,7 +133,7 @@ export function TimelineAgenda({
     <Box component="li" key={entry.key} sx={{ display: 'flex', gap: 1.5, px: 1.5, py: 1, borderTop: 1, borderColor: 'divider', minWidth: 0 }}>
       {entry.row ? (
         <Box sx={{ minWidth: 0, display: 'grid', gap: 0.25 }}>
-          <Link component="button" type="button" onClick={() => onOpen(entry.row!)} sx={{ textAlign: 'left', fontSize: 14, overflowWrap: 'anywhere' }}>
+          <Link component="button" type="button" onClick={() => onOpen(entry.row!)} sx={{ textAlign: 'left', fontSize: 'var(--font-body-sm)', overflowWrap: 'anywhere' }}>
             {t(KIND_LABEL[entry.row.kind])} {entry.row.code} · {entry.row.title}
           </Link>
           <Typography variant="caption" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -140,7 +141,7 @@ export function TimelineAgenda({
             <Box component="span" sx={{ color: 'text.secondary' }}>{statusLabel(entry.row)} · {entry.row.progress}%</Box>
             {entry.row.blocked && (
               <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-                <Ban size={12} aria-hidden="true" />{t('Blocked')}
+                <Ban size={ICON_SIZE.inline} aria-hidden="true" />{t('Blocked')}
               </Box>
             )}
           </Typography>
@@ -166,7 +167,7 @@ export function TimelineAgenda({
         : null))}
       {undated.length > 0 && section('undated', `${t('Undated')} (${undated.length})`, undated.map((item) => (
         <Box component="li" key={item.key} sx={{ px: 1.5, py: 1, borderTop: 1, borderColor: 'divider' }}>
-          <Link component="button" type="button" onClick={() => onOpen(item as unknown as TimelineRow)} sx={{ textAlign: 'left', fontSize: 14, overflowWrap: 'anywhere' }}>
+          <Link component="button" type="button" onClick={() => onOpen(item as unknown as TimelineRow)} sx={{ textAlign: 'left', fontSize: 'var(--font-body-sm)', overflowWrap: 'anywhere' }}>
             {t(KIND_LABEL[item.kind])} {item.code} · {item.title}
           </Link>
         </Box>

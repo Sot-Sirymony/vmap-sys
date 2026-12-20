@@ -3,6 +3,7 @@ import Card from '@mui/material/Card';
 import ButtonBase from '@mui/material/ButtonBase';
 import { ChevronDown, ListFilter } from 'lucide-react';
 import { tr } from '../../i18n/translate';
+import { ICON_SIZE } from '../../design/sizes';
 
 type FilterPanelProps = {
   children: ReactNode;
@@ -37,11 +38,11 @@ export function FilterPanel({ children, activeCount = 0, lead }: FilterPanelProp
         aria-expanded={open}
         aria-controls={contentId}
       >
-        <ListFilter size={16} aria-hidden />
+        <ListFilter size={ICON_SIZE.control} aria-hidden />
         <span>{tr('Filters')}</span>
         {activeCount > 0 && <span className="filter-panel-count">{activeCount}</span>}
         <ChevronDown
-          size={16}
+          size={ICON_SIZE.control}
           aria-hidden
           className={`filter-panel-chevron${open ? ' filter-panel-chevron--open' : ''}`}
         />

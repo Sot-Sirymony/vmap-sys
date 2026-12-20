@@ -160,7 +160,7 @@ export function ModuleHelpCard({ token, module, rows, onUseDraft }: Readonly<Pro
                   <TextField size="small" fullWidth multiline label={tr('Your answer')} sx={{ mt: 1 }}
                     value={answers[questionIndex] ?? ''}
                     onChange={(event) => setAnswers((current) => current.map((item, index) => (index === questionIndex ? event.target.value : item)))}
-                    slotProps={{ htmlInput: { maxLength: 2000, style: { fontSize: 16 } } }} />
+                    slotProps={{ htmlInput: { maxLength: 2000, style: { fontSize: 'var(--font-input)' } } }} />
                   {questionIndex < help.questions.length - 1 && (
                     <Box sx={{ mt: 1 }}>
                       <Button variant="secondary" onClick={() => setQuestionIndex(questionIndex + 1)}>{tr('Next question')}</Button>
@@ -212,7 +212,7 @@ export function ModuleHelpCard({ token, module, rows, onUseDraft }: Readonly<Pro
               </Box>
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', mt: 1 }}>
                 <TextField size="small" label={tr('Or say what to change')} value={note} onChange={(event) => setNote(event.target.value)}
-                  sx={{ flex: '1 1 240px' }} slotProps={{ htmlInput: { maxLength: 300, style: { fontSize: 16 } } }} />
+                  sx={{ flex: '1 1 240px' }} slotProps={{ htmlInput: { maxLength: 300, style: { fontSize: 'var(--font-input)' } } }} />
                 <Button variant="secondary" disabled={busy || !note.trim()} onClick={() => refine()}>{tr('Refine')}</Button>
               </Box>
             </Box>

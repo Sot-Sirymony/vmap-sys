@@ -21,6 +21,7 @@ import { PageSection } from './PageSection';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
 import { JourneyCard, ModuleNextCard } from '../components/modules/ModulesListHelpers';
 import { can } from '../utils/permissions';
+import { ICON_SIZE } from '../design/sizes';
 
 const STAGE_LABELS: Record<ModuleStage, string> = {
   BREAK_CHAINS: 'Break barriers',
@@ -103,7 +104,7 @@ export function ModulesPage() {
             const Icon = STATUS_ICONS[module.status];
             const body = (
               <CardContent sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                <Box sx={{ mt: 0.25, flexShrink: 0 }}><Icon size={18} aria-hidden /></Box>
+                <Box sx={{ mt: 0.25, flexShrink: 0 }}><Icon size={ICON_SIZE.nav} aria-hidden /></Box>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     {module.position}. {t(STAGE_LABELS[module.stage])}{module.status === 'LOCKED' ? ` · ${t('Locked')}` : ''}{module.status === 'COMPLETED' ? ` · ${t('Done')}` : ''}

@@ -1433,18 +1433,20 @@ export function createAppTheme({
       // body text costs legibility for nothing — the effect reads as deliberate
       // at 1.25rem and up, and as a rendering fault below it.
       // BRD 43 (D-43-4): headings take the heading stack (a Display or Handwriting font, if chosen).
-      h1: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.3, letterSpacing: headingLetterSpacing(style) },
-      h2: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.25rem', fontWeight: 600, lineHeight: 1.35, letterSpacing: headingLetterSpacing(style) },
-      h3: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-      h4: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-      h5: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-      h6: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-      subtitle1: { fontSize: '0.9rem', fontWeight: 600, lineHeight: 1.4 },
-      subtitle2: { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.4 },
+      // V77.1 (D-77.1-6): DESIGN.md's scale. Page title 28px heavy, section 20px, card 16px bold,
+      // body 16px (Tracker 14px), small body 14px, label 13px bold, caption 12px. No uppercase.
+      h1: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.75rem', fontWeight: 800, lineHeight: 1.2, letterSpacing: headingLetterSpacing(style) },
+      h2: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.25rem', fontWeight: 700, lineHeight: 1.3, letterSpacing: headingLetterSpacing(style) },
+      h3: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
+      h4: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
+      h5: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
+      h6: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
+      subtitle1: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.45 },
+      subtitle2: { fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.4 },
       body1: { fontSize: shape.bodySize, lineHeight: shape.bodyLineHeight },
       body2: { fontSize: '0.875rem', lineHeight: 1.45 },
       caption: { fontSize: '0.75rem', lineHeight: 1.4 },
-      overline: { fontSize: '0.75rem', fontWeight: 600, lineHeight: 1.4 },
+      overline: { fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.4, textTransform: 'none', letterSpacing: 0 },
     },
     components: {
       // MUI's contained Button defaults to uppercase text + a drop shadow;
@@ -1533,7 +1535,7 @@ export function createAppTheme({
           startIcon: { marginRight: 6, '& > *:nth-of-type(1)': { fontSize: '1.05em' } },
           sizeSmall: { minHeight: 32, paddingBlock: 4 },
           sizeMedium: { minHeight: 38, paddingBlock: 6 },
-          sizeLarge: { minHeight: 46, paddingBlock: 8, fontSize: '0.95rem' },
+          sizeLarge: { minHeight: 46, paddingBlock: 8, fontSize: '1rem' },
         },
       },
       MuiOutlinedInput: {

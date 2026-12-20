@@ -1,10 +1,12 @@
 import { Link } from 'react-router';
 import Tooltip from '@mui/material/Tooltip';
-import { Handshake, LifeBuoy, Mail, MessagesSquare, OctagonAlert } from 'lucide-react';
+import { Mail, MessagesSquare } from 'lucide-react';
+import { HelpersIcon, ObstaclesIcon, PartnersIcon } from '../common/concept-icons';
 import { tr } from '../../i18n/translate';
 import type { FollowUp, FollowUpSourceType } from '../../types/vision';
+import { ICON_SIZE } from '../../design/sizes';
 
-const ICONS = { OBSTACLE: OctagonAlert, OBSTACLE_HELPER: LifeBuoy, PARTNER: Handshake, MESSAGE: Mail, CONTACT_POINT: MessagesSquare } as const;
+const ICONS = { OBSTACLE: ObstaclesIcon, OBSTACLE_HELPER: HelpersIcon, PARTNER: PartnersIcon, MESSAGE: Mail, CONTACT_POINT: MessagesSquare } as const;
 
 /** V42: the kind of source in words, for labels and tooltips. */
 export function sourceKindLabel(type: FollowUpSourceType): string {
@@ -55,7 +57,7 @@ export function FollowUpSourceIcon({ followUp }: { followUp: FollowUp }) {
   return (
     <Tooltip title={sentence}>
       <Link to={sourcePath(followUp)} className="follow-up-source" aria-label={sentence}>
-        <Icon size={14} aria-hidden />
+        <Icon size={ICON_SIZE.inline} aria-hidden />
       </Link>
     </Tooltip>
   );
@@ -66,7 +68,7 @@ export function FollowUpSourceLink({ followUp }: { followUp: FollowUp }) {
   const Icon = ICONS[followUp.sourceType];
   return (
     <span className="follow-up-source-line">
-      <Icon size={14} aria-hidden />
+      <Icon size={ICON_SIZE.inline} aria-hidden />
       <span>{sourceKindLabel(followUp.sourceType)}:</span>
       <Link to={sourcePath(followUp)}>{followUp.sourceLabel}</Link>
       {followUp.sourceArchived && <span className="record-panel-meta">{tr('(archived)')}</span>}

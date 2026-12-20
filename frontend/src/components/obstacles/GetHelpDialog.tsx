@@ -47,6 +47,7 @@ import { MAX_HELPERS } from './ObstacleHelperPicker';
 import {
   QuestionsCard, RuleList, SuggestButton, Suggested, SuggestionCard, hasMustFailure, useGetHelpAssistant,
 } from './GetHelpAssistant';
+import { ICON_SIZE } from '../../design/sizes';
 
 const OBSTACLE_TYPES = Object.keys(obstacleTypeLabels) as ObstacleType[];
 const SEVERITIES = Object.keys(severityLabels) as Severity[];
@@ -628,7 +629,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
     <Dialog open onClose={close} maxWidth="md" fullWidth fullScreen={!wide} aria-labelledby="get-help-title">
       <DialogTitle id="get-help-title" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         {tr('Get help')}
-        <IconButton aria-label={tr('Close')} onClick={close} size="small"><X size={18} /></IconButton>
+        <IconButton aria-label={tr('Close')} onClick={close} size="small"><X size={ICON_SIZE.nav} /></IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
         {stage < 4 && (wide ? (

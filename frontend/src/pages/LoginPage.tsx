@@ -14,6 +14,7 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
+import { ICON_SIZE } from '../design/sizes';
 
 // Only the email is stored. The password is never written to disk by this app —
 // the autoComplete attributes below hand that job to the browser's own password
@@ -114,7 +115,7 @@ export function LoginPage() {
           name="email"
           autoComplete="username"
           placeholder="you@company.com"
-          icon={<Mail size={18} />}
+          icon={<Mail size={ICON_SIZE.nav} />}
           value={email}
           onChange={setEmail}
           required
@@ -125,7 +126,7 @@ export function LoginPage() {
           name="password"
           autoComplete="current-password"
           placeholder="••••••••"
-          icon={<Lock size={18} />}
+          icon={<Lock size={ICON_SIZE.nav} />}
           revealable
           value={password}
           onChange={setPassword}

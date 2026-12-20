@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { ChevronRight } from 'lucide-react';
+import { ICON_SIZE } from '../../design/sizes';
 
 type MobileCollapseProps = {
   /** The button text on phones, e.g. "Show the progress trend". */
@@ -39,7 +40,7 @@ export function MobileCollapse({ label, children }: MobileCollapseProps) {
         }}
       >
         {label}
-        <ChevronRight size={18} aria-hidden="true" />
+        <ChevronRight size={ICON_SIZE.nav} aria-hidden="true" />
       </Box>
       <Box id={regionId} hidden={!open}>{open && children}</Box>
     </Box>

@@ -27,6 +27,7 @@ import { localDateIso } from '../utils/localDate';
 import { useI18n } from '../i18n/I18nContext';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { ICON_SIZE } from '../design/sizes';
 
 /**
  * FR-65: the dated logs. Fears are written here and attitude history is read
@@ -204,15 +205,15 @@ export function JournalPage() {
                       </Box>
                       {entry.archived ? (
                         <IconButton size="small" aria-label={t('Restore {name}', { name: entry.fear })} onClick={() => void handleRestore(entry.id)}>
-                          <RotateCcw size={14} />
+                          <RotateCcw size={ICON_SIZE.inline} />
                         </IconButton>
                       ) : (
                         <>
                           <IconButton size="small" aria-label={t('Edit {name}', { name: entry.fear })} onClick={() => startEdit(entry)}>
-                            <Pencil size={14} />
+                            <Pencil size={ICON_SIZE.inline} />
                           </IconButton>
                           <IconButton size="small" aria-label={t('Remove {name}', { name: entry.fear })} onClick={() => void handleArchive(entry.id)}>
-                            <X size={14} />
+                            <X size={ICON_SIZE.inline} />
                           </IconButton>
                         </>
                       )}
