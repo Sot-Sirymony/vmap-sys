@@ -177,3 +177,7 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-18 | Keep Nunito Sans and Noto Sans Khmer; body up to 16px | Already shipped, licensed and bilingual; current body text is about 14px. |
 | 2026-12-18 | Cards only for things you open, drag or tick | The review found app screens built from stacked cards. |
 | 2026-12-18 | The app's CSS has not been migrated to this file yet | Interface styles (V26) and the Tracker style (V41) remain; this file describes the default (Classic) target. |
+| 2026-12-20 | Sidebar (V77): sentence-case headings, primary tint for the current page in every style, quiet grey signal numbers | BRD V77.0.0 D-77-5, D-77-8, D-77-10; blue stays for "act", no red counts in navigation. |
+| 2026-12-20 | Sidebar width 232 px; Ask the coach is a plain row, not an outlined button | One primary per screen; the rail collapses each group to one icon with a flyout (D-77-6). |
+| 2026-12-20 | Sidebar uses the V77 mock's icon set, its blue-disc mark and Nunito Sans whatever font the pages use | Product owner asked to follow the mock; the brand mark stays on sign-in, shared pages and the favicon. |
+

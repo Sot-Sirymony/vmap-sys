@@ -22,6 +22,22 @@ public interface ObstacleRepository extends JpaRepository<Obstacle, Long>, UserS
             """)
     boolean existsForDreamTree(@Param("userId") Long userId, @Param("dreamId") Long dreamId);
 
+    /**
+     * V77 (FR-77-13): the user's open obstacles that hold up work, on a Blocked task, or on a Blocked step
+     * when the obstacle sits on the step itself.
+     */
+    @Query("""
+            select count(o) from Obstacle o
+            left join o.relatedTask t
+            left join o.relatedStep s
+            where o.user.id = :userId and o.archived = false and o.status in :open
+              and ((t is not null and t.archived = false and t.status = :blocked)
+                   or (t is null and s is not null and s.archived = false and s.status = :blocked))
+            """)
+    long countBlocking(@Param("userId") Long userId,
+            @Param("open") java.util.Collection<com.visionmapping.entity.enums.ObstacleStatus> open,
+            @Param("blocked") com.visionmapping.entity.enums.WorkStatus blocked);
+
     /** V15 baselines (AHBO-03): obstacles in one status, across all participants. */
     long countByArchivedFalseAndStatus(com.visionmapping.entity.enums.ObstacleStatus status);
 

@@ -1826,3 +1826,14 @@ a stage (Identified, Contacted, In talks, Agreed, Declined; D-66-5); a message h
 review has `weekStart`, `topVerseId`, `nextWeekFocus` (open on the week's Sunday or later, BR-16); reminder settings
 have `morningReminder`, `eveningReminder`, `weeklyReviewReminder`, off by default. Migrations `V124` to `V139`, all
 additive (BR-66-1).
+
+## Sidebar (V77)
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/v1/nav/preferences` | | The user's sidebar choices: `hiddenGroups`, `hiddenLinks`, `pinned`, `signalsOff` (empty lists when none, or when the stored value cannot be read) |
+| PUT | `/api/v1/nav/preferences` | `{ hiddenGroups (≤20), hiddenLinks (≤100), pinned (≤5), signalsOff (≤10) }` | Saves them, with duplicates removed. `wisdom` is never stored as a hidden group: the Wisdom group follows Hide the wisdom tools (D-77-4) |
+| GET | `/api/v1/nav/attention` | | `{ today, blockingObstacles, followUpsDue, weeklyReviewDue, monthlyReviewDue }` for the signed-in user: Today's due and late items, open obstacles on a blocked task or step, follow-ups due, and whether each review is due by the user's rhythm (7 days when there is none) |
+
+Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
+

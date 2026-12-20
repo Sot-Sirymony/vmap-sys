@@ -1533,9 +1533,22 @@ every page you used before is still there, most of them under **More tools** in 
 
 ### The sidebar
 
-At the top: **Dashboard**, **Weekly Review** and **Monthly Review**. Below them, four groups you can fold:
-**Wisdom-based management**, **Super-achiever management**, **Dream conversion system** and **More tools**. The group
-that holds the page you are on always stays open.
+At the top, with no heading: **Today**, **Tasks**, **Dashboard** and **Ask the coach**. Below them, groups you can
+fold: **My plan** (Vision Areas, Dreams, Goals, Steps, Vision Map, Build my plan, Plan checklist), **Get unstuck**
+(Obstacles, Helpers, Partners, Requests), **Look back** (Weekly Review, Monthly Review, Streamline, Insights, Journal),
+then **Wisdom**, **Super-achiever** and **Dream conversion**. Hover a short heading to see its full name. My plan starts
+open; the group that holds the page you are on always stays open.
+
+A small grey number beside **Today**, **Obstacles** or **Requests** says how much is waiting; **Due** beside a review
+means it is due. When the sidebar is collapsed, a dot on a group's icon says the same; click the icon to see the
+group's links.
+
+**Customise** at the end of the list (also in your account menu and in Appearance settings) lets you hide groups or
+links, pin up to 5 pages to the top, and turn the numbers off. Your choices are saved to your account, so your phone
+shows the same sidebar. Search (Ctrl K or ⌘ K) still finds hidden pages. **Reset to default** brings everything back,
+and **Undo** puts your choices back for 10 seconds.
+
+On a phone, the bar at the bottom reads Today, Tasks, Map, Dashboard and More.
 
 ### Start here: Build my plan
 

@@ -1,50 +1,60 @@
-import { CalendarCheck, CheckSquare, LayoutDashboard, Menu, Network } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import { useI18n } from '../../i18n/I18nContext';
-import { navPathname } from './nav-items';
+import { useSidebarChoices } from '../../hooks/useSidebarChoices';
+import { signalFor, useNavAttention } from '../../hooks/useNavAttention';
+import { navPathname, type NavSignal } from './nav-items';
+import { DashboardIcon, MoreIcon, TasksIcon, TodayIcon, VisionMapIcon } from './sidebar-icons';
 import { useSidebarState } from './sidebar-context';
 import { tr } from '../../i18n/translate';
 
-// The four destinations that carry daily use, in the method's own order:
-// see where you stand, work the map, execute tasks, run the day. Everything else
+// V77 (FR-77-27): the four daily destinations in the sidebar's own order:
+// run the day, do the tasks, work the map, see where you stand. Everything else
 // lives behind More, which opens the full drawer. Icons come from the same
 // concept vocabulary as the sidebar (docs/uxui-icons.md).
-const TABS = [
-  { to: '/', label: tr('Dashboard'), icon: LayoutDashboard },
-  { to: '/vision-map', label: tr('Map'), icon: Network },
-  { to: '/tasks', label: tr('Tasks'), icon: CheckSquare },
-  { to: '/today', label: tr('Today'), icon: CalendarCheck },
+const TABS: { to: string; label: string; icon: typeof TodayIcon; signal?: NavSignal }[] = [
+  { to: '/today', label: tr('Today'), icon: TodayIcon, signal: 'today' },
+  { to: '/tasks', label: tr('Tasks'), icon: TasksIcon },
+  { to: '/vision-map', label: tr('Map'), icon: VisionMapIcon },
+  { to: '/', label: tr('Dashboard'), icon: DashboardIcon },
 ];
 
 /**
  * Mobile-only bottom tab bar (hidden ≥md, where the sidebar rail takes over).
- * On a phone the sidebar's sixteen destinations sit behind a hamburger; the
- * four core ones deserve to be one thumb-tap away.
+ * On a phone the rest of the sidebar sits behind More; the four core
+ * destinations deserve to be one thumb-tap away. Today shows its signal.
  */
 export function BottomNav() {
   const { t } = useI18n();
   const location = useLocation();
   const { toggle } = useSidebarState();
   const pathname = navPathname(location.pathname);
+  const attention = useNavAttention();
+  const { choices } = useSidebarChoices(null);
 
   return (
     <nav className="bottom-nav" aria-label={tr('Primary')}>
       {TABS.map((tab) => {
         const active = tab.to === '/' ? pathname === '/' : pathname.startsWith(tab.to);
+        const signal = signalFor(tab.signal, attention, choices.signalsOff);
+        const name = t(tab.label);
         return (
           <NavLink
             key={tab.to}
             to={tab.to}
             className={`bottom-nav-item${active ? ' bottom-nav-item--active' : ''}`}
             aria-current={active ? 'page' : undefined}
+            aria-label={signal ? `${name}, ${signal.spoken}` : undefined}
           >
-            <tab.icon size={20} aria-hidden />
-            <span>{t(tab.label)}</span>
+            <span className="bottom-nav-icon">
+              <tab.icon size={20} aria-hidden />
+              {signal && <span className="bottom-nav-signal" aria-hidden>{signal.text}</span>}
+            </span>
+            <span>{name}</span>
           </NavLink>
         );
       })}
       <button type="button" className="bottom-nav-item" onClick={toggle} aria-label={tr('More navigation')}>
-        <Menu size={20} aria-hidden />
+        <MoreIcon size={20} aria-hidden />
         <span>{tr('More')}</span>
       </button>
     </nav>

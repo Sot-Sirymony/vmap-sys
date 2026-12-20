@@ -5,7 +5,9 @@ import TextField from '@mui/material/TextField';
 import { CornerDownLeft } from 'lucide-react';
 import { listDreams } from '../../api/dreamApi';
 import { useAuth } from '../../context/AuthContext';
-import { canSeeNavItem, navItems } from '../layout/nav-items';
+import { canSeeNavItem, navGroupsFor, navItems } from '../layout/nav-items';
+import { useSidebarChoices } from '../../hooks/useSidebarChoices';
+import { useHideWisdom } from '../../hooks/useHideWisdom';
 import type { Dream } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 
@@ -13,6 +15,8 @@ type Command = {
   key: string;
   group: 'Go to' | 'Create' | 'Dreams' | 'Help';
   label: string;
+  /** V77 (FR-77-11): a page the person hid from the sidebar. */
+  hint?: string;
   run: () => void;
 };
 
@@ -33,6 +37,8 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [dreams, setDreams] = useState<Dream[]>([]);
+  const { choices } = useSidebarChoices(token);
+  const { hidden: hideWisdom } = useHideWisdom(token);
   const loadedRef = useRef(false);
 
   // Dreams load once, on first open — the palette must feel instant after.
@@ -56,8 +62,13 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
       onClose();
       navigate(to);
     };
+    // V77 (FR-77-11): search still finds every page; hidden ones say so.
+    const inSidebar = new Set(navGroupsFor(user, hideWisdom, choices).flatMap((group) => group.items.map((item) => item.to)));
     return [
-      ...navItems.filter((item) => canSeeNavItem(user, item)).map((item) => ({ key: `go-${item.to}`, group: 'Go to' as const, label: tr(item.label), run: go(item.to) })),
+      ...navItems.filter((item) => canSeeNavItem(user, item)).map((item) => ({
+        key: `go-${item.to}`, group: 'Go to' as const, label: tr(item.label), run: go(item.to),
+        hint: item.to === '/dream-coach' || inSidebar.has(item.to) ? undefined : tr('Hidden from sidebar'),
+      })),
       { key: 'new-area', group: 'Create', label: tr('New vision area'), run: go('/vision-areas?create=area') },
       { key: 'new-dream', group: 'Create', label: tr('New dream'), run: go('/dreams?create=dream') },
       { key: 'new-goal', group: 'Create', label: tr('New goal'), run: go('/goals?create=goal') },
@@ -73,7 +84,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
       })),
       { key: 'help', group: 'Help', label: tr('Keyboard shortcuts'), run: () => { onClose(); onShowShortcuts(); } },
     ];
-  }, [dreams, navigate, onClose, onShowShortcuts, user?.role]);
+  }, [dreams, navigate, onClose, onShowShortcuts, user, choices, hideWisdom]);
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -148,6 +159,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
             >
               <span className="palette-group">{tr(command.group)}</span>
               <span className="palette-label">{command.label}</span>
+              {command.hint && <span className="palette-group">{command.hint}</span>}
               {command === active && <CornerDownLeft size={14} aria-hidden="true" />}
             </li>
           ))}

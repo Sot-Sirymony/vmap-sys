@@ -11,10 +11,19 @@ import { CommandPaletteProvider } from './command-palette-context';
 import { BannerProvider, SystemBanner } from '../../context/BannerContext';
 import { NextActionPromptProvider } from '../../context/NextActionPromptContext';
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
+import { useNavAttentionLoader } from '../../hooks/useNavAttention';
+import { useAuth } from '../../context/AuthContext';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
 function SystemBannerWatchers() {
   useOfflineBanner();
+  return null;
+}
+
+/** V77 (FR-77-15): one loader for the sidebar's signals, shared by the sidebar, rail and bottom bar. */
+function NavAttentionLoader() {
+  const { token } = useAuth();
+  useNavAttentionLoader(token);
   return null;
 }
 
@@ -28,6 +37,7 @@ export function AppLayout() {
       <CommandPaletteProvider>
         <GlobalShortcuts />
         <SystemBannerWatchers />
+        <NavAttentionLoader />
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
           <Sidebar />
           <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>

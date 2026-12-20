@@ -1,7 +1,17 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { BookMarked, CalendarRange, Flame, Hammer, HeartHandshake, Link2Off, MessageSquareWarning, RotateCcw, Sunrise, UserCheck, Users2, BookOpen, Bot, Bug, CalendarCheck, ChartGantt, FileBarChart, CheckSquare, ClipboardList, Compass, FileSpreadsheet, Fingerprint, Footprints, Gauge, GraduationCap, Handshake, KeyRound, LayoutDashboard, Lightbulb, ListChecks, LockKeyhole, MoonStar, Network, Palette, Scale, Send, ShieldAlert, Sparkles, Target, TrafficCone, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Scissors, LifeBuoy, Sprout } from 'lucide-react';
+import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Network, Palette, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout } from 'lucide-react';
 import { tr } from '../../i18n/translate';
+import {
+  BuildPlanIcon, ChainAssessmentIcon, ChainPlansIcon, CharacterIcon, ChecklistIcon, CoachIcon, CriticismIcon, DailyLogIcon,
+  DashboardIcon, DreamsIcon, GoalsIcon, HelpersIcon, InsightsIcon, JournalIcon, MonthlyReviewIcon, MyPlanIcon, ObstaclesIcon,
+  PartnersIcon, PassionIcon, ProfileIcon, RelationshipIcon, RequestsIcon, SessionPathIcon, SetbacksIcon, StepsIcon,
+  StreamlineIcon, StrengthsIcon, TasksIcon, TodayIcon, VersesIcon, VisionAreasIcon, VisionMapIcon, WeeklyReviewIcon,
+  WorkStyleIcon,
+} from './sidebar-icons';
+
+/** V77 (FR-77-14, D-77-5): the attention count a link shows. */
+export type NavSignal = 'today' | 'obstacles' | 'requests' | 'weeklyReview' | 'monthlyReview';
 
 export type NavItem = {
   to: string;
@@ -9,6 +19,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** V23 (UM-FR-05): shown only with this permission (V24: or any one of these); everyone sees an item without it. */
   permission?: Permission | Permission[];
+  /** V77 (FR-77-14): the signal shown beside this link. */
+  signal?: NavSignal;
 };
 
 export type NavGroup = {
@@ -18,6 +30,10 @@ export type NavGroup = {
   items: NavItem[];
   /** V66 (D-66-9): links shown at the top with no heading, always open. */
   flat?: boolean;
+  /** V77 (FR-77-04, D-77-10): the framework's full name, for a short heading's tooltip. */
+  fullLabel?: string;
+  /** V77 (FR-77-24): the group's one icon on the collapsed rail. */
+  icon?: LucideIcon;
 };
 
 /**
@@ -56,83 +72,111 @@ export function navPathname(pathname: string): string {
   return /^\/dreams\/\d+/.test(pathname) ? '/vision-map' : pathname;
 }
 
-// V66 (D-66-9, BRD 66 section 7.3): three top links, then the three frameworks of the
-// method, More tools (everything else, as before) and Admin. Pages, routes and permissions are unchanged.
+// V77 (D-77-1 Option A, FR-77-01; amends V66 D-66-9): Home, then the plan, getting unstuck and looking
+// back, then the three frameworks of the method with short headings, then Coaching and Admin.
+// Pages, routes and permissions are unchanged.
 export const navGroups: NavGroup[] = [
   {
     id: 'home',
     label: tr('Home'),
     flat: true,
     items: [
-      // Today leads the Home group (restored from D-71-4 on 19 Dec 2026, link only).
-      { to: '/today', label: tr('Today'), icon: CalendarCheck },
-      { to: '/', label: tr('Dashboard'), icon: LayoutDashboard },
-      { to: '/reviews?type=WEEKLY', label: tr('Weekly Review'), icon: ClipboardList },
-      { to: '/reviews?type=MONTHLY', label: tr('Monthly Review'), icon: CalendarRange },
+      { to: '/today', label: tr('Today'), icon: TodayIcon, signal: 'today' },
+      // D-77-2: Tasks sits beside Today; "(diligence)" stays on the Daily Log page only.
+      { to: '/tasks', label: tr('Tasks'), icon: TasksIcon },
+      { to: '/', label: tr('Dashboard'), icon: DashboardIcon },
+    ],
+  },
+  {
+    id: 'plan',
+    label: tr('My plan'),
+    icon: MyPlanIcon,
+    items: [
+      { to: '/vision-areas', label: tr('Vision Areas'), icon: VisionAreasIcon },
+      { to: '/dreams', label: tr('Dreams'), icon: DreamsIcon },
+      { to: '/goals', label: tr('Goals'), icon: GoalsIcon },
+      { to: '/steps', label: tr('Steps'), icon: StepsIcon },
+      // V37 (D-37-3): Timeline, Management Report and Reports are tabs on this page.
+      { to: '/vision-map', label: tr('Vision Map'), icon: VisionMapIcon },
+      { to: '/build-my-plan', label: tr('Build my plan'), icon: BuildPlanIcon },
+      { to: '/plan', label: tr('Plan checklist'), icon: ChecklistIcon },
+    ],
+  },
+  {
+    id: 'unstuck',
+    label: tr('Get unstuck'),
+    icon: HelpersIcon,
+    items: [
+      { to: '/obstacles', label: tr('Obstacles'), icon: ObstaclesIcon, signal: 'obstacles' },
+      // V38.1 (D-38.1-1): one link; the page filters by category.
+      { to: '/helpers', label: tr('Helpers'), icon: HelpersIcon },
+      { to: '/partners', label: tr('Partners'), icon: PartnersIcon },
+      { to: '/communication', label: tr('Requests'), icon: RequestsIcon, signal: 'requests' },
+    ],
+  },
+  {
+    id: 'back',
+    label: tr('Look back'),
+    icon: SetbacksIcon,
+    items: [
+      { to: '/reviews?type=WEEKLY', label: tr('Weekly Review'), icon: WeeklyReviewIcon, signal: 'weeklyReview' },
+      { to: '/reviews?type=MONTHLY', label: tr('Monthly Review'), icon: MonthlyReviewIcon, signal: 'monthlyReview' },
+      { to: '/streamline', label: tr('Streamline'), icon: StreamlineIcon },
+      { to: '/insights', label: tr('Insights'), icon: InsightsIcon },
+      { to: '/journal', label: tr('Journal'), icon: JournalIcon },
     ],
   },
   {
     id: 'wisdom',
-    label: tr('Wisdom-based management'),
+    label: tr('Wisdom'),
+    fullLabel: tr('Wisdom-based management'),
+    icon: DailyLogIcon,
     items: [
-      { to: '/daily-log', label: tr('Daily Log'), icon: Sunrise },
-      { to: '/tasks', label: tr('Tasks (diligence)'), icon: CheckSquare },
-      { to: '/verses', label: tr('Verse Library'), icon: BookMarked },
-      { to: '/character-log', label: tr('Character Log'), icon: HeartHandshake },
-      { to: '/relationship-log', label: tr('Relationship Log'), icon: Users2 },
+      { to: '/daily-log', label: tr('Daily Log'), icon: DailyLogIcon },
+      { to: '/verses', label: tr('Verse Library'), icon: VersesIcon },
+      { to: '/character-log', label: tr('Character Log'), icon: CharacterIcon },
+      { to: '/relationship-log', label: tr('Relationship Log'), icon: RelationshipIcon },
     ],
   },
   {
     id: 'achiever',
-    label: tr('Super-achiever management'),
+    label: tr('Super-achiever'),
+    fullLabel: tr('Super-achiever management'),
+    icon: SessionPathIcon,
     items: [
-      { to: '/profile-assessment', label: tr('Profile Assessment'), icon: UserCheck },
-      { to: '/modules', label: tr('Session Path'), icon: GraduationCap },
+      { to: '/profile-assessment', label: tr('Profile Assessment'), icon: ProfileIcon },
+      { to: '/modules', label: tr('Session Path'), icon: SessionPathIcon },
       // V8.1 FR-79 to FR-84, V66 GS-FR-20: what I bring, what I lack, and gaps by goal.
-      { to: '/strengths', label: tr('Gaps & Partners'), icon: Scale },
-      { to: '/communication', label: tr('Requests'), icon: Send },
-      { to: '/setbacks', label: tr('Setbacks & Attempts'), icon: RotateCcw },
+      { to: '/strengths', label: tr('Strengths & gaps'), icon: StrengthsIcon },
+      { to: '/setbacks', label: tr('Setbacks & Attempts'), icon: SetbacksIcon },
+      { to: '/work-style', label: tr('Work Style'), icon: WorkStyleIcon },
     ],
   },
   {
     id: 'conversion',
-    label: tr('Dream conversion system'),
+    label: tr('Dream conversion'),
+    fullLabel: tr('Dream conversion system'),
+    icon: ChainAssessmentIcon,
     items: [
-      { to: '/dreams', label: tr('Dream & Goals'), icon: MoonStar },
-      { to: '/steps', label: tr('Steps'), icon: Footprints },
-      { to: '/assessment', label: tr('Chain Assessment'), icon: Gauge },
-      { to: '/chain-plans', label: tr('Chain Plans'), icon: Link2Off },
-      { to: '/criticism-log', label: tr('Criticism Log'), icon: MessageSquareWarning },
-      { to: '/passion-check', label: tr('Passion Check'), icon: Flame },
+      { to: '/assessment', label: tr('Chain Assessment'), icon: ChainAssessmentIcon },
+      { to: '/chain-plans', label: tr('Chain Plans'), icon: ChainPlansIcon },
+      { to: '/criticism-log', label: tr('Criticism Log'), icon: CriticismIcon },
+      { to: '/passion-check', label: tr('Passion Check'), icon: PassionIcon },
     ],
   },
   {
-    id: 'more',
-    label: tr('More tools'),
-    items: [
-      { to: '/vision-areas', label: tr('Vision Areas'), icon: Compass },
-      // V37 (D-37-3): Timeline, Management Report and Reports are tabs on this page.
-      { to: '/vision-map', label: tr('Vision Map'), icon: Network },
-      { to: '/plan', label: tr('Plan checklist'), icon: ListChecks },
-      { to: '/build-my-plan', label: tr('Build my plan'), icon: Hammer },
-      { to: '/goals', label: tr('Goals'), icon: Target },
-      { to: '/obstacles', label: tr('Obstacles'), icon: TrafficCone },
-      // V38.1 (D-38.1-1): one link; the page filters by category.
-      { to: '/helpers', label: tr('Helpers'), icon: LifeBuoy },
-      { to: '/partners', label: tr('Partners'), icon: Handshake },
-      { to: '/streamline', label: tr('Streamline'), icon: Scissors },
-      { to: '/insights', label: tr('Insights'), icon: Lightbulb },
-      { to: '/work-style', label: tr('Work Style'), icon: Fingerprint },
-      { to: '/journal', label: tr('Journal'), icon: BookOpen },
-    ],
+    // V77 (FR-77-02): coaches' daily work, out of Admin. V9: the coach workspace and cohort management.
+    id: 'coaching',
+    label: tr('Coaching'),
+    flat: true,
+    items: [{ to: '/coach', label: tr('Coaching'), icon: Users, permission: 'COACH_COHORTS' }],
   },
   {
     // V37 (D-37-1, BR-37-2): shown only with a permission, as before (V23 UM-FR-05).
     id: 'admin',
     label: tr('Admin'),
+    icon: ShieldUser,
     items: [
-      // V9: the coach workspace and cohort management.
-      { to: '/coach', label: tr('Coaching'), icon: Users, permission: 'COACH_COHORTS' },
       // V23 (UM-FR-17, UM-FR-08): accounts and roles.
       { to: '/settings/users', label: tr('Users'), icon: UserRoundCog, permission: 'VIEW_USERS' },
       { to: '/settings/roles', label: tr('Roles'), icon: ShieldUser, permission: 'MANAGE_ROLES' },
@@ -149,6 +193,12 @@ export const navGroups: NavGroup[] = [
     ],
   },
 ];
+
+/** V77 (FR-77-05, D-77-3): the folding groups a new user sees open. */
+export const DEFAULT_OPEN_GROUPS = ['plan'];
+
+/** V77 (FR-77-07): groups that can be hidden, and links that never can (Today). */
+export const UNHIDEABLE_LINKS = ['/today'];
 
 /** V37 (D-37-3): the tabs shared by the Vision Map pages. */
 export const visionMapTabs: NavItem[] = [
@@ -171,7 +221,7 @@ export const accountMenuItems: NavItem[] = [
 ];
 
 /** V37 (D-37-5): the Dream Coach, opened by "Ask the coach" at the top of the sidebar. */
-export const coachItem: NavItem = { to: '/dream-coach', label: tr('Dream Coach'), icon: Bot };
+export const coachItem: NavItem = { to: '/dream-coach', label: tr('Dream Coach'), icon: CoachIcon };
 
 /** The group a path belongs to, so the sidebar can keep it unfolded (BR-37-3). */
 export function groupIdFor(pathname: string, groups: NavGroup[], search = ''): string | null {
@@ -185,14 +235,46 @@ export function canSeeNavItem(user: AuthUser | null | undefined, item: NavItem):
   return Array.isArray(item.permission) ? item.permission.some((one) => can(user, one)) : can(user, item.permission);
 }
 
-/** The nav groups this person may see (V23: by permission, not role name). */
-export function navGroupsFor(user: AuthUser | null | undefined, hideWisdom = false): NavGroup[] {
-  return navGroups
+/** V77 (FR-77-12): the user's sidebar choices; ids the sidebar no longer knows are ignored. */
+export type SidebarChoices = { hiddenGroups: string[]; hiddenLinks: string[]; pinned: string[]; signalsOff: string[] };
+
+export const NO_CHOICES: SidebarChoices = { hiddenGroups: [], hiddenLinks: [], pinned: [], signalsOff: [] };
+
+/**
+ * The nav groups this person may see (V23: by permission, not role name).
+ * V77 (FR-77-08, FR-77-09): hidden groups and links are left out, except the
+ * current page's link (BR-77-02); pinned links lead Home, in the order pinned,
+ * and are not repeated in their group. Admin links ignore the choices (BR-77-04).
+ */
+export function navGroupsFor(user: AuthUser | null | undefined, hideWisdom = false, choices: SidebarChoices = NO_CHOICES,
+  currentTo: string | null = null): NavGroup[] {
+  const visible = navGroups
     // V67 (GW-FR-15): Hide the wisdom tools hides the whole group; its pages still open by address.
     .filter((group) => !(hideWisdom && group.id === 'wisdom'))
-    .map((group) => ({ ...group, items: group.items.filter((item) => canSeeNavItem(user, item)) }))
+    .filter((group) => group.id === 'admin' || !choices.hiddenGroups.includes(group.id))
+    .map((group) => ({ ...group, items: group.items.filter((item) => canSeeNavItem(user, item)) }));
+  const everyItem = visible.flatMap((group) => group.items);
+  const pins = choices.pinned
+    .map((to) => everyItem.find((item) => item.to === to))
+    .filter((item): item is NavItem => Boolean(item))
+    .slice(0, 5);
+  const pinned = new Set(pins.map((item) => item.to));
+  const keep = (group: NavGroup, item: NavItem) => group.id === 'admin' || item.to === currentTo
+    || UNHIDEABLE_LINKS.includes(item.to) || !choices.hiddenLinks.includes(item.to);
+  return visible
+    .map((group) => {
+      const items = group.items.filter((item) => !pinned.has(item.to) && keep(group, item));
+      return { ...group, items: group.id === 'home' ? [...pins, ...items] : items };
+    })
     // V37 (D-37-1): a group with nothing this person may see is not shown.
     .filter((group) => group.items.length > 0);
+}
+
+/** V77 (FR-77-09): how many links the user's choices hide from the sidebar. */
+export function hiddenLinkCount(user: AuthUser | null | undefined, hideWisdom: boolean, choices: SidebarChoices): number {
+  const all = navGroupsFor(user, false).flatMap((group) => group.items).length;
+  const shown = navGroupsFor(user, hideWisdom, choices).flatMap((group) => group.items).length;
+  return Math.max(0, all - shown);
 }
 
 /**

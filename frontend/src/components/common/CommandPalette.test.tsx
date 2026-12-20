@@ -8,6 +8,11 @@ import { CommandPalette } from './CommandPalette';
 
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { role: 'USER' } }) }));
 vi.mock('../../api/dreamApi', () => ({ listDreams: vi.fn() }));
+vi.mock('../../api/navApi', () => ({
+  getSidebarChoices: vi.fn(async () => ({ hiddenGroups: [], hiddenLinks: ['/journal'], pinned: [], signalsOff: [] })),
+  saveSidebarChoices: vi.fn(),
+}));
+vi.mock('../../api/growthApi', () => ({ getGrowthSettings: vi.fn(async () => ({ hideWisdom: false })), saveGrowthSettings: vi.fn() }));
 
 function Where() {
   const location = useLocation();
@@ -39,6 +44,16 @@ describe('CommandPalette (FR-29.1)', () => {
     }
     await userEvent.keyboard('{Enter}');
     expect(screen.getByText('At /issue-reports')).toBeInTheDocument();
+  });
+
+  it('marks a page the person hid from the sidebar (V77 FR-77-11)', async () => {
+    renderPalette();
+    const search = screen.getByRole('combobox', { name: 'Command palette search' });
+    await userEvent.type(search, 'Journal');
+    expect(await screen.findByRole('option', { name: /Journal.*Hidden from sidebar/ })).toBeInTheDocument();
+    await userEvent.clear(search);
+    await userEvent.type(search, 'Insights');
+    expect(screen.getByRole('option', { name: /Insights/ })).not.toHaveTextContent('Hidden from sidebar');
   });
 
   it('moves through matches with the arrow keys in the search box and runs the chosen one with Enter', async () => {

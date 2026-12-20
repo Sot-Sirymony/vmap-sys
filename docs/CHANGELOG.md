@@ -11,11 +11,36 @@ move the version.
 
 **Where the version lives:** `frontend/package.json` (`4.0.0`) is the single
 source of truth for the number shown in the UI — `vite.config.ts` reads it and
-exposes it as `import.meta.env.VITE_APP_VERSION`, which the sidebar footer
-renders. `backend/pom.xml` (`4.0.0`) is kept in step by hand. The prerelease
+exposes it as `import.meta.env.VITE_APP_VERSION`, which the sidebar's account
+menu shows (V77). `backend/pom.xml` (`4.0.0`) is kept in step by hand. The prerelease
 marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
+
+## 77.0.0 — Sidebar UX (built; awaiting UAT and Khmer review)
+
+Implements [BRD 77.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.0.0.md), phases 1 to 3, on the proposed
+answers to D-77-1 to D-77-10 (Option A). Differences are in the BRD's build note.
+
+- **Phase 1, structure and look:** Home (Today, Tasks, Dashboard, Ask the coach), **My plan**, **Get unstuck**,
+  **Look back**, then **Wisdom**, **Super-achiever** and **Dream conversion** with their full names as tooltips, then
+  Coaching and Admin. More tools is gone. "Tasks (diligence)" is **Tasks**, "Dream & Goals" is **Dreams**, "Gaps &
+  Partners" is **Strengths & gaps**. My plan starts open for a new user. Headings are sentence case on one line; the
+  current page has the primary tint in every style (Classic keeps its bar); search shows in every style; the sidebar
+  is 232 px; Ask the coach is a quiet row; the account card shows name and email, and the version moved into its
+  menu. A one-time note explains the new order.
+- **Phase 2, customise and rail:** **Customise sidebar** (end of the list, account menu, Appearance settings) hides
+  groups or links, pins up to 5 links to the top of Home, turns signals off, and resets with Undo. Saved to the
+  account (`sidebar_preferences`, migration `V158`), so phone and desktop match. Today, the current page and Admin
+  cannot be hidden. Search marks hidden pages "Hidden from sidebar". The collapsed rail shows Home as icons and one
+  icon per group, which opens its links in a flyout; the rail's state is remembered on the device.
+- **Phase 3, signals and phone:** `GET /api/v1/nav/attention` counts Today's due and late items, obstacles blocking
+  work, follow-ups due, and whether the weekly and monthly reviews are due. The sidebar shows them as quiet numbers
+  (9+ above 9) or "Due", read out with the link name; the rail shows a dot. The phone bar reads Today, Tasks, Map,
+  Dashboard, More, with Today's count.
+- **API:** `GET` and `PUT /api/v1/nav/preferences`, `GET /api/v1/nav/attention`.
+- **Tests:** `NavFlowTests` (4), nav-items (9), AppLayout (sidebar, Customise, signals, rail flyout, rail memory),
+  BottomNav, CommandPalette, Khmer V77.
 
 ## 75.0.0 — Spring Boot 4 (built; awaiting deploy, UAT and sign-off)
 

@@ -1,5 +1,6 @@
-import { useState, type MouseEvent } from 'react';
-import { ChevronDown, ChevronsUpDown, LogOut, Search } from 'lucide-react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { loadFont } from '../../fonts';
+import { ChevronsUpDown, LogOut } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import Drawer from '@mui/material/Drawer';
 import Toolbar from '@mui/material/Toolbar';
@@ -11,7 +12,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Tooltip from '@mui/material/Tooltip';
 import Divider from '@mui/material/Divider';
 import Box from '@mui/material/Box';
-import { BrandMark } from '../common/BrandMark';
+import Popover from '@mui/material/Popover';
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -21,13 +22,26 @@ import { useAuth } from '@/context/AuthContext';
 import { useInterfaceStyle } from '@/hooks/useInterfaceStyle';
 import { useI18n } from '@/i18n/I18nContext';
 import { useHideWisdom } from '../../hooks/useHideWisdom';
-import { accountMenuItems, activeNavTo, coachItem, groupIdFor, navGroupsFor, navPathname } from './nav-items';
+import { useSidebarChoices } from '../../hooks/useSidebarChoices';
+import { signalFor, useNavAttention } from '../../hooks/useNavAttention';
+import {
+  DEFAULT_OPEN_GROUPS, accountMenuItems, activeNavTo, coachItem, groupIdFor, hiddenLinkCount, navGroupsFor, navPathname,
+  type NavGroup, type NavItem,
+} from './nav-items';
 import { useCommandPalette } from './command-palette-context';
 import { useSidebarState } from './sidebar-context';
+import { CustomiseSidebarDialog } from './CustomiseSidebarDialog';
+import { ChevronIcon, CustomiseIcon, SearchIcon, SidebarLogo } from './sidebar-icons';
 import { tr } from '../../i18n/translate';
 
-const DRAWER_WIDTH = 256;
+// V77 (FR-77-18): DESIGN.md's sidebar width.
+const DRAWER_WIDTH = 232;
 const DRAWER_WIDTH_COLLAPSED = 64;
+
+// V77: the type and colours of the approved sidebar mock. Nunito Sans is
+// DESIGN.md's face; Khmer falls back to Noto Sans Khmer.
+const SIDEBAR_FONT = "'Nunito Sans Variable', 'Nunito Sans', 'Noto Sans Khmer Variable', system-ui, sans-serif";
+const MUTED = 'var(--sidebar-muted)';
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -47,7 +61,7 @@ function shortcutModifier() {
 }
 
 /**
- * FR-48.3 — the Modern sidebar's search affordance.
+ * FR-48.3, V77 (FR-77-21): the sidebar's search affordance, in every style.
  *
  * It is a button, not an input, and that is deliberate: it opens the command
  * palette, which has its own field. Rendering a real text input here would mean
@@ -57,7 +71,7 @@ function shortcutModifier() {
 function SidebarSearch() {
   const { openPalette } = useCommandPalette();
   return (
-    <Box sx={{ px: 2, pb: 1.5 }}>
+    <Box sx={{ px: 1.5, pb: 1 }}>
       <ButtonBase
         onClick={openPalette}
         // WCAG 2.5.3: the accessible name is the visible word, so speech users
@@ -66,38 +80,36 @@ function SidebarSearch() {
         aria-keyshortcuts="Control+K Meta+K"
         sx={{
           width: '100%',
+          minHeight: 40,
           display: 'flex',
           alignItems: 'center',
-          gap: 1,
-          px: 1.25,
-          py: 0.875,
-          borderRadius: 'var(--radius)',
+          gap: 1.5,
+          px: 1.5,
+          borderRadius: 'var(--radius-md)',
           border: '1px solid',
-          borderColor: 'divider',
+          borderColor: 'var(--sidebar-control-border)',
           // Solid inside the floating sidebar (D-26-4).
           bgcolor: 'var(--style-card-bg)',
-          color: 'text.secondary',
-          transition: (theme) => theme.transitions.create(['border-color', 'background-color']),
+          color: MUTED,
+          fontFamily: 'inherit',
+          transition: (theme) => theme.transitions.create(['border-color', 'background-color'], { duration: 120 }),
           '&:hover': { borderColor: 'primary.main' },
         }}
       >
-        <Search size={15} />
-        <Typography variant="body2" sx={{ flex: 1, textAlign: 'left' }} noWrap>
+        <SearchIcon size={16} aria-hidden />
+        <Typography component="span" sx={{ flex: 1, textAlign: 'left', fontSize: 14, fontFamily: 'inherit' }} noWrap>
           {tr('Search')}
         </Typography>
         <Box
           component="kbd"
           aria-hidden="true"
           sx={{
-            px: 0.625,
-            py: 0.125,
-            borderRadius: 'var(--radius-sm)',
+            px: '5px',
+            borderRadius: '4px',
             border: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'var(--muted)',
+            borderColor: 'var(--sidebar-control-border)',
             fontFamily: 'inherit',
-            fontSize: 'var(--font-caption)',
-            fontWeight: 600,
+            fontSize: 12,
             lineHeight: 1.6,
             flexShrink: 0,
           }}
@@ -111,16 +123,17 @@ function SidebarSearch() {
 
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
-    <Toolbar sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2 }}>
-      {/* The colour mark carries its own palette now, so it sits directly on
-          the sidebar instead of inside an accent tile. */}
+    // V77: the mock's header: 26px mark, name in 14px extra-bold, caption in 12px muted.
+    <Toolbar disableGutters sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: { xs: 56, sm: 56 },
+      pt: collapsed ? 1.5 : '18px', pb: 1.5, px: collapsed ? 0 : 2, justifyContent: collapsed ? 'center' : 'flex-start' }}>
       <Box sx={{ display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-        <BrandMark size={26} variant="color" />
+        <SidebarLogo size={26} />
       </Box>
       {!collapsed && (
         <Box sx={{ overflow: 'hidden' }}>
-          <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{tr('Vision Map')}</Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>Mapping System</Typography>
+          <Typography sx={{ fontSize: 14, fontWeight: 800, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Vision Map')}</Typography>
+          {/* V77 (FR-77-22): translated, like every other word in the sidebar. */}
+          <Typography sx={{ fontSize: 12, color: MUTED, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Mapping System')}</Typography>
         </Box>
       )}
     </Toolbar>
@@ -128,17 +141,10 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 }
 
 /**
- * The bottom card. Classic shows it as a plain user row; Modern presents the
- * same control as a workspace card — bordered, raised off the rail, workspace
- * name on top and the signed-in account beneath.
- *
- * The Modern label is honest about what the app currently is. The app has no
- * multi-tenancy, so the card names *this* user's workspace rather than offering
- * a list of workspaces to switch between: a chevron that opened a picker with
- * exactly one entry in it would be a promise the product does not keep. The
- * menu holds what it has always held.
+ * The account card at the foot. V77 (FR-77-22): the person's name and email in
+ * every style; the version moves into the menu.
  */
-function NavUser({ collapsed, modern }: { collapsed: boolean; modern: boolean }) {
+function NavUser({ collapsed, modern, onCustomise }: { collapsed: boolean; modern: boolean; onCustomise: () => void }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -153,8 +159,7 @@ function NavUser({ collapsed, modern }: { collapsed: boolean; modern: boolean })
   }
 
   const name = user?.fullName ?? tr('Workspace');
-  const primaryLine = modern ? `${name.split(/\s+/)[0]}'s Workspace` : name;
-  const secondaryLine = modern ? name : (user?.email ?? '');
+  const email = user?.email ?? '';
 
   return (
     <>
@@ -162,48 +167,38 @@ function NavUser({ collapsed, modern }: { collapsed: boolean; modern: boolean })
         onClick={handleOpen}
         // No aria-label: the visible name and email already name this button, and
         // a separate label must repeat all of that text anyway (WCAG 2.5.3).
+        aria-label={collapsed ? name : undefined}
         sx={{
           width: '100%',
+          minHeight: 52,
           display: 'flex',
           alignItems: 'center',
-          gap: 1,
-          p: 1,
-          borderRadius: 'var(--style-radius-card)',
+          gap: 1.5,
+          px: 1.5,
+          py: 1,
+          borderRadius: 'var(--radius-md)',
+          fontFamily: 'inherit',
           justifyContent: collapsed ? 'center' : 'flex-start',
-          // Modern lifts the card off the rail so it reads as a distinct
-          // control rather than as the last row of the nav list.
           ...(modern && !collapsed
             ? {
                 // A solid card inside the floating sidebar (D-26-4).
                 bgcolor: 'var(--style-card-bg)',
                 border: 'var(--style-card-border)',
-                boxShadow: 'var(--style-shadow-rest)',
               }
             : null),
-          '&:hover': { bgcolor: modern && !collapsed ? 'var(--style-card-bg)' : 'action.hover', borderColor: modern ? 'primary.main' : undefined },
+          '&:hover': { bgcolor: 'action.hover' },
         }}
       >
-        <Avatar
-          variant={modern ? 'rounded' : 'circular'}
-          sx={{
-            width: 32,
-            height: 32,
-            fontSize: 'var(--font-meta)',
-            fontWeight: 600,
-            ...(modern
-              ? { bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 'var(--radius-md)' }
-              : { bgcolor: 'var(--muted)', color: 'var(--foreground)' }),
-          }}
-        >
+        <Avatar sx={{ width: 32, height: 32, fontSize: 13, fontWeight: 700, fontFamily: 'inherit', bgcolor: 'var(--sidebar-avatar)', color: 'var(--foreground)' }}>
           {initials(name)}
         </Avatar>
         {!collapsed && (
           <>
             <Box sx={{ flex: 1, overflow: 'hidden', textAlign: 'left' }}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{primaryLine}</Typography>
-              <Typography variant="caption" color="text.secondary" noWrap>{secondaryLine}</Typography>
+              <Typography sx={{ fontSize: 14, fontWeight: 700, fontFamily: 'inherit' }} noWrap>{name}</Typography>
+              <Typography sx={{ fontSize: 12, color: MUTED, fontFamily: 'inherit' }} noWrap component="div">{email}</Typography>
             </Box>
-            <ChevronsUpDown size={16} />
+            <ChevronsUpDown size={16} aria-hidden />
           </>
         )}
       </ButtonBase>
@@ -223,6 +218,13 @@ function NavUser({ collapsed, modern }: { collapsed: boolean; modern: boolean })
             {tr(item.label)}
           </MenuItem>
         ))}
+        {/* V77 (FR-77-07): Customise sidebar is also here. */}
+        <MenuItem onClick={() => { setAnchorEl(null); onCustomise(); }}>
+          <ListItemIcon sx={{ minWidth: 32 }}>
+            <CustomiseIcon size={16} />
+          </ListItemIcon>
+          {tr('Customise sidebar')}
+        </MenuItem>
         <Divider />
         <MenuItem onClick={handleLogout}>
           <ListItemIcon sx={{ minWidth: 32 }}>
@@ -230,131 +232,95 @@ function NavUser({ collapsed, modern }: { collapsed: boolean; modern: boolean })
           </ListItemIcon>
           {tr('Log out')}
         </MenuItem>
+        {/* V77 (FR-77-22): the version, read-only, last. */}
+        <MenuItem disabled sx={{ fontSize: 'var(--font-caption)' }}>
+          {tr('Version {version}', { version: String(import.meta.env.VITE_APP_VERSION ?? '') })}
+        </MenuItem>
       </Menu>
     </>
   );
 }
 
-function NavList({ collapsed, onNavigate, modern }: { collapsed: boolean; onNavigate: () => void; modern: boolean }) {
+/**
+ * One link row, in the open sidebar and in a rail flyout. V77 (FR-77-19): the
+ * current page has the primary tint in every style; Classic keeps its left
+ * bar inside the tint (D-77-8). FR-77-14: a signal sits at the row's end and
+ * is part of the link's name.
+ */
+function NavRow({ item, active, collapsed, classic, onNavigate, label }: {
+  item: NavItem; active: boolean; collapsed: boolean; classic: boolean; onNavigate: () => void; label?: string;
+}) {
   const { t } = useI18n();
-  const location = useLocation();
-  const { user, token } = useAuth();
-  const { hidden: hideWisdom } = useHideWisdom(token);
-  const pathname = navPathname(location.pathname);
-  const groups = navGroupsFor(user, hideWisdom);
-  const activeTo = activeNavTo(pathname, groups.flatMap((group) => group.items), location.search);
-  // V37 (D-37-2, BR-37-3): the current page's group is always open; the others
-  // stay as the person left them, on this device only.
-  const currentGroup = groupIdFor(location.pathname, groups, location.search);
-  const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
-
-  function toggle(id: string) {
-    const next = openGroups.includes(id) ? openGroups.filter((open) => open !== id) : [...openGroups, id];
-    setOpenGroups(next);
-    writeOpenGroups(next);
-  }
-
-  // V37 (D-37-1): five groups by activity, then Admin. Collapsed mode drops the
-  // headings, shows every icon and keeps a subtle divider between groups.
-  return (
-    <Box>
-    <List sx={{ px: 1 }}>
-      <CoachButton collapsed={collapsed} onNavigate={onNavigate} modern={modern} active={pathname.startsWith(coachItem.to)} />
-      {groups.map((group, groupIndex) => {
-        const isCurrent = group.id === currentGroup;
-        const open = collapsed || group.flat || isCurrent || openGroups.includes(group.id);
-        const listId = `nav-group-${group.id}`;
-        return (
-        <li key={group.id} style={{ listStyle: 'none' }}>
-          {collapsed || group.flat
-            ? collapsed && groupIndex > 0 && <Divider sx={{ my: 1 }} />
-            : (
-              <ButtonBase
-                // The current page's group can't fold (BR-37-3); its heading still says it is open.
-                onClick={isCurrent ? undefined : () => toggle(group.id)}
-                aria-disabled={isCurrent || undefined}
-                aria-expanded={open}
-                aria-controls={listId}
-                sx={{
-                  width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1,
-                  px: 1.5, pt: groupIndex === 0 ? 0.5 : 2, pb: 0.5, borderRadius: 'var(--style-radius-nav)',
-                  color: 'text.secondary',
-                }}
-              >
-                {/* A long label wraps instead of pushing the chevron out of the row. */}
-                <Typography component="span" variant="overline" sx={{ letterSpacing: '0.05em', lineHeight: 1.6, minWidth: 0, textAlign: 'left', whiteSpace: 'normal' }}>{t(group.label)}</Typography>
-                <ChevronDown size={14} aria-hidden style={{ flexShrink: 0, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 120ms' }} />
-              </ButtonBase>
-            )}
-          {open && (
-          <List disablePadding id={listId}>
-      {group.items.map((item) => {
-        const isActive = item.to === activeTo;
-        const button = (
-          <ListItemButton
-            component={NavLink}
-            to={item.to}
-            end={item.to === '/'}
-            selected={isActive}
-            onClick={onNavigate}
-            sx={{
-              minHeight: 40,
-              justifyContent: collapsed ? 'center' : 'flex-start',
-              px: collapsed ? 1 : 1.5,
-              transition: (theme) => theme.transitions.create(['background-color', 'border-color', 'color'], { duration: 120 }),
-              // FR-48.3: the active state is the one nav detail the two styles
-              // disagree about. Classic marks it with a Fluent left rule;
-              // Modern fills a soft pill instead. Both use the accent, so the
-              // signal is the same colour either way — only its shape changes.
-              ...(modern
-                ? {
-                    borderRadius: 'var(--style-radius-nav)',
-                    '&.Mui-selected': {
-                      bgcolor: 'var(--sidebar-accent)',
-                      color: 'var(--sidebar-accent-foreground)',
-                      fontWeight: 600,
-                      '&:hover': { bgcolor: 'var(--sidebar-accent)' },
-                    },
-                  }
-                : {
-                    borderRadius: 'var(--style-radius-nav)',
-                    borderLeft: 'var(--style-nav-bar) solid transparent',
-                    '&:hover': { borderLeftColor: 'primary.light' },
-                    '&.Mui-selected': { borderLeftColor: 'primary.main' },
-                  }),
-            }}
-          >
-            <ListItemIcon sx={{ minWidth: 0, mr: collapsed ? 0 : 1.5, justifyContent: 'center', color: 'inherit' }}>
-              <item.icon size={18} />
-            </ListItemIcon>
-            {!collapsed && <ListItemText primary={t(item.label)} slotProps={{ primary: { sx: { fontSize: 'var(--font-body-sm)' } } }} />}
-          </ListItemButton>
-        );
-        return (
-          <ListItem key={item.to} disablePadding sx={{ display: 'block', mb: 0.5 }}>
-            {collapsed ? <Tooltip title={t(item.label)} placement="right">{button}</Tooltip> : button}
-          </ListItem>
-        );
-      })}
-          </List>
-          )}
-        </li>
-        );
-      })}
-    </List>
-    </Box>
+  const { choices } = useSidebarChoices(null);
+  const attention = useNavAttention();
+  const name = label ?? t(item.label);
+  const signal = signalFor(item.signal, attention, choices.signalsOff);
+  const button = (
+    <ListItemButton
+      component={NavLink}
+      to={item.to}
+      end={item.to === '/'}
+      selected={active}
+      onClick={onNavigate}
+      aria-label={signal ? `${name}, ${signal.spoken}` : (collapsed ? name : undefined)}
+      sx={{
+        position: 'relative',
+        minHeight: collapsed ? 44 : { xs: 44, md: 40 },
+        width: collapsed ? 44 : 'auto',
+        mx: collapsed ? 'auto' : 0,
+        justifyContent: collapsed ? 'center' : 'flex-start',
+        px: collapsed ? 0 : 1.5,
+        borderRadius: 'var(--radius-md)',
+        color: 'var(--foreground)',
+        transition: (theme) => theme.transitions.create(['background-color', 'border-color', 'color'], { duration: 120 }),
+        ...(classic ? { borderLeft: 'var(--style-nav-bar) solid transparent' } : null),
+        '&:hover': { bgcolor: 'var(--sidebar-hover)' },
+        '&.Mui-selected, &.Mui-selected:hover': {
+          bgcolor: 'var(--sidebar-accent)',
+          color: 'var(--sidebar-accent-foreground)',
+          ...(classic ? { borderLeftColor: 'primary.main' } : null),
+        },
+        '&.Mui-selected .MuiListItemText-primary': { fontWeight: 700 },
+      }}
+    >
+      <ListItemIcon sx={{ minWidth: 0, mr: collapsed ? 0 : 1.5, justifyContent: 'center', color: 'inherit' }}>
+        <item.icon size={18} aria-hidden />
+      </ListItemIcon>
+      {!collapsed && (
+        <ListItemText primary={name}
+          slotProps={{ primary: { noWrap: true, sx: { fontSize: 14, fontFamily: 'inherit' } } }} sx={{ minWidth: 0, my: 0 }} />
+      )}
+      {signal && !collapsed && (
+        <Box component="span" aria-hidden sx={{ ml: 1, fontSize: 12, fontWeight: 700, color: MUTED, flexShrink: 0 }}>
+          {signal.text}
+        </Box>
+      )}
+      {signal && collapsed && <SignalDot />}
+    </ListItemButton>
   );
+  return collapsed ? <Tooltip title={name} placement="right">{button}</Tooltip> : button;
+}
+
+/** FR-77-14: on the collapsed rail, a small neutral dot says "something waits here". */
+function SignalDot() {
+  return <Box component="span" aria-hidden sx={{ position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: '50%', bgcolor: MUTED }} />;
 }
 
 const OPEN_GROUPS_KEY = 'vms.sidebar.openGroups';
+const NOTICE_KEY = 'vms.sidebar.v77NoticeSeen';
 
-/** D-37-2: remembered on this device only; a missing or blocked store opens nothing extra. */
+/**
+ * D-37-2: remembered on this device only. V77 (FR-77-05, D-77-3): with nothing
+ * stored, My plan starts open; stored ids that no longer exist do nothing.
+ */
 function readOpenGroups(): string[] {
   try {
-    const stored = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) ?? '[]') as unknown;
-    return Array.isArray(stored) ? stored.filter((value): value is string => typeof value === 'string') : [];
+    const raw = localStorage.getItem(OPEN_GROUPS_KEY);
+    if (raw === null) return DEFAULT_OPEN_GROUPS;
+    const stored = JSON.parse(raw) as unknown;
+    return Array.isArray(stored) ? stored.filter((value): value is string => typeof value === 'string') : DEFAULT_OPEN_GROUPS;
   } catch {
-    return [];
+    return DEFAULT_OPEN_GROUPS;
   }
 }
 
@@ -366,35 +332,217 @@ function writeOpenGroups(groups: string[]) {
   }
 }
 
-/** V37 (D-37-5): "Ask the coach" at the top of the sidebar, opening the Dream Coach. */
-function CoachButton({ collapsed, onNavigate, modern, active }: { collapsed: boolean; onNavigate: () => void; modern: boolean; active: boolean }) {
-  const label = tr('Ask the coach');
-  const button = (
-    <ListItemButton
-      component={NavLink}
-      to={coachItem.to}
-      selected={active}
-      onClick={onNavigate}
-      sx={{
-        minHeight: 40,
-        justifyContent: collapsed ? 'center' : 'flex-start',
-        px: collapsed ? 1 : 1.5,
-        border: 1,
-        borderColor: 'primary.main',
-        color: 'primary.main',
-        borderRadius: modern ? 'var(--style-radius-nav)' : 'var(--style-radius-control)',
-      }}
-    >
-      <ListItemIcon sx={{ minWidth: 0, mr: collapsed ? 0 : 1.5, justifyContent: 'center', color: 'inherit' }}>
-        <coachItem.icon size={18} />
-      </ListItemIcon>
-      {!collapsed && <ListItemText primary={label} slotProps={{ primary: { sx: { fontSize: 'var(--font-body-sm)', fontWeight: 600 } } }} />}
-    </ListItemButton>
-  );
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** What both the open list and the rail need to know about the sidebar right now. */
+function useNavModel() {
+  const location = useLocation();
+  const { user, token } = useAuth();
+  const { hidden: hideWisdom } = useHideWisdom(token);
+  const { choices } = useSidebarChoices(token);
+  const pathname = navPathname(location.pathname);
+  const allItems = navGroupsFor(user, false).flatMap((group) => group.items);
+  const currentTo = activeNavTo(pathname, allItems, location.search);
+  const groups = navGroupsFor(user, hideWisdom, choices, currentTo);
+  const activeTo = activeNavTo(pathname, groups.flatMap((group) => group.items), location.search);
+  const currentGroup = groupIdFor(location.pathname, groups, location.search);
+  return {
+    groups, activeTo, currentGroup, pathname,
+    hiddenCount: hiddenLinkCount(user, hideWisdom, choices),
+  };
+}
+
+function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void; classic: boolean; onCustomise: () => void }) {
+  const { t } = useI18n();
+  const { groups, activeTo, currentGroup, pathname, hiddenCount } = useNavModel();
+  // V37 (D-37-2, BR-37-3): the current page's group is always open; the others
+  // stay as the person left them, on this device only.
+  const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
+  const [noticeSeen, setNoticeSeen] = useState(() => readFlag(NOTICE_KEY));
+
+  function toggle(id: string) {
+    const next = openGroups.includes(id) ? openGroups.filter((open) => open !== id) : [...openGroups, id];
+    setOpenGroups(next);
+    writeOpenGroups(next);
+  }
+
+  function dismissNotice() {
+    setNoticeSeen(true);
+    try {
+      localStorage.setItem(NOTICE_KEY, 'true');
+    } catch {
+      // Shown again next visit; nothing else depends on it.
+    }
+  }
+
   return (
-    <ListItem disablePadding sx={{ display: 'block', mb: 1 }}>
-      {collapsed ? <Tooltip title={label} placement="right">{button}</Tooltip> : button}
-    </ListItem>
+    <Box>
+      {/* V77 (Q-77-5): a one-time note about the new order. */}
+      {!noticeSeen && (
+        <Box role="note" sx={{ mx: 1.5, mb: 1, p: 1.25, borderRadius: 'var(--style-radius-nav)', bgcolor: 'var(--style-card-bg)', border: 1, borderColor: 'divider' }}>
+          <Typography variant="caption" component="p" sx={{ m: 0, whiteSpace: 'normal' }}>
+            {tr('The sidebar has a new order. Search finds any page.')}
+          </Typography>
+          <ButtonBase onClick={dismissNotice} sx={{ mt: 0.5, minHeight: 32, px: 1, borderRadius: 'var(--radius-sm)', color: 'primary.main', fontWeight: 600, fontSize: 'var(--font-caption)' }}>
+            {tr('Got it')}
+          </ButtonBase>
+        </Box>
+      )}
+      <List sx={{ px: 1 }}>
+        {groups.map((group) => {
+          const isCurrent = group.id === currentGroup;
+          const open = group.flat || isCurrent || openGroups.includes(group.id);
+          const listId = `nav-group-${group.id}`;
+          const heading = (
+            <ButtonBase
+              // The current page's group can't fold (BR-37-3); its heading still says it is open.
+              onClick={isCurrent ? undefined : () => toggle(group.id)}
+              aria-disabled={isCurrent || undefined}
+              aria-expanded={open}
+              aria-controls={listId}
+              sx={{
+                width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1,
+                pt: 2, pb: 0.5, px: 1.5, borderRadius: 'var(--radius-md)', fontFamily: 'inherit',
+                color: MUTED,
+              }}
+            >
+              {/* V77 (FR-77-17): sentence case, no letter-spacing, one line, 13px bold. */}
+              <Typography component="span" noWrap sx={{ fontSize: 13, fontWeight: 700, fontFamily: 'inherit', minWidth: 0, textAlign: 'left' }}>
+                {t(group.label)}
+              </Typography>
+              <ChevronIcon size={14} aria-hidden style={{ flexShrink: 0, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 120ms' }} />
+            </ButtonBase>
+          );
+          return (
+            <li key={group.id} style={{ listStyle: 'none' }}>
+              {!group.flat && (group.fullLabel
+                // FR-77-04: the framework's full name on the short heading.
+                ? <Tooltip describeChild title={t(group.fullLabel)} placement="right">{heading}</Tooltip>
+                : heading)}
+              {open && (
+                <List disablePadding id={listId}>
+                  {group.items.map((item) => (
+                    <ListItem key={item.to} disablePadding sx={{ display: 'block', mb: '2px' }}>
+                      <NavRow item={item} active={item.to === activeTo} collapsed={false} classic={classic} onNavigate={onNavigate} />
+                    </ListItem>
+                  ))}
+                  {group.id === 'home' && (
+                    // V77 (FR-77-20, D-77-7): Ask the coach is a quiet row at the end of Home.
+                    <ListItem disablePadding sx={{ display: 'block', mb: 0.25 }}>
+                      <NavRow item={coachItem} label={tr('Ask the coach')} active={pathname.startsWith(coachItem.to)} collapsed={false}
+                        classic={classic} onNavigate={onNavigate} />
+                    </ListItem>
+                  )}
+                </List>
+              )}
+            </li>
+          );
+        })}
+        <li style={{ listStyle: 'none' }}>
+          <ListItemButton onClick={onCustomise} sx={{ mt: 2, minHeight: { xs: 44, md: 40 }, px: 1.5, borderRadius: 'var(--radius-md)', color: MUTED,
+            '&:hover': { bgcolor: 'var(--sidebar-hover)' } }}>
+            <ListItemIcon sx={{ minWidth: 0, mr: 1.5, color: 'inherit' }}><CustomiseIcon size={18} aria-hidden /></ListItemIcon>
+            <ListItemText primary={hiddenCount > 0 ? tr('{count} hidden · Customise', { count: hiddenCount }) : tr('Customise')}
+              slotProps={{ primary: { noWrap: true, sx: { fontSize: 14, fontFamily: 'inherit' } } }} sx={{ my: 0 }} />
+          </ListItemButton>
+        </li>
+      </List>
+    </Box>
+  );
+}
+
+/**
+ * V77 (FR-77-24, FR-77-25, D-77-6): the collapsed rail. Home's links (and
+ * pins) and Ask the coach keep their own icons; every other group is one icon
+ * that opens its links in a flyout. Escape closes it and returns focus.
+ */
+function RailList({ onNavigate, classic }: { onNavigate: () => void; classic: boolean }) {
+  const { groups, activeTo, currentGroup, pathname } = useNavModel();
+  return (
+    <List sx={{ px: 1 }}>
+      {groups.map((group, index) => (
+        <li key={group.id} style={{ listStyle: 'none' }}>
+          {index > 0 && <Divider sx={{ my: 0.75 }} />}
+          {group.flat
+            ? group.items.map((item) => (
+                <Box key={item.to} sx={{ mb: 0.25 }}>
+                  <NavRow item={item} active={item.to === activeTo} collapsed classic={classic} onNavigate={onNavigate} />
+                </Box>
+              ))
+            : <RailGroup group={group} current={group.id === currentGroup} activeTo={activeTo} classic={classic} onNavigate={onNavigate} />}
+          {group.id === 'home' && (
+            <NavRow item={coachItem} label={tr('Ask the coach')} active={pathname.startsWith(coachItem.to)} collapsed classic={classic}
+              onNavigate={onNavigate} />
+          )}
+        </li>
+      ))}
+    </List>
+  );
+}
+
+function RailGroup({ group, current, activeTo, classic, onNavigate }: {
+  group: NavGroup; current: boolean; activeTo: string | null; classic: boolean; onNavigate: () => void;
+}) {
+  const { t } = useI18n();
+  const { choices } = useSidebarChoices(null);
+  const attention = useNavAttention();
+  const anchor = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const name = t(group.fullLabel ?? group.label);
+  const Icon = group.icon ?? group.items[0].icon;
+  const waiting = group.items.some((item) => signalFor(item.signal, attention, choices.signalsOff));
+  const flyoutId = `rail-flyout-${group.id}`;
+  return (
+    <>
+      <Tooltip title={name} placement="right" disableHoverListener={open}>
+        <ListItemButton
+          ref={anchor}
+          onClick={() => setOpen(true)}
+          aria-label={name}
+          aria-haspopup="true"
+          aria-expanded={open}
+          aria-controls={open ? flyoutId : undefined}
+          selected={current}
+          sx={{
+            position: 'relative', width: 44, height: 44, minHeight: 44, mx: 'auto', my: '2px', justifyContent: 'center', px: 0,
+            borderRadius: 'var(--radius-md)', color: 'var(--foreground)',
+            '&:hover': { bgcolor: 'var(--sidebar-hover)' },
+            '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'var(--sidebar-accent)', color: 'var(--sidebar-accent-foreground)' },
+          }}
+        >
+          <ListItemIcon sx={{ minWidth: 0, justifyContent: 'center', color: 'inherit' }}><Icon size={18} aria-hidden /></ListItemIcon>
+          {waiting && <SignalDot />}
+        </ListItemButton>
+      </Tooltip>
+      <Popover
+        id={flyoutId}
+        open={open}
+        anchorEl={anchor.current}
+        onClose={() => setOpen(false)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{ paper: { sx: { width: DRAWER_WIDTH, p: 1, ml: 1, borderRadius: 'var(--radius-lg)', border: 1, borderColor: 'divider',
+          boxShadow: 'var(--shadow-8)', fontFamily: SIDEBAR_FONT } } }}
+      >
+        <Typography component="h2" sx={{ fontSize: 13, fontWeight: 700, fontFamily: 'inherit', color: MUTED, px: 1.5, pt: 0.5, pb: 1 }}>
+          {name}
+        </Typography>
+        <List disablePadding aria-label={name}>
+          {group.items.map((item) => (
+            <ListItem key={item.to} disablePadding sx={{ display: 'block', mb: 0.25 }}>
+              <NavRow item={item} active={item.to === activeTo} collapsed={false} classic={classic}
+                onNavigate={() => { setOpen(false); onNavigate(); }} />
+            </ListItem>
+          ))}
+        </List>
+      </Popover>
+    </>
   );
 }
 
@@ -404,34 +552,24 @@ function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavi
   // Classic), never from the style's name.
   const { navShape } = useInterfaceStyle();
   const modern = navShape === 'pill';
+  const [customising, setCustomising] = useState(false);
 
   return (
-    <Box component="nav" aria-label={tr('Sidebar')} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <Box component="nav" aria-label={tr('Sidebar')} sx={{ display: 'flex', flexDirection: 'column', height: '100%', fontFamily: SIDEBAR_FONT }}>
       <Brand collapsed={collapsed} />
       {/* Collapsed to an icon rail there is no room for the search row, and the
           ⌘K shortcut still works — so it is omitted rather than squeezed. */}
-      {modern && !collapsed && <SidebarSearch />}
-      {/* Modern separates the rail's regions with whitespace instead of rules,
-          which is what makes the sections read as floating groups. */}
-      {!modern && <Divider />}
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', overflowX: 'hidden', py: 1 }}>
-        <NavList collapsed={collapsed} onNavigate={onNavigate} modern={modern} />
+      {!collapsed && <SidebarSearch />}
+      <Box sx={{ flexGrow: 1, overflowY: 'auto', overflowX: 'hidden', pt: 0.5, pb: 1 }}>
+        {collapsed
+          ? <RailList onNavigate={onNavigate} classic={!modern} />
+          : <NavList onNavigate={onNavigate} classic={!modern} onCustomise={() => setCustomising(true)} />}
       </Box>
-      {!modern && <Divider />}
-      <Box sx={{ p: 1 }}>
-        <NavUser collapsed={collapsed} modern={modern} />
-        {!collapsed && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            align="center"
-            noWrap
-            sx={{ display: 'block', pt: 1, opacity: 0.7 }}
-          >
-            v{import.meta.env.VITE_APP_VERSION}
-          </Typography>
-        )}
+      {/* The mock's line above the account card, in every style. */}
+      <Box sx={{ p: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+        <NavUser collapsed={collapsed} modern={modern} onCustomise={() => setCustomising(true)} />
       </Box>
+      {customising && <CustomiseSidebarDialog onClose={() => setCustomising(false)} />}
     </Box>
   );
 }
@@ -449,6 +587,8 @@ const sidebarPaper = {
 
 export function Sidebar() {
   const { open, mobileOpen, closeMobile } = useSidebarState();
+  // V77: the sidebar is set in Nunito Sans, as in the mock, whatever font the pages use.
+  useEffect(() => { void loadFont('nunitoSans'); }, []);
 
   return (
     <>
@@ -460,7 +600,7 @@ export function Sidebar() {
         slotProps={{ paper: { className: 'app-sidebar' } }}
         sx={{
           display: { xs: 'block', md: 'none' },
-          '& .MuiDrawer-paper': { ...sidebarPaper, width: DRAWER_WIDTH, boxSizing: 'border-box' },
+          '& .MuiDrawer-paper': { ...sidebarPaper, width: DRAWER_WIDTH + 40, maxWidth: '85vw', boxSizing: 'border-box' },
         }}
       >
         <SidebarContents collapsed={false} onNavigate={closeMobile} />

@@ -83,6 +83,11 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #EBF3FC;
   --sidebar-accent-foreground: #0B5A9E;
+  /* V77 (sidebar mock): muted text, control borders, avatar and hover. */
+  --sidebar-muted: #57606A;
+  --sidebar-control-border: #D0D5DB;
+  --sidebar-avatar: #DDE1E6;
+  --sidebar-hover: #E6E9ED;
   --sidebar-border: #E5E7EB;
   --sidebar-ring: #0F6CBD;
   /* Semantic tones used by the page CSS below, so dark mode is a variable
@@ -287,6 +292,10 @@
   --sidebar-primary-foreground: #0E1014;
   --sidebar-accent: #1A2A3B;
   --sidebar-accent-foreground: #8AC3F5;
+  --sidebar-muted: #9AA4AF;
+  --sidebar-control-border: #3A414B;
+  --sidebar-avatar: #2F3640;
+  --sidebar-hover: #222831;
   --sidebar-border: #2A2F37;
   --sidebar-ring: #4FA3F0;
   --page: #0E1014;
@@ -4459,9 +4468,26 @@ button:focus-visible,
     cursor: pointer;
   }
 
+  /* V77 (mock): the current tab is blue text, bold, with no fill. */
   .bottom-nav-item--active {
     color: var(--sidebar-accent-foreground);
-    background: var(--sidebar-accent);
+    font-weight: 700;
+  }
+
+  /* V77 (FR-77-27): Today's count sits on its icon, neutral, never a colour wash. */
+  .bottom-nav-icon {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .bottom-nav-signal {
+    position: absolute;
+    top: -6px;
+    left: 22px;
+    color: var(--text-soft);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
   }
 
   /* Content and toasts clear the fixed bar instead of hiding behind it. */

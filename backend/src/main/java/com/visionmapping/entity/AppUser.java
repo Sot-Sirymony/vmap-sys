@@ -148,6 +148,10 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     private boolean hideWisdom = false;
 
+    /** V77 (FR-77-12, D-77-4): the sidebar choices as JSON text; null means the default sidebar. */
+    @Column(name = "sidebar_preferences", columnDefinition = "TEXT")
+    private String sidebarPreferences;
+
     /** V68 (GM-FR-12): the Monday "Plan your week" reminder, off by default. */
     @Column(name = "reminder_plan_week", nullable = false)
     @Builder.Default

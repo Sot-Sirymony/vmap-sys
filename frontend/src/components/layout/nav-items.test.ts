@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { accountMenuItems, activeNavTo, coachItem, groupIdFor, navGroupsFor, navItems, visionMapTabs } from './nav-items';
+import {
+  NO_CHOICES, accountMenuItems, activeNavTo, coachItem, groupIdFor, hiddenLinkCount, navGroupsFor, navItems, visionMapTabs,
+} from './nav-items';
 
 const user = (role: string, permissions?: string[]) => ({ id: 1, fullName: 'T', email: 't@example.com', role, permissions });
 const paths = (who?: ReturnType<typeof user>) => navGroupsFor(who).flatMap((group) => group.items.map((item) => item.to));
@@ -21,25 +23,54 @@ describe('navGroupsFor', () => {
   });
 
   it('groups pages by the method and leaves out a group with nothing to show (V66 D-66-9, V37 D-37-1)', () => {
-    expect(navGroupsFor(user('USER')).map((group) => group.id)).toEqual(['home', 'wisdom', 'achiever', 'conversion', 'more']);
+    expect(navGroupsFor(user('USER')).map((group) => group.id))
+      .toEqual(['home', 'plan', 'unstuck', 'back', 'wisdom', 'achiever', 'conversion']);
+    expect(navGroupsFor(user('COACH')).map((group) => group.id)).toContain('coaching');
     const usersOnly = navGroupsFor(user('COACH', ['USE_OWN_PLAN', 'VIEW_USERS']));
     expect(usersOnly.find((group) => group.id === 'admin')?.items.map((item) => item.to)).toEqual(['/settings/users']);
   });
 });
 
 describe('every destination (V37 D-37-6, BR-37-1)', () => {
-  it('has the method groups of BRD 66 section 7.3, with one Helpers link in More tools (V66 D-66-9, V38.1 D-38.1-1)', () => {
+  it('has the Option A groups of BRD 77, everyday work first (V77 FR-77-01, FR-77-02)', () => {
     const groups = navGroupsFor(user('USER'));
     const labels = (id: string) => groups.find((group) => group.id === id)?.items.map((item) => item.label);
-    // Today is the first link of Home (D-71-4, restored).
-    expect(labels('home')).toEqual(['Today', 'Dashboard', 'Weekly Review', 'Monthly Review']);
-    expect(labels('wisdom')).toEqual(['Daily Log', 'Tasks (diligence)', 'Verse Library', 'Character Log', 'Relationship Log']);
-    expect(labels('achiever')).toEqual(['Profile Assessment', 'Session Path', 'Gaps & Partners', 'Requests', 'Setbacks & Attempts']);
-    expect(labels('conversion')).toEqual(['Dream & Goals', 'Steps', 'Chain Assessment', 'Chain Plans', 'Criticism Log', 'Passion Check']);
-    expect(labels('more')).toEqual(['Vision Areas', 'Vision Map', 'Plan checklist', 'Build my plan', 'Goals', 'Obstacles',
-      'Helpers', 'Partners', 'Streamline', 'Insights', 'Work Style', 'Journal']);
+    expect(labels('home')).toEqual(['Today', 'Tasks', 'Dashboard']);
+    expect(labels('plan')).toEqual(['Vision Areas', 'Dreams', 'Goals', 'Steps', 'Vision Map', 'Build my plan', 'Plan checklist']);
+    expect(labels('unstuck')).toEqual(['Obstacles', 'Helpers', 'Partners', 'Requests']);
+    expect(labels('back')).toEqual(['Weekly Review', 'Monthly Review', 'Streamline', 'Insights', 'Journal']);
+    expect(labels('wisdom')).toEqual(['Daily Log', 'Verse Library', 'Character Log', 'Relationship Log']);
+    expect(labels('achiever')).toEqual(['Profile Assessment', 'Session Path', 'Strengths & gaps', 'Setbacks & Attempts', 'Work Style']);
+    expect(labels('conversion')).toEqual(['Chain Assessment', 'Chain Plans', 'Criticism Log', 'Passion Check']);
     expect(groups.flatMap((group) => group.items)).toHaveLength(32);
-    expect(groupIdFor('/helpers', groups)).toBe('more');
+    expect(groupIdFor('/helpers', groups)).toBe('unstuck');
+  });
+
+  it('keeps every page of the old sidebar reachable (V77 FR-77-06)', () => {
+    const now = paths(user('USER'));
+    for (const to of ['/today', '/', '/reviews?type=WEEKLY', '/reviews?type=MONTHLY', '/daily-log', '/tasks', '/verses', '/character-log',
+      '/relationship-log', '/profile-assessment', '/modules', '/strengths', '/communication', '/setbacks', '/dreams', '/steps',
+      '/assessment', '/chain-plans', '/criticism-log', '/passion-check', '/vision-areas', '/vision-map', '/plan', '/build-my-plan',
+      '/goals', '/obstacles', '/helpers', '/partners', '/streamline', '/insights', '/work-style', '/journal']) {
+      expect(now).toContain(to);
+    }
+  });
+
+  it('pins up to five links to the top of Home and hides what the person chose (V77 FR-77-08, FR-77-09)', () => {
+    const choices = { ...NO_CHOICES, pinned: ['/goals', '/journal'], hiddenLinks: ['/insights', '/today'], hiddenGroups: ['conversion', 'admin'] };
+    const groups = navGroupsFor(user('ADMIN'), false, choices);
+    const labels = (id: string) => groups.find((group) => group.id === id)?.items.map((item) => item.label);
+    expect(labels('home')).toEqual(['Goals', 'Journal', 'Today', 'Tasks', 'Dashboard']);
+    expect(labels('plan')).not.toContain('Goals');
+    expect(labels('back')).toEqual(['Weekly Review', 'Monthly Review', 'Streamline']);
+    expect(groups.map((group) => group.id)).not.toContain('conversion');
+    // Admin never hides (BR-77-04).
+    expect(groups.map((group) => group.id)).toContain('admin');
+    // The current page always shows (BR-77-02).
+    expect(navGroupsFor(user('USER'), false, choices, '/insights').find((group) => group.id === 'back')?.items.map((item) => item.to))
+      .toContain('/insights');
+    expect(hiddenLinkCount(user('USER'), false, choices)).toBe(5);
+    expect(hiddenLinkCount(user('USER'), false, NO_CHOICES)).toBe(0);
   });
 
   it('tells the weekly review from the monthly one by the address (V66 D-66-9)', () => {
@@ -48,7 +79,7 @@ describe('every destination (V37 D-37-6, BR-37-1)', () => {
     expect(activeNavTo('/reviews', items, '?type=MONTHLY')).toBe('/reviews?type=MONTHLY');
     expect(activeNavTo('/reviews', items, '?type=WEEKLY&week=2026-12-14')).toBe('/reviews?type=WEEKLY');
     expect(activeNavTo('/reviews', items, '')).toBe('/reviews?type=WEEKLY');
-    expect(groupIdFor('/reviews', groups, '?type=MONTHLY')).toBe('home');
+    expect(groupIdFor('/reviews', groups, '?type=MONTHLY')).toBe('back');
   });
 
   it('lists the sidebar, the Vision Map tabs, the account menu and the coach once each', () => {
@@ -66,9 +97,9 @@ describe('every destination (V37 D-37-6, BR-37-1)', () => {
 
   it('finds the group of a page, including the Vision Map tabs and a dream tree', () => {
     const groups = navGroupsFor(user('USER'));
-    expect(groupIdFor('/tasks', groups)).toBe('wisdom');
-    expect(groupIdFor('/vision-map/report', groups)).toBe('more');
-    expect(groupIdFor('/dreams/4', groups)).toBe('more');
+    expect(groupIdFor('/tasks', groups)).toBe('home');
+    expect(groupIdFor('/vision-map/report', groups)).toBe('plan');
+    expect(groupIdFor('/dreams/4', groups)).toBe('plan');
     expect(groupIdFor('/settings/appearance', groups)).toBeNull();
   });
 });

@@ -27,6 +27,7 @@ import type { Density } from '../theme';
 import { tr } from '../i18n/translate';
 import { useAuth } from '../context/AuthContext';
 import { useHideWisdom } from '../hooks/useHideWisdom';
+import { CustomiseSidebarDialog } from '../components/layout/CustomiseSidebarDialog';
 
 const MODE_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: tr('Light'), icon: Sun },
@@ -475,6 +476,7 @@ export function AppearanceSettingsPage() {
             />
           </SettingGroup>
           <HideWisdomSetting />
+          <SidebarSetting />
         </Box>
 
         {/* Sticky (from md, where it sits beside the controls): the whole
@@ -544,6 +546,21 @@ export function AppearanceSettingsPage() {
         </Box>
       </Box>
     </PageSection>
+  );
+}
+
+/** V77 (FR-77-07): Customise sidebar is also reachable from Appearance. */
+function SidebarSetting() {
+  const { token } = useAuth();
+  const [open, setOpen] = useState(false);
+  if (!token) return null;
+  return (
+    <SettingGroup title={tr('Sidebar')} hint={tr('Hide groups or links, pin up to 5 pages, and turn signals off.')}>
+      <Box>
+        <Button variant="outlined" onClick={() => setOpen(true)}>{tr('Customise sidebar')}</Button>
+      </Box>
+      {open && <CustomiseSidebarDialog onClose={() => setOpen(false)} />}
+    </SettingGroup>
   );
 }
 
