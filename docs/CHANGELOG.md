@@ -55,6 +55,11 @@ migration. Decisions D-75-04 to D-75-08 are in the BRD's build note.
   - the MCP server reports version 75.0.0.
 - Tests adjusted for Jackson 3 only where they relied on Jackson 2 turning `null` into "null" or on
   `findValuesAsText`; `EffectiveJavaRulesTest` accepts JSpecify's `Outer.@Nullable Inner`.
+- **Fix after the first deploy (20 Dec 2026):** the backend went down on Render (502; nobody could sign in). Boot 4
+  needs about 155 MB of class metadata, more than the 144 MB `MaxMetaspaceSize` tuned for Boot 3.5, so it threw
+  `OutOfMemoryError: Metaspace`. `backend/Dockerfile` now gives metaspace 200 MB, the heap 36% (about 184 MB, about
+  125 MB live) and the code cache 48 MB; locally 70 mixed requests (sign-in, lists, Excel, PDF, PowerPoint) all
+  answered 200 at 470 MB resident.
 - UAT: [UAT_V75.md](UAT_V75.md). No Khmer text changed.
 
 ---

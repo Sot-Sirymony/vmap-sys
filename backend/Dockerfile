@@ -41,7 +41,9 @@ EXPOSE 8080
 # default heap is only 25% of RAM while G1 and 1MB thread stacks spend far more
 # native memory than this instance can spare.
 #
-#   MaxRAMPercentage=40   ~205MB of heap. The 25% default (128MB) was what the
+#   MaxRAMPercentage=36   ~184MB of heap (40% until V75; see MaxMetaspaceSize).
+#                         About 125MB is live after a full GC. The 25% default
+#                         (128MB) was what the
 #                         GC thrashed against; 50% was the opposite mistake — it
 #                         let the app boot, but 256MB of heap plus the metaspace
 #                         cap left under 100MB for code cache, stacks, direct
@@ -53,7 +55,15 @@ EXPOSE 8080
 #                         that are pure overhead below ~1GB with one CPU. Serial
 #                         is the usual recommendation at this size and frees
 #                         both RSS and startup CPU.
-#   MaxMetaspaceSize      the classpath is large (JPA + Hibernate + Security +
+#   MaxMetaspaceSize=200m V75 (20 Dec 2026): Spring Boot 4 (Spring 7, Hibernate 7,
+#                         Jackson 3, plus the Anthropic SDK's Jackson 2) needs
+#                         about 155MB of class metadata once the main pages,
+#                         Excel, PDF and PowerPoint have run. With the old 144m
+#                         cap the V75 deploy went down (502, nobody could sign
+#                         in); the same flags locally threw OutOfMemoryError:
+#                         Metaspace after a few requests. The heap gave up 21MB
+#                         and the code cache 16MB to pay for it.
+#   (before V75)          the classpath is large (JPA + Hibernate + Security +
 #                         Redis + Flyway + Apache POI), and metaspace is
 #                         unbounded by default, so it is capped rather than
 #                         allowed to grow into the kill threshold.
@@ -77,7 +87,7 @@ EXPOSE 8080
 # Kept in an env var so the values can be changed from the Render dashboard (or
 # render.yaml) to retune a struggling instance without waiting on an image
 # rebuild — which matters when the thing you are debugging is a boot failure.
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=40 -XX:+UseSerialGC -XX:MaxMetaspaceSize=144m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=32m -Xss512k -XX:TieredStopAtLevel=1"
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=36 -XX:+UseSerialGC -XX:MaxMetaspaceSize=200m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -Xss512k -XX:TieredStopAtLevel=1"
 
 # `exec` so the JVM replaces the shell and stays PID 1: without it the shell
 # holds PID 1 and the JVM never receives Render's SIGTERM, turning every deploy
