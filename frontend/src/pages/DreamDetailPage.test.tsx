@@ -212,6 +212,25 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(currentLocation()).toBe('/dreams/1/build');
   });
 
+  it('keeps the plan assistant hidden until the user turns it on, and remembers the choice', async () => {
+    renderMap('/dreams/1');
+    await screen.findByRole('tree', { name: 'Vision map for Become a researcher' });
+    expect(screen.queryByText('Plan assistant')).not.toBeInTheDocument();
+    // The rest of the dream's tools stay.
+    expect(screen.getByText('Commit to this dream')).toBeInTheDocument();
+
+    const toggle = screen.getByRole('button', { name: 'Show assistant' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(toggle);
+    expect(await screen.findByText('Plan assistant')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide assistant' })).toHaveAttribute('aria-pressed', 'true');
+    expect(localStorage.getItem('vision-map:assistant-on')).toBe('true');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide assistant' }));
+    expect(screen.queryByText('Plan assistant')).not.toBeInTheDocument();
+    expect(localStorage.getItem('vision-map:assistant-on')).toBe('false');
+  });
+
   it('switches to another dream from the picker', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree');

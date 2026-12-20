@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FoldChoice } from '../components/vision-map/tree/treeModel';
 import { RecordCode } from '../components/common/RecordCode';
-import { ChartGantt, LayoutGrid, ListTree, MoonStar, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
+import { Bot, ChartGantt, LayoutGrid, ListTree, MoonStar, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
@@ -101,6 +101,8 @@ export function DreamDetailPage() {
   // panel stays closed for that dream, in this browser.
   const wide = useMediaQuery('(min-width:1200px)');
   const [panelClosedFor, setPanelClosedFor] = useStoredState<number[]>('vms-map-panel-closed', []);
+  // The plan assistant is not needed every visit: hidden until the user turns it on, remembered in this browser.
+  const [assistantOn, setAssistantOn] = useStoredState<boolean>('vision-map:assistant-on', false);
   // V16 (TL-FR-01, TL-FR-04): Tree or Timeline. The URL wins, so a link opens
   // the view it names; otherwise the view last used in this browser.
   const [urlView, setUrlView] = useUrlFilter('view');
@@ -407,8 +409,8 @@ export function DreamDetailPage() {
           <Link component={RouterLink} to={`/plan?dreamId=${selectedDream.id}`} variant="body2">{tr('Plan checklist')}</Link>
         </Box>
       )}
-      {!selectedDream.archived && token && (
-        <Box sx={{ mb: 2 }}>
+      {assistantOn && !selectedDream.archived && token && (
+        <Box id="map-plan-assistant" sx={{ mb: 2 }}>
           <AiPlanAssistant key={selectedDream.id} dream={selectedDream} goals={goals} steps={steps} tasks={tasks} token={token} onDataChange={load} />
         </Box>
       )}
@@ -617,6 +619,19 @@ export function DreamDetailPage() {
           </ToggleButtonGroup>
           {dreamView === 'timeline' && (
             <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
+          )}
+          {!selectedDream.archived && token && (
+            <Button variant="secondary" aria-pressed={assistantOn} aria-controls="map-plan-assistant"
+              onClick={() => {
+                setAssistantOn(!assistantOn);
+                // Turning the assistant on also opens a closed dream panel, so the assistant can be seen.
+                if (!assistantOn && panelClosedFor.includes(selectedDream.id)) {
+                  setPanelClosedFor(panelClosedFor.filter((id) => id !== selectedDream.id));
+                }
+              }}>
+              <Bot size={16} aria-hidden="true" style={{ marginRight: 6 }} />
+              {assistantOn ? tr('Hide assistant') : tr('Show assistant')}
+            </Button>
           )}
           {wide && (
             <Button variant="secondary" aria-expanded={!panelClosedFor.includes(selectedDream.id)} aria-controls="map-dream-panel"

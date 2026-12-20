@@ -1778,6 +1778,11 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 
 ## Unreleased — no BRD change
 
+**The Vision Map's plan assistant is shown only when asked** (20 Dec 2026, product owner's request): on one dream's
+map, the Plan assistant no longer sits beside the tree all the time. A **Show assistant / Hide assistant** button in
+the toolbar (next to Tree and Timeline) turns it on and off; it starts hidden and the choice is kept in this browser.
+Turning it on reopens a closed dream panel. The other dream panel cards are unchanged.
+
 **A step's target date is optional** (28 Nov 2026, product owner's request; changes FR-64): `POST`/`PUT /api/steps`
 accept a step with no target date. In the Vision Map tree's quick add, a step left without a date still takes its
 goal's date, or the dream's; when neither has one, **Add** now works and the step is saved without a date ("No date

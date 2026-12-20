@@ -5031,6 +5031,8 @@ export const km: Record<string, string> = {
   'Hide filters': 'លាក់តម្រង',
   'Show dream panel': 'បង្ហាញផ្ទាំងក្តីស្រមៃ',
   'Hide dream panel': 'លាក់ផ្ទាំងក្តីស្រមៃ',
+  'Show assistant': 'បង្ហាញជំនួយការ',
+  'Hide assistant': 'លាក់ជំនួយការ',
   'Dream panel': 'ផ្ទាំងក្តីស្រមៃ',
   'Edit Dream': 'កែក្តីស្រមៃ',
   // V48 (BRD 48): getting unstuck. Khmer drafts; native review in docs/km-review-v48.csv.
