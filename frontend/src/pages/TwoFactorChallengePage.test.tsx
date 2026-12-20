@@ -41,7 +41,8 @@ describe('TwoFactorChallengePage', () => {
       challengeToken: 'challenge-1', code: '123456', recoveryCode: undefined, rememberDevice: true,
     });
     expect(localStorage.getItem('vms.deviceToken')).toBe('device-1');
-    expect(currentLocation()).toBe('/tasks');
+    // Navigation lands a tick after setSession; wait for it (flaky on CI otherwise).
+    await waitFor(() => expect(currentLocation()).toBe('/tasks'));
   });
 
   it('shows the tries left for a wrong code, and switches to a recovery code', async () => {
