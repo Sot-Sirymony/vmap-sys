@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -19,14 +17,16 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * BRD 13 EAC-04: the account data export keeps the same JSON — the same
@@ -130,8 +130,8 @@ class AccountExportShapeTests {
         assertRow(export, "planShares", Map.of("dreamId", String.valueOf(dreamId), "partnerId", "null", "message", "\"Have a look\"",
                         "revokedAt", "null", "viewCount", "3"),
                 "createdAt", "dreamId", "expiresAt", "message", "partnerId", "revokedAt", "viewCount");
-        assertThat(export.get("aiConsentEvents").get(0).get("at").asText())
-                .isEqualTo(export.get("aiMessages").get(0).get("createdAt").asText());
+        assertThat(export.get("aiConsentEvents").get(0).get("at").asString())
+                .isEqualTo(export.get("aiMessages").get(0).get("createdAt").asString());
     }
 
     private void assertRow(JsonNode export, String section, Map<String, String> values, String... fields) {
@@ -144,7 +144,7 @@ class AccountExportShapeTests {
 
     private static List<String> fieldNames(JsonNode node) {
         List<String> names = new ArrayList<>();
-        node.fieldNames().forEachRemaining(names::add);
+        names.addAll(node.propertyNames());
         return names;
     }
 
@@ -177,6 +177,6 @@ class AccountExportShapeTests {
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

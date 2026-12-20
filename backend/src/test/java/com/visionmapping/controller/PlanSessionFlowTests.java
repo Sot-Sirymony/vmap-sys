@@ -14,8 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -25,8 +23,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V11 Phase 8 (PB-NFR-03, PB-FR-36): the session's request limit, and requests and cost per finished plan. */
 @SpringBootTest
@@ -177,7 +177,7 @@ class PlanSessionFlowTests {
         assertThat(after.get("costPerFinishedPlan").isNumber()).isTrue();
         JsonNode goals = null;
         for (JsonNode feature : after.get("features")) {
-            if (feature.get("feature").asText().equals("GOAL_BUILDER")) {
+            if (feature.get("feature").asString().equals("GOAL_BUILDER")) {
                 goals = feature;
             }
         }
@@ -255,7 +255,7 @@ class PlanSessionFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Session Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

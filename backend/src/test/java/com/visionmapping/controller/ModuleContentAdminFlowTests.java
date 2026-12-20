@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,14 +14,16 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V8 Phase 4: Khmer module text, admin-only editing, reordering, and Khmer in the PDF. */
 @SpringBootTest
@@ -60,7 +60,7 @@ class ModuleContentAdminFlowTests {
     void everyModuleHasKhmerTextAndFieldLabels() throws Exception {
         String token = register("km", false);
         JsonNode modules = read(mockMvc.perform(get("/api/modules").param("language", "km").header("Authorization", "Bearer " + token)));
-        modules.forEach(module -> assertThat(module.get("title").asText()).matches(".*[\\u1780-\\u17FF].*"));
+        modules.forEach(module -> assertThat(module.get("title").asString()).matches(".*[\\u1780-\\u17FF].*"));
 
         Integer count = jdbcTemplate.queryForObject(
                 "select count(*) from learning_module_content k join learning_module_content e on e.module_number = k.module_number and e.language = 'en' "
@@ -108,8 +108,8 @@ class ModuleContentAdminFlowTests {
 
         JsonNode modules = read(mockMvc.perform(get("/api/modules").header("Authorization", "Bearer " + admin)));
         assertThat(modules.get(0).get("number").asInt()).isEqualTo(1);
-        assertThat(modules.get(0).get("status").asText()).isEqualTo("AVAILABLE");
-        assertThat(modules.get(1).get("status").asText()).isEqualTo("LOCKED");
+        assertThat(modules.get(0).get("status").asString()).isEqualTo("AVAILABLE");
+        assertThat(modules.get(1).get("status").asString()).isEqualTo("LOCKED");
     }
 
     @Test
@@ -152,6 +152,6 @@ class ModuleContentAdminFlowTests {
         if (admin) {
             jdbcTemplate.update("update app_users set role = 'ADMIN' where email = ?", email);
         }
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

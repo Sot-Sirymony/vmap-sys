@@ -5,19 +5,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.visionmapping.support.PlanFixture;
 import java.util.HashMap;
 import java.util.Map;
-import com.visionmapping.support.PlanFixture;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * FR-62 / BR-51 end-to-end: a PARTNER-type obstacle cannot move to Resolved
@@ -143,7 +143,7 @@ class ObstacleConflictChecklistFlowTests {
                 .andExpect(status().isCreated())
                 .andReturn();
 
-        return readJson(result).get("token").asText();
+        return readJson(result).get("token").asString();
     }
 
     private String json(Object value) throws Exception {

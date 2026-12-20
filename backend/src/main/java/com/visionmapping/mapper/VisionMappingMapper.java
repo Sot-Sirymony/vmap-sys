@@ -1,42 +1,42 @@
 package com.visionmapping.mapper;
 
+import com.visionmapping.dto.response.AttitudeCheckInResponse;
 import com.visionmapping.dto.response.CommunicationMessageResponse;
 import com.visionmapping.dto.response.DreamResponse;
-import com.visionmapping.dto.response.AttitudeCheckInResponse;
 import com.visionmapping.dto.response.FearEntryResponse;
-import com.visionmapping.dto.response.SelfAssessmentItemResponse;
+import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.dto.response.GratitudeEntryResponse;
 import com.visionmapping.dto.response.IdealPartnerProfileResponse;
 import com.visionmapping.dto.response.IssueReportResponse;
-import com.visionmapping.dto.response.GoalResponse;
+import com.visionmapping.dto.response.ObstacleHelperLinkResponse;
 import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.dto.response.ProgressLogResponse;
 import com.visionmapping.dto.response.ReviewResponse;
+import com.visionmapping.dto.response.SelfAssessmentItemResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.AppUser;
-import com.visionmapping.entity.Helper;
-import com.visionmapping.entity.ObstacleHelper;
-import com.visionmapping.dto.response.ObstacleHelperLinkResponse;
+import com.visionmapping.entity.AttitudeCheckIn;
 import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.Dream;
-import com.visionmapping.entity.Goal;
-import com.visionmapping.entity.AttitudeCheckIn;
 import com.visionmapping.entity.FearEntry;
-import com.visionmapping.entity.SelfAssessmentItem;
+import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.GratitudeEntry;
+import com.visionmapping.entity.Helper;
 import com.visionmapping.entity.IdealPartnerProfile;
 import com.visionmapping.entity.IssueReport;
 import com.visionmapping.entity.Obstacle;
+import com.visionmapping.entity.ObstacleHelper;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.ProgressLog;
 import com.visionmapping.entity.Review;
+import com.visionmapping.entity.SelfAssessmentItem;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionArea;
 import com.visionmapping.entity.VisionStep;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -405,14 +405,12 @@ public class VisionMappingMapper {
     }
 
     /** V38.9: the task or step acting on a helper link, or null. */
-    @Nullable
-    public static ObstacleHelperLinkResponse.Action actionOf(ObstacleHelper link) {
+    public static ObstacleHelperLinkResponse.@Nullable Action actionOf(ObstacleHelper link) {
         return actionOf(link.getActionTask(), link.getActionStep());
     }
 
     /** V38.10: a task or step acting on a helper, partner or message, or null. */
-    @Nullable
-    public static ObstacleHelperLinkResponse.Action actionOf(@Nullable TaskItem task, @Nullable VisionStep actionStep) {
+    public static ObstacleHelperLinkResponse.@Nullable Action actionOf(@Nullable TaskItem task, @Nullable VisionStep actionStep) {
         if (task != null) {
             VisionStep step = task.getStep();
             return new ObstacleHelperLinkResponse.Action("TASK", task.getId(), task.getTitle(), task.getStatus(),

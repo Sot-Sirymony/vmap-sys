@@ -1,9 +1,9 @@
 package com.visionmapping.eval;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import tools.jackson.databind.ObjectMapper;
 
 /** V11 (PB-NFR-08): the fixed sample dreams in src/test/resources/plan-builder-eval/dreams.json. */
 record PlanBuilderEvalSet(String about, List<Dream> dreams) {

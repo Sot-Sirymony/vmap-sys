@@ -13,10 +13,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.service.mail.StepUpMailer;
 import com.visionmapping.service.mail.StepUpMailer.Delivery;
+import com.visionmapping.service.mail.StepUpMailer;
 import com.visionmapping.service.stepup.StepUpAction;
 import java.time.Clock;
 import java.util.Map;
@@ -24,14 +22,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V21 phase 4 (TF-FR-06, TF-FR-40; TFC-10, TFC-20) with "Verify it's you" on:
@@ -73,7 +73,7 @@ class TwoFactorStepUpFlowTests {
 
         long challenge = verifiedByEmail(token, email, "TWO_FACTOR_SETTINGS");
         String secret = read(send(post("/api/account/two-factor/totp").header("X-Step-Up", challenge), token)
-                .andExpect(status().isOk())).get("secret").asText();
+                .andExpect(status().isOk())).get("secret").asString();
         send(post("/api/account/two-factor/totp/confirm"), token, Map.of("code", code(secret, 0))).andExpect(status().isOk());
 
         // TFC-20: someone holding the open session cannot turn it off.
@@ -87,7 +87,7 @@ class TwoFactorStepUpFlowTests {
         String email = email("tf-su-app");
         String token = register(email);
         long setupChallenge = verifiedByEmail(token, email, "TWO_FACTOR_SETTINGS");
-        String secret = read(send(post("/api/account/two-factor/totp").header("X-Step-Up", setupChallenge), token)).get("secret").asText();
+        String secret = read(send(post("/api/account/two-factor/totp").header("X-Step-Up", setupChallenge), token)).get("secret").asString();
         send(post("/api/account/two-factor/totp/confirm"), token, Map.of("code", code(secret, 0))).andExpect(status().isOk());
 
         long exportChallenge = request(token, "EXPORT_DATA");
@@ -130,7 +130,7 @@ class TwoFactorStepUpFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("fullName", "Two Factor", "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private JsonNode read(ResultActions result) throws Exception {

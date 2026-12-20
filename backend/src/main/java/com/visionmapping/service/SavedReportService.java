@@ -1,55 +1,51 @@
 package com.visionmapping.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.dto.response.ReportReminderResponse;
-import com.visionmapping.dto.response.ReportSeriesResponse;
-import com.visionmapping.dto.response.ReportTrendResponse;
-import com.visionmapping.entity.ReportCoachShare;
-import com.visionmapping.entity.ReportShareLink;
-import java.text.Normalizer;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import com.visionmapping.entity.AppUser;
-import com.visionmapping.service.report.ExecutiveSummary;
-import com.visionmapping.service.report.ReportReminders;
 import com.visionmapping.dto.request.SavedReportCommentaryRequest;
 import com.visionmapping.dto.request.SavedReportRequest;
 import com.visionmapping.dto.response.CommentaryDraftResponse;
 import com.visionmapping.dto.response.ManagementReportResponse;
-import com.visionmapping.dto.response.SavedReportResponse;
+import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.ReportExportResponse;
+import com.visionmapping.dto.response.ReportReminderResponse;
+import com.visionmapping.dto.response.ReportSeriesResponse;
+import com.visionmapping.dto.response.ReportTrendResponse;
+import com.visionmapping.dto.response.SavedReportResponse;
+import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.ReportCoachShare;
 import com.visionmapping.entity.ReportExport;
+import com.visionmapping.entity.ReportShareLink;
 import com.visionmapping.entity.SavedReport;
-import com.visionmapping.repository.ReportExportRepository;
-import com.visionmapping.repository.ReportCoachShareRepository;
-import com.visionmapping.repository.ReportShareLinkRepository;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.exception.StateConflictException;
+import com.visionmapping.repository.ReportCoachShareRepository;
+import com.visionmapping.repository.ReportExportRepository;
+import com.visionmapping.repository.ReportShareLinkRepository;
 import com.visionmapping.repository.SavedReportRepository;
 import com.visionmapping.service.ManagementReportService.Built;
 import com.visionmapping.service.ManagementReportService.ReportFile;
 import com.visionmapping.service.ManagementReportService.ReportScope;
+import com.visionmapping.service.report.ExecutiveSummary;
 import com.visionmapping.service.report.ManagementReport;
 import com.visionmapping.service.report.ManagementReportPdfWriter;
 import com.visionmapping.service.report.ReportCommentaryDrafter;
 import com.visionmapping.service.report.ReportComparison;
 import com.visionmapping.service.report.ReportExtras;
-import com.visionmapping.service.report.ReportSection;
 import com.visionmapping.service.report.ReportFilters;
-import com.visionmapping.service.report.ReportPeriod;
 import com.visionmapping.service.report.ReportPeriod.Kind;
+import com.visionmapping.service.report.ReportPeriod;
+import com.visionmapping.service.report.ReportReminders;
 import com.visionmapping.service.report.ReportRows;
-import com.visionmapping.service.report.ReportSnapshotCodec;
+import com.visionmapping.service.report.ReportSection;
 import com.visionmapping.service.report.ReportSnapshotCodec.Decoded;
 import com.visionmapping.service.report.ReportSnapshotCodec.Encoded;
 import com.visionmapping.service.report.ReportSnapshotCodec.Snapshot;
+import com.visionmapping.service.report.ReportSnapshotCodec;
 import com.visionmapping.service.report.ReportText;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ServiceSupport;
+import com.visionmapping.util.Pageables;
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -58,22 +54,26 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.IsoFields;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
-import org.springframework.lang.Nullable;
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.visionmapping.dto.response.PagedResponse;
-import com.visionmapping.util.Pageables;
-import java.util.function.Function;
-import org.springframework.data.domain.Pageable;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 (BRD 19.0.0, RM-FR-16 to RM-FR-31): saved Management Reports. A Draft
@@ -849,8 +849,7 @@ public class SavedReportService {
      * it is still a final report on the same scope, else the latest final
      * report on that scope; null when there is none (RM-FR-36).
      */
-    @Nullable
-    private ReportComparison.Earlier earlier(SavedReport report) {
+    private ReportComparison.@Nullable Earlier earlier(SavedReport report) {
         Long userId = lookup.userId();
         SavedReport target = report.getCompareToReportId() == null ? null
                 : repository.findByIdAndUser_Id(report.getCompareToReportId(), userId)
@@ -949,7 +948,7 @@ public class SavedReportService {
 
     /** V51: with who can see the report (FR-51-03), or without it (null) where the page does not need it. */
     private SavedReportResponse toResponse(SavedReport report, @Nullable Built built, @Nullable Boolean verified, @Nullable String language,
-                                           @Nullable SavedReportResponse.Sharing sharing) {
+                                           SavedReportResponse.@Nullable Sharing sharing) {
         ManagementReportResponse summary = built == null ? null
                 : ExecutiveSummary.attach(built.report(), built.summary(), language == null || language.isBlank() ? report.getLanguage() : language);
         ReportFilters filters = filtersOf(report);
@@ -971,7 +970,7 @@ public class SavedReportService {
     private String writeJson(Object value) {
         try {
             return mapper.writeValueAsString(value);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Unable to save the report settings.", exception);
         }
     }
@@ -979,7 +978,7 @@ public class SavedReportService {
     private <T> T readJson(String json, TypeReference<T> type) {
         try {
             return mapper.readValue(json, type);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Unable to read the report settings.", exception);
         }
     }

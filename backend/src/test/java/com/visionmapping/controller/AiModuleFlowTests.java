@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -23,8 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -32,6 +30,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V9 Phase 7: module help and the assessment explanation. Drafts never save or unlock anything (AC-09). */
 @SpringBootTest
@@ -98,9 +98,9 @@ class AiModuleFlowTests {
 
         JsonNode answer = read(help(user, 11, "DRAFT", List.of()).andExpect(status().isOk()));
         JsonNode row = answer.get("rows").get(0);
-        assertThat(row.get("pitch").asText()).isEqualTo("Help me test my menu");
-        assertThat(row.get("practice").asText()).isEmpty();
-        assertThat(row.get("rating").asText()).isEmpty();
+        assertThat(row.get("pitch").asString()).isEqualTo("Help me test my menu");
+        assertThat(row.get("practice").asString()).isEmpty();
+        assertThat(row.get("rating").asString()).isEmpty();
         assertThat(row.has("password")).isFalse();
         assertThat(jdbcTemplate.queryForObject("select count(*) from module_completions c join app_users u on u.id = c.user_id "
                 + "where u.email = ? and c.module_number = 11", Integer.class, email)).isZero();
@@ -177,7 +177,7 @@ class AiModuleFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Module Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

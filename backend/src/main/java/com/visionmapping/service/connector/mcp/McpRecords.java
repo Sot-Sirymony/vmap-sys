@@ -1,6 +1,5 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.request.CommunicationMessageRequest;
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.GoalRequest;
@@ -28,9 +27,10 @@ import com.visionmapping.service.support.EntityLookup;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72.1: one place that knows how to read, change, archive and restore each
@@ -169,8 +169,8 @@ public class McpRecords {
         }
         String wanted = ref.strip().toUpperCase(Locale.ROOT);
         return withCodes(kind).stream()
-                .filter(item -> wanted.equals(merge.value(item, "code").asText(null))
-                        || (kind == McpKind.HELPER && wanted.equalsIgnoreCase(merge.value(item, "referenceCode").asText("-"))))
+                .filter(item -> wanted.equals(merge.value(item, "code").asString(null))
+                        || (kind == McpKind.HELPER && wanted.equalsIgnoreCase(merge.value(item, "referenceCode").asString("-"))))
                 .findFirst()
                 .orElseThrow(() -> new McpToolException("No " + kind.label() + " has the code " + wanted
                         + ". Use find_items or get_plan to look it up."));
@@ -211,13 +211,13 @@ public class McpRecords {
     }
 
     public Long id(Object response) {
-        return merge.value(response, "id").asLong();
+        return merge.value(response, "id").asLong(0);
     }
 
     @Nullable
     public String code(Object response) {
         JsonNode code = merge.value(response, "code");
-        return code.isNull() ? null : code.asText();
+        return code.isNull() ? null : code.asString("");
     }
 
     public boolean archived(Object response) {

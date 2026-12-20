@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.TwoFactorRecoveryCode;
 import com.visionmapping.entity.UserTwoFactor;
@@ -22,8 +20,8 @@ import com.visionmapping.entity.enums.TwoFactorMethod;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.repository.TwoFactorRecoveryCodeRepository;
 import com.visionmapping.repository.UserTwoFactorRepository;
-import com.visionmapping.service.mail.StepUpMailer;
 import com.visionmapping.service.mail.StepUpMailer.Delivery;
+import com.visionmapping.service.mail.StepUpMailer;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
@@ -33,14 +31,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V21 phase 2 (BRD 21.0.0, TF-FR-10 to TF-FR-26; TFC-01 to TFC-05, TFC-14 to
@@ -95,7 +95,7 @@ class TwoFactorSignInFlowTests {
         String email = email("tf-none");
         register(email);
         JsonNode answer = read(login(email, null).andExpect(status().isOk()));
-        assertThat(answer.get("token").asText()).isNotBlank();
+        assertThat(answer.get("token").asString()).isNotBlank();
         assertThat(answer.has("status")).isFalse();
         assertThat(answer.has("deviceToken")).isFalse();
     }
@@ -107,11 +107,11 @@ class TwoFactorSignInFlowTests {
         String secret = enableTotp(user);
 
         JsonNode challenge = read(login(email, null).andExpect(status().isOk()));
-        assertThat(challenge.get("status").asText()).isEqualTo("TWO_FACTOR_REQUIRED");
-        assertThat(challenge.get("method").asText()).isEqualTo("TOTP");
+        assertThat(challenge.get("status").asString()).isEqualTo("TWO_FACTOR_REQUIRED");
+        assertThat(challenge.get("method").asString()).isEqualTo("TOTP");
         assertThat(challenge.has("token")).as("TFC-14: no session before the second step").isFalse();
         assertThat(challenge.has("refreshToken")).isFalse();
-        String token = challenge.get("challengeToken").asText();
+        String token = challenge.get("challengeToken").asString();
         assertThat(jdbcTemplate.queryForObject("select token_hash from sign_in_challenges where user_id = ?", String.class, user.getId()))
                 .as("only the hash is kept").hasSize(64).isNotEqualTo(token);
 
@@ -120,14 +120,14 @@ class TwoFactorSignInFlowTests {
                 .andExpect(jsonPath("$.triesLeft").value(4));
         String code = currentCode(secret);
         JsonNode session = read(verifyCode(token, code, null, false).andExpect(status().isOk()));
-        assertThat(session.get("token").asText()).isNotBlank();
-        mockMvc.perform(get("/api/vision-areas").header("Authorization", "Bearer " + session.get("token").asText()))
+        assertThat(session.get("token").asString()).isNotBlank();
+        mockMvc.perform(get("/api/vision-areas").header("Authorization", "Bearer " + session.get("token").asString()))
                 .andExpect(status().isOk());
         assertThat(events(user.getId(), "LOGIN_SUCCEEDED")).contains("remember me, two-factor");
         // A completed challenge.
         verifyCode(token, code, null, false).andExpect(status().isGone());
 
-        String second = read(login(email, null)).get("challengeToken").asText();
+        String second = read(login(email, null)).get("challengeToken").asString();
         // TFC-15: the same code again.
         verifyCode(second, code, null, false).andExpect(status().isBadRequest());
     }
@@ -136,7 +136,7 @@ class TwoFactorSignInFlowTests {
     void tfc16_fiveWrongCodesEndTheChallenge_andCountTowardTheSignInLock() throws Exception {
         String email = email("tf-guess");
         enableTotp(register(email));
-        String token = read(login(email, null)).get("challengeToken").asText();
+        String token = read(login(email, null)).get("challengeToken").asString();
         for (int left = 4; left >= 0; left--) {
             verifyCode(token, "000000", null, false).andExpect(status().isBadRequest()).andExpect(jsonPath("$.triesLeft").value(left));
         }
@@ -154,7 +154,7 @@ class TwoFactorSignInFlowTests {
         String email = email("tf-expired");
         AppUser user = register(email);
         String secret = enableTotp(user);
-        String token = read(login(email, null)).get("challengeToken").asText();
+        String token = read(login(email, null)).get("challengeToken").asString();
         jdbcTemplate.update("update sign_in_challenges set expires_at = ? where user_id = ?",
                 java.sql.Timestamp.from(Instant.now().minusSeconds(1)), user.getId());
         verifyCode(token, currentCode(secret), null, false).andExpect(status().isGone());
@@ -162,7 +162,7 @@ class TwoFactorSignInFlowTests {
         // A challenge is bound to its own account: another account's code cannot complete it.
         String otherEmail = email("tf-other");
         String otherSecret = enableTotp(register(otherEmail));
-        String mine = read(login(email, null)).get("challengeToken").asText();
+        String mine = read(login(email, null)).get("challengeToken").asString();
         verifyCode(mine, currentCode(otherSecret), null, false).andExpect(status().isBadRequest());
     }
 
@@ -173,12 +173,12 @@ class TwoFactorSignInFlowTests {
         enableTotp(user);
         List<String> codes = addRecoveryCodes(user);
 
-        String token = read(login(email, null)).get("challengeToken").asText();
+        String token = read(login(email, null)).get("challengeToken").asString();
         verifyCode(token, null, codes.get(0).toLowerCase().replace("-", " "), false).andExpect(status().isOk());
         assertThat(events(user.getId(), "RECOVERY_CODE_USED")).containsExactly("9 left");
         assertThat(recoveryRepository.countByUser_IdAndUsedAtIsNull(user.getId())).isEqualTo(9);
 
-        String again = read(login(email, null)).get("challengeToken").asText();
+        String again = read(login(email, null)).get("challengeToken").asString();
         verifyCode(again, null, codes.get(0), false).andExpect(status().isBadRequest());
         verifyCode(again, null, codes.get(1), false).andExpect(status().isOk());
     }
@@ -191,10 +191,10 @@ class TwoFactorSignInFlowTests {
                 .enabledAt(clock.instant()).build());
 
         JsonNode challenge = read(login(email, null).andExpect(status().isOk()));
-        assertThat(challenge.get("method").asText()).isEqualTo("EMAIL");
-        assertThat(challenge.get("sentTo").asText()).contains("***@e").doesNotContain(email);
+        assertThat(challenge.get("method").asString()).isEqualTo("EMAIL");
+        assertThat(challenge.get("sentTo").asString()).contains("***@e").doesNotContain(email);
         assertThat(challenge.get("emailUnavailable").asBoolean()).isFalse();
-        String token = challenge.get("challengeToken").asText();
+        String token = challenge.get("challengeToken").asString();
         String first = sentCode(1);
 
         mockMvc.perform(post("/api/auth/two-factor/resend").contentType(MediaType.APPLICATION_JSON)
@@ -235,8 +235,8 @@ class TwoFactorSignInFlowTests {
 
         JsonNode challenge = read(login(email, null));
         assertThat(challenge.get("emailUnavailable").asBoolean()).isTrue();
-        verifyCode(challenge.get("challengeToken").asText(), "123456", null, false).andExpect(status().isBadRequest());
-        verifyCode(challenge.get("challengeToken").asText(), null, codes.get(0), false).andExpect(status().isOk());
+        verifyCode(challenge.get("challengeToken").asString(), "123456", null, false).andExpect(status().isBadRequest());
+        verifyCode(challenge.get("challengeToken").asString(), null, codes.get(0), false).andExpect(status().isOk());
     }
 
     @Test
@@ -245,27 +245,27 @@ class TwoFactorSignInFlowTests {
         AppUser user = register(email);
         String secret = enableTotp(user);
 
-        String token = read(login(email, null)).get("challengeToken").asText();
+        String token = read(login(email, null)).get("challengeToken").asString();
         JsonNode session = read(verifyCode(token, currentCode(secret), null, true).andExpect(status().isOk()));
-        String device = session.get("deviceToken").asText();
+        String device = session.get("deviceToken").asString();
         assertThat(device).hasSize(43);
         assertThat(jdbcTemplate.queryForObject("select label from trusted_devices where user_id = ?", String.class, user.getId()))
                 .isEqualTo("Chrome on macOS");
 
         JsonNode direct = read(login(email, device).andExpect(status().isOk()));
-        assertThat(direct.get("token").asText()).as("no second step on the remembered browser").isNotBlank();
+        assertThat(direct.get("token").asString()).as("no second step on the remembered browser").isNotBlank();
 
         String otherEmail = email("tf-device-other");
         enableTotp(register(otherEmail));
-        assertThat(read(login(otherEmail, device)).get("status").asText()).as("TFC-18: another account").isEqualTo("TWO_FACTOR_REQUIRED");
+        assertThat(read(login(otherEmail, device)).get("status").asString()).as("TFC-18: another account").isEqualTo("TWO_FACTOR_REQUIRED");
 
-        mockMvc.perform(post("/api/auth/change-password").header("Authorization", "Bearer " + direct.get("token").asText())
+        mockMvc.perform(post("/api/auth/change-password").header("Authorization", "Bearer " + direct.get("token").asString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("currentPassword", PASSWORD, "newPassword", "Quiet-River-Stone-77"))))
                 .andExpect(status().isNoContent());
         JsonNode afterChange = read(mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("email", email, "password", "Quiet-River-Stone-77", "deviceToken", device)))));
-        assertThat(afterChange.get("status").asText()).as("TF-FR-24").isEqualTo("TWO_FACTOR_REQUIRED");
+        assertThat(afterChange.get("status").asString()).as("TF-FR-24").isEqualTo("TWO_FACTOR_REQUIRED");
     }
 
     @Test
@@ -273,7 +273,7 @@ class TwoFactorSignInFlowTests {
         String email = email("tf-disabled");
         AppUser user = register(email);
         String secret = enableTotp(user);
-        String token = read(login(email, null)).get("challengeToken").asText();
+        String token = read(login(email, null)).get("challengeToken").asString();
         jdbcTemplate.update("update app_users set status = 'DISABLED' where id = ?", user.getId());
         verifyCode(token, currentCode(secret), null, false).andExpect(status().isGone());
     }

@@ -8,8 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.enums.UserRole;
 import com.visionmapping.repository.AppUserRepository;
@@ -25,13 +23,15 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V10 phase 5: the security log, alerts and the admin view (SEC-09-01 to SEC-09-05, SEC-08-06, SEC-01-07). */
 @SpringBootTest
@@ -130,7 +130,7 @@ class SecurityLogFlowTests {
         long dreamId = createDream(token, createArea(token));
         JsonNode share = read(send(post("/api/plan-shares"), token, Map.of("dreamId", dreamId, "expiresInDays", 7))
                 .andExpect(status().isCreated()));
-        String link = share.get("token").asText();
+        String link = share.get("token").asString();
 
         mockMvc.perform(get("/api/shared-plans/" + link)).andExpect(status().isOk());
         mockMvc.perform(get("/api/shared-plans/not-a-real-link")).andExpect(status().isNotFound());
@@ -281,7 +281,7 @@ class SecurityLogFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Log User", "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private String registerAdmin(String email) throws Exception {
@@ -289,7 +289,7 @@ class SecurityLogFlowTests {
         AppUser user = appUserRepository.findByEmail(email).orElseThrow();
         user.setRole(UserRole.ADMIN);
         appUserRepository.save(user);
-        return read(login(email, PASSWORD, uniqueIp()).andExpect(status().isOk())).get("token").asText();
+        return read(login(email, PASSWORD, uniqueIp()).andExpect(status().isOk())).get("token").asString();
     }
 
     private long userId(String email, String ignoredToken) {

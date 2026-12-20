@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V21 (TF-FR-04, TF-FR-15, TF-FR-21, TF-NFR-01): recovery codes, challenge and

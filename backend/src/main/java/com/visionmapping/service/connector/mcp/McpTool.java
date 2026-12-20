@@ -1,12 +1,12 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.service.connector.ConnectorScopes;
 import com.visionmapping.util.Copies;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72 (FR-72-12, FR-72-14, FR-72-15): one tool the MCP server offers.

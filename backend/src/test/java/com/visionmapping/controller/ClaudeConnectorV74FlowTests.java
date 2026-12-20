@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -24,14 +22,16 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V74 (BRD V74.0.0): the connector gaps. Bigger previews with bulk records and
@@ -77,8 +77,8 @@ class ClaudeConnectorV74FlowTests {
         User user = register("outside");
         Plan plan = plan(user);
         String token = connect(user, List.of("plan.read", "plan.write"), ALL).access();
-        String area = api(user, "/api/dreams/" + plan.dreamId()).get("visionAreaId").asText();
-        String areaCode = api(user, "/api/vision-areas/" + area).get("code").asText();
+        String area = api(user, "/api/dreams/" + plan.dreamId()).get("visionAreaId").asString();
+        String areaCode = api(user, "/api/vision-areas/" + area).get("code").asString();
 
         List<Object> changes = new ArrayList<>();
         changes.add(Map.of("add_dream_to", areaCode, "ref", "d1", "title", "Run a half marathon", "target_date",
@@ -95,7 +95,7 @@ class ClaudeConnectorV74FlowTests {
         JsonNode preview = result(tool(token, "preview_plan_changes", Map.of("changes", changes)));
         assertThat(preview.get("would_be_refused").size()).as(preview.toString()).isZero();
         assertThat(preview.toString()).contains("already_there").contains("milestone");
-        JsonNode applied = result(tool(token, "apply_plan_changes", Map.of("preview_id", preview.get("preview_id").asText())));
+        JsonNode applied = result(tool(token, "apply_plan_changes", Map.of("preview_id", preview.get("preview_id").asString())));
         assertThat(applied.get("added").size()).as(applied.toString()).isEqualTo(5);
         assertThat(text(tool(token, "find_items", Map.of("query", "Buy shoes")))).contains("Buy shoes");
         assertThat(text(tool(token, "list_records", Map.of("kind", "milestone")))).contains("First 5 km");
@@ -125,13 +125,13 @@ class ClaudeConnectorV74FlowTests {
         String token = connect(user, List.of("plan.read", "plan.write"), ALL).access();
 
         JsonNode dream = result(tool(token, "get_insight", Map.of("view", "check_item", "id", plan.dreamCode()))).get("data");
-        assertThat(dream.get("verdict").asText()).isIn("pass", "warn", "fail");
+        assertThat(dream.get("verdict").asString()).isIn("pass", "warn", "fail");
         assertThat(dream.has("ask_the_user")).isTrue();
         JsonNode task = result(tool(token, "get_insight", Map.of("view", "check_item", "id", plan.taskCode()))).get("data");
-        assertThat(task.get("verdict").asText()).isIn("pass", "warn");
+        assertThat(task.get("verdict").asString()).isIn("pass", "warn");
         JsonNode draft = result(tool(token, "get_insight", Map.of("view", "check_item", "type", "dream",
                 "draft", Map.of("title", "Be happy")))).get("data");
-        assertThat(draft.get("verdict").asText()).isEqualTo("fail");
+        assertThat(draft.get("verdict").asString()).isEqualTo("fail");
 
         assertOk(tool(token, "get_insight", Map.of("view", "support_match", "type", "KNOWLEDGE")));
         assertOk(tool(token, "get_insight", Map.of("view", "priorities")));
@@ -146,7 +146,7 @@ class ClaudeConnectorV74FlowTests {
         assertThat(calendar.toString()).contains(plan.taskCode());
         JsonNode file = result(tool(token, "export_file", Map.of("what", "calendar", "from", START.toString(),
                 "to", START.plusDays(30).toString())));
-        String path = URI.create(file.get("download_url").asText()).getPath();
+        String path = URI.create(file.get("download_url").asString()).getPath();
         String ics = mockMvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(ics).contains("BEGIN:VCALENDAR").contains("UID:vms-").contains("@visionmapping");
         // FR-74-19: the account file holds reflections, so it needs that permission.
@@ -163,12 +163,12 @@ class ClaudeConnectorV74FlowTests {
         String token = connect(user, List.of("plan.read", "plan.write"), ALL).access();
         JsonNode partner = result(tool(token, "add_partner", Map.of("name", "Dara", "email", "dara@example.com",
                 "support_type", "MENTOR", "brings", "Race experience", "i_offer", "Help with the club website")));
-        String partnerCode = partner.at("/added/code").asText();
+        String partnerCode = partner.at("/added/code").asString();
         JsonNode drafted = result(tool(token, "draft_message", Map.of("partner", partnerCode, "subject", "Training plan",
                 "template", "request", "request", "Thirty minutes to review my plan", "goal", plan.goalCode())));
-        assertThat(drafted.at("/email_ready/to").asText()).isEqualTo("dara@example.com");
-        assertThat(drafted.at("/email_ready/mailto").asText()).startsWith("mailto:");
-        assertThat(drafted.at("/email_ready/body").asText()).contains("Thirty minutes");
+        assertThat(drafted.at("/email_ready/to").asString()).isEqualTo("dara@example.com");
+        assertThat(drafted.at("/email_ready/mailto").asString()).startsWith("mailto:");
+        assertThat(drafted.at("/email_ready/body").asString()).contains("Thirty minutes");
     }
 
     // ------------------------------------------------------------------ phase 5
@@ -187,16 +187,16 @@ class ClaudeConnectorV74FlowTests {
         assertThat(resources.size()).isEqualTo(10);
         assertThat(resources.toString()).doesNotContain(user.email());
         for (JsonNode resource : resources) {
-            JsonNode read = rpc(token, "resources/read", Map.of("uri", resource.get("uri").asText()));
-            assertThat(read.at("/result/contents/0/text").asText()).as(resource.get("uri").asText()).isNotBlank();
+            JsonNode read = rpc(token, "resources/read", Map.of("uri", resource.get("uri").asString()));
+            assertThat(read.at("/result/contents/0/text").asString()).as(resource.get("uri").asString()).isNotBlank();
         }
-        assertThat(rpc(token, "resources/read", Map.of("uri", "vms://growth/six-chains")).at("/result/contents/0/text").asText())
+        assertThat(rpc(token, "resources/read", Map.of("uri", "vms://growth/six-chains")).at("/result/contents/0/text").asString())
                 .contains("Fear of failure").contains("not therapy");
         assertThat(rpc(token, "resources/templates/list", Map.of()).at("/result/resourceTemplates").size()).isEqualTo(3);
         assertThat(rpc(token, "resources/read", Map.of("uri", "vms://plan/" + plan.dreamCode())).at("/result/contents/0/text")
-                .asText()).contains("Search literature");
-        assertThat(rpc(token, "resources/read", Map.of("uri", "vms://today")).at("/result/contents/0/text").asText()).isNotBlank();
-        assertThat(rpc(token, "resources/read", Map.of("uri", "vms://week")).at("/result/contents/0/text").asText()).isNotBlank();
+                .asString()).contains("Search literature");
+        assertThat(rpc(token, "resources/read", Map.of("uri", "vms://today")).at("/result/contents/0/text").asString()).isNotBlank();
+        assertThat(rpc(token, "resources/read", Map.of("uri", "vms://week")).at("/result/contents/0/text").asString()).isNotBlank();
         assertThat(rpc(token, "resources/read", Map.of("uri", "vms://nothing")).at("/error/code").asInt()).isEqualTo(-32002);
 
         JsonNode completion = rpc(token, "completion/complete", Map.of("ref", Map.of("type", "ref/prompt", "name", "plan_12_months"),
@@ -221,12 +221,12 @@ class ClaudeConnectorV74FlowTests {
 
         JsonNode prompts = rpc(token, "prompts/list", Map.of()).at("/result/prompts");
         List<String> names = new ArrayList<>();
-        prompts.forEach(prompt -> names.add(prompt.get("name").asText()));
+        prompts.forEach(prompt -> names.add(prompt.get("name").asString()));
         assertThat(names).contains("get_unstuck", "clarify_dream", "break_down", "partner_outreach", "plan_my_week",
                 "bring_in_my_plan", "wisdom_morning", "wisdom_evening", "mentoring_session", "chain_cutting_week",
                 "growth_weekly_review", "growth_monthly_review");
         JsonNode unstuck = rpc(token, "prompts/get", Map.of("name", "get_unstuck", "arguments", Map.of("item", plan.taskCode())));
-        assertThat(unstuck.at("/result/messages/0/content/text").asText()).contains(plan.taskCode()).contains("Ask me before");
+        assertThat(unstuck.at("/result/messages/0/content/text").asString()).contains(plan.taskCode()).contains("Ask me before");
     }
 
     // ------------------------------------------------------------------ phase 6
@@ -325,7 +325,7 @@ class ClaudeConnectorV74FlowTests {
 
     private long changeId(String token, String tool) throws Exception {
         for (JsonNode change : result(tool(token, "list_my_changes", Map.of())).get("changes")) {
-            if (tool.equals(change.get("tool").asText()) && !change.has("undone")) {
+            if (tool.equals(change.get("tool").asString()) && !change.has("undone")) {
                 return change.get("change_id").asLong();
             }
         }
@@ -349,9 +349,9 @@ class ClaudeConnectorV74FlowTests {
         long goalId = goal(user.token(), dreamId);
         long stepId = step(user.token(), goalId, "Search literature");
         long taskId = task(user.token(), stepId, "Search Google Scholar", START.plusDays(5));
-        return new Plan(dreamId, api(user, "/api/dreams/" + dreamId).get("code").asText(), goalId,
-                api(user, "/api/goals/" + goalId).get("code").asText(), stepId, api(user, "/api/steps/" + stepId).get("code").asText(),
-                taskId, api(user, "/api/tasks/" + taskId).get("code").asText());
+        return new Plan(dreamId, api(user, "/api/dreams/" + dreamId).get("code").asString(), goalId,
+                api(user, "/api/goals/" + goalId).get("code").asString(), stepId, api(user, "/api/steps/" + stepId).get("code").asString(),
+                taskId, api(user, "/api/tasks/" + taskId).get("code").asString());
     }
 
     private JsonNode api(User user, String path) throws Exception {
@@ -365,8 +365,8 @@ class ClaudeConnectorV74FlowTests {
                                 "grant_types", List.of("authorization_code", "refresh_token")))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         JsonNode client = objectMapper.readTree(clientBody);
-        String clientId = client.get("client_id").asText();
-        String secret = client.get("client_secret").asText();
+        String clientId = client.get("client_id").asString();
+        String secret = client.get("client_secret").asString();
         URI consent = URI.create(mockMvc.perform(get("/oauth/authorize")
                         .param("response_type", "code").param("client_id", clientId).param("redirect_uri", REDIRECT)
                         .param("scope", requested).param("state", "xyz").param("code_challenge", challenge())
@@ -377,7 +377,7 @@ class ClaudeConnectorV74FlowTests {
                         .header("Authorization", "Bearer " + user.token())
                         .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("scopes", chosen))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String code = query(URI.create(objectMapper.readTree(approved).get("redirectUrl").asText())).get("code");
+        String code = query(URI.create(objectMapper.readTree(approved).get("redirectUrl").asString())).get("code");
         String tokens = mockMvc.perform(post("/oauth/token").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
                                 (clientId + ":" + secret).getBytes(StandardCharsets.UTF_8)))
@@ -385,7 +385,7 @@ class ClaudeConnectorV74FlowTests {
                         .param("redirect_uri", REDIRECT).param("code_verifier", VERIFIER))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode node = objectMapper.readTree(tokens);
-        return new Tokens(node.get("access_token").asText(), node.get("scope").asText());
+        return new Tokens(node.get("access_token").asString(), node.get("scope").asString());
     }
 
     private JsonNode rpc(String accessToken, String method, Map<String, Object> params) throws Exception {
@@ -406,7 +406,7 @@ class ClaudeConnectorV74FlowTests {
     }
 
     private static String text(JsonNode response) {
-        return response.at("/result/content/0/text").asText();
+        return response.at("/result/content/0/text").asString();
     }
 
     private JsonNode result(JsonNode response) throws Exception {
@@ -477,6 +477,6 @@ class ClaudeConnectorV74FlowTests {
         String content = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("fullName", "V74 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return new User(objectMapper.readTree(content).get("token").asText(), email);
+        return new User(objectMapper.readTree(content).get("token").asString(), email);
     }
 }

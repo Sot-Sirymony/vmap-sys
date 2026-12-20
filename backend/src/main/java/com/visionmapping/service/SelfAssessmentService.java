@@ -3,15 +3,12 @@ package com.visionmapping.service;
 import static com.visionmapping.service.support.ServiceSupport.isBlank;
 import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.GapCoverRequest;
 import com.visionmapping.dto.request.InnerBlockerRequest;
-import com.visionmapping.dto.response.InnerBlockerResponse;
 import com.visionmapping.dto.request.PartnerRequest;
 import com.visionmapping.dto.request.SelfAssessmentItemRequest;
 import com.visionmapping.dto.response.GapCoverRemovalResponse;
+import com.visionmapping.dto.response.InnerBlockerResponse;
 import com.visionmapping.dto.response.SelfAssessmentItemResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
@@ -33,9 +30,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V8.1 FR-79 to FR-83: the items of the Strengths and Gaps profile. Each needs
@@ -316,7 +316,7 @@ public class SelfAssessmentService {
     private String write(Map<String, String> row) {
         try {
             return objectMapper.writeValueAsString(row);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not serialize the exercise row", exception);
         }
     }
@@ -324,7 +324,7 @@ public class SelfAssessmentService {
     private Map<String, String> read(String json) {
         try {
             return objectMapper.readValue(json, ROW);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not read the stored exercise row", exception);
         }
     }

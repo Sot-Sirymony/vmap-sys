@@ -1,11 +1,11 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import tools.jackson.databind.JsonNode;
 
 /** V73: small helpers the catalogue contributors share. */
 final class McpCatalogHelp {

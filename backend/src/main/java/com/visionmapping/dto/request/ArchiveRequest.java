@@ -1,7 +1,7 @@
 package com.visionmapping.dto.request;
 
-import org.springframework.lang.Nullable;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V29 (AR-FR-04, BR-29-1): an optional reason for archiving a dream, goal,

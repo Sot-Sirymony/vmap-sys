@@ -6,7 +6,7 @@ import com.visionmapping.service.SavedReportService;
 import com.visionmapping.service.report.ReportCommentaryDrafter;
 import com.visionmapping.service.support.EntityLookup;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**

@@ -1,7 +1,7 @@
 package com.visionmapping.dto.response;
 
 import java.time.Instant;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V21 (TF-FR-36): one person in the admin two-step sign-in report: admins,

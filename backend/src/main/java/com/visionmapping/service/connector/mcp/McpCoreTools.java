@@ -15,7 +15,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.text;
 import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
@@ -56,6 +55,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72 (FR-72-12 to FR-72-19): the first tools: read the plan, add goals,
@@ -364,7 +364,7 @@ public class McpCoreTools implements McpToolProvider {
     private static String nameOf(Map<String, Object> view) {
         for (String field : NAME_FIELDS) {
             Object value = view.get(McpSupport.snake(field));
-            String text = value instanceof JsonNode node ? (node.isTextual() ? node.asText() : null) : (value == null ? null : value.toString());
+            String text = value instanceof JsonNode node ? (node.isString() ? node.asString("") : null) : (value == null ? null : value.toString());
             if (text != null && !text.isBlank()) {
                 return text;
             }
@@ -604,7 +604,7 @@ public class McpCoreTools implements McpToolProvider {
         }
         List<Map<String, Object>> added = new ArrayList<>();
         for (JsonNode node : list) {
-            String code = node.asText("").strip().toUpperCase(Locale.ROOT);
+            String code = node.asString("").strip().toUpperCase(Locale.ROOT);
             DailyPlanResponse.ItemRef ref;
             Map<String, Object> summary;
             if (code.startsWith("T-")) {

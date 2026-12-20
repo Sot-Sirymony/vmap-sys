@@ -4,7 +4,7 @@ import com.visionmapping.entity.enums.HelperKind;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /** V38.2: builds the reference code the helper form suggests, such as U01. */
 final class HelperReferenceCodes {

@@ -8,7 +8,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.requiredText;
 import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.read;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.excel.ExcelService;
 import com.visionmapping.service.AccountFilesService;
 import com.visionmapping.service.DashboardService;
@@ -34,6 +33,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V73 phase 3 and 6 (FR-73-15 to 17, FR-73-29 to 31): the app's insight

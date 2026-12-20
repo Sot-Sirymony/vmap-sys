@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.HealthService;
 import com.visionmapping.web.ServerSentEvents;
 import java.io.ByteArrayOutputStream;
@@ -17,6 +16,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import tools.jackson.databind.ObjectMapper;
 
 /** BRD 12 COV-FR-30: the health check's cache detail (BR-21) and the Dream Coach's event stream. */
 class HealthAndEventsTest {

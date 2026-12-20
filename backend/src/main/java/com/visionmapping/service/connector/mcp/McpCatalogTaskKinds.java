@@ -15,7 +15,6 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.request.ChecklistRequest;
 import com.visionmapping.dto.request.ContactLogRequest;
 import com.visionmapping.dto.request.FollowUpDraftRequest;
@@ -41,6 +40,7 @@ import java.util.Map;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V73 phase 2 (FR-73-14, FR-73-16, FR-73-07, FR-73-09): everything around a

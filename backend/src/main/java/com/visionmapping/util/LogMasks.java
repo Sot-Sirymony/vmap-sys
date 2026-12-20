@@ -1,6 +1,6 @@
 package com.visionmapping.util;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 /**
  * V10 (SEC-09-07): personal data is masked before it reaches a log line. An
  * operator can still tell addresses apart; a leaked log does not hand out a

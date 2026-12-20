@@ -1,8 +1,8 @@
 package com.visionmapping.exception;
 
 import java.io.Serial;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
-import org.springframework.lang.Nullable;
 
 /**
  * V20 (BRD 20.0.0): a "Verify it's you" answer the page acts on. code tells the

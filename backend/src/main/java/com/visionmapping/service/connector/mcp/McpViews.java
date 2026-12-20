@@ -4,7 +4,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.optionalDate;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalEnum;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalText;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.response.CommunicationMessageResponse;
 import com.visionmapping.dto.response.DreamClarityResponse;
 import com.visionmapping.dto.response.DreamResponse;
@@ -52,9 +51,10 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V74 (FR-74-04 to 07, FR-74-17, FR-74-21, FR-74-31, FR-74-37, FR-74-53): the

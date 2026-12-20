@@ -1,6 +1,5 @@
 package com.visionmapping.service.report;
 
-import com.visionmapping.util.HelperCategories;
 import com.visionmapping.dto.response.ManagementReportResponse.HealthReason;
 import com.visionmapping.entity.enums.HelpStatus;
 import com.visionmapping.entity.enums.ObstacleStatus;
@@ -8,13 +7,14 @@ import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
+import com.visionmapping.util.HelperCategories;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V18 MR-NFR-06: the fixed words in the Management Report's files, in English
@@ -463,7 +463,7 @@ public final class ReportText {
      * Target 10 Jan 2027 → 24 Jan 2027 · (renamed)", "New", or "" when not
      * compared or nothing changed.
      */
-    public String goalChange(@Nullable com.visionmapping.dto.response.ManagementReportResponse.GoalChange change,
+    public String goalChange(com.visionmapping.dto.response.ManagementReportResponse.@Nullable GoalChange change,
                              com.visionmapping.dto.response.ManagementReportResponse.GoalHealthRow row) {
         if (change == null) {
             return "";

@@ -15,8 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -28,8 +26,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -37,6 +35,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V11 Phase 7 (PB-FR-41 to PB-FR-50, PB-NFR-11 to PB-NFR-14): the plan assistant. */
 @SpringBootTest
@@ -83,7 +83,7 @@ class PlanAssistantFlowTests {
         assertThat(kinds(steps)).containsExactly("NO_STEPS");
         assertThat(steps.get("canPropose").asBoolean()).isTrue();
         assertThat(kinds(check(user, dreamId, "PLAN", "RESOURCES"))).containsExactly("MISSING_RESOURCE");
-        assertThat(check(user, dreamId, "PLAN", "RESOURCES").get("issues").get(0).get("itemRef").asText()).startsWith("step:");
+        assertThat(check(user, dreamId, "PLAN", "RESOURCES").get("issues").get(0).get("itemRef").asString()).startsWith("step:");
         JsonNode people = check(user, dreamId, "PLAN", "PEOPLE");
         assertThat(people.get("issues")).isEmpty();
         assertThat(people.get("canPropose").asBoolean()).isFalse();
@@ -117,7 +117,7 @@ class PlanAssistantFlowTests {
 
         JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Is this goal specific enough?", "dreamId", dreamId,
                 "surface", "PLAN", "section", "GOALS", "itemRef", "goal:" + goalId)).andExpect(status().isOk()));
-        assertThat(turn.get("reply").get("contextSources").get(0).asText()).isEqualTo("section");
+        assertThat(turn.get("reply").get("contextSources").get(0).asString()).isEqualTo("section");
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).send(anyString(), anyString(), system.capture(), anyList());
         assertThat(system.getValue()).contains("Goals section", "Save a deposit", "The participant is asking about [goal:" + goalId + "]")
@@ -169,16 +169,16 @@ class PlanAssistantFlowTests {
         JsonNode proposals = read(send(post(path(dreamId, "proposals")), user, Map.of("surface", "BUILDER", "section", "STEPS"))
                 .andExpect(status().isOk()));
         List<String> kept = new ArrayList<>();
-        proposals.get("changes").forEach(item -> kept.add(item.get("kind").asText() + ":"
-                + (item.hasNonNull("itemRef") ? item.get("itemRef").asText() + ":" + item.get("field").asText() + "=" + item.get("value").asText()
-                : item.get("parentRef").asText() + ":" + item.get("title").asText() + ":" + item.get("owner").asText() + ":" + item.get("date").asText())));
+        proposals.get("changes").forEach(item -> kept.add(item.get("kind").asString() + ":"
+                + (item.hasNonNull("itemRef") ? item.get("itemRef").asString() + ":" + item.get("field").asString() + "=" + item.get("value").asString()
+                : item.get("parentRef").asString() + ":" + item.get("title").asString() + ":" + item.get("owner").asString() + ":" + item.get("date").asString())));
         // Saved items are never changed, unknown refs and other sections' kinds are dropped, a late date is dropped or cleared.
         assertThat(kept).containsExactly(
                 "EDIT:s1:TITLE=Request a free credit report",
                 "EDIT:s1:OWNER=Me",
-                "ADD_STEP:g1:Pay off the card:Me:null",
+                "ADD_STEP:g1:Pay off the card:Me:",
                 "ADD_STEP:g0:Set up a transfer:Me:" + TODAY.plusWeeks(1));
-        assertThat(proposals.get("note").asText()).isEqualTo("Two small fixes.");
+        assertThat(proposals.get("note").asString()).isEqualTo("Two small fixes.");
         long requestId = proposals.get("requestId").asLong();
         assertThat(jdbcTemplate.queryForObject("select suggested_items from ai_usage_logs where id = ?", Integer.class, requestId)).isEqualTo(4);
         // Outcomes are counted through the existing endpoint; nothing is saved by proposing.
@@ -261,7 +261,7 @@ class PlanAssistantFlowTests {
 
     private static List<String> kinds(JsonNode check) {
         List<String> kinds = new ArrayList<>();
-        check.get("issues").forEach(item -> kinds.add(item.get("kind").asText()));
+        check.get("issues").forEach(item -> kinds.add(item.get("kind").asString()));
         return kinds;
     }
 
@@ -320,7 +320,7 @@ class PlanAssistantFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Assistant Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

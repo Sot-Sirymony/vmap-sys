@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -22,8 +20,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -31,6 +29,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * BRD 12 COV-FR-29 (PB-FR-46, PB-FR-47): the plan assistant's change cards.
@@ -106,7 +106,7 @@ class PlanAssistantChangesFlowTests {
                 "EDIT goal:" + goalId + " TITLE=Save 10% of the price",
                 "EDIT goal:" + goalId + " SUCCESS=Deposit in a savings account",
                 "EDIT goal:" + goalId + " DATE=" + TODAY.plusMonths(5));
-        assertThat(proposals.get("note").asText()).isEqualTo("Three fixes.");
+        assertThat(proposals.get("note").asString()).isEqualTo("Three fixes.");
     }
 
     @Test
@@ -121,8 +121,8 @@ class PlanAssistantChangesFlowTests {
         JsonNode proposals = propose("RESOURCES");
 
         List<String> risks = new ArrayList<>();
-        proposals.get("changes").forEach(item -> risks.add(item.get("title").asText() + " | " + item.path("parentRef").asText("none")
-                + " | " + item.get("obstacleType").asText() + " | " + item.get("severity").asText()));
+        proposals.get("changes").forEach(item -> risks.add(item.get("title").asString() + " | " + item.path("parentRef").asString("none")
+                + " | " + item.get("obstacleType").asString() + " | " + item.get("severity").asString()));
         // V17 BL-FR-38: a risk on a goal or on nothing is dropped; only the step one is proposed.
         // An unknown type becomes OTHER and a missing severity MEDIUM.
         assertThat(risks).containsExactly("Payslips may be late | step:" + stepId + " | OTHER | MEDIUM");
@@ -167,8 +167,8 @@ class PlanAssistantChangesFlowTests {
                 change("ADD_TASK", null, null, null, "g1", "A task under a goal is not allowed", "Me", null),
                 change("ADD_TASK", null, null, null, "s1", " ", "Me", null)), null));
         List<String> tasks = new ArrayList<>();
-        proposeOn("BUILDER", "TASKS").get("changes").forEach(item -> tasks.add(item.get("kind").asText() + ":"
-                + item.path("itemRef").asText(item.path("parentRef").asText()) + ":" + item.path("value").asText(item.path("title").asText())));
+        proposeOn("BUILDER", "TASKS").get("changes").forEach(item -> tasks.add(item.get("kind").asString() + ":"
+                + item.path("itemRef").asString(item.path("parentRef").asString()) + ":" + item.path("value").asString(item.path("title").asString())));
         assertThat(tasks).containsExactly("EDIT:t1:Call two banks", "ADD_TASK:s1:Ask about fees");
 
         answer(new AiDrafts.AssistantChangeDrafts(List.of(
@@ -182,7 +182,7 @@ class PlanAssistantChangesFlowTests {
                 risk("s1", "Banks may be slow", "TIME", "LOW")), null));
         JsonNode helperChanges = proposeOn("BUILDER", "HELPERS").get("changes");
         assertThat(helperChanges).hasSize(1);
-        assertThat(helperChanges.get(0).get("parentRef").asText()).isEqualTo("s1");
+        assertThat(helperChanges.get(0).get("parentRef").asString()).isEqualTo("s1");
 
         answer(new AiDrafts.AssistantChangeDrafts(List.of(
                 change("EDIT", "dream", "SUCCESS", "An accepted offer", null, null, null, null)), null));
@@ -280,8 +280,8 @@ class PlanAssistantChangesFlowTests {
 
     private static List<String> summaries(JsonNode proposals) {
         List<String> out = new ArrayList<>();
-        proposals.get("changes").forEach(item -> out.add(item.get("kind").asText() + " " + item.get("itemRef").asText() + " "
-                + item.get("field").asText() + "=" + item.get("value").asText()));
+        proposals.get("changes").forEach(item -> out.add(item.get("kind").asString() + " " + item.get("itemRef").asString() + " "
+                + item.get("field").asString() + "=" + item.get("value").asString()));
         return out;
     }
 
@@ -309,7 +309,7 @@ class PlanAssistantChangesFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com", "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private long id(ResultActions created) throws Exception {

@@ -5,8 +5,8 @@ import static com.visionmapping.service.ai.AiContextBuilder.clip;
 import com.visionmapping.dto.request.AiModuleHelpRequest;
 import com.visionmapping.dto.response.AiModuleResponses.AssessmentExplanation;
 import com.visionmapping.dto.response.AiModuleResponses.ModuleHelp;
-import com.visionmapping.dto.response.LearningModuleDetailResponse;
 import com.visionmapping.dto.response.LearningModuleDetailResponse.Field;
+import com.visionmapping.dto.response.LearningModuleDetailResponse;
 import com.visionmapping.dto.response.LearningModuleSummaryResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ChainAssessment;
@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 

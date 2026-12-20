@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -24,14 +22,16 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V73 (BRD V73.0.0): Claude reaches the rest of the system through the
@@ -87,7 +87,7 @@ class ClaudeConnectorV73FlowTests {
         JsonNode described = result(tool(token, "describe_kinds", Map.of()));
         assertThat(described.has("not_shown")).isFalse();
         List<String> kinds = new ArrayList<>();
-        described.get("kinds").forEach(kind -> kinds.add(kind.get("kind").asText()));
+        described.get("kinds").forEach(kind -> kinds.add(kind.get("kind").asString()));
         assertThat(kinds).contains("week_plan", "follow_up", "checklist", "habit", "streamline_review", "saved_report",
                 "fear", "gratitude", "daily_log", "goal_gap", "setback").doesNotContain("criticism", "criticism_entry");
         assertThat(described.toString()).doesNotContain("conflict").doesNotContain("criticism_entry");
@@ -101,11 +101,11 @@ class ClaudeConnectorV73FlowTests {
         assertThat(text(tool(token, "list_records", Map.of("kind", "obstacle")))).contains("No access to journals")
                 .doesNotContain("conflict");
         JsonNode one = tool(token, "describe_kinds", Map.of("kind", "habit"));
-        assertThat(result(one).at("/kinds/0/kind").asText()).isEqualTo("habit");
+        assertThat(result(one).at("/kinds/0/kind").asString()).isEqualTo("habit");
         assertThat(result(one).at("/kinds/0/fields").isObject()).as(text(one)).isTrue();
         // FR-73-01: a field's allowed values and whether it is required come from the app's own validation.
         JsonNode setback = result(tool(token, "describe_kinds", Map.of("kind", "setback")));
-        assertThat(setback.at("/kinds/0/fields/status").asText()).isEqualTo("one of OPEN, COMPLETE, required");
+        assertThat(setback.at("/kinds/0/fields/status").asString()).isEqualTo("one of OPEN, COMPLETE, required");
         assertError(tool(token, "list_records", Map.of("kind", "nothing_like_it")), "describe_kinds");
         assertError(tool(token, "get_record", Map.of("kind", "task", "id", String.valueOf(plan.taskId()), "view", "nope")), "Views");
         assertOk(tool(token, "get_record", Map.of("kind", "task", "id", String.valueOf(plan.taskId()), "view", "activity")));
@@ -120,7 +120,7 @@ class ClaudeConnectorV73FlowTests {
         // A habit: add, rename, check today, archive, restore.
         JsonNode habit = tool(token, "add_record", Map.of("kind", "habit", "fields", Map.of("name", "Read 20 minutes")));
         assertOk(habit);
-        String habitId = result(habit).at("/added/id").asText();
+        String habitId = result(habit).at("/added/id").asString();
         JsonNode renamed = tool(token, "update_record", Map.of("kind", "habit", "id", habitId,
                 "fields", Map.of("name", "Read 30 minutes")));
         assertOk(renamed);
@@ -151,7 +151,7 @@ class ClaudeConnectorV73FlowTests {
         JsonNode blocked = tool(token, "run_action", Map.of("kind", "task", "action", "mark_blocked", "id", plan.taskCode(),
                 "inputs", Map.of("obstacle_type", "TIME", "reason", "No free evenings this week")));
         assertOk(blocked);
-        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("status").asText()).isEqualTo("BLOCKED");
+        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("status").asString()).isEqualTo("BLOCKED");
         assertError(tool(token, "run_action", Map.of("kind", "task", "action", "mark_blocked", "id", plan.taskCode(),
                 "inputs", Map.of())), "obstacle_type");
         assertError(tool(token, "run_action", Map.of("kind", "habit", "action", "fly")), "Actions: check, uncheck");
@@ -189,7 +189,7 @@ class ClaudeConnectorV73FlowTests {
         JsonNode catchUp = tool(token, "get_insight", Map.of("view", "catch_up"));
         assertOk(catchUp);
         assertThat(result(catchUp).at("/data").has("late")).isTrue();
-        assertThat(result(catchUp).at("/data/how_to_help").asText()).contains("set_today");
+        assertThat(result(catchUp).at("/data/how_to_help").asString()).contains("set_today");
 
         JsonNode closed = tool(token, "close_day", Map.of("summary", "A steady day", "completed", "Searched PubMed",
                 "next_actions", "Save 15 articles"));
@@ -224,14 +224,14 @@ class ClaudeConnectorV73FlowTests {
 
         JsonNode init = rpc(token, "initialize", Map.of("protocolVersion", "2025-06-18"));
         assertThat(init.at("/result/capabilities/prompts").isObject()).isTrue();
-        assertThat(init.at("/result/serverInfo/version").asText()).isEqualTo("74.0.0");
+        assertThat(init.at("/result/serverInfo/version").asString()).isEqualTo("75.0.0");
         JsonNode prompts = rpc(token, "prompts/list", Map.of());
         assertThat(prompts.at("/result/prompts").size()).isEqualTo(17);
         JsonNode day = rpc(token, "prompts/get", Map.of("name", "plan_my_day"));
-        assertThat(day.at("/result/messages/0/content/text").asText()).contains("set_today").contains("Ask me before");
+        assertThat(day.at("/result/messages/0/content/text").asString()).contains("set_today").contains("Ask me before");
         JsonNode twelve = rpc(token, "prompts/get", Map.of("name", "plan_12_months", "arguments", Map.of("dream", "D-001")));
-        assertThat(twelve.at("/result/messages/0/content/text").asText()).contains("D-001").contains("preview_plan_changes");
-        assertThat(rpc(token, "prompts/get", Map.of("name", "plan_12_months")).at("/error/message").asText()).contains("dream");
+        assertThat(twelve.at("/result/messages/0/content/text").asString()).contains("D-001").contains("preview_plan_changes");
+        assertThat(rpc(token, "prompts/get", Map.of("name", "plan_12_months")).at("/error/message").asString()).contains("dream");
         assertThat(rpc(token, "prompts/get", Map.of("name", "nope")).at("/error/code").asInt()).isEqualTo(-32602);
     }
 
@@ -249,7 +249,7 @@ class ClaudeConnectorV73FlowTests {
                 "inputs", Map.of("goal", plan.goalCode())));
         assertThat(text(started)).doesNotContain(INTERNAL);
         assertOk(started);
-        String review = result(started).at("/result/id").asText();
+        String review = result(started).at("/result/id").asString();
         assertThat(review).isNotEmpty();
         assertOk(tool(token, "get_record", Map.of("kind", "streamline_review", "id", review)));
         // The app's stage order holds through the connector (BR-73-05): the target is a stage 4 step.
@@ -273,13 +273,13 @@ class ClaudeConnectorV73FlowTests {
                 "id", plan.dreamCode(), "inputs", Map.of("row", "PEOPLE", "note", "I can do this alone"))));
         JsonNode modules = tool(token, "list_records", Map.of("kind", "learning_module"));
         assertOk(modules);
-        String firstModule = result(modules).at("/records/0/number").asText(result(modules).at("/records/0/id").asText("1"));
+        String firstModule = result(modules).at("/records/0/number").asString(result(modules).at("/records/0/id").asString("1"));
         assertOk(tool(token, "get_record", Map.of("kind", "learning_module", "id", firstModule)));
         assertOk(tool(token, "run_action", Map.of("kind", "learning_module", "action", "complete_action_step",
                 "id", firstModule, "inputs", Map.of("note", "Done"))));
         JsonNode report = tool(token, "add_record", Map.of("kind", "saved_report", "fields", Map.of("name", "December")));
         assertOk(report);
-        String reportId = result(report).at("/added/id").asText();
+        String reportId = result(report).at("/added/id").asString();
         assertThat(reportId).isNotEmpty();
         assertOk(tool(token, "run_action", Map.of("kind", "saved_report", "action", "write_commentary", "id", reportId,
                 "inputs", Map.of("highlights", "Shipped the concept note", "nothing_needed", true))));
@@ -294,7 +294,7 @@ class ClaudeConnectorV73FlowTests {
         JsonNode gap = tool(token, "add_record", Map.of("kind", "goal_gap", "parent", plan.goalCode(),
                 "fields", Map.of("gap_type", "SKILL", "description", "How to write a research gap")));
         assertOk(gap);
-        String gapId = result(gap).at("/added/id").asText();
+        String gapId = result(gap).at("/added/id").asString();
         assertThat(gapId).isNotEmpty();
         assertOk(tool(token, "run_action", Map.of("kind", "goal_gap", "action", "close", "id", gapId)));
         assertOk(tool(token, "run_action", Map.of("kind", "goal_gap", "action", "reopen", "id", gapId)));
@@ -306,7 +306,7 @@ class ClaudeConnectorV73FlowTests {
         JsonNode closed = tool(token, "close_day", Map.of("summary", "Good", "lesson", "Start early", "applied", "PARTLY",
                 "grateful_for", "A quiet morning"));
         assertOk(closed);
-        assertThat(result(closed).get("daily_log").asText()).isEqualTo("saved");
+        assertThat(result(closed).get("daily_log").asString()).isEqualTo("saved");
         assertThat(text(tool(token, "list_records", Map.of("kind", "gratitude")))).contains("A quiet morning");
 
         // Follow-ups and contact logs, undone with the app's own removal.
@@ -336,11 +336,11 @@ class ClaudeConnectorV73FlowTests {
                 "likelihood", "MEDIUM", "first_test", "Speak for two minutes at the team call");
         JsonNode added = tool(reflections, "add_record", Map.of("kind", "fear", "fields", fear));
         assertOk(added);
-        String fearId = result(added).at("/added/id").asText();
+        String fearId = result(added).at("/added/id").asString();
         JsonNode edited = tool(reflections, "update_record", Map.of("kind", "fear", "id", fearId,
                 "fields", Map.of("likelihood", "LOW")));
         assertOk(edited);
-        assertThat(result(edited).get("undo").asText()).contains("not kept");
+        assertThat(result(edited).get("undo").asString()).contains("not kept");
         assertThat(jdbcTemplate.queryForObject("select count(*) from connector_changes where record_kind = 'FEAR' "
                 + "and (before_values like '%meetup%' or after_values like '%meetup%')", Long.class)).isZero();
 
@@ -388,7 +388,7 @@ class ClaudeConnectorV73FlowTests {
         String token = connect(user, List.of("plan.read"), "plan.read").access();
         JsonNode file = tool(token, "export_file", Map.of("what", "workbook"));
         assertOk(file);
-        String url = result(file).get("download_url").asText();
+        String url = result(file).get("download_url").asString();
         String path = URI.create(url).getPath();
         assertThat(path).startsWith("/api/v1/connector/downloads/");
         byte[] first = mockMvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
@@ -411,7 +411,7 @@ class ClaudeConnectorV73FlowTests {
         // "Log that I called Dara about the venue" (AC-73-01).
         JsonNode partner = tool(token, "add_partner", Map.of("name", "Dara", "support_type", "MENTOR"));
         assertOk(partner);
-        String partnerCode = result(partner).at("/added/code").asText();
+        String partnerCode = result(partner).at("/added/code").asString();
         long partnerId = result(partner).at("/added/id").asLong();
         assertThat(partnerCode).startsWith("P-");
         assertOk(tool(token, "add_record", Map.of("kind", "contact_log", "parent", partnerCode, "fields", Map.of(
@@ -443,7 +443,7 @@ class ClaudeConnectorV73FlowTests {
 
         // "Do my weekly review" (AC-73-03): the prompt reads the picture first and asks before saving.
         JsonNode weekly = rpc(token, "prompts/get", Map.of("name", "weekly_review"));
-        assertThat(weekly.at("/result/messages/0/content/text").asText()).contains("dashboard").contains("catch_up")
+        assertThat(weekly.at("/result/messages/0/content/text").asString()).contains("dashboard").contains("catch_up")
                 .contains("add_review");
     }
 
@@ -456,13 +456,13 @@ class ClaudeConnectorV73FlowTests {
         consent(owner);
         String ownerToken = connect(owner, List.of("plan.read", "plan.write", "plan.archive", "reflections"), ALL).access();
         String habit = result(tool(ownerToken, "add_record", Map.of("kind", "habit", "fields", Map.of("name", "Owner habit"))))
-                .at("/added/id").asText();
+                .at("/added/id").asString();
         assertOk(tool(ownerToken, "update_record", Map.of("kind", "habit", "id", habit, "fields", Map.of("name", "Owner habit 2"))));
         long ownerChange = changeId(ownerToken, "update_record");
         String report = result(tool(ownerToken, "add_record", Map.of("kind", "saved_report", "fields", Map.of("name", "Owner report"))))
-                .at("/added/id").asText();
+                .at("/added/id").asString();
         String gratitude = result(tool(ownerToken, "add_record", Map.of("kind", "gratitude",
-                "fields", Map.of("category", "PERSON", "description", "Owner gratitude")))).at("/added/id").asText();
+                "fields", Map.of("category", "PERSON", "description", "Owner gratitude")))).at("/added/id").asString();
         assertOk(tool(ownerToken, "update_record", Map.of("kind", "checklist", "id", ownerPlan.taskCode(),
                 "fields", Map.of("items", List.of(Map.of("title", "Owner item", "done", false))))));
         assertThat(List.of(habit, report, gratitude)).doesNotContain("");
@@ -516,7 +516,7 @@ class ClaudeConnectorV73FlowTests {
 
     private long changeId(String token, String tool) throws Exception {
         for (JsonNode change : result(tool(token, "list_my_changes", Map.of())).get("changes")) {
-            if (tool.equals(change.get("tool").asText()) && !change.has("undone")) {
+            if (tool.equals(change.get("tool").asString()) && !change.has("undone")) {
                 return change.get("change_id").asLong();
             }
         }
@@ -540,9 +540,9 @@ class ClaudeConnectorV73FlowTests {
         long goalId = goal(user.token(), dreamId);
         long stepId = step(user.token(), goalId, "Search literature");
         long taskId = task(user.token(), stepId, "Search Google Scholar", START.plusDays(5));
-        return new Plan(dreamId, api(user, "/api/dreams/" + dreamId).get("code").asText(), goalId,
-                api(user, "/api/goals/" + goalId).get("code").asText(), stepId, api(user, "/api/steps/" + stepId).get("code").asText(),
-                taskId, api(user, "/api/tasks/" + taskId).get("code").asText());
+        return new Plan(dreamId, api(user, "/api/dreams/" + dreamId).get("code").asString(), goalId,
+                api(user, "/api/goals/" + goalId).get("code").asString(), stepId, api(user, "/api/steps/" + stepId).get("code").asString(),
+                taskId, api(user, "/api/tasks/" + taskId).get("code").asString());
     }
 
     private JsonNode api(User user, String path) throws Exception {
@@ -556,8 +556,8 @@ class ClaudeConnectorV73FlowTests {
                                 "grant_types", List.of("authorization_code", "refresh_token")))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         JsonNode client = objectMapper.readTree(clientBody);
-        String clientId = client.get("client_id").asText();
-        String secret = client.get("client_secret").asText();
+        String clientId = client.get("client_id").asString();
+        String secret = client.get("client_secret").asString();
         URI consent = URI.create(mockMvc.perform(get("/oauth/authorize")
                         .param("response_type", "code").param("client_id", clientId).param("redirect_uri", REDIRECT)
                         .param("scope", requested).param("state", "xyz").param("code_challenge", challenge())
@@ -568,7 +568,7 @@ class ClaudeConnectorV73FlowTests {
                         .header("Authorization", "Bearer " + user.token())
                         .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("scopes", chosen))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String code = query(URI.create(objectMapper.readTree(approved).get("redirectUrl").asText())).get("code");
+        String code = query(URI.create(objectMapper.readTree(approved).get("redirectUrl").asString())).get("code");
         String tokens = mockMvc.perform(post("/oauth/token").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
                                 (clientId + ":" + secret).getBytes(StandardCharsets.UTF_8)))
@@ -576,7 +576,7 @@ class ClaudeConnectorV73FlowTests {
                         .param("redirect_uri", REDIRECT).param("code_verifier", VERIFIER))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode node = objectMapper.readTree(tokens);
-        return new Tokens(node.get("access_token").asText(), node.get("scope").asText());
+        return new Tokens(node.get("access_token").asString(), node.get("scope").asString());
     }
 
     private JsonNode rpc(String accessToken, String method, Map<String, Object> params) throws Exception {
@@ -597,7 +597,7 @@ class ClaudeConnectorV73FlowTests {
     }
 
     private static String text(JsonNode response) {
-        return response.at("/result/content/0/text").asText();
+        return response.at("/result/content/0/text").asString();
     }
 
     private JsonNode result(JsonNode response) throws Exception {
@@ -668,6 +668,6 @@ class ClaudeConnectorV73FlowTests {
         String content = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("fullName", "V73 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return new User(objectMapper.readTree(content).get("token").asText(), email);
+        return new User(objectMapper.readTree(content).get("token").asString(), email);
     }
 }

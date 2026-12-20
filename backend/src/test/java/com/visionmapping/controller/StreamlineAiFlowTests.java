@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.ClaudeClient;
 import com.visionmapping.service.ai.StreamlineAiService;
 import java.time.LocalDate;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V30 (BRD 30): the Streamline AI picks, stage 1 drafts, summary advice, ranked rule cards and the page assistant. */
 @SpringBootTest
@@ -90,9 +90,9 @@ class StreamlineAiFlowTests {
         assertThat(picks.get("requestId").isNull()).isFalse();
         JsonNode candidates = picks.get("candidates");
         assertThat(candidates).hasSize(2);
-        assertThat(candidates.get(0).get("anchorType").asText()).isEqualTo("STEP");
+        assertThat(candidates.get(0).get("anchorType").asString()).isEqualTo("STEP");
         assertThat(candidates.get(0).get("anchorId").asLong()).isEqualTo(busyStep);
-        assertThat(candidates.get(0).get("reason").asText()).isEqualTo("Three open tasks wait on it.");
+        assertThat(candidates.get(0).get("reason").asString()).isEqualTo("Three open tasks wait on it.");
         assertThat(candidates.get(1).get("anchorId").asLong()).isEqualTo(goal);
         assertThat(records.getValue()).contains("[GOAL-" + goal + "]").contains("[STEP-" + busyStep + "]")
                 .doesNotContain("Already reviewed").contains("3 open tasks");
@@ -120,7 +120,7 @@ class StreamlineAiFlowTests {
         long goal = goalWithSteps(user, "Save a deposit", 1, 1);
         long review = read(send(post("/api/streamline-reviews"), user, Map.of("goalId", goal)).andExpect(status().isCreated())).get("id").asLong();
         String code = read(mockMvc.perform(get("/api/streamline-reviews/" + review).header("Authorization", "Bearer " + user)))
-                .get("items").get(0).get("code").asText();
+                .get("items").get(0).get("code").asString();
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(StreamlineAiService.SuggestionDrafts.class)))
                 .thenReturn(new ClaudeClient.Structured<>(new StreamlineAiService.SuggestionDrafts(List.of(
                         new StreamlineAiService.SuggestionDraft(code, "ANSWER", "", "Banks ask for it", "", "NEEDED", "", "",
@@ -129,11 +129,11 @@ class StreamlineAiFlowTests {
         JsonNode suggestion = read(send(post("/api/streamline-reviews/" + review + "/stages/1/suggestions"), user, Map.of())
                 .andExpect(status().isOk())).get("suggestions").get(0);
 
-        assertThat(suggestion.get("action").asText()).isEqualTo("ANSWER");
-        assertThat(suggestion.get("requirementSource").asText()).isEqualTo("ORGANISATION");
-        assertThat(suggestion.get("requirementOwner").asText()).isEqualTo("The bank");
-        assertThat(suggestion.get("whyNeeded").asText()).isEqualTo("Needed for the loan");
-        assertThat(suggestion.get("verdict").asText()).isEqualTo("NEEDED");
+        assertThat(suggestion.get("action").asString()).isEqualTo("ANSWER");
+        assertThat(suggestion.get("requirementSource").asString()).isEqualTo("ORGANISATION");
+        assertThat(suggestion.get("requirementOwner").asString()).isEqualTo("The bank");
+        assertThat(suggestion.get("whyNeeded").asString()).isEqualTo("Needed for the loan");
+        assertThat(suggestion.get("verdict").asString()).isEqualTo("NEEDED");
     }
 
     @Test
@@ -153,7 +153,7 @@ class StreamlineAiFlowTests {
             send(post("/api/streamline-reviews/" + review + "/stages/" + stage + "/not-needed"), user,
                     Map.of("reason", "Nothing to change at this stage")).andExpect(status().isOk());
         }
-        String code = items.get(0).get("code").asText();
+        String code = items.get(0).get("code").asString();
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(StreamlineAiService.AdviceDrafts.class)))
                 .thenReturn(new ClaudeClient.Structured<>(new StreamlineAiService.AdviceDrafts(List.of(
                         new StreamlineAiService.AdviceDraft("Start this step earlier next time.", code),
@@ -164,7 +164,7 @@ class StreamlineAiFlowTests {
                 .andExpect(status().isOk())).get("points");
 
         assertThat(points).hasSize(2);
-        assertThat(points.get(0).get("itemCode").asText()).isEqualTo(code);
+        assertThat(points.get(0).get("itemCode").asString()).isEqualTo(code);
         assertThat(points.get(1).get("itemCode").isNull()).isTrue();
     }
 
@@ -182,9 +182,9 @@ class StreamlineAiFlowTests {
         long second = items.get(1).get("id").asLong();
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(StreamlineAiService.SuggestionDrafts.class)))
                 .thenReturn(new ClaudeClient.Structured<>(new StreamlineAiService.SuggestionDrafts(List.of(
-                        new StreamlineAiService.SuggestionDraft(items.get(0).get("code").asText(), "QUESTION", "Who asked for this?", "r",
+                        new StreamlineAiService.SuggestionDraft(items.get(0).get("code").asString(), "QUESTION", "Who asked for this?", "r",
                                 "", "", "", "", "", "", "", "", ""),
-                        new StreamlineAiService.SuggestionDraft(items.get(1).get("code").asText(), "VERDICT", "", "r", "", "NEEDED",
+                        new StreamlineAiService.SuggestionDraft(items.get(1).get("code").asString(), "VERDICT", "", "r", "", "NEEDED",
                                 "", "", "", "", "", "", ""))), "claude-opus-5-5", 10, 10, false));
         JsonNode fresh = read(send(post(path), user, Map.of()).andExpect(status().isOk()));
         assertThat(fresh.get("savedAt").isNull()).isTrue();
@@ -200,7 +200,7 @@ class StreamlineAiFlowTests {
         send(put("/api/streamline-reviews/" + review + "/items/" + second), user, Map.of("verdict", "NEEDED")).andExpect(status().isOk());
         JsonNode afterVerdict = read(mockMvc.perform(get(path).header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
         assertThat(afterVerdict.get("suggestions")).hasSize(1);
-        assertThat(afterVerdict.get("suggestions").get(0).get("action").asText()).isEqualTo("QUESTION");
+        assertThat(afterVerdict.get("suggestions").get(0).get("action").asString()).isEqualTo("QUESTION");
 
         // A dismissed card is removed from the saved set.
         send(post(path + "/dismiss"), user, Map.of("itemId", first, "action", "QUESTION")).andExpect(status().isNoContent());
@@ -215,7 +215,7 @@ class StreamlineAiFlowTests {
         long review = read(send(post("/api/streamline-reviews"), user, Map.of("goalId", goal)).andExpect(status().isCreated())).get("id").asLong();
         String path = "/api/streamline-reviews/" + review + "/stages/1/suggestions";
         String code = read(mockMvc.perform(get("/api/streamline-reviews/" + review).header("Authorization", "Bearer " + user)))
-                .get("items").get(0).get("code").asText();
+                .get("items").get(0).get("code").asString();
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(StreamlineAiService.SuggestionDrafts.class)))
                 .thenReturn(new ClaudeClient.Structured<>(new StreamlineAiService.SuggestionDrafts(List.of(
                         new StreamlineAiService.SuggestionDraft(code, "QUESTION", "Is this needed?", "r", "", "", "", "", "", "", "", "", ""))),
@@ -242,7 +242,7 @@ class StreamlineAiFlowTests {
                 "streamlineModel", "gpt-4")).andExpect(status().isBadRequest());
         JsonNode settings = read(send(put("/api/admin/ai-settings"), admin, Map.of("enabled", true, "model", "claude-opus-5-5",
                 "monthlyBudgetUsd", 20, "streamlineModel", "claude-haiku-5-5")).andExpect(status().isOk()));
-        assertThat(settings.get("streamlineModel").asText()).isEqualTo("claude-haiku-5-5");
+        assertThat(settings.get("streamlineModel").asString()).isEqualTo("claude-haiku-5-5");
 
         String user = consented("model");
         long goal = goalWithSteps(user, "Save a deposit", 1, 1);
@@ -267,8 +267,8 @@ class StreamlineAiFlowTests {
         long goal = goalWithSteps(user, "Save a deposit", 2, 0);
         long review = read(send(post("/api/streamline-reviews"), user, Map.of("goalId", goal)).andExpect(status().isCreated())).get("id").asLong();
         JsonNode items = read(mockMvc.perform(get("/api/streamline-reviews/" + review).header("Authorization", "Bearer " + user))).get("items");
-        String a = items.get(0).get("code").asText();
-        String b = items.get(1).get("code").asText();
+        String a = items.get(0).get("code").asString();
+        String b = items.get(1).get("code").asString();
         long bId = items.get(1).get("id").asLong();
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(StreamlineAiService.StageDrafts.class)))
                 .thenReturn(new ClaudeClient.Structured<>(new StreamlineAiService.StageDrafts(List.of(
@@ -307,7 +307,7 @@ class StreamlineAiFlowTests {
         JsonNode afterDelete = read(mockMvc.perform(get("/api/streamline-reviews/" + review + "/stages/2/suggestions")
                 .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
         assertThat(afterDelete.get("suggestions")).hasSize(1);
-        assertThat(afterDelete.get("suggestions").get(0).get("action").asText()).isEqualTo("KEEP");
+        assertThat(afterDelete.get("suggestions").get(0).get("action").asString()).isEqualTo("KEEP");
 
         // In stage 3 the card about the deleted item is gone; the other stays.
         send(post("/api/streamline-reviews/" + review + "/stages/2/not-needed"), user, Map.of("reason", "Enough was cut already"))
@@ -315,7 +315,7 @@ class StreamlineAiFlowTests {
         JsonNode stage3 = read(mockMvc.perform(get("/api/streamline-reviews/" + review + "/stages/3/suggestions")
                 .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
         assertThat(stage3.get("suggestions")).hasSize(1);
-        assertThat(stage3.get("suggestions").get(0).get("code").asText()).isEqualTo(a);
+        assertThat(stage3.get("suggestions").get(0).get("code").asString()).isEqualTo(a);
     }
 
     @Test
@@ -328,7 +328,7 @@ class StreamlineAiFlowTests {
             JsonNode drafts = read(mockMvc.perform(get("/api/streamline-reviews/" + review + "/drafts")
                     .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
             assertThat(drafts.get("canDraftAll").asBoolean()).isFalse();
-            assertThat(drafts.get("unavailableReason").asText()).contains("does not have room");
+            assertThat(drafts.get("unavailableReason").asString()).contains("does not have room");
             send(post("/api/streamline-reviews/" + review + "/draft-all"), user, Map.of()).andExpect(status().isBadRequest());
             verify(claudeClient, never()).structured(anyString(), anyString(), anyString(), anyString(), eq(StreamlineAiService.StageDrafts.class));
         } finally {
@@ -416,7 +416,7 @@ class StreamlineAiFlowTests {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Streamline AI User",
                                 "email", prefix + "-" + System.nanoTime() + "@example.com", "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

@@ -8,10 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -26,8 +24,8 @@ import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 phase 1 (BRD 19.0.0): the report's period and its figures (RM-FR-06 to
@@ -81,8 +81,8 @@ class ManagementReportPeriodFlowTests {
         JsonNode report = summary(token, window);
 
         JsonNode period = report.get("period");
-        assertThat(period.get("kind").asText()).isEqualTo("CUSTOM");
-        assertThat(period.get("from").asText()).isEqualTo(TODAY.minusDays(10).toString());
+        assertThat(period.get("kind").asString()).isEqualTo("CUSTOM");
+        assertThat(period.get("from").asString()).isEqualTo(TODAY.minusDays(10).toString());
         assertThat(period.get("statusAsOfToday").asBoolean()).isFalse();
         JsonNode figures = report.get("periodFigures");
         assertThat(figures.get("tasksCompleted").asLong()).isEqualTo(1);
@@ -98,7 +98,7 @@ class ManagementReportPeriodFlowTests {
         assertThat(lastMonth.get("periodFigures").get("tasksCompleted").asLong()).isZero();
         assertThat(lastMonth.get("periodFigures").get("blockersClosed").asLong()).isZero();
         // The default is this month.
-        assertThat(summary(token, "").get("period").get("kind").asText()).isEqualTo("THIS_MONTH");
+        assertThat(summary(token, "").get("period").get("kind").asString()).isEqualTo("THIS_MONTH");
 
         // The Excel summary sheet carries the same figures under the period's dates.
         try (XSSFWorkbook workbook = workbook(token, window)) {
@@ -133,22 +133,22 @@ class ManagementReportPeriodFlowTests {
         JsonNode report = summary(token, "");
 
         JsonNode red = goal(report, late.goalId());
-        assertThat(red.get("health").asText()).isEqualTo("RED");
-        assertThat(red.get("reasons").get(0).get("code").asText()).isEqualTo("GOAL_OVERDUE");
+        assertThat(red.get("health").asString()).isEqualTo("RED");
+        assertThat(red.get("reasons").get(0).get("code").asString()).isEqualTo("GOAL_OVERDUE");
         assertThat(red.get("reasons").get(0).get("value").asLong()).isEqualTo(3);
         JsonNode open = goal(report, reopened.goalId());
-        assertThat(open.get("health").asText()).isEqualTo("DONE_OPEN_WORK");
-        assertThat(open.get("reasons").get(0).get("code").asText()).isEqualTo("COMPLETED_OPEN_WORK");
+        assertThat(open.get("health").asString()).isEqualTo("DONE_OPEN_WORK");
+        assertThat(open.get("reasons").get(0).get("code").asString()).isEqualTo("COMPLETED_OPEN_WORK");
         assertThat(report.get("headline").get("goalsByHealth").get("DONE_OPEN_WORK").asLong()).isEqualTo(1);
         JsonNode attention = report.get("attention");
         JsonNode reopen = null;
         for (JsonNode item : attention) {
-            if ("REOPEN_OR_FINISH".equals(item.get("kind").asText())) {
+            if ("REOPEN_OR_FINISH".equals(item.get("kind").asString())) {
                 reopen = item;
             }
         }
         assertThat(reopen).isNotNull();
-        assertThat(reopen.get("itemType").asText()).isEqualTo("GOAL");
+        assertThat(reopen.get("itemType").asString()).isEqualTo("GOAL");
         assertThat(reopen.get("itemId").asLong()).isEqualTo(reopened.goalId());
         assertThat(reopen.get("stepId").isNull()).isTrue();
 
@@ -244,6 +244,6 @@ class ManagementReportPeriodFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

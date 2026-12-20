@@ -52,12 +52,12 @@ public final class ReportCommentaryDrafter {
 
     /** With a comparison, Highlights also names the goals that moved to On track since it. */
     public static Draft draft(ManagementReport report, ReportText text,
-                              @org.springframework.lang.Nullable com.visionmapping.dto.response.ManagementReportResponse.Comparison comparison) {
+                              com.visionmapping.dto.response.ManagementReportResponse.@org.jspecify.annotations.Nullable Comparison comparison) {
         return new Draft(highlights(report, text, comparison), risks(report, text), support(report, text), focus(report, text));
     }
 
     private static String highlights(ManagementReport report, ReportText text,
-                                     @org.springframework.lang.Nullable com.visionmapping.dto.response.ManagementReportResponse.Comparison comparison) {
+                                     com.visionmapping.dto.response.ManagementReportResponse.@org.jspecify.annotations.Nullable Comparison comparison) {
         List<String> lines = new ArrayList<>();
         for (GoalNode goal : report.goals()) {
             List<String> done = goal.tasks().map(TaskNode::task)
@@ -159,7 +159,7 @@ public final class ReportCommentaryDrafter {
      * conversations and coach comments can never reach the request.
      */
     public static String facts(ManagementReport report, ReportText text,
-                               @org.springframework.lang.Nullable com.visionmapping.dto.response.ManagementReportResponse.Comparison comparison) {
+                               com.visionmapping.dto.response.ManagementReportResponse.@org.jspecify.annotations.Nullable Comparison comparison) {
         StringBuilder facts = new StringBuilder("Report period: ").append(report.period().from()).append(" to ")
                 .append(report.period().to()).append(", figures as of ").append(report.asOf()).append(".\nGoals:\n");
         if (report.goals().isEmpty()) {
@@ -194,7 +194,7 @@ public final class ReportCommentaryDrafter {
      * the rule-based draft: non-blank lines, each starting with "- ", at most
      * eight, within 2,000 characters.
      */
-    public static String bullets(@org.springframework.lang.Nullable String written) {
+    public static String bullets(@org.jspecify.annotations.Nullable String written) {
         if (written == null) {
             return "";
         }

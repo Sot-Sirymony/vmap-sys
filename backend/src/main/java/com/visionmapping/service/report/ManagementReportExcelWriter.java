@@ -1,6 +1,5 @@
 package com.visionmapping.service.report;
 
-import com.visionmapping.util.SheetColumns;
 import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.Severity;
@@ -12,6 +11,7 @@ import com.visionmapping.service.report.ManagementReport.StepNode;
 import com.visionmapping.service.report.ManagementReport.TaskInfo;
 import com.visionmapping.service.report.ManagementReport.TaskNode;
 import com.visionmapping.service.report.ReportText.Key;
+import com.visionmapping.util.SheetColumns;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -36,7 +36,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V18 phase 2 (MR-FR-15 to MR-FR-22): the Management Report as an Excel
@@ -61,8 +61,7 @@ public final class ManagementReportExcelWriter {
     private final ManagementReportResponse summary;
     private final ReportText text;
     private final ReportExtras extras;
-    @Nullable
-    private final ManagementReportResponse.Comparison comparison;
+    private final ManagementReportResponse.@Nullable Comparison comparison;
     private final Workbook workbook = new XSSFWorkbook();
     private final Styles styles;
 

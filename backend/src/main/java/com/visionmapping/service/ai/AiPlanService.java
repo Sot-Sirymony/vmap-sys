@@ -6,8 +6,6 @@ import static com.visionmapping.service.ai.AiContextBuilder.clipLong;
 import com.visionmapping.dto.request.DraftGoalStepsRequest;
 import com.visionmapping.dto.request.DraftStepTasksRequest;
 import com.visionmapping.dto.request.PlanAskRequest;
-import com.visionmapping.dto.response.AiPlanResponses.TaskSuggestion;
-import com.visionmapping.dto.response.AiPlanResponses.TaskSuggestions;
 import com.visionmapping.dto.request.PlanClarification;
 import com.visionmapping.dto.request.PlanClarifyRequest;
 import com.visionmapping.dto.response.AiPlanResponses.ClarifyQuestion;
@@ -22,6 +20,8 @@ import com.visionmapping.dto.response.AiPlanResponses.SlippingStep;
 import com.visionmapping.dto.response.AiPlanResponses.StepRescue;
 import com.visionmapping.dto.response.AiPlanResponses.StepSuggestion;
 import com.visionmapping.dto.response.AiPlanResponses.StepSuggestions;
+import com.visionmapping.dto.response.AiPlanResponses.TaskSuggestion;
+import com.visionmapping.dto.response.AiPlanResponses.TaskSuggestions;
 import com.visionmapping.dto.response.AiPlanResponses.VisionAreaSuggestion;
 import com.visionmapping.dto.response.AiPlanResponses.VisionAreaSuggestions;
 import com.visionmapping.entity.AppUser;
@@ -30,9 +30,9 @@ import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.VisionArea;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.DreamType;
-import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.AiUnavailableException;
 import com.visionmapping.repository.DreamRepository;
@@ -54,7 +54,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -456,8 +456,7 @@ public class AiPlanService {
     }
 
     /** Effort Claude suggested, kept when it is a sensible number of hours (more than 0, at most 999.99). */
-    @Nullable
-    static java.math.BigDecimal hours(Double value) {
+    static java.math.@Nullable BigDecimal hours(Double value) {
         if (value == null || value.isNaN() || value <= 0 || value > 999.99) {
             return null;
         }

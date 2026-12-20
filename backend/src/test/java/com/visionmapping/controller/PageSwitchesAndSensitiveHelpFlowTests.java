@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.util.HashMap;
@@ -24,8 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -33,6 +31,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V15 Phase 6 (AH-FR-40, AH-FR-51, AH-FR-57): page switches, conflict and criticism help, and reading a reply. */
 @SpringBootTest
@@ -77,11 +77,11 @@ class PageSwitchesAndSensitiveHelpFlowTests {
     void anAdminCanTurnOnePageOffForEveryoneAndTheProgramHelpStillWorks() throws Exception {
         JsonNode settings = read(send(put("/api/admin/ai-settings"), admin, Map.of("enabled", true, "model", "claude-opus-5-5",
                 "monthlyBudgetUsd", 20, "pagesOff", List.of("OBSTACLES"))).andExpect(status().isOk()));
-        assertThat(settings.get("pagesOff").get(0).asText()).isEqualTo("OBSTACLES");
+        assertThat(settings.get("pagesOff").get(0).asString()).isEqualTo("OBSTACLES");
 
         String user = consented(email("switch-user"));
         JsonNode aiStatus = read(mockMvc.perform(get("/api/ai/status").header("Authorization", "Bearer " + user)));
-        assertThat(aiStatus.get("pagesOff").get(0).asText()).isEqualTo("OBSTACLES");
+        assertThat(aiStatus.get("pagesOff").get(0).asString()).isEqualTo("OBSTACLES");
         // V17 BL-FR-01: a plan obstacle sits on a step or task.
         long stepId = com.visionmapping.support.PlanFixture.step(mockMvc, objectMapper, user);
         long obstacleId = read(send(post("/api/obstacles"), user, Map.of("title", "No time", "obstacleType", "TIME", "severity", "LOW",
@@ -103,9 +103,9 @@ class PageSwitchesAndSensitiveHelpFlowTests {
     void anAdminCanTurnOnePageOffForOneCohort() throws Exception {
         JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Pilot", "aiPagesOff", List.of("WORK_STYLE")))
                 .andExpect(status().isCreated()));
-        assertThat(cohort.get("aiPagesOff").get(0).asText()).isEqualTo("WORK_STYLE");
+        assertThat(cohort.get("aiPagesOff").get(0).asString()).isEqualTo("WORK_STYLE");
         String member = consented(email("switch-member"));
-        send(post("/api/cohort/join"), member, Map.of("joinCode", cohort.get("joinCode").asText())).andExpect(status().isOk());
+        send(post("/api/cohort/join"), member, Map.of("joinCode", cohort.get("joinCode").asString())).andExpect(status().isOk());
         quiz(member);
         String outsider = consented(email("switch-outsider"));
         quiz(outsider);
@@ -151,8 +151,8 @@ class PageSwitchesAndSensitiveHelpFlowTests {
         crisis.put("conflictIncident", "I want to kill myself after what he said");
         JsonNode safety = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "CONFLICT", "form", crisis))
                 .andExpect(status().isOk()));
-        assertThat(safety.get("mode").asText()).isEqualTo("CRISIS");
-        assertThat(safety.get("note").asText()).isNotBlank();
+        assertThat(safety.get("mode").asString()).isEqualTo("CRISIS");
+        assertThat(safety.get("note").asString()).isNotBlank();
         assertThat(safety.get("changes")).isEmpty();
         verifyNoInteractions(claudeClient);
         assertThat(jdbcTemplate.queryForObject("select outcome from ai_usage_logs where user_id = (select id from app_users where email "
@@ -173,12 +173,12 @@ class PageSwitchesAndSensitiveHelpFlowTests {
 
         JsonNode answer = read(send(post("/api/ai/communication/help"), user, Map.of("mode", "REPLY", "messageId", messageId,
                 "reply", pasted)).andExpect(status().isOk()));
-        assertThat(answer.get("note").asText()).startsWith("Dr Lina is happy to help");
-        assertThat(answer.get("reading").get("kind").asText()).isEqualTo("YES");
-        assertThat(answer.get("reading").get("nextAction").asText()).isEqualTo("Confirm Tuesday at 3.");
+        assertThat(answer.get("note").asString()).startsWith("Dr Lina is happy to help");
+        assertThat(answer.get("reading").get("kind").asString()).isEqualTo("YES");
+        assertThat(answer.get("reading").get("nextAction").asString()).isEqualTo("Confirm Tuesday at 3.");
         // SENT is not a status a reply may propose.
         assertThat(answer.get("changes")).isEmpty();
-        assertThat(answer.get("message").get("subject").asText()).isEqualTo("Re: Concept note");
+        assertThat(answer.get("message").get("subject").asString()).isEqualTo("Re: Concept note");
         assertThat(answer.get("message").get("partnerId").asLong()).isEqualTo(partnerId);
         ArgumentCaptor<String> data = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), data.capture(), anyString(), eq(AiDrafts.ReplyDraft.class));
@@ -214,7 +214,7 @@ class PageSwitchesAndSensitiveHelpFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Switch Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

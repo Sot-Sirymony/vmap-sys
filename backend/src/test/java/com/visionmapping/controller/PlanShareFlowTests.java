@@ -7,21 +7,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V9 Phase 2 (v0.1 FR-10): read-only plan links for a partner or mentor. */
 @SpringBootTest
@@ -53,7 +53,7 @@ class PlanShareFlowTests {
         JsonNode created = read(send(post("/api/plan-shares"), owner,
                 Map.of("dreamId", dreamId, "partnerId", partnerId, "message", "Could you check my first steps?"))
                 .andExpect(status().isCreated()));
-        String token = created.get("token").asText();
+        String token = created.get("token").asString();
         assertThat(token).hasSizeGreaterThanOrEqualTo(43);
         assertThat(created.get("open").asBoolean()).isTrue();
         assertThat(jdbcTemplate.queryForObject("select token_hash from plan_shares where id = ?", String.class,
@@ -105,16 +105,16 @@ class PlanShareFlowTests {
         JsonNode stopped = read(send(post("/api/plan-shares"), owner, Map.of("dreamId", dreamId)));
         mockMvc.perform(post("/api/plan-shares/" + stopped.get("id").asLong() + "/revoke").header("Authorization", "Bearer " + owner))
                 .andExpect(jsonPath("$.open").value(false));
-        mockMvc.perform(get("/api/shared-plans/" + stopped.get("token").asText())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/shared-plans/" + stopped.get("token").asString())).andExpect(status().isNotFound());
 
         JsonNode expired = read(send(post("/api/plan-shares"), owner, Map.of("dreamId", dreamId, "expiresInDays", 7)));
         jdbcTemplate.update("update plan_shares set expires_at = dateadd('DAY', -1, current_timestamp) where id = ?",
                 expired.get("id").asLong());
-        mockMvc.perform(get("/api/shared-plans/" + expired.get("token").asText())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/shared-plans/" + expired.get("token").asString())).andExpect(status().isNotFound());
 
         JsonNode archived = read(send(post("/api/plan-shares"), owner, Map.of("dreamId", dreamId)));
         mockMvc.perform(delete("/api/dreams/" + dreamId).header("Authorization", "Bearer " + owner)).andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/shared-plans/" + archived.get("token").asText())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/shared-plans/" + archived.get("token").asString())).andExpect(status().isNotFound());
         send(post("/api/plan-shares"), owner, Map.of("dreamId", dreamId)).andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/shared-plans/not-a-real-token")).andExpect(status().isNotFound());
@@ -178,6 +178,6 @@ class PlanShareFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", fullName, "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

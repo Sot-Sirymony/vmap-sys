@@ -8,17 +8,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -26,6 +24,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V17 phase 3 (BRD 17.0.0): a gap on a step, or an obstacle, becomes a "find
@@ -56,12 +56,12 @@ class GapStepFlowTests {
         JsonNode saved = read(send(put("/api/steps/" + plan.stepId()), token,
                 stepBody(plan.goalId(), Map.of("resources", "no statistics skills", "gapKind", "SKILL")))
                 .andExpect(status().isOk()));
-        assertThat(saved.get("gapKind").asText()).isEqualTo("SKILL");
+        assertThat(saved.get("gapKind").asString()).isEqualTo("SKILL");
 
         // Left out keeps it.
         JsonNode kept = read(send(put("/api/steps/" + plan.stepId()), token, stepBody(plan.goalId(), Map.of()))
                 .andExpect(status().isOk()));
-        assertThat(kept.get("gapKind").asText()).isEqualTo("SKILL");
+        assertThat(kept.get("gapKind").asString()).isEqualTo("SKILL");
 
         // Blank clears it.
         JsonNode cleared = read(send(put("/api/steps/" + plan.stepId()), token, stepBody(plan.goalId(), Map.of("gapKind", "")))
@@ -94,16 +94,16 @@ class GapStepFlowTests {
                 .andExpect(status().isCreated()));
 
         JsonNode step = result.get("step");
-        assertThat(step.get("title").asText()).isEqualTo("Find a technical expert or trainer for no statistics skills");
+        assertThat(step.get("title").asString()).isEqualTo("Find a technical expert or trainer for no statistics skills");
         assertThat(step.get("goalId").asLong()).isEqualTo(plan.goalId());
         assertThat(step.get("sequenceNumber").asInt()).isEqualTo(1);
-        assertThat(step.get("gapKind").asText()).isEqualTo("SKILL");
+        assertThat(step.get("gapKind").asString()).isEqualTo("SKILL");
         assertThat(step.get("coversStepId").asLong()).isEqualTo(plan.stepId());
-        assertThat(step.get("coversStepCode").asText()).startsWith("S-");
+        assertThat(step.get("coversStepCode").asString()).startsWith("S-");
 
         JsonNode partner = result.get("partner");
-        assertThat(partner.get("status").asText()).isEqualTo("TO_CONTACT");
-        assertThat(partner.get("supportType").asText()).isEqualTo("TECHNICAL");
+        assertThat(partner.get("status").asString()).isEqualTo("TO_CONTACT");
+        assertThat(partner.get("supportType").asString()).isEqualTo("TECHNICAL");
         assertThat(partner.get("relatedStepId").asLong()).isEqualTo(step.get("id").asLong());
         assertThat(step.get("createdPartnerId").asLong()).isEqualTo(partner.get("id").asLong());
 
@@ -123,7 +123,7 @@ class GapStepFlowTests {
         long stepId = result.get("step").get("id").asLong();
         long partnerId = result.get("partner").get("id").asLong();
         // Left out, the server suggests the helper type from the gap kind.
-        assertThat(result.get("partner").get("supportType").asText()).isEqualTo("FINANCIAL");
+        assertThat(result.get("partner").get("supportType").asString()).isEqualTo("FINANCIAL");
 
         mockMvc.perform(delete("/api/steps/" + stepId + "?removePartner=true").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
@@ -152,15 +152,15 @@ class GapStepFlowTests {
 
         long newStep = result.get("step").get("id").asLong();
         assertThat(result.get("step").get("sequenceNumber").asInt()).isEqualTo(2);
-        assertThat(result.get("step").get("gapKind").asText()).isEqualTo("MONEY");
+        assertThat(result.get("step").get("gapKind").asString()).isEqualTo("MONEY");
         assertThat(result.get("step").get("coversObstacleId").asLong()).isEqualTo(obstacleId);
         assertThat(result.get("partner").isNull()).isTrue();
         JsonNode obstacle = result.get("obstacle");
         assertThat(obstacle.get("relatedStepId").asLong()).isEqualTo(newStep);
         assertThat(obstacle.get("relatedGoalId").asLong()).isEqualTo(plan.goalId());
         assertThat(obstacle.get("relatedDreamId").asLong()).isEqualTo(plan.dreamId());
-        assertThat(obstacle.get("status").asText()).isEqualTo("IN_PROGRESS");
-        assertThat(obstacle.get("placement").asText()).isEqualTo("STEP");
+        assertThat(obstacle.get("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(obstacle.get("placement").asString()).isEqualTo("STEP");
     }
 
     @Test
@@ -184,7 +184,7 @@ class GapStepFlowTests {
 
         JsonNode before = planCheck(token, plan.dreamId());
         assertThat(issueKinds(before)).contains("GAP_NEEDS_HELP");
-        String code = stepField(token, plan.stepId(), "code").asText();
+        String code = stepField(token, plan.stepId(), "code").asString();
         assertThat(before.toString()).contains("Step " + code + " is missing a skill. Who could help?");
 
         send(post("/api/steps/" + plan.stepId() + "/gap-step"), token, gapBody(Map.of())).andExpect(status().isCreated());
@@ -206,10 +206,10 @@ class GapStepFlowTests {
         JsonNode step = result.get("step");
         assertThat(step.get("sequenceNumber").asInt()).isEqualTo(1);
         assertThat(step.get("coversStepId").asLong()).isEqualTo(plan.stepId());
-        assertThat(step.get("gapKind").asText()).isEqualTo("KNOWLEDGE");
-        assertThat(step.get("description").asText()).isEqualTo("Ask about tools");
-        assertThat(result.get("partner").get("name").asText()).isEqualTo("Dr. Chan");
-        assertThat(result.get("partner").get("supportType").asText()).isEqualTo("MENTOR");
+        assertThat(step.get("gapKind").asString()).isEqualTo("KNOWLEDGE");
+        assertThat(step.get("description").asString()).isEqualTo("Ask about tools");
+        assertThat(result.get("partner").get("name").asString()).isEqualTo("Dr. Chan");
+        assertThat(result.get("partner").get("supportType").asString()).isEqualTo("MENTOR");
         assertThat(stepField(token, plan.stepId(), "sequenceNumber").asInt()).isEqualTo(2);
     }
 
@@ -239,12 +239,12 @@ class GapStepFlowTests {
         Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
         long created = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/steps", stepBody(plan.goalId(),
                 Map.of("title", "Second", "sequenceNumber", 2, "resources", "no data", "gapKind", "PARTNER")));
-        assertThat(stepField(token, created, "gapKind").asText()).isEqualTo("PARTNER");
+        assertThat(stepField(token, created, "gapKind").asString()).isEqualTo("PARTNER");
         JsonNode result = read(send(post("/api/steps/" + created + "/gap-step"), token, gapBody(Map.of("createPartner", true)))
                 .andExpect(status().isCreated()));
         // A partner gap has no suggested helper type.
-        assertThat(result.get("partner").get("supportType").asText()).isEqualTo("OTHER");
-        assertThat(result.get("partner").get("name").asText()).startsWith("To find: ");
+        assertThat(result.get("partner").get("supportType").asString()).isEqualTo("OTHER");
+        assertThat(result.get("partner").get("name").asString()).startsWith("To find: ");
 
         mockMvc.perform(delete("/api/steps/" + result.get("step").get("id").asLong()).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
@@ -260,7 +260,7 @@ class GapStepFlowTests {
 
     private static java.util.List<String> issueKinds(JsonNode check) {
         java.util.List<String> kinds = new java.util.ArrayList<>();
-        check.get("issues").forEach(issue -> kinds.add(issue.get("kind").asText()));
+        check.get("issues").forEach(issue -> kinds.add(issue.get("kind").asString()));
         return kinds;
     }
 
@@ -299,6 +299,6 @@ class GapStepFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

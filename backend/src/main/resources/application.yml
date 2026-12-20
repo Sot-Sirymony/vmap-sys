@@ -3,6 +3,11 @@ spring:
     name: vision-mapping-backend
   profiles:
     active: local
+  # V75 (FR-75-17): Jackson 3 with the defaults Spring Boot 3 used for Jackson 2
+  # (property order, dates, null and number handling), so the JSON the
+  # frontend and Claude read stays the same. UpgradeBaselineFlowTests checks it.
+  jackson:
+    use-jackson2-defaults: true
   # V9 (AI-NFR-01): a streamed Dream Coach reply can take longer than the
   # 30-second default; the Claude client itself gives up after 60 seconds.
   mvc:

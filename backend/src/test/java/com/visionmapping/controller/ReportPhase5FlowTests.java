@@ -16,14 +16,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ReminderService;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import com.visionmapping.service.mail.ReminderMailer;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
@@ -32,8 +30,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -41,6 +39,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 phase 5 (BRD 19.0.0): Draft with AI for the commentary (RM-FR-29) and
@@ -103,10 +103,10 @@ class ReportPhase5FlowTests {
                         "claude-opus-5-5", 10, 10, false));
         JsonNode draft = read(send(post("/api/reports/saved/" + id + "/commentary-draft?mode=AI&language=en"), token, Map.of())
                 .andExpect(status().isOk()));
-        assertThat(draft.get("highlights").asText()).isEqualTo("- Started the venue work\n- Kept the plan moving");
+        assertThat(draft.get("highlights").asString()).isEqualTo("- Started the venue work\n- Kept the plan moving");
         assertThat(draft.get("risks").isNull()).as("risks already has text").isTrue();
         assertThat(draft.get("decisionsNeeded").isNull()).as("nothing to suggest").isTrue();
-        assertThat(draft.get("nextFocus").asText()).isEqualTo("- Book the hall this week");
+        assertThat(draft.get("nextFocus").asString()).isEqualTo("- Book the hall this week");
 
         ArgumentCaptor<String> data = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
@@ -134,7 +134,7 @@ class ReportPhase5FlowTests {
         JsonNode off = read(mockMvc.perform(get("/api/reports/saved/reminder").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));
         assertThat(off.get("due").asBoolean()).isFalse();
-        assertThat(off.get("cadence").asText()).isEqualTo("NONE");
+        assertThat(off.get("cadence").asString()).isEqualTo("NONE");
 
         send(put("/api/account/reminders"), token, Map.of("enabled", false, "timeZone", "UTC", "reportReminder", "WEEKLY"))
                 .andExpect(status().isBadRequest());
@@ -142,14 +142,14 @@ class ReportPhase5FlowTests {
         JsonNode settings = read(send(put("/api/account/reminders"), token,
                 Map.of("enabled", false, "timeZone", "UTC", "reportReminder", "WEEKLY", "reportReminderDay", weekday))
                 .andExpect(status().isOk()));
-        assertThat(settings.get("reportReminder").asText()).isEqualTo("WEEKLY");
+        assertThat(settings.get("reportReminder").asString()).isEqualTo("WEEKLY");
         assertThat(settings.get("reportReminderDay").asInt()).isEqualTo(weekday);
         // Saving the daily reminder alone keeps the report reminder.
         send(put("/api/account/reminders"), token, Map.of("enabled", false, "timeZone", "UTC")).andExpect(status().isOk());
 
         JsonNode due = reminder(token);
         assertThat(due.get("due").asBoolean()).isTrue();
-        assertThat(due.get("dueOn").asText()).isEqualTo(TODAY.toString());
+        assertThat(due.get("dueOn").asString()).isEqualTo(TODAY.toString());
         assertThat(due.get("latestFinalId").isNull()).isTrue();
 
         // The email goes out on the day through the reminder job, though daily reminders are off.
@@ -168,7 +168,7 @@ class ReportPhase5FlowTests {
         JsonNode monthly = read(send(put("/api/account/reminders"), token,
                 Map.of("enabled", false, "timeZone", "UTC", "reportReminder", "MONTHLY", "reportReminderDay", 3))
                 .andExpect(status().isOk()));
-        assertThat(monthly.get("reportReminder").asText()).isEqualTo("MONTHLY");
+        assertThat(monthly.get("reportReminder").asString()).isEqualTo("MONTHLY");
         assertThat(monthly.get("reportReminderDay").isNull()).as("only weekly keeps a weekday").isTrue();
         send(put("/api/account/reminders"), token, Map.of("enabled", false, "timeZone", "UTC", "reportReminder", "DAILY"))
                 .andExpect(status().isBadRequest());
@@ -207,6 +207,6 @@ class ReportPhase5FlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V19 Phase Five", "email", email,
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

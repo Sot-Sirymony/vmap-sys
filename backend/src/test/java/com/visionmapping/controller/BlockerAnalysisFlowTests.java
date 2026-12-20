@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -21,8 +19,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -30,6 +28,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** Vision Map plan assistant: the blocker analysis ranks what holds a dream back, with or without AI. */
 @SpringBootTest
@@ -82,9 +82,9 @@ class BlockerAnalysisFlowTests {
         // The critical Blocked task comes before the low-priority Waiting one.
         JsonNode top = blockers.get(0);
         assertThat(top.get("itemId").asLong()).isEqualTo(blocked);
-        assertThat(top.get("itemType").asText()).isEqualTo("TASK");
-        assertThat(top.get("kind").asText()).isEqualTo("BLOCKED");
-        assertThat(top.get("reason").asText()).isEqualTo("No reply from the data office");
+        assertThat(top.get("itemType").asString()).isEqualTo("TASK");
+        assertThat(top.get("kind").asString()).isEqualTo("BLOCKED");
+        assertThat(top.get("reason").asString()).isEqualTo("No reply from the data office");
         assertThat(top.get("heldUpSteps").asInt()).isEqualTo(2);
         assertThat(top.get("stepId").asLong()).isEqualTo(first);
         assertThat(top.get("hasHelper").asBoolean()).isFalse();
@@ -124,12 +124,12 @@ class BlockerAnalysisFlowTests {
 
         assertThat(result.get("aiChecked").asBoolean()).isTrue();
         assertThat(result.get("requestId").isNull()).isFalse();
-        assertThat(result.get("pattern").asText()).isEqualTo("Most blockers wait on other people.");
+        assertThat(result.get("pattern").asString()).isEqualTo("Most blockers wait on other people.");
         JsonNode top = result.get("blockers").get(0);
-        assertThat(top.get("rootCause").asText()).isEqualTo("The request went to a general inbox.");
-        assertThat(top.get("firstMove").asText()).startsWith("Phone the data office");
-        assertThat(top.get("helper").asText()).isEqualTo("Data officer");
-        assertThat(top.get("obstacleType").asText()).isEqualTo("PARTNER");
+        assertThat(top.get("rootCause").asString()).isEqualTo("The request went to a general inbox.");
+        assertThat(top.get("firstMove").asString()).startsWith("Phone the data office");
+        assertThat(top.get("helper").asString()).isEqualTo("Data officer");
+        assertThat(top.get("obstacleType").asString()).isEqualTo("PARTNER");
         assertThat(top.get("obstacleTypeGuessed").asBoolean()).isTrue();
         assertThat(result.toString()).doesNotContain("Not in this plan");
     }
@@ -147,13 +147,13 @@ class BlockerAnalysisFlowTests {
         long obstacleId = marked.get("obstacleId").asLong();
 
         JsonNode task = read(mockMvc.perform(get("/api/tasks/" + taskId).header("Authorization", "Bearer " + user)));
-        assertThat(task.get("status").asText()).isEqualTo("BLOCKED");
-        assertThat(task.get("blockerReason").asText()).isEqualTo("No budget approved yet");
+        assertThat(task.get("status").asString()).isEqualTo("BLOCKED");
+        assertThat(task.get("blockerReason").asString()).isEqualTo("No budget approved yet");
         assertThat(task.get("blockedCount").asInt()).isEqualTo(1);
         JsonNode obstacle = read(mockMvc.perform(get("/api/obstacles/" + obstacleId).header("Authorization", "Bearer " + user)));
         assertThat(obstacle.get("relatedTaskId").asLong()).isEqualTo(taskId);
-        assertThat(obstacle.get("obstacleType").asText()).isEqualTo("MONEY");
-        assertThat(obstacle.get("status").asText()).isEqualTo("OPEN");
+        assertThat(obstacle.get("obstacleType").asString()).isEqualTo("MONEY");
+        assertThat(obstacle.get("status").asString()).isEqualTo("OPEN");
 
         // Marked again: the open obstacle is reused, not duplicated (BR-28-9).
         JsonNode again = read(send(post("/api/blocks"), user, Map.of("itemType", "TASK", "itemId", taskId,
@@ -163,7 +163,7 @@ class BlockerAnalysisFlowTests {
 
         JsonNode top = analyse(user, dreamId).get("blockers").get(0);
         assertThat(top.get("itemId").asLong()).isEqualTo(taskId);
-        assertThat(top.get("obstacleType").asText()).isEqualTo("MONEY");
+        assertThat(top.get("obstacleType").asString()).isEqualTo("MONEY");
         assertThat(top.get("obstacleId").asLong()).isEqualTo(obstacleId);
     }
 
@@ -179,13 +179,13 @@ class BlockerAnalysisFlowTests {
                 .andExpect(status().isOk()));
 
         JsonNode step = read(mockMvc.perform(get("/api/steps/" + stepId).header("Authorization", "Bearer " + user)));
-        assertThat(step.get("status").asText()).isEqualTo("BLOCKED");
-        assertThat(step.get("gapKind").asText()).isEqualTo("KNOWLEDGE");
+        assertThat(step.get("status").asString()).isEqualTo("BLOCKED");
+        assertThat(step.get("gapKind").asString()).isEqualTo("KNOWLEDGE");
         JsonNode obstacle = read(mockMvc.perform(get("/api/obstacles/" + marked.get("obstacleId").asLong())
                 .header("Authorization", "Bearer " + user)));
         assertThat(obstacle.get("relatedStepId").asLong()).isEqualTo(stepId);
         assertThat(obstacle.get("relatedTaskId").isNull()).isTrue();
-        assertThat(obstacle.get("severity").asText()).isEqualTo("HIGH");
+        assertThat(obstacle.get("severity").asString()).isEqualTo("HIGH");
     }
 
     @Test
@@ -223,8 +223,8 @@ class BlockerAnalysisFlowTests {
 
         JsonNode candidates = analyse(user, dreamId).get("candidates");
         Map<String, String> signals = new HashMap<>();
-        candidates.forEach(candidate -> signals.put(candidate.get("itemType").asText() + "-" + candidate.get("itemId").asLong(),
-                candidate.get("signal").asText()));
+        candidates.forEach(candidate -> signals.put(candidate.get("itemType").asString() + "-" + candidate.get("itemId").asLong(),
+                candidate.get("signal").asString()));
         assertThat(signals).containsEntry("TASK-" + overdue, "OVERDUE_NO_CHANGE").containsEntry("TASK-" + stalled, "STALLED")
                 .containsEntry("STEP-" + missing, "SOMETHING_MISSING").doesNotContainKey("TASK-" + fresh);
         // Strongest signal first.
@@ -234,7 +234,7 @@ class BlockerAnalysisFlowTests {
 
         // Nothing was marked by the analysis (BR-28-10).
         JsonNode task = read(mockMvc.perform(get("/api/tasks/" + overdue).header("Authorization", "Bearer " + user)));
-        assertThat(task.get("status").asText()).isEqualTo("NOT_STARTED");
+        assertThat(task.get("status").asString()).isEqualTo("NOT_STARTED");
     }
 
     @Test
@@ -258,9 +258,9 @@ class BlockerAnalysisFlowTests {
         JsonNode candidates = result.get("candidates");
         assertThat(candidates).hasSize(1);
         assertThat(candidates.get(0).get("itemId").asLong()).isEqualTo(waitingOnBoss);
-        assertThat(candidates.get(0).get("signal").asText()).isEqualTo("AI");
-        assertThat(candidates.get(0).get("suggestedType").asText()).isEqualTo("DECISION");
-        assertThat(candidates.get(0).get("suggestedReason").asText()).isEqualTo("Waiting on the director's decision.");
+        assertThat(candidates.get(0).get("signal").asString()).isEqualTo("AI");
+        assertThat(candidates.get(0).get("suggestedType").asString()).isEqualTo("DECISION");
+        assertThat(candidates.get(0).get("suggestedReason").asString()).isEqualTo("Waiting on the director's decision.");
         assertThat(result.toString()).doesNotContain("Not in this plan").doesNotContain("Completed work is not open");
     }
 
@@ -291,18 +291,18 @@ class BlockerAnalysisFlowTests {
         JsonNode result = analyse(user, dreamId);
 
         JsonNode step = result.get("blockers").get(0);
-        assertThat(step.get("itemType").asText()).isEqualTo("STEP");
-        assertThat(step.get("kind").asText()).isEqualTo("BLOCKED");
-        assertThat(step.get("reason").asText()).isEqualTo("I do not know which method fits");
-        assertThat(step.get("obstacleType").asText()).isEqualTo("KNOWLEDGE");
+        assertThat(step.get("itemType").asString()).isEqualTo("STEP");
+        assertThat(step.get("kind").asString()).isEqualTo("BLOCKED");
+        assertThat(step.get("reason").asString()).isEqualTo("I do not know which method fits");
+        assertThat(step.get("obstacleType").asString()).isEqualTo("KNOWLEDGE");
         assertThat(step.get("obstacleTypeGuessed").asBoolean()).isFalse();
         assertThat(step.get("heldUpSteps").asInt()).isEqualTo(2);
-        assertThat(step.get("firstMove").asText()).isEqualTo("Ask a statistician for 30 minutes.");
+        assertThat(step.get("firstMove").asString()).isEqualTo("Ask a statistician for 30 minutes.");
         JsonNode candidate = result.get("candidates").get(0);
         assertThat(candidate.get("itemId").asLong()).isEqualTo(overdue);
-        assertThat(candidate.get("signal").asText()).isEqualTo("OVERDUE_NO_CHANGE");
+        assertThat(candidate.get("signal").asString()).isEqualTo("OVERDUE_NO_CHANGE");
         assertThat(candidate.get("fromAi").asBoolean()).isTrue();
-        assertThat(candidate.get("suggestedType").asText()).isEqualTo("PARTNER");
+        assertThat(candidate.get("suggestedType").asString()).isEqualTo("PARTNER");
         // Claude saw the marked step and the rule candidate, with their facts.
         assertThat(records.getValue()).contains("[STEP-" + blockedStep + "] BLOCKED step").contains("missing: KNOWLEDGE")
                 .contains("holds up 2 later step(s)").contains("[TASK-" + overdue + "] OVERDUE_NO_CHANGE task")
@@ -318,8 +318,8 @@ class BlockerAnalysisFlowTests {
                 java.sql.Date.valueOf(TODAY.minusDays(4)), stepId);
 
         JsonNode candidate = analyse(user, dreamId).get("candidates").get(0);
-        assertThat(candidate.get("itemType").asText()).isEqualTo("STEP");
-        assertThat(candidate.get("signal").asText()).isEqualTo("KEEPS_SLIPPING");
+        assertThat(candidate.get("itemType").asString()).isEqualTo("STEP");
+        assertThat(candidate.get("signal").asString()).isEqualTo("KEEPS_SLIPPING");
         assertThat(candidate.get("reschedules").asInt()).isEqualTo(2);
         assertThat(candidate.get("daysOverdue").asInt()).isEqualTo(4);
     }
@@ -414,7 +414,7 @@ class BlockerAnalysisFlowTests {
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

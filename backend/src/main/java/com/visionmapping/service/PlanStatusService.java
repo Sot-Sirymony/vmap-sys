@@ -1,21 +1,21 @@
 package com.visionmapping.service;
 
-import com.visionmapping.dto.response.PlanStatusResponse;
 import com.visionmapping.dto.request.PlanNothingNeededRequest;
 import com.visionmapping.dto.response.PlanStatusResponse.PlanItem;
 import com.visionmapping.dto.response.PlanStatusResponse.Stage;
 import com.visionmapping.dto.response.PlanStatusResponse.Summary;
-import com.visionmapping.entity.PlanNothingNeeded;
-import com.visionmapping.entity.enums.WorkStatus;
-import com.visionmapping.repository.PlanNothingNeededRepository;
+import com.visionmapping.dto.response.PlanStatusResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
+import com.visionmapping.entity.PlanNothingNeeded;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.InnerBlockerRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
+import com.visionmapping.repository.PlanNothingNeededRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Copies;
@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

@@ -1,6 +1,5 @@
 package com.visionmapping.service.report;
 
-import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.dto.response.ManagementReportResponse.ChangeItem;
 import com.visionmapping.dto.response.ManagementReportResponse.Comparison;
 import com.visionmapping.dto.response.ManagementReportResponse.GoalChange;
@@ -8,6 +7,7 @@ import com.visionmapping.dto.response.ManagementReportResponse.GoalHealthRow;
 import com.visionmapping.dto.response.ManagementReportResponse.Headline;
 import com.visionmapping.dto.response.ManagementReportResponse.HeadlineChange;
 import com.visionmapping.dto.response.ManagementReportResponse.RemovedGoal;
+import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.service.report.ManagementReport.BlockerInfo;
@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V19 RM-FR-32 to RM-FR-37: what changed between an earlier final report and

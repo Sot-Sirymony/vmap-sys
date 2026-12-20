@@ -131,8 +131,20 @@ run with outside network access blocked and passed (BRD 12 CAC-07).
 Review Dependabot pull requests at least monthly. If a fix is not possible in
 time, add the finding to [`.trivyignore.yaml`](../.trivyignore.yaml) with a
 reason and an `expired_at` date no more than 30 days away. Current exceptions:
-two Spring MVC advisories fixed only in Spring Boot 4 and not reachable here
-(see the file), until 7 Dec 2026.
+none. V75 moved the backend to Spring Boot 4 (Spring Framework 7), which fixes
+the two Spring MVC advisories (CVE-2026-47884, CVE-2026-47890) accepted until
+31 Jan 2027.
+
+### Supported framework line (V75)
+
+The backend runs on **Spring Boot 4.2.1** (Spring Framework 7.1, Spring
+Security 7.2, Hibernate ORM 7.4, Tomcat 11, Jackson 3) on Java 17. `pom.xml`
+overrides no version Spring Boot manages: the Spring Framework, Spring
+Security, Spring Data, Tomcat, Netty, Jackson and PostgreSQL driver overrides
+kept since V10 were removed because Boot's own versions are newer. An override
+may come back only for a security fix newer than Boot's, with a comment naming
+the advisory, and goes once Boot catches up. Patch releases of Spring Boot 4.2
+are taken through Dependabot.
 
 ### Adding a dependency (SEC-03-06)
 

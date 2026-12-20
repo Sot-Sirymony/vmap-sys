@@ -11,12 +11,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ReminderService;
 import com.visionmapping.service.mail.ReminderMailer;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -29,8 +27,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -38,6 +36,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V69 end-to-end (docs/VMS_BRD_V69.0.0.md in git history at commit 7176da6, 69.0.1): weekly chain actions and their one-time copy, the score
@@ -81,14 +81,14 @@ class GrowthGapsV69FlowTests {
 
         JsonNode plans = read(send(get("/api/growth/chain-plans"), token, null).andExpect(status().isOk()));
         JsonNode fear = plan(plans, "fearScore");
-        assertThat(fear.get("weekAction").asText()).isEqualTo("Share one draft");
-        assertThat(fear.get("weekStart").asText()).isEqualTo(week.toString());
+        assertThat(fear.get("weekAction").asString()).isEqualTo("Share one draft");
+        assertThat(fear.get("weekStart").asString()).isEqualTo(week.toString());
         assertThat(fear.get("weekActionDone").asBoolean()).isFalse();
         assertThat(plan(plans, "visionScore").get("weekActionId").isNull()).isFalse();
         JsonNode settling = plan(plans, "settlingScore");
         // settlingScore already had a weekly row, so nothing was copied for it.
         assertThat(settling.get("weekActionId").isNull()).isTrue();
-        assertThat(settling.get("lastWeekAction").asText()).isEqualTo("Ask for a raise");
+        assertThat(settling.get("lastWeekAction").asString()).isEqualTo("Ask for a raise");
         assertThat(settling.get("earlierWeeks").size()).isOne();
         assertThat(settling.get("earlierWeeks").get(0).get("done").asBoolean()).isTrue();
         // A second open copies nothing.
@@ -111,7 +111,7 @@ class GrowthGapsV69FlowTests {
         assertThat(plan(same, "fearScore").get("weekActionDone").asBoolean()).isTrue();
         JsonNode changed = read(send(put("/api/growth/chain-plans/fearScore"), token, planBody("Share two drafts"))
                 .andExpect(status().isOk()));
-        assertThat(plan(changed, "fearScore").get("weekAction").asText()).isEqualTo("Share two drafts");
+        assertThat(plan(changed, "fearScore").get("weekAction").asString()).isEqualTo("Share two drafts");
         assertThat(plan(changed, "fearScore").get("weekActionDone").asBoolean()).isFalse();
         assertThat(jdbc.queryForObject("select week_action from chain_plans where user_id = ? and chain_key = 'fearScore'",
                 String.class, userId)).isEqualTo("Share two drafts");
@@ -156,7 +156,7 @@ class GrowthGapsV69FlowTests {
 
         JsonNode checks = read(send(get("/api/growth/chain-full-checks"), token, null).andExpect(status().isOk()));
         assertThat(checks.get("canTake").asBoolean()).isTrue();
-        assertThat(checks.get("helpLines").asText()).isNotBlank();
+        assertThat(checks.get("helpLines").asString()).isNotBlank();
         List<Integer> answers = new ArrayList<>(Collections.nCopies(18, 5));
         answers.set(0, 10);
         send(post("/api/growth/chain-full-checks"), token, Map.of("answers", answers)).andExpect(status().isOk());
@@ -171,7 +171,7 @@ class GrowthGapsV69FlowTests {
         assertThat(weekly.get("chainTakes").asInt()).isEqualTo(2);
         JsonNode chains = weekly.get("chains");
         assertThat(chains.size()).isEqualTo(6);
-        assertThat(chains.get(1).get("chainKey").asText()).isEqualTo("fearScore");
+        assertThat(chains.get(1).get("chainKey").asString()).isEqualTo("fearScore");
         assertThat(chains.get(1).get("first").asInt()).isEqualTo(10);
         assertThat(chains.get(1).get("latest").asInt()).isEqualTo(5);
         assertThat(chains.get(0).get("latest").asInt()).isEqualTo(7);
@@ -377,7 +377,7 @@ class GrowthGapsV69FlowTests {
 
     private static JsonNode plan(JsonNode plans, String chainKey) {
         for (JsonNode plan : plans) {
-            if (plan.get("chainKey").asText().equals(chainKey)) {
+            if (plan.get("chainKey").asString().equals(chainKey)) {
                 return plan;
             }
         }
@@ -405,7 +405,7 @@ class GrowthGapsV69FlowTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V69 User", "email", email,
                                 "password", "Steady-Harbor-Lamp-42"))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
         send(put("/api/daily-log/time-zone"), token, Map.of("timeZone", "UTC")).andExpect(status().isOk());
         return token;
     }

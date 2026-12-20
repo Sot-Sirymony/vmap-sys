@@ -8,25 +8,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V48 (BRD 48) — getting unstuck: story, I sent it, follow-ups due, snooze, follow-up draft, one person. */
 @SpringBootTest
@@ -49,14 +49,14 @@ class GettingUnstuckFlowTests {
 
         JsonNode sent = read(send(post("/api/v1/communication-messages/" + chat.messageId + "/sent"), token, Map.of())
                 .andExpect(status().isOk()));
-        assertThat(sent.at("/message/status").asText()).isEqualTo("SENT");
-        assertThat(sent.at("/message/sentOn").asText()).isEqualTo(TODAY.toString());
-        assertThat(sent.at("/message/followUpDate").asText()).isEqualTo(TODAY.plusDays(3).toString());
+        assertThat(sent.at("/message/status").asString()).isEqualTo("SENT");
+        assertThat(sent.at("/message/sentOn").asString()).isEqualTo(TODAY.toString());
+        assertThat(sent.at("/message/followUpDate").asString()).isEqualTo(TODAY.plusDays(3).toString());
         assertThat(sent.get("changes")).hasSize(3);
-        assertThat(sent.at("/changes/1/kind").asText()).isEqualTo("HELPER");
-        assertThat(sent.at("/changes/1/to").asText()).isEqualTo("ASKED");
-        assertThat(sent.at("/changes/2/name").asText()).isEqualTo("Dr Lina Chan");
-        assertThat(sent.at("/changes/2/to").asText()).isEqualTo("CONTACTED");
+        assertThat(sent.at("/changes/1/kind").asString()).isEqualTo("HELPER");
+        assertThat(sent.at("/changes/1/to").asString()).isEqualTo("ASKED");
+        assertThat(sent.at("/changes/2/name").asString()).isEqualTo("Dr Lina Chan");
+        assertThat(sent.at("/changes/2/to").asString()).isEqualTo("CONTACTED");
         mockMvc.perform(get("/api/v1/partners/" + chat.partnerId).header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.status").value("CONTACTED"));
         assertThat(jdbc.queryForObject("select help_status from obstacle_helpers where obstacle_id = ?", String.class, chat.obstacleId))
@@ -104,12 +104,12 @@ class GettingUnstuckFlowTests {
                 "/api/v1/partners/" + chat.partnerId, "/api/v1/communication-messages/" + chat.messageId)) {
             JsonNode story = read(mockMvc.perform(get(path + "/story").header("Authorization", bearer(token))).andExpect(status().isOk()));
             assertThat(story.at("/obstacles/0/id").asLong()).as(path).isEqualTo(chat.obstacleId);
-            assertThat(story.at("/helpers/0/name").asText()).as(path).isEqualTo("Dr Lina Chan");
-            assertThat(story.at("/helpers/0/helpStatus").asText()).as(path).isEqualTo("ASKED");
-            assertThat(story.at("/helpers/0/askedOn").asText()).as(path).isEqualTo(TODAY.toString());
-            assertThat(story.at("/partners/0/status").asText()).as(path).isEqualTo("CONTACTED");
-            assertThat(story.at("/messages/0/sentOn").asText()).as(path).isEqualTo(TODAY.toString());
-            assertThat(story.at("/contacts/0/summary").asText()).as(path).isEqualTo("Talked");
+            assertThat(story.at("/helpers/0/name").asString()).as(path).isEqualTo("Dr Lina Chan");
+            assertThat(story.at("/helpers/0/helpStatus").asString()).as(path).isEqualTo("ASKED");
+            assertThat(story.at("/helpers/0/askedOn").asString()).as(path).isEqualTo(TODAY.toString());
+            assertThat(story.at("/partners/0/status").asString()).as(path).isEqualTo("CONTACTED");
+            assertThat(story.at("/messages/0/sentOn").asString()).as(path).isEqualTo(TODAY.toString());
+            assertThat(story.at("/contacts/0/summary").asString()).as(path).isEqualTo("Talked");
             assertThat(story.has("conflictPrivateNote")).isFalse();
         }
         mockMvc.perform(get("/api/v1/obstacles/" + chat.obstacleId + "/story").header("Authorization", bearer(register())))
@@ -131,17 +131,17 @@ class GettingUnstuckFlowTests {
 
         JsonNode due = read(mockMvc.perform(get("/api/v1/follow-ups-due").header("Authorization", bearer(token))).andExpect(status().isOk()));
         assertThat(due).hasSize(3);
-        assertThat(due.findValuesAsText("type")).containsExactlyInAnyOrder("MESSAGE", "HELPER_LINK", "PARTNER");
+        assertThat(due.findValuesAsString("type")).containsExactlyInAnyOrder("MESSAGE", "HELPER_LINK", "PARTNER");
         JsonNode message = rowOf(due, "MESSAGE");
-        assertThat(message.get("who").asText()).isEqualTo("Dr Lina Chan");
-        assertThat(message.get("partnerEmail").asText()).isEqualTo("lina@example.org");
+        assertThat(message.get("who").asString()).isEqualTo("Dr Lina Chan");
+        assertThat(message.get("partnerEmail").asString()).isEqualTo("lina@example.org");
         assertThat(message.get("obstacleId").asLong()).isEqualTo(chat.obstacleId);
 
         // Write follow-up: a new draft, linked to the first.
         JsonNode followUp = read(send(post("/api/v1/communication-messages/" + chat.messageId + "/follow-up-draft"), token,
                 Map.of("messageBody", "Just checking in")).andExpect(status().isCreated()));
-        assertThat(followUp.get("status").asText()).isEqualTo("DRAFT");
-        assertThat(followUp.get("subject").asText()).isEqualTo("Following up on Help with statistics");
+        assertThat(followUp.get("status").asString()).isEqualTo("DRAFT");
+        assertThat(followUp.get("subject").asString()).isEqualTo("Following up on Help with statistics");
         assertThat(followUp.get("replyToMessageId").asLong()).isEqualTo(chat.messageId);
         assertThat(followUp.get("partnerId").asLong()).isEqualTo(chat.partnerId);
         assertThat(followUp.get("relatedObstacleId").asLong()).isEqualTo(chat.obstacleId);
@@ -223,7 +223,7 @@ class GettingUnstuckFlowTests {
                 Map.of("category", "MONEY", "kind", "PERSON", "name", "Bopha Kim"));
         JsonNode linked = read(send(post("/api/v1/helpers/" + person + "/partner"), token, Map.of()).andExpect(status().isOk()));
         assertThat(linked.get("partnerId").isNull()).isFalse();
-        assertThat(linked.get("partnerName").asText()).isEqualTo("Bopha Kim");
+        assertThat(linked.get("partnerName").asString()).isEqualTo("Bopha Kim");
         mockMvc.perform(get("/api/v1/partners/" + linked.get("partnerId").asLong()).header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.supportType").value("FINANCIAL")).andExpect(jsonPath("$.status").value("TO_CONTACT"));
 
@@ -266,7 +266,7 @@ class GettingUnstuckFlowTests {
 
     private static JsonNode rowOf(JsonNode rows, String type) {
         for (JsonNode row : rows) {
-            if (row.get("type").asText().equals(type)) {
+            if (row.get("type").asString().equals(type)) {
                 return row;
             }
         }
@@ -291,6 +291,6 @@ class GettingUnstuckFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Unstuck Test",
                                 "email", "unstuck-" + System.nanoTime() + "@example.com", "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

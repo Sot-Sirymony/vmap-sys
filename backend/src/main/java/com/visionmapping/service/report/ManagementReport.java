@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V18 (BRD 18.0.0, MR-NFR-03): the one model behind the Management Report's
@@ -117,7 +117,7 @@ public record ManagementReport(String scopeKind, @Nullable Long areaId, @Nullabl
      * its steps and tasks, so filtering never changes a goal's health. It is
      * null only on a node built by hand; ReportRules.assessmentOf fills it in.
      */
-    public record GoalNode(GoalInfo goal, DreamInfo dream, List<StepNode> steps, @Nullable ReportRules.Assessment assessment) {
+    public record GoalNode(GoalInfo goal, DreamInfo dream, List<StepNode> steps, ReportRules.@Nullable Assessment assessment) {
 
         public GoalNode {
             steps = Copies.list(steps);

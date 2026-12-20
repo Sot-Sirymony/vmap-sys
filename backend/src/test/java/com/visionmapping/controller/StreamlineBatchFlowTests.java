@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -17,14 +15,16 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V32 phase 2 (BRD 32 D-32-4 to D-32-6): Apply selected / Apply all on the server, and Undo for the whole batch. */
 @SpringBootTest
@@ -121,7 +121,7 @@ class StreamlineBatchFlowTests {
         assertThat(result.get("applied").asInt()).isEqualTo(1);
         assertThat(result.get("total").asInt()).isEqualTo(3);
         assertThat(result.get("failedAtPosition").asInt()).isEqualTo(2);
-        assertThat(result.get("error").asText()).isEqualTo("Choose a different item to merge into.");
+        assertThat(result.get("error").asString()).isEqualTo("Choose a different item to merge into.");
         assertThat(archived("vision_steps", plan.stepIds().get(2))).isFalse();
 
         JsonNode recent = read(mockMvc.perform(get("/api/streamline-reviews/" + id + "/batches?stage=2")
@@ -129,7 +129,7 @@ class StreamlineBatchFlowTests {
         assertThat(recent).hasSize(1);
         assertThat(recent.get(0).get("applied").asInt()).isEqualTo(1);
         assertThat(recent.get(0).get("canUndo").asBoolean()).isTrue();
-        assertThat(recent.get(0).get("changes").get(0).get("action").asText()).isEqualTo("UPDATE");
+        assertThat(recent.get(0).get("changes").get(0).get("action").asString()).isEqualTo("UPDATE");
 
         // A batch where nothing applied leaves no entry.
         JsonNode none = batch(plan, id, 2, List.of(Map.of("type", "MERGE", "itemId", kept, "targetItemId", kept)));
@@ -155,7 +155,7 @@ class StreamlineBatchFlowTests {
 
         assertThat(undo.get("undone").asInt()).isEqualTo(1);
         assertThat(undo.get("skipped")).hasSize(1);
-        assertThat(undo.get("skipped").get(0).get("code").asText()).startsWith("S-");
+        assertThat(undo.get("skipped").get(0).get("code").asString()).startsWith("S-");
         assertThat(archived("vision_steps", plan.stepIds().get(2))).isFalse();
         assertThat(jdbc.queryForObject("select decision from streamline_items where id = ?", String.class, kept)).isEqualTo("KEEP");
     }
@@ -320,7 +320,7 @@ class StreamlineBatchFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Streamline User", "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

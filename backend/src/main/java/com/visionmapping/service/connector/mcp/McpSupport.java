@@ -4,7 +4,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.optionalEnum;
 import static com.visionmapping.service.connector.mcp.McpArgs.parseId;
 import static com.visionmapping.service.connector.mcp.McpArgs.text;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.response.DailyPlanResponse;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.dto.response.GoalResponse;
@@ -41,10 +40,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72.1: what the connector tools share: finding records, short summaries,
@@ -193,18 +193,18 @@ public class McpSupport {
         JsonNode node = merge.tree(response);
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("kind", kind.name());
-        item.put("id", node.path("id").asLong());
+        item.put("id", node.path("id").asLong(0));
         for (String field : List.of("code", "name", "title", "subject", "reviewType", "reviewDate", "status", "priority",
                 "supportType", "helpStatus", "followUpDate", "progressPercentAfter")) {
             JsonNode value = node.get(field);
             if (value != null && !value.isNull()) {
-                item.put(snake(field), value.isNumber() ? value.numberValue() : value.asText());
+                item.put(snake(field), value.isNumber() ? value.numberValue() : value.asString(""));
             }
         }
         if (node.path("archived").asBoolean(false)) {
             item.put("archived", true);
         }
-        item.put("link", frontendUrl() + kind.path(node.path("id").asLong()));
+        item.put("link", frontendUrl() + kind.path(node.path("id").asLong(0)));
         return item;
     }
 
@@ -352,7 +352,7 @@ public class McpSupport {
 
     /** FR-72-18, FR-72.1-33: one "via Claude" change, with the values it set. */
     ConnectorChange recordChange(String tool, String kind, Long recordId, @Nullable String code, String action,
-                                 @Nullable McpRecordMerge.Diff diff, @Nullable String batchId) {
+                                 McpRecordMerge.@Nullable Diff diff, @Nullable String batchId) {
         Long grantId = null;
         String appName = "Claude";
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

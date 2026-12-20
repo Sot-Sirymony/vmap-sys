@@ -4,7 +4,7 @@ import com.visionmapping.dto.response.SavedReportResponse.Commentary;
 import com.visionmapping.util.Copies;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V19 phase 3: what a file adds to the report model and Summary. The

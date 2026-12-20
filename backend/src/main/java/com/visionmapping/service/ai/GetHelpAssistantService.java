@@ -55,7 +55,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -101,7 +101,7 @@ public class GetHelpAssistantService {
     private final AiUsageLogRepository usageLogRepository;
     private final AiSettingsService settingsService;
     private final TransactionTemplate transactions;
-    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final tools.jackson.databind.ObjectMapper objectMapper;
     private final Clock clock;
 
     public GetHelpAnswer assist(GetHelpAssistRequest request, String language) {

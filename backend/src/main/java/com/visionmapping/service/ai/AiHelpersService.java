@@ -1,6 +1,5 @@
 package com.visionmapping.service.ai;
 
-import com.visionmapping.util.HelperCategories;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 
 import com.visionmapping.dto.request.PlanHelpersRequest;
@@ -19,6 +18,7 @@ import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.repository.FearEntryRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.util.HelperCategories;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -29,7 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 

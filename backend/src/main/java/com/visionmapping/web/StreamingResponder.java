@@ -1,6 +1,5 @@
 package com.visionmapping.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.exception.AiUnavailableException;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V33 (D-33-11, BR-33-5): answers with a stream of server-sent events, so a

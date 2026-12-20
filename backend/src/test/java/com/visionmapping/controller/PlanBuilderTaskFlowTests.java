@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -25,8 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V11 Phase 4 (PB-FR-12 to PB-FR-15): richer steps and the task builder. */
 @SpringBootTest
@@ -111,12 +111,12 @@ class PlanBuilderTaskFlowTests {
         JsonNode steps = read(mockMvc.perform(post("/api/ai/plan/goals/" + goalId + "/step-suggestions").header("Authorization", "Bearer " + user))
                 .andExpect(status().isOk())).get("steps");
         assertThat(steps).hasSize(4);
-        assertThat(steps.get(0).get("priority").asText()).isEqualTo("HIGH");
+        assertThat(steps.get(0).get("priority").asString()).isEqualTo("HIGH");
         assertThat(steps.get(0).get("estimatedHours").asDouble()).isEqualTo(1.5);
         assertThat(steps.get(0).get("startsAfter").isNull()).isTrue();
         // Claude's step 3 waits for its step 1; with the blank one dropped it is our step 2 after our step 1.
         assertThat(steps.get(1).get("complex").asBoolean()).isTrue();
-        assertThat(steps.get(1).get("priority").asText()).isEqualTo("MEDIUM");
+        assertThat(steps.get(1).get("priority").asString()).isEqualTo("MEDIUM");
         assertThat(steps.get(1).get("estimatedHours").isNull()).isTrue();
         assertThat(steps.get(1).get("startsAfter").asInt()).isEqualTo(1);
         // Due before the step it waits for: the date is cleared for the participant to pick.
@@ -144,7 +144,7 @@ class PlanBuilderTaskFlowTests {
                 .andExpect(status().isOk()));
         JsonNode tasks = answer.get("tasks");
         assertThat(tasks).hasSize(8);
-        assertThat(tasks.get(0).get("owner").asText()).isEqualTo("Me");
+        assertThat(tasks.get(0).get("owner").asString()).isEqualTo("Me");
         assertThat(tasks.get(0).get("estimatedHours").asDouble()).isEqualTo(0.5);
         assertThat(tasks.get(1).get("dueDate").isNull()).isTrue();
         assertThat(tasks.get(1).get("estimatedHours").isNull()).isTrue();
@@ -265,7 +265,7 @@ class PlanBuilderTaskFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Task Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

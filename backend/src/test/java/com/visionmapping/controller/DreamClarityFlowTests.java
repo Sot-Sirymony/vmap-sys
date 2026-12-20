@@ -14,8 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -27,8 +25,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -36,6 +34,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V56 (FR-56-03, FR-56-04, FR-56-07, FR-56-08, FR-56-11, FR-56-17, Q-56-6, Q-56-8): a dream clear enough to plan. */
 @SpringBootTest
@@ -92,9 +92,9 @@ class DreamClarityFlowTests {
         JsonNode check = read(send(post("/api/ai/plan/dreams/" + dreamId + "/draft-check"), user, null).andExpect(status().isOk()));
         List<String> kinds = new ArrayList<>();
         check.get("issues").forEach(issue -> {
-            if ("DREAM".equals(issue.path("itemType").asText()) && "R-02".equals(issue.path("rule").asText())) {
-                kinds.add(issue.get("kind").asText());
-                assertThat(issue.get("level").asText()).isEqualTo("SHOULD");
+            if ("DREAM".equals(issue.path("itemType").asString()) && "R-02".equals(issue.path("rule").asString())) {
+                kinds.add(issue.get("kind").asString());
+                assertThat(issue.get("level").asString()).isEqualTo("SHOULD");
             }
         });
         assertThat(kinds).containsExactly("DREAM_VAGUE_TITLE", "DREAM_SHORT_WHY", "DREAM_NO_SUCCESS", "DREAM_NO_DATE");
@@ -103,7 +103,7 @@ class DreamClarityFlowTests {
         JsonNode status = read(send(get("/api/v1/plan-status/" + dreamId), user, null).andExpect(status().isOk()));
         JsonNode statement = null;
         for (JsonNode stage : status.get("stages")) {
-            if ("STATEMENT".equals(stage.get("key").asText())) {
+            if ("STATEMENT".equals(stage.get("key").asString())) {
                 statement = stage;
             }
         }
@@ -207,7 +207,7 @@ class DreamClarityFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Clarity Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

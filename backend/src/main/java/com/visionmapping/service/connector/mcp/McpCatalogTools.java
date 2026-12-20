@@ -7,8 +7,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.writeOrReflections;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.NullNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +14,8 @@ import java.util.Map;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.NullNode;
 
 /**
  * V73 (FR-73-02 to 06, D-73-01): five tools that serve every kind in the

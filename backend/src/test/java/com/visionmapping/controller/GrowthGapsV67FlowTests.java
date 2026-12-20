@@ -14,12 +14,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ReminderService;
 import com.visionmapping.service.mail.ReminderMailer;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -32,8 +30,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -41,6 +39,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V67 end-to-end (BRD 67 in docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md, 67.0.1): extra reading, picking a
@@ -94,7 +94,7 @@ class GrowthGapsV67FlowTests {
                 "ofTheDay", false, "chapter", 16, "verseNumber", 3)).andExpect(status().isCreated()));
         assertThat(picked.get("chapter").asInt()).isEqualTo(16);
         assertThat(picked.get("verseNumber").asInt()).isEqualTo(3);
-        String text = picked.get("verseText").asText();
+        String text = picked.get("verseText").asString();
         assertThat(text).isNotBlank();
         // AC-67-07: the library search matches a word found only in the verse's text.
         String word = longestWord(text);
@@ -166,7 +166,7 @@ class GrowthGapsV67FlowTests {
         assertThat(week.get("openConflicts").asInt()).isEqualTo(1);
         JsonNode conflict = week.get("openConflictList").get(0);
         assertThat(conflict.get("id").asLong()).isEqualTo(open);
-        assertThat(conflict.get("person").asText()).isEqualTo("Sophea");
+        assertThat(conflict.get("person").asString()).isEqualTo("Sophea");
         assertThat(conflict.get("daysOpen").asInt()).isEqualTo(10);
         // A past week lists it too (BR-08) and is not the current week.
         JsonNode past = read(send(get("/api/growth/weekly").param("weekStart", today.minusWeeks(1).toString()), token, null));
@@ -210,7 +210,7 @@ class GrowthGapsV67FlowTests {
         // AC-67-24: the current month opens on its last day (unless today is that day).
         YearMonth current = YearMonth.from(today);
         JsonNode now = read(send(get("/api/growth/monthly"), token, null));
-        assertThat(now.get("visionCheck").get("opensOn").asText()).isEqualTo(current.atEndOfMonth().toString());
+        assertThat(now.get("visionCheck").get("opensOn").asString()).isEqualTo(current.atEndOfMonth().toString());
         if (today.isBefore(current.atEndOfMonth())) {
             assertThat(now.get("visionCheck").get("open").asBoolean()).isFalse();
             send(put("/api/growth/monthly/" + current + "/vision"), token, Map.of("stillFits", true))
@@ -297,7 +297,7 @@ class GrowthGapsV67FlowTests {
         // AC-67-31: a month nobody used has too few users for every figure.
         JsonNode empty = read(send(get("/api/admin/growth-metrics").param("month", "1999-03"), admin, null).andExpect(status().isOk()));
         for (JsonNode metric : empty.get("sections").get(0).get("metrics")) {
-            assertThat(metric.get("tooFew").asBoolean()).as(metric.get("key").asText()).isTrue();
+            assertThat(metric.get("tooFew").asBoolean()).as(metric.get("key").asString()).isTrue();
             assertThat(metric.get("value").isNull()).isTrue();
         }
 
@@ -328,10 +328,10 @@ class GrowthGapsV67FlowTests {
         }
         assertThat(body).doesNotContain("V67 User");
         JsonNode report = objectMapper.readTree(body);
-        assertThat(report.get("month").asText()).isEqualTo("2001-02");
+        assertThat(report.get("month").asString()).isEqualTo("2001-02");
         assertThat(report.get("activeUsers").asInt()).isEqualTo(12);
         JsonNode wisdom = report.get("sections").get(0);
-        assertThat(wisdom.get("key").asText()).isEqualTo("wisdom");
+        assertThat(wisdom.get("key").asString()).isEqualTo("wisdom");
         assertThat(metric(wisdom, "habit").get("value").asDouble()).isEqualTo(50.0);
         assertThat(metric(wisdom, "habit").get("met").asBoolean()).isFalse();
         assertThat(metric(wisdom, "rightThings").get("tooFew").asBoolean()).isTrue();
@@ -339,7 +339,7 @@ class GrowthGapsV67FlowTests {
         assertThat(metric(wisdom, "routineTime").get("value").asDouble()).isEqualTo(5.0);
         assertThat(metric(wisdom, "routineTime").get("met").asBoolean()).isTrue();
         JsonNode shared = report.get("sections").get(2);
-        assertThat(shared.get("key").asText()).isEqualTo("shared");
+        assertThat(shared.get("key").asString()).isEqualTo("shared");
         assertThat(metric(shared, "retention").get("value").asDouble()).isEqualTo(100.0);
         assertThat(metric(shared, "retention").get("base").asInt()).isEqualTo(12);
 
@@ -375,7 +375,7 @@ class GrowthGapsV67FlowTests {
 
     private static JsonNode metric(JsonNode section, String key) {
         for (JsonNode metric : section.get("metrics")) {
-            if (key.equals(metric.get("key").asText())) {
+            if (key.equals(metric.get("key").asString())) {
                 return metric;
             }
         }
@@ -403,7 +403,7 @@ class GrowthGapsV67FlowTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V67 User", "email", email,
                                 "password", "Steady-Harbor-Lamp-42"))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
     }
 
     private long userId(String email) {

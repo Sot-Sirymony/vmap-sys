@@ -1,10 +1,7 @@
 package com.visionmapping.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.dto.response.StrengthsProfileResponse;
 import com.visionmapping.dto.response.StrengthsProfileResponse.Change;
+import com.visionmapping.dto.response.StrengthsProfileResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.SelfAssessmentItem;
 import com.visionmapping.entity.SelfAssessmentSnapshot;
@@ -26,9 +23,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V8.1 FR-84: the one-page Strengths and Gaps profile for one dream, and the
@@ -151,7 +151,7 @@ public class StrengthsProfileService {
                 throw new BusinessRuleException("This profile is too long to save. Remove a few items that are recorded only.");
             }
             return json;
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not serialize the profile", exception);
         }
     }
@@ -159,7 +159,7 @@ public class StrengthsProfileService {
     private List<SavedItem> read(String json) {
         try {
             return objectMapper.readValue(json, SAVED_ITEMS);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not read a saved profile", exception);
         }
     }

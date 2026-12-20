@@ -12,7 +12,6 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.IssueReportRequest;
 import com.visionmapping.dto.request.PlanShareRequest;
@@ -43,8 +42,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V74 phases 3 and 7 (FR-74-12 to 16, FR-74-31 to 50): the three growth
@@ -270,8 +270,8 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
         if (current instanceof GrowthResponses.PassionCheckResponse passion && passion.thisWeek() != null) {
             JsonNode week = support.merge().tree(passion.thisWeek());
             Map<String, Object> base = new LinkedHashMap<>();
-            base.put("energy", week.path("energy").isNumber() ? week.get("energy").asInt() : null);
-            base.put("whyMatters", week.path("whyMatters").asText(null));
+            base.put("energy", week.path("energy").isNumber() ? week.get("energy").asInt(0) : null);
+            base.put("whyMatters", week.path("whyMatters").asString(null));
             return base;
         }
         return Map.of();
@@ -334,8 +334,8 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                                 List.of("chain"), NOT_UNDONE, (ignored, in) -> withNotTherapy(savePlan(in))),
                         onKind("week_action_done", "Ticks or unticks this week's chain action (V69).", done,
                                 List.of("week_action_id", "done"), "Undo with done false (or true).",
-                                (ignored, in) -> withNotTherapy(assessment.setWeekActionDone(in.get("week_action_id").asLong(),
-                                        in.get("done").asBoolean())))))
+                                (ignored, in) -> withNotTherapy(assessment.setWeekActionDone(in.get("week_action_id").asLong(0),
+                                        in.get("done").asBoolean(false))))))
                 .build();
     }
 
@@ -377,7 +377,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
         if (node.isObject()) {
             for (Map.Entry<String, JsonNode> field : node.properties()) {
                 if ((field.getKey().endsWith("Score") || "score".equals(field.getKey())) && field.getValue().isNumber()
-                        && field.getValue().asInt() >= HIGH_CHAIN_SCORE) {
+                        && field.getValue().asInt(0) >= HIGH_CHAIN_SCORE) {
                     return true;
                 }
                 if (highScore(field.getValue())) {
@@ -424,7 +424,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 })
                 .remove(growthLog::archiveCriticism)
                 .actions(actions(onRecord("change_made", "Ticks or unticks \"I made this change\" (V69).", made, List.of("made"),
-                        "Undo with made false.", (id, in) -> growthLog.setChangeMade(id, in.get("made").asBoolean(),
+                        "Undo with made false.", (id, in) -> growthLog.setChangeMade(id, in.get("made").asBoolean(false),
                                 optionalDate(in, "made_on")))))
                 .build();
     }

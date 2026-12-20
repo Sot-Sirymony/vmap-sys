@@ -12,7 +12,6 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.request.ChainAssessmentRequest;
 import com.visionmapping.dto.request.ModuleCompletionRequest;
 import com.visionmapping.dto.request.SavedReportCommentaryRequest;
@@ -28,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V73 phase 4 (FR-73-19 to 22): guided work Claude can run in conversation.
@@ -191,7 +191,7 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
         List<Map<String, String>> rows = new ArrayList<>();
         array.forEach(row -> {
             Map<String, String> values = new LinkedHashMap<>();
-            row.properties().forEach(entry -> values.put(entry.getKey(), entry.getValue().asText()));
+            row.properties().forEach(entry -> values.put(entry.getKey(), entry.getValue().asString("")));
             rows.add(values);
         });
         return rows;

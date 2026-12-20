@@ -54,8 +54,8 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -316,7 +316,7 @@ public class StreamlineReviewService {
      * reminds weekly on Monday until the user picks another day; any other
      * automation choice clears it.
      */
-    private static void applyRemind(StreamlineItem item, @Nullable com.visionmapping.entity.enums.RepeatCadence cadence,
+    private static void applyRemind(StreamlineItem item, com.visionmapping.entity.enums.@Nullable RepeatCadence cadence,
                                     @Nullable Integer day) {
         if (item.getAutomation() != AutomationChoice.REMIND) {
             if (cadence != null || day != null) {

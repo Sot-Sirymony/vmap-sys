@@ -10,7 +10,6 @@ import static com.visionmapping.service.connector.mcp.McpTool.archive;
 import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.entity.ConnectorChange;
 import com.visionmapping.repository.ConnectorChangeRepository;
@@ -25,6 +24,7 @@ import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72.1 phase 4 (FR-72.1-25 to 28): archive and restore, behind the
@@ -205,7 +205,7 @@ public class McpArchiveTools implements McpToolProvider {
             row.put("item", change.getRecordCode() == null ? String.valueOf(change.getRecordId()) : change.getRecordCode());
             row.put("action", change.getAction());
             List<String> fields = new ArrayList<>();
-            support.merge().read(change.getAfterValues()).fieldNames().forEachRemaining(field -> fields.add(McpSupport.snake(field)));
+            support.merge().read(change.getAfterValues()).propertyNames().forEach(field -> fields.add(McpSupport.snake(field)));
             if (!fields.isEmpty()) {
                 row.put("fields", fields);
             }

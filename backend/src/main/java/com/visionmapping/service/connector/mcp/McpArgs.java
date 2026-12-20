@@ -1,6 +1,5 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -10,7 +9,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72.1: the argument and schema helpers every connector tool uses. Tool
@@ -68,7 +68,7 @@ final class McpArgs {
         if (node == null || node.isNull()) {
             return null;
         }
-        String value = node.asText("").strip();
+        String value = node.asString("").strip();
         return value.isEmpty() ? null : value;
     }
 
@@ -80,9 +80,9 @@ final class McpArgs {
     static Long requiredLong(JsonNode args, String name) {
         JsonNode node = args.get(name);
         if (node != null && node.canConvertToLong()) {
-            return node.asLong();
+            return node.asLong(0);
         }
-        Long parsed = node == null ? null : parseId(node.asText(""));
+        Long parsed = node == null ? null : parseId(node.asString(""));
         if (parsed == null) {
             throw new McpToolException("\"" + name + "\" must be a number.");
         }
@@ -98,7 +98,7 @@ final class McpArgs {
         if (!node.canConvertToInt()) {
             throw new McpToolException("\"" + name + "\" must be a whole number.");
         }
-        return node.asInt();
+        return node.asInt(0);
     }
 
     @Nullable
@@ -111,7 +111,7 @@ final class McpArgs {
             return node.decimalValue();
         }
         try {
-            return new BigDecimal(node.asText("").strip());
+            return new BigDecimal(node.asString("").strip());
         } catch (NumberFormatException notNumber) {
             throw new McpToolException("\"" + name + "\" must be a number.");
         }
@@ -126,7 +126,7 @@ final class McpArgs {
         if (node.isBoolean()) {
             return node.booleanValue();
         }
-        String value = node.asText("").strip().toLowerCase(Locale.ROOT);
+        String value = node.asString("").strip().toLowerCase(Locale.ROOT);
         if ("true".equals(value) || "false".equals(value)) {
             return Boolean.valueOf(value);
         }

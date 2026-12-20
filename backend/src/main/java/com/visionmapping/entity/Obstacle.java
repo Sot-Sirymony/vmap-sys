@@ -27,7 +27,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @Setter
@@ -212,7 +212,7 @@ public class Obstacle extends BaseAuditableEntity implements PlanLinked {
     private com.visionmapping.entity.enums.WorkStatus actionStatusSeen;
 
     /** V42: makes this the obstacle's current action. */
-    public void linkAction(@org.springframework.lang.Nullable TaskItem task, @org.springframework.lang.Nullable VisionStep step) {
+    public void linkAction(@org.jspecify.annotations.Nullable TaskItem task, @org.jspecify.annotations.Nullable VisionStep step) {
         actionTask = task;
         actionStep = step;
         actionStatusSeen = com.visionmapping.entity.enums.WorkStatus.NOT_STARTED;

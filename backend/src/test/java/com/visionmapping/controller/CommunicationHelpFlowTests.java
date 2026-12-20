@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V15 Phase 3 (AH-FR-43 to AH-FR-50, AH-FR-52 to AH-FR-54, AH-FR-61 to AH-FR-67): the Communication helpers. */
 @SpringBootTest
@@ -83,7 +83,7 @@ class CommunicationHelpFlowTests {
         assertThat(due).hasSize(2);
         assertThat(due.get(0).get("id").asLong()).isEqualTo(overdue);
         assertThat(due.get(0).get("daysOverdue").asLong()).isEqualTo(4);
-        assertThat(due.get(0).get("partnerName").asText()).isEqualTo("Dr Secret Mentor");
+        assertThat(due.get(0).get("partnerName").asString()).isEqualTo("Dr Secret Mentor");
         assertThat(due.get(1).get("id").asLong()).isEqualTo(followedUp);
 
         Plan plan = plan(user);
@@ -116,7 +116,7 @@ class CommunicationHelpFlowTests {
                 "intent", "ask my mentor to review my concept note", "form", Map.of("request", "Twenty minutes of feedback")))
                 .andExpect(status().isOk()));
         assertThat(answer.get("changes")).hasSize(1);
-        assertThat(answer.get("changes").get(0).get("field").asText()).isEqualTo("hook");
+        assertThat(answer.get("changes").get(0).get("field").asString()).isEqualTo("hook");
         assertThat(lastFeature("message-fill")).isEqualTo("MESSAGE_FIELD_HELP");
         // A sentence is needed.
         send(post("/api/ai/communication/help"), user, Map.of("mode", "FILL", "form", Map.of("subject", "Hi")))
@@ -137,7 +137,7 @@ class CommunicationHelpFlowTests {
         JsonNode answer = read(send(post("/api/ai/communication/help"), user, Map.of("mode", "CHECK",
                 "form", Map.of("request", "Review my note.", "messageBody", "You must review my note now."))).andExpect(status().isOk()));
         assertThat(answer.get("issues")).hasSize(3);
-        assertThat(answer.get("issues").get(0).get("fix").get("field").asText()).isEqualTo("request");
+        assertThat(answer.get("issues").get(0).get("fix").get("field").asString()).isEqualTo("request");
         assertThat(answer.get("issues").get(1).get("fix").isNull()).isTrue();
         assertThat(answer.get("issues").get(2).get("fix").isNull()).isTrue();
         assertThat(lastFeature("message-check")).isEqualTo("MESSAGE_CHECK");
@@ -185,8 +185,8 @@ class CommunicationHelpFlowTests {
                 .andExpect(status().isOk()));
         JsonNode draft = follow.get("message");
         assertThat(draft.get("partnerId").asLong()).isEqualTo(partnerId);
-        assertThat(draft.get("subject").asText()).isEqualTo("Following up: Concept note review");
-        assertThat(draft.get("request").asText()).isEqualTo("Would Tuesday or Thursday suit?");
+        assertThat(draft.get("subject").asString()).isEqualTo("Following up: Concept note review");
+        assertThat(draft.get("request").asString()).isEqualTo("Would Tuesday or Thursday suit?");
         assertThat(draft.get("relatedTaskId").asLong()).isEqualTo(taskId);
         assertThat(lastFeature("message-follow")).isEqualTo("FOLLOW_UP_DRAFT");
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
@@ -198,8 +198,8 @@ class CommunicationHelpFlowTests {
                 .thenReturn(structured(new AiDrafts.NewMessageDraft("Thank you", "Thank you for your help...", "A new ask")));
         JsonNode thanks = read(send(post("/api/ai/communication/help"), user, Map.of("mode", "THANK_YOU", "messageId", sent))
                 .andExpect(status().isOk()));
-        assertThat(thanks.get("message").get("subject").asText()).isEqualTo("Thank you");
-        assertThat(thanks.get("message").get("request").asText()).isEmpty();
+        assertThat(thanks.get("message").get("subject").asString()).isEqualTo("Thank you");
+        assertThat(thanks.get("message").get("request").asString()).isEmpty();
 
         // AH-FR-52: the sent message keeps its status and date, and no message is created.
         assertThat(jdbcTemplate.queryForMap("select status, follow_up_date from communication_messages where id = ?", sent))
@@ -222,9 +222,9 @@ class CommunicationHelpFlowTests {
         JsonNode answer = read(send(post("/api/ai/communication/help"), user, Map.of("mode", "MEETING_PREP", "messageId", messageId))
                 .andExpect(status().isOk()));
         JsonNode task = answer.get("task");
-        assertThat(task.get("title").asText()).isEqualTo("Meet Research lead").doesNotContain("Secret");
-        assertThat(task.get("owner").asText()).isEqualTo("Me");
-        assertThat(task.get("description").asText()).contains("Outcome: Agree the method", "Question 3: Q3?", "Closing ask:")
+        assertThat(task.get("title").asString()).isEqualTo("Meet Research lead").doesNotContain("Secret");
+        assertThat(task.get("owner").asString()).isEqualTo("Me");
+        assertThat(task.get("description").asString()).contains("Outcome: Agree the method", "Question 3: Q3?", "Closing ask:")
                 .doesNotContain("Q4?");
     }
 
@@ -237,7 +237,7 @@ class CommunicationHelpFlowTests {
                 .thenReturn(structured(new AiDrafts.PriorityReasons(List.of(new AiDrafts.PriorityReason(1, "It has waited longest.")))));
         JsonNode answer = read(send(post("/api/ai/communication/help"), user, Map.of("mode", "PRIORITISE")).andExpect(status().isOk()));
         assertThat(answer.get("ranking").get(0).get("id").asLong()).isEqualTo(draft);
-        assertThat(answer.get("ranking").get(0).get("reason").asText()).isEqualTo("It has waited longest.");
+        assertThat(answer.get("ranking").get(0).get("reason").asString()).isEqualTo("It has waited longest.");
 
         String other = register(email("message-first-other"));
         send(post("/api/ai/communication/help"), other, Map.of("mode", "CHECK", "messageId", draft)).andExpect(status().isNotFound());
@@ -311,7 +311,7 @@ class CommunicationHelpFlowTests {
 
     private static List<String> fields(JsonNode changes) {
         List<String> fields = new ArrayList<>();
-        changes.forEach(change -> fields.add(change.get("field").asText()));
+        changes.forEach(change -> fields.add(change.get("field").asString()));
         return fields;
     }
 
@@ -331,7 +331,7 @@ class CommunicationHelpFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Message Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

@@ -1,7 +1,7 @@
 package com.visionmapping.service.ai;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V31 v2 (BRD 31 EC-16): whether a structured answer is written in the wrong
@@ -33,8 +33,8 @@ final class AnswerLanguage {
         if (node == null) {
             return;
         }
-        if (node.isTextual()) {
-            node.asText().codePoints().forEach(point -> {
+        if (node.isString()) {
+            node.asString("").codePoints().forEach(point -> {
                 if (point >= 0x1780 && point <= 0x17FF) {
                     counts[0]++;
                 } else if ((point >= 'a' && point <= 'z') || (point >= 'A' && point <= 'Z')) {

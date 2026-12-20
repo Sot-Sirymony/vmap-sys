@@ -1,11 +1,11 @@
 package com.visionmapping.eval;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import tools.jackson.databind.ObjectMapper;
 
 /** V15 (AH-NFR-12): the fixed cases in src/test/resources/page-assistant-eval/cases.json. */
 record PageAssistantEvalSet(String about, List<Case> cases) {

@@ -1,12 +1,5 @@
 package com.visionmapping.service;
 
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityAudit;
-import com.visionmapping.security.Permission;
-import com.visionmapping.security.PermissionService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.CoachCommentRequest;
 import com.visionmapping.dto.request.PitchRatingRequest;
 import com.visionmapping.dto.response.CoachCommentResponse;
@@ -28,6 +21,10 @@ import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.ModuleCompletionRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.security.Permission;
+import com.visionmapping.security.PermissionService;
+import com.visionmapping.security.audit.SecurityAudit;
+import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.service.support.EntityLookup;
 import java.time.Clock;
 import java.time.Duration;
@@ -38,6 +35,9 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V9 (v0.1 FR-16, FR-17; D-6, D-8): the coach workspace. A coach sees only the
@@ -139,7 +139,7 @@ public class CoachService {
         List<Map<String, String>> rows;
         try {
             rows = objectMapper.readValue(completion.getRowsJson(), ROWS);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Stored module rows are not valid JSON", exception);
         }
         AppUser ratedBy = completion.getCoachRatedBy();

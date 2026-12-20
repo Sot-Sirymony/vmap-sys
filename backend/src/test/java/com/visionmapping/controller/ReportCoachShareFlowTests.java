@@ -8,23 +8,23 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 RM-FR-50 (D-19-3): a participant shares a final report with their coach,
@@ -60,7 +60,7 @@ class ReportCoachShareFlowTests {
 
         JsonNode status = read(send(get("/api/reports/saved/" + id + "/coach-share"), participant, Map.of()).andExpect(status().isOk()));
         assertThat(status.get("available").asBoolean()).isTrue();
-        assertThat(status.get("coachName").asText()).isEqualTo("Coach");
+        assertThat(status.get("coachName").asString()).isEqualTo("Coach");
         assertThat(status.get("shared").asBoolean()).isFalse();
         // Drafts are never shared (D-19-3).
         send(put("/api/reports/saved/" + id + "/coach-share"), participant, Map.of()).andExpect(status().isConflict());
@@ -69,7 +69,7 @@ class ReportCoachShareFlowTests {
         JsonNode shared = read(send(put("/api/reports/saved/" + id + "/coach-share"), participant,
                 Map.of("sections", List.of("COMMENTARY"))).andExpect(status().isOk()));
         assertThat(shared.get("shared").asBoolean()).isTrue();
-        assertThat(shared.get("sections")).extracting(JsonNode::asText).containsExactly("COMMENTARY");
+        assertThat(shared.get("sections")).extracting(JsonNode::asString).containsExactly("COMMENTARY");
         // V51 FR-51-03: the Reports list and the report say the coach can see it.
         JsonNode listed = read(send(get("/api/reports/saved"), participant, Map.of()).andExpect(status().isOk())).get("content").get(0);
         assertThat(listed.get("sharing").get("coach").asBoolean()).isTrue();
@@ -80,9 +80,9 @@ class ReportCoachShareFlowTests {
         JsonNode list = read(send(get(base), cohort.coachToken, Map.of()).andExpect(status().isOk()));
         assertThat(list).hasSize(1);
         assertThat(list.get(0).get("reportId").asLong()).isEqualTo(id);
-        assertThat(list.get(0).get("code").asText()).isEqualTo("R-001");
+        assertThat(list.get(0).get("code").asString()).isEqualTo("R-001");
         JsonNode view = read(send(get(base + "/" + id), cohort.coachToken, Map.of()).andExpect(status().isOk()));
-        assertThat(view.get("commentary").get("highlights").asText()).isEqualTo("- Venue booked");
+        assertThat(view.get("commentary").get("highlights").asString()).isEqualTo("- Venue booked");
         assertThat(view.get("report").get("goals")).as("goal health was not shared").isEmpty();
         assertThat(view.get("expiresAt").isNull()).isTrue();
         assertThat(view.get("rows").isNull()).isTrue();
@@ -117,7 +117,7 @@ class ReportCoachShareFlowTests {
         send(put("/api/reports/saved/" + id + "/coach-share"), participant, Map.of()).andExpect(status().isOk());
         String base = "/api/coach/participants/" + participantId + "/reports/" + id;
         JsonNode view = read(send(get(base), cohort.coachToken, Map.of()).andExpect(status().isOk()));
-        assertThat(view.get("sections")).extracting(JsonNode::asText).containsExactlyInAnyOrder("COMMENTARY", "GOAL_HEALTH", "CHANGES");
+        assertThat(view.get("sections")).extracting(JsonNode::asString).containsExactlyInAnyOrder("COMMENTARY", "GOAL_HEALTH", "CHANGES");
 
         send(patch("/api/reports/saved/" + id + "/archive"), participant, Map.of()).andExpect(status().isOk());
         send(get(base), cohort.coachToken, Map.of()).andExpect(status().isNotFound());
@@ -150,7 +150,7 @@ class ReportCoachShareFlowTests {
         String coachToken = register(coachEmail, null);
         jdbcTemplate.update("update app_users set full_name = 'Coach' where email = ?", coachEmail);
         JsonNode created = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Cohort", "coachEmail", coachEmail)));
-        return new Cohort(created.get("id").asLong(), created.get("joinCode").asText(), coachToken);
+        return new Cohort(created.get("id").asLong(), created.get("joinCode").asString(), coachToken);
     }
 
     private long userId(String email) {
@@ -182,6 +182,6 @@ class ReportCoachShareFlowTests {
         String content = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

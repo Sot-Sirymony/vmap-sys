@@ -1,11 +1,5 @@
 package com.visionmapping.service;
 
-import com.visionmapping.security.audit.SecurityOutcome;
-import com.visionmapping.security.audit.SecurityEventService;
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityAudit;
-import com.visionmapping.security.Permission;
-import com.visionmapping.security.PermissionService;
 import com.visionmapping.dto.request.CohortMemberRequest;
 import com.visionmapping.dto.request.CohortRequest;
 import com.visionmapping.dto.response.CohortMemberResponse;
@@ -17,14 +11,20 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.repository.CohortRepository;
+import com.visionmapping.security.Permission;
+import com.visionmapping.security.PermissionService;
+import com.visionmapping.security.audit.SecurityAudit;
+import com.visionmapping.security.audit.SecurityEventService;
+import com.visionmapping.security.audit.SecurityEventType;
+import com.visionmapping.security.audit.SecurityOutcome;
+import com.visionmapping.service.stepup.StepUpAction;
+import com.visionmapping.service.stepup.StepUpService;
 import com.visionmapping.service.support.EntityLookup;
 import java.security.SecureRandom;
 import java.util.List;
-import com.visionmapping.service.stepup.StepUpAction;
-import com.visionmapping.service.stepup.StepUpService;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

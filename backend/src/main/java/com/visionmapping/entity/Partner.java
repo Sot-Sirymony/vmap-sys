@@ -188,7 +188,7 @@ public class Partner extends BaseAuditableEntity implements PlanLinked {
     private com.visionmapping.entity.enums.WorkStatus actionStatusSeen;
 
     /** V38.10: links the new task or step acting on this partner. */
-    public void linkAction(@org.springframework.lang.Nullable TaskItem task, @org.springframework.lang.Nullable VisionStep step) {
+    public void linkAction(@org.jspecify.annotations.Nullable TaskItem task, @org.jspecify.annotations.Nullable VisionStep step) {
         actionTask = task;
         actionStep = step;
         actionStatusSeen = com.visionmapping.entity.enums.WorkStatus.NOT_STARTED;

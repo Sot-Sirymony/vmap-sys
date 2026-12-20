@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.security.PermissionService;
 import java.util.HashMap;
 import java.util.List;
@@ -18,14 +16,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V23 (BRD 23.0.0) phase 3: changing roles, blocking and unblocking, and the
@@ -71,9 +71,9 @@ class AdminUserActionsFlowTests {
         JsonNode detail = read(send(put("/api/admin/users/" + dara.id() + "/role"), admin.token(),
                 Map.of("role", "COACH", "reason", REASON)).andExpect(status().isOk()));
 
-        assertThat(detail.get("account").get("role").asText()).isEqualTo("COACH");
-        assertThat(detail.get("account").get("twoFactor").asText()).isEqualTo("DUE");
-        assertThat(detail.get("roleChangedBy").asText()).isEqualTo("Person ADMIN");
+        assertThat(detail.get("account").get("role").asString()).isEqualTo("COACH");
+        assertThat(detail.get("account").get("twoFactor").asString()).isEqualTo("DUE");
+        assertThat(detail.get("roleChangedBy").asString()).isEqualTo("Person ADMIN");
         assertThat(lastEventDetail("ROLE_CHANGED", dara.id())).isEqualTo("USER -> COACH; reason: " + REASON);
         // The new role applies on Dara's next request: the coach workspace opens.
         mockMvc.perform(get("/api/coach/participants").header("Authorization", "Bearer " + dara.token()))
@@ -174,8 +174,8 @@ class AdminUserActionsFlowTests {
 
         JsonNode blocked = read(send(post("/api/admin/users/" + dara.id() + "/block"), admin.token(), Map.of("reason", REASON))
                 .andExpect(status().isOk()));
-        assertThat(blocked.get("account").get("status").asText()).isEqualTo("DISABLED");
-        assertThat(blocked.get("blockedBy").asText()).isEqualTo("Person ADMIN");
+        assertThat(blocked.get("account").get("status").asString()).isEqualTo("DISABLED");
+        assertThat(blocked.get("blockedBy").asString()).isEqualTo("Person ADMIN");
 
         // UM-FR-31: the open session is refused on its next request.
         mockMvc.perform(get("/api/tasks").header("Authorization", "Bearer " + dara.token())).andExpect(status().isUnauthorized());
@@ -205,7 +205,7 @@ class AdminUserActionsFlowTests {
         dream.put("scheduleMode", "BOTTOM_UP");
         long dreamId = read(send(post("/api/dreams"), owner.token(), dream).andExpect(status().isCreated())).get("id").asLong();
         String link = read(send(post("/api/plan-shares"), owner.token(), Map.of("dreamId", dreamId)).andExpect(status().isCreated()))
-                .get("token").asText();
+                .get("token").asString();
         mockMvc.perform(get("/api/shared-plans/" + link)).andExpect(status().isOk());
 
         send(post("/api/admin/users/" + owner.id() + "/block"), admin.token(), Map.of("reason", REASON)).andExpect(status().isOk());
@@ -240,7 +240,7 @@ class AdminUserActionsFlowTests {
                 .andExpect(status().isCreated());
         jdbc.update("update app_users set role = ? where email = ?", role, email);
         long id = jdbc.queryForObject("select id from app_users where email = ?", Long.class, email);
-        return new Person(id, email, read(login(email, PASSWORD).andExpect(status().isOk())).get("token").asText());
+        return new Person(id, email, read(login(email, PASSWORD).andExpect(status().isOk())).get("token").asString());
     }
 
     private ResultActions login(String email, String password) throws Exception {

@@ -14,8 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lowagie.text.pdf.LayoutProcessor;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
@@ -32,8 +30,8 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -41,6 +39,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V8 Phase 3 end-to-end: progress metrics, plan PDF, reminders, data export, account deletion. */
 @SpringBootTest
@@ -84,9 +84,9 @@ class AccountAndProgressFlowTests {
         send(put("/api/chain-assessments"), token, assessment(TODAY, 3)).andExpect(status().isOk());
 
         JsonNode metrics = read(mockMvc.perform(get("/api/progress-metrics").param("date", TODAY.toString()).header("Authorization", "Bearer " + token))).get("metrics");
-        metrics.forEach(metric -> assertThat(metric.get("met").asBoolean()).as(metric.get("id").asText()).isTrue());
-        assertThat(metrics.get(2).get("value").asText()).isEqualTo("50.0%");
-        assertThat(metrics.get(3).get("value").asText()).isEqualTo("1 of 1 (100%)");
+        metrics.forEach(metric -> assertThat(metric.get("met").asBoolean()).as(metric.get("id").asString()).isTrue());
+        assertThat(metrics.get(2).get("value").asString()).isEqualTo("50.0%");
+        assertThat(metrics.get(3).get("value").asString()).isEqualTo("1 of 1 (100%)");
     }
 
     @Test
@@ -321,6 +321,6 @@ class AccountAndProgressFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V8 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

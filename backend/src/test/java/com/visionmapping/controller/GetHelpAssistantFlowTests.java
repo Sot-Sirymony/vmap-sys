@@ -14,8 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.ClaudeClient;
 import com.visionmapping.service.ai.GetHelpDrafts;
 import java.time.LocalDate;
@@ -27,8 +25,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -36,6 +34,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V40 (BRD 40): the Get help assistant, with Claude mocked. */
 @SpringBootTest
@@ -83,8 +83,8 @@ class GetHelpAssistantFlowTests {
 
         JsonNode answer = assist(user, Map.of("mode", "DESCRIBE", "flowKey", "flow-1",
                 "description", "I don't know how to analyse my survey data and my supervisor is away"));
-        assertThat(answer.get("describe").get("obstacleType").asText()).isEqualTo("SKILL");
-        assertThat(answer.get("describe").get("severity").asText()).isEqualTo("HIGH");
+        assertThat(answer.get("describe").get("obstacleType").asString()).isEqualTo("SKILL");
+        assertThat(answer.get("describe").get("severity").asString()).isEqualTo("HIGH");
         assertThat(answer.get("describe").get("stepId").asLong()).isEqualTo(plan.stepId());
         assertThat(answer.get("describe").get("taskId").asLong()).isEqualTo(task);
         assertThat(answer.get("requestId").asLong()).isPositive();
@@ -114,7 +114,7 @@ class GetHelpAssistantFlowTests {
                         "", null, null, "")));
         JsonNode asked = assist(user, Map.of("mode", "DESCRIBE", "flowKey", "flow-v",
                 "description", "things are not going well with the work at all lately"));
-        assertThat(asked.get("questions").get(0).asText()).isEqualTo("Is it about time or about knowing how?");
+        assertThat(asked.get("questions").get(0).asString()).isEqualTo("Is it about time or about knowing how?");
     }
 
     @Test
@@ -137,10 +137,10 @@ class GetHelpAssistantFlowTests {
         assertThat(ranked).hasSize(2);
         assertThat(ranked.get(0).get("partnerId").asLong()).isEqualTo(partner);
         assertThat(ranked.get(1).get("helperId").asLong()).isEqualTo(helper);
-        assertThat(ranked.get(1).get("fit").asText()).isEqualTo("POSSIBLE");
+        assertThat(ranked.get(1).get("fit").asString()).isEqualTo("POSSIBLE");
         JsonNode ideas = answer.get("match").get("ideas");
         assertThat(ideas).hasSize(1);
-        assertThat(ideas.get(0).get("description").asText()).isEqualTo("a statistician at your university");
+        assertThat(ideas.get(0).get("description").asString()).isEqualTo("a statistician at your university");
         assertThat(failed(answer)).contains("GA-R-01", "GA-R-02", "GA-R-05");
     }
 
@@ -164,7 +164,7 @@ class GetHelpAssistantFlowTests {
         verify(claudeClient, times(2)).structured(anyString(), anyString(), anyString(), anyString(), eq(GetHelpDrafts.MessageDraft.class));
         verify(claudeClient).structured(anyString(), anyString(), anyString(), contains("Do not mention these"),
                 eq(GetHelpDrafts.MessageDraft.class));
-        assertThat(answer.get("message").get("body").asText()).contains("30 minutes").doesNotContain("Kim");
+        assertThat(answer.get("message").get("body").asString()).contains("30 minutes").doesNotContain("Kim");
         assertThat(answer.get("message").get("flagged")).isEmpty();
         assertThat(failed(answer)).doesNotContain("GA-R-05", "GA-R-09");
 
@@ -203,7 +203,7 @@ class GetHelpAssistantFlowTests {
                 .thenReturn(structured(new GetHelpDrafts.TaskDraft("Read chapter 5 of Discovering Statistics",
                         plan.stepDate().plusDays(5).toString(), 3.0, "After the step")));
         JsonNode late = assist(user, Map.of("mode", "REQUEST_TASK", "flowKey", "flow-t", "obstacleId", obstacle, "helperId", book));
-        assertThat(late.get("task").get("dueDate").asText()).isEqualTo(plan.stepDate().plusDays(5).toString());
+        assertThat(late.get("task").get("dueDate").asString()).isEqualTo(plan.stepDate().plusDays(5).toString());
         assertThat(failed(late)).contains("GA-R-04").doesNotContain("GA-R-03");
     }
 
@@ -219,7 +219,7 @@ class GetHelpAssistantFlowTests {
                         "Dear Lina, just checking whether you saw my message. Thank you.")));
         JsonNode answer = assist(user, Map.of("mode", "FOLLOW_UP", "flowKey", "flow-f", "obstacleId", obstacle, "helperId", helper,
                 "sent", true));
-        assertThat(answer.get("followUp").get("followUpNote").asText()).startsWith("Dear Lina");
+        assertThat(answer.get("followUp").get("followUpNote").asString()).startsWith("Dear Lina");
         assertThat(failed(answer)).contains("GA-R-04").doesNotContain("GA-R-05");
     }
 
@@ -261,8 +261,8 @@ class GetHelpAssistantFlowTests {
 
         JsonNode crisis = assist(user, Map.of("mode", "DESCRIBE", "flowKey", "flow-x",
                 "description", "I want to die, nothing works and I am so tired of all this"));
-        assertThat(crisis.get("mode").asText()).isEqualTo("CRISIS");
-        assertThat(crisis.get("note").asText()).isNotBlank();
+        assertThat(crisis.get("mode").asString()).isEqualTo("CRISIS");
+        assertThat(crisis.get("note").asString()).isNotBlank();
         verify(claudeClient, times(5)).structured(anyString(), anyString(), anyString(), anyString(), eq(GetHelpDrafts.DescribeDraft.class));
     }
 
@@ -301,7 +301,7 @@ class GetHelpAssistantFlowTests {
         jdbcTemplate.update("update app_users set role = 'ADMIN' where email like 'gethelp-admin-metrics-%'");
         JsonNode metrics = read(send(get("/api/admin/ai/get-help-accuracy?days=7"), admin, Map.of()).andExpect(status().isOk()));
         assertThat(metrics.get("modes")).hasSize(5);
-        assertThat(metrics.get("modes").get(0).get("mode").asText()).isEqualTo("DESCRIBE");
+        assertThat(metrics.get("modes").get(0).get("mode").asString()).isEqualTo("DESCRIBE");
         assertThat(metrics.get("modes").get(0).get("used").asLong()).isPositive();
         assertThat(metrics.get("rules")).hasSize(10);
     }
@@ -322,7 +322,7 @@ class GetHelpAssistantFlowTests {
         List<String> rules = new ArrayList<>();
         answer.get("rules").forEach(rule -> {
             if (!rule.get("passed").asBoolean()) {
-                rules.add(rule.get("rule").asText());
+                rules.add(rule.get("rule").asString());
             }
         });
         return rules;
@@ -330,7 +330,7 @@ class GetHelpAssistantFlowTests {
 
     private static List<String> texts(JsonNode array) {
         List<String> out = new ArrayList<>();
-        array.forEach(item -> out.add(item.asText()));
+        array.forEach(item -> out.add(item.asString()));
         return out;
     }
 
@@ -396,7 +396,7 @@ class GetHelpAssistantFlowTests {
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

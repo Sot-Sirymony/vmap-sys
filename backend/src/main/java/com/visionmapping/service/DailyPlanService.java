@@ -1,18 +1,18 @@
 package com.visionmapping.service;
 
 import com.visionmapping.dto.response.AttitudeCheckInResponse;
-import com.visionmapping.dto.response.DailyPlanResponse;
 import com.visionmapping.dto.response.DailyPlanResponse.Item;
 import com.visionmapping.dto.response.DailyPlanResponse.ItemRef;
-import com.visionmapping.exception.BusinessRuleException;
-import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.dto.response.DailyPlanResponse.Kind;
+import com.visionmapping.dto.response.DailyPlanResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Review;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.ReviewType;
 import com.visionmapping.entity.enums.WorkStatus;
+import com.visionmapping.exception.BusinessRuleException;
+import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.AttitudeCheckInRepository;
 import com.visionmapping.repository.ReviewRepository;
@@ -26,12 +26,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import org.springframework.data.domain.PageRequest;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

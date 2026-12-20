@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -25,8 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V9 Phase 5 (AI-FR-07 to AI-FR-11): suggestions only, checked before they are shown, never saved by the AI. */
 @SpringBootTest
@@ -87,8 +87,8 @@ class AiPlanFlowTests {
                 .andExpect(status().isOk()));
 
         assertThat(answer.get("areas")).hasSize(5);
-        assertThat(answer.get("areas").get(1).get("name").asText()).isEqualTo("Health");
-        assertThat(answer.get("areas").get(1).get("priority").asText()).isEqualTo("MEDIUM");
+        assertThat(answer.get("areas").get(1).get("name").asString()).isEqualTo("Health");
+        assertThat(answer.get("areas").get(1).get("priority").asString()).isEqualTo("MEDIUM");
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), system.capture(), anyString(), eq(AiDrafts.AreaDrafts.class));
         assertThat(system.getValue()).contains("Home").contains("Own a home");
@@ -142,9 +142,9 @@ class AiPlanFlowTests {
                 .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
 
         assertThat(answer.get("goals")).hasSize(5);
-        assertThat(answer.get("goals").get(1).get("title").asText()).isEqualTo("Past date");
+        assertThat(answer.get("goals").get(1).get("title").asString()).isEqualTo("Past date");
         assertThat(answer.get("goals").get(1).get("targetDate").isNull()).isTrue();
-        assertThat(answer.get("goals").get(1).get("priority").asText()).isEqualTo("MEDIUM");
+        assertThat(answer.get("goals").get(1).get("priority").asString()).isEqualTo("MEDIUM");
         assertThat(answer.get("clarifyingQuestion").isNull()).isTrue();
         assertThat(jdbcTemplate.queryForObject("select count(*) from goals where dream_id = ?", Integer.class, dreamId)).isZero();
         assertThat(jdbcTemplate.queryForObject("select feature from ai_usage_logs order by id desc limit 1", String.class))
@@ -312,7 +312,7 @@ class AiPlanFlowTests {
                 .doesNotContain("999999").doesNotContain("Rule kinds come from the rules");
         long missingResource = 0;
         for (JsonNode issue : check.get("issues")) {
-            if (issue.get("kind").asText().equals("MISSING_RESOURCE")) {
+            if (issue.get("kind").asString().equals("MISSING_RESOURCE")) {
                 missingResource++;
                 assertThat(issue.get("itemId").asLong()).isEqualTo(stepId);
             }
@@ -507,7 +507,7 @@ class AiPlanFlowTests {
         assertThat(metrics.get("days").asInt()).isEqualTo(7);
         JsonNode goals = null;
         for (JsonNode feature : metrics.get("features")) {
-            if (feature.get("feature").asText().equals("GOAL_BUILDER")) {
+            if (feature.get("feature").asString().equals("GOAL_BUILDER")) {
                 goals = feature;
             }
         }
@@ -584,7 +584,7 @@ class AiPlanFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Plan Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

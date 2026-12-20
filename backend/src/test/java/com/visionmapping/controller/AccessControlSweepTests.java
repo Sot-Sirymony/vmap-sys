@@ -5,11 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.entity.AiConversation;
 import com.visionmapping.entity.AiMessage;
 import com.visionmapping.entity.AiUsageLog;
 import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.ChainWeekAction;
 import com.visionmapping.entity.CoachComment;
 import com.visionmapping.entity.enums.AiMessageRole;
 import com.visionmapping.entity.enums.AiOutcome;
@@ -19,7 +19,6 @@ import com.visionmapping.repository.AiMessageRepository;
 import com.visionmapping.repository.AiUsageLogRepository;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.repository.ChainWeekActionRepository;
-import com.visionmapping.entity.ChainWeekAction;
 import com.visionmapping.repository.CoachCommentRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,8 +38,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -50,6 +49,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V10 (SEC-01-08, SAC-04): every endpoint, read from Spring's own route table,
@@ -268,7 +268,7 @@ class AccessControlSweepTests {
                         .content(json(Map.of("goalId", goalId))))
                 .andReturn().getResponse();
         assertThat(review.getStatus()).as("create streamline review: " + review.getContentAsString()).isEqualTo(201);
-        com.fasterxml.jackson.databind.JsonNode reviewJson = objectMapper.readTree(review.getContentAsString());
+        tools.jackson.databind.JsonNode reviewJson = objectMapper.readTree(review.getContentAsString());
         ownerIds.put("streamline-reviews", reviewJson.get("id").asLong());
         ownerIds.put("streamline-items", reviewJson.get("items").get(0).get("id").asLong());
         // V32: an applied batch on that review, for its undo.
@@ -838,17 +838,17 @@ class AccessControlSweepTests {
                     .andReturn().getResponse();
             assertThat(skipped.getStatus()).as("skip stage " + stage + ": " + skipped.getContentAsString()).isEqualTo(200);
         }
-        com.fasterxml.jackson.databind.JsonNode review = objectMapper.readTree(mockMvc.perform(
+        tools.jackson.databind.JsonNode review = objectMapper.readTree(mockMvc.perform(
                 org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/streamline-reviews/" + reviewId)
                         .header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString());
         long itemId = 0;
-        for (com.fasterxml.jackson.databind.JsonNode item : review.get("items")) {
+        for (tools.jackson.databind.JsonNode item : review.get("items")) {
             if (item.get("taskId").asLong() == taskId) {
                 itemId = item.get("id").asLong();
             }
         }
         postAndId("/api/streamline-reviews/" + reviewId + "/items/" + itemId + "/repeat", token, Map.of("cadence", "WEEKLY"));
-        com.fasterxml.jackson.databind.JsonNode rules = objectMapper.readTree(mockMvc.perform(
+        tools.jackson.databind.JsonNode rules = objectMapper.readTree(mockMvc.perform(
                 org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/task-repeat-rules")
                         .header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString());
         return rules.get(0).get("id").asLong();
@@ -874,7 +874,7 @@ class AccessControlSweepTests {
                         .content(json(Map.of("fullName", "Sweep User", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(body).get("token").asText();
+        return objectMapper.readTree(body).get("token").asString();
     }
 
     private static Map<String, Object> with(Map<String, Object> body, String key, Object value) {

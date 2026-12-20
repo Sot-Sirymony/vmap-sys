@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -25,8 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V9 Phase 9 (AI-FR-22 to AI-FR-24, AI-FR-26): admin control of AI, and drafts that are never published by the AI. */
 @SpringBootTest
@@ -77,7 +77,7 @@ class AiAdminFlowTests {
         JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Quiet cohort", "coachEmail", coachEmail)));
         assertThat(cohort.get("aiEnabled").asBoolean()).isTrue();
         String participantEmail = email("member");
-        String participant = register(participantEmail, cohort.get("joinCode").asText());
+        String participant = register(participantEmail, cohort.get("joinCode").asString());
         send(put("/api/ai/consent"), participant, Map.of("consent", true)).andExpect(status().isOk());
         long cohortId = cohort.get("id").asLong();
 
@@ -140,11 +140,11 @@ class AiAdminFlowTests {
                         new AiDrafts.ResourceDraft(0, "PERSON", "A loan officer", "Knows the rules"))), "claude-opus-5-5", 10, 10, false));
         JsonNode ideas = read(mockMvc.perform(post("/api/ai/daily/goals/" + goalId + "/resource-ideas").header("Authorization", "Bearer " + user)));
         JsonNode first = ideas.get("resources").get(0);
-        assertThat(first.get("name").asText()).isEqualTo("Home Buyer Basics");
+        assertThat(first.get("name").asString()).isEqualTo("Home Buyer Basics");
         assertThat(first.get("checkBeforeUse").asBoolean()).isFalse();
-        assertThat(first.get("url").asText()).isEqualTo("https://example.org/home-buyer");
+        assertThat(first.get("url").asString()).isEqualTo("https://example.org/home-buyer");
         JsonNode second = ideas.get("resources").get(1);
-        assertThat(second.get("name").asText()).isEqualTo("Retired Book");
+        assertThat(second.get("name").asString()).isEqualTo("Retired Book");
         assertThat(second.get("checkBeforeUse").asBoolean()).isTrue();
         assertThat(second.get("url").isNull()).isTrue();
 
@@ -232,7 +232,7 @@ class AiAdminFlowTests {
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private String login(String email) throws Exception {
@@ -240,7 +240,7 @@ class AiAdminFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

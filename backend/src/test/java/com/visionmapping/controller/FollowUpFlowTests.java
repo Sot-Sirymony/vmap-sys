@@ -8,11 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.support.FollowUpRecorder;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,14 +18,16 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V42 — follow-up actions for obstacles, helpers, partners and messages (FUC-01 to FUC-07). */
 @SpringBootTest
@@ -52,8 +52,8 @@ class FollowUpFlowTests {
         JsonNode created = read(followUp(token, Map.of("sourceType", "OBSTACLE", "sourceId", obstacle, "kind", "TASK",
                 "title", "Ask the ethics office for access", "owner", "Me", "priority", "HIGH", "date", DUE))
                 .andExpect(status().isCreated()));
-        assertThat(created.get("kind").asText()).isEqualTo("TASK");
-        assertThat(created.get("sourceLabel").asText()).isEqualTo("No access to the survey data");
+        assertThat(created.get("kind").asString()).isEqualTo("TASK");
+        assertThat(created.get("sourceLabel").asString()).isEqualTo("No access to the survey data");
         assertThat(created.get("open").asBoolean()).isTrue();
         long taskId = created.get("recordId").asLong();
         mockMvc.perform(get("/api/v1/tasks/" + taskId).header("Authorization", bearer(token)))
@@ -110,7 +110,7 @@ class FollowUpFlowTests {
         JsonNode history = read(mockMvc.perform(get("/api/v1/follow-ups").param("sourceType", "MESSAGE").param("sourceId", String.valueOf(message))
                 .header("Authorization", bearer(token))).andExpect(status().isOk()));
         List<String> titles = new ArrayList<>();
-        history.forEach(row -> titles.add(row.get("title").asText()));
+        history.forEach(row -> titles.add(row.get("title").asString()));
         assertThat(titles).containsExactly("Second follow-up with Dr Lim", "Send the request");
     }
 
@@ -148,11 +148,11 @@ class FollowUpFlowTests {
                 .andExpect(jsonPath("$.message").value("Say which obstacle this helper is on."));
         request.put("parentId", obstacle);
         JsonNode created = read(followUp(token, request).andExpect(status().isCreated()));
-        assertThat(created.get("sourceLabel").asText()).isEqualTo("Survey Methods · Weak on sampling");
+        assertThat(created.get("sourceLabel").asString()).isEqualTo("Survey Methods · Weak on sampling");
 
         JsonNode all = read(mockMvc.perform(get("/api/v1/follow-ups").header("Authorization", bearer(token))).andExpect(status().isOk()));
         assertThat(all).hasSize(1);
-        assertThat(all.get(0).get("sourceType").asText()).isEqualTo("OBSTACLE_HELPER");
+        assertThat(all.get(0).get("sourceType").asString()).isEqualTo("OBSTACLE_HELPER");
         assertThat(all.get(0).get("parentId").asLong()).isEqualTo(obstacle);
     }
 
@@ -265,6 +265,6 @@ class FollowUpFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Follow Up Test",
                                 "email", "follow-up-" + System.nanoTime() + "@example.com", "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

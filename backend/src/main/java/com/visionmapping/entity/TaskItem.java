@@ -27,7 +27,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A small executable action under one step (Core Business Rules 4 and 5). The
@@ -256,7 +256,7 @@ public class TaskItem extends BaseAuditableEntity {
      * V29 D-29-3, BR-29-5: archives with a reason, kept only when this task was
      * not archived yet, so an earlier archive keeps its own reason.
      */
-    public void archive(@org.springframework.lang.Nullable String reason) {
+    public void archive(@org.jspecify.annotations.Nullable String reason) {
         if (!archived) {
             archiveReason = reason == null || reason.isBlank() ? null : reason.strip();
         }

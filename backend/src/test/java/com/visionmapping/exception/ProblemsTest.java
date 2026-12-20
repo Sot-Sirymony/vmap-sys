@@ -2,9 +2,6 @@ package com.visionmapping.exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -13,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** BRD 33 D-33-13: the shape of every error answer. */
 class ProblemsTest {
@@ -80,16 +79,16 @@ class ProblemsTest {
     @Test
     void theWriterPutsTheExtensionsAtTheTopLevel() throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = new ObjectMapper();
 
         new ProblemWriter(mapper).write(response, Problems.of(HttpStatus.UNAUTHORIZED, "Authentication required.", "/api/v1/goals"));
 
         assertThat(response.getStatus()).isEqualTo(401);
         assertThat(response.getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         JsonNode body = mapper.readTree(response.getContentAsString());
-        assertThat(body.get("detail").asText()).isEqualTo("Authentication required.");
-        assertThat(body.get("reference").asText()).matches("[0-9a-f]{12}");
-        assertThat(body.get("message").asText()).isEqualTo("Authentication required.");
+        assertThat(body.get("detail").asString()).isEqualTo("Authentication required.");
+        assertThat(body.get("reference").asString()).matches("[0-9a-f]{12}");
+        assertThat(body.get("message").asString()).isEqualTo("Authentication required.");
         assertThat(body.has("properties")).isFalse();
     }
 }

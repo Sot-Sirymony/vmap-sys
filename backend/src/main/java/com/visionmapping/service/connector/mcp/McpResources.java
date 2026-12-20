@@ -1,9 +1,6 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.visionmapping.dto.response.LearningModuleSummaryResponse;
-import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.LearningModuleService;
@@ -11,6 +8,7 @@ import com.visionmapping.service.ModuleJourneyService;
 import com.visionmapping.service.PartnerService;
 import com.visionmapping.service.TaskItemService;
 import com.visionmapping.service.VisionStepService;
+import com.visionmapping.service.support.ArchiveFilter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,9 +16,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Pageable;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * V74 phase 5 and 7 (FR-74-22, 23, 25, 55): MCP resources, resource templates
@@ -357,7 +357,7 @@ public class McpResources {
         arguments.forEach(args::put);
         try {
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(tools.call(found, args));
-        } catch (com.fasterxml.jackson.core.JsonProcessingException failed) {
+        } catch (tools.jackson.core.JacksonException failed) {
             throw new IllegalStateException(failed);
         }
     }

@@ -6,7 +6,7 @@ import java.util.Objects;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.security.SecurityProperties;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +24,7 @@ import org.springframework.web.util.pattern.PathPattern;
 public class ApiVersionConfig {
 
     /** Before Spring Security (-100) and the request context filter (-105). */
-    static final int LEGACY_FILTER_ORDER = SecurityProperties.DEFAULT_FILTER_ORDER - 50;
+    static final int LEGACY_FILTER_ORDER = SecurityFilterProperties.DEFAULT_FILTER_ORDER - 50;
 
     @Bean
     public FilterRegistrationBean<LegacyApiPathFilter> legacyApiPathFilter(

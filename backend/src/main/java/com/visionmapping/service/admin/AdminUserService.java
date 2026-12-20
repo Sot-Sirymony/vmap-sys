@@ -2,8 +2,8 @@ package com.visionmapping.service.admin;
 
 import com.visionmapping.dto.response.AdminUserDetailResponse;
 import com.visionmapping.dto.response.AdminUserPageResponse;
-import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.AdminUserSummaryResponse;
+import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.SecurityEventResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Cohort;
@@ -32,12 +32,12 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

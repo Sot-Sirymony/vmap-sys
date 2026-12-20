@@ -5,8 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.security.PermissionService;
 import java.util.Map;
 import java.util.UUID;
@@ -14,12 +12,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V24 (BRD 24.0.0) phase 1: the settings, the counts and the public method list (SA-FR-01 to SA-FR-03). */
 @SpringBootTest
@@ -59,7 +59,7 @@ class SecurityAccessFlowTests {
         JsonNode view = view(admin());
         assertThat(view.get("passwordSignIn").asBoolean()).isTrue();
         assertThat(view.get("googleSignIn").asBoolean()).isTrue();
-        assertThat(view.get("twoFactorScope").asText()).isEqualTo("PRIVILEGED");
+        assertThat(view.get("twoFactorScope").asString()).isEqualTo("PRIVILEGED");
         assertThat(view.get("googleAvailable").asBoolean()).isFalse();
         assertThat(view.get("canChange").asBoolean()).isTrue();
     }
@@ -118,7 +118,7 @@ class SecurityAccessFlowTests {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Security Access", "email", email,
                                 "password", PASSWORD))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
     }
 
     private String login(String email) throws Exception {
@@ -126,7 +126,7 @@ class SecurityAccessFlowTests {
                         .header("X-Forwarded-For", "10.93." + (NEXT_IP.incrementAndGet() % 250) + ".1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asString();
     }
 
     private JsonNode read(String json) throws Exception {

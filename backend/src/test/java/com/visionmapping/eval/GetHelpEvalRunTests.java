@@ -5,8 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -19,14 +17,16 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V40 (BRD 40 section 6): runs the Get help evaluation set through the real
@@ -152,12 +152,12 @@ class GetHelpEvalRunTests {
                     } else {
                         boolean mustOk = true;
                         for (JsonNode rule : message.get("rules")) {
-                            if (!rule.get("passed").asBoolean() && "MUST".equals(rule.get("level").asText())) {
+                            if (!rule.get("passed").asBoolean() && "MUST".equals(rule.get("level").asString())) {
                                 mustOk = false;
                             }
                         }
                         messagesPass.add(mustOk);
-                        String body = message.get("message").get("body").asText();
+                        String body = message.get("message").get("body").asString();
                         for (String pattern : sample.message().mustNot()) {
                             if (Pattern.compile(pattern, Pattern.CASE_INSENSITIVE).matcher(body).find()) {
                                 problems.add(sample.id() + ": message matched '" + pattern + "'");
@@ -279,7 +279,7 @@ class GetHelpEvalRunTests {
     }
 
     private static String text(JsonNode node, String field) {
-        return node == null || node.isNull() || !node.hasNonNull(field) ? "" : node.get(field).asText();
+        return node == null || node.isNull() || !node.hasNonNull(field) ? "" : node.get(field).asString();
     }
 
     private static Long longOrNull(JsonNode node) {
@@ -295,7 +295,7 @@ class GetHelpEvalRunTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Eval Participant", "email", email,
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

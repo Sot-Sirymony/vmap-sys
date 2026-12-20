@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ExternalIdentity;
 import com.visionmapping.entity.enums.IdentityProvider;
@@ -20,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V14 phase 3 (BRD 14.0.0, GA-FR-14 to GA-FR-20, GA-FR-23 to GA-FR-25,
@@ -66,10 +66,10 @@ class GoogleSignInOutcomeFlowTests extends GoogleSignInTestSupport {
                 .as("only the hash of the code is kept").hasSize(64).isNotEqualTo(result.get("code"));
 
         JsonNode signedIn = read(exchange(result.get("code")).andExpect(status().isOk()));
-        assertThat(signedIn.get("email").asText()).isEqualTo(email.toLowerCase());
-        assertThat(signedIn.get("token").asText()).isNotBlank().isNotEqualTo(result.get("code"));
-        assertThat(signedIn.get("refreshToken").asText()).isNotBlank();
-        mockMvc.perform(get("/api/vision-areas").header("Authorization", "Bearer " + signedIn.get("token").asText()))
+        assertThat(signedIn.get("email").asString()).isEqualTo(email.toLowerCase());
+        assertThat(signedIn.get("token").asString()).isNotBlank().isNotEqualTo(result.get("code"));
+        assertThat(signedIn.get("refreshToken").asString()).isNotBlank();
+        mockMvc.perform(get("/api/vision-areas").header("Authorization", "Bearer " + signedIn.get("token").asString()))
                 .andExpect(status().isOk());
         assertThat(rememberMe(user.getId())).isTrue();
         assertThat(events(user.getId(), "GOOGLE_SIGN_IN_SUCCEEDED")).containsExactly("remember me");
@@ -93,7 +93,7 @@ class GoogleSignInOutcomeFlowTests extends GoogleSignInTestSupport {
         assertThat(again).containsEntry("result", "signed-in").containsEntry("from", "/tasks");
         JsonNode signedIn = read(exchange(again.get("code")).andExpect(status().isOk()));
 
-        assertThat(signedIn.get("email").asText()).as("the account email never follows Google").isEqualTo(email);
+        assertThat(signedIn.get("email").asString()).as("the account email never follows Google").isEqualTo(email);
         ExternalIdentity identity = identityRepository.findByProviderAndSubject(IdentityProvider.GOOGLE, sub).orElseThrow();
         assertThat(identity.getLastEmail()).isEqualTo(newEmail);
         assertThat(identity.getEmailAtLink()).isEqualTo(email);
@@ -122,7 +122,7 @@ class GoogleSignInOutcomeFlowTests extends GoogleSignInTestSupport {
 
         JsonNode linked = read(link(result.get("code"), PASSWORD).andExpect(status().isOk()));
         assertThat(linked.get("userId").asLong()).isEqualTo(userId);
-        assertThat(linked.get("token").asText()).isNotBlank();
+        assertThat(linked.get("token").asString()).isNotBlank();
         assertThat(identityRepository.findByProviderAndSubject(IdentityProvider.GOOGLE, sub).orElseThrow().getUser().getId())
                 .isEqualTo(userId);
         assertThat(events(userId, "GOOGLE_LINKED")).containsExactly("password confirmed");
@@ -221,13 +221,13 @@ class GoogleSignInOutcomeFlowTests extends GoogleSignInTestSupport {
     void d14_3_gaFr26_gaFr27_aGoogleAccountSetsItsFirstPasswordWithoutACurrentOne() throws Exception {
         String email = unique("first-password") + "@gmail.com";
         String token = read(exchange(fragment(googleAnswers(false, "/", sub(), email, "First")).get("code"))
-                .andExpect(status().isOk())).get("token").asText();
+                .andExpect(status().isOk())).get("token").asString();
 
         JsonNode methods = read(mockMvc.perform(get("/api/account/sign-in-methods").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));
         assertThat(methods.get("passwordSet").asBoolean()).isFalse();
-        assertThat(methods.get("linkedAccounts").get(0).get("provider").asText()).isEqualTo("GOOGLE");
-        assertThat(methods.get("linkedAccounts").get(0).get("email").asText()).isEqualTo(email);
+        assertThat(methods.get("linkedAccounts").get(0).get("provider").asString()).isEqualTo("GOOGLE");
+        assertThat(methods.get("linkedAccounts").get(0).get("email").asString()).isEqualTo(email);
         assertThat(methods.get("linkedAccounts").get(0).has("subject")).as("never the Google ID").isFalse();
 
         mockMvc.perform(post("/api/auth/change-password").header("Authorization", "Bearer " + token)
@@ -257,13 +257,13 @@ class GoogleSignInOutcomeFlowTests extends GoogleSignInTestSupport {
 
         Map<String, String> again = fragment(googleAnswers(false, "/tasks", sub, email, "Two Step"));
         JsonNode challenge = read(exchange(again.get("code")).andExpect(status().isOk()));
-        assertThat(challenge.get("status").asText()).isEqualTo("TWO_FACTOR_REQUIRED");
+        assertThat(challenge.get("status").asString()).isEqualTo("TWO_FACTOR_REQUIRED");
         assertThat(challenge.has("token")).isFalse();
 
         String code = com.visionmapping.service.twofactor.TotpCodes.code(secret,
                 com.visionmapping.service.twofactor.TotpCodes.step(java.time.Instant.now()));
         JsonNode session = read(mockMvc.perform(post("/api/auth/two-factor/verify").contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("challengeToken", challenge.get("challengeToken").asText(), "code", code))))
+                .content(json(Map.of("challengeToken", challenge.get("challengeToken").asString(), "code", code))))
                 .andExpect(status().isOk()));
         assertThat(session.get("userId").asLong()).isEqualTo(userId);
         assertThat(events(userId, "GOOGLE_SIGN_IN_SUCCEEDED")).contains("this tab only, two-factor");

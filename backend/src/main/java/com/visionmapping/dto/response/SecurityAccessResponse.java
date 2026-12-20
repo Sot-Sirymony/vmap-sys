@@ -1,7 +1,7 @@
 package com.visionmapping.dto.response;
 
 import java.time.Instant;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V24 (SA-FR-02): the sign-in method settings and how many people each method

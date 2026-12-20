@@ -1,14 +1,10 @@
 package com.visionmapping.service;
 
-import com.visionmapping.security.audit.SecurityOutcome;
-import com.visionmapping.security.audit.SecurityEventService;
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityAudit;
 import com.visionmapping.dto.request.PlanShareRequest;
 import com.visionmapping.dto.response.PlanShareResponse;
-import com.visionmapping.dto.response.SharedPlanResponse;
 import com.visionmapping.dto.response.SharedPlanResponse.SharedGoal;
 import com.visionmapping.dto.response.SharedPlanResponse.SharedStep;
+import com.visionmapping.dto.response.SharedPlanResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.PlanShare;
@@ -18,7 +14,12 @@ import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.PlanShareRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.security.audit.SecurityAudit;
+import com.visionmapping.security.audit.SecurityEventService;
+import com.visionmapping.security.audit.SecurityEventType;
+import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.RequestRateLimiter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -33,10 +34,9 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.visionmapping.service.support.RequestRateLimiter;
 
 /**
  * V9 (v0.1 FR-10): read-only links to one dream's plan for a partner or mentor.

@@ -1,11 +1,11 @@
 package com.visionmapping.eval;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import tools.jackson.databind.ObjectMapper;
 
 /** V40 (BRD 40 section 6): the fixed cases in src/test/resources/get-help-eval/cases.json. */
 record GetHelpEvalSet(String about, Map<String, Map<String, Plan>> plans, List<Helper> helpers, List<Partner> partners,

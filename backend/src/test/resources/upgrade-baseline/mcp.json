@@ -1,0 +1,2531 @@
+{
+  "initialize" : {
+    "jsonrpc" : "2.0",
+    "id" : 1,
+    "result" : {
+      "protocolVersion" : "2025-06-18",
+      "capabilities" : {
+        "tools" : {
+          "listChanged" : false
+        },
+        "prompts" : {
+          "listChanged" : false
+        },
+        "resources" : {
+          "listChanged" : false,
+          "subscribe" : false
+        },
+        "completions" : { }
+      },
+      "serverInfo" : {
+        "name" : "vision-mapping",
+        "title" : "Vision Mapping"
+      },
+      "instructions" : "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once (for example a 12-month timeline), call preview_plan_changes, show the user the table it returns, and call apply_plan_changes only after they agree. Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, step or task against the app's rules; changes_since says what changed; calendar lists dated items. The method, coaching and review questions and the growth content are resources (vms://...)."
+    }
+  },
+  "tools/list" : {
+    "jsonrpc" : "2.0",
+    "id" : 1,
+    "result" : {
+      "tools" : [ {
+        "name" : "get_today",
+        "title" : "Today",
+        "description" : "What the user should work on today: Focus (up to three), Stuck, Waiting, In progress, Coming up, Late and Due today. Use it when the user asks what to do now or how today looks.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "date" : {
+              "type" : "string",
+              "description" : "Optional day as YYYY-MM-DD. Defaults to today in the user's time zone."
+            }
+          },
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "Today",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "list_dreams",
+        "title" : "List vision areas and dreams",
+        "description" : "The user's vision areas, and their dreams with code, status, start and target dates and progress. Use it first to find which dream or area the user means.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "include_archived" : {
+              "type" : "boolean",
+              "description" : "Also list archived dreams. Default false."
+            }
+          },
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "List vision areas and dreams",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "get_plan",
+        "title" : "Plan of one dream",
+        "description" : "One dream's goals, steps and tasks with status, dates and progress. Give the dream code (D-001), id or part of its title.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "dream" : {
+              "type" : "string",
+              "description" : "Dream code such as D-001, its id, or part of its title."
+            }
+          },
+          "required" : [ "dream" ],
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "Plan of one dream",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "find_items",
+        "title" : "Find anything by name",
+        "description" : "Searches the names of everything the user keeps: vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages and every kind from describe_kinds (milestones, habits, verses, …). Use it to find the code or id of what the user names. Private reflections only with their permission.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "kind" : {
+              "type" : "string",
+              "description" : "Optional: limit to one kind, such as goal, partner or verse."
+            },
+            "query" : {
+              "type" : "string",
+              "description" : "Words to look for in names and titles."
+            }
+          },
+          "required" : [ "query" ],
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "Find anything by name",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "list_blocked",
+        "title" : "Blocked work",
+        "description" : "Blocked tasks and steps with the blocker reason and the open obstacles on them. Use it when the user is stuck.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : { },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Blocked work",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "list_late",
+        "title" : "Late work",
+        "description" : "Tasks and steps whose due or target date has passed and that are not completed.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : { },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Late work",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "get_item",
+        "title" : "One dream, goal, step or task",
+        "description" : "Details of one dream (D-), goal (G-), step (S-) or task (T-) by its code, with its parent and next action.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "code" : {
+              "type" : "string",
+              "description" : "The item's code, such as T-004."
+            }
+          },
+          "required" : [ "code" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "One dream, goal, step or task",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "list_helpers_and_partners",
+        "title" : "Helpers for an obstacle",
+        "description" : "The helpers and partners linked to one obstacle, with their help status. Get the obstacle id from list_blocked.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "obstacle_id" : {
+              "type" : "integer",
+              "description" : "The obstacle's id."
+            }
+          },
+          "required" : [ "obstacle_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Helpers for an obstacle",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_goal",
+        "title" : "Add a goal",
+        "description" : "Adds one goal under a dream. Ask the user before calling. The dream is its code, id or part of its title. To add goals as part of a timeline, use preview_plan_changes instead.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "description" : {
+              "type" : "string",
+              "description" : "Optional details."
+            },
+            "dream" : {
+              "type" : "string",
+              "description" : "Dream code such as D-001, its id, or part of its title."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "Default Medium."
+            },
+            "start_date" : {
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
+            },
+            "success_criteria" : {
+              "type" : "string",
+              "description" : "Optional: how the user will know it is reached."
+            },
+            "target_date" : {
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "The goal, as a result to reach."
+            }
+          },
+          "required" : [ "dream", "title" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a goal",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_step",
+        "title" : "Add steps",
+        "description" : "Adds one or more steps (at most 20) under a goal, after its current steps. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "goal" : {
+              "type" : "string",
+              "description" : "Goal code such as G-003, or its id."
+            },
+            "steps" : {
+              "maxItems" : 20,
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "owner" : {
+                    "type" : "string",
+                    "description" : "Optional. Defaults to the user."
+                  },
+                  "start_date" : {
+                    "type" : "string",
+                    "description" : "Optional YYYY-MM-DD."
+                  },
+                  "target_date" : {
+                    "type" : "string",
+                    "description" : "Optional YYYY-MM-DD."
+                  },
+                  "title" : {
+                    "type" : "string",
+                    "description" : "The step."
+                  }
+                },
+                "required" : [ "title" ],
+                "additionalProperties" : false
+              },
+              "description" : "The steps in order.",
+              "type" : "array",
+              "minItems" : 1
+            }
+          },
+          "required" : [ "goal", "steps" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add steps",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_task",
+        "title" : "Add a task",
+        "description" : "Adds one task under a step. A task needs a due date. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "description" : {
+              "type" : "string",
+              "description" : "Optional details."
+            },
+            "due_date" : {
+              "type" : "string",
+              "description" : "YYYY-MM-DD."
+            },
+            "next_action" : {
+              "type" : "string",
+              "description" : "Optional: the very next thing to do."
+            },
+            "owner" : {
+              "type" : "string",
+              "description" : "Optional. Defaults to the user."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "Default Medium."
+            },
+            "start_date" : {
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
+            },
+            "step" : {
+              "type" : "string",
+              "description" : "Step code such as S-007, or its id."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "A small action."
+            }
+          },
+          "required" : [ "step", "title", "due_date" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a task",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_task",
+        "title" : "Update a task",
+        "description" : "Changes any of a task's fields: title, description, owner, priority, status, progress, start date, due date, hours and next action. Only the fields sent change. Blocked needs blocker_reason. Ask the user before calling. For more than 3 items, use preview_plan_changes.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "actual_hours" : {
+              "type" : "number",
+              "description" : "Hours spent."
+            },
+            "blocker_reason" : {
+              "type" : "string",
+              "description" : "What is blocking it. Needed for BLOCKED."
+            },
+            "description" : {
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
+            },
+            "due_date" : {
+              "type" : "string",
+              "description" : "New due date, YYYY-MM-DD."
+            },
+            "estimated_hours" : {
+              "type" : "number",
+              "description" : "Hours planned."
+            },
+            "next_action" : {
+              "type" : "string",
+              "description" : "The very next thing to do."
+            },
+            "note" : {
+              "type" : "string",
+              "description" : "Optional: what changed, when it leaves Blocked."
+            },
+            "owner" : {
+              "type" : "string",
+              "description" : "Who does it."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "New priority."
+            },
+            "progress" : {
+              "type" : "number",
+              "description" : "Progress 0 to 100."
+            },
+            "start_date" : {
+              "type" : "string",
+              "description" : "New start date, YYYY-MM-DD. \"\" clears it."
+            },
+            "status" : {
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "type" : "string",
+              "description" : "New status."
+            },
+            "task" : {
+              "type" : "string",
+              "description" : "Task code such as T-004, or its id."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "New title."
+            }
+          },
+          "required" : [ "task" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a task",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_step_status",
+        "title" : "Change a step's status",
+        "description" : "Changes one step's status only. To change other step fields, use update_step. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "status" : {
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "type" : "string",
+              "description" : "New status."
+            },
+            "step" : {
+              "type" : "string",
+              "description" : "Step code such as S-007, or its id."
+            }
+          },
+          "required" : [ "step", "status" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Change a step's status",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_obstacle",
+        "title" : "Add an obstacle",
+        "description" : "Records what blocks a step or task (give one of them), with its type. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "description" : {
+              "type" : "string",
+              "description" : "Optional details."
+            },
+            "severity" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "Default Medium."
+            },
+            "solution" : {
+              "type" : "string",
+              "description" : "Optional: a first idea to remove it."
+            },
+            "step" : {
+              "type" : "string",
+              "description" : "Step code or id the obstacle is on."
+            },
+            "task" : {
+              "type" : "string",
+              "description" : "Task code or id the obstacle is on."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "The obstacle in a few words."
+            },
+            "type" : {
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "type" : "string",
+              "description" : "What is missing."
+            }
+          },
+          "required" : [ "title", "type" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add an obstacle",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_to_today",
+        "title" : "Add to today's focus",
+        "description" : "Puts steps or tasks into today's Focus, which holds at most three. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "items" : {
+              "maxItems" : 3,
+              "items" : {
+                "type" : "string"
+              },
+              "description" : "Step or task codes, such as T-004 or S-007.",
+              "type" : "array",
+              "minItems" : 1
+            }
+          },
+          "required" : [ "items" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add to today's focus",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_vision_area",
+        "title" : "Add a vision area",
+        "description" : "Adds a vision area: a major life or work area such as Career or Health. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "description" : {
+              "type" : "string",
+              "description" : "Optional details."
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "The area's name."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "Default Medium."
+            }
+          },
+          "required" : [ "name" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a vision area",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_vision_area",
+        "title" : "Update a vision area",
+        "description" : "Changes a vision area's name, description, vision statement, priority, letter rank or status. Only the fields sent change. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "area" : {
+              "type" : "string",
+              "description" : "Area code such as VA-001, or its id."
+            },
+            "description" : {
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
+            },
+            "letter_rank" : {
+              "type" : "string",
+              "description" : "One letter A to Z; \"\" clears it."
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "New name."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "New priority."
+            },
+            "status" : {
+              "enum" : [ "ACTIVE", "PAUSED", "COMPLETED" ],
+              "type" : "string",
+              "description" : "New status. To archive, use archive_item."
+            },
+            "vision_statement" : {
+              "type" : "string",
+              "description" : "New vision statement; \"\" clears it."
+            }
+          },
+          "required" : [ "area" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a vision area",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_dream",
+        "title" : "Add a dream",
+        "description" : "Adds a dream under a vision area. It needs the area, a title, why it matters, what success looks like, a priority and a target date, as the app does. If parts are vague the answer lists questions to ask the user. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "description" : {
+              "type" : "string",
+              "description" : "Optional details."
+            },
+            "dream_type" : {
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
+              "type" : "string",
+              "description" : "Default LONG_TERM."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "How important."
+            },
+            "start_date" : {
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
+            },
+            "status" : {
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED" ],
+              "type" : "string",
+              "description" : "Default ACTIVE."
+            },
+            "success_definition" : {
+              "type" : "string",
+              "description" : "What success will look like."
+            },
+            "target_date" : {
+              "type" : "string",
+              "description" : "YYYY-MM-DD."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "The dream."
+            },
+            "vision_area" : {
+              "type" : "string",
+              "description" : "Area code such as VA-001, or its id."
+            },
+            "why_important" : {
+              "type" : "string",
+              "description" : "Why it matters to the user."
+            }
+          },
+          "required" : [ "vision_area", "title", "why_important", "success_definition", "priority", "target_date" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a dream",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_dream",
+        "title" : "Update a dream",
+        "description" : "Changes any of a dream's fields: title, description, why important, success definition, dream type, priority, letter rank, start date, target date, status, moonshot, schedule mode, or makes it the current dream. Only the fields sent change. Ask the user before calling. For more than 3 items, use preview_plan_changes.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "current" : {
+              "type" : "boolean",
+              "description" : "true makes it the dream the user works on now."
+            },
+            "description" : {
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
+            },
+            "dream" : {
+              "type" : "string",
+              "description" : "Dream code such as D-001, or its id."
+            },
+            "dream_type" : {
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
+              "type" : "string",
+              "description" : "New type."
+            },
+            "letter_rank" : {
+              "type" : "string",
+              "description" : "One letter A to Z; \"\" clears it."
+            },
+            "moonshot" : {
+              "type" : "boolean",
+              "description" : "A bold dream beyond the user's current reach."
+            },
+            "moonshot_vision" : {
+              "type" : "string",
+              "description" : "The moonshot picture; \"\" clears it."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "New priority."
+            },
+            "schedule_mode" : {
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
+              "type" : "string",
+              "description" : "How dates are planned."
+            },
+            "start_date" : {
+              "type" : "string",
+              "description" : "Start date, YYYY-MM-DD; \"\" clears it."
+            },
+            "status" : {
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED", "COMPLETED" ],
+              "type" : "string",
+              "description" : "New status. To archive, use archive_item."
+            },
+            "success_definition" : {
+              "type" : "string",
+              "description" : "What success looks like."
+            },
+            "target_date" : {
+              "type" : "string",
+              "description" : "Target date, YYYY-MM-DD; \"\" clears it."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "New title."
+            },
+            "why_important" : {
+              "type" : "string",
+              "description" : "Why it matters."
+            }
+          },
+          "required" : [ "dream" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a dream",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_goal",
+        "title" : "Update a goal",
+        "description" : "Changes any of a goal's fields: title, description, success criteria, priority, letter rank, start date, target date, status and schedule mode. Only the fields sent change. COMPLETED is refused while steps or tasks are open, unless the user agreed in the chat and confirm_override is true. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "confirm_override" : {
+              "type" : "boolean",
+              "description" : "Only with COMPLETED, after the user agreed to complete it with open work."
+            },
+            "description" : {
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
+            },
+            "goal" : {
+              "type" : "string",
+              "description" : "Goal code such as G-003, or its id."
+            },
+            "letter_rank" : {
+              "type" : "string",
+              "description" : "One letter A to Z; \"\" clears it."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "New priority."
+            },
+            "schedule_mode" : {
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
+              "type" : "string",
+              "description" : "How dates are planned."
+            },
+            "start_date" : {
+              "type" : "string",
+              "description" : "Start date, YYYY-MM-DD; \"\" clears it."
+            },
+            "status" : {
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "type" : "string",
+              "description" : "New status."
+            },
+            "success_criteria" : {
+              "type" : "string",
+              "description" : "How the user will know it is reached."
+            },
+            "target_date" : {
+              "type" : "string",
+              "description" : "Target date, YYYY-MM-DD; \"\" clears it."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "New title."
+            }
+          },
+          "required" : [ "goal" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a goal",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_step",
+        "title" : "Update a step",
+        "description" : "Changes any of a step's fields: title, description, owner, order number, complex flag, priority, start date, target date, status and estimated hours, and its backup path (V74: backup_path, switch_trigger, active_path MAIN or BACKUP to switch). Only the fields sent change. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "active_path" : {
+              "enum" : [ "MAIN", "BACKUP" ],
+              "type" : "string",
+              "description" : "The path in use: MAIN or BACKUP."
+            },
+            "backup_path" : {
+              "type" : "string",
+              "description" : "Another way to finish the step if the main way fails; \"\" clears it."
+            },
+            "complex" : {
+              "type" : "boolean",
+              "description" : "true when it needs several tasks."
+            },
+            "description" : {
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
+            },
+            "estimated_hours" : {
+              "type" : "number",
+              "description" : "Hours planned."
+            },
+            "owner" : {
+              "type" : "string",
+              "description" : "Who does it."
+            },
+            "priority" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "New priority."
+            },
+            "sequence_number" : {
+              "type" : "integer",
+              "description" : "Its number in the goal's order."
+            },
+            "start_date" : {
+              "type" : "string",
+              "description" : "Start date, YYYY-MM-DD; \"\" clears it."
+            },
+            "status" : {
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "type" : "string",
+              "description" : "New status."
+            },
+            "step" : {
+              "type" : "string",
+              "description" : "Step code such as S-007, or its id."
+            },
+            "switch_trigger" : {
+              "type" : "string",
+              "description" : "The sign that it is time to switch to the backup path."
+            },
+            "target_date" : {
+              "type" : "string",
+              "description" : "Target date, YYYY-MM-DD; \"\" clears it."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "New title."
+            }
+          },
+          "required" : [ "step" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a step",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "set_progress",
+        "title" : "Set custom progress",
+        "description" : "Sets a custom progress percentage on a dream, goal or step, or clears it so it follows its children again. Custom values stay marked as custom in the app. For a task, use update_task. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "clear" : {
+              "type" : "boolean",
+              "description" : "true removes the custom value."
+            },
+            "item" : {
+              "type" : "string",
+              "description" : "Dream, goal or step code, such as G-003."
+            },
+            "percent" : {
+              "type" : "number",
+              "description" : "0 to 100."
+            }
+          },
+          "required" : [ "item" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Set custom progress",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "reorder",
+        "title" : "Reorder children",
+        "description" : "Sets the order of the dreams in a vision area, the goals in a dream, the steps in a goal or the tasks in a step. Give the parent and every child code in the new order. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "items" : {
+              "maxItems" : 1000,
+              "items" : {
+                "type" : "string"
+              },
+              "description" : "Every child code, in the new order.",
+              "type" : "array",
+              "minItems" : 1
+            },
+            "parent" : {
+              "type" : "string",
+              "description" : "Parent code, such as D-001."
+            }
+          },
+          "required" : [ "parent", "items" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Reorder children",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "move_item",
+        "title" : "Move to another parent",
+        "description" : "Moves a task to another step, a step to another goal, a goal to another dream, or a dream to another vision area. Progress is worked out again on both sides. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "item" : {
+              "type" : "string",
+              "description" : "Code of the item to move, such as S-012."
+            },
+            "to" : {
+              "type" : "string",
+              "description" : "Code of the new parent, such as G-020."
+            }
+          },
+          "required" : [ "item", "to" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Move to another parent",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "preview_plan_changes",
+        "title" : "Preview many plan changes",
+        "description" : "Plans up to 200 changes at once without saving: dates, priorities, statuses, titles, order, new dreams, goals, steps or tasks, and new records of bulk kinds such as milestones (V74). To bring in a plan from elsewhere, give each new item a ref and add its children under new:<ref>; items whose title already exists under the same parent are matched and skipped. Use it for a timeline or for more than 3 items. It answers a preview_id (valid 30 minutes), a table of old → new values, warnings and refusals. Show the table to the user, and call apply_plan_changes only after they agree.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "changes" : {
+              "maxItems" : 200,
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "add_dream_to" : {
+                    "type" : "string",
+                    "description" : "Instead of item: a vision area code (VA-), to add a new dream under it."
+                  },
+                  "add_goal_to" : {
+                    "type" : "string",
+                    "description" : "Instead of item: a dream code, to add a new goal under it."
+                  },
+                  "add_record" : {
+                    "type" : "object",
+                    "description" : "Instead of item: a new record of a kind marked bulk in describe_kinds (milestone, habit, verse, …): {kind, parent, fields}."
+                  },
+                  "add_step_to" : {
+                    "type" : "string",
+                    "description" : "Instead of item: a goal code, to add a new step under it."
+                  },
+                  "add_task_to" : {
+                    "type" : "string",
+                    "description" : "Instead of item: a step code, to add a new task under it (needs due_date)."
+                  },
+                  "due_date" : {
+                    "type" : "string",
+                    "description" : "Due date of a task, YYYY-MM-DD."
+                  },
+                  "item" : {
+                    "type" : "string",
+                    "description" : "Code of an item to change: D-, G-, S- or T-."
+                  },
+                  "order" : {
+                    "type" : "integer",
+                    "description" : "New place among its siblings, 1 = first."
+                  },
+                  "priority" : {
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+                    "type" : "string",
+                    "description" : "New priority."
+                  },
+                  "ref" : {
+                    "type" : "string",
+                    "description" : "A short name for a new item, so later rows can add under it with new:<ref>, such as add_step_to new:g1."
+                  },
+                  "start_date" : {
+                    "type" : "string",
+                    "description" : "Start date, YYYY-MM-DD; \"\" clears it."
+                  },
+                  "status" : {
+                    "type" : "string",
+                    "description" : "New status: the app's values for that kind of item."
+                  },
+                  "target_date" : {
+                    "type" : "string",
+                    "description" : "Target date of a dream, goal or step, YYYY-MM-DD; \"\" clears it."
+                  },
+                  "title" : {
+                    "type" : "string",
+                    "description" : "New title, or the title of a new item."
+                  }
+                },
+                "additionalProperties" : false
+              },
+              "description" : "The changes, in order.",
+              "type" : "array",
+              "minItems" : 1
+            }
+          },
+          "required" : [ "changes" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Preview many plan changes",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "apply_plan_changes",
+        "title" : "Save a previewed plan",
+        "description" : "Saves every change of one preview in one go, or none. Call it only after the user saw the preview table and agreed. Refused if the preview expired, was made by another connection, or an item changed since.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "preview_id" : {
+              "type" : "string",
+              "description" : "The preview_id from preview_plan_changes."
+            }
+          },
+          "required" : [ "preview_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Save a previewed plan",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "shift_dates",
+        "title" : "Shift every date in a branch",
+        "description" : "Moves every start, target and due date of a dream, goal or step and everything under it by a number of days, forward or back. It answers a preview like preview_plan_changes; nothing is saved until apply_plan_changes.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "days" : {
+              "type" : "integer",
+              "description" : "Days to move: positive is later, negative is earlier."
+            },
+            "item" : {
+              "type" : "string",
+              "description" : "Dream, goal or step code: the branch to move."
+            }
+          },
+          "required" : [ "item", "days" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Shift every date in a branch",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "list_date_problems",
+        "title" : "Date problems",
+        "description" : "Items whose start is after their target, children that start before or end after their parent, items with a target but no start, items with no date, and items past their date that are not completed.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : { },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Date problems",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_obstacle",
+        "title" : "Update an obstacle",
+        "description" : "Changes an obstacle's title, description, type, severity, solution or status. Only the fields sent change. Get the obstacle id from list_blocked. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "description" : {
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
+            },
+            "obstacle_id" : {
+              "type" : "integer",
+              "description" : "The obstacle's id."
+            },
+            "severity" : {
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "type" : "string",
+              "description" : "How serious."
+            },
+            "solution" : {
+              "type" : "string",
+              "description" : "How to remove it; \"\" clears it."
+            },
+            "status" : {
+              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ],
+              "type" : "string",
+              "description" : "New status."
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "New title."
+            },
+            "type" : {
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "type" : "string",
+              "description" : "What is missing."
+            }
+          },
+          "required" : [ "obstacle_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update an obstacle",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_helper",
+        "title" : "Add a helper",
+        "description" : "Adds a helper: a person, organization, book, course, tool or other resource that can remove a kind of obstacle. Optionally links it to an obstacle at once. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "category" : {
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "type" : "string",
+              "description" : "The kind of obstacle it helps with."
+            },
+            "details" : {
+              "type" : "string",
+              "description" : "Optional details."
+            },
+            "kind" : {
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
+              "type" : "string",
+              "description" : "What it is."
+            },
+            "link_url" : {
+              "type" : "string",
+              "description" : "Optional web link, http:// or https://."
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "The helper's name or title."
+            },
+            "obstacle_id" : {
+              "type" : "integer",
+              "description" : "Optional obstacle id to link it to."
+            },
+            "partner" : {
+              "type" : "string",
+              "description" : "Optional partner code (P-001) or id, for a person or organization."
+            }
+          },
+          "required" : [ "name", "category", "kind" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a helper",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_helper",
+        "title" : "Update a helper",
+        "description" : "Changes a helper's name, category, kind, details, link or partner. Only the fields sent change. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "category" : {
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "type" : "string",
+              "description" : "The kind of obstacle it helps with."
+            },
+            "details" : {
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
+            },
+            "helper" : {
+              "type" : "string",
+              "description" : "Helper code (H-001) or id."
+            },
+            "kind" : {
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
+              "type" : "string",
+              "description" : "What it is."
+            },
+            "link_url" : {
+              "type" : "string",
+              "description" : "New web link; \"\" clears it."
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "New name."
+            },
+            "partner" : {
+              "type" : "string",
+              "description" : "Partner code or id; \"\" removes the partner."
+            }
+          },
+          "required" : [ "helper" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a helper",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "link_helper",
+        "title" : "Link or unlink a helper",
+        "description" : "Links a helper to an obstacle with a help status and note (at most 10 helpers per obstacle), changes that link, or removes it with unlink: true. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "help_status" : {
+              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ],
+              "type" : "string",
+              "description" : "Default TO_ASK."
+            },
+            "helper" : {
+              "type" : "string",
+              "description" : "Helper code (H-001) or id."
+            },
+            "note" : {
+              "type" : "string",
+              "description" : "Optional note on the help."
+            },
+            "obstacle_id" : {
+              "type" : "integer",
+              "description" : "The obstacle's id."
+            },
+            "unlink" : {
+              "type" : "boolean",
+              "description" : "true removes the helper from the obstacle."
+            }
+          },
+          "required" : [ "obstacle_id", "helper" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Link or unlink a helper",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_partner",
+        "title" : "Add a partner",
+        "description" : "Adds a partner: a mentor, expert, advisor, colleague or other person who can support the plan. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "brings" : {
+              "type" : "string",
+              "description" : "What they bring to the user's dream; \"\" clears it."
+            },
+            "email" : {
+              "type" : "string",
+              "description" : "Email address."
+            },
+            "i_offer" : {
+              "type" : "string",
+              "description" : "What the user offers them in return; \"\" clears it."
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "The partner's name."
+            },
+            "notes" : {
+              "type" : "string",
+              "description" : "Notes."
+            },
+            "organization" : {
+              "type" : "string",
+              "description" : "Where they work."
+            },
+            "phone" : {
+              "type" : "string",
+              "description" : "Phone number."
+            },
+            "related" : {
+              "type" : "string",
+              "description" : "Code of the vision area, dream, goal, step or task they help with."
+            },
+            "role" : {
+              "type" : "string",
+              "description" : "Their role."
+            },
+            "status" : {
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
+              "type" : "string",
+              "description" : "Default TO_CONTACT."
+            },
+            "strength" : {
+              "type" : "string",
+              "description" : "What they are strong at."
+            },
+            "support_type" : {
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
+              "type" : "string",
+              "description" : "How they can help."
+            }
+          },
+          "required" : [ "name", "support_type" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a partner",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_partner",
+        "title" : "Update a partner",
+        "description" : "Changes a partner's role, organization, contact details, support type, related item, status or notes. Only the fields sent change. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "brings" : {
+              "type" : "string",
+              "description" : "What they bring to the user's dream; \"\" clears it."
+            },
+            "email" : {
+              "type" : "string",
+              "description" : "Email address."
+            },
+            "i_offer" : {
+              "type" : "string",
+              "description" : "What the user offers them in return; \"\" clears it."
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "The partner's name."
+            },
+            "notes" : {
+              "type" : "string",
+              "description" : "Notes."
+            },
+            "organization" : {
+              "type" : "string",
+              "description" : "Where they work."
+            },
+            "partner" : {
+              "type" : "string",
+              "description" : "Partner code (P-001) or id."
+            },
+            "phone" : {
+              "type" : "string",
+              "description" : "Phone number."
+            },
+            "related" : {
+              "type" : "string",
+              "description" : "Code of the vision area, dream, goal, step or task they help with."
+            },
+            "role" : {
+              "type" : "string",
+              "description" : "Their role."
+            },
+            "status" : {
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
+              "type" : "string",
+              "description" : "New status."
+            },
+            "strength" : {
+              "type" : "string",
+              "description" : "What they are strong at."
+            },
+            "support_type" : {
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
+              "type" : "string",
+              "description" : "How they can help."
+            }
+          },
+          "required" : [ "partner" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a partner",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "draft_message",
+        "title" : "Draft a message to a partner",
+        "description" : "Saves a draft message to ask a partner for help: audience, purpose, hook, problem, request, benefit, expected outcome and the full text, or a pitch or request template (V74). Answers email_ready for the user's email app. Vision Mapping never sends it; the user sends it themselves. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "audience" : {
+              "type" : "string",
+              "description" : "audience."
+            },
+            "benefit_to_partner" : {
+              "type" : "string",
+              "description" : "benefit to partner."
+            },
+            "expected_outcome" : {
+              "type" : "string",
+              "description" : "expected outcome."
+            },
+            "follow_up_date" : {
+              "type" : "string",
+              "description" : "YYYY-MM-DD to follow up."
+            },
+            "hook" : {
+              "type" : "string",
+              "description" : "hook."
+            },
+            "message_body" : {
+              "type" : "string",
+              "description" : "message body."
+            },
+            "my_ask" : {
+              "type" : "string",
+              "description" : "For a pitch or request: my ask."
+            },
+            "my_proof" : {
+              "type" : "string",
+              "description" : "For a pitch or request: my proof."
+            },
+            "next_step" : {
+              "type" : "string",
+              "description" : "For a pitch or request: next step."
+            },
+            "partner" : {
+              "type" : "string",
+              "description" : "Partner code (P-001) or id."
+            },
+            "problem" : {
+              "type" : "string",
+              "description" : "problem."
+            },
+            "purpose" : {
+              "type" : "string",
+              "description" : "purpose."
+            },
+            "related" : {
+              "type" : "string",
+              "description" : "Code of the dream, goal or task it is about."
+            },
+            "request" : {
+              "type" : "string",
+              "description" : "request."
+            },
+            "subject" : {
+              "type" : "string",
+              "description" : "subject."
+            },
+            "template" : {
+              "enum" : [ "standard", "pitch", "request" ],
+              "type" : "string",
+              "description" : "standard (default), pitch or request."
+            },
+            "their_benefit" : {
+              "type" : "string",
+              "description" : "For a pitch or request: their benefit."
+            },
+            "their_gain" : {
+              "type" : "string",
+              "description" : "For a pitch or request: their gain."
+            },
+            "their_risk_of_loss" : {
+              "type" : "string",
+              "description" : "For a pitch or request: their risk of loss."
+            },
+            "what_i_ask" : {
+              "type" : "string",
+              "description" : "For a pitch or request: what i ask."
+            },
+            "what_i_want" : {
+              "type" : "string",
+              "description" : "For a pitch or request: what i want."
+            },
+            "who" : {
+              "type" : "string",
+              "description" : "For a pitch or request: who."
+            }
+          },
+          "required" : [ "subject" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Draft a message to a partner",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_message",
+        "title" : "Update a message",
+        "description" : "Changes a saved message's fields, follow-up date or status. Only the fields sent change. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "audience" : {
+              "type" : "string",
+              "description" : "audience."
+            },
+            "benefit_to_partner" : {
+              "type" : "string",
+              "description" : "benefit to partner."
+            },
+            "expected_outcome" : {
+              "type" : "string",
+              "description" : "expected outcome."
+            },
+            "follow_up_date" : {
+              "type" : "string",
+              "description" : "YYYY-MM-DD to follow up."
+            },
+            "hook" : {
+              "type" : "string",
+              "description" : "hook."
+            },
+            "message_body" : {
+              "type" : "string",
+              "description" : "message body."
+            },
+            "message_id" : {
+              "type" : "integer",
+              "description" : "The message's id."
+            },
+            "partner" : {
+              "type" : "string",
+              "description" : "Partner code (P-001) or id."
+            },
+            "problem" : {
+              "type" : "string",
+              "description" : "problem."
+            },
+            "purpose" : {
+              "type" : "string",
+              "description" : "purpose."
+            },
+            "related" : {
+              "type" : "string",
+              "description" : "Code of the dream, goal or task it is about."
+            },
+            "request" : {
+              "type" : "string",
+              "description" : "request."
+            },
+            "status" : {
+              "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ],
+              "type" : "string",
+              "description" : "New status."
+            },
+            "subject" : {
+              "type" : "string",
+              "description" : "subject."
+            }
+          },
+          "required" : [ "message_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a message",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "mark_message_sent",
+        "title" : "Mark a message as sent",
+        "description" : "Records that the user sent a message themselves, with an optional follow-up date. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "follow_up_date" : {
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD to follow up."
+            },
+            "message_id" : {
+              "type" : "integer",
+              "description" : "The message's id."
+            }
+          },
+          "required" : [ "message_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Mark a message as sent",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_review",
+        "title" : "Add a review",
+        "description" : "Saves a daily, weekly, monthly or quarterly review: summary, completed, delayed and blocked work, lessons and next actions. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "blocked_tasks" : {
+              "type" : "string",
+              "description" : "blocked tasks."
+            },
+            "completed_tasks" : {
+              "type" : "string",
+              "description" : "completed tasks."
+            },
+            "delayed_tasks" : {
+              "type" : "string",
+              "description" : "delayed tasks."
+            },
+            "lessons_learned" : {
+              "type" : "string",
+              "description" : "lessons learned."
+            },
+            "next_actions" : {
+              "type" : "string",
+              "description" : "next actions."
+            },
+            "related" : {
+              "type" : "string",
+              "description" : "Optional vision area or dream code it covers."
+            },
+            "review_date" : {
+              "type" : "string",
+              "description" : "YYYY-MM-DD. Default today."
+            },
+            "review_type" : {
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
+              "type" : "string",
+              "description" : "Which review."
+            },
+            "summary" : {
+              "type" : "string",
+              "description" : "summary."
+            }
+          },
+          "required" : [ "review_type" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a review",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_review",
+        "title" : "Update a review",
+        "description" : "Changes a saved review's fields. Only the fields sent change. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "blocked_tasks" : {
+              "type" : "string",
+              "description" : "blocked tasks."
+            },
+            "completed_tasks" : {
+              "type" : "string",
+              "description" : "completed tasks."
+            },
+            "delayed_tasks" : {
+              "type" : "string",
+              "description" : "delayed tasks."
+            },
+            "lessons_learned" : {
+              "type" : "string",
+              "description" : "lessons learned."
+            },
+            "next_actions" : {
+              "type" : "string",
+              "description" : "next actions."
+            },
+            "related" : {
+              "type" : "string",
+              "description" : "Optional vision area or dream code it covers."
+            },
+            "review_date" : {
+              "type" : "string",
+              "description" : "YYYY-MM-DD. Default today."
+            },
+            "review_id" : {
+              "type" : "integer",
+              "description" : "The review's id."
+            },
+            "review_type" : {
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
+              "type" : "string",
+              "description" : "Which review."
+            },
+            "summary" : {
+              "type" : "string",
+              "description" : "summary."
+            }
+          },
+          "required" : [ "review_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Update a review",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_progress_note",
+        "title" : "Add a progress note",
+        "description" : "Logs progress on a task: its new percentage and a note. The task's progress follows. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "note" : {
+              "type" : "string",
+              "description" : "What moved forward."
+            },
+            "progress" : {
+              "type" : "number",
+              "description" : "New progress, 0 to 100."
+            },
+            "task" : {
+              "type" : "string",
+              "description" : "Task code such as T-004, or its id."
+            }
+          },
+          "required" : [ "task", "progress" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a progress note",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "archive_item",
+        "title" : "Archive an item",
+        "description" : "Archives a vision area, dream, goal, step, task, obstacle, helper, partner or message, as the app does. Archiving a parent first answers how many goals, steps and tasks go with it: show that to the user and call again with confirmed: true only if they agree. It can be restored later with restore_item.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "confirmed" : {
+              "type" : "boolean",
+              "description" : "true after the user saw what goes with it and agreed."
+            },
+            "id" : {
+              "type" : "integer",
+              "description" : "Instead of a code: the item's id, for obstacles, messages and reviews."
+            },
+            "item" : {
+              "type" : "string",
+              "description" : "The item's code, such as D-007, G-003 or P-002."
+            },
+            "kind" : {
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
+              "type" : "string",
+              "description" : "Instead of a code: the kind of item, with id."
+            },
+            "reason" : {
+              "type" : "string",
+              "description" : "Optional: why it is archived."
+            },
+            "record_kind" : {
+              "type" : "string",
+              "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item."
+            }
+          },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Archive an item",
+          "readOnlyHint" : false,
+          "destructiveHint" : true,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "restore_item",
+        "title" : "Restore an item",
+        "description" : "Brings back an archived item. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "id" : {
+              "type" : "integer",
+              "description" : "Instead of a code: the item's id, for obstacles, messages and reviews."
+            },
+            "item" : {
+              "type" : "string",
+              "description" : "The item's code, such as D-007, G-003 or P-002."
+            },
+            "kind" : {
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
+              "type" : "string",
+              "description" : "Instead of a code: the kind of item, with id."
+            },
+            "record_kind" : {
+              "type" : "string",
+              "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item."
+            }
+          },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Restore an item",
+          "readOnlyHint" : false,
+          "destructiveHint" : true,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "undo_change",
+        "title" : "Undo a change",
+        "description" : "Undoes one change made through Claude in the last 7 days, from list_my_changes. A saved timeline is undone as a whole. Refused if the item was changed again since. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "change_id" : {
+              "type" : "integer",
+              "description" : "The change id from list_my_changes."
+            }
+          },
+          "required" : [ "change_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Undo a change",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "list_my_changes",
+        "title" : "Changes made through Claude",
+        "description" : "The changes made through Claude in the last 7 days, newest first, with change ids for undo_change.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : { },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Changes made through Claude",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "set_today",
+        "title" : "Set today's focus",
+        "description" : "Replaces today's Focus with up to three steps or tasks, in this order. An empty list clears it. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "date" : {
+              "type" : "string",
+              "description" : "Optional day, YYYY-MM-DD. Default today."
+            },
+            "items" : {
+              "maxItems" : 3,
+              "items" : {
+                "type" : "string"
+              },
+              "description" : "Step or task codes in order, such as T-004 or S-007.",
+              "type" : "array",
+              "minItems" : 1
+            }
+          },
+          "required" : [ "items" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Set today's focus",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "close_day",
+        "title" : "Close the day",
+        "description" : "Saves the day's review (what got done, what slipped, what is blocked, lessons, next actions). applied, lesson and what_happened go to the Daily Log and grateful_for to the gratitude journal: those parts are private reflections and need the reflections permission and the user's AI consent. Ask the user before calling, and send only what they said.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "applied" : {
+              "enum" : [ "YES", "PARTLY", "NO" ],
+              "type" : "string",
+              "description" : "Private reflection: did the user put today's lesson into practice?"
+            },
+            "blocked" : {
+              "type" : "string",
+              "description" : "What is blocked."
+            },
+            "completed" : {
+              "type" : "string",
+              "description" : "What got done."
+            },
+            "date" : {
+              "type" : "string",
+              "description" : "Optional day, YYYY-MM-DD. Default today."
+            },
+            "delayed" : {
+              "type" : "string",
+              "description" : "What slipped."
+            },
+            "grateful_for" : {
+              "type" : "string",
+              "description" : "Private reflection: something the user is grateful for."
+            },
+            "lesson" : {
+              "type" : "string",
+              "description" : "Private reflection: the day's lesson, for the Daily Log."
+            },
+            "lessons" : {
+              "type" : "string",
+              "description" : "Lessons for the review."
+            },
+            "next_actions" : {
+              "type" : "string",
+              "description" : "The next actions for tomorrow."
+            },
+            "summary" : {
+              "type" : "string",
+              "description" : "How the day went, in a sentence or two."
+            },
+            "what_happened" : {
+              "type" : "string",
+              "description" : "Private reflection: what happened, for the Daily Log."
+            }
+          },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Close the day",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "describe_kinds",
+        "title" : "Kinds of records",
+        "description" : "Lists every other kind of record in Vision Mapping that Claude can use (milestones, habits, checklists, follow-ups, inner blockers, Streamline reviews, saved reports, journals and more), each with what Claude can do and its action names. Call it again with kind to get that kind's fields (type, allowed values, required), views and action inputs before add_record, update_record or run_action. For vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages and reviews, use their own tools (update_dream, update_task, …) to change them.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "kind" : {
+              "type" : "string",
+              "description" : "Optional: one kind, to get its fields, views and action inputs."
+            }
+          },
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Kinds of records",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "list_records",
+        "title" : "List records of a kind",
+        "description" : "Lists the user's records of one kind from describe_kinds, up to 50.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "include_archived" : {
+              "type" : "boolean",
+              "description" : "Also list archived records."
+            },
+            "kind" : {
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
+            },
+            "parent" : {
+              "type" : "string",
+              "description" : "Optional: the parent's code or id, such as D-003 for a dream's milestones."
+            }
+          },
+          "required" : [ "kind" ],
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "List records of a kind",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "get_record",
+        "title" : "Read one record",
+        "description" : "Reads one record of a kind from describe_kinds, or one of its views.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "id" : {
+              "type" : "string",
+              "description" : "The record's id; a parent's code for one-per-parent kinds; a date for daily kinds."
+            },
+            "kind" : {
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
+            },
+            "view" : {
+              "type" : "string",
+              "description" : "Optional: one of the kind's views from describe_kinds, such as activity."
+            }
+          },
+          "required" : [ "kind" ],
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "Read one record",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "add_record",
+        "title" : "Add a record",
+        "description" : "Adds a record of a kind from describe_kinds, with the app's rules. Ask the user before calling. For vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages and reviews, use their own tools (update_dream, update_task, …) to change them.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "fields" : {
+              "type" : "object",
+              "description" : "Field names and values, from describe_kinds."
+            },
+            "kind" : {
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
+            },
+            "parent" : {
+              "type" : "string",
+              "description" : "The parent's code or id, when the kind has one."
+            }
+          },
+          "required" : [ "kind" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Add a record",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "update_record",
+        "title" : "Change a record",
+        "description" : "Changes only the fields sent on a record of a kind from describe_kinds; answers the values before and after. Ask the user before calling. For vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages and reviews, use their own tools (update_dream, update_task, …) to change them.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "fields" : {
+              "type" : "object",
+              "description" : "Only the fields to change."
+            },
+            "id" : {
+              "type" : "string",
+              "description" : "The record's id, as for get_record."
+            },
+            "kind" : {
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
+            }
+          },
+          "required" : [ "kind", "fields" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Change a record",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "run_action",
+        "title" : "Run an action",
+        "description" : "Runs one of a kind's actions from describe_kinds, such as snooze, check, complete_stage or finalize. Actions are not undone by undo_change: say so to the user first. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "action" : {
+              "type" : "string",
+              "description" : "The action, from describe_kinds."
+            },
+            "id" : {
+              "type" : "string",
+              "description" : "The record's id, for actions on one record."
+            },
+            "inputs" : {
+              "type" : "object",
+              "description" : "The action's inputs, from describe_kinds."
+            },
+            "kind" : {
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
+            }
+          },
+          "required" : [ "kind", "action" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Run an action",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "get_insight",
+        "title" : "Get an insight view",
+        "description" : "Reads one of the app's summary views: catch_up (what fell behind: late and stuck items, reviews and follow-ups due, each with the tool that moves it on), dashboard, progress, insights, streamline_results, management_report, work_style, partner_balance, weekly_summary, monthly_summary, growth_dashboard, plan_status, profile_assessment, chain_full_check, chain_plans, learning_journey, next_module; V74: check_item (the app's rules on a D-/G-/S-/T- id, or a dream draft), support_match (who can help with an obstacle), priorities, changes_since (since a date or last_visit), calendar (dated items from..to), daily_routine (wisdom routine, top three, next dream step), growth_settings and time_check. weekly_summary and monthly_summary draw on private reflections and need the reflections permission.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "date" : {
+              "type" : "string",
+              "description" : "Optional day for progress or weekly_summary, YYYY-MM-DD."
+            },
+            "draft" : {
+              "type" : "object",
+              "description" : "For check_item: an unsaved dream's title, why_important, success_definition, target_date and priority."
+            },
+            "dream" : {
+              "type" : "string",
+              "description" : "Optional dream code for calendar."
+            },
+            "from" : {
+              "type" : "string",
+              "description" : "Optional start for dashboard or management_report, YYYY-MM-DD."
+            },
+            "id" : {
+              "type" : "string",
+              "description" : "For check_item or support_match: a code such as T-004, or an obstacle id."
+            },
+            "month" : {
+              "type" : "string",
+              "description" : "Optional month for monthly_summary, YYYY-MM."
+            },
+            "period" : {
+              "type" : "string",
+              "description" : "Optional period for management_report, such as THIS_MONTH."
+            },
+            "query" : {
+              "type" : "string",
+              "description" : "Optional words to search insights for."
+            },
+            "since" : {
+              "type" : "string",
+              "description" : "For changes_since: YYYY-MM-DD or last_visit (default)."
+            },
+            "to" : {
+              "type" : "string",
+              "description" : "Optional end for dashboard or management_report, YYYY-MM-DD."
+            },
+            "type" : {
+              "type" : "string",
+              "description" : "For support_match: what is missing, such as MONEY or SKILL."
+            },
+            "view" : {
+              "enum" : [ "catch_up", "dashboard", "progress", "insights", "streamline_results", "management_report", "work_style", "partner_balance", "weekly_summary", "monthly_summary", "growth_dashboard", "plan_status", "profile_assessment", "chain_full_check", "chain_plans", "learning_journey", "next_module", "check_item", "support_match", "priorities", "changes_since", "calendar", "daily_routine", "growth_settings", "time_check" ],
+              "type" : "string",
+              "description" : "Which view."
+            }
+          },
+          "required" : [ "view" ],
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "Get an insight view",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "export_file",
+        "title" : "Get a file",
+        "description" : "Makes a file and answers a one-time download link that works for 10 minutes: what workbook (the whole plan as Excel), report (a saved report as pdf or excel), calendar (dated items from..to as an .ics file for any calendar app) or account (all the user's records as csv zip or pdf; needs the reflections permission). Give the user the link; do not open it yourself.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "dream" : {
+              "type" : "string",
+              "description" : "For calendar: optional dream code."
+            },
+            "format" : {
+              "enum" : [ "pdf", "excel", "csv" ],
+              "type" : "string",
+              "description" : "For a report: pdf (default) or excel. For account: csv (default) or pdf."
+            },
+            "from" : {
+              "type" : "string",
+              "description" : "For calendar: first day, YYYY-MM-DD."
+            },
+            "report" : {
+              "type" : "string",
+              "description" : "For a report: the saved report's code or id."
+            },
+            "to" : {
+              "type" : "string",
+              "description" : "For calendar: last day, YYYY-MM-DD."
+            },
+            "what" : {
+              "enum" : [ "workbook", "report", "calendar", "account" ],
+              "type" : "string",
+              "description" : "Which file."
+            }
+          },
+          "required" : [ "what" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Get a file",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      } ]
+    }
+  },
+  "prompts/list" : {
+    "jsonrpc" : "2.0",
+    "id" : 1,
+    "result" : {
+      "prompts" : [ {
+        "name" : "plan_my_day",
+        "title" : "Plan my day",
+        "description" : "Look at today and what fell behind, then choose up to three things to focus on.",
+        "arguments" : [ ]
+      }, {
+        "name" : "close_my_day",
+        "title" : "Close my day",
+        "description" : "Look back on today: what got done, what slipped, and the next actions for tomorrow.",
+        "arguments" : [ ]
+      }, {
+        "name" : "weekly_review",
+        "title" : "Weekly review",
+        "description" : "Look back on the week: goals that moved, overdue and blocked work, follow-ups, next week's top three.",
+        "arguments" : [ ]
+      }, {
+        "name" : "monthly_review",
+        "title" : "Monthly review",
+        "description" : "Look at each dream: still important, raise it, pause it, or add a new one; and what help is missing.",
+        "arguments" : [ ]
+      }, {
+        "name" : "plan_12_months",
+        "title" : "Plan 12 months",
+        "description" : "Lay out one dream's goals and steps over the next 12 months, as a timeline to check before saving.",
+        "arguments" : [ {
+          "name" : "dream",
+          "description" : "The dream's code or title.",
+          "required" : true
+        } ]
+      }, {
+        "name" : "get_unstuck",
+        "title" : "Get unstuck",
+        "description" : "Find what blocks one task or step, who can help, and draft a message to them.",
+        "arguments" : [ {
+          "name" : "item",
+          "description" : "The blocked task or step's code, such as T-045.",
+          "required" : true
+        } ]
+      }, {
+        "name" : "clarify_dream",
+        "title" : "Clarify a dream",
+        "description" : "Ask the coaching questions until a dream passes the app's checks.",
+        "arguments" : [ {
+          "name" : "dream",
+          "description" : "The dream's code, or a new dream in a few words.",
+          "required" : true
+        } ]
+      }, {
+        "name" : "break_down",
+        "title" : "Break it down",
+        "description" : "Turn a goal into 3 to 10 steps, or a complex step into tasks, and show them before saving.",
+        "arguments" : [ {
+          "name" : "item",
+          "description" : "A goal (G-) or step (S-) code.",
+          "required" : true
+        } ]
+      }, {
+        "name" : "partner_outreach",
+        "title" : "Ask a partner for help",
+        "description" : "Draft a message to a partner, ready to send by email, and mark it sent afterwards.",
+        "arguments" : [ {
+          "name" : "partner",
+          "description" : "The partner's code or name.",
+          "required" : true
+        }, {
+          "name" : "about",
+          "description" : "What you need help with, in a few words.",
+          "required" : false
+        } ]
+      }, {
+        "name" : "plan_my_week",
+        "title" : "Plan my week",
+        "description" : "Choose this week's work and put the dates in my calendar if I want.",
+        "arguments" : [ ]
+      }, {
+        "name" : "bring_in_my_plan",
+        "title" : "Bring in a plan",
+        "description" : "Turn a plan written somewhere else into dreams, goals, steps and tasks, checked before saving.",
+        "arguments" : [ {
+          "name" : "plan",
+          "description" : "The plan, pasted as text or a list.",
+          "required" : true
+        } ]
+      }, {
+        "name" : "wisdom_morning",
+        "title" : "Wisdom morning",
+        "description" : "Start the day with today's chapter and verse, one action, and the top three.",
+        "arguments" : [ ]
+      }, {
+        "name" : "wisdom_evening",
+        "title" : "Wisdom evening",
+        "description" : "End the day: rate the top three and, if allowed, write the evening reflection.",
+        "arguments" : [ ]
+      }, {
+        "name" : "mentoring_session",
+        "title" : "Mentoring session",
+        "description" : "Go through the next mentoring session and agree its action step.",
+        "arguments" : [ ]
+      }, {
+        "name" : "chain_cutting_week",
+        "title" : "Chain-cutting week",
+        "description" : "Look at the focus chain, choose this week's action and the counter-statement.",
+        "arguments" : [ ]
+      }, {
+        "name" : "growth_weekly_review",
+        "title" : "Growth weekly review",
+        "description" : "One weekly review with every figure of the three growth systems.",
+        "arguments" : [ ]
+      }, {
+        "name" : "growth_monthly_review",
+        "title" : "Growth monthly review",
+        "description" : "Look at the month: verse patterns, does the vision still fit, and the focus for next month.",
+        "arguments" : [ ]
+      } ]
+    }
+  },
+  "resources/list" : {
+    "jsonrpc" : "2.0",
+    "id" : 1,
+    "result" : {
+      "resources" : [ {
+        "uri" : "vms://method",
+        "name" : "method",
+        "title" : "The Vision Mapping method",
+        "description" : "The hierarchy from vision area to task, and the rules each level follows.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://coaching-questions",
+        "name" : "coaching-questions",
+        "title" : "Coaching questions",
+        "description" : "Questions to ask for a new dream, goal, step or blocked task.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://review-questions",
+        "name" : "review-questions",
+        "title" : "Review questions",
+        "description" : "The daily, weekly and monthly review questions.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://support-types",
+        "name" : "support-types",
+        "title" : "Support for each obstacle type",
+        "description" : "Which kind of partner or resource fits each kind of obstacle.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://message-template",
+        "name" : "message-template",
+        "title" : "Message to a partner",
+        "description" : "The parts of a request for help and the message they make.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://growth/six-chains",
+        "name" : "six-chains",
+        "title" : "The six chains",
+        "description" : "The six chains that hold people back, and the 18 statements of the full check.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://growth/profiles",
+        "name" : "profiles",
+        "title" : "Drifter, pursuer, achiever",
+        "description" : "The ten profile statements and what each profile means.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://growth/diligence",
+        "name" : "diligence",
+        "title" : "Diligence questions",
+        "description" : "The ten diligence checks of a review.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://growth/session-path",
+        "name" : "session-path",
+        "title" : "Mentoring sessions",
+        "description" : "The mentoring sessions in order, with each one's action step.",
+        "mimeType" : "text/markdown"
+      }, {
+        "uri" : "vms://growth/launch-stages",
+        "name" : "launch-stages",
+        "title" : "Launch stages",
+        "description" : "How far a dream is, from launch pad to orbit.",
+        "mimeType" : "text/markdown"
+      } ]
+    }
+  },
+  "resources/templates/list" : {
+    "jsonrpc" : "2.0",
+    "id" : 1,
+    "result" : {
+      "resourceTemplates" : [ {
+        "uriTemplate" : "vms://plan/{dream}",
+        "name" : "plan",
+        "title" : "Plan of one dream",
+        "description" : "One dream's goals, steps and tasks, read when asked. Give the dream code, such as D-001.",
+        "mimeType" : "application/json"
+      }, {
+        "uriTemplate" : "vms://today",
+        "name" : "today",
+        "title" : "Today",
+        "description" : "Today's focus, what is due and what fell behind, read when asked.",
+        "mimeType" : "application/json"
+      }, {
+        "uriTemplate" : "vms://week",
+        "name" : "week",
+        "title" : "This week",
+        "description" : "This week's plan, read when asked.",
+        "mimeType" : "application/json"
+      } ]
+    }
+  }
+}

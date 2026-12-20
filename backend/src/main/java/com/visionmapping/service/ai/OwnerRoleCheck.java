@@ -2,7 +2,7 @@ package com.visionmapping.service.ai;
 
 import com.visionmapping.service.AiSettingsService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**

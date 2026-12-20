@@ -1,11 +1,8 @@
 package com.visionmapping.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.ModuleCompletionRequest;
-import com.visionmapping.dto.response.LearningModuleDetailResponse;
 import com.visionmapping.dto.response.LearningModuleDetailResponse.Field;
+import com.visionmapping.dto.response.LearningModuleDetailResponse;
 import com.visionmapping.dto.response.LearningModuleSummaryResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.LearningModule;
@@ -38,9 +35,12 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * FR-72: the fifteen modules, unlocked strictly in position order. A lock only
@@ -218,7 +218,7 @@ public class LearningModuleService {
                 throw new BusinessRuleException("That module's exercise is full. Remove a row there first.");
             }
             return json;
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not serialize exercise rows", exception);
         }
     }
@@ -317,7 +317,7 @@ public class LearningModuleService {
                 throw new BusinessRuleException("This exercise is too long to save. Remove a row or shorten it.");
             }
             return json;
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not serialize exercise rows", exception);
         }
     }
@@ -359,7 +359,7 @@ public class LearningModuleService {
     private <T> T parse(String json, TypeReference<T> type) {
         try {
             return objectMapper.readValue(json, type);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not read stored module JSON", exception);
         }
     }

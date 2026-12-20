@@ -225,6 +225,16 @@ security log.
 
 **Abuse cases.** CAC-01 to CAC-08 in [UAT_V72.md](UAT_V72.md); CAC-09 to CAC-14 in [UAT_V72_1.md](UAT_V72_1.md); CAC-15 to CAC-20 in [UAT_V73.md](UAT_V73.md); CAC-21 to CAC-25 in [UAT_V74.md](UAT_V74.md).
 
+## 9. Framework and dependencies (V75)
+
+| Threat | Mitigation |
+|---|---|
+| A known flaw in the web framework is exploited | Backend on Spring Boot 4.2.1 (Spring Framework 7.1, Spring Security 7.2, Tomcat 11); no hand-pinned framework versions to forget; Trivy scans the image and fails CI on a fixable High or Critical finding; `.trivyignore.yaml` accepts nothing (V75 removed CVE-2026-47884 and CVE-2026-47890) |
+| A framework upgrade silently opens or closes a path | `AccessControlSweepTests`, `ControllerRulesTest` and the security flow tests run unchanged on every build; the ZAP baseline scans the deployed API |
+| A framework upgrade changes the JSON a client trusts (dates, nulls, field names) | Jackson 3 runs with Spring Boot's Jackson 2 defaults (`spring.jackson.use-jackson2-defaults`); `UpgradeBaselineFlowTests` compares the OpenAPI document and the MCP answers with recorded files |
+| Migrations stop running after the module split and the app starts on an old schema | `spring-boot-starter-flyway`; Hibernate `validate` refuses to start on a schema that does not match; `UpgradeBaselineFlowTests` checks that every migration ran |
+| A library keeps an old Jackson 2 with its own flaws | Only `anthropic-java` and `jjwt-jackson` use Jackson 2, at the version Spring Boot manages (2.21.9); VMS code imports no Jackson 2 databind class |
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |

@@ -24,16 +24,16 @@ import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.ProgressOverride;
 import com.visionmapping.service.support.ProverbsText;
 import com.visionmapping.util.Copies;
-import java.util.ArrayList;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

@@ -1,0 +1,177 @@
+{
+  "sheets" : [ {
+    "name" : "Dashboard",
+    "firstRow" : [ "Metric", "Value" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Vision Areas",
+    "firstRow" : [ "ID", "Code", "Name", "Description", "Priority", "Status" ],
+    "dataValidations" : 2,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Dreams",
+    "firstRow" : [ "ID", "Code", "Vision Area ID", "Title", "Why Important", "Success Definition", "Type", "Priority", "Target Date", "Status", "Start Date" ],
+    "dataValidations" : 3,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Goals",
+    "firstRow" : [ "ID", "Code", "Dream ID", "Title", "Success Criteria", "Priority", "Target Date", "Status", "Progress", "Start Date" ],
+    "dataValidations" : 2,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Steps",
+    "firstRow" : [ "ID", "Code", "Goal ID", "Title", "Sequence", "Complex", "Priority", "Target Date", "Status", "Progress", "Owner", "Source", "Start Date" ],
+    "dataValidations" : 3,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Tasks",
+    "firstRow" : [ "ID", "Code", "Step ID", "Title", "Owner", "Priority", "Start Date", "Due Date", "Status", "Progress", "Blocker", "Next Action", "Energy", "Started", "Cycle Days", "Source", "Planned Week" ],
+    "dataValidations" : 3,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Timeline",
+    "firstRow" : [ "Level", "Code", "Title", "Start", "End", "1 Mar" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 2,
+    "frozen" : true
+  }, {
+    "name" : "Partners",
+    "firstRow" : [ "ID", "Code", "Name", "Role", "Organization", "Email", "Support Type", "Offer Type", "Status", "Notes" ],
+    "dataValidations" : 3,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Communication",
+    "firstRow" : [ "ID", "Partner ID", "Audience", "Purpose", "Subject", "Request", "Message", "Status", "Follow Up" ],
+    "dataValidations" : 1,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Reviews",
+    "firstRow" : [ "ID", "Type", "Date", "Vision Area ID", "Dream ID", "Summary", "Next Actions" ],
+    "dataValidations" : 1,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Obstacles",
+    "firstRow" : [ "ID", "Dream ID", "Goal ID", "Step ID", "Task ID", "Title", "Type", "Severity", "Status", "Solution", "Placed on" ],
+    "dataValidations" : 3,
+    "conditionalFormats" : 1,
+    "frozen" : true
+  }, {
+    "name" : "Helpers",
+    "firstRow" : [ "ID", "Code", "Category", "Kind", "Name", "Details", "Link", "Partner ID", "Reference Code" ],
+    "dataValidations" : 2,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Obstacle Helpers",
+    "firstRow" : [ "Obstacle ID", "Helper ID", "Help Status", "Note" ],
+    "dataValidations" : 1,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Progress Logs",
+    "firstRow" : [ "ID", "Task ID", "Before", "After", "Note", "Logged At" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Streamline",
+    "firstRow" : [ "Review", "Goal or Step", "Review Status", "Code", "Title", "Asked For By", "Verdict", "Decision", "Simplified", "Speed-up", "Automation", "Cut At", "Brought Back At", "Started From", "Owner Unnamed", "Result at 90 Days" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Daily Log",
+    "firstRow" : [ "Date", "Chapter", "Read", "Action", "Top Step ID", "Step Done", "Minutes", "Applied", "Lesson", "Routine Seconds", "What Happened" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Verses",
+    "firstRow" : [ "ID", "Reference", "Own Words", "Life Area", "Why It Matters", "Verse of the Day", "Date", "Chapter", "Verse", "Verse Text" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Profile Assessments",
+    "firstRow" : [ "ID", "Taken On", "Answers", "Total", "Band" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Chain Checks",
+    "firstRow" : [ "ID", "Taken On", "Answers", "Scores", "Focus Chain" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Chain Plans",
+    "firstRow" : [ "Chain", "Limiting Belief", "Truer Statement", "This Week's Action", "Status" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Goal Gaps",
+    "firstRow" : [ "ID", "Goal ID", "Type", "Description", "Source", "Source Needed", "Partner ID", "Helper ID", "Resource Type", "Closed At" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Setbacks",
+    "firstRow" : [ "ID", "Goal ID", "Date", "What Happened", "Result", "Causes", "Lesson", "Next Try", "Status" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Criticism Log",
+    "firstRow" : [ "ID", "Date", "Source", "What Was Said", "Useful Part", "Change Planned" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Character Log",
+    "firstRow" : [ "ID", "Date", "Quality", "Situation", "What I Did", "Result" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Relationship Log",
+    "firstRow" : [ "ID", "Date", "Person", "What Happened", "Listened First", "Answered Gently", "Admitted My Part", "Did Good", "Status", "Outcome" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Passion Checks",
+    "firstRow" : [ "Week Start", "Dream ID", "Energy", "Why It Matters" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Monthly Checks",
+    "firstRow" : [ "Month Start", "Vision Still Fits", "Checked On", "Focus Next Month" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Partner Status Changes",
+    "firstRow" : [ "Partner ID", "From Status", "To Status", "Changed At" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Instructions",
+    "firstRow" : [ "Topic", "Instruction" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  } ]
+}

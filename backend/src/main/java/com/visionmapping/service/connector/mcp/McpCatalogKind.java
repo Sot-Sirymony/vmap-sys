@@ -1,6 +1,5 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.util.Copies;
 import java.util.List;
 import java.util.Map;
@@ -9,7 +8,8 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
 import lombok.Builder;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V73 (FR-73-01): one kind of record in the connector's catalogue, with the

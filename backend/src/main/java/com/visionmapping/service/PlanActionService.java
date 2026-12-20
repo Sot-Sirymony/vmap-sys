@@ -1,28 +1,28 @@
 package com.visionmapping.service;
 
-import com.visionmapping.dto.response.ObstacleResponse;
-import com.visionmapping.entity.Obstacle;
-import com.visionmapping.entity.enums.FollowUpSourceType;
-import com.visionmapping.entity.enums.ObstacleStatus;
-import com.visionmapping.repository.ObstacleRepository;
-import com.visionmapping.service.support.FollowUpRecorder;
 import com.visionmapping.dto.request.HelperActionRequest;
 import com.visionmapping.dto.request.PlanActionRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.response.CommunicationMessageResponse;
+import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.Goal;
+import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.FollowUpSourceType;
+import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
+import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.FollowUpRecorder;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

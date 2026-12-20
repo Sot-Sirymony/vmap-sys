@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -17,14 +15,16 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V17 phase 4 (BRD 17.0.0): a stuck task is broken into smaller tasks under
@@ -62,15 +62,15 @@ class TaskBreakdownFlowTests {
         List<String> codes = new ArrayList<>();
         for (JsonNode task : created) {
             assertThat(task.get("stepId").asLong()).isEqualTo(step);
-            assertThat(task.get("status").asText()).isEqualTo("NOT_STARTED");
+            assertThat(task.get("status").asString()).isEqualTo("NOT_STARTED");
             // Owner and priority come from the original when a row leaves them out.
-            assertThat(task.get("owner").asText()).isEqualTo("Dara");
-            assertThat(task.get("priority").asText()).isEqualTo("CRITICAL");
-            codes.add(task.get("code").asText());
+            assertThat(task.get("owner").asString()).isEqualTo("Dara");
+            assertThat(task.get("priority").asString()).isEqualTo("CRITICAL");
+            codes.add(task.get("code").asString());
         }
         JsonNode original = result.get("original");
         assertThat(original.get("archived").asBoolean()).isTrue();
-        assertThat(original.get("description").asText()).contains("Split into " + codes.get(0) + " to " + codes.get(2));
+        assertThat(original.get("description").asString()).contains("Split into " + codes.get(0) + " to " + codes.get(2));
 
         // Right after the original in the step's order: first, (original), three new, last.
         assertThat(sortOrder(token, first)).isLessThan(sortOrder(token, stuck));
@@ -91,7 +91,7 @@ class TaskBreakdownFlowTests {
                 "rows", List.of(row("Pick a date"), row("Book the room")))).andExpect(status().isCreated()));
 
         assertThat(result.get("original").get("archived").asBoolean()).isFalse();
-        assertThat(result.get("original").get("status").asText()).isEqualTo("NOT_STARTED");
+        assertThat(result.get("original").get("status").asString()).isEqualTo("NOT_STARTED");
     }
 
     @Test
@@ -169,8 +169,8 @@ class TaskBreakdownFlowTests {
                 .andExpect(status().isCreated()));
 
         JsonNode pick = result.get("created").get(0);
-        assertThat(pick.get("owner").asText()).isEqualTo("Sok");
-        assertThat(pick.get("priority").asText()).isEqualTo("LOW");
+        assertThat(pick.get("owner").asString()).isEqualTo("Sok");
+        assertThat(pick.get("priority").asString()).isEqualTo("LOW");
         assertThat(pick.get("listOrder").asInt()).isEqualTo(2);
         assertThat(result.get("created").get(1).get("listOrder").asInt()).isEqualTo(3);
         assertThat(taskField(token, last, "listOrder").asInt()).isEqualTo(4);
@@ -219,7 +219,7 @@ class TaskBreakdownFlowTests {
         List<String> notes = new ArrayList<>();
         logs.forEach(log -> {
             if (log.get("relatedTaskId").asLong() == taskId && !log.get("note").isNull()) {
-                notes.add(log.get("note").asText());
+                notes.add(log.get("note").asString());
             }
         });
         return notes;
@@ -256,6 +256,6 @@ class TaskBreakdownFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

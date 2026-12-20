@@ -24,7 +24,7 @@ public class AiStructuredRequests {
     private final AiSettingsService aiSettingsService;
     private final AiUsageLogRepository usageLogRepository;
     private final ClaudeClient claudeClient;
-    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final tools.jackson.databind.ObjectMapper objectMapper;
 
     public <T> T ask(AppUser user, String apiKey, String feature, String language, String records, String task, Class<T> type) {
         return askTracked(user, apiKey, feature, language, records, task, type).value();

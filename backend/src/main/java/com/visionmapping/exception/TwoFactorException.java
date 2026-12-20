@@ -1,8 +1,8 @@
 package com.visionmapping.exception;
 
 import java.io.Serial;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
-import org.springframework.lang.Nullable;
 
 /**
  * V21 (BRD 21.0.0): a two-factor answer the page acts on. {@code code} says what

@@ -4,9 +4,9 @@ import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonSchemaLocalValidation;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.http.StreamResponse;
 import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.AnthropicIoException;
-import com.anthropic.core.http.StreamResponse;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.helpers.BetaMessageAccumulator;
 import com.anthropic.models.beta.messages.BetaMessage;
@@ -19,8 +19,6 @@ import com.anthropic.models.beta.messages.StructuredMessage;
 import com.anthropic.models.beta.messages.StructuredOutputConfig;
 import com.anthropic.models.beta.messages.StructuredTextBlock;
 import com.visionmapping.exception.AiUnavailableException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.HexFormat;
@@ -31,6 +29,8 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V9 (BRD integration overview): the only place the app talks to Claude. The
@@ -210,7 +210,7 @@ public class ClaudeClient {
         } catch (AnthropicServiceException exception) {
             log.warn("Claude API answered {} for model {} (structured)", exception.statusCode(), model);
             throw new AiUnavailableException();
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             log.warn("Could not check a structured Claude answer: {}", exception.getOriginalMessage());
             throw new AiUnavailableException();
         } catch (AnthropicIoException | AnthropicInvalidDataException exception) {

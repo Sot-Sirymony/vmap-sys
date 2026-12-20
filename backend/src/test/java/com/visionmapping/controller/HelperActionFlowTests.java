@@ -8,23 +8,23 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V38.9: a task or step that acts on a helper of an obstacle, and a help status that follows it. */
 @SpringBootTest
@@ -46,10 +46,10 @@ class HelperActionFlowTests {
 
         JsonNode response = read(action(token, obstacleId, course, "TASK", "Complete Agile Crash Course").andExpect(status().isOk()));
         JsonNode link = response.get("helpers").get(0);
-        assertThat(link.get("helpStatus").asText()).isEqualTo("ASKED");
+        assertThat(link.get("helpStatus").asString()).isEqualTo("ASKED");
         JsonNode action = link.get("action");
-        assertThat(action.get("kind").asText()).isEqualTo("TASK");
-        assertThat(action.get("title").asText()).isEqualTo("Complete Agile Crash Course");
+        assertThat(action.get("kind").asString()).isEqualTo("TASK");
+        assertThat(action.get("title").asString()).isEqualTo("Complete Agile Crash Course");
         assertThat(action.get("stepId").asLong()).isEqualTo(plan.stepId());
         assertThat(action.get("dreamId").asLong()).isEqualTo(plan.dreamId());
         long taskId = action.get("id").asLong();
@@ -88,7 +88,7 @@ class HelperActionFlowTests {
 
         JsonNode action = read(action(token, obstacleId, mentor, "STEP", "Ask Dr Sok for a review").andExpect(status().isOk()))
                 .get("helpers").get(0).get("action");
-        assertThat(action.get("kind").asText()).isEqualTo("STEP");
+        assertThat(action.get("kind").asString()).isEqualTo("STEP");
         assertThat(action.get("goalId").asLong()).isEqualTo(plan.goalId());
         long stepId = action.get("id").asLong();
         mockMvc.perform(get("/api/v1/steps/" + stepId).header("Authorization", bearer(token))).andExpect(jsonPath("$.sequenceNumber").value(1));
@@ -242,8 +242,8 @@ class HelperActionFlowTests {
 
     private void setHelpStatus(String token, long obstacleId, long helperId, String status) throws Exception {
         JsonNode current = read(mockMvc.perform(get("/api/v1/obstacles/" + obstacleId).header("Authorization", bearer(token))));
-        Map<String, Object> body = new HashMap<>(Map.of("title", current.get("title").asText(), "obstacleType", current.get("obstacleType").asText(),
-                "severity", current.get("severity").asText(), "status", current.get("status").asText(),
+        Map<String, Object> body = new HashMap<>(Map.of("title", current.get("title").asString(), "obstacleType", current.get("obstacleType").asString(),
+                "severity", current.get("severity").asString(), "status", current.get("status").asString(),
                 "relatedStepId", current.get("relatedStepId").asLong()));
         body.put("helpers", List.of(Map.of("helperId", helperId, "helpStatus", status)));
         mockMvc.perform(put("/api/v1/obstacles/" + obstacleId).header("Authorization", bearer(token))
@@ -274,6 +274,6 @@ class HelperActionFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Action Test",
                                 "email", "helper-action-" + System.nanoTime() + "@example.com", "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

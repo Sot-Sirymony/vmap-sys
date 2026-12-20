@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,14 +14,16 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V46 (BRD 46): the start preview, the already-open path, Cancel, stage
@@ -58,7 +58,7 @@ class StreamlineUxFlowTests {
         Plan plan = plan();
         JsonNode preview = read(mockMvc.perform(get(BASE + "/preview?goalId=" + plan.goalId()).header("Authorization", bearer(plan)))
                 .andExpect(status().isOk()));
-        assertThat(preview.get("anchorType").asText()).isEqualTo("GOAL");
+        assertThat(preview.get("anchorType").asString()).isEqualTo("GOAL");
         assertThat(preview.get("steps").asInt()).isEqualTo(2);
         assertThat(preview.get("tasks").asInt()).isEqualTo(4);
         assertThat(preview.get("estimatedHours").decimalValue()).isEqualByComparingTo("8");
@@ -79,7 +79,7 @@ class StreamlineUxFlowTests {
         assertThat(preview.get("startable").asBoolean()).isFalse();
 
         JsonNode refusal = read(send(post(BASE), plan.token(), Map.of("goalId", plan.goalId())).andExpect(status().isBadRequest()));
-        assertThat(refusal.get("code").asText()).isEqualTo("STREAMLINE_REVIEW_OPEN");
+        assertThat(refusal.get("code").asString()).isEqualTo("STREAMLINE_REVIEW_OPEN");
         assertThat(refusal.get("openReviewId").asLong()).isEqualTo(reviewId);
     }
 
@@ -103,13 +103,13 @@ class StreamlineUxFlowTests {
         JsonNode emptyPreview = read(mockMvc.perform(get(BASE + "/preview?stepId=" + empty).header("Authorization", bearer(plan)))
                 .andExpect(status().isOk()));
         assertThat(emptyPreview.get("startable").asBoolean()).isFalse();
-        assertThat(emptyPreview.get("reason").asText()).contains("no open tasks");
+        assertThat(emptyPreview.get("reason").asString()).contains("no open tasks");
 
         jdbc.update("update vision_steps set archived = true where id = ?", empty);
         JsonNode archived = read(mockMvc.perform(get(BASE + "/preview?stepId=" + empty).header("Authorization", bearer(plan)))
                 .andExpect(status().isOk()));
         assertThat(archived.get("startable").asBoolean()).isFalse();
-        assertThat(archived.get("reason").asText()).isEqualTo("Restore it before streamlining it.");
+        assertThat(archived.get("reason").asString()).isEqualTo("Restore it before streamlining it.");
     }
 
     // ---------- FR-46-04: cancel ----------
@@ -122,7 +122,7 @@ class StreamlineUxFlowTests {
         long reviewId = review.get("id").asLong();
 
         JsonNode cancelled = read(send(post(BASE + "/" + reviewId + "/cancel"), plan.token(), Map.of()).andExpect(status().isOk()));
-        assertThat(cancelled.get("status").asText()).isEqualTo("CANCELLED");
+        assertThat(cancelled.get("status").asString()).isEqualTo("CANCELLED");
         assertThat(cancelled.get("cancellable").asBoolean()).isFalse();
         JsonNode list = read(mockMvc.perform(get(BASE).header("Authorization", bearer(plan))).andExpect(status().isOk()));
         assertThat(list).isEmpty();
@@ -143,7 +143,7 @@ class StreamlineUxFlowTests {
                 .andExpect(status().isOk()));
         assertThat(answered.get("cancellable").asBoolean()).isFalse();
         JsonNode refused = read(send(post(BASE + "/" + reviewId + "/cancel"), plan.token(), Map.of()).andExpect(status().isBadRequest()));
-        assertThat(refused.get("detail").asText()).contains("Stop this review");
+        assertThat(refused.get("detail").asString()).contains("Stop this review");
 
         Plan stranger = plan();
         send(post(BASE + "/" + reviewId + "/cancel"), stranger.token(), Map.of()).andExpect(status().isNotFound());
@@ -216,7 +216,7 @@ class StreamlineUxFlowTests {
         assertThat(kept.get("stages").get(1).get("left")).hasSize(1);
         JsonNode refusal = read(send(post(BASE + "/" + reviewId + "/stages/2/complete"), plan.token(), Map.of())
                 .andExpect(status().isBadRequest()));
-        assertThat(refusal.get("detail").asText()).contains("(say why you keep it)");
+        assertThat(refusal.get("detail").asString()).contains("(say why you keep it)");
 
         send(put(BASE + "/" + reviewId + "/items/" + items.get(5)), plan.token(), Map.of("keepReason", "The bank asks for it"))
                 .andExpect(status().isOk());
@@ -238,7 +238,7 @@ class StreamlineUxFlowTests {
 
         JsonNode self = find(read(send(put(path), plan.token(), Map.of("requirementSource", "SELF", "verdict", "NEEDED"))
                 .andExpect(status().isOk())).get("items"), item);
-        assertThat(self.get("requirementOwner").asText()).isEqualTo(FULL_NAME);
+        assertThat(self.get("requirementOwner").asString()).isEqualTo(FULL_NAME);
 
         JsonNode partner = find(read(send(put(path), plan.token(), Map.of("requirementSource", "PARTNER"))
                 .andExpect(status().isOk())).get("items"), item);
@@ -247,7 +247,7 @@ class StreamlineUxFlowTests {
         // A name typed in the same request wins.
         JsonNode typed = find(read(send(put(path), plan.token(), Map.of("requirementSource", "SELF", "requirementOwner", "Me"))
                 .andExpect(status().isOk())).get("items"), item);
-        assertThat(typed.get("requirementOwner").asText()).isEqualTo("Me");
+        assertThat(typed.get("requirementOwner").asString()).isEqualTo("Me");
     }
 
     @Test
@@ -259,7 +259,7 @@ class StreamlineUxFlowTests {
         review.get("items").forEach(item -> items.add(item.get("id").asLong()));
         JsonNode answered = read(send(put(BASE + "/" + reviewId + "/items/bulk"), plan.token(),
                 Map.of("itemIds", items, "requirementSource", "SELF", "verdict", "NEEDED")).andExpect(status().isOk()));
-        answered.get("items").forEach(item -> assertThat(item.get("requirementOwner").asText()).isEqualTo(FULL_NAME));
+        answered.get("items").forEach(item -> assertThat(item.get("requirementOwner").asString()).isEqualTo(FULL_NAME));
         assertThat(answered.get("stages").get(0).get("left")).isEmpty();
         send(post(BASE + "/" + reviewId + "/stages/1/complete"), plan.token(), Map.of()).andExpect(status().isOk());
     }
@@ -363,7 +363,7 @@ class StreamlineUxFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", FULL_NAME, "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

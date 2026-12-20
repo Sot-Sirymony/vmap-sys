@@ -1,7 +1,5 @@
 package com.visionmapping.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.PageSize;
@@ -20,6 +18,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V66 (GS-FR-33, GS-NFR-07): every record of the user's data export as a zip
@@ -119,7 +119,7 @@ public class AccountFilesService {
     static String csv(List<JsonNode> records) {
         Set<String> columns = new LinkedHashSet<>();
         for (JsonNode record : records) {
-            record.fieldNames().forEachRemaining(columns::add);
+            columns.addAll(record.propertyNames());
         }
         StringBuilder text = new StringBuilder();
         text.append(String.join(",", columns.stream().map(AccountFilesService::quoted).toList())).append("\r\n");
@@ -138,7 +138,7 @@ public class AccountFilesService {
         if (value == null || value.isNull() || value.isMissingNode()) {
             return "";
         }
-        return value.isValueNode() ? value.asText() : value.toString();
+        return value.isValueNode() ? value.asString("") : value.toString();
     }
 
     private static String safe(String value) {

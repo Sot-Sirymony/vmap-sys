@@ -15,8 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.security.PermissionService;
 import com.visionmapping.service.mail.InvitationMailer;
 import com.visionmapping.service.mail.PasswordResetMailer;
@@ -29,8 +27,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -38,6 +36,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V23 (BRD 23.0.0) phase 5: Add user by invitation, accepting it, edit, resend,
@@ -93,8 +93,8 @@ class AdminUserLifecycleFlowTests {
                 .andExpect(status().isCreated()));
 
         long id = detail.get("account").get("id").asLong();
-        assertThat(detail.get("account").get("role").asText()).isEqualTo("USER");
-        assertThat(detail.get("createdBy").asText()).isEqualTo("Person ADMIN");
+        assertThat(detail.get("account").get("role").asString()).isEqualTo("USER");
+        assertThat(detail.get("createdBy").asString()).isEqualTo("Person ADMIN");
         assertThat(detail.get("invitationPending").asBoolean()).isTrue();
         assertThat(detail.get("invitationExpiresAt").isNull()).isFalse();
         assertThat(jdbc.queryForObject("select password_set from app_users where id = ?", Boolean.class, id)).isFalse();
@@ -149,8 +149,8 @@ class AdminUserLifecycleFlowTests {
         JsonNode detail = read(send(post("/api/admin/users"), admin.token(),
                 Map.of("fullName", "New Coach", "email", unique("coach"), "role", "COACH")).andExpect(status().isCreated()));
 
-        assertThat(detail.get("account").get("role").asText()).isEqualTo("COACH");
-        assertThat(detail.get("account").get("twoFactor").asText()).isEqualTo("DUE");
+        assertThat(detail.get("account").get("role").asString()).isEqualTo("COACH");
+        assertThat(detail.get("account").get("twoFactor").asString()).isEqualTo("DUE");
     }
 
     @Test
@@ -228,7 +228,7 @@ class AdminUserLifecycleFlowTests {
         JsonNode detail = read(send(patch("/api/admin/users/" + dara.id()), admin.token(),
                 Map.of("fullName", "Dara Renamed", "cohortId", cohortId)).andExpect(status().isOk()));
 
-        assertThat(detail.get("account").get("fullName").asText()).isEqualTo("Dara Renamed");
+        assertThat(detail.get("account").get("fullName").asString()).isEqualTo("Dara Renamed");
         assertThat(detail.get("account").get("cohortId").asLong()).isEqualTo(cohortId);
         assertThat(lastEventDetail("USER_UPDATED", dara.id())).isEqualTo("fullName, cohort");
 
@@ -312,7 +312,7 @@ class AdminUserLifecycleFlowTests {
                 .andExpect(status().isCreated());
         jdbc.update("update app_users set role = ? where email = ?", role, email);
         long id = jdbc.queryForObject("select id from app_users where email = ?", Long.class, email);
-        return new Person(id, email, read(login(email, PASSWORD).andExpect(status().isOk())).get("token").asText());
+        return new Person(id, email, read(login(email, PASSWORD).andExpect(status().isOk())).get("token").asString());
     }
 
     /** The token from the latest invitation emailed to this address. */

@@ -1,7 +1,5 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.visionmapping.security.ConnectorAuthentication;
 import com.visionmapping.service.connector.ConnectorScopes;
 import com.visionmapping.service.support.EntityLookup;
@@ -15,10 +13,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * V73 (FR-73-01 to 08): the record catalogue. Every kind any contributor
@@ -178,8 +178,8 @@ public class McpCatalog {
         String upper = ref.strip().toUpperCase(Locale.ROOT);
         for (Object item : kind.list().apply(new McpCatalogKind.Query(null, true))) {
             JsonNode node = support.merge().tree(item);
-            if (upper.equals(node.path("code").asText(null)) || upper.equals(node.path("referenceCode").asText(null))) {
-                return node.path("id").asLong();
+            if (upper.equals(node.path("code").asString(null)) || upper.equals(node.path("referenceCode").asString(null))) {
+                return node.path("id").asLong(0);
             }
         }
         throw new McpToolException("No " + kind.label() + " matches \"" + ref + "\". Use list_records to see them.");
@@ -329,7 +329,7 @@ public class McpCatalog {
         Object request = support.valid(support.merge().merge(Map.of(), Objects.requireNonNull(kind.requestType()), changes));
         Object added = Objects.requireNonNull(kind.add()).apply(parentId, request);
         JsonNode node = support.merge().tree(added);
-        Long id = kind.key() == McpCatalogKind.Key.ID ? node.path("id").asLong() : Objects.requireNonNullElse(parentId, 0L);
+        Long id = kind.key() == McpCatalogKind.Key.ID ? node.path("id").asLong(0) : Objects.requireNonNullElse(parentId, 0L);
         support.recordChange(tool, kind.store(), id, code(node), "added", null, batchId);
         return added;
     }
@@ -412,8 +412,8 @@ public class McpCatalog {
 
     @Nullable
     static String code(JsonNode node) {
-        String code = node.path("code").asText(null);
-        return code == null ? node.path("referenceCode").asText(null) : code;
+        String code = node.path("code").asString(null);
+        return code == null ? node.path("referenceCode").asString(null) : code;
     }
 
     @Nullable

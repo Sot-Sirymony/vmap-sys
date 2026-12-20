@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V72 (BRD V72.0.0): Claude connects to a user's plan with Sign in with VMS
@@ -138,11 +138,11 @@ class ClaudeConnectorFlowTests {
         assertThat(tokens.scope()).contains("plan.read").doesNotContain("plan.write");
 
         JsonNode init = rpc(tokens.access(), "initialize", Map.of("protocolVersion", "2025-06-18"));
-        assertThat(init.at("/result/protocolVersion").asText()).isEqualTo("2025-06-18");
+        assertThat(init.at("/result/protocolVersion").asString()).isEqualTo("2025-06-18");
         assertThat(init.at("/result/capabilities/tools").isObject()).isTrue();
 
         JsonNode list = rpc(tokens.access(), "tools/list", Map.of());
-        List<String> names = list.at("/result/tools").findValuesAsText("name");
+        List<String> names = list.at("/result/tools").values().stream().map(tool -> tool.get("name").asString()).toList();
         assertThat(names).contains("get_today", "list_dreams", "get_plan", "list_late").doesNotContain("add_task", "update_task");
         assertThat(list.at("/result/tools/0/annotations/readOnlyHint").asBoolean()).isTrue();
 
@@ -171,17 +171,17 @@ class ClaudeConnectorFlowTests {
         long dreamId = dream(user.token(), "Open a bakery");
         String dreamCode = objectMapper.readTree(mockMvc.perform(get("/api/dreams/" + dreamId)
                         .header("Authorization", "Bearer " + user.token()))
-                .andReturn().getResponse().getContentAsString()).get("code").asText();
+                .andReturn().getResponse().getContentAsString()).get("code").asString();
         Tokens tokens = connect(user, List.of("plan.read", "plan.write"), "plan.read plan.write offline_access");
 
         JsonNode goal = tool(tokens.access(), "add_goal", Map.of("dream", dreamCode, "title", "Find a place to rent"));
         assertOk(goal);
-        String goalCode = result(goal).at("/added/code").asText();
+        String goalCode = result(goal).at("/added/code").asString();
         JsonNode steps = tool(tokens.access(), "add_step", Map.of("goal", goalCode,
                 "steps", List.of(Map.of("title", "List three areas"), Map.of("title", "Visit the places"))));
         assertOk(steps);
-        String stepCode = result(steps).at("/added/0/code").asText();
-        assertThat(result(steps).at("/added/1/owner").asText()).isEqualTo("V72 Test User");
+        String stepCode = result(steps).at("/added/0/code").asString();
+        assertThat(result(steps).at("/added/1/owner").asString()).isEqualTo("V72 Test User");
 
         JsonNode noDue = tool(tokens.access(), "add_task", Map.of("step", stepCode, "title", "Call the agent"));
         assertThat(noDue.at("/result/isError").asBoolean()).isTrue();
@@ -189,7 +189,7 @@ class ClaudeConnectorFlowTests {
         JsonNode task = tool(tokens.access(), "add_task", Map.of("step", stepCode, "title", "Call the agent",
                 "due_date", TODAY.toString(), "priority", "HIGH"));
         assertOk(task);
-        String taskCode = result(task).at("/added/code").asText();
+        String taskCode = result(task).at("/added/code").asString();
 
         JsonNode noReason = tool(tokens.access(), "update_task", Map.of("task", taskCode, "status", "BLOCKED"));
         assertThat(noReason.at("/result/isError").asBoolean()).isTrue();
@@ -197,7 +197,7 @@ class ClaudeConnectorFlowTests {
         JsonNode blocked = tool(tokens.access(), "update_task", Map.of("task", taskCode, "status", "BLOCKED",
                 "blocker_reason", "No phone number yet"));
         assertOk(blocked);
-        assertThat(result(blocked).at("/updated/status").asText()).isEqualTo("BLOCKED");
+        assertThat(result(blocked).at("/updated/status").asString()).isEqualTo("BLOCKED");
 
         JsonNode obstacle = tool(tokens.access(), "add_obstacle", Map.of("task", taskCode, "title", "Need the agent's number",
                 "type", "PARTNER"));
@@ -214,14 +214,14 @@ class ClaudeConnectorFlowTests {
         JsonNode moved = tool(tokens.access(), "update_task", Map.of("task", taskCode, "status", "IN_PROGRESS",
                 "progress", 40, "next_action", "Ask a neighbour", "note", "Found the number"));
         assertOk(moved);
-        assertThat(result(moved).at("/updated/next_action").asText()).isEqualTo("Ask a neighbour");
+        assertThat(result(moved).at("/updated/next_action").asString()).isEqualTo("Ask a neighbour");
         assertOk(tool(tokens.access(), "update_step_status", Map.of("step", stepCode, "status", "IN_PROGRESS")));
 
         JsonNode focus = tool(tokens.access(), "add_to_today", Map.of("items", List.of(taskCode, stepCode)));
         assertOk(focus);
         assertThat(result(focus).get("focus_count").asInt()).isEqualTo(2);
         JsonNode tooMany = tool(tokens.access(), "add_to_today", Map.of("items",
-                List.of(result(steps).at("/added/1/code").asText(), goalCode)));
+                List.of(result(steps).at("/added/1/code").asString(), goalCode)));
         assertThat(tooMany.at("/result/isError").asBoolean()).isTrue();
         JsonNode today = tool(tokens.access(), "get_today", Map.of());
         assertThat(result(today).at("/focus").size()).isEqualTo(2);
@@ -426,7 +426,7 @@ class ClaudeConnectorFlowTests {
         // One JSON-RPC message is capped at 256 KB.
         mockMvc.perform(post("/mcp").header("Authorization", "Bearer " + tokens.access())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"pad\":\"" + "x".repeat(256 * 1024) + "\"}"))
-                .andExpect(status().isPayloadTooLarge());
+                .andExpect(status().isContentTooLarge());
         JsonNode badDate = tool(tokens.access(), "get_today", Map.of("date", "tomorrow"));
         assertThat(badDate.at("/result/isError").asBoolean()).isTrue();
         assertThat(text(tool(tokens.access(), "get_plan", Map.of("dream", "no such dream")))).contains("No dream matches");
@@ -459,7 +459,7 @@ class ClaudeConnectorFlowTests {
                         .header("Authorization", "Bearer " + user.token())
                         .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("scopes", chosen))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        URI redirect = URI.create(objectMapper.readTree(body).get("redirectUrl").asText());
+        URI redirect = URI.create(objectMapper.readTree(body).get("redirectUrl").asString());
         assertThat(redirect.toString()).startsWith(REDIRECT).contains("state=xyz");
         return query(redirect).get("code");
     }
@@ -494,17 +494,13 @@ class ClaudeConnectorFlowTests {
                                 "grant_types", List.of("authorization_code", "refresh_token")))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         JsonNode node = objectMapper.readTree(body);
-        return new Client(node.get("client_id").asText(), node.get("client_secret").asText());
+        return new Client(node.get("client_id").asString(), node.get("client_secret").asString());
     }
 
     private Tokens tokens(String body) {
-        try {
-            JsonNode node = objectMapper.readTree(body);
-            assertThat(node.get("token_type").asText()).isEqualTo("Bearer");
-            return new Tokens(node.get("access_token").asText(), node.get("refresh_token").asText(), node.get("scope").asText());
-        } catch (java.io.IOException failed) {
-            throw new IllegalStateException(failed);
-        }
+        JsonNode node = objectMapper.readTree(body);
+        assertThat(node.get("token_type").asString()).isEqualTo("Bearer");
+        return new Tokens(node.get("access_token").asString(), node.get("refresh_token").asString(), node.get("scope").asString());
     }
 
     private ResultActions mcp(String accessToken, Map<String, Object> message) throws Exception {
@@ -528,7 +524,7 @@ class ClaudeConnectorFlowTests {
     }
 
     private static String text(JsonNode response) {
-        return response.at("/result/content/0/text").asText();
+        return response.at("/result/content/0/text").asString();
     }
 
     private JsonNode result(JsonNode response) throws Exception {
@@ -598,6 +594,6 @@ class ClaudeConnectorFlowTests {
         String content = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("fullName", "V72 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return new User(objectMapper.readTree(content).get("token").asText(), email);
+        return new User(objectMapper.readTree(content).get("token").asString(), email);
     }
 }

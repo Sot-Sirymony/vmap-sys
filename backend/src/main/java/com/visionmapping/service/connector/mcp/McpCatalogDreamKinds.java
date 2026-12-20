@@ -14,7 +14,6 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.request.GoalSynergyLinkRequest;
 import com.visionmapping.dto.request.HabitRequest;
 import com.visionmapping.dto.request.IdealPartnerProfileRequest;
@@ -48,6 +47,7 @@ import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V73 phase 2 (FR-73-15, FR-73-16): everything around a dream. Milestones,

@@ -8,10 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -22,13 +20,15 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V66 end-to-end (BRD 66 in docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md): the Daily Log, the verse library,
@@ -215,7 +215,7 @@ class GrowthSystemFlowTests {
 
         JsonNode plans = read(send(get("/api/growth/chain-plans"), token, null).andExpect(status().isOk()));
         assertThat(plans.size()).isEqualTo(6);
-        assertThat(plans.get(0).get("chainKey").asText()).isEqualTo("fearScore");
+        assertThat(plans.get(0).get("chainKey").asString()).isEqualTo("fearScore");
         assertThat(plans.get(0).get("focus").asBoolean()).isTrue();
         send(put("/api/growth/chain-plans/fearScore"), token, Map.of("limitingBelief", "I will fail in public",
                 "counterStatement", "Small public tries teach me", "weekAction", "Share one draft", "status", "IN_PROGRESS"))
@@ -231,10 +231,10 @@ class GrowthSystemFlowTests {
         assertThat(setup.get("items").get(0).get("done").asBoolean()).isTrue();
         assertThat(setup.get("items").get(1).get("done").asBoolean()).isTrue();
         assertThat(setup.get("items").get(2).get("done").asBoolean()).isFalse();
-        assertThat(setup.get("items").get(3).get("link").asText()).isEqualTo("/dreams");
+        assertThat(setup.get("items").get(3).get("link").asString()).isEqualTo("/dreams");
 
         JsonNode monthly = read(send(get("/api/growth/monthly"), token, null).andExpect(status().isOk()));
-        assertThat(monthly.get("profileRetakeOn").asText()).isNotBlank();
+        assertThat(monthly.get("profileRetakeOn").asString()).isNotBlank();
     }
 
     @Test
@@ -348,7 +348,7 @@ class GrowthSystemFlowTests {
         }
 
         JsonNode weekly = read(send(get("/api/growth/weekly").param("weekStart", lastWeek.plusDays(3).toString()), token, null));
-        assertThat(weekly.get("weekStart").asText()).isEqualTo(lastWeek.toString());
+        assertThat(weekly.get("weekStart").asString()).isEqualTo(lastWeek.toString());
         assertThat(weekly.get("sundayOpen").asBoolean()).isTrue();
         assertThat(weekly.get("versesSaved").asInt()).isEqualTo(1);
         send(get("/api/growth/monthly").param("month", "2026-13"), token, null).andExpect(status().isBadRequest());
@@ -364,7 +364,7 @@ class GrowthSystemFlowTests {
         JsonNode empty = read(send(get("/api/growth/dashboard"), token, null).andExpect(status().isOk()));
         // The fixture's active dream became current on create, as the user had none.
         assertThat(empty.get("currentDreamId").asLong()).isEqualTo(branch.dreamId());
-        assertThat(empty.get("launchStage").get("stage").asText()).isEqualTo("LAUNCH_PAD");
+        assertThat(empty.get("launchStage").get("stage").asString()).isEqualTo("LAUNCH_PAD");
         assertThat(empty.get("weeks").size()).isEqualTo(12);
         assertThat(empty.get("thisWeek").get("stepsWithoutBackup").size()).isEqualTo(1);
 
@@ -468,7 +468,7 @@ class GrowthSystemFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V66 User",
                                 "email", "v66-" + prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
         send(put("/api/daily-log/time-zone"), token, Map.of("timeZone", "UTC")).andExpect(status().isOk());
         return token;
     }

@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.security.PermissionService;
 import com.visionmapping.service.twofactor.TotpCodes;
@@ -22,13 +20,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V24 (BRD 24.0.0) phase 3: two-step sign-in required for everyone (SA-FR-14, D-24-4). */
 @SpringBootTest
@@ -124,7 +124,7 @@ class TwoFactorScopeFlowTests {
     }
 
     private void setUpAuthenticator(String token) throws Exception {
-        String secret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asText();
+        String secret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asString();
         send(post("/api/account/two-factor/totp/confirm"), token, Map.of("code", TotpCodes.code(secret, TotpCodes.step(clock.instant()))))
                 .andExpect(status().isOk());
     }
@@ -156,7 +156,7 @@ class TwoFactorScopeFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("fullName", "Scope Test", "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private String login(String email) throws Exception {
@@ -164,7 +164,7 @@ class TwoFactorScopeFlowTests {
                 .header("X-Forwarded-For", "10.95." + (NEXT_IP.incrementAndGet() % 250) + ".1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
-                .andExpect(status().isOk())).get("token").asText();
+                .andExpect(status().isOk())).get("token").asString();
     }
 
     private JsonNode read(ResultActions result) throws Exception {

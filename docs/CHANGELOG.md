@@ -17,6 +17,48 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 75.0.0 — Spring Boot 4 (built; awaiting deploy, UAT and sign-off)
+
+Implements [BRD 75.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v75.0.0.md), phases 0 to 6, on the proposed
+answers to Q-75-01 to Q-75-05. A platform upgrade: no screen, API path, request, MCP tool or rule changes. No
+migration. Decisions D-75-04 to D-75-08 are in the BRD's build note.
+
+- **Phase 0, baseline:** `UpgradeBaselineFlowTests` records and compares the OpenAPI document, the MCP answers
+  (`initialize`, 54 tools, prompts, resources), the exported workbook's sheets, columns, dropdowns, highlight rules
+  and frozen headers, and the plan PDF's page count (`backend/src/test/resources/upgrade-baseline/`). Boot 3.5
+  measures: 1,505 tests, line 94.25%, branch 76.16%, local start-up 16.5–17.0 s, 418 MB resident.
+- **Phase 1:** tests already used `@MockitoBean`; new check that Flyway applied every migration on start.
+- **Phase 2, Spring Boot 4.2.1** (Spring Framework 7.1, Spring Security 7.2, Spring Data 2026.1, Hibernate ORM 7.4,
+  Tomcat 11, Flyway 12): starters `webmvc`, `aspectj`, `flyway`, `webmvc-test`, `security-test`; springdoc 3.3.0;
+  GreenMail 2.1.18; JaCoCo 0.8.16. The seven hand-pinned overrides (Spring Framework, Security, Data, Tomcat, Netty,
+  Jackson, PostgreSQL driver) are gone. Moved packages updated; Google's signing keys fetched by Nimbus with the same
+  timeout instead of the removed `RestTemplate`; `SecurityConfig`, Hibernate mappings and `application.yml` needed
+  no change.
+- **Phase 3, Jackson 3** (`tools.jackson`) in all main and test code, with `spring.jackson.use-jackson2-defaults` so
+  the JSON is unchanged. Main code reads JSON values with explicit defaults (`asString("")`, `asInt(0)`, …), which
+  keep Jackson 2's lenient answers where Jackson 3 would throw (an object where text was expected, text where a
+  number was expected). JSON errors keep their old handling in the SSE stream and the report snapshot. Redis cache
+  values use `JacksonJsonRedisSerializer`. `anthropic-java` and `jjwt-jackson` keep their own Jackson 2.21.9.
+- **Phase 4:** JSpecify (`@NullMarked`, `@Nullable`) replaces Spring's null annotations in 207 files; the build has
+  no warnings under `-Xlint:all` with `failOnWarning`.
+- **Phase 5:** CVE-2026-47884 and CVE-2026-47890 removed from `.trivyignore.yaml` (now empty); `SECURITY.md`
+  (supported line, no overrides), `THREAT_MODEL.md` (new section 9, framework and dependencies), `README.md` stack.
+  Fallback renewal for Q-75-05 written, not applied: [V75_FALLBACK_CVE_RENEWAL.md](V75_FALLBACK_CVE_RENEWAL.md).
+- **Phase 6, differences found** (FR-75-26), all explained:
+  - error bodies for status 413 have `"title": "Content Too Large"` (was "Payload Too Large"; Spring 7 uses the
+    RFC 9110 name); the message people see is unchanged;
+  - `"type": "about:blank"` stays in every error body: Spring 7 leaves it out, so `Problems` sets it;
+  - a JSON `null` read as text is now empty instead of the word "null", and a whole number too large for an `int`
+    reads as 0 instead of a wrapped-around number;
+  - the OpenAPI document has the same 567 operations and schemas, with 47 more exact details (validation hints,
+    nullable optional parameters, no false `application/json` on file downloads);
+  - the MCP server reports version 75.0.0.
+- Tests adjusted for Jackson 3 only where they relied on Jackson 2 turning `null` into "null" or on
+  `findValuesAsText`; `EffectiveJavaRulesTest` accepts JSpecify's `Outer.@Nullable Inner`.
+- UAT: [UAT_V75.md](UAT_V75.md). No Khmer text changed.
+
+---
+
 ## 74.0.0 — Claude connector gaps: bigger previews, checks, calendar and email, resources and prompts, share links, and the three growth systems (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 74.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v74.0.0.md), phases 0 to 7, on the proposed

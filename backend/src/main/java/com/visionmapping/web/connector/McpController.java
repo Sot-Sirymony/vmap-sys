@@ -1,6 +1,5 @@
 package com.visionmapping.web.connector;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.security.ConnectorAuthentication;
 import com.visionmapping.service.connector.ConnectorProperties;
 import com.visionmapping.service.connector.mcp.McpServer;
@@ -22,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72 (FR-72-10): the MCP endpoint, Streamable HTTP without sessions. Each
@@ -65,7 +65,7 @@ public class McpController {
         }
         byte[] bytes = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
         if (bytes.length > MAX_BODY_BYTES) {
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
+            return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).build();
         }
         Optional<JsonNode> answer = server.handle(new String(bytes, StandardCharsets.UTF_8), caller);
         return answer.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.accepted().build());

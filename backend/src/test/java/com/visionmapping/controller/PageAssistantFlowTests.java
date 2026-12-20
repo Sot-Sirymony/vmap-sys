@@ -14,8 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.util.ArrayList;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V15 Phase 1 (AH-FR-01 to AH-FR-12, AH-FR-55, AH-FR-56, AH-NFR-03 to AH-NFR-07): the page assistant. */
 @SpringBootTest
@@ -191,9 +191,9 @@ class PageAssistantFlowTests {
         JsonNode answer = read(send(post("/api/ai/pages/assistant/proposals"), user,
                 Map.of("page", "OBSTACLES", "area", "item", "itemId", obstacleId)).andExpect(status().isOk()));
         assertThat(answer.get("changes")).hasSize(2);
-        assertThat(answer.get("changes").get(0).get("field").asText()).isEqualTo("obstacleType");
-        assertThat(answer.get("changes").get(0).get("value").asText()).isEqualTo("TIME");
-        assertThat(answer.get("changes").get(1).get("field").asText()).isEqualTo("rootCause");
+        assertThat(answer.get("changes").get(0).get("field").asString()).isEqualTo("obstacleType");
+        assertThat(answer.get("changes").get(0).get("value").asString()).isEqualTo("TIME");
+        assertThat(answer.get("changes").get(1).get("field").asString()).isEqualTo("rootCause");
         // A proposal saves nothing.
         assertThat(jdbcTemplate.queryForObject("select root_cause from obstacles where id = ?", String.class, obstacleId)).isNull();
 
@@ -213,7 +213,7 @@ class PageAssistantFlowTests {
         JsonNode field = read(send(post("/api/ai/pages/assistant/proposals"), user, Map.of("page", "COMMUNICATION", "area", "field:hook",
                 "form", Map.of("subject", "Concept note"))).andExpect(status().isOk()));
         assertThat(field.get("changes")).hasSize(1);
-        assertThat(field.get("changes").get(0).get("field").asText()).isEqualTo("hook");
+        assertThat(field.get("changes").get(0).get("field").asString()).isEqualTo("hook");
     }
 
     @Test
@@ -259,7 +259,7 @@ class PageAssistantFlowTests {
         JsonNode answer = read(send(post("/api/ai/pages/assistant/proposals"), user, Map.of("page", "MODULE", "area", "exercise",
                 "itemId", 1, "form", Map.of("row0.belief", "I am too old to learn this"))).andExpect(status().isOk()));
         assertThat(answer.get("changes")).hasSize(1);
-        assertThat(answer.get("changes").get(0).get("field").asText()).isEqualTo("row0.replacement");
+        assertThat(answer.get("changes").get(0).get("field").asString()).isEqualTo("row0.replacement");
 
         // Module 4 is done on another page: help, but no cards and no AI request for them.
         JsonNode linked = read(send(post("/api/ai/pages/assistant/check"), user, Map.of("page", "MODULE", "area", "exercise", "itemId", 4))
@@ -357,7 +357,7 @@ class PageAssistantFlowTests {
                 .andExpect(status().isOk()));
         JsonNode row = null;
         for (JsonNode feature : metrics.get("features")) {
-            if ("PAGE_ASSISTANT".equals(feature.get("feature").asText())) {
+            if ("PAGE_ASSISTANT".equals(feature.get("feature").asString())) {
                 row = feature;
             }
         }
@@ -397,13 +397,13 @@ class PageAssistantFlowTests {
 
     private static List<String> fields(JsonNode check) {
         List<String> fields = new ArrayList<>();
-        check.get("issues").forEach(issue -> fields.add(issue.get("field").asText()));
+        check.get("issues").forEach(issue -> fields.add(issue.get("field").asString()));
         return fields;
     }
 
     private static List<String> sources(JsonNode turn) {
         List<String> sources = new ArrayList<>();
-        turn.get("reply").get("contextSources").forEach(source -> sources.add(source.asText()));
+        turn.get("reply").get("contextSources").forEach(source -> sources.add(source.asString()));
         return sources;
     }
 
@@ -423,7 +423,7 @@ class PageAssistantFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Page Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

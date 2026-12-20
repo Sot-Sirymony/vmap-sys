@@ -1,6 +1,5 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.entity.ConnectorChange;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
@@ -19,6 +18,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72.1 (FR-72.1-27, FR-72.1-29, BR-72.1-06): undoes a change made through
@@ -162,7 +162,7 @@ public class ConnectorUndoService {
         Object added = records.get(kind, id);
         if (kind == McpKind.PROGRESS && change.getAfterValues() != null) {
             // A progress note also set the task's progress: put it back while the task still has it.
-            Long taskId = merge.value(added, "relatedTaskId").asLong();
+            Long taskId = merge.value(added, "relatedTaskId").asLong(0);
             Object task = records.get(McpKind.TASK, taskId);
             JsonNode after = merge.read(change.getAfterValues());
             requireStill(change, task, after);
@@ -234,7 +234,7 @@ public class ConnectorUndoService {
 
     private static List<Long> ids(JsonNode array) {
         List<Long> ids = new ArrayList<>();
-        array.forEach(node -> ids.add(node.asLong()));
+        array.forEach(node -> ids.add(node.asLong(0)));
         return ids;
     }
 

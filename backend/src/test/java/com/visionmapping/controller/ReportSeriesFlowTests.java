@@ -9,23 +9,23 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V51 (BRD 51.0.0): report series and their trend (FR-51-01, FR-51-04,
@@ -68,15 +68,15 @@ class ReportSeriesFlowTests {
         JsonNode dream = find(series, first);
         assertThat(dream.get("reports").asInt()).isEqualTo(4);
         assertThat(dream.get("finals").asInt()).isEqualTo(2);
-        assertThat(dream.get("scopeKind").asText()).isEqualTo("DREAM");
-        assertThat(dream.get("cadence").asText()).isEqualTo("MONTHLY");
+        assertThat(dream.get("scopeKind").asString()).isEqualTo("DREAM");
+        assertThat(dream.get("cadence").asString()).isEqualTo("MONTHLY");
         assertThat(dream.get("latest").get("id").asLong()).isEqualTo(fourth);
         assertThat(dream.get("latest").get("sharing").get("openLinks").asInt()).isZero();
         assertThat(find(series, overall).get("reports").asInt()).isEqualTo(1);
         assertThat(read(send(get("/api/reports/saved/" + third), token, Map.of())).get("seriesId").asLong()).isEqualTo(first);
 
         JsonNode trend = read(send(get("/api/reports/saved/series/" + first + "/trend"), token, Map.of()).andExpect(status().isOk()));
-        assertThat(trend.get("scopeKind").asText()).isEqualTo("DREAM");
+        assertThat(trend.get("scopeKind").asString()).isEqualTo("DREAM");
         JsonNode points = trend.get("points");
         // Final reports only, in period order (Q-51-3).
         assertThat(points).hasSize(2);
@@ -142,7 +142,7 @@ class ReportSeriesFlowTests {
         finalise(token, id);
         JsonNode link = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of("expiresInDays", 30)));
         for (int view = 0; view < 3; view++) {
-            mockMvc.perform(get("/api/public/reports/" + link.get("token").asText())).andExpect(status().isOk());
+            mockMvc.perform(get("/api/public/reports/" + link.get("token").asString())).andExpect(status().isOk());
         }
         JsonNode stopped = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of("expiresInDays", 7)));
         send(patch("/api/reports/saved/" + id + "/shares/" + stopped.get("id").asLong() + "/revoke"), token, Map.of()).andExpect(status().isOk());
@@ -166,7 +166,8 @@ class ReportSeriesFlowTests {
         assertThat(empty.get("nextFocus").isNull()).as("a written section gets no suggestion by default").isTrue();
         JsonNode every = read(send(post("/api/reports/saved/" + id + "/commentary-draft?every=true"), token, Map.of())
                 .andExpect(status().isOk()));
-        assertThat(every.get("nextFocus").asText()).isNotBlank();
+        // Every section is answered; null when there is nothing to suggest (Jackson 2 read that null as the text "null").
+        assertThat(every.has("nextFocus")).isTrue();
 
         mockMvc.perform(get("/api/reports/saved/" + id + ".pdf").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -211,6 +212,6 @@ class ReportSeriesFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

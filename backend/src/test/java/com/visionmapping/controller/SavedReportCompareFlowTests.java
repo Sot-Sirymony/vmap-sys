@@ -8,10 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -28,14 +26,16 @@ import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 phase 3 (BRD 19.0.0): comparison and What changed (RM-FR-32 to
@@ -78,18 +78,18 @@ class SavedReportCompareFlowTests {
         assertThat(december.get("compareToReportId").asLong()).isEqualTo(november);
         JsonNode comparison = saved(token, decemberId).get("report").get("comparison");
         assertThat(comparison.get("reportId").asLong()).isEqualTo(november);
-        assertThat(comparison.get("code").asText()).isEqualTo("R-001");
+        assertThat(comparison.get("code").asString()).isEqualTo("R-001");
         assertThat(comparison.get("headline").get("completedTasks").asLong()).isEqualTo(1);
         List<String> kinds = new ArrayList<>();
-        comparison.get("changes").forEach(change -> kinds.add(change.get("kind").asText()));
+        comparison.get("changes").forEach(change -> kinds.add(change.get("kind").asString()));
         assertThat(kinds).containsExactly("DUE_LATER", "TASK_COMPLETED");
         JsonNode moved = comparison.get("changes").get(0);
         assertThat(moved.get("itemId").asLong()).isEqualTo(second);
-        assertThat(moved.get("before").asText()).isEqualTo(TODAY.plusMonths(2).toString());
-        assertThat(moved.get("after").asText()).isEqualTo(TODAY.plusMonths(3).toString());
+        assertThat(moved.get("before").asString()).isEqualTo(TODAY.plusMonths(2).toString());
+        assertThat(moved.get("after").asString()).isEqualTo(TODAY.plusMonths(3).toString());
         assertThat(moved.get("renamed").asBoolean()).isTrue();
         assertThat(comparison.get("removed").get(0).get("goalId").asLong()).isEqualTo(extraGoal);
-        assertThat(comparison.get("removed").get(0).get("reason").asText()).isEqualTo("ARCHIVED");
+        assertThat(comparison.get("removed").get(0).get("reason").asString()).isEqualTo("ARCHIVED");
 
         // RM-FR-19: the comparison is frozen with the figures.
         send(post("/api/reports/saved/" + decemberId + "/finalize"), token, Map.of()).andExpect(status().isOk());
@@ -156,7 +156,7 @@ class SavedReportCompareFlowTests {
         // RM-FR-39: the sections chosen are remembered for the next download, and a download may override them.
         JsonNode chosen = read(send(put("/api/reports/saved/" + december + "/sections"), token, Map.of("sections", List.of("DETAILS")))
                 .andExpect(status().isOk()));
-        assertThat(chosen.get("sections")).extracting(JsonNode::asText).containsExactly("DETAILS");
+        assertThat(chosen.get("sections")).extracting(JsonNode::asString).containsExactly("DETAILS");
         try (XSSFWorkbook workbook = workbook(token, "/api/reports/saved/" + december + ".xlsx")) {
             assertThat(sheetNames(workbook)).containsExactly("Summary", "Report");
             // The executive summary stays; the breakdown and goal tables go.
@@ -195,7 +195,7 @@ class SavedReportCompareFlowTests {
 
         JsonNode live = summary(token, "?dreamId=" + plan.dreamId() + "&compareTo=" + finalId);
         List<String> kinds = new ArrayList<>();
-        live.get("comparison").get("changes").forEach(change -> kinds.add(change.get("kind").asText()));
+        live.get("comparison").get("changes").forEach(change -> kinds.add(change.get("kind").asString()));
         assertThat(kinds).contains("TASK_COMPLETED");
         assertThat(summary(token, "?dreamId=" + plan.dreamId()).get("comparison").isNull()).isTrue();
         String bad = "Choose a final report on the same scope to compare with.";
@@ -333,6 +333,6 @@ class SavedReportCompareFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

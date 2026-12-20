@@ -7,17 +7,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -25,6 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V18 phase 1 (BRD 18.0.0): the Management Report's Summary follows the
@@ -63,8 +63,8 @@ class ManagementReportFlowTests {
 
         JsonNode report = summary(token, "");
 
-        assertThat(report.get("scope").get("kind").asText()).isEqualTo("ALL");
-        assertThat(report.get("asOf").asText()).isEqualTo(TODAY.toString());
+        assertThat(report.get("scope").get("kind").asString()).isEqualTo("ALL");
+        assertThat(report.get("asOf").asString()).isEqualTo(TODAY.toString());
         JsonNode byStatus = report.get("tasksByStatus");
         assertThat(byStatus.get("COMPLETED").asLong()).isEqualTo(1);
         assertThat(byStatus.get("BLOCKED").asLong()).isEqualTo(1);
@@ -85,20 +85,20 @@ class ManagementReportFlowTests {
         // Red first; the overdue task's own next action is the goal's next action.
         JsonNode red = report.get("goals").get(0);
         assertThat(red.get("goalId").asLong()).isEqualTo(stuck.goalId());
-        assertThat(red.get("health").asText()).isEqualTo("RED");
+        assertThat(red.get("health").asString()).isEqualTo("RED");
         assertThat(red.get("overdueTasks").asLong()).isEqualTo(1);
         assertThat(red.get("blockedItems").asLong()).isEqualTo(2);
-        assertThat(red.get("nextAction").asText()).isEqualTo("Call the hall manager");
-        assertThat(report.get("goals").get(1).get("health").asText()).isEqualTo("DONE");
+        assertThat(red.get("nextAction").asString()).isEqualTo("Call the hall manager");
+        assertThat(report.get("goals").get(1).get("health").asString()).isEqualTo("DONE");
 
         // Most urgent first: the Critical blocker, then the Blocked task, then the overdue High task.
         JsonNode attention = report.get("attention");
-        assertThat(attention.get(0).get("kind").asText()).isEqualTo("CRITICAL_BLOCKER");
+        assertThat(attention.get(0).get("kind").asString()).isEqualTo("CRITICAL_BLOCKER");
         assertThat(attention.get(0).get("itemId").asLong()).isEqualTo(critical);
-        assertThat(attention.get(1).get("kind").asText()).isEqualTo("BLOCKED_TASK");
-        assertThat(attention.get(2).get("kind").asText()).isEqualTo("OVERDUE_URGENT");
+        assertThat(attention.get(1).get("kind").asString()).isEqualTo("BLOCKED_TASK");
+        assertThat(attention.get(2).get("kind").asString()).isEqualTo("OVERDUE_URGENT");
         assertThat(attention.get(2).get("itemId").asLong()).isEqualTo(late);
-        assertThat(attention.get(2).get("context").asText()).isEqualTo("Fixture goal › Fixture step");
+        assertThat(attention.get(2).get("context").asString()).isEqualTo("Fixture goal › Fixture step");
     }
 
     @Test
@@ -115,12 +115,12 @@ class ManagementReportFlowTests {
 
         JsonNode goals = summary(token, "?dreamId=" + amber.dreamId()).get("goals");
         assertThat(goals).hasSize(1);
-        assertThat(goals.get(0).get("health").asText()).isEqualTo("AMBER");
-        assertThat(summary(token, "?dreamId=" + slipping.dreamId()).get("goals").get(0).get("health").asText()).isEqualTo("AMBER");
+        assertThat(goals.get(0).get("health").asString()).isEqualTo("AMBER");
+        assertThat(summary(token, "?dreamId=" + slipping.dreamId()).get("goals").get(0).get("health").asString()).isEqualTo("AMBER");
         JsonNode greenReport = summary(token, "?dreamId=" + green.dreamId());
-        assertThat(greenReport.get("goals").get(0).get("health").asText()).isEqualTo("GREEN");
-        assertThat(greenReport.get("scope").get("kind").asText()).isEqualTo("DREAM");
-        assertThat(greenReport.get("scope").get("label").asText()).isEqualTo("Fixture dream");
+        assertThat(greenReport.get("goals").get(0).get("health").asString()).isEqualTo("GREEN");
+        assertThat(greenReport.get("scope").get("kind").asString()).isEqualTo("DREAM");
+        assertThat(greenReport.get("scope").get("label").asString()).isEqualTo("Fixture dream");
     }
 
     @Test
@@ -134,7 +134,7 @@ class ManagementReportFlowTests {
                 inArea.dreamId(), obstacle);
 
         JsonNode area = summary(token, "?areaId=" + inArea.areaId());
-        assertThat(area.get("scope").get("kind").asText()).isEqualTo("AREA");
+        assertThat(area.get("scope").get("kind").asString()).isEqualTo("AREA");
         assertThat(area.get("goals")).hasSize(1);
         assertThat(area.get("unplacedObstacles").asLong()).isEqualTo(1);
         assertThat(summary(token, "?areaId=" + other.areaId()).get("unplacedObstacles").asLong()).isZero();
@@ -150,7 +150,7 @@ class ManagementReportFlowTests {
                 "status", "NOT_STARTED", "resources", "No statistics skills", "gapKind", "SKILL")).andExpect(status().isOk());
 
         JsonNode attention = summary(token, "").get("attention");
-        assertThat(attention.get(0).get("kind").asText()).isEqualTo("GAP_NEEDS_HELP");
+        assertThat(attention.get(0).get("kind").asString()).isEqualTo("GAP_NEEDS_HELP");
         assertThat(attention.get(0).get("itemId").asLong()).isEqualTo(plan.stepId());
     }
 
@@ -169,7 +169,7 @@ class ManagementReportFlowTests {
         assertThat(trend).isNotEmpty();
         JsonNode latest = trend.get(trend.size() - 1);
         assertThat(latest.get("progress").decimalValue()).isEqualByComparingTo("60");
-        assertThat(LocalDate.parse(latest.get("weekEnd").asText())).isAfterOrEqualTo(TODAY);
+        assertThat(LocalDate.parse(latest.get("weekEnd").asString())).isAfterOrEqualTo(TODAY);
         // The other dream's task never moved, so it has no history to show.
         assertThat(summary(token, "?dreamId=" + still.dreamId()).get("trend")).isEmpty();
     }
@@ -197,7 +197,7 @@ class ManagementReportFlowTests {
 
     private JsonNode priority(JsonNode report, String priority) {
         for (JsonNode row : report.get("openTasksByPriority")) {
-            if (row.get("priority").asText().equals(priority)) {
+            if (row.get("priority").asString().equals(priority)) {
                 return row;
             }
         }
@@ -232,6 +232,6 @@ class ManagementReportFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

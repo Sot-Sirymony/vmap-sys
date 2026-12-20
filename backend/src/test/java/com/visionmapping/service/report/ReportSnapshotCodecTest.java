@@ -3,9 +3,6 @@ package com.visionmapping.service.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
@@ -34,13 +31,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /** V19 RM-FR-19, RM-NFR-04, RMC-21: a final report's snapshot round-trips, is checked, and old versions stay readable. */
 class ReportSnapshotCodecTest {
 
     static final LocalDate AS_OF = LocalDate.of(2026, 11, 17);
-    private static final ObjectMapper MAPPER = JsonMapper.builder().findAndAddModules()
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS).build();
+    private static final ObjectMapper MAPPER = JsonMapper.builderWithJackson2Defaults().findAndAddModules()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS).build();
     private final ReportSnapshotCodec codec = new ReportSnapshotCodec(MAPPER);
 
     @Test

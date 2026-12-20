@@ -8,11 +8,10 @@ import static com.visionmapping.service.connector.mcp.McpArgs.prop;
 import static com.visionmapping.service.connector.mcp.McpArgs.requiredLong;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.NOT_UNDONE;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.actions;
-import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onKind;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
+import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.visionmapping.dto.request.FollowUpRequest;
 import com.visionmapping.dto.request.GrowthRequests.PlannedWeekRequest;
 import com.visionmapping.dto.request.ReviewRhythmRequest;
@@ -34,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V73 phase 2 (FR-73-12, FR-73-13, FR-73-09): the weekly rhythm. The week
@@ -79,7 +79,7 @@ public class McpCatalogDayKinds implements McpCatalogContributor {
 
     private Object planTasks(JsonNode inputs) {
         List<Long> ids = new ArrayList<>();
-        inputs.path("tasks").forEach(code -> ids.add(support.resolveTask(code.asText()).id()));
+        inputs.path("tasks").forEach(code -> ids.add(support.resolveTask(code.asString("")).id()));
         if (ids.isEmpty()) {
             throw new McpToolException("Give at least one task code in tasks.");
         }
@@ -123,7 +123,7 @@ public class McpCatalogDayKinds implements McpCatalogContributor {
                         Map.of("answer", enumProp("The answer.", List.of("RESOLVED", "NOT_YET", "ADD_NEXT"))),
                         List.of("answer"), NOT_UNDONE, (id, in) -> {
                             followUps.answer(id, optionalEnum(in, "answer", FollowUpEventType.class));
-                            return Map.of("answered", in.path("answer").asText());
+                            return Map.of("answered", in.path("answer").asString(""));
                         })))
                 .build();
     }
@@ -143,7 +143,7 @@ public class McpCatalogDayKinds implements McpCatalogContributor {
                                 "Undo with the wake action.", (id, in) -> {
                                     followUpsDue.snooze(support.valid(new SnoozeRequest(optionalEnum(in, "type", SnoozeRecordType.class),
                                             requiredLong(in, "record_id"), optionalDate(in, "until"))));
-                                    return Map.of("snoozed_until", in.path("until").asText());
+                                    return Map.of("snoozed_until", in.path("until").asString(""));
                                 }),
                         onKind("wake", "Shows a snoozed follow-up again at once.", target, List.of("type", "record_id"),
                                 "Undo with the snooze action.", (id, in) -> {

@@ -1,7 +1,7 @@
 package com.visionmapping.service.connector.mcp;
 
 import java.util.Locale;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V72.1: the kinds of record Claude can change, as stored in

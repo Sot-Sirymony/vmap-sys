@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ReminderService;
 import com.visionmapping.service.mail.ReminderMailer;
 import java.sql.Timestamp;
@@ -27,8 +25,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -36,6 +34,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V32 phase 4 (BRD 32 D-32-9 to D-32-12): reminders, the cycle-time rule, the weekly nudge and saved dismissals. */
 @SpringBootTest
@@ -79,13 +79,13 @@ class StreamlineAutomationFlowTests {
 
         JsonNode reminded = item(send(put("/api/streamline-reviews/" + review + "/items/" + first), plan.token(),
                 Map.of("automation", "REMIND", "remindCadence", "WEEKLY", "remindDay", weekday)), first);
-        assertThat(reminded.get("remindCadence").asText()).isEqualTo("WEEKLY");
+        assertThat(reminded.get("remindCadence").asString()).isEqualTo("WEEKLY");
         assertThat(reminded.get("remindDay").asInt()).isEqualTo(weekday);
 
         // Without a choice it reminds weekly on Monday; then daily once chosen.
         JsonNode defaulted = item(send(put("/api/streamline-reviews/" + review + "/items/" + second), plan.token(),
                 Map.of("automation", "REMIND")), second);
-        assertThat(defaulted.get("remindCadence").asText()).isEqualTo("WEEKLY");
+        assertThat(defaulted.get("remindCadence").asString()).isEqualTo("WEEKLY");
         assertThat(defaulted.get("remindDay").asInt()).isEqualTo(1);
         JsonNode daily = item(send(put("/api/streamline-reviews/" + review + "/items/" + second), plan.token(),
                 Map.of("remindCadence", "DAILY")), second);
@@ -142,8 +142,8 @@ class StreamlineAutomationFlowTests {
 
         JsonNode candidate = candidateFor(plan, "STEP", step);
         assertThat(candidate).isNotNull();
-        assertThat(candidate.get("reason").asText()).isEqualTo("CYCLE_TIME_DOUBLED");
-        assertThat(candidate.get("detail").asText()).isEqualTo("Tasks now take 4.0 days, up from 1.0 days");
+        assertThat(candidate.get("reason").asString()).isEqualTo("CYCLE_TIME_DOUBLED");
+        assertThat(candidate.get("detail").asString()).isEqualTo("Tasks now take 4.0 days, up from 1.0 days");
 
         // BR-32-9: a task with no start time is left out, so only 2 earlier tasks remain: no candidate.
         jdbc.update("update task_items set started_at = null where id = ?", plan.taskIds().get(5));
@@ -156,9 +156,9 @@ class StreamlineAutomationFlowTests {
         long user = userId(plan.email());
 
         JsonNode nudge = dashboardNudge(plan);
-        assertThat(nudge.get("anchorType").asText()).isEqualTo("GOAL");
+        assertThat(nudge.get("anchorType").asString()).isEqualTo("GOAL");
         assertThat(nudge.get("anchorId").asLong()).isEqualTo(plan.goalId());
-        assertThat(nudge.get("reason").asText()).isEqualTo("MANY_STEPS");
+        assertThat(nudge.get("reason").asString()).isEqualTo("MANY_STEPS");
         assertThat(nudges(user)).isEqualTo(1);
         // The same nudge for the rest of the week, not another one.
         assertThat(dashboardNudge(plan).get("anchorId").asLong()).isEqualTo(plan.goalId());
@@ -214,7 +214,7 @@ class StreamlineAutomationFlowTests {
         JsonNode stored = read(mockMvc.perform(get("/api/streamline-reviews/candidate-dismissals")
                 .header("Authorization", "Bearer " + plan.token())).andExpect(status().isOk()));
         assertThat(stored).hasSize(1);
-        assertThat(stored.get(0).get("rule").asText()).isEqualTo("MANY_STEPS");
+        assertThat(stored.get(0).get("rule").asString()).isEqualTo("MANY_STEPS");
 
         jdbc.update("update streamline_candidate_dismissals set dismissed_at = ? where anchor_id = ?",
                 Timestamp.from(Instant.now().minus(Duration.ofDays(91))), plan.goalId());
@@ -237,7 +237,7 @@ class StreamlineAutomationFlowTests {
         String coachEmail = "streamline-coach-" + UUID.randomUUID() + "@example.com";
         String coach = register(coachEmail);
         String joinCode = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Streamline cohort", "coachEmail", coachEmail))
-                .andExpect(status().isCreated())).get("joinCode").asText();
+                .andExpect(status().isCreated())).get("joinCode").asString();
         String participantEmail = "streamline-member-" + UUID.randomUUID() + "@example.com";
         Plan plan = planFor(register(participantEmail, joinCode), participantEmail, 3, 2);
         long review = reviewAtStage5(plan);
@@ -284,7 +284,7 @@ class StreamlineAutomationFlowTests {
     private JsonNode candidateFor(Plan plan, String type, long id) throws Exception {
         for (JsonNode candidate : read(mockMvc.perform(get("/api/streamline-reviews/candidates")
                 .header("Authorization", "Bearer " + plan.token())).andExpect(status().isOk()))) {
-            if (candidate.get("anchorType").asText().equals(type) && candidate.get("anchorId").asLong() == id) {
+            if (candidate.get("anchorType").asString().equals(type) && candidate.get("anchorId").asLong() == id) {
                 return candidate;
             }
         }
@@ -294,7 +294,7 @@ class StreamlineAutomationFlowTests {
     private List<String> todayCodes(Plan plan, LocalDate date) throws Exception {
         List<String> codes = new ArrayList<>();
         read(mockMvc.perform(get("/api/daily-plan").param("date", date.toString()).header("Authorization", "Bearer " + plan.token()))
-                .andExpect(status().isOk())).get("streamlineReminders").forEach(reminder -> codes.add(reminder.get("code").asText()));
+                .andExpect(status().isOk())).get("streamlineReminders").forEach(reminder -> codes.add(reminder.get("code").asString()));
         return codes;
     }
 
@@ -310,7 +310,7 @@ class StreamlineAutomationFlowTests {
     private static String code(JsonNode items, long itemId) {
         for (JsonNode item : items) {
             if (item.get("id").asLong() == itemId) {
-                return item.get("code").asText();
+                return item.get("code").asString();
             }
         }
         throw new AssertionError("No item " + itemId);
@@ -392,7 +392,7 @@ class StreamlineAutomationFlowTests {
         }
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

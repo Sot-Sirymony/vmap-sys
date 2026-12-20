@@ -8,8 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.TaskRepeatRuleService;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -19,14 +17,16 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V27 (BRD 27): the Streamline review end to end (SRC-01 to SRC-08). */
 @SpringBootTest
@@ -59,7 +59,7 @@ class StreamlineReviewFlowTests {
         Plan plan = plan();
         JsonNode review = start(plan, Map.of("goalId", plan.goalId()));
         long id = review.get("id").asLong();
-        assertThat(review.get("code").asText()).startsWith("SR-");
+        assertThat(review.get("code").asString()).startsWith("SR-");
         assertThat(review.get("currentStage").asInt()).isEqualTo(1);
         assertThat(review.get("items")).hasSize(7);
         assertThat(review.get("stages").get(1).get("unlocked").asBoolean()).isFalse();
@@ -92,7 +92,7 @@ class StreamlineReviewFlowTests {
         JsonNode after = read(send(put("/api/streamline-reviews/" + id + "/items/bulk"), plan.token(),
                 Map.of("itemIds", itemIds, "requirementSource", "SELF", "requirementOwner", "Me", "verdict", "NEEDED"))
                 .andExpect(status().isOk()));
-        assertThat(after.get("items").findValuesAsText("verdict")).containsOnly("NEEDED");
+        assertThat(after.get("items").findValuesAsString("verdict")).containsOnly("NEEDED");
 
         // One item changed afterwards: Not sure needs no name.
         long first = itemIds.get(0);
@@ -101,7 +101,7 @@ class StreamlineReviewFlowTests {
         JsonNode done = read(send(post("/api/streamline-reviews/" + id + "/stages/1/complete"), plan.token(), Map.of())
                 .andExpect(status().isOk()));
         assertThat(done.get("currentStage").asInt()).isEqualTo(2);
-        assertThat(done.get("stages").get(0).get("state").asText()).isEqualTo("DONE");
+        assertThat(done.get("stages").get(0).get("state").asString()).isEqualTo("DONE");
 
         // Stage 2: the Not sure item must be decided before the stage can finish.
         send(post("/api/streamline-reviews/" + id + "/stages/2/complete"), plan.token(), Map.of()).andExpect(status().isBadRequest());
@@ -218,7 +218,7 @@ class StreamlineReviewFlowTests {
         Plan plan = plan();
         JsonNode review = start(plan, Map.of("stepId", plan.stepIds().get(0)));
         long id = review.get("id").asLong();
-        assertThat(review.get("anchorType").asText()).isEqualTo("STEP");
+        assertThat(review.get("anchorType").asString()).isEqualTo("STEP");
         questionAll(plan, id);
         complete(plan, id, 1);
         List<Long> items = itemIds(review);
@@ -262,7 +262,7 @@ class StreamlineReviewFlowTests {
         JsonNode finished = read(send(post("/api/streamline-reviews/" + id + "/stages/5/complete"), plan.token(), Map.of())
                 .andExpect(status().isOk()));
 
-        assertThat(finished.get("status").asText()).isEqualTo("COMPLETED");
+        assertThat(finished.get("status").asString()).isEqualTo("COMPLETED");
         JsonNode summary = finished.get("summary");
         assertThat(summary.get("deleted").asLong()).isEqualTo(1);
         assertThat(summary.get("tasksBefore").asInt()).isEqualTo(4);
@@ -274,15 +274,15 @@ class StreamlineReviewFlowTests {
         // D-27-5, V45 FR-45-09: cut something, brought nothing back (fewer than 1 in 10).
         assertThat(summary.get("addBackHint").asBoolean()).isTrue();
         List<String> levers = new ArrayList<>();
-        finished.get("items").forEach(item -> item.get("speedLevers").forEach(lever -> levers.add(lever.asText())));
+        finished.get("items").forEach(item -> item.get("speedLevers").forEach(lever -> levers.add(lever.asString())));
         assertThat(levers).containsExactlyInAnyOrder("BATCH", "PARALLEL");
 
         // The repeat rule exists and the review is in the list.
         JsonNode rules = read(mockMvc.perform(get("/api/task-repeat-rules").header("Authorization", "Bearer " + plan.token())));
         assertThat(rules).hasSize(1);
-        assertThat(rules.get(0).get("cadence").asText()).isEqualTo("WEEKLY");
+        assertThat(rules.get(0).get("cadence").asString()).isEqualTo("WEEKLY");
         JsonNode list = read(mockMvc.perform(get("/api/streamline-reviews").header("Authorization", "Bearer " + plan.token())));
-        assertThat(list.get(0).get("status").asText()).isEqualTo("COMPLETED");
+        assertThat(list.get(0).get("status").asString()).isEqualTo("COMPLETED");
     }
 
     // ---------- SRC-07: the repeat job ----------
@@ -295,7 +295,7 @@ class StreamlineReviewFlowTests {
         jdbc.update("update task_items set due_date = ? where id = ?", LocalDate.now().minusDays(1), taskId);
         JsonNode rule = repeatThroughReview(plan, taskId);
         long ruleId = rule.get("id").asLong();
-        assertThat(LocalDate.parse(rule.get("nextDue").asText())).isAfterOrEqualTo(LocalDate.now());
+        assertThat(LocalDate.parse(rule.get("nextDue").asString())).isAfterOrEqualTo(LocalDate.now());
 
         assertThat(repeatService.runRule(ruleId)).isNotNull();
         // Run again at once: the new task is due in six days, not yet, so nothing more is made.
@@ -328,7 +328,7 @@ class StreamlineReviewFlowTests {
 
         JsonNode history = read(mockMvc.perform(get("/api/tasks/" + taskId + "/history").header("Authorization", "Bearer " + plan.token()))).get("content");
         List<String> moves = new ArrayList<>();
-        history.forEach(change -> moves.add(change.get("toStatus").asText()));
+        history.forEach(change -> moves.add(change.get("toStatus").asString()));
         assertThat(moves).containsExactly("NOT_STARTED", "IN_PROGRESS", "WAITING", "COMPLETED");
     }
 
@@ -346,12 +346,12 @@ class StreamlineReviewFlowTests {
         JsonNode activity = read(mockMvc.perform(get("/api/v1/tasks/" + taskId + "/activity").header("Authorization", "Bearer " + plan.token()))
                 .andExpect(status().isOk()));
         List<String> moves = new ArrayList<>();
-        activity.get("history").forEach(change -> moves.add(change.get("toStatus").asText()));
+        activity.get("history").forEach(change -> moves.add(change.get("toStatus").asString()));
         assertThat(moves).containsExactly("WAITING", "IN_PROGRESS", "NOT_STARTED");
         List<String> notes = new ArrayList<>();
-        activity.get("progress").forEach(entry -> notes.add(entry.get("note").asText()));
+        activity.get("progress").forEach(entry -> notes.add(entry.get("note").asString()));
         assertThat(notes).contains("Saved six articles");
-        assertThat(activity.get("progress").get(0).get("note").asText()).isEqualTo("Saved six articles");
+        assertThat(activity.get("progress").get(0).get("note").asString()).isEqualTo("Saved six articles");
 
         String stranger = register(uniqueEmail());
         mockMvc.perform(get("/api/v1/tasks/" + taskId + "/activity").header("Authorization", "Bearer " + stranger))
@@ -488,7 +488,7 @@ class StreamlineReviewFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Streamline User", "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

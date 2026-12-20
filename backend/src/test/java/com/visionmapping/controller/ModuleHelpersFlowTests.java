@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -24,8 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -33,6 +31,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V15 Phase 4 (AH-FR-13 to AH-FR-22): the Modules helpers. */
 @SpringBootTest
@@ -74,27 +74,27 @@ class ModuleHelpersFlowTests {
         String user = register(email("module-rule")); // no AI consent
         JsonNode first = next(user);
         assertThat(first.get("moduleNumber").asInt()).isEqualTo(4);
-        assertThat(first.get("rule").asText()).isEqualTo("PROGRAM_ORDER");
-        assertThat(first.get("source").asText()).isEqualTo("RULE");
+        assertThat(first.get("rule").asString()).isEqualTo("PROGRAM_ORDER");
+        assertThat(first.get("source").asString()).isEqualTo("RULE");
 
         // A low chain whose module is open is named, with the score in the reason.
         complete("module-rule", 4);
         assessment(user, 2, 4, 4, 4, 4, 4);
         JsonNode low = next(user);
         assertThat(low.get("moduleNumber").asInt()).isEqualTo(1);
-        assertThat(low.get("rule").asText()).isEqualTo("LOW_CHAIN");
-        assertThat(low.get("reason").asText()).contains("Settling for average 2 of 5");
+        assertThat(low.get("rule").asString()).isEqualTo("LOW_CHAIN");
+        assertThat(low.get("reason").asString()).contains("Settling for average 2 of 5");
 
         // A low chain whose module is still locked does not change the program order.
         complete("module-rule", 1);
         assessment(user, 4, 4, 4, 4, 4, 1);
         JsonNode locked = next(user);
         assertThat(locked.get("moduleNumber").asInt()).isEqualTo(2);
-        assertThat(locked.get("rule").asText()).isEqualTo("PROGRAM_ORDER");
+        assertThat(locked.get("rule").asString()).isEqualTo("PROGRAM_ORDER");
 
         complete("module-rule", 2, 3, 5, 6, 14, 15, 7, 8, 9, 10, 11, 12, 13);
         JsonNode done = next(user);
-        assertThat(done.get("rule").asText()).isEqualTo("ALL_DONE");
+        assertThat(done.get("rule").asString()).isEqualTo("ALL_DONE");
         assertThat(done.get("moduleNumber").isNull()).isTrue();
         verifyNoInteractions(claudeClient);
     }
@@ -113,12 +113,12 @@ class ModuleHelpersFlowTests {
         assertThat(journey.get("done").asInt()).isEqualTo(3);
         assertThat(journey.get("total").asInt()).isEqualTo(15);
         assertThat(journey.get("assessments").asInt()).isEqualTo(2);
-        assertThat(journey.get("nextStage").asText()).isEqualTo("BREAK_CHAINS");
-        assertThat(journey.get("stages").get(0).get("stage").asText()).isEqualTo("BREAK_CHAINS");
+        assertThat(journey.get("nextStage").asString()).isEqualTo("BREAK_CHAINS");
+        assertThat(journey.get("stages").get(0).get("stage").asString()).isEqualTo("BREAK_CHAINS");
         assertThat(journey.get("stages").get(0).get("done").asInt()).isEqualTo(3);
         assertThat(journey.get("stages").get(0).get("total").asInt()).isEqualTo(6);
         JsonNode fear = journey.get("chains").get(1);
-        assertThat(fear.get("key").asText()).isEqualTo("fearScore");
+        assertThat(fear.get("key").asString()).isEqualTo("fearScore");
         assertThat(fear.get("first").asInt()).isEqualTo(1);
         assertThat(fear.get("latest").asInt()).isEqualTo(3);
     }
@@ -131,15 +131,15 @@ class ModuleHelpersFlowTests {
         JsonNode outside = read(send(post("/api/ai/modules/next"), user, Map.of()).andExpect(status().isOk()));
         // Module 9 is locked: the rule answer is shown instead.
         assertThat(outside.get("moduleNumber").asInt()).isEqualTo(4);
-        assertThat(outside.get("source").asText()).isEqualTo("RULE");
+        assertThat(outside.get("source").asString()).isEqualTo("RULE");
         assertThat(outside.get("requestId").asLong()).isPositive();
 
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.ModuleNextDraft.class)))
                 .thenReturn(structured(new AiDrafts.ModuleNextDraft(4, "You have no dreams yet. This module helps you name them.")));
         JsonNode open = read(send(post("/api/ai/modules/next"), user, Map.of()).andExpect(status().isOk()));
         assertThat(open.get("moduleNumber").asInt()).isEqualTo(4);
-        assertThat(open.get("source").asText()).isEqualTo("AI");
-        assertThat(open.get("reason").asText()).startsWith("You have no dreams yet.");
+        assertThat(open.get("source").asString()).isEqualTo("AI");
+        assertThat(open.get("reason").asString()).startsWith("You have no dreams yet.");
         assertThat(jdbcTemplate.queryForObject("select feature from ai_usage_logs where id = ?", String.class,
                 open.get("requestId").asLong())).isEqualTo("MODULE_NEXT");
     }
@@ -166,8 +166,8 @@ class ModuleHelpersFlowTests {
                 "rows", List.of(Map.of("belief", "My own belief", "replacement", "My own replacement"),
                         Map.of("belief", "Draft two", "replacement", "Draft two replacement"))))
                 .andExpect(status().isOk()));
-        assertThat(refined.get("rows").get(0).get("belief").asText()).isEqualTo("My own belief");
-        assertThat(refined.get("rows").get(1).get("belief").asText()).isEqualTo("Claude belief two");
+        assertThat(refined.get("rows").get(0).get("belief").asString()).isEqualTo("My own belief");
+        assertThat(refined.get("rows").get(1).get("belief").asString()).isEqualTo("Claude belief two");
         // A refine needs a choice or a note; nothing is ever saved.
         send(post("/api/ai/modules/1/help"), user, Map.of("mode", "REFINE", "rows", List.of(Map.of("belief", "x", "replacement", "y"))))
                 .andExpect(status().isBadRequest());
@@ -182,9 +182,9 @@ class ModuleHelpersFlowTests {
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.ModuleExplainDraft.class)))
                 .thenReturn(structured(new AiDrafts.ModuleExplainDraft("A belief can hold you back.", "It frees the plan.", "Sophea thought...")));
         JsonNode explain = read(send(post("/api/ai/modules/4/help"), user, Map.of("mode", "EXPLAIN")).andExpect(status().isOk()));
-        assertThat(explain.get("explanation").asText()).isEqualTo("A belief can hold you back.");
-        assertThat(explain.get("whyItMatters").asText()).isEqualTo("It frees the plan.");
-        assertThat(explain.get("example").asText()).isEqualTo("Sophea thought...");
+        assertThat(explain.get("explanation").asString()).isEqualTo("A belief can hold you back.");
+        assertThat(explain.get("whyItMatters").asString()).isEqualTo("It frees the plan.");
+        assertThat(explain.get("example").asString()).isEqualTo("Sophea thought...");
 
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.ModuleCheckDraft.class)))
                 .thenReturn(structured(new AiDrafts.ModuleCheckDraft(List.of(
@@ -195,7 +195,7 @@ class ModuleHelpersFlowTests {
                 "rows", List.of(Map.of("belief", "I am too old", "replacement", "")))).andExpect(status().isOk()));
         assertThat(check.get("checks")).hasSize(1);
         assertThat(check.get("checks").get(0).get("row").asInt()).isZero();
-        assertThat(check.get("checks").get(0).get("field").asText()).isEqualTo("replacement");
+        assertThat(check.get("checks").get(0).get("field").asString()).isEqualTo("replacement");
         // A module done on another page has nothing to check or refine.
         send(post("/api/ai/modules/4/help"), user, Map.of("mode", "CHECK")).andExpect(status().isBadRequest());
     }
@@ -241,7 +241,7 @@ class ModuleHelpersFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Module Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

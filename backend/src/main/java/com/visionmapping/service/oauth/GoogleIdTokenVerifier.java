@@ -1,21 +1,27 @@
 package com.visionmapping.service.oauth;
 
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.proc.JWSVerificationKeySelector;
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
+import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * V14 (GA-FR-12, GA-FR-13, GA-SEC-03 to GA-SEC-05): checks Google's ID token
@@ -43,18 +49,36 @@ public class GoogleIdTokenVerifier {
     private final NimbusJwtDecoder decoder;
 
     public GoogleIdTokenVerifier(GoogleOAuthSettings settings, Clock clock) {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(settings.timeout());
-        factory.setReadTimeout(settings.timeout());
-        this.decoder = NimbusJwtDecoder.withJwkSetUri(settings.jwkSetUri())
-                .jwsAlgorithm(SignatureAlgorithm.RS256)
-                .restOperations(new RestTemplate(factory))
-                .build();
+        this.decoder = new NimbusJwtDecoder(processor(settings));
         JwtTimestampValidator timestamps = new JwtTimestampValidator(CLOCK_LEEWAY);
         timestamps.setClock(clock);
         this.decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(List.of(
                 timestamps, GoogleIdTokenVerifier::expiryPresent, GoogleIdTokenVerifier::issuer,
                 audience(settings.clientId()))));
+    }
+
+    /**
+     * V75 (FR-75-11): Google's keys fetched with Nimbus' own HTTP retriever and
+     * the same connect and read timeout as before, cached and refreshed by
+     * Nimbus. Spring Security 7 only takes the removed RestTemplate for this.
+     * Only RS256 is accepted; the claims are checked by the validators below,
+     * as Spring's own builder does.
+     */
+    private static DefaultJWTProcessor<SecurityContext> processor(GoogleOAuthSettings settings) {
+        int timeoutMillis = Math.toIntExact(settings.timeout().toMillis());
+        JWKSource<SecurityContext> keys;
+        try {
+            keys = JWKSourceBuilder.<SecurityContext>create(URI.create(settings.jwkSetUri()).toURL(),
+                    new DefaultResourceRetriever(timeoutMillis, timeoutMillis)).build();
+        } catch (MalformedURLException badAddress) {
+            throw new IllegalStateException("app.oauth.google.jwk-set-uri is not a valid address", badAddress);
+        }
+        DefaultJWTProcessor<SecurityContext> processor = new DefaultJWTProcessor<>();
+        processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, keys));
+        processor.setJWTClaimsSetVerifier((claims, context) -> {
+            // Checked by the Spring validators set in the constructor.
+        });
+        return processor;
     }
 
     /** The verified identity, or VERIFICATION when any check fails. */

@@ -7,9 +7,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.visionmapping.dto.request.ReviewRequest;
 import com.visionmapping.dto.response.DailyPlanResponse;
 import com.visionmapping.dto.response.ReviewResponse;
@@ -29,8 +26,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * V73 phase 2 (FR-73-11 to 14): the day's rhythm. Set today's focus in one
@@ -107,7 +107,7 @@ public class McpDayTools implements McpToolProvider {
         List<DailyPlanResponse.ItemRef> focus = new ArrayList<>();
         List<Map<String, Object>> items = new ArrayList<>();
         for (JsonNode node : list) {
-            String code = node.asText("").strip().toUpperCase(Locale.ROOT);
+            String code = node.asString("").strip().toUpperCase(Locale.ROOT);
             DailyPlanResponse.ItemRef ref;
             if (code.startsWith("T-")) {
                 TaskItemResponse task = support.resolveTask(code);

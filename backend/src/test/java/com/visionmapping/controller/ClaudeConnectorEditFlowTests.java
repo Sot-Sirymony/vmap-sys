@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -22,14 +20,16 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V72.1 (BRD V72.1.0): Claude adjusts everything in the plan through the
@@ -86,12 +86,12 @@ class ClaudeConnectorEditFlowTests {
         assertOk(tool(token, "update_task", Map.of("task", plan.taskCode(), "start_date", d(0), "due_date", d(6),
                 "title", "Search PubMed", "owner", "Sam", "priority", "HIGH", "estimated_hours", 2, "actual_hours", 1)));
         JsonNode dream = api(user, "/api/dreams/" + plan.dreamId());
-        assertThat(dream.get("startDate").asText()).isEqualTo(d(0));
-        assertThat(dream.get("targetDate").asText()).isEqualTo(d(140));
-        assertThat(dream.get("letterRank").asText()).isEqualTo("A");
-        assertThat(dream.get("title").asText()).isEqualTo("Lead a backend team");
-        assertThat(api(user, "/api/steps/" + plan.stepId()).get("startDate").asText()).isEqualTo(d(0));
-        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("owner").asText()).isEqualTo("Sam");
+        assertThat(dream.get("startDate").asString()).isEqualTo(d(0));
+        assertThat(dream.get("targetDate").asString()).isEqualTo(d(140));
+        assertThat(dream.get("letterRank").asString()).isEqualTo("A");
+        assertThat(dream.get("title").asString()).isEqualTo("Lead a backend team");
+        assertThat(api(user, "/api/steps/" + plan.stepId()).get("startDate").asString()).isEqualTo(d(0));
+        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("owner").asString()).isEqualTo("Sam");
 
         // AC-72.1-14: a start after the target is refused, from Claude and in the app.
         JsonNode late = tool(token, "update_step", Map.of("step", plan.stepCode(), "start_date", d(40)));
@@ -106,21 +106,21 @@ class ClaudeConnectorEditFlowTests {
         JsonNode renamed = tool(token, "update_goal", Map.of("goal", plan.goalCode(), "title", "Pass the AWS Associate exam",
                 "priority", "CRITICAL"));
         assertThat(result(renamed).at("/changed").toString()).isEqualTo("[\"title\",\"priority\"]");
-        assertThat(api(user, "/api/goals/" + plan.goalId()).get("targetDate").asText()).isEqualTo(d(90));
-        assertThat(result(tool(token, "update_goal", Map.of("goal", plan.goalCode(), "priority", "CRITICAL"))).at("/note").asText())
+        assertThat(api(user, "/api/goals/" + plan.goalId()).get("targetDate").asString()).isEqualTo(d(90));
+        assertThat(result(tool(token, "update_goal", Map.of("goal", plan.goalCode(), "priority", "CRITICAL"))).at("/note").asString())
                 .contains("Nothing changed");
 
         // AC-72.1-04: completion with open work needs the user's agreement.
         assertThat(text(tool(token, "update_goal", Map.of("goal", plan.goalCode(), "status", "COMPLETED")))).isNotBlank();
         JsonNode override = tool(token, "update_goal", Map.of("goal", plan.goalCode(), "status", "COMPLETED", "confirm_override", true));
         assertOk(override);
-        assertThat(result(override).at("/note").asText()).contains("manual override");
+        assertThat(result(override).at("/note").asString()).contains("manual override");
         assertThat(api(user, "/api/goals/" + plan.goalId()).get("manualProgressOverride").asBoolean()).isTrue();
 
         // A complex step with no tasks is prompted to be broken down; a wrong value lists the allowed ones.
         long bare = step(user.token(), plan.goalId(), "Write the rationale");
-        String bareCode = api(user, "/api/steps/" + bare).get("code").asText();
-        assertThat(result(tool(token, "update_step", Map.of("step", bareCode, "complex", true))).at("/next").asText())
+        String bareCode = api(user, "/api/steps/" + bare).get("code").asString();
+        assertThat(result(tool(token, "update_step", Map.of("step", bareCode, "complex", true))).at("/next").asString())
                 .contains("add_task");
         assertError(tool(token, "update_dream", Map.of("dream", plan.dreamCode(), "priority", "URGENT")), "must be one of");
         assertError(tool(token, "update_dream", Map.of("dream", plan.dreamCode(), "status", "ARCHIVED")), "archive_item");
@@ -135,7 +135,7 @@ class ClaudeConnectorEditFlowTests {
 
         JsonNode area = tool(token, "add_vision_area", Map.of("name", "Career", "priority", "HIGH"));
         assertOk(area);
-        String areaCode = result(area).at("/added/code").asText();
+        String areaCode = result(area).at("/added/code").asString();
         assertOk(tool(token, "update_vision_area", Map.of("area", areaCode, "description", "Work and growth", "status", "PAUSED")));
         assertError(tool(token, "update_vision_area", Map.of("area", areaCode, "status", "ARCHIVED")), "archive_item");
 
@@ -147,23 +147,23 @@ class ClaudeConnectorEditFlowTests {
                 "success_definition", "I hold a senior backend role at a bank.", "priority", "CRITICAL",
                 "start_date", d(0), "target_date", d(300)));
         assertOk(added);
-        assertThat(result(added).at("/added/start_date").asText()).isEqualTo(d(0));
-        String newDream = result(added).at("/added/code").asText();
+        assertThat(result(added).at("/added/start_date").asString()).isEqualTo(d(0));
+        String newDream = result(added).at("/added/code").asString();
         assertThat(text(tool(token, "list_dreams", Map.of()))).contains(areaCode).contains(newDream);
         assertThat(text(tool(token, "get_item", Map.of("code", newDream)))).contains("senior backend role");
 
         // FR-72.1-08: reorder the steps of a goal.
         long second = step(user.token(), plan.goalId(), "Define the gap");
-        String secondCode = api(user, "/api/steps/" + second).get("code").asText();
+        String secondCode = api(user, "/api/steps/" + second).get("code").asString();
         JsonNode reordered = tool(token, "reorder", Map.of("parent", plan.goalCode(), "items", List.of(secondCode, plan.stepCode())));
         assertOk(reordered);
-        assertThat(result(reordered).at("/order/0/code").asText()).isEqualTo(secondCode);
+        assertThat(result(reordered).at("/order/0/code").asString()).isEqualTo(secondCode);
         assertError(tool(token, "reorder", Map.of("parent", plan.goalCode(), "items", List.of(secondCode))), "List every");
         assertError(tool(token, "reorder", Map.of("parent", plan.goalCode(), "items", List.of("S-999", secondCode))), "not one of");
 
         // AC-72.1-05: move a step to another dream's goal; a wrong parent kind is refused.
         long otherGoal = goal(user.token(), plan.dreamId());
-        String otherGoalCode = api(user, "/api/goals/" + otherGoal).get("code").asText();
+        String otherGoalCode = api(user, "/api/goals/" + otherGoal).get("code").asString();
         JsonNode moved = tool(token, "move_item", Map.of("item", secondCode, "to", otherGoalCode));
         assertOk(moved);
         assertThat(api(user, "/api/steps/" + second).get("goalId").asLong()).isEqualTo(otherGoal);
@@ -188,7 +188,7 @@ class ClaudeConnectorEditFlowTests {
         User user = register("timeline");
         Plan plan = plan(user);
         long secondDream = dream(user.token(), "Become a DevOps engineer");
-        String secondCode = api(user, "/api/dreams/" + secondDream).get("code").asText();
+        String secondCode = api(user, "/api/dreams/" + secondDream).get("code").asString();
         String token = connect(user, List.of("plan.read", "plan.write"), WRITE).access();
 
         // AC-72.1-01: dates and priorities for two dreams, with new goals, in one preview.
@@ -205,45 +205,45 @@ class ClaudeConnectorEditFlowTests {
         JsonNode table = result(preview);
         assertThat(table.get("count").asInt()).isEqualTo(7);
         assertThat(table.at("/would_be_refused").size()).isZero();
-        assertThat(table.at("/changes/0/changes/target_date").asText()).isEqualTo("(none) → " + d(180));
-        assertThat(table.at("/changes/4/new").asText()).isEqualTo("goal");
+        assertThat(table.at("/changes/0/changes/target_date").asString()).isEqualTo("(none) → " + d(180));
+        assertThat(table.at("/changes/4/new").asString()).isEqualTo("goal");
         // Nothing is saved by a preview.
         assertThat(api(user, "/api/dreams/" + plan.dreamId()).get("targetDate").isNull()).isTrue();
         assertThat(jdbcTemplate.queryForObject("select count(*) from goals where title = 'Learn Docker and Kubernetes'", Long.class))
                 .isZero();
 
-        JsonNode applied = tool(token, "apply_plan_changes", Map.of("preview_id", table.get("preview_id").asText()));
+        JsonNode applied = tool(token, "apply_plan_changes", Map.of("preview_id", table.get("preview_id").asString()));
         assertOk(applied);
         assertThat(result(applied).get("saved").asInt()).isEqualTo(7);
-        assertThat(result(applied).get("undo").asText()).contains("undo_change");
-        assertThat(api(user, "/api/dreams/" + secondDream).get("startDate").asText()).isEqualTo(d(181));
-        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("dueDate").asText()).isEqualTo(d(5));
+        assertThat(result(applied).get("undo").asString()).contains("undo_change");
+        assertThat(api(user, "/api/dreams/" + secondDream).get("startDate").asString()).isEqualTo(d(181));
+        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("dueDate").asString()).isEqualTo(d(5));
         assertThat(jdbcTemplate.queryForObject("select start_date from goals where title = 'Learn Docker and Kubernetes'",
                 LocalDate.class)).isEqualTo(START.plusDays(181));
         assertThat(jdbcTemplate.queryForObject("select count(distinct batch_id) from connector_changes c join app_users u "
                 + "on u.id = c.user_id where u.email = ? and batch_id is not null", Long.class, user.email())).isEqualTo(1);
-        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", table.get("preview_id").asText())), "already saved");
+        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", table.get("preview_id").asString())), "already saved");
 
         // A preview lists refusals, and apply then saves nothing.
         JsonNode bad = tool(token, "preview_plan_changes", Map.of("changes", List.of(
                 Map.of("item", plan.goalCode(), "start_date", d(100), "target_date", d(10)),
                 Map.of("item", plan.dreamCode(), "title", "Lead a platform team"))));
-        assertThat(result(bad).at("/would_be_refused/0").asText()).contains(plan.goalCode()).contains("start date");
-        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(bad).get("preview_id").asText())), "Nothing was saved");
-        assertThat(api(user, "/api/dreams/" + plan.dreamId()).get("title").asText()).isEqualTo("Lead a backend team");
+        assertThat(result(bad).at("/would_be_refused/0").asString()).contains(plan.goalCode()).contains("start date");
+        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(bad).get("preview_id").asString())), "Nothing was saved");
+        assertThat(api(user, "/api/dreams/" + plan.dreamId()).get("title").asString()).isEqualTo("Lead a backend team");
 
         // AC-72.1-11: an item changed in the app after the preview stops the whole apply.
         JsonNode stale = tool(token, "preview_plan_changes", Map.of("changes", List.of(Map.of("item", plan.stepCode(), "priority", "LOW"))));
         send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/steps/" + plan.stepId() + "/status"),
                 user.token(), Map.of("status", "IN_PROGRESS")).andExpect(status().isOk());
-        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(stale).get("preview_id").asText())),
+        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(stale).get("preview_id").asString())),
                 plan.stepCode() + " changed since the preview");
 
         // An expired preview is refused; a made-up one is not found.
         JsonNode old = tool(token, "preview_plan_changes", Map.of("changes", List.of(Map.of("item", plan.dreamCode(), "priority", "LOW"))));
         jdbcTemplate.update("update connector_previews set expires_at = expires_at - interval '1' hour where preview_key = ?",
-                result(old).get("preview_id").asText());
-        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(old).get("preview_id").asText())), "expired");
+                result(old).get("preview_id").asString());
+        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(old).get("preview_id").asString())), "expired");
         assertError(tool(token, "apply_plan_changes", Map.of("preview_id", "pv_nothing")), "No preview");
 
         // Bad changes are refused before any preview.
@@ -269,9 +269,9 @@ class ClaudeConnectorEditFlowTests {
         JsonNode shift = tool(token, "shift_dates", Map.of("item", plan.goalCode(), "days", 30));
         assertOk(shift);
         assertThat(result(shift).get("count").asInt()).isEqualTo(3);
-        assertOk(tool(token, "apply_plan_changes", Map.of("preview_id", result(shift).get("preview_id").asText())));
-        assertThat(api(user, "/api/goals/" + plan.goalId()).get("targetDate").asText()).isEqualTo(d(60));
-        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("dueDate").asText()).isEqualTo(d(35));
+        assertOk(tool(token, "apply_plan_changes", Map.of("preview_id", result(shift).get("preview_id").asString())));
+        assertThat(api(user, "/api/goals/" + plan.goalId()).get("targetDate").asString()).isEqualTo(d(60));
+        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("dueDate").asString()).isEqualTo(d(35));
         assertError(tool(token, "shift_dates", Map.of("item", plan.goalCode(), "days", 0)), "days must be");
         assertError(tool(token, "shift_dates", Map.of("item", plan.taskCode(), "days", 3)), "dream, goal or step");
 
@@ -293,12 +293,12 @@ class ClaudeConnectorEditFlowTests {
         JsonNode changed = tool(token, "update_obstacle", Map.of("obstacle_id", obstacleId, "severity", "HIGH",
                 "solution", "Ask the library", "status", "IN_PROGRESS"));
         assertOk(changed);
-        assertThat(result(changed).at("/updated/severity").asText()).isEqualTo("HIGH");
+        assertThat(result(changed).at("/updated/severity").asString()).isEqualTo("HIGH");
 
         JsonNode partner = tool(token, "add_partner", Map.of("name", "Dr Lim", "support_type", "MENTOR", "role", "Librarian",
                 "related", plan.dreamCode()));
         assertOk(partner);
-        String partnerCode = result(partner).at("/added/code").asText();
+        String partnerCode = result(partner).at("/added/code").asString();
         assertOk(tool(token, "update_partner", Map.of("partner", partnerCode, "status", "CONTACTED", "email", "lim@example.com")));
         assertError(tool(token, "update_partner", Map.of("partner", partnerCode, "email", "not-an-email")), "email");
         assertError(tool(token, "update_partner", Map.of("partner", partnerCode, "related", "P-001")), "cannot be linked");
@@ -306,12 +306,12 @@ class ClaudeConnectorEditFlowTests {
         JsonNode helper = tool(token, "add_helper", Map.of("name", "University library", "category", "SYSTEM", "kind", "ORGANIZATION",
                 "partner", partnerCode, "obstacle_id", obstacleId));
         assertOk(helper);
-        String helperCode = result(helper).at("/added/code").asText();
-        assertThat(result(helper).at("/linked/helpers/0/code").asText()).isEqualTo(helperCode);
+        String helperCode = result(helper).at("/added/code").asString();
+        assertThat(result(helper).at("/linked/helpers/0/code").asString()).isEqualTo(helperCode);
         assertOk(tool(token, "update_helper", Map.of("helper", helperCode, "details", "Opens at 8")));
         JsonNode asked = tool(token, "link_helper", Map.of("obstacle_id", obstacleId, "helper", helperCode, "help_status", "ASKED",
                 "note", "Emailed on Monday"));
-        assertThat(result(asked).at("/helpers/0/help_status").asText()).isEqualTo("ASKED");
+        assertThat(result(asked).at("/helpers/0/help_status").asString()).isEqualTo("ASKED");
         assertThat(result(tool(token, "link_helper", Map.of("obstacle_id", obstacleId, "helper", helperCode, "unlink", true)))
                 .at("/helpers").size()).isZero();
         assertError(tool(token, "link_helper", Map.of("obstacle_id", obstacleId, "helper", helperCode, "unlink", true)), "not linked");
@@ -322,7 +322,7 @@ class ClaudeConnectorEditFlowTests {
         long messageId = result(message).at("/added/id").asLong();
         assertOk(tool(token, "update_message", Map.of("message_id", messageId, "hook", "We met at the fair")));
         JsonNode sent = tool(token, "mark_message_sent", Map.of("message_id", messageId, "follow_up_date", d(3)));
-        assertThat(result(sent).at("/updated/status").asText()).isEqualTo("SENT");
+        assertThat(result(sent).at("/updated/status").asString()).isEqualTo("SENT");
 
         JsonNode review = tool(token, "add_review", Map.of("review_type", "WEEKLY", "summary", "Good week",
                 "next_actions", "Book the exam", "related", plan.dreamCode()));
@@ -342,7 +342,7 @@ class ClaudeConnectorEditFlowTests {
         Plan plan = plan(user);
         Tokens writeOnly = connect(user, List.of("plan.read", "plan.write"), "plan.read plan.write offline_access");
         assertThat(writeOnly.scope()).doesNotContain("plan.archive");
-        assertThat(rpc(writeOnly.access(), "tools/list", Map.of()).at("/result/tools").findValuesAsText("name"))
+        assertThat(rpc(writeOnly.access(), "tools/list", Map.of()).at("/result/tools").values().stream().map(tool -> tool.get("name").asString()).toList())
                 .contains("update_dream", "preview_plan_changes", "undo_change").doesNotContain("archive_item");
         // AC-72.1-08
         assertError(tool(writeOnly.access(), "archive_item", Map.of("item", plan.dreamCode())), "Archive and restore items");
@@ -391,12 +391,12 @@ class ClaudeConnectorEditFlowTests {
         long newer = result(tool(token, "list_my_changes", Map.of())).at("/changes/0/change_id").asLong();
         assertError(tool(token, "undo_change", Map.of("change_id", changeId)), "change " + newer);
         assertOk(tool(token, "undo_change", Map.of("change_id", newer)));
-        assertThat(api(user, "/api/goals/" + plan.goalId()).get("title").asText()).isEqualTo("First title");
+        assertThat(api(user, "/api/goals/" + plan.goalId()).get("title").asString()).isEqualTo("First title");
         assertError(tool(token, "undo_change", Map.of("change_id", newer)), "already undone");
         JsonNode undone = tool(token, "undo_change", Map.of("change_id", changeId));
         assertOk(undone);
         JsonNode goal = api(user, "/api/goals/" + plan.goalId());
-        assertThat(goal.get("title").asText()).isEqualTo("A goal");
+        assertThat(goal.get("title").asString()).isEqualTo("A goal");
         assertThat(goal.get("targetDate").isNull()).isTrue();
 
         // A change made in the app since blocks the undo too (BR-72.1-06).
@@ -409,14 +409,14 @@ class ClaudeConnectorEditFlowTests {
 
         // Order, progress, adds and a whole timeline are undone from Connected apps.
         long second = step(user.token(), plan.goalId(), "Second step");
-        String secondCode = api(user, "/api/steps/" + second).get("code").asText();
+        String secondCode = api(user, "/api/steps/" + second).get("code").asString();
         assertOk(tool(token, "reorder", Map.of("parent", plan.goalCode(), "items", List.of(secondCode, plan.stepCode()))));
         assertOk(tool(token, "set_progress", Map.of("item", plan.goalCode(), "percent", 70)));
         assertOk(tool(token, "add_goal", Map.of("dream", plan.dreamCode(), "title", "Added by Claude")));
         JsonNode preview = tool(token, "preview_plan_changes", Map.of("changes", List.of(
                 Map.of("item", plan.dreamCode(), "target_date", d(100)),
                 Map.of("add_goal_to", plan.dreamCode(), "title", "From the timeline"))));
-        assertOk(tool(token, "apply_plan_changes", Map.of("preview_id", result(preview).get("preview_id").asText())));
+        assertOk(tool(token, "apply_plan_changes", Map.of("preview_id", result(preview).get("preview_id").asString())));
 
         JsonNode status = objectMapper.readTree(mockMvc.perform(get("/api/v1/connector/status")
                         .header("Authorization", "Bearer " + user.token()))
@@ -442,7 +442,7 @@ class ClaudeConnectorEditFlowTests {
 
         for (JsonNode change : status.get("recentChanges")) {
             if (change.get("batchId").isNull() && change.get("canUndo").asBoolean()
-                    && List.of("added", "progress", "reordered").contains(change.get("action").asText())) {
+                    && List.of("added", "progress", "reordered").contains(change.get("action").asString())) {
                 mockMvc.perform(post("/api/v1/connector/changes/" + change.get("id").asLong() + "/undo")
                                 .header("Authorization", "Bearer " + user.token()))
                         .andExpect(status().isOk());
@@ -473,7 +473,7 @@ class ClaudeConnectorEditFlowTests {
         assertError(tool(token, "archive_item", Map.of("kind", "dream", "id", theirs.dreamId(), "confirmed", true)), "");
         assertError(tool(token, "preview_plan_changes", Map.of("changes", List.of(
                 Map.of("add_goal_to", String.valueOf(theirs.dreamId()), "title", "Sneaky")))), "");
-        assertThat(api(owner, "/api/dreams/" + theirs.dreamId()).get("title").asText()).isEqualTo("Lead a backend team");
+        assertThat(api(owner, "/api/dreams/" + theirs.dreamId()).get("title").asString()).isEqualTo("Lead a backend team");
         assertThat(api(owner, "/api/dreams/" + theirs.dreamId()).get("archived").asBoolean()).isFalse();
         String ownerToken = connect(owner, List.of("plan.read", "plan.write"), WRITE).access();
         assertOk(tool(ownerToken, "update_goal", Map.of("goal", theirs.goalCode(), "title", "Owner change")));
@@ -502,9 +502,9 @@ class ClaudeConnectorEditFlowTests {
         long goalId = goal(user.token(), dreamId);
         long stepId = step(user.token(), goalId, "Search literature");
         long taskId = task(user.token(), stepId, "Search Google Scholar", START.plusDays(5));
-        return new Plan(dreamId, api(user, "/api/dreams/" + dreamId).get("code").asText(), goalId,
-                api(user, "/api/goals/" + goalId).get("code").asText(), stepId, api(user, "/api/steps/" + stepId).get("code").asText(),
-                taskId, api(user, "/api/tasks/" + taskId).get("code").asText());
+        return new Plan(dreamId, api(user, "/api/dreams/" + dreamId).get("code").asString(), goalId,
+                api(user, "/api/goals/" + goalId).get("code").asString(), stepId, api(user, "/api/steps/" + stepId).get("code").asString(),
+                taskId, api(user, "/api/tasks/" + taskId).get("code").asString());
     }
 
     private JsonNode api(User user, String path) throws Exception {
@@ -518,8 +518,8 @@ class ClaudeConnectorEditFlowTests {
                                 "grant_types", List.of("authorization_code", "refresh_token")))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         JsonNode client = objectMapper.readTree(clientBody);
-        String clientId = client.get("client_id").asText();
-        String secret = client.get("client_secret").asText();
+        String clientId = client.get("client_id").asString();
+        String secret = client.get("client_secret").asString();
         URI consent = URI.create(mockMvc.perform(get("/oauth/authorize")
                         .param("response_type", "code").param("client_id", clientId).param("redirect_uri", REDIRECT)
                         .param("scope", requested).param("state", "xyz").param("code_challenge", challenge())
@@ -530,7 +530,7 @@ class ClaudeConnectorEditFlowTests {
                         .header("Authorization", "Bearer " + user.token())
                         .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("scopes", chosen))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String code = query(URI.create(objectMapper.readTree(approved).get("redirectUrl").asText())).get("code");
+        String code = query(URI.create(objectMapper.readTree(approved).get("redirectUrl").asString())).get("code");
         String tokens = mockMvc.perform(post("/oauth/token").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
                                 (clientId + ":" + secret).getBytes(StandardCharsets.UTF_8)))
@@ -538,7 +538,7 @@ class ClaudeConnectorEditFlowTests {
                         .param("redirect_uri", REDIRECT).param("code_verifier", VERIFIER))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode node = objectMapper.readTree(tokens);
-        return new Tokens(node.get("access_token").asText(), node.get("scope").asText());
+        return new Tokens(node.get("access_token").asString(), node.get("scope").asString());
     }
 
     private JsonNode rpc(String accessToken, String method, Map<String, Object> params) throws Exception {
@@ -559,7 +559,7 @@ class ClaudeConnectorEditFlowTests {
     }
 
     private static String text(JsonNode response) {
-        return response.at("/result/content/0/text").asText();
+        return response.at("/result/content/0/text").asString();
     }
 
     private JsonNode result(JsonNode response) throws Exception {
@@ -630,6 +630,6 @@ class ClaudeConnectorEditFlowTests {
         String content = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("fullName", "V72 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return new User(objectMapper.readTree(content).get("token").asText(), email);
+        return new User(objectMapper.readTree(content).get("token").asString(), email);
     }
 }

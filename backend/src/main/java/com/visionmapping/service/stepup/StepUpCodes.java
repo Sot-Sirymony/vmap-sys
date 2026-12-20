@@ -9,7 +9,7 @@ import java.util.HexFormat;
 import java.util.Locale;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V20 (SV-FR-10, SV-FR-11, SV-NFR-01): making, hashing and comparing codes, and

@@ -1,10 +1,10 @@
 package com.visionmapping.service;
 
+import com.visionmapping.dto.response.HelperMatches;
 import com.visionmapping.dto.response.ObstacleHelpResponses.BlockedTask;
 import com.visionmapping.dto.response.ObstacleHelpResponses.PartnerMatch;
 import com.visionmapping.dto.response.ObstacleHelpResponses.PartnerMatches;
 import com.visionmapping.dto.response.ObstacleHelpResponses.RankedObstacle;
-import com.visionmapping.dto.response.HelperMatches;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.Helper;
 import com.visionmapping.entity.Obstacle;
@@ -34,7 +34,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

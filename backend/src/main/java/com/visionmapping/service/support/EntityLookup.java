@@ -1,9 +1,5 @@
 package com.visionmapping.service.support;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import com.visionmapping.security.audit.SecurityOutcome;
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityEventService;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.Dream;
@@ -26,12 +22,16 @@ import com.visionmapping.repository.ReviewRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.security.audit.SecurityEventService;
+import com.visionmapping.security.audit.SecurityEventType;
+import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.util.UserScope;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**

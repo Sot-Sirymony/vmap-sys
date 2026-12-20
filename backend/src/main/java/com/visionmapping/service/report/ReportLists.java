@@ -1,7 +1,7 @@
 package com.visionmapping.service.report;
 
-import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.dto.response.ManagementReportResponse.GoalHealthRow;
+import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
@@ -18,7 +18,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V18 MR-FR-24, V19 RM-FR-42: the report's lists, built once by fixed rules

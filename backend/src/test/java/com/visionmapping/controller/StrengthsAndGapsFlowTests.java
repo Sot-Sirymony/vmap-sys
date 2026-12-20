@@ -8,21 +8,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V8.1 Phase 5 end-to-end: the Strengths and Gaps profile (FR-79 to FR-84, AC-08 to AC-12). */
 @SpringBootTest
@@ -61,7 +61,7 @@ class StrengthsAndGapsFlowTests {
 
         JsonNode status = read(mockMvc.perform(get("/api/plan-status/" + dreamId).header("Authorization", "Bearer " + token)));
         assertThat(status.get("planReady").asBoolean()).isTrue();
-        assertThat(status.get("stages").get(1).get("key").asText()).isEqualTo("STRENGTHS");
+        assertThat(status.get("stages").get(1).get("key").asString()).isEqualTo("STRENGTHS");
         assertThat(status.get("stages").get(1).get("done").asBoolean()).isFalse();
 
         id(send(post("/api/self-assessment-items"), token, item(dreamId, "STRENGTH", "Builds trust", "Kept clients", "HIGH")));
@@ -198,7 +198,7 @@ class StrengthsAndGapsFlowTests {
         long gap = highGap(token, dreamId, "Bookkeeping");
         id(send(post("/api/self-assessment-items"), token, item(dreamId, "STRENGTH", "Sales", "Top seller", "MEDIUM")));
         JsonNode first = read(send(post("/api/strengths-profiles/" + dreamId + "/snapshots"), token, Map.of()).andExpect(status().isOk()));
-        assertThat(first.get("lastSavedOn").asText()).isEqualTo(TODAY.toString());
+        assertThat(first.get("lastSavedOn").asString()).isEqualTo(TODAY.toString());
         assertThat(first.get("changes").size()).isZero();
 
         // Pretend that save was 90 days ago: the retake is now suggested.
@@ -208,7 +208,7 @@ class StrengthsAndGapsFlowTests {
         send(put("/api/self-assessment-items/" + gap + "/cover"), token, Map.of("method", "ACCEPT", "note", "Fine")).andExpect(status().isOk());
         id(send(post("/api/self-assessment-items"), token, item(dreamId, "WEAKNESS", "Patience", "Rush things", "LOW")));
         JsonNode retake = read(send(post("/api/strengths-profiles/" + dreamId + "/snapshots"), token, Map.of()).andExpect(status().isOk()));
-        assertThat(retake.get("comparedWith").asText()).isEqualTo(TODAY.minusDays(90).toString());
+        assertThat(retake.get("comparedWith").asString()).isEqualTo(TODAY.minusDays(90).toString());
         assertThat(retake.get("retakeSuggested").asBoolean()).isFalse();
         JsonNode changes = retake.get("changes");
         assertThat(changes.size()).isEqualTo(2);
@@ -286,6 +286,6 @@ class StrengthsAndGapsFlowTests {
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

@@ -1,7 +1,7 @@
 package com.visionmapping.mapper;
 
 import java.util.Objects;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * FR-51: whether a fixed (top-down) target date is now earlier than a child's

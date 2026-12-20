@@ -12,7 +12,7 @@ The project currently includes a Spring Boot backend, React frontend, JWT authen
 
 Backend:
 - Java 17
-- Spring Boot 3.5.16
+- Spring Boot 4.2.1 (Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3)
 - Maven
 - Spring Web, Spring Data JPA, Spring Validation, Spring Security
 - PostgreSQL for local/main database

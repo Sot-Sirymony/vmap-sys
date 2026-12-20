@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.response.AdminUserDetailResponse;
 import com.visionmapping.dto.response.AdminUserPageResponse;
 import com.visionmapping.dto.response.AdminUserSummaryResponse;
@@ -20,13 +18,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V23 (BRD 23.0.0) phase 2: the Users list and detail (UM-FR-17 to UM-FR-20), and D-23-3 privacy. */
 @SpringBootTest
@@ -66,11 +66,11 @@ class AdminUserFlowTests {
         JsonNode byEmail = list(admin, "q", "FIND-" + tag.toUpperCase(Locale.ROOT));
         assertThat(byEmail.get("users").get("totalElements").asLong()).isEqualTo(1);
         JsonNode row = byEmail.get("users").get("content").get(0);
-        assertThat(row.get("email").asText()).isEqualTo(email);
-        assertThat(row.get("role").asText()).isEqualTo("USER");
-        assertThat(row.get("roleName").asText()).isEqualTo("Participant");
-        assertThat(row.get("status").asText()).isEqualTo("ACTIVE");
-        assertThat(row.get("twoFactor").asText()).isEqualTo("OFF");
+        assertThat(row.get("email").asString()).isEqualTo(email);
+        assertThat(row.get("role").asString()).isEqualTo("USER");
+        assertThat(row.get("roleName").asString()).isEqualTo("Participant");
+        assertThat(row.get("status").asString()).isEqualTo("ACTIVE");
+        assertThat(row.get("twoFactor").asString()).isEqualTo("OFF");
         assertThat(row.get("lastSignInAt").isNull()).isFalse();
         assertThat(list(admin, "q", "dara " + tag).get("users").get("totalElements").asLong()).isEqualTo(1);
         // Typed text is literal: "%" does not match everything.
@@ -119,8 +119,8 @@ class AdminUserFlowTests {
         String body = call(admin, "/api/admin/users/" + id).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode detail = objectMapper.readTree(body);
 
-        assertThat(detail.get("account").get("email").asText()).isEqualTo(email);
-        assertThat(detail.get("createdBy").asText()).isEqualTo("self sign-up");
+        assertThat(detail.get("account").get("email").asString()).isEqualTo(email);
+        assertThat(detail.get("createdBy").asString()).isEqualTo("self sign-up");
         assertThat(detail.get("recordCounts").get("visionAreas").asLong()).isEqualTo(1);
         assertThat(detail.get("recordCounts").get("tasks").asLong()).isZero();
         assertThat(detail.get("recentEvents").toString()).contains("LOGIN_SUCCEEDED");
@@ -180,11 +180,11 @@ class AdminUserFlowTests {
     }
 
     private static List<String> emails(JsonNode page) {
-        return page.get("users").get("content").findValuesAsText("email");
+        return page.get("users").get("content").findValuesAsString("email");
     }
 
     private static List<String> names(JsonNode page) {
-        return page.get("users").get("content").findValuesAsText("fullName");
+        return page.get("users").get("content").findValuesAsString("fullName");
     }
 
     private ResultActions call(String token, String path) throws Exception {
@@ -201,7 +201,7 @@ class AdminUserFlowTests {
     private String register(String email, String name) throws Exception {
         return objectMapper.readTree(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", name, "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
     }
 
     private String login(String email) throws Exception {
@@ -209,6 +209,6 @@ class AdminUserFlowTests {
                         .header("X-Forwarded-For", "10.92." + (NEXT_IP.incrementAndGet() % 250) + ".1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asString();
     }
 }

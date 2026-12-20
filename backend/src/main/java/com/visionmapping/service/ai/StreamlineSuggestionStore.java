@@ -1,8 +1,5 @@
 package com.visionmapping.service.ai;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.response.StreamlineResponses;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.StreamlineSuggestionSet;
@@ -24,6 +21,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V32 (D-32-1, D-32-2, SF-FR-01 to SF-FR-03): keeps the last checked AI
@@ -162,7 +162,7 @@ public class StreamlineSuggestionStore {
     private String write(List<StreamlineAiService.Suggestion> cards) {
         try {
             return objectMapper.writeValueAsString(cards);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not save the suggestions", exception);
         }
     }
@@ -170,7 +170,7 @@ public class StreamlineSuggestionStore {
     private List<StreamlineAiService.Suggestion> read(String json) {
         try {
             return Optional.ofNullable(objectMapper.readValue(json, CARDS)).orElse(List.of());
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             // A set saved by an older version that no longer reads is treated as no set.
             log.warn("Could not read saved Streamline suggestions: {}", exception.getOriginalMessage());
             return List.of();

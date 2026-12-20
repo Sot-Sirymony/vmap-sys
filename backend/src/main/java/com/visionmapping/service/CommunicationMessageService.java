@@ -6,23 +6,23 @@ import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.CommunicationMessageRequest;
 import com.visionmapping.dto.response.CommunicationMessageResponse;
+import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.enums.CommunicationStatus;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
-import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.lang.Nullable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.util.Pageables;
 import java.util.Set;
 import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Structured outreach messages to partners (audience, hook, problem, request,

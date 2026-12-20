@@ -9,8 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,14 +20,16 @@ import java.util.stream.Stream;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V34 (BRD 34): the participant's own inner blockers, their habits, weekly answers, coach view and export. */
 @SpringBootTest
@@ -62,9 +62,9 @@ class InnerBlockerFlowTests {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", Matchers.containsString(PATH + "/"))));
         long id = created.get("id").asLong();
-        assertThat(created.get("status").asText()).isEqualTo("ACTIVE");
-        assertThat(created.get("dreamTitle").asText()).isEqualTo("Learn to code");
-        assertThat(created.get("chainKey").asText()).isEqualTo("persistenceScore");
+        assertThat(created.get("status").asString()).isEqualTo("ACTIVE");
+        assertThat(created.get("dreamTitle").asString()).isEqualTo("Learn to code");
+        assertThat(created.get("chainKey").asString()).isEqualTo("persistenceScore");
 
         send(put(PATH + "/" + id), user, blocker("Inconsistency", "", "Never miss twice", "", null))
                 .andExpect(status().isOk())
@@ -144,7 +144,7 @@ class InnerBlockerFlowTests {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", Matchers.containsString("/api/v1/habits/"))));
         long habitId = linked.get("habitId").asLong();
-        assertThat(linked.get("habitName").asText()).isEqualTo("Never miss twice");
+        assertThat(linked.get("habitName").asString()).isEqualTo("Never miss twice");
         assertThat(linked.get("habitStreak").asInt()).isZero();
         send(post(PATH + "/" + id + "/habit?date=" + TODAY), user, Map.of("name", "Again")).andExpect(status().isBadRequest());
 
@@ -212,7 +212,7 @@ class InnerBlockerFlowTests {
         JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Cohort", "coachEmail", coachEmail)));
         String participantEmail = email("participant");
         String participant = register(participantEmail);
-        send(post("/api/cohort/join"), participant, Map.of("joinCode", cohort.get("joinCode").asText())).andExpect(status().isOk());
+        send(post("/api/cohort/join"), participant, Map.of("joinCode", cohort.get("joinCode").asString())).andExpect(status().isOk());
         long blockerId = read(send(post(PATH), participant, blocker("Comparing myself", "Feeling behind", "Compare with my own log", null, null)))
                 .get("id").asLong();
         long participantId = jdbcTemplate.queryForObject("select id from app_users where email = ?", Long.class, participantEmail);
@@ -230,8 +230,8 @@ class InnerBlockerFlowTests {
         send(put("/api/v1/reviews/" + week + "/inner-blocker-checkins"), participant, checkins(blockerId, "PARTLY")).andExpect(status().isOk());
         JsonNode export = read(mockMvc.perform(get("/api/v1/account/export").header("Authorization", "Bearer " + participant))
                 .andExpect(status().isOk()));
-        assertThat(export.get("innerBlockers").get(0).get("practice").asText()).isEqualTo("Compare with my own log");
-        assertThat(export.get("innerBlockerCheckins").get(0).get("answer").asText()).isEqualTo("PARTLY");
+        assertThat(export.get("innerBlockers").get(0).get("practice").asString()).isEqualTo("Compare with my own log");
+        assertThat(export.get("innerBlockerCheckins").get(0).get("answer").asString()).isEqualTo("PARTLY");
     }
 
     /** BR-34-7: no AI service reads inner blockers, so their text can never reach a prompt. */
@@ -305,6 +305,6 @@ class InnerBlockerFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V34 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

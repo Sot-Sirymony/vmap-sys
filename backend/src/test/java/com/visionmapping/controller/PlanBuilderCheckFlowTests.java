@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.DayOfWeek;
@@ -27,8 +25,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -36,6 +34,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V11 Phase 6 (PB-FR-16, PB-FR-28, PB-FR-29, PB-FR-39): draft check, fixes, capacity and the plan model. */
 @SpringBootTest
@@ -89,16 +89,16 @@ class PlanBuilderCheckFlowTests {
         JsonNode check = read(mockMvc.perform(post("/api/ai/plan/dreams/" + dreamId + "/draft-check").header("Authorization", "Bearer " + user))
                 .andExpect(status().isOk()));
         assertThat(check.get("aiChecked").asBoolean()).isFalse();
-        assertThat(issue(check, "MISSING_OWNER", "s1").get("fixAction").asText()).isEqualTo("SET_OWNER_ME");
+        assertThat(issue(check, "MISSING_OWNER", "s1").get("fixAction").asString()).isEqualTo("SET_OWNER_ME");
         JsonNode waits = issue(check, "BEFORE_WAITED_STEP", "s2");
-        assertThat(waits.get("fixAction").asText()).isEqualTo("SET_DATE");
-        assertThat(waits.get("fixValue").asText()).isEqualTo(TODAY.plusWeeks(4).toString());
-        assertThat(issue(check, "COMPLEX_NO_TASKS", "s2").get("fixAction").asText()).isEqualTo("GO_TO_TASKS");
-        assertThat(issue(check, "AFTER_GOAL_DATE", "s3").get("fixValue").asText()).isEqualTo(goalDate.toString());
+        assertThat(waits.get("fixAction").asString()).isEqualTo("SET_DATE");
+        assertThat(waits.get("fixValue").asString()).isEqualTo(TODAY.plusWeeks(4).toString());
+        assertThat(issue(check, "COMPLEX_NO_TASKS", "s2").get("fixAction").asString()).isEqualTo("GO_TO_TASKS");
+        assertThat(issue(check, "AFTER_GOAL_DATE", "s3").get("fixValue").asString()).isEqualTo(goalDate.toString());
         JsonNode taskLate = issue(check, "TASK_AFTER_STEP", "t1");
-        assertThat(taskLate.get("parentKey").asText()).isEqualTo("s3");
-        assertThat(taskLate.get("fixValue").asText()).isEqualTo(goalDate.plusWeeks(1).toString());
-        assertThat(issue(check, "NO_STEPS", "g2").get("fixAction").asText()).isEqualTo("GO_TO_STEPS");
+        assertThat(taskLate.get("parentKey").asString()).isEqualTo("s3");
+        assertThat(taskLate.get("fixValue").asString()).isEqualTo(goalDate.plusWeeks(1).toString());
+        assertThat(issue(check, "NO_STEPS", "g2").get("fixAction").asString()).isEqualTo("GO_TO_STEPS");
         verify(claudeClient, never()).structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.DraftReview.class));
         // Checking saves nothing.
         assertThat(jdbcTemplate.queryForObject("select count(*) from goals where dream_id = ?", Integer.class, dreamId)).isZero();
@@ -129,7 +129,7 @@ class PlanBuilderCheckFlowTests {
         List<String> aiKinds = new ArrayList<>();
         check.get("issues").forEach(item -> {
             if (item.get("fromAi").asBoolean()) {
-                aiKinds.add(item.get("kind").asText() + ":" + item.get("itemKey").asText() + ":" + item.get("fixAction").asText());
+                aiKinds.add(item.get("kind").asString() + ":" + item.get("itemKey").asString() + ":" + item.get("fixAction").asString());
             }
         });
         assertThat(aiKinds).containsExactly("VAGUE_STEP:s1:FIX_WITH_AI", "GAP:g1:FIX_WITH_AI");
@@ -177,7 +177,7 @@ class PlanBuilderCheckFlowTests {
         JsonNode capacity = read(mockMvc.perform(get("/api/ai/plan/capacity").header("Authorization", "Bearer " + user)));
         assertThat(capacity.get("hoursPerWeek").asDouble()).isEqualTo(5.0);
         assertThat(capacity.get("planned")).hasSize(1);
-        assertThat(capacity.get("planned").get(0).get("weekStart").asText()).isEqualTo(due.with(DayOfWeek.MONDAY).toString());
+        assertThat(capacity.get("planned").get(0).get("weekStart").asString()).isEqualTo(due.with(DayOfWeek.MONDAY).toString());
         // Tasks count; a step with tasks does not count again; a step without tasks does.
         assertThat(capacity.get("planned").get(0).get("hours").asDouble()).isEqualTo(6.5);
         send(put("/api/ai/plan/capacity"), user, Map.of("hoursPerWeek", 500)).andExpect(status().isBadRequest());
@@ -221,7 +221,7 @@ class PlanBuilderCheckFlowTests {
 
     private static JsonNode issue(JsonNode check, String kind, String key) {
         for (JsonNode item : check.get("issues")) {
-            if (item.get("kind").asText().equals(kind) && item.get("itemKey").asText().equals(key)) {
+            if (item.get("kind").asString().equals(kind) && item.get("itemKey").asString().equals(key)) {
                 return item;
             }
         }
@@ -274,7 +274,7 @@ class PlanBuilderCheckFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Check Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

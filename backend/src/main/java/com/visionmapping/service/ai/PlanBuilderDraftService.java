@@ -1,9 +1,6 @@
 package com.visionmapping.service.ai;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.GoalRequest;
-import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.request.PartnerRequest;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGoal;
@@ -11,6 +8,7 @@ import com.visionmapping.dto.request.PlanDraftContent.DraftHelper;
 import com.visionmapping.dto.request.PlanDraftContent.DraftRisk;
 import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
 import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
+import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.request.PlanDraftRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
@@ -45,20 +43,22 @@ import jakarta.validation.Validator;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.time.Instant;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V11 Phase 2: the Build my plan draft for one dream (PB-FR-30) and adding it
@@ -440,7 +440,7 @@ public class PlanBuilderDraftService {
     private String write(PlanDraftContent content) {
         try {
             return objectMapper.writeValueAsString(content);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not store the plan draft", exception);
         }
     }
@@ -448,7 +448,7 @@ public class PlanBuilderDraftService {
     private PlanDraftContent read(String json) {
         try {
             return objectMapper.readValue(json, PlanDraftContent.class);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("A stored plan draft could not be read", exception);
         }
     }
@@ -471,8 +471,8 @@ public class PlanBuilderDraftService {
      * helper (To ask), or no helpers. The helper standing for that partner is
      * reused, or made in the risk's category.
      */
-    private List<com.visionmapping.dto.request.ObstacleHelperLinkRequest> helperLinks(@org.springframework.lang.Nullable Long partnerId,
-                                                                                      @org.springframework.lang.Nullable ObstacleType type) {
+    private List<com.visionmapping.dto.request.ObstacleHelperLinkRequest> helperLinks(@org.jspecify.annotations.Nullable Long partnerId,
+                                                                                      @org.jspecify.annotations.Nullable ObstacleType type) {
         if (partnerId == null) {
             return List.of();
         }

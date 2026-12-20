@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -25,8 +23,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V31 MVP (BRD 31.0.0, section 5.2): the rules R-01 to R-08 on the draft check and on Save my plan. */
 @SpringBootTest
@@ -88,13 +88,13 @@ class PlanRuleFlowTests {
         JsonNode check = check(user, dreamId);
         assertThat(check.get("aiChecked").asBoolean()).isFalse();
         assertThat(issue(check, "GOAL_NO_MEASURE")).isNotNull();
-        assertThat(issue(check, "GOAL_NO_MEASURE").get("rule").asText()).isEqualTo("R-02");
-        assertThat(issue(check, "GOAL_NO_MEASURE").get("level").asText()).isEqualTo("MUST");
-        assertThat(issue(check, "COMPLEX_NO_TASKS").get("rule").asText()).isEqualTo("R-03");
+        assertThat(issue(check, "GOAL_NO_MEASURE").get("rule").asString()).isEqualTo("R-02");
+        assertThat(issue(check, "GOAL_NO_MEASURE").get("level").asString()).isEqualTo("MUST");
+        assertThat(issue(check, "COMPLEX_NO_TASKS").get("rule").asString()).isEqualTo("R-03");
         JsonNode priority = issue(check, "TASK_NO_PRIORITY");
-        assertThat(priority.get("rule").asText()).isEqualTo("R-03");
-        assertThat(priority.get("fixAction").asText()).isEqualTo("SET_PRIORITY");
-        assertThat(priority.get("fixValue").asText()).isEqualTo("MEDIUM");
+        assertThat(priority.get("rule").asString()).isEqualTo("R-03");
+        assertThat(priority.get("fixAction").asString()).isEqualTo("SET_PRIORITY");
+        assertThat(priority.get("fixValue").asString()).isEqualTo("MEDIUM");
 
         add(user, dreamId, null).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(
@@ -115,16 +115,16 @@ class PlanRuleFlowTests {
 
         JsonNode check = check(user, dreamId);
         JsonNode taskConflict = issue(check, "TASK_AFTER_STEP");
-        assertThat(taskConflict.get("rule").asText()).isEqualTo("R-04");
-        assertThat(taskConflict.get("fixValue").asText()).isEqualTo(TODAY.plusWeeks(2).toString());
+        assertThat(taskConflict.get("rule").asString()).isEqualTo("R-04");
+        assertThat(taskConflict.get("fixValue").asString()).isEqualTo(TODAY.plusWeeks(2).toString());
         JsonNode goalConflict = issue(check, "GOAL_AFTER_DREAM");
-        assertThat(goalConflict.get("level").asText()).isEqualTo("MUST");
-        assertThat(goalConflict.get("fixValue").asText()).isEqualTo(DREAM_DATE.toString());
+        assertThat(goalConflict.get("level").asString()).isEqualTo("MUST");
+        assertThat(goalConflict.get("fixValue").asString()).isEqualTo(DREAM_DATE.toString());
         // V31 v1 step 2 (DC-FR-42): the second fix moves a new parent, or a bottom-up dream, later.
-        assertThat(taskConflict.get("altFixAction").asText()).isEqualTo("MOVE_PARENT_DATE");
-        assertThat(taskConflict.get("altFixValue").asText()).isEqualTo(TODAY.plusWeeks(3).toString());
-        assertThat(goalConflict.get("altFixAction").asText()).isEqualTo("MOVE_DREAM_DATE");
-        assertThat(issue(check, "INNER_SKIPPED").get("level").asText()).isEqualTo("SHOULD");
+        assertThat(taskConflict.get("altFixAction").asString()).isEqualTo("MOVE_PARENT_DATE");
+        assertThat(taskConflict.get("altFixValue").asString()).isEqualTo(TODAY.plusWeeks(3).toString());
+        assertThat(goalConflict.get("altFixAction").asString()).isEqualTo("MOVE_DREAM_DATE");
+        assertThat(issue(check, "INNER_SKIPPED").get("level").asString()).isEqualTo("SHOULD");
         add(user, dreamId, null).andExpect(status().isBadRequest());
 
         // Fixed: saves.
@@ -148,8 +148,8 @@ class PlanRuleFlowTests {
         saveDraft(user, dreamId, List.of(goal), List.of(), List.of(risk));
 
         JsonNode check = check(user, dreamId);
-        assertThat(issue(check, "BLOCKED_NO_REASON").get("rule").asText()).isEqualTo("R-05");
-        assertThat(issue(check, "RISK_NOT_ON_STEP").get("rule").asText()).isEqualTo("R-05");
+        assertThat(issue(check, "BLOCKED_NO_REASON").get("rule").asString()).isEqualTo("R-05");
+        assertThat(issue(check, "RISK_NOT_ON_STEP").get("rule").asString()).isEqualTo("R-05");
         add(user, dreamId, null).andExpect(status().isBadRequest());
 
         blocked.put("blockerReason", "Waiting for a library card");
@@ -181,12 +181,12 @@ class PlanRuleFlowTests {
         saveDraft(user, dreamId, goals, List.of(), List.of());
 
         JsonNode check = check(user, dreamId);
-        assertThat(issue(check, "TOO_MANY_GOALS").get("level").asText()).isEqualTo("SHOULD");
-        assertThat(issue(check, "GAP_NO_KIND").get("rule").asText()).isEqualTo("R-06");
+        assertThat(issue(check, "TOO_MANY_GOALS").get("level").asString()).isEqualTo("SHOULD");
+        assertThat(issue(check, "GAP_NO_KIND").get("rule").asString()).isEqualTo("R-06");
         JsonNode helper = issue(check, "GAP_NO_HELPER");
-        assertThat(helper.get("level").asText()).isEqualTo("SHOULD");
-        assertThat(helper.get("itemKey").asText()).isEqualTo("s2");
-        assertThat(issue(check, "MISSING_RESOURCE").get("level").asText()).isEqualTo("INFO");
+        assertThat(helper.get("level").asString()).isEqualTo("SHOULD");
+        assertThat(helper.get("itemKey").asString()).isEqualTo("s2");
+        assertThat(issue(check, "MISSING_RESOURCE").get("level").asString()).isEqualTo("INFO");
 
         JsonNode added = read(add(user, dreamId, Map.of("acceptedShould", List.of("R-02", "R-06"))).andExpect(status().isCreated()));
         assertThat(added.get("goalIds")).hasSize(6);
@@ -220,8 +220,8 @@ class PlanRuleFlowTests {
         saveDraft(user, dreamId, List.of(goal), List.of(), List.of());
         JsonNode check = check(user, dreamId);
         JsonNode approve = issue(check, "GOAL_NOT_APPROVED");
-        assertThat(approve.get("rule").asText()).isEqualTo("R-07");
-        assertThat(approve.get("fixAction").asText()).isEqualTo("APPROVE");
+        assertThat(approve.get("rule").asString()).isEqualTo("R-07");
+        assertThat(approve.get("fixAction").asString()).isEqualTo("APPROVE");
         add(user, dreamId, null).andExpect(status().isBadRequest());
 
         goal.put("approved", true);
@@ -276,7 +276,7 @@ class PlanRuleFlowTests {
                         "complex", false, "tasks", List.of(task("t1", "New task", TODAY.plusDays(2)))))));
         container.put("edited", false);
         saveDraft(user, dreamId, List.of(container), List.of(), List.of());
-        assertThat(issue(check(user, dreamId), "STEP_NOT_IN_GOAL").get("rule").asText()).isEqualTo("R-01");
+        assertThat(issue(check(user, dreamId), "STEP_NOT_IN_GOAL").get("rule").asString()).isEqualTo("R-01");
         add(user, dreamId, null).andExpect(status().isBadRequest());
     }
 
@@ -318,7 +318,7 @@ class PlanRuleFlowTests {
 
     private static JsonNode issue(JsonNode check, String kind) {
         for (JsonNode issue : check.get("issues")) {
-            if (kind.equals(issue.get("kind").asText())) {
+            if (kind.equals(issue.get("kind").asString())) {
                 return issue;
             }
         }
@@ -400,7 +400,7 @@ class PlanRuleFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Rule Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        String token = objectMapper.readTree(content).get("token").asText();
+        String token = objectMapper.readTree(content).get("token").asString();
         emails.put(token, email);
         return token;
     }

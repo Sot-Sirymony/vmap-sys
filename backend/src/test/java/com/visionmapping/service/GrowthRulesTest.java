@@ -49,7 +49,7 @@ class GrowthRulesTest {
 
     @Test
     void csvCellsAreQuotedAndSectionNamesReadAsWords() throws Exception {
-        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.ObjectMapper();
         String csv = AccountFilesService.csv(List.of(mapper.readTree("{\"a\":\"x\",\"b\":null}"), mapper.readTree("{\"b\":[1,2],\"c\":\"+1\"}")));
         assertThat(csv).isEqualTo("\"a\",\"b\",\"c\"\r\n\"x\",\"\",\"\"\r\n\"\",\"[1,2]\",\"'+1\"\r\n");
         assertThat(AccountFilesService.csv(List.of())).isEqualTo("\r\n");

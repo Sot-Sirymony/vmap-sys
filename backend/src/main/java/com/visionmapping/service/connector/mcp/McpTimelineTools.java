@@ -14,10 +14,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
@@ -55,11 +51,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * V72.1 phase 2 (FR-72.1-13 to 18): plan many items at once. A preview
@@ -231,7 +231,7 @@ public class McpTimelineTools implements McpToolProvider {
         if (value == null || value.isNull()) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(LocalDate.parse(value.asText()).plusDays(days).toString());
+        return java.util.Optional.of(LocalDate.parse(value.asString("")).plusDays(days).toString());
     }
 
     private ObjectNode normalize(JsonNode change) {
@@ -280,7 +280,7 @@ public class McpTimelineTools implements McpToolProvider {
             }
             planned.put(ITEM, support.records().code(found.record()));
             planned.put("id", support.records().id(found.record()));
-            planned.put("updated_at", support.merge().value(found.record(), "updatedAt").asText(""));
+            planned.put("updated_at", support.merge().value(found.record(), "updatedAt").asString(""));
         } else {
             kind = McpKind.valueOf(addKind);
             McpKind parentKind = Objects.requireNonNull(McpPlanOps.parentKind(kind));
@@ -311,7 +311,7 @@ public class McpTimelineTools implements McpToolProvider {
                 planned.put("parent_id", parentId);
                 // FR-74-10: an item whose title is already under the same parent is matched, not added again.
                 for (Object sibling : ops.children(parentKind, parentId)) {
-                    if (title.equalsIgnoreCase(support.merge().value(sibling, "title").asText(""))) {
+                    if (title.equalsIgnoreCase(support.merge().value(sibling, "title").asString(""))) {
                         planned.put(SKIP, support.records().code(sibling));
                         planned.put("matched_id", support.records().id(sibling));
                         break;
@@ -323,7 +323,7 @@ public class McpTimelineTools implements McpToolProvider {
                 if (refs.containsKey(ref)) {
                     throw new McpToolException("Two rows have ref \"" + ref + "\". Give each new item its own ref.");
                 }
-                refs.put(ref, planned.has("matched_id") ? planned.get("matched_id").asLong() : null);
+                refs.put(ref, planned.has("matched_id") ? planned.get("matched_id").asLong(0) : null);
                 planned.put(REF, ref);
             }
             if (kind == McpKind.TASK && optionalDate(change, DUE) == null) {
@@ -453,36 +453,36 @@ public class McpTimelineTools implements McpToolProvider {
         for (ObjectNode change : planned) {
             Map<String, Object> row = new LinkedHashMap<>();
             if (change.has(RECORD)) {
-                row.put("new", catalog.kind(change.get(RECORD).asText()).label());
+                row.put("new", catalog.kind(change.get(RECORD).asString("")).label());
                 if (change.has(PARENT)) {
-                    row.put("under", change.get(PARENT).asText());
+                    row.put("under", change.get(PARENT).asString(""));
                 }
                 row.put("fields", change.get("fields"));
                 rows.add(row);
                 continue;
             }
-            McpKind kind = McpKind.valueOf(change.get("kind").asText());
+            McpKind kind = McpKind.valueOf(change.get("kind").asString(""));
             if (change.has(SKIP)) {
-                row.put("already_there", change.get(SKIP).asText());
-                row.put("title", change.path("title").asText());
-                row.put("note", "Same title under " + change.get(PARENT).asText() + ": not added again.");
+                row.put("already_there", change.get(SKIP).asString(""));
+                row.put("title", change.path("title").asString(""));
+                row.put("note", "Same title under " + change.get(PARENT).asString("") + ": not added again.");
                 rows.add(row);
                 continue;
             }
             if (change.has(ADD)) {
                 row.put("new", kind.label());
-                row.put("under", change.get(PARENT).asText());
-                row.put("title", change.path("title").asText());
+                row.put("under", change.get(PARENT).asString(""));
+                row.put("title", change.path("title").asString(""));
                 for (String field : List.of(START, TARGET, DUE, "priority", "status", ORDER)) {
                     if (change.hasNonNull(field)) {
-                        row.put(field, change.get(field).asText());
+                        row.put(field, change.get(field).asString(""));
                     }
                 }
             } else {
-                Object current = support.records().get(kind, change.get("id").asLong());
+                Object current = support.records().get(kind, change.get("id").asLong(0));
                 JsonNode now = support.merge().tree(current);
-                row.put(ITEM, change.get(ITEM).asText());
-                row.put("title", now.path("title").asText());
+                row.put(ITEM, change.get(ITEM).asString(""));
+                row.put("title", now.path("title").asString(""));
                 Map<String, String> fields = new TreeMap<>();
                 fieldPairs(kind).forEach((argument, field) -> {
                     if (change.has(argument)) {
@@ -490,7 +490,7 @@ public class McpTimelineTools implements McpToolProvider {
                     }
                 });
                 if (change.has(ORDER)) {
-                    fields.put(ORDER, "place " + change.get(ORDER).asInt());
+                    fields.put(ORDER, "place " + change.get(ORDER).asInt(0));
                 }
                 row.put("changes", fields);
             }
@@ -500,7 +500,7 @@ public class McpTimelineTools implements McpToolProvider {
     }
 
     private static String show(@Nullable JsonNode value) {
-        return value == null || value.isNull() || value.asText().isEmpty() ? "(none)" : value.asText();
+        return value == null || value.isNull() || value.asString("").isEmpty() ? "(none)" : value.asString("");
     }
 
     /** Preview argument → request field, per kind. */
@@ -535,10 +535,10 @@ public class McpTimelineTools implements McpToolProvider {
         List<String> changed = new ArrayList<>();
         for (ObjectNode change : planned) {
             if (change.has(ITEM)) {
-                Object current = support.records().get(McpKind.valueOf(change.get("kind").asText()), change.get("id").asLong());
-                String now = support.merge().value(current, "updatedAt").asText("");
-                if (!now.equals(change.path("updated_at").asText(""))) {
-                    changed.add(change.get(ITEM).asText());
+                Object current = support.records().get(McpKind.valueOf(change.get("kind").asString("")), change.get("id").asLong(0));
+                String now = support.merge().value(current, "updatedAt").asString("");
+                if (!now.equals(change.path("updated_at").asString(""))) {
+                    changed.add(change.get(ITEM).asString(""));
                 }
             }
         }
@@ -585,23 +585,23 @@ public class McpTimelineTools implements McpToolProvider {
         Map<String, List<ObjectNode>> orders = new LinkedHashMap<>();
         Map<String, Long> refIds = new LinkedHashMap<>();
         for (ObjectNode change : planned) {
-            String label = change.has(ITEM) ? change.get(ITEM).asText() : change.has(RECORD) ? "New " + change.get(RECORD).asText()
-                    : "New " + change.get("kind").asText().toLowerCase(Locale.ROOT) + " \"" + change.path("title").asText() + "\"";
+            String label = change.has(ITEM) ? change.get(ITEM).asString("") : change.has(RECORD) ? "New " + change.get(RECORD).asString("")
+                    : "New " + change.get("kind").asString("").toLowerCase(Locale.ROOT) + " \"" + change.path("title").asString("") + "\"";
             try {
                 if (change.has(RECORD)) {
-                    McpCatalogKind kind = catalog.kind(change.get(RECORD).asText());
-                    Long parentId = change.has("parent_id") ? change.get("parent_id").asLong() : null;
+                    McpCatalogKind kind = catalog.kind(change.get(RECORD).asString(""));
+                    Long parentId = change.has("parent_id") ? change.get("parent_id").asLong(0) : null;
                     Object record = catalog.add(tool, kind, parentId, change.get("fields"), batchId);
                     added.add(catalog.view(kind, record));
                 } else if (change.has(SKIP)) {
                     if (change.has(REF)) {
-                        refIds.put(change.get(REF).asText(), change.get("matched_id").asLong());
+                        refIds.put(change.get(REF).asString(""), change.get("matched_id").asLong(0));
                     }
                 } else if (change.has(ADD)) {
                     if (change.has(PARENT_REF)) {
-                        Long parentId = refIds.get(change.get(PARENT_REF).asText());
+                        Long parentId = refIds.get(change.get(PARENT_REF).asString(""));
                         if (parentId == null) {
-                            throw new McpToolException("its parent \"" + change.get(PARENT_REF).asText() + "\" was not added.");
+                            throw new McpToolException("its parent \"" + change.get(PARENT_REF).asString("") + "\" was not added.");
                         }
                         change.put("parent_id", parentId);
                     }
@@ -609,19 +609,19 @@ public class McpTimelineTools implements McpToolProvider {
                     added.add(summary);
                     touched.add(String.valueOf(summary.get("code")));
                     if (change.has(REF)) {
-                        refIds.put(change.get(REF).asText(), ((Number) summary.get("id")).longValue());
+                        refIds.put(change.get(REF).asString(""), ((Number) summary.get("id")).longValue());
                     }
                 } else {
-                    McpKind kind = McpKind.valueOf(change.get("kind").asText());
-                    Object current = support.records().get(kind, change.get("id").asLong());
+                    McpKind kind = McpKind.valueOf(change.get("kind").asString(""));
+                    Object current = support.records().get(kind, change.get("id").asLong(0));
                     Map<String, Object> fields = fields(kind, change);
                     if (!fields.isEmpty()) {
                         support.edit(tool, kind, current, fields, batchId);
                     }
-                    touched.add(change.get(ITEM).asText());
+                    touched.add(change.get(ITEM).asString(""));
                     if (change.has(ORDER)) {
                         McpKind parentKind = Objects.requireNonNull(McpPlanOps.parentKind(kind));
-                        Long parentId = support.merge().value(current, McpPlanOps.parentField(kind)).asLong();
+                        Long parentId = support.merge().value(current, McpPlanOps.parentField(kind)).asLong(0);
                         orders.computeIfAbsent(parentKind.name() + ":" + parentId, ignored -> new ArrayList<>()).add(change);
                     }
                 }
@@ -636,9 +636,9 @@ public class McpTimelineTools implements McpToolProvider {
                 Object parent = support.records().get(parentKind, parentId);
                 List<Long> order = ops.childIds(parentKind, parentId);
                 List<ObjectNode> byPlace = new ArrayList<>(children);
-                byPlace.sort(java.util.Comparator.comparingInt(change -> change.get(ORDER).asInt()));
+                byPlace.sort(java.util.Comparator.comparingInt(change -> change.get(ORDER).asInt(0)));
                 for (ObjectNode change : byPlace) {
-                    order = McpPlanOps.placed(order, change.get("id").asLong(), change.get(ORDER).asInt());
+                    order = McpPlanOps.placed(order, change.get("id").asLong(0), change.get(ORDER).asInt(0));
                 }
                 ops.reorder(tool, parentKind, parent, order, batchId);
             } catch (McpToolException | BusinessRuleException | ResourceNotFoundException refused) {
@@ -674,16 +674,16 @@ public class McpTimelineTools implements McpToolProvider {
     }
 
     private Map<String, Object> add(ObjectNode change, String tool, @Nullable String batchId) {
-        McpKind kind = McpKind.valueOf(change.get("kind").asText());
-        Long parentId = change.get("parent_id").asLong();
-        String title = change.get("title").asText();
+        McpKind kind = McpKind.valueOf(change.get("kind").asString(""));
+        Long parentId = change.get("parent_id").asLong(0);
+        String title = change.get("title").asString("");
         LocalDate start = date(change, START);
-        Priority priority = change.has("priority") ? Priority.valueOf(change.get("priority").asText()) : Priority.MEDIUM;
-        WorkStatus status = change.has("status") && kind != McpKind.DREAM ? WorkStatus.valueOf(change.get("status").asText())
+        Priority priority = change.has("priority") ? Priority.valueOf(change.get("priority").asString("")) : Priority.MEDIUM;
+        WorkStatus status = change.has("status") && kind != McpKind.DREAM ? WorkStatus.valueOf(change.get("status").asString(""))
                 : WorkStatus.NOT_STARTED;
         Object created = switch (kind) {
             case DREAM -> dreams.createDream(support.valid(new DreamRequest(parentId, title, null, null, null, DreamType.LONG_TERM,
-                    priority, null, date(change, TARGET), change.has("status") ? DreamStatus.valueOf(change.get("status").asText())
+                    priority, null, date(change, TARGET), change.has("status") ? DreamStatus.valueOf(change.get("status").asString(""))
                     : DreamStatus.IDEA, false, null, null, ScheduleMode.BOTTOM_UP, null, null, null, null, null, null, null, null,
                     start)));
             case GOAL -> goals.createGoal(support.valid(new GoalRequest(parentId, title, null, null, priority, null,
@@ -712,7 +712,7 @@ public class McpTimelineTools implements McpToolProvider {
     @Nullable
     private static LocalDate date(JsonNode change, String field) {
         JsonNode value = change.get(field);
-        return value == null || value.isNull() ? null : LocalDate.parse(value.asText());
+        return value == null || value.isNull() ? null : LocalDate.parse(value.asString(""));
     }
 
     // -------------------------------------------------------------------- read

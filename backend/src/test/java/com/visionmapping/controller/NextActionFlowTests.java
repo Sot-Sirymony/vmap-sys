@@ -9,24 +9,24 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V44 — Convert to next action: checklist, undo, contact log, close the loop, "No next action". */
 @SpringBootTest
@@ -53,7 +53,7 @@ class NextActionFlowTests {
 
         JsonNode checklist = read(mockMvc.perform(get("/api/v1/tasks/" + taskId + "/checklist").header("Authorization", bearer(token))));
         assertThat(checklist.get("total").asInt()).isEqualTo(3);
-        assertThat(checklist.get("items").get(0).get("title").asText()).isEqualTo("Find a course");
+        assertThat(checklist.get("items").get(0).get("title").asString()).isEqualTo("Find a course");
 
         send(put("/api/v1/tasks/" + taskId + "/checklist"), token, Map.of("items", List.of(
                 Map.of("title", "Find a course", "done", true), Map.of("title", "Book a session", "done", false))))
@@ -131,7 +131,7 @@ class NextActionFlowTests {
                 .andExpect(status().isCreated()));
         assertThat(contact.get("points")).hasSize(3);
         JsonNode first = contact.get("points").get(0);
-        assertThat(first.get("taskTitle").asText()).isEqualTo("Send the draft");
+        assertThat(first.get("taskTitle").asString()).isEqualTo("Send the draft");
         assertThat(contact.get("points").get(2).get("taskId").isNull()).isTrue();
         mockMvc.perform(get("/api/v1/tasks/" + first.get("taskId").asLong()).header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.dueDate").value(later)).andExpect(jsonPath("$.stepId").value(plan.stepId()));
@@ -144,7 +144,7 @@ class NextActionFlowTests {
         assertThat(timeline).hasSize(1);
         JsonNode followUps = read(mockMvc.perform(get("/api/v1/follow-ups").header("Authorization", bearer(token))));
         assertThat(followUps).hasSize(2);
-        assertThat(followUps.get(0).get("sourceType").asText()).isEqualTo("CONTACT_POINT");
+        assertThat(followUps.get(0).get("sourceType").asString()).isEqualTo("CONTACT_POINT");
 
         mockMvc.perform(delete("/api/v1/contact-logs/" + contact.get("id").asLong()).header("Authorization", bearer(token)))
                 .andExpect(status().isNoContent());
@@ -253,7 +253,7 @@ class NextActionFlowTests {
         JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Cohort", "coachEmail", coachEmail)));
         String participantEmail = "participant-" + System.nanoTime() + "@example.com";
         String participant = registerAs(participantEmail);
-        send(post("/api/cohort/join"), participant, Map.of("joinCode", cohort.get("joinCode").asText())).andExpect(status().isOk());
+        send(post("/api/cohort/join"), participant, Map.of("joinCode", cohort.get("joinCode").asString())).andExpect(status().isOk());
         long participantId = jdbc.queryForObject("select id from app_users where email = ?", Long.class, participantEmail);
         Branch plan = PlanFixture.branch(mockMvc, objectMapper, participant);
         long obstacle = obstacle(participant, plan.stepId(), null);
@@ -328,6 +328,6 @@ class NextActionFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Next Action Test",
                                 "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

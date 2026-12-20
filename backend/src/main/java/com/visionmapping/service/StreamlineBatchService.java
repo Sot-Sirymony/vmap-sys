@@ -1,7 +1,5 @@
 package com.visionmapping.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.StreamlineRequests;
 import com.visionmapping.dto.response.StreamlineResponses;
 import com.visionmapping.entity.BaseAuditableEntity;
@@ -45,11 +43,13 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V32 phase 2 (D-32-4 to D-32-6, SF-FR-05 to SF-FR-07): Apply selected and
@@ -501,7 +501,7 @@ public class StreamlineBatchService {
     private String write(Snapshot snapshot) {
         try {
             return objectMapper.writeValueAsString(snapshot);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not record the change", exception);
         }
     }
@@ -509,7 +509,7 @@ public class StreamlineBatchService {
     private Snapshot read(String json) {
         try {
             return objectMapper.readValue(json, Snapshot.class);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not read a recorded change", exception);
         }
     }

@@ -8,22 +8,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V21 phase 3 (BRD 21.0.0, TF-FR-01 to TF-FR-09, TF-FR-23; TFC-01, TFC-08,
@@ -61,8 +61,8 @@ class TwoFactorSettingsFlowTests {
 
         JsonNode setup = read(send(post("/api/account/two-factor/totp"), token).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store"))));
-        String secret = setup.get("secret").asText();
-        assertThat(setup.get("otpauthUri").asText()).startsWith("otpauth://totp/Vision%20Mapping:").contains("secret=" + secret);
+        String secret = setup.get("secret").asString();
+        assertThat(setup.get("otpauthUri").asString()).startsWith("otpauth://totp/Vision%20Mapping:").contains("secret=" + secret);
         assertThat(read(send(get("/api/account/two-factor"), token)).get("enabled").asBoolean())
                 .as("TF-FR-03: nothing changes before the code").isFalse();
 
@@ -73,11 +73,11 @@ class TwoFactorSettingsFlowTests {
 
         JsonNode on = read(send(get("/api/account/two-factor"), token));
         assertThat(on.get("enabled").asBoolean()).isTrue();
-        assertThat(on.get("method").asText()).isEqualTo("TOTP");
+        assertThat(on.get("method").asString()).isEqualTo("TOTP");
         assertThat(on.get("recoveryCodesLeft").asInt()).isEqualTo(10);
         assertThat(events(email, "TWO_FACTOR_ENABLED")).containsExactly("turned on with an authenticator app");
         JsonNode login = read(login(email));
-        assertThat(login.get("status").asText()).isEqualTo("TWO_FACTOR_REQUIRED");
+        assertThat(login.get("status").asString()).isEqualTo("TWO_FACTOR_REQUIRED");
     }
 
     @Test
@@ -86,9 +86,9 @@ class TwoFactorSettingsFlowTests {
         String token = register(email);
         String oldSecret = setUpAuthenticator(token);
 
-        String newSecret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asText();
-        assertThat(read(send(get("/api/account/two-factor"), token)).get("method").asText()).isEqualTo("TOTP");
-        String challenge = read(login(email)).get("challengeToken").asText();
+        String newSecret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asString();
+        assertThat(read(send(get("/api/account/two-factor"), token)).get("method").asString()).isEqualTo("TOTP");
+        String challenge = read(login(email)).get("challengeToken").asString();
         verify(challenge, TotpCodes.code(oldSecret, TotpCodes.step(clock.instant()) + 1)).andExpect(status().isOk());
 
         send(post("/api/account/two-factor/totp/confirm"), token, Map.of("code", currentCode(newSecret))).andExpect(status().isOk());
@@ -101,8 +101,8 @@ class TwoFactorSettingsFlowTests {
         String token = register(email);
         JsonNode codes = read(send(post("/api/account/two-factor/email"), token).andExpect(status().isOk()));
         assertThat(codes.get("recoveryCodes")).hasSize(10);
-        assertThat(read(send(get("/api/account/two-factor"), token)).get("method").asText()).isEqualTo("EMAIL");
-        assertThat(read(login(email)).get("method").asText()).isEqualTo("EMAIL");
+        assertThat(read(send(get("/api/account/two-factor"), token)).get("method").asString()).isEqualTo("EMAIL");
+        assertThat(read(login(email)).get("method").asString()).isEqualTo("EMAIL");
 
         String coachEmail = email("tf-coach");
         String coachToken = register(coachEmail);
@@ -121,9 +121,9 @@ class TwoFactorSettingsFlowTests {
         assertThat(fresh.get("recoveryCodes")).hasSize(10);
         assertThat(events(email, "RECOVERY_CODES_REGENERATED")).hasSize(1);
 
-        String challenge = read(login(email)).get("challengeToken").asText();
+        String challenge = read(login(email)).get("challengeToken").asString();
         mockMvc.perform(post("/api/auth/two-factor/verify").contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("challengeToken", challenge, "recoveryCode", fresh.get("recoveryCodes").get(0).asText()))))
+                        .content(json(Map.of("challengeToken", challenge, "recoveryCode", fresh.get("recoveryCodes").get(0).asString()))))
                 .andExpect(status().isOk());
         assertThat(secret).isNotBlank();
     }
@@ -137,7 +137,7 @@ class TwoFactorSettingsFlowTests {
         assertThat(read(send(get("/api/account/two-factor"), token)).get("enabled").asBoolean()).isFalse();
         assertThat(jdbcTemplate.queryForObject("select count(*) from two_factor_recovery_codes r join app_users u on u.id = r.user_id"
                 + " where u.email = ?", Integer.class, email)).isZero();
-        assertThat(read(login(email)).get("token").asText()).as("signs in with the password alone again").isNotBlank();
+        assertThat(read(login(email)).get("token").asString()).as("signs in with the password alone again").isNotBlank();
 
         String coachEmail = email("tf-coach-off");
         String coachToken = register(coachEmail);
@@ -153,7 +153,7 @@ class TwoFactorSettingsFlowTests {
         String email = email("tf-list");
         String token = register(email);
         String secret = setUpAuthenticator(token);
-        String challenge = read(login(email)).get("challengeToken").asText();
+        String challenge = read(login(email)).get("challengeToken").asString();
         mockMvc.perform(post("/api/auth/two-factor/verify").contentType(MediaType.APPLICATION_JSON)
                 .header("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18.1 Mobile Safari/604.1")
                 .content(json(Map.of("challengeToken", challenge, "code", TotpCodes.code(secret, TotpCodes.step(clock.instant()) + 1),
@@ -161,7 +161,7 @@ class TwoFactorSettingsFlowTests {
 
         JsonNode devices = read(send(get("/api/account/two-factor"), token)).get("trustedDevices");
         assertThat(devices).hasSize(1);
-        assertThat(devices.get(0).get("label").asText()).isEqualTo("Safari on iOS");
+        assertThat(devices.get(0).get("label").asString()).isEqualTo("Safari on iOS");
         assertThat(devices.get(0).has("tokenHash")).isFalse();
         long id = devices.get(0).get("id").asLong();
 
@@ -173,7 +173,7 @@ class TwoFactorSettingsFlowTests {
     }
 
     private String setUpAuthenticator(String token) throws Exception {
-        String secret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asText();
+        String secret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asString();
         send(post("/api/account/two-factor/totp/confirm"), token, Map.of("code", currentCode(secret))).andExpect(status().isOk());
         return secret;
     }
@@ -209,7 +209,7 @@ class TwoFactorSettingsFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("fullName", "Two Factor", "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private JsonNode read(ResultActions result) throws Exception {

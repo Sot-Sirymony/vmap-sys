@@ -15,12 +15,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ReminderService;
 import com.visionmapping.service.mail.ReminderMailer;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.DayOfWeek;
@@ -35,8 +33,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -44,6 +42,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V68 end-to-end (BRD 68 in docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md, 68.0.1): the action step note,
@@ -86,7 +86,7 @@ class GrowthGapsV68FlowTests {
                 .andExpect(jsonPath("$.actionNote").value("Called two people"))
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
         send(get("/api/modules/1"), token, null).andExpect(status().isOk());
-        String doneAt = read(send(get("/api/modules/4"), token, null)).get("actionDoneAt").asText();
+        String doneAt = read(send(get("/api/modules/4"), token, null)).get("actionDoneAt").asString();
         // AC-68-02: Edit note keeps the done date.
         send(put("/api/modules/4/action-step"), token, Map.of("note", "Called three people"))
                 .andExpect(jsonPath("$.actionNote").value("Called three people"))
@@ -119,13 +119,13 @@ class GrowthGapsV68FlowTests {
         send(delete("/api/tasks/" + archived), token, null).andExpect(status().isNoContent());
 
         JsonNode week = read(send(get("/api/tasks/week-plan"), token, null).andExpect(status().isOk()));
-        assertThat(week.get("weekStart").asText()).isEqualTo(monday.toString());
-        assertThat(week.get("thisWeek").asText()).isEqualTo(monday.toString());
+        assertThat(week.get("weekStart").asString()).isEqualTo(monday.toString());
+        assertThat(week.get("thisWeek").asString()).isEqualTo(monday.toString());
         Map<Long, String> reasons = reasons(week);
         assertThat(reasons).containsOnlyKeys(planned, dueThisWeek);
         assertThat(reasons.get(planned)).isEqualTo("PLANNED");
         assertThat(reasons.get(dueThisWeek)).isEqualTo("DUE");
-        assertThat(week.get("tasks").get(0).get("dreamTitle").asText()).isEqualTo("Fixture dream");
+        assertThat(week.get("tasks").get(0).get("dreamTitle").asString()).isEqualTo("Fixture dream");
         assertThat(week.get("tasksDone").get("planned").asInt()).isEqualTo(2);
         assertThat(week.get("tasksDone").get("percent").asInt()).isZero();
         JsonNode next = read(send(get("/api/tasks/week-plan").param("weekStart", monday.plusWeeks(1).plusDays(2).toString()), token, null));
@@ -194,7 +194,7 @@ class GrowthGapsV68FlowTests {
         // AC-68-24: no change yet.
         JsonNode none = read(send(get("/api/partners/" + partner + "/stage-history"), token, null).andExpect(status().isOk()));
         assertThat(none.get("changes").size()).isZero();
-        assertThat(none.get("since").asText()).isNotBlank();
+        assertThat(none.get("since").asString()).isNotBlank();
         // AC-68-16, BR-68-3: an edit with no status change writes no row.
         send(put("/api/partners/" + partner), token, Map.of("name", "Dara", "supportType", "MENTOR", "status", "TO_CONTACT",
                 "email", "dara@example.com")).andExpect(status().isOk());
@@ -208,14 +208,14 @@ class GrowthGapsV68FlowTests {
         assertThat(rows(partner)).isEqualTo(4);
         JsonNode history = read(send(get("/api/partners/" + partner + "/stage-history"), token, null));
         assertThat(history.get("changes").size()).isEqualTo(2);
-        assertThat(history.get("changes").get(0).get("fromStage").asText()).isEqualTo("IN_TALKS");
-        assertThat(history.get("changes").get(0).get("toStage").asText()).isEqualTo("AGREED");
-        assertThat(history.get("changes").get(1).get("fromStage").asText()).isEqualTo("IDENTIFIED");
+        assertThat(history.get("changes").get(0).get("fromStage").asString()).isEqualTo("IN_TALKS");
+        assertThat(history.get("changes").get(0).get("toStage").asString()).isEqualTo("AGREED");
+        assertThat(history.get("changes").get(1).get("fromStage").asString()).isEqualTo("IDENTIFIED");
         // GM-FR-08: the week's summary lists them, oldest first, under the partner's name.
         JsonNode changes = read(send(get("/api/growth/weekly"), token, null)).get("stageChanges");
         assertThat(changes.size()).isEqualTo(2);
-        assertThat(changes.get(1).get("partnerName").asText()).isEqualTo("Dara");
-        assertThat(changes.get(1).get("toStage").asText()).isEqualTo("AGREED");
+        assertThat(changes.get(1).get("partnerName").asString()).isEqualTo("Dara");
+        assertThat(changes.get(1).get("toStage").asString()).isEqualTo("AGREED");
         send(get("/api/partners/" + partner + "/stage-history"), stranger, null).andExpect(status().isNotFound());
         assertThat(send(get("/api/account/export"), token, null).andReturn().getResponse().getContentAsString())
                 .contains("partnerStatusChanges").contains("COMPLETED");
@@ -234,7 +234,7 @@ class GrowthGapsV68FlowTests {
                 "description", "Start-up money", "resourceType", "MONEY")).andExpect(status().isCreated()));
         long id = gap.get("id").asLong();
         assertThat(gap.get("sourceNeeded").asBoolean()).isTrue();
-        assertThat(gap.get("resourceType").asText()).isEqualTo("MONEY");
+        assertThat(gap.get("resourceType").asString()).isEqualTo("MONEY");
         // AC-68-17: a helper is a source.
         send(put("/api/growth/goal-gaps/" + id), token, gapBody(branch.goalId(), Map.of("helperId", helper, "resourceType", "MONEY")))
                 .andExpect(jsonPath("$.sourceNeeded").value(false))
@@ -298,7 +298,7 @@ class GrowthGapsV68FlowTests {
         JsonNode empty = section(read(send(get("/api/admin/growth-metrics").param("month", "1998-05"), admin, null)
                 .andExpect(status().isOk())), "mentoring");
         for (JsonNode metric : empty.get("metrics")) {
-            assertThat(metric.get("tooFew").asBoolean()).as(metric.get("key").asText()).isTrue();
+            assertThat(metric.get("tooFew").asBoolean()).as(metric.get("key").asString()).isTrue();
         }
 
         // AC-68-29: twelve users who signed up on 10 June 2002.
@@ -337,8 +337,8 @@ class GrowthGapsV68FlowTests {
             assertThat(body).doesNotContain(email);
         }
         JsonNode report = objectMapper.readTree(body);
-        assertThat(report.get("sections").get(1).get("key").asText()).isEqualTo("mentoring");
-        assertThat(report.get("stageHistorySince").asText()).isNotBlank();
+        assertThat(report.get("sections").get(1).get("key").asString()).isEqualTo("mentoring");
+        assertThat(report.get("stageHistorySince").asString()).isNotBlank();
         JsonNode mentoring = section(report, "mentoring");
         assertThat(metric(mentoring, "quickStart").get("value").asDouble()).isEqualTo(75.0);
         assertThat(metric(mentoring, "quickStart").get("met").asBoolean()).isFalse();
@@ -389,7 +389,7 @@ class GrowthGapsV68FlowTests {
 
     private static Map<Long, String> reasons(JsonNode week) {
         Map<Long, String> reasons = new HashMap<>();
-        week.get("tasks").forEach(row -> reasons.put(row.get("id").asLong(), row.get("reason").asText()));
+        week.get("tasks").forEach(row -> reasons.put(row.get("id").asLong(), row.get("reason").asString()));
         return reasons;
     }
 
@@ -399,7 +399,7 @@ class GrowthGapsV68FlowTests {
 
     private static JsonNode section(JsonNode report, String key) {
         for (JsonNode section : report.get("sections")) {
-            if (section.get("key").asText().equals(key)) {
+            if (section.get("key").asString().equals(key)) {
                 return section;
             }
         }
@@ -408,7 +408,7 @@ class GrowthGapsV68FlowTests {
 
     private static JsonNode metric(JsonNode section, String key) {
         for (JsonNode metric : section.get("metrics")) {
-            if (metric.get("key").asText().equals(key)) {
+            if (metric.get("key").asString().equals(key)) {
                 return metric;
             }
         }
@@ -426,7 +426,7 @@ class GrowthGapsV68FlowTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V68 User", "email", email,
                                 "password", "Steady-Harbor-Lamp-42"))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
     }
 
     private long userId(String email) {

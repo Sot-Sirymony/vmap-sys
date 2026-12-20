@@ -3,7 +3,7 @@ package com.visionmapping.dto.response;
 import com.visionmapping.util.Copies;
 import java.time.Instant;
 import java.util.List;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V21 (TF-FR-01): the Security page's two-factor panel. {@code method} is TOTP

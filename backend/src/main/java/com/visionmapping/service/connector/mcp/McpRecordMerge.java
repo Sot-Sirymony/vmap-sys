@@ -1,17 +1,17 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.NullNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.lang.reflect.RecordComponent;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.NullNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * V72.1 (FR-72.1-01 to 06, 19 to 23): partial edits. The full request is
@@ -34,7 +34,7 @@ public class McpRecordMerge {
     private final ObjectMapper mapper;
 
     public McpRecordMerge(ObjectMapper objectMapper) {
-        this.mapper = objectMapper.copy().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this.mapper = objectMapper.rebuild().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
     }
 
     /** The request for {@code current} with {@code changes} (camelCase request field → value) laid over it. */
@@ -43,7 +43,7 @@ public class McpRecordMerge {
         changes.forEach((field, value) -> node.set(field, value instanceof JsonNode json ? json : mapper.valueToTree(value)));
         try {
             return mapper.treeToValue(node, requestType);
-        } catch (JsonProcessingException wrongShape) {
+        } catch (JacksonException wrongShape) {
             throw new McpToolException("A value has the wrong form: " + wrongShape.getOriginalMessage());
         }
     }
@@ -83,7 +83,7 @@ public class McpRecordMerge {
     public String write(@Nullable Object value) {
         try {
             return mapper.writeValueAsString(value);
-        } catch (JsonProcessingException cannot) {
+        } catch (JacksonException cannot) {
             throw new IllegalStateException("Cannot write the change values", cannot);
         }
     }
@@ -94,7 +94,7 @@ public class McpRecordMerge {
         }
         try {
             return mapper.readTree(json);
-        } catch (JsonProcessingException cannot) {
+        } catch (JacksonException cannot) {
             throw new IllegalStateException("Cannot read the stored change values", cannot);
         }
     }

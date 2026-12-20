@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.security.audit.SecurityAlertService;
@@ -18,14 +16,16 @@ import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V21 phase 4 (BRD 21.0.0, TF-FR-28 to TF-FR-37, TF-FR-41; TFC-07, TFC-09,
@@ -73,7 +73,7 @@ class TwoFactorRequirementFlowTests {
         assertThat(panel.get("dueAt").isNull()).isFalse();
         assertThat(panel.get("emailMethodAvailable").asBoolean()).as("D-21-1").isFalse();
 
-        String secret = read(send(post("/api/account/two-factor/totp"), token).andExpect(status().isOk())).get("secret").asText();
+        String secret = read(send(post("/api/account/two-factor/totp"), token).andExpect(status().isOk())).get("secret").asString();
         send(post("/api/account/two-factor/totp/confirm"), token, Map.of("code", TotpCodes.code(secret, TotpCodes.step(clock.instant()))))
                 .andExpect(status().isOk());
         send(get("/api/vision-areas"), token).andExpect(status().isOk());
@@ -125,7 +125,7 @@ class TwoFactorRequirementFlowTests {
         Long adminId = appUserRepository.findByEmail(adminEmail).orElseThrow().getId();
 
         JsonNode report = read(send(get("/api/admin/two-factor"), adminToken).andExpect(status().isOk()));
-        assertThat(report.findValuesAsText("email")).contains(coachEmail, adminEmail);
+        assertThat(report.findValuesAsString("email")).contains(coachEmail, adminEmail);
 
         send(post("/api/admin/users/" + coachId + "/two-factor/reset"), coachToken, Map.of("reason", "x"))
                 .andExpect(status().isForbidden());
@@ -142,7 +142,7 @@ class TwoFactorRequirementFlowTests {
         assertThat(alerts.recentAlerts()).anyMatch(alert -> alert.contains("reset the two-step sign-in of user " + coachId));
         Instant due = appUserRepository.findByEmail(coachEmail).orElseThrow().getTwoFactorDueAt();
         assertThat(Duration.between(clock.instant(), due).toHours()).as("TF-FR-30: three days").isBetween(71L, 72L);
-        assertThat(read(login(coachEmail)).get("token").asText()).as("signs in, then must set up again").isNotBlank();
+        assertThat(read(login(coachEmail)).get("token").asString()).as("signs in, then must set up again").isNotBlank();
         send(post("/api/admin/users/" + coachId + "/two-factor/reset"), adminToken, Map.of("reason", "again"))
                 .andExpect(status().isBadRequest());
         assertThat(adminSecret).isNotBlank();
@@ -167,13 +167,13 @@ class TwoFactorRequirementFlowTests {
         JsonNode export = read(send(get("/api/account/export"), token).andExpect(status().isOk()));
         JsonNode section = export.get("twoFactor");
         assertThat(section.get("enabled").asBoolean()).isTrue();
-        assertThat(section.get("method").asText()).isEqualTo("TOTP");
+        assertThat(section.get("method").asString()).isEqualTo("TOTP");
         assertThat(section.get("recoveryCodesLeft").asInt()).isEqualTo(10);
         assertThat(export.toString()).doesNotContain(secret);
     }
 
     private String setUp(String token) throws Exception {
-        String secret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asText();
+        String secret = read(send(post("/api/account/two-factor/totp"), token)).get("secret").asString();
         send(post("/api/account/two-factor/totp/confirm"), token, Map.of("code", TotpCodes.code(secret, TotpCodes.step(clock.instant()))))
                 .andExpect(status().isOk());
         return secret;
@@ -201,7 +201,7 @@ class TwoFactorRequirementFlowTests {
     private String register(String email) throws Exception {
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("fullName", "Two Factor", "email", email, "password", PASSWORD))))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private JsonNode read(ResultActions result) throws Exception {

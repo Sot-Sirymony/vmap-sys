@@ -6,7 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V14 (GA-FR-06, GA-FR-07, GA-FR-08, GA-SEC-01, GA-SEC-02, GA-SEC-08): the

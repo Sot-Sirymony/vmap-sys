@@ -9,6 +9,7 @@ import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.TaskSplitRequest;
+import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.TaskSplitResponse;
 import com.visionmapping.entity.AppUser;
@@ -28,6 +29,7 @@ import com.visionmapping.service.support.ObstacleAnchorSync;
 import com.visionmapping.service.support.PermanentDeleteCascade;
 import com.visionmapping.service.support.ProgressCalculator;
 import com.visionmapping.service.support.TaskStatusHistory;
+import com.visionmapping.util.Pageables;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -40,13 +42,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.lang.Nullable;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.visionmapping.dto.response.PagedResponse;
-import com.visionmapping.util.Pageables;
-import org.springframework.data.domain.Pageable;
 
 /**
  * The executable unit of work. Every change to a task rolls its progress up

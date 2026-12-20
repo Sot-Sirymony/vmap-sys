@@ -9,13 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lowagie.text.pdf.LayoutProcessor;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -33,6 +31,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 phase 4 (BRD 19.0.0): the PDF (RM-FR-42), download history (RM-FR-25),
@@ -74,10 +74,10 @@ class ReportShareFlowTests {
                 .andExpect(jsonPath("$.message").value("A share link lasts 7, 30 or 90 days."));
 
         JsonNode link = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of()));
-        String shared = link.get("token").asText();
+        String shared = link.get("token").asString();
         assertThat(shared).hasSizeGreaterThan(40);
-        assertThat(link.get("sections")).extracting(JsonNode::asText).containsExactly("COMMENTARY", "GOAL_HEALTH", "CHANGES");
-        assertThat(link.get("expiresAt").asText()).startsWith(TODAY.plusDays(30).toString().substring(0, 7));
+        assertThat(link.get("sections")).extracting(JsonNode::asString).containsExactly("COMMENTARY", "GOAL_HEALTH", "CHANGES");
+        assertThat(link.get("expiresAt").asString()).startsWith(TODAY.plusDays(30).toString().substring(0, 7));
         // The token is never stored or shown again.
         assertThat(jdbc.queryForObject("select count(*) from report_share_links where token_hash = ?", Integer.class, shared)).isZero();
         assertThat(list(token, id).get(0).get("token").isNull()).isTrue();
@@ -87,9 +87,9 @@ class ReportShareFlowTests {
                 .andExpect(header().string("X-Robots-Tag", "noindex, nofollow"))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store"))));
-        assertThat(view.get("name").asText()).isEqualTo("November progress");
-        assertThat(view.get("sharedBy").asText()).isEqualTo("V19");
-        assertThat(view.get("commentary").get("highlights").asText()).isEqualTo("- Booked the hall");
+        assertThat(view.get("name").asString()).isEqualTo("November progress");
+        assertThat(view.get("sharedBy").asString()).isEqualTo("V19");
+        assertThat(view.get("commentary").get("highlights").asString()).isEqualTo("- Booked the hall");
         assertThat(view.get("report").get("goals")).hasSize(1);
         assertThat(view.get("report").get("attention")).isEmpty();
         assertThat(view.get("report").get("owners")).isEmpty();
@@ -107,7 +107,7 @@ class ReportShareFlowTests {
 
         // A link with the Details rows ticked shows them; a stopped link shows nothing more.
         String detailed = created(send(post("/api/reports/saved/" + id + "/shares"), token,
-                Map.of("expiresInDays", 7, "sections", List.of("DETAILS")))).get("token").asText();
+                Map.of("expiresInDays", 7, "sections", List.of("DETAILS")))).get("token").asString();
         assertThat(read(mockMvc.perform(get("/api/public/reports/" + detailed)).andExpect(status().isOk())).get("rows")).hasSize(1);
         long linkId = link.get("id").asLong();
         send(patch("/api/reports/saved/" + id + "/shares/" + linkId + "/revoke"), token, Map.of()).andExpect(status().isOk())
@@ -143,7 +143,7 @@ class ReportShareFlowTests {
         Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
         long id = created(send(post("/api/reports/saved"), token, Map.of("dreamId", plan.dreamId()))).get("id").asLong();
         send(post("/api/reports/saved/" + id + "/finalize"), token, Map.of()).andExpect(status().isOk());
-        String shared = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of("expiresInDays", 90))).get("token").asText();
+        String shared = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of("expiresInDays", 90))).get("token").asString();
         mockMvc.perform(get("/api/public/reports/" + shared)).andExpect(status().isOk());
 
         send(patch("/api/reports/saved/" + id + "/archive"), token, Map.of()).andExpect(status().isOk());
@@ -156,7 +156,7 @@ class ReportShareFlowTests {
         mockMvc.perform(get("/api/public/reports/" + shared)).andExpect(status().isNotFound());
 
         // RM-NFR-04: a report that fails its check blocks sharing and closes its links.
-        String second = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of())).get("token").asText();
+        String second = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of())).get("token").asString();
         jdbc.update("update management_reports set snapshot_checksum = ? where id = ?", "0".repeat(64), id);
         send(post("/api/reports/saved/" + id + "/shares"), token, Map.of()).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("This report could not be verified, so it cannot be shared."));
@@ -192,7 +192,7 @@ class ReportShareFlowTests {
         // RMC-19: no conflict note and no partner contact details in the PDF or the shared view.
         String shared = created(send(post("/api/reports/saved/" + id + "/shares"), token,
                 Map.of("sections", List.of("COMMENTARY", "SUMMARY", "GOAL_HEALTH", "DETAILS", "BLOCKERS", "CHANGES", "NEXT_ACTIONS", "SUPPORT"))))
-                .get("token").asText();
+                .get("token").asString();
         String view = mockMvc.perform(get("/api/public/reports/" + shared)).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
         for (String secret : List.of("Private feelings", "chan@example.com", "+855 12 345 678")) {
@@ -208,7 +208,7 @@ class ReportShareFlowTests {
         // RM-FR-25: the saved report's downloads, newest first; the live report keeps none.
         List<String> formats = new ArrayList<>();
         read(mockMvc.perform(get("/api/reports/saved/" + id + "/exports").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())).forEach(export -> formats.add(export.get("format").asText() + ":" + export.get("language").asText()));
+                .andExpect(status().isOk())).forEach(export -> formats.add(export.get("format").asString() + ":" + export.get("language").asString()));
         assertThat(formats).containsExactly("xlsx:en", "pdf:km", "pdf:en", "pdf:en");
     }
 
@@ -272,6 +272,6 @@ class ReportShareFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

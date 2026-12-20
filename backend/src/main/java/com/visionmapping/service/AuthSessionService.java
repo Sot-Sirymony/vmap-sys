@@ -1,8 +1,5 @@
 package com.visionmapping.service;
 
-import com.visionmapping.security.audit.SecurityOutcome;
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityEventService;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.AuthSession;
 import com.visionmapping.entity.enums.UserStatus;
@@ -11,6 +8,9 @@ import com.visionmapping.exception.SessionSupersededException;
 import com.visionmapping.repository.AuthSessionRepository;
 import com.visionmapping.security.AppUserPrincipal;
 import com.visionmapping.security.JwtService;
+import com.visionmapping.security.audit.SecurityEventService;
+import com.visionmapping.security.audit.SecurityEventType;
+import com.visionmapping.security.audit.SecurityOutcome;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -22,8 +22,8 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.lang.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

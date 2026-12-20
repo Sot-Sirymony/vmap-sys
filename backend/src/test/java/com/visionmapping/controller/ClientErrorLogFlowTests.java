@@ -6,20 +6,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.ObjectMapper;
 
 /** Diagnostics: failed browser requests are recorded per page, kept to their owner, and readable by admins. */
 @SpringBootTest
@@ -111,7 +111,7 @@ class ClientErrorLogFlowTests {
                 .andReturn().getResponse().getContentAsString();
         var entries = objectMapper.readTree(body).get("content");
         assertThat(entries.size()).isGreaterThanOrEqualTo(1);
-        assertThat(entries.get(0).get("path").asText()).isEqualTo("/strengths-profiles/42");
+        assertThat(entries.get(0).get("path").asString()).isEqualTo("/strengths-profiles/42");
         assertThat(entries.get(0).get("userId").isNull()).isFalse();
     }
 
@@ -143,6 +143,6 @@ class ClientErrorLogFlowTests {
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

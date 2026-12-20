@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -25,8 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V11 Phase 5 (PB-FR-23 to PB-FR-26, PB-FR-38, PB-FR-40): helpers, risks and resources. */
 @SpringBootTest
@@ -86,27 +86,27 @@ class PlanBuilderHelpersFlowTests {
                 Map.of("key", "s1", "kind", "STEP", "title", "Open a savings account", "goalKey", "g1")))).andExpect(status().isOk()));
 
         JsonNode helper = answer.get("helpers").get(0);
-        assertThat(helper.get("supportType").asText()).isEqualTo("FINANCIAL");
-        assertThat(helper.get("forKey").asText()).isEqualTo("g1");
+        assertThat(helper.get("supportType").asString()).isEqualTo("FINANCIAL");
+        assertThat(helper.get("forKey").asString()).isEqualTo("g1");
         assertThat(helper.get("matches")).hasSize(1);
         assertThat(helper.get("matches").get(0).get("partnerId").asLong()).isEqualTo(adviser);
-        assertThat(answer.get("helpers").get(1).get("supportType").asText()).isEqualTo("OTHER");
+        assertThat(answer.get("helpers").get(1).get("supportType").asString()).isEqualTo("OTHER");
         assertThat(answer.get("helpers").get(1).get("forKey").isNull()).isTrue();
 
         JsonNode money = answer.get("risks").get(0);
-        assertThat(money.get("severity").asText()).isEqualTo("HIGH");
-        assertThat(money.get("helperType").asText()).isEqualTo("FINANCIAL");
-        assertThat(money.get("helperLabel").asText()).isEqualTo("Financial partner or sponsor");
-        assertThat(money.get("forKey").asText()).isEqualTo("s1");
+        assertThat(money.get("severity").asString()).isEqualTo("HIGH");
+        assertThat(money.get("helperType").asString()).isEqualTo("FINANCIAL");
+        assertThat(money.get("helperLabel").asString()).isEqualTo("Financial partner or sponsor");
+        assertThat(money.get("forKey").asString()).isEqualTo("s1");
         assertThat(money.get("fromFears").asBoolean()).as("fears were not shared for this request").isFalse();
         JsonNode decision = answer.get("risks").get(1);
-        assertThat(decision.get("obstacleType").asText()).isEqualTo("DECISION");
-        assertThat(decision.get("severity").asText()).isEqualTo("MEDIUM");
-        assertThat(decision.get("helperLabel").asText()).isEqualTo("Advisor");
+        assertThat(decision.get("obstacleType").asString()).isEqualTo("DECISION");
+        assertThat(decision.get("severity").asString()).isEqualTo("MEDIUM");
+        assertThat(decision.get("helperLabel").asString()).isEqualTo("Advisor");
 
         JsonNode resource = answer.get("resources").get(0);
         assertThat(resource.get("checkBeforeUse").asBoolean()).isTrue();
-        assertThat(resource.get("name").asText()).doesNotContain("http");
+        assertThat(resource.get("name").asString()).doesNotContain("http");
         long requestId = answer.get("requestId").asLong();
         assertThat(jdbcTemplate.queryForObject("select suggested_items from ai_usage_logs where id = ?", Integer.class, requestId)).isEqualTo(4);
 
@@ -311,7 +311,7 @@ class PlanBuilderHelpersFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Helper Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

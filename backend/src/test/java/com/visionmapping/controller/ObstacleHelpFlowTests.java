@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V15 Phase 2 (AH-FR-31 to AH-FR-39, AH-FR-41, AH-FR-42): the obstacle helpers. */
 @SpringBootTest
@@ -78,17 +78,17 @@ class ObstacleHelpFlowTests {
 
         JsonNode knowledge = read(mockMvc.perform(get("/api/obstacles/partner-matches?obstacleType=KNOWLEDGE")
                 .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
-        assertThat(knowledge.get("suggestedSupportType").asText()).isEqualTo("MENTOR");
+        assertThat(knowledge.get("suggestedSupportType").asString()).isEqualTo("MENTOR");
         assertThat(names(knowledge.get("partners"))).containsExactly("Dr Lina");
 
         JsonNode money = read(mockMvc.perform(get("/api/obstacles/partner-matches?obstacleType=MONEY")
                 .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
-        assertThat(money.get("suggestedSupportType").asText()).isEqualTo("FINANCIAL");
+        assertThat(money.get("suggestedSupportType").asString()).isEqualTo("FINANCIAL");
         assertThat(names(money.get("partners"))).containsExactly("Mr Dara");
 
         JsonNode system = read(mockMvc.perform(get("/api/obstacles/partner-matches?obstacleType=SYSTEM")
                 .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
-        assertThat(system.get("suggestedSupportType").asText()).isEqualTo("OTHER");
+        assertThat(system.get("suggestedSupportType").asString()).isEqualTo("OTHER");
         assertThat(system.get("partners")).isEmpty();
         verifyNoInteractions(claudeClient);
     }
@@ -113,7 +113,7 @@ class ObstacleHelpFlowTests {
                 .andExpect(status().isOk()));
         assertThat(blocked).hasSize(1);
         assertThat(blocked.get(0).get("id").asLong()).isEqualTo(loose);
-        assertThat(blocked.get(0).get("blockerReason").asText()).isEqualTo("Waiting for the ministry");
+        assertThat(blocked.get(0).get("blockerReason").asString()).isEqualTo("Waiting for the ministry");
         assertThat(blocked.get(0).get("stepId").asLong()).isEqualTo(plan.stepId());
 
         // Severity first; then the step-level obstacle holds up both Blocked tasks under its step.
@@ -143,8 +143,8 @@ class ObstacleHelpFlowTests {
         JsonNode classify = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "CLASSIFY", "obstacleId", obstacleId,
                 "form", Map.of("obstacleType", "MONEY"))).andExpect(status().isOk()));
         assertThat(classify.get("changes")).hasSize(1);
-        assertThat(classify.get("changes").get(0).get("field").asText()).isEqualTo("obstacleType");
-        assertThat(classify.get("changes").get(0).get("value").asText()).isEqualTo("MONEY");
+        assertThat(classify.get("changes").get(0).get("field").asString()).isEqualTo("obstacleType");
+        assertThat(classify.get("changes").get(0).get("value").asString()).isEqualTo("MONEY");
         assertThat(classify.get("requestId").asLong()).isPositive();
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), system.capture(), anyString(), eq(AiDrafts.ObstacleClassifyDraft.class));
@@ -162,10 +162,10 @@ class ObstacleHelpFlowTests {
         JsonNode solutions = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "SOLUTIONS", "obstacleId", obstacleId))
                 .andExpect(status().isOk()));
         assertThat(solutions.get("changes")).hasSize(3);
-        assertThat(solutions.get("changes").get(0).get("value").asText())
+        assertThat(solutions.get("changes").get(0).get("value").asString())
                 .isEqualTo("Ask the faculty fund again First step: Email the fund officer today");
-        assertThat(solutions.get("changes").get(1).get("field").asText()).isEqualTo("creativeAlternatives");
-        assertThat(solutions.get("changes").get(2).get("field").asText()).isEqualTo("solution");
+        assertThat(solutions.get("changes").get(1).get("field").asString()).isEqualTo("creativeAlternatives");
+        assertThat(solutions.get("changes").get(2).get("field").asString()).isEqualTo("solution");
         // AH-FR-42: nothing is saved and the obstacle stays open.
         assertThat(jdbcTemplate.queryForMap("select solution, status from obstacles where id = ?", obstacleId))
                 .containsEntry("solution", null).containsEntry("status", "OPEN");
@@ -181,7 +181,7 @@ class ObstacleHelpFlowTests {
 
         JsonNode first = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "ROOT_CAUSE", "obstacleId", obstacleId))
                 .andExpect(status().isOk()));
-        assertThat(first.get("question").asText()).isEqualTo("Why does starting feel hard?");
+        assertThat(first.get("question").asString()).isEqualTo("Why does starting feel hard?");
         assertThat(first.get("changes")).isEmpty();
 
         // After three answers the cause is given, even if Claude tries to ask again.
@@ -195,7 +195,7 @@ class ObstacleHelpFlowTests {
         JsonNode last = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "ROOT_CAUSE", "obstacleId", obstacleId,
                 "answers", answers)).andExpect(status().isOk()));
         assertThat(last.get("question").isNull()).isTrue();
-        assertThat(last.get("changes").get(0).get("field").asText()).isEqualTo("rootCause");
+        assertThat(last.get("changes").get(0).get("field").asString()).isEqualTo("rootCause");
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         org.mockito.Mockito.verify(claudeClient, org.mockito.Mockito.times(2))
                 .structured(anyString(), anyString(), system.capture(), anyString(), eq(AiDrafts.RootCauseDraft.class));
@@ -221,11 +221,11 @@ class ObstacleHelpFlowTests {
         JsonNode answer = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "NEXT_TASK",
                 "form", Map.of("title", "No library access", "relatedTaskId", String.valueOf(taskId)))).andExpect(status().isOk()));
         JsonNode task = answer.get("task");
-        assertThat(task.get("owner").asText()).isEqualTo("Me");
-        assertThat(task.get("dueDate").asText()).isEqualTo(TODAY.plusDays(3).toString());
-        assertThat(task.get("priority").asText()).isEqualTo("MEDIUM");
+        assertThat(task.get("owner").asString()).isEqualTo("Me");
+        assertThat(task.get("dueDate").asString()).isEqualTo(TODAY.plusDays(3).toString());
+        assertThat(task.get("priority").asString()).isEqualTo("MEDIUM");
         assertThat(task.get("stepId").asLong()).isEqualTo(plan.stepId());
-        assertThat(task.get("latestDate").asText()).isEqualTo(plan.stepDate().toString());
+        assertThat(task.get("latestDate").asString()).isEqualTo(plan.stepDate().toString());
 
         // A date past the step's date is dropped for the participant to pick.
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.NextTaskDraft.class)))
@@ -233,7 +233,7 @@ class ObstacleHelpFlowTests {
         JsonNode late = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "NEXT_TASK",
                 "form", Map.of("title", "No library access", "relatedStepId", String.valueOf(plan.stepId())))).andExpect(status().isOk()));
         assertThat(late.get("task").get("dueDate").isNull()).isTrue();
-        assertThat(late.get("task").get("priority").asText()).isEqualTo("HIGH");
+        assertThat(late.get("task").get("priority").asString()).isEqualTo("HIGH");
         // Nothing is created.
         assertThat(jdbcTemplate.queryForObject("select count(*) from task_items where title = 'Renew access'", Integer.class)).isZero();
     }
@@ -250,7 +250,7 @@ class ObstacleHelpFlowTests {
 
         JsonNode answer = read(send(post("/api/ai/obstacles/help"), user, Map.of("mode", "PRIORITISE")).andExpect(status().isOk()));
         assertThat(answer.get("ranking").get(0).get("id").asLong()).isEqualTo(critical);
-        assertThat(answer.get("ranking").get(0).get("reason").asText()).isEqualTo("Nothing else can start without it.");
+        assertThat(answer.get("ranking").get(0).get("reason").asString()).isEqualTo("Nothing else can start without it.");
         assertThat(answer.get("ranking").get(1).get("id").asLong()).isEqualTo(low);
         assertThat(answer.get("ranking").get(1).get("reason").isNull()).isTrue();
     }
@@ -345,7 +345,7 @@ class ObstacleHelpFlowTests {
 
     private static List<String> names(JsonNode partners) {
         List<String> names = new ArrayList<>();
-        partners.forEach(partner -> names.add(partner.get("name").asText()));
+        partners.forEach(partner -> names.add(partner.get("name").asString()));
         return names;
     }
 
@@ -360,7 +360,7 @@ class ObstacleHelpFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Obstacle Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

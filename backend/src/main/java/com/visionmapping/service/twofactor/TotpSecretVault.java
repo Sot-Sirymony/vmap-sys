@@ -3,7 +3,7 @@ package com.visionmapping.service.twofactor;
 import com.visionmapping.service.support.SecretCipher;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**

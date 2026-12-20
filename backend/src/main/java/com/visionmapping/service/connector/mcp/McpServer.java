@@ -1,10 +1,5 @@
 package com.visionmapping.service.connector.mcp;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.exception.StateConflictException;
@@ -21,6 +16,11 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * V72 (FR-72-10 to FR-72-16): the MCP server, over JSON-RPC 2.0. Stateless:
@@ -43,7 +43,7 @@ public class McpServer {
     static final int INVALID_PARAMS = -32602;
     /** The MCP specification's code for an unknown resource. */
     static final int RESOURCE_NOT_FOUND = -32002;
-    static final String SERVER_VERSION = "74.0.0";
+    static final String SERVER_VERSION = "75.0.0";
     static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, disconnect in Vision Mapping "
             + "(Account → Connected apps), connect again and tick \"Add and change items in my plan\".";
     static final String NEEDS_ARCHIVE = "Claude may not archive or restore items in this plan. To allow it, disconnect in Vision "
@@ -82,21 +82,21 @@ public class McpServer {
         JsonNode message;
         try {
             message = objectMapper.readTree(body);
-        } catch (JsonProcessingException notJson) {
+        } catch (JacksonException notJson) {
             return Optional.of(error(null, PARSE_ERROR, "The request is not valid JSON."));
         }
         if (message == null || !message.isObject()) {
             return Optional.of(error(null, INVALID_REQUEST, "Send one JSON-RPC message as an object."));
         }
         JsonNode id = message.get("id");
-        if (!"2.0".equals(message.path("jsonrpc").asText()) ) {
+        if (!"2.0".equals(message.path("jsonrpc").asString("")) ) {
             return Optional.of(error(id, INVALID_REQUEST, "jsonrpc must be \"2.0\"."));
         }
         if (!message.hasNonNull("method")) {
             // A response from the client (we send no requests): nothing to answer.
             return Optional.empty();
         }
-        String method = message.get("method").asText();
+        String method = message.get("method").asString("");
         if (id == null || id.isNull()) {
             // Notifications such as notifications/initialized need no answer.
             return Optional.empty();
@@ -118,7 +118,7 @@ public class McpServer {
     }
 
     private ObjectNode initialize(JsonNode params) {
-        String asked = params.path("protocolVersion").asText(LATEST_PROTOCOL);
+        String asked = params.path("protocolVersion").asString(LATEST_PROTOCOL);
         ObjectNode answer = objectMapper.createObjectNode();
         answer.put("protocolVersion", SUPPORTED_PROTOCOLS.contains(asked) ? asked : LATEST_PROTOCOL);
         ObjectNode capabilities = answer.putObject("capabilities");
@@ -161,7 +161,7 @@ public class McpServer {
     }
 
     private ObjectNode callTool(JsonNode id, JsonNode params, ConnectorAuthentication caller) {
-        String name = params.path("name").asText(null);
+        String name = params.path("name").asString(null);
         McpTool tool = tools.find(name);
         if (tool == null) {
             return error(id, INVALID_PARAMS, "Unknown tool: " + name);
@@ -200,7 +200,7 @@ public class McpServer {
             // FR-72-16: the plain message the app shows, so Claude can tell the user.
             record(userId, SecurityOutcome.FAILURE, tool.name());
             return result(id, toolResult(refused.getMessage(), true));
-        } catch (JsonProcessingException | RuntimeException failed) {
+        } catch (RuntimeException failed) {
             log.error("Connector tool {} failed", tool.name(), failed);
             record(userId, SecurityOutcome.FAILURE, tool.name());
             return result(id, toolResult("Something went wrong in Vision Mapping. Try again in a moment.", true));
@@ -227,12 +227,12 @@ public class McpServer {
 
     /** FR-73-19: one prompt's words, with its arguments filled in. */
     private ObjectNode getPrompt(JsonNode id, JsonNode params) {
-        McpPrompts.Prompt prompt = prompts.find(params.path("name").asText(null));
+        McpPrompts.Prompt prompt = prompts.find(params.path("name").asString(null));
         if (prompt == null) {
-            return error(id, INVALID_PARAMS, "Unknown prompt: " + params.path("name").asText(""));
+            return error(id, INVALID_PARAMS, "Unknown prompt: " + params.path("name").asString(""));
         }
         java.util.Map<String, String> values = new java.util.HashMap<>();
-        params.path("arguments").properties().forEach(entry -> values.put(entry.getKey(), entry.getValue().asText("")));
+        params.path("arguments").properties().forEach(entry -> values.put(entry.getKey(), entry.getValue().asString("")));
         String text;
         try {
             text = prompt.text(values);
@@ -285,7 +285,7 @@ public class McpServer {
         if (!caller.hasScope(ConnectorScopes.PLAN_READ)) {
             return error(id, INVALID_REQUEST, "This connection may not read the plan.");
         }
-        String uri = params.path("uri").asText(null);
+        String uri = params.path("uri").asString(null);
         Map.Entry<String, String> read;
         try {
             read = resources.read(uri);
@@ -299,8 +299,8 @@ public class McpServer {
 
     /** FR-74-25: codes for a prompt or resource argument. */
     private ObjectNode complete(JsonNode params) {
-        java.util.List<String> values = resources.complete(params.path("argument").path("name").asText(null),
-                params.path("argument").path("value").asText(""));
+        java.util.List<String> values = resources.complete(params.path("argument").path("name").asString(null),
+                params.path("argument").path("value").asString(""));
         ObjectNode answer = objectMapper.createObjectNode();
         ObjectNode completion = answer.putObject("completion");
         ArrayNode list = completion.putArray("values");

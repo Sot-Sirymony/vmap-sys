@@ -8,8 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.support.PlanFixture;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,14 +17,16 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V38 (BRD 38): obstacle helpers, their links to obstacles, matching, the coach view and the migration. */
 @SpringBootTest
@@ -52,7 +52,7 @@ class HelperFlowTests {
         String user = register(email("crud"));
         JsonNode book = read(send(post(HELPERS), user, helper("KNOWLEDGE", "BOOK", "Research Design by Creswell", null))
                 .andExpect(status().isCreated()));
-        assertThat(book.get("code").asText()).isEqualTo("H-001");
+        assertThat(book.get("code").asString()).isEqualTo("H-001");
         assertThat(book.get("openObstacles").asInt()).isZero();
         long bookId = book.get("id").asLong();
         send(post(HELPERS), user, helper("KNOWLEDGE", "COURSE", "Intro to statistics", null)).andExpect(status().isCreated());
@@ -99,10 +99,10 @@ class HelperFlowTests {
         JsonNode created = read(send(post(OBSTACLES), user, body).andExpect(status().isCreated()));
         long obstacleId = created.get("id").asLong();
         assertThat(created.get("helpers")).hasSize(3);
-        assertThat(created.get("helpers").get(0).get("helpStatus").asText()).isEqualTo("ASKED");
-        assertThat(created.get("helpers").get(0).get("note").asText()).isEqualTo("Emailed on Monday");
-        assertThat(created.get("helpers").get(1).get("helpStatus").asText()).isEqualTo("TO_ASK");
-        assertThat(created.get("helpers").get(2).get("category").asText()).isEqualTo("SKILL");
+        assertThat(created.get("helpers").get(0).get("helpStatus").asString()).isEqualTo("ASKED");
+        assertThat(created.get("helpers").get(0).get("note").asString()).isEqualTo("Emailed on Monday");
+        assertThat(created.get("helpers").get(1).get("helpStatus").asString()).isEqualTo("TO_ASK");
+        assertThat(created.get("helpers").get(2).get("category").asString()).isEqualTo("SKILL");
 
         // The helper page shows the obstacle and the counts.
         mockMvc.perform(get(HELPERS + "/" + mentor).header("Authorization", bearer(user)))
@@ -230,7 +230,7 @@ class HelperFlowTests {
         JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Cohort", "coachEmail", coachEmail)));
         String participantEmail = email("participant");
         String participant = register(participantEmail);
-        send(post("/api/cohort/join"), participant, Map.of("joinCode", cohort.get("joinCode").asText())).andExpect(status().isOk());
+        send(post("/api/cohort/join"), participant, Map.of("joinCode", cohort.get("joinCode").asString())).andExpect(status().isOk());
         long helperId = id(send(post(HELPERS), participant, helper("MOTIVATION", "PERSON", "Study buddy", null)));
         long participantId = jdbcTemplate.queryForObject("select id from app_users where email = ?", Long.class, participantEmail);
 
@@ -242,7 +242,7 @@ class HelperFlowTests {
 
         JsonNode export = read(mockMvc.perform(get("/api/v1/account/export").header("Authorization", bearer(participant)))
                 .andExpect(status().isOk()));
-        assertThat(export.get("helpers").get(0).get("name").asText()).isEqualTo("Study buddy");
+        assertThat(export.get("helpers").get(0).get("name").asString()).isEqualTo("Study buddy");
     }
 
     /** V38.3: ?obstacleId= lists only that obstacle's helpers, archived ones included, and only for its owner. */
@@ -339,11 +339,11 @@ class HelperFlowTests {
         JsonNode obstacles = read(mockMvc.perform(get(OBSTACLES).header("Authorization", bearer(importer))));
         JsonNode helpers = obstacles.get("content").get(0).get("helpers");
         assertThat(helpers).hasSize(2);
-        assertThat(helpers.get(0).get("name").asText()).isEqualTo("SPSS course");
-        assertThat(helpers.get(0).get("helpStatus").asText()).isEqualTo("HELPING");
-        assertThat(helpers.get(0).get("note").asText()).isEqualTo("Week 2 of 6");
+        assertThat(helpers.get(0).get("name").asString()).isEqualTo("SPSS course");
+        assertThat(helpers.get(0).get("helpStatus").asString()).isEqualTo("HELPING");
+        assertThat(helpers.get(0).get("note").asString()).isEqualTo("Week 2 of 6");
         JsonNode imported = read(mockMvc.perform(get(HELPERS).param("search", "spss").header("Authorization", bearer(importer))));
-        assertThat(imported.get("content").get(0).get("referenceCode").asText()).isEqualTo("C01");
+        assertThat(imported.get("content").get(0).get("referenceCode").asString()).isEqualTo("C01");
     }
 
     /** OH-NFR-06, D-38-5: the migration keeps every obstacle-partner pairing as a helper link. */
@@ -444,6 +444,6 @@ class HelperFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V38 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

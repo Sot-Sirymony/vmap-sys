@@ -1,17 +1,19 @@
 package com.visionmapping.service;
 
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityAudit;
-import com.visionmapping.security.Permission;
-import com.visionmapping.security.PermissionService;
 import com.visionmapping.dto.request.AiApiKeyRequest;
 import com.visionmapping.dto.request.AiSettingsRequest;
-import com.visionmapping.dto.response.AiSettingsResponse;
 import com.visionmapping.dto.response.AiSettingsResponse.ModelOption;
+import com.visionmapping.dto.response.AiSettingsResponse;
 import com.visionmapping.entity.AiSettings;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.AiSettingsRepository;
 import com.visionmapping.repository.AiUsageLogRepository;
+import com.visionmapping.security.Permission;
+import com.visionmapping.security.PermissionService;
+import com.visionmapping.security.audit.SecurityAudit;
+import com.visionmapping.security.audit.SecurityEventType;
+import com.visionmapping.service.stepup.StepUpAction;
+import com.visionmapping.service.stepup.StepUpService;
 import com.visionmapping.service.support.ClaudeKeyChecker;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.SecretCipher;
@@ -19,11 +21,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import com.visionmapping.service.stepup.StepUpAction;
-import com.visionmapping.service.stepup.StepUpService;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

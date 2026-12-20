@@ -7,15 +7,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.AuthSessionService;
 import com.visionmapping.service.FearEntryService;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
@@ -23,6 +21,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V10 Phase 7 (SEC-10-01, SEC-10-02, SEC-10-06, SAC-14, SAC-15): when
@@ -71,7 +71,7 @@ class ErrorHandlingFlowTests {
                 .andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(500);
         assertSafe(response);
-        assertThat(body(response).get("message").asText()).contains("reference");
+        assertThat(body(response).get("message").asString()).contains("reference");
     }
 
     @Test
@@ -108,7 +108,7 @@ class ErrorHandlingFlowTests {
 
     private void assertSafe(MockHttpServletResponse response) throws Exception {
         String content = response.getContentAsString();
-        assertThat(body(response).get("reference").asText()).matches("[0-9a-f]{12}");
+        assertThat(body(response).get("reference").asString()).matches("[0-9a-f]{12}");
         assertThat(content).doesNotContain("SELECT", "password_hash", "org.hibernate", "Exception", "\tat ", "trace");
     }
 
@@ -125,6 +125,6 @@ class ErrorHandlingFlowTests {
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

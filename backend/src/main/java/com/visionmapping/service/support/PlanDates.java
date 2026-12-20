@@ -2,7 +2,7 @@ package com.visionmapping.service.support;
 
 import com.visionmapping.exception.BusinessRuleException;
 import java.time.LocalDate;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /** V72.1 (FR-72.1-36): the date rules shared by dreams, goals and steps. */
 public final class PlanDates {

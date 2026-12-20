@@ -8,8 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,14 +15,16 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V8 Phase 2 end-to-end: assessment, module unlocking (AC-03), guided plan, milestones. */
 @SpringBootTest
@@ -52,9 +52,9 @@ class ModulesAndPlanFlowTests {
         List<Integer> numbers = new ArrayList<>();
         modules.forEach(module -> numbers.add(module.get("number").asInt()));
         assertThat(numbers).containsExactly(4, 1, 2, 3, 5, 6, 14, 15, 7, 8, 9, 10, 11, 12, 13);
-        assertThat(modules.get(0).get("status").asText()).isEqualTo("AVAILABLE");
-        assertThat(modules.get(1).get("status").asText()).isEqualTo("LOCKED");
-        modules.forEach(module -> assertThat(module.get("title").asText()).isNotBlank());
+        assertThat(modules.get(0).get("status").asString()).isEqualTo("AVAILABLE");
+        assertThat(modules.get(1).get("status").asString()).isEqualTo("LOCKED");
+        modules.forEach(module -> assertThat(module.get("title").asString()).isNotBlank());
     }
 
     @Test
@@ -93,7 +93,7 @@ class ModulesAndPlanFlowTests {
         JsonNode first = read(send(put("/api/modules/1/completion"), token, Map.of("rows", List.of(Map.of("belief", "b", "replacement", "r")))));
         JsonNode edited = read(send(put("/api/modules/1/completion"), token, Map.of("rows", List.of(Map.of("belief", "new", "replacement", "r")))));
         assertThat(edited.get("completedAt")).isEqualTo(first.get("completedAt"));
-        assertThat(edited.get("rows").get(0).get("belief").asText()).isEqualTo("new");
+        assertThat(edited.get("rows").get(0).get("belief").asString()).isEqualTo("new");
     }
 
     @Test
@@ -132,12 +132,12 @@ class ModulesAndPlanFlowTests {
         complete(token, 13, NO_ROWS);
 
         read(mockMvc.perform(get("/api/modules").header("Authorization", "Bearer " + token)))
-                .forEach(module -> assertThat(module.get("status").asText()).isEqualTo("COMPLETED"));
+                .forEach(module -> assertThat(module.get("status").asString()).isEqualTo("COMPLETED"));
 
         String stranger = registerAndToken("walk-stranger");
         JsonNode theirs = read(mockMvc.perform(get("/api/modules").header("Authorization", "Bearer " + stranger)));
-        assertThat(theirs.get(0).get("status").asText()).isEqualTo("AVAILABLE");
-        assertThat(theirs.get(1).get("status").asText()).isEqualTo("LOCKED");
+        assertThat(theirs.get(0).get("status").asString()).isEqualTo("AVAILABLE");
+        assertThat(theirs.get(1).get("status").asString()).isEqualTo("LOCKED");
     }
 
     @Test
@@ -375,6 +375,6 @@ class ModulesAndPlanFlowTests {
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

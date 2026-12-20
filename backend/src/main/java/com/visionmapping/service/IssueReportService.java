@@ -1,9 +1,5 @@
 package com.visionmapping.service;
 
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityAudit;
-import com.visionmapping.security.Permission;
-import com.visionmapping.security.PermissionService;
 import static com.visionmapping.service.support.ServiceSupport.findAllForUser;
 import static com.visionmapping.service.support.ServiceSupport.isBlank;
 import static com.visionmapping.service.support.ServiceSupport.nextCode;
@@ -22,13 +18,17 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.IssueReportRepository;
+import com.visionmapping.security.Permission;
+import com.visionmapping.security.PermissionService;
+import com.visionmapping.security.audit.SecurityAudit;
+import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

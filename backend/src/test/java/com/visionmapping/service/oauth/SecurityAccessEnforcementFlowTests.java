@@ -180,10 +180,10 @@ class SecurityAccessEnforcementFlowTests extends GoogleSignInTestSupport {
     }
 
     private String token(ResultActions result) throws Exception {
-        return read(result.andExpect(status().isOk())).get("token").asText();
+        return read(result.andExpect(status().isOk())).get("token").asString();
     }
 
-    private com.fasterxml.jackson.databind.JsonNode read(ResultActions result) throws Exception {
+    private tools.jackson.databind.JsonNode read(ResultActions result) throws Exception {
         return objectMapper.readTree(result.andReturn().getResponse().getContentAsString());
     }
 

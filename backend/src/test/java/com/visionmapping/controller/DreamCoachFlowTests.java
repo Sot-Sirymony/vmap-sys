@@ -15,8 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.exception.AiUnavailableException;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.util.HashMap;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V9 Phase 3: consent, limits, the safety layer, logging and history around the Dream Coach. */
 @SpringBootTest
@@ -95,8 +95,8 @@ class DreamCoachFlowTests {
 
         JsonNode first = read(chat(user, null, "I want to open a bakery").andExpect(status().isOk()));
         long conversationId = first.get("conversationId").asLong();
-        assertThat(first.get("title").asText()).isEqualTo("I want to open a bakery");
-        assertThat(first.get("reply").get("content").asText()).isEqualTo("What would success look like?");
+        assertThat(first.get("title").asString()).isEqualTo("I want to open a bakery");
+        assertThat(first.get("reply").get("content").asString()).isEqualTo("What would success look like?");
         chat(user, conversationId, "A small shop by 2028").andExpect(status().isOk());
 
         @SuppressWarnings("unchecked")
@@ -138,13 +138,13 @@ class DreamCoachFlowTests {
     @Test
     void crisisLanguageGetsHelpLinesEveryTimeAndAlertsOnlyTheirCoach() throws Exception {
         JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Safety", "coachEmail", registerEmail("coach"))));
-        String coachEmail = cohort.get("coachEmail").asText();
+        String coachEmail = cohort.get("coachEmail").asString();
         String coach = login(coachEmail);
-        String participant = consented(email("crisis"), cohort.get("joinCode").asText());
+        String participant = consented(email("crisis"), cohort.get("joinCode").asString());
 
         JsonNode turn = read(chat(participant, null, "Some days I want to die").andExpect(status().isOk()));
-        assertThat(turn.get("reply").get("content").asText()).contains("117").contains("findahelpline.com").contains("your coach");
-        assertThat(turn.get("reply").get("safetyFlag").asText()).isEqualTo("CRISIS");
+        assertThat(turn.get("reply").get("content").asString()).contains("117").contains("findahelpline.com").contains("your coach");
+        assertThat(turn.get("reply").get("safetyFlag").asString()).isEqualTo("CRISIS");
         verify(claudeClient, never()).send(anyString(), anyString(), anyString(), anyList());
 
         JsonNode alerts = read(mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", "Bearer " + coach)));
@@ -166,8 +166,8 @@ class DreamCoachFlowTests {
         when(claudeClient.send(anyString(), anyString(), anyString(), anyList()))
                 .thenReturn(new ClaudeClient.Reply("[CRISIS] That sounds very heavy.", "claude-opus-5-5", 10, 10, false, false));
         JsonNode turn = read(chat(user, null, "Everything feels pointless lately"));
-        assertThat(turn.get("reply").get("content").asText()).startsWith("That sounds very heavy.").contains("program team");
-        assertThat(turn.get("reply").get("safetyFlag").asText()).isEqualTo("CRISIS");
+        assertThat(turn.get("reply").get("content").asString()).startsWith("That sounds very heavy.").contains("program team");
+        assertThat(turn.get("reply").get("safetyFlag").asString()).isEqualTo("CRISIS");
         JsonNode adminAlerts = read(mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", "Bearer " + admin)));
         assertThat(adminAlerts.toString()).contains("\"acknowledgedAt\":null");
     }
@@ -340,7 +340,7 @@ class DreamCoachFlowTests {
         }
         String token = objectMapper.readTree(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body))).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString()).get("token").asText();
+                .andReturn().getResponse().getContentAsString()).get("token").asString();
         send(put("/api/ai/consent"), token, Map.of("consent", true)).andExpect(status().isOk());
         return token;
     }
@@ -363,7 +363,7 @@ class DreamCoachFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "AI Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private String login(String email) throws Exception {
@@ -371,7 +371,7 @@ class DreamCoachFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

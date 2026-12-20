@@ -7,8 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.security.audit.SecurityAlertService;
 import java.util.HashMap;
 import java.util.List;
@@ -17,14 +15,16 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V23 (BRD 23.0.0) phase 4: custom roles with chosen permissions (UM-FR-08 to
@@ -56,10 +56,10 @@ class RoleFlowTests {
         Person admin = person("ADMIN");
 
         JsonNode catalogue = read(call(get("/api/admin/permissions"), admin.token()).andExpect(status().isOk()));
-        assertThat(catalogue.findValuesAsText("key")).contains("MANAGE_USERS", "COACH_COHORTS", "MANAGE_ROLES");
+        assertThat(catalogue.findValuesAsString("key")).contains("MANAGE_USERS", "COACH_COHORTS", "MANAGE_ROLES");
         JsonNode roles = read(call(get("/api/admin/roles"), admin.token()).andExpect(status().isOk()));
         Map<String, JsonNode> byKey = new HashMap<>();
-        roles.forEach(role -> byKey.put(role.get("key").asText(), role));
+        roles.forEach(role -> byKey.put(role.get("key").asString(), role));
         assertThat(byKey.get("ADMIN").get("editable").asBoolean()).isFalse();
         assertThat(byKey.get("USER").get("editable").asBoolean()).isFalse();
         assertThat(byKey.get("COACH").get("editable").asBoolean()).isTrue();
@@ -79,7 +79,7 @@ class RoleFlowTests {
         String name = "Assistant " + UUID.randomUUID().toString().substring(0, 6);
         JsonNode created = read(send(post("/api/admin/roles"), admin.token(), role(name, List.of("MANAGE_USERS", "MANAGE_COHORTS")))
                 .andExpect(status().isCreated()));
-        String key = created.get("key").asText();
+        String key = created.get("key").asString();
         // UM-FR-07: View users comes with Manage users; Use own plan always.
         assertThat(created.get("permissions").toString()).contains("VIEW_USERS", "MANAGE_USERS", "MANAGE_COHORTS", "USE_OWN_PLAN");
         assertThat(created.get("privileged").asBoolean()).isTrue();
@@ -111,10 +111,10 @@ class RoleFlowTests {
         Person admin = person("ADMIN");
         String managerKey = read(send(post("/api/admin/roles"), admin.token(),
                 role("Manager " + UUID.randomUUID().toString().substring(0, 6), List.of("MANAGE_USERS")))
-                .andExpect(status().isCreated())).get("key").asText();
+                .andExpect(status().isCreated())).get("key").asString();
         String auditorKey = read(send(post("/api/admin/roles"), admin.token(),
                 role("Auditor " + UUID.randomUUID().toString().substring(0, 6), List.of("VIEW_SECURITY_LOG")))
-                .andExpect(status().isCreated())).get("key").asText();
+                .andExpect(status().isCreated())).get("key").asString();
         // UM-FR-43: giving a role "View security log" raises an alert.
         assertThat(alerts.recentAlerts()).anyMatch(alert -> alert.contains("VIEW_SECURITY_LOG") && alert.contains(auditorKey));
 
@@ -138,7 +138,7 @@ class RoleFlowTests {
         Person admin = person("ADMIN");
         String key = read(send(post("/api/admin/roles"), admin.token(),
                 role("Temporary " + UUID.randomUUID().toString().substring(0, 6), List.of("HANDLE_SUPPORT")))
-                .andExpect(status().isCreated())).get("key").asText();
+                .andExpect(status().isCreated())).get("key").asString();
         Person holder = person("USER");
         send(put("/api/admin/users/" + holder.id() + "/role"), admin.token(), Map.of("role", key, "reason", REASON))
                 .andExpect(status().isOk());
@@ -158,7 +158,7 @@ class RoleFlowTests {
         Person admin = person("ADMIN");
         String name = "Mentor " + UUID.randomUUID().toString().substring(0, 6);
         String key = read(send(post("/api/admin/roles"), admin.token(), role(name, List.of("COACH_COHORTS")))
-                .andExpect(status().isCreated())).get("key").asText();
+                .andExpect(status().isCreated())).get("key").asString();
         Person mentor = person("USER");
         send(put("/api/admin/users/" + mentor.id() + "/role"), admin.token(), Map.of("role", key, "reason", REASON))
                 .andExpect(status().isOk());
@@ -201,7 +201,7 @@ class RoleFlowTests {
         String token = read(mockMvc.perform(post("/api/auth/login").header("X-Forwarded-For", "10.94." + (NEXT_IP.incrementAndGet() % 250) + ".1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("email", person.email(), "password", PASSWORD))))
-                .andExpect(status().isOk())).get("token").asText();
+                .andExpect(status().isOk())).get("token").asString();
         return new Person(person.id(), person.email(), token);
     }
 

@@ -14,8 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.service.ai.AiDrafts;
@@ -29,8 +27,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -38,6 +36,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V9 Phase 6 (AI-FR-12 to AI-FR-17): daily-use suggestions, each checked and never saved by the AI. */
 @SpringBootTest
@@ -101,7 +101,7 @@ class AiDailyFlowTests {
         JsonNode answer = read(mockMvc.perform(post("/api/ai/daily/next-step?minutes=30").header("Authorization", "Bearer " + user)));
         assertThat(answer.get("picks")).hasSize(2);
         assertThat(answer.get("picks").get(0).get("itemId").asLong()).isEqualTo(overdue);
-        assertThat(answer.get("picks").get(0).get("title").asText()).isEqualTo("Call the bank");
+        assertThat(answer.get("picks").get(0).get("title").asString()).isEqualTo("Call the bank");
         assertThat(answer.get("picks").get(1).get("minutes").isNull()).isTrue();
 
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
@@ -295,7 +295,7 @@ class AiDailyFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Daily Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

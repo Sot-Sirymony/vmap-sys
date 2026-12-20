@@ -1,9 +1,10 @@
 package com.visionmapping.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Writes server-sent events (event name plus one JSON data line) and flushes
@@ -29,7 +30,8 @@ public final class ServerSentEvents {
             String frame = "event: " + event + "\ndata: " + objectMapper.writeValueAsString(data) + "\n\n";
             output.write(frame.getBytes(StandardCharsets.UTF_8));
             output.flush();
-        } catch (IOException exception) {
+        } catch (IOException | JacksonException exception) {
+            // V75: Jackson 3 errors are unchecked; both end the stream quietly, as before.
             open = false;
         }
     }

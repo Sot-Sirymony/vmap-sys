@@ -6,11 +6,11 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.lang.Nullable;
 
 /**
  * V33 (D-33-13): every error answer is an RFC 9457 {@link ProblemDetail}, sent
@@ -32,6 +32,12 @@ import org.springframework.lang.Nullable;
 public final class Problems {
 
     static final String TYPE_PREFIX = "urn:vms:problem:";
+    /**
+     * V75 (FR-75-17): the RFC 9457 default type. Spring Framework 6 set it on
+     * every problem; Spring Framework 7 leaves it out, so it is set here to keep
+     * {@code "type": "about:blank"} in every error body.
+     */
+    static final URI DEFAULT_TYPE = URI.create("about:blank");
     static final String REFERENCE = "reference";
 
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -53,6 +59,7 @@ public final class Problems {
     public static ProblemDetail of(HttpStatus status, String message, String path,
                                    @Nullable String code, @Nullable Integer triesLeft, @Nullable String action) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, message);
+        problem.setType(DEFAULT_TYPE);
         problem.setTitle(status.getReasonPhrase());
         URI instance = instanceOf(path);
         if (instance != null) {

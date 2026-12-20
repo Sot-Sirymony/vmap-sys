@@ -1,7 +1,7 @@
 package com.visionmapping.service.report;
 
-import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.dto.response.ManagementReportResponse.GoalHealthRow;
+import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.service.report.ManagementReport.TaskInfo;
 import com.visionmapping.service.report.ManagementReport.TaskNode;
@@ -36,7 +36,7 @@ import org.apache.poi.xslf.usermodel.XSLFTextBox;
 import org.apache.poi.xslf.usermodel.XSLFTextParagraph;
 import org.apache.poi.xslf.usermodel.XSLFTextRun;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V18 phase 3 (MR-FR-23 to MR-FR-31): the Management Report as a short,

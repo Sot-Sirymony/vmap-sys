@@ -8,21 +8,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
 import java.util.Map;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V36 (D-36-3 to D-36-5, BR-36-1 to BR-36-4): moving a six-chain weakness to inner blockers. */
 @SpringBootTest
@@ -54,7 +54,7 @@ class GapToInnerBlockerFlowTests {
                 blocker("I give up when progress is slow.", "Stopped two courses halfway", "Never miss twice", "persistenceScore", dreamId))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", Matchers.containsString("/api/v1/inner-blockers/"))));
-        assertThat(moved.get("chainKey").asText()).isEqualTo("persistenceScore");
+        assertThat(moved.get("chainKey").asString()).isEqualTo("persistenceScore");
         assertThat(moved.get("dreamId").asLong()).isEqualTo(dreamId);
 
         assertThat(archived(gap)).isTrue();
@@ -157,6 +157,6 @@ class GapToInnerBlockerFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V36 Test User", "email", email, "password", PASSWORD))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.OptionalLong;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V21 (BRD 21.0.0, TF-FR-02, TF-FR-13, D-21-6): authenticator-app codes,

@@ -1,12 +1,5 @@
 package com.visionmapping.service;
 
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityAudit;
-import com.visionmapping.security.Permission;
-import com.visionmapping.security.PermissionService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.ModuleContentRequest;
 import com.visionmapping.dto.response.LearningModuleDetailResponse.Field;
 import com.visionmapping.dto.response.ModuleContentResponse;
@@ -16,6 +9,10 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.LearningModuleContentRepository;
 import com.visionmapping.repository.LearningModuleRepository;
+import com.visionmapping.security.Permission;
+import com.visionmapping.security.PermissionService;
+import com.visionmapping.security.audit.SecurityAudit;
+import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.service.support.EntityLookup;
 import jakarta.persistence.EntityManager;
 import java.util.HashSet;
@@ -24,10 +21,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * FR-78: editing module text and order without a code change. Modules are shared
@@ -122,7 +122,7 @@ public class LearningModuleAdminService {
                 .toList();
         try {
             return objectMapper.writeValueAsString(fields);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not serialize module fields", exception);
         }
     }
@@ -133,7 +133,7 @@ public class LearningModuleAdminService {
         }
         try {
             return objectMapper.readValue(fieldsJson, FIELDS);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not read stored module fields", exception);
         }
     }

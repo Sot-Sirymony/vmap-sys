@@ -9,20 +9,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V9 Phase 1: cohorts, join codes, the coach workspace and its access rules (D-6, D-7, D-8). */
 @SpringBootTest
@@ -54,14 +54,14 @@ class CoachingFlowTests {
         JsonNode cohort = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Pilot", "coachEmail", coachEmail.toUpperCase()))
                 .andExpect(status().isCreated()));
 
-        assertThat(cohort.get("joinCode").asText()).matches("[A-HJ-NP-Z2-9]{8}");
-        assertThat(cohort.get("coachEmail").asText()).isEqualTo(coachEmail);
+        assertThat(cohort.get("joinCode").asString()).matches("[A-HJ-NP-Z2-9]{8}");
+        assertThat(cohort.get("coachEmail").asString()).isEqualTo(coachEmail);
         assertThat(jdbcTemplate.queryForObject("select role from app_users where email = ?", String.class, coachEmail)).isEqualTo("COACH");
 
-        String oldCode = cohort.get("joinCode").asText();
+        String oldCode = cohort.get("joinCode").asString();
         JsonNode renewed = read(mockMvc.perform(post("/api/admin/cohorts/" + cohort.get("id").asLong() + "/join-code")
                 .header("Authorization", "Bearer " + admin)));
-        assertThat(renewed.get("joinCode").asText()).isNotEqualTo(oldCode);
+        assertThat(renewed.get("joinCode").asString()).isNotEqualTo(oldCode);
         send(post("/api/cohort/join"), user, Map.of("joinCode", oldCode)).andExpect(status().isBadRequest());
     }
 
@@ -97,7 +97,7 @@ class CoachingFlowTests {
 
         JsonNode list = read(mockMvc.perform(get("/api/coach/participants").header("Authorization", "Bearer " + mine.coachToken)));
         assertThat(list).hasSize(1);
-        assertThat(list.get(0).get("email").asText()).isEqualTo(participantEmail);
+        assertThat(list.get(0).get("email").asString()).isEqualTo(participantEmail);
         assertThat(list.get(0).get("metrics").get("metrics")).hasSize(6);
 
         mockMvc.perform(get("/api/coach/participants/" + participantId).header("Authorization", "Bearer " + mine.coachToken))
@@ -270,7 +270,7 @@ class CoachingFlowTests {
         jdbcTemplate.update("update app_users set full_name = 'Coach' where email = ?", coachEmail);
         JsonNode created = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Cohort", "coachEmail", coachEmail)));
         long id = created.get("id").asLong();
-        String code = created.get("joinCode").asText();
+        String code = created.get("joinCode").asString();
         send(put("/api/admin/cohorts/" + id), admin, Map.of("name", "Cohort " + code, "coachEmail", coachEmail)).andExpect(status().isOk());
         return new Cohort(id, code, coachToken, admin);
     }
@@ -318,6 +318,6 @@ class CoachingFlowTests {
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 }

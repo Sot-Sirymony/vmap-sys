@@ -1,12 +1,5 @@
 package com.visionmapping.service.ai;
 
-import com.visionmapping.security.audit.SecurityEventType;
-import com.visionmapping.security.audit.SecurityAudit;
-import com.visionmapping.security.Permission;
-import com.visionmapping.security.PermissionService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.AiApprovedResourceRequest;
 import com.visionmapping.dto.request.AiModuleDraftRequest;
 import com.visionmapping.dto.request.AiTranslateRequest;
@@ -21,6 +14,10 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.AiApprovedResourceRepository;
 import com.visionmapping.repository.LearningModuleContentRepository;
+import com.visionmapping.security.Permission;
+import com.visionmapping.security.PermissionService;
+import com.visionmapping.security.audit.SecurityAudit;
+import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.service.support.EntityLookup;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,9 +26,12 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V9 Phase 9 for admins: the approved resource list (AI-FR-26), AI drafts of
@@ -157,7 +157,7 @@ public class AiAdminService {
         }
         try {
             return objectMapper.readValue(content.getFieldsJson(), FIELDS).stream().map(field -> field.get("label")).toList();
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             return List.of();
         }
     }

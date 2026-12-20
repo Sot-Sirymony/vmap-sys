@@ -1,6 +1,6 @@
 package com.visionmapping.entity;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A record that can point at one place in the plan: a vision area, dream,

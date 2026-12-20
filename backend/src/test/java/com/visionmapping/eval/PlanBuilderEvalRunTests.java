@@ -5,8 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,14 +16,16 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V11 (PB-NFR-08, PAC-04, PAC-12): runs the 20 sample dreams through the real
@@ -88,20 +88,20 @@ class PlanBuilderEvalRunTests {
             }
             for (JsonNode goal : goals.get("goals")) {
                 checkDate(problems, sample.id() + " goal", goal.get("targetDate"), today, dreamDate);
-                if (sample.language().equals("km") && !goal.get("title").asText().matches(".*" + KHMER + ".*")) {
-                    problems.add(sample.id() + ": goal not in Khmer: " + goal.get("title").asText());
+                if (sample.language().equals("km") && !goal.get("title").asString().matches(".*" + KHMER + ".*")) {
+                    problems.add(sample.id() + ": goal not in Khmer: " + goal.get("title").asString());
                 }
             }
             if (goalCount > 0) {
                 JsonNode first = goals.get("goals").get(0);
-                Map<String, Object> body = new HashMap<>(Map.of("title", first.get("title").asText()));
+                Map<String, Object> body = new HashMap<>(Map.of("title", first.get("title").asString()));
                 if (first.hasNonNull("targetDate")) {
-                    body.put("targetDate", first.get("targetDate").asText());
+                    body.put("targetDate", first.get("targetDate").asString());
                 }
                 JsonNode steps = read(send(post("/api/ai/plan/dreams/" + dreamId + "/draft-step-suggestions?language="
                         + sample.language()), user, body).andExpect(status().isOk()));
                 stepCount = steps.get("steps").size();
-                LocalDate goalDate = first.hasNonNull("targetDate") ? LocalDate.parse(first.get("targetDate").asText()) : dreamDate;
+                LocalDate goalDate = first.hasNonNull("targetDate") ? LocalDate.parse(first.get("targetDate").asString()) : dreamDate;
                 for (JsonNode step : steps.get("steps")) {
                     checkDate(problems, sample.id() + " step", step.get("targetDate"), today, goalDate);
                 }
@@ -130,7 +130,7 @@ class PlanBuilderEvalRunTests {
         if (value == null || value.isNull()) {
             return;
         }
-        LocalDate date = LocalDate.parse(value.asText());
+        LocalDate date = LocalDate.parse(value.asString());
         if (!date.isAfter(today) || (latest != null && date.isAfter(latest))) {
             problems.add(what + " dated " + date + " outside " + today + " to " + latest);
         }
@@ -158,7 +158,7 @@ class PlanBuilderEvalRunTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Eval Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

@@ -1,7 +1,7 @@
 package com.visionmapping.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The session handed back by register/login.

@@ -1,8 +1,5 @@
 package com.visionmapping.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.request.ReportShareRequest;
 import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.dto.response.ReportShareResponse;
@@ -39,9 +36,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 (BRD 19.0.0, RM-FR-46 to RM-FR-48, RM-FR-51, RM-FR-52): read-only links
@@ -182,7 +182,7 @@ public class ReportShareService {
         try {
             List<ReportSection> stored = mapper.readValue(json, new TypeReference<>() { });
             return stored.isEmpty() ? DEFAULT_SECTIONS : EnumSet.copyOf(stored);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Unable to read the shared sections.", exception);
         }
     }
@@ -247,7 +247,7 @@ public class ReportShareService {
     private String writeJson(Object value) {
         try {
             return mapper.writeValueAsString(value);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Unable to save the share link's sections.", exception);
         }
     }

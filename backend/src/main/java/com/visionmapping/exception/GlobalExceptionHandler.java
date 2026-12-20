@@ -220,7 +220,7 @@ public class GlobalExceptionHandler {
             MaxUploadSizeExceededException exception,
             HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.PAYLOAD_TOO_LARGE,
+        return buildResponse(HttpStatus.CONTENT_TOO_LARGE,
                 "The file is too large. The largest file you can upload is 10 MB.", request);
     }
 

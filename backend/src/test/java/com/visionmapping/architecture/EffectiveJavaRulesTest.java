@@ -207,7 +207,7 @@ class EffectiveJavaRulesTest {
     @Test
     void publicMethodsDoNotReturnNullUnlessMarked() throws IOException {
         Pattern signature = Pattern.compile(
-                "^(\\s{4}|\\s{8})((?:public|protected|private|static|final|synchronized)\\s+)*(<[^>]+>\\s+)?([\\w.]+(?:<[^()]*>)?(?:\\[\\])?)\\s+(\\w+)\\(");
+                "^(\\s{4}|\\s{8})((?:public|protected|private|static|final|synchronized)\\s+)*(<[^>]+>\\s+)?([\\w.]*(?:@Nullable\\s+)?[\\w.]+(?:<[^()]*>)?(?:\\[\\])?)\\s+(\\w+)\\(");
         // "return null;", or a ternary with a null branch, but not "return new X(a ? null : b)" or "return x != null;".
         Pattern returnsNull = Pattern.compile(
                 "^\\s*return\\s+(?!new\\b)(?![^;]*[!=]=\\s*null\\s*;)[^;]*?(\\bnull\\s*;|\\?\\s*null\\s*:|:\\s*null\\s*;)");
@@ -224,7 +224,11 @@ class EffectiveJavaRulesTest {
                         var method = signature.matcher(lines.get(j));
                         if (method.find() && !keywords.contains(method.group(4)) && !keywords.contains(method.group(5))) {
                             boolean isPublic = lines.get(j).strip().startsWith("public ");
-                            boolean marked = j > 0 && lines.get(j - 1).strip().equals("@Nullable");
+                            // V75: JSpecify puts it inside a nested or qualified return type (Outer.@Nullable Inner).
+                            String declaration = lines.get(j);
+                            int parameters = declaration.indexOf('(');
+                            boolean marked = j > 0 && lines.get(j - 1).strip().equals("@Nullable")
+                                    || parameters > 0 && declaration.substring(0, parameters).contains("@Nullable ");
                             if (isPublic && !marked && !lines.get(i).contains("->")) {
                                 violations.add(file.getFileName() + ":" + (i + 1) + " " + method.group(5) + "()");
                             }

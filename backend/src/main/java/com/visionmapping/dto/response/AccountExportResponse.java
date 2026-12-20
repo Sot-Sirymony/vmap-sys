@@ -61,8 +61,8 @@ public record AccountExportResponse(
 ) {
 
     /** V21 (TF-FR-41). */
-    public record TwoFactor(boolean enabled, @org.springframework.lang.Nullable String method,
-                            @org.springframework.lang.Nullable java.time.Instant enabledAt, long recoveryCodesLeft,
+    public record TwoFactor(boolean enabled, @org.jspecify.annotations.Nullable String method,
+                            java.time.@org.jspecify.annotations.Nullable Instant enabledAt, long recoveryCodesLeft,
                             List<TrustedDevice> trustedDevices) {
         public TwoFactor {
             trustedDevices = Copies.list(trustedDevices);

@@ -7,6 +7,7 @@ import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.PartnerRequest;
+import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Partner;
@@ -20,19 +21,18 @@ import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.util.Pageables;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Set;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.visionmapping.dto.response.PagedResponse;
-import com.visionmapping.util.Pageables;
-import java.util.Set;
-import java.util.function.Function;
 
 /**
  * People and resources that can help, linked to any level of the hierarchy.

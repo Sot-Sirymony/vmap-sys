@@ -12,10 +12,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.requiredText;
 import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.visionmapping.dto.request.CommunicationMessageRequest;
 import com.visionmapping.dto.request.HelperRequest;
 import com.visionmapping.dto.request.PartnerRequest;
@@ -49,8 +45,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * V72.1 phase 3 (FR-72.1-19 to 24): obstacles, helpers, partners, messages,
@@ -289,7 +289,7 @@ public class McpRecordTools implements McpToolProvider {
         ArrayNode links = JsonNodeFactory.instance.arrayNode();
         boolean found = false;
         for (JsonNode link : support.merge().tree(obstacle.helpers())) {
-            if (link.path("helperId").asLong() == helperId) {
+            if (link.path("helperId").asLong(0) == helperId) {
                 found = true;
                 if (!unlink) {
                     links.add(link(helperId, args, link));
@@ -317,12 +317,12 @@ public class McpRecordTools implements McpToolProvider {
         ObjectNode link = JsonNodeFactory.instance.objectNode();
         link.put("helperId", helperId);
         HelpStatus status = optionalEnum(args, "help_status", HelpStatus.class);
-        String fallback = existing == null ? HelpStatus.TO_ASK.name() : existing.path("helpStatus").asText(HelpStatus.TO_ASK.name());
+        String fallback = existing == null ? HelpStatus.TO_ASK.name() : existing.path("helpStatus").asString(HelpStatus.TO_ASK.name());
         link.put("helpStatus", status == null ? fallback : status.name());
         if (args.has("note")) {
             link.put("note", optionalText(args, "note"));
         } else if (existing != null && existing.hasNonNull("note")) {
-            link.put("note", existing.get("note").asText());
+            link.put("note", existing.get("note").asString(""));
         }
         return link;
     }

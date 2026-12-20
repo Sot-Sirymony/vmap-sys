@@ -1,7 +1,5 @@
 package com.visionmapping.config;
 
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.response.AppearancePreferencesResponse;
 import com.visionmapping.dto.response.CommunicationMessageResponse;
 import com.visionmapping.dto.response.DashboardSummaryResponse;
@@ -23,7 +21,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
+import org.springframework.boot.cache.autoconfigure.RedisCacheManagerBuilderCustomizer;
 import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.interceptor.CacheErrorHandler;
@@ -32,8 +30,10 @@ import org.springframework.cache.interceptor.LoggingCacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
-import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * FR-30 cache layer. The backend (`spring.cache.type`) is chosen per profile:
@@ -146,7 +146,7 @@ public class CacheConfig implements CachingConfigurer {
                 .entryTtl(CACHE_TTL)
                 .prefixCacheNameWith(KEY_PREFIX)
                 .serializeValuesWith(SerializationPair.fromSerializer(
-                        new Jackson2JsonRedisSerializer<>(objectMapper, valueType)));
+                        new JacksonJsonRedisSerializer<>(objectMapper, valueType)));
     }
 
     private static RedisCacheConfiguration listCache(ObjectMapper objectMapper, Class<?> elementType) {
@@ -155,6 +155,6 @@ public class CacheConfig implements CachingConfigurer {
                 .entryTtl(CACHE_TTL)
                 .prefixCacheNameWith(KEY_PREFIX)
                 .serializeValuesWith(SerializationPair.fromSerializer(
-                        new Jackson2JsonRedisSerializer<>(objectMapper, listType)));
+                        new JacksonJsonRedisSerializer<>(objectMapper, listType)));
     }
 }

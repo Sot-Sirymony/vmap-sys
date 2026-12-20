@@ -4,7 +4,7 @@ import com.visionmapping.util.Copies;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * FR-73: where one dream stands in the guided plan. V54 (FR-54-10): each row
@@ -46,6 +46,6 @@ public record PlanStatusResponse(Long dreamId, List<Stage> stages, boolean planR
 
     /** V54 (FR-54-02): one dream in the switcher. */
     public record Summary(Long dreamId, String title, int coreDone, int coreTotal, boolean planReady,
-                          @Nullable java.time.Instant updatedAt) {
+                          java.time.@Nullable Instant updatedAt) {
     }
 }

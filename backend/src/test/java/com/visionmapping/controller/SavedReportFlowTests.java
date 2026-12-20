@@ -10,10 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -26,8 +24,8 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 phase 2 (BRD 19.0.0): filters and the Details rows (RM-FR-10 to
@@ -67,8 +67,8 @@ class SavedReportFlowTests {
 
         JsonNode critical = summary(token, "?priority=CRITICAL");
         assertThat(critical.get("headline").get("totalTasks").asLong()).isEqualTo(1);
-        assertThat(critical.get("filters").get("priorities").get(0).asText()).isEqualTo("CRITICAL");
-        assertThat(critical.get("owners")).extracting(JsonNode::asText).containsExactly("Dara", "Sok");
+        assertThat(critical.get("filters").get("priorities").get(0).asString()).isEqualTo("CRITICAL");
+        assertThat(critical.get("owners")).extracting(JsonNode::asString).containsExactly("Dara", "Sok");
         assertThat(summary(token, "?owner=sok").get("headline").get("totalTasks").asLong()).isEqualTo(1);
         // Health is judged on the whole goal, so it filters goals without changing.
         assertThat(summary(token, "?health=RED").get("goals")).isEmpty();
@@ -87,7 +87,7 @@ class SavedReportFlowTests {
                 excelTasks.add(FORMAT.formatCellValue(report.getRow(index).getCell(3)));
             }
             List<String> detailTasks = new ArrayList<>();
-            rows.forEach(row -> detailTasks.add(row.get("task").asText()));
+            rows.forEach(row -> detailTasks.add(row.get("task").asString()));
             assertThat(detailTasks).isEqualTo(excelTasks);
         }
     }
@@ -101,9 +101,9 @@ class SavedReportFlowTests {
 
         JsonNode draft = created(send(post("/api/reports/saved"), token, Map.of("dreamId", plan.dreamId())));
         long id = draft.get("id").asLong();
-        assertThat(draft.get("code").asText()).isEqualTo("R-001");
-        assertThat(draft.get("status").asText()).isEqualTo("DRAFT");
-        assertThat(draft.get("name").asText()).isEqualTo("Fixture dream – This month");
+        assertThat(draft.get("code").asString()).isEqualTo("R-001");
+        assertThat(draft.get("status").asString()).isEqualTo("DRAFT");
+        assertThat(draft.get("name").asString()).isEqualTo("Fixture dream – This month");
         assertThat(draft.get("verified").isNull()).isTrue();
         assertThat(list(token, "")).extracting(row -> row.get("id").asLong()).containsExactly(id);
 
@@ -111,8 +111,8 @@ class SavedReportFlowTests {
         assertThat(saved(token, id).get("report").get("headline").get("completedTasks").asLong()).isEqualTo(1);
 
         JsonNode finalReport = read(send(post("/api/reports/saved/" + id + "/finalize"), token, Map.of()).andExpect(status().isOk()));
-        assertThat(finalReport.get("status").asText()).isEqualTo("FINAL");
-        assertThat(finalReport.get("periodFrom").asText()).isEqualTo(TODAY.withDayOfMonth(1).toString());
+        assertThat(finalReport.get("status").asString()).isEqualTo("FINAL");
+        assertThat(finalReport.get("periodFrom").asString()).isEqualTo(TODAY.withDayOfMonth(1).toString());
         assertThat(finalReport.get("finalizedAt").isNull()).isFalse();
 
         complete(token, plan.stepId(), second, "Second");
@@ -150,7 +150,7 @@ class SavedReportFlowTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("A final report cannot be deleted. You can archive it."));
         JsonNode renamed = read(send(put("/api/reports/saved/" + id), token, Map.of("name", "November progress")).andExpect(status().isOk()));
-        assertThat(renamed.get("name").asText()).isEqualTo("November progress");
+        assertThat(renamed.get("name").asString()).isEqualTo("November progress");
 
         send(patch("/api/reports/saved/" + id + "/archive"), token, Map.of()).andExpect(status().isOk());
         assertThat(list(token, "")).isEmpty();
@@ -180,19 +180,19 @@ class SavedReportFlowTests {
                 .andExpect(status().isOk());
 
         JsonNode suggestion = read(send(post("/api/reports/saved/" + id + "/commentary-draft"), token, Map.of()).andExpect(status().isOk()));
-        assertThat(suggestion.get("highlights").asText()).contains("Fixture goal: completed 1 task(s) (Book the hall)");
+        assertThat(suggestion.get("highlights").asString()).contains("Fixture goal: completed 1 task(s) (Book the hall)");
         assertThat(suggestion.get("risks").isNull()).as("risks already has text").isTrue();
-        assertThat(suggestion.get("nextFocus").asText()).contains("Fixture goal: Email the list");
+        assertThat(suggestion.get("nextFocus").asString()).contains("Fixture goal: Email the list");
 
         send(post("/api/reports/saved/" + id + "/finalize"), token, Map.of()).andExpect(status().isOk());
         JsonNode copy = created(send(post("/api/reports/saved/" + id + "/copy"), token, Map.of()));
-        assertThat(copy.get("status").asText()).isEqualTo("DRAFT");
-        assertThat(copy.get("code").asText()).isEqualTo("R-002");
+        assertThat(copy.get("status").asString()).isEqualTo("DRAFT");
+        assertThat(copy.get("code").asString()).isEqualTo("R-002");
         assertThat(copy.get("compareToReportId").asLong()).isEqualTo(id);
         // Next month has not started, so the new draft covers this month.
-        assertThat(copy.get("periodKind").asText()).isEqualTo("THIS_MONTH");
-        assertThat(copy.get("commentary").get("risks").asText()).isEqualTo("- Venue may cancel");
-        assertThat(copy.get("commentary").get("goalNotes").get(String.valueOf(plan.goalId())).asText()).isEqualTo("On schedule");
+        assertThat(copy.get("periodKind").asString()).isEqualTo("THIS_MONTH");
+        assertThat(copy.get("commentary").get("risks").asString()).isEqualTo("- Venue may cancel");
+        assertThat(copy.get("commentary").get("goalNotes").get(String.valueOf(plan.goalId())).asString()).isEqualTo("On schedule");
     }
 
     @Test
@@ -288,6 +288,6 @@ class SavedReportFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

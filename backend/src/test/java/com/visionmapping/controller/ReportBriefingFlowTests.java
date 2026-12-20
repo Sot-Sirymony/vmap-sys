@@ -5,24 +5,24 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V50 (BRD 50.0.0): the executive summary on screen, from the same source as
@@ -53,12 +53,12 @@ class ReportBriefingFlowTests {
 
         JsonNode english = read(mockMvc.perform(get("/api/reports/management").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));
-        assertThat(english.get("executiveSummary")).extracting(JsonNode::asText).containsExactly(
+        assertThat(english.get("executiveSummary")).extracting(JsonNode::asString).containsExactly(
                 "0 goal(s) on track, 1 at risk, 0 off track, 0 done.", "1 task(s) overdue.", "Nothing needs a decision right now.");
 
         JsonNode khmer = read(mockMvc.perform(get("/api/reports/management?language=km").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));
-        assertThat(khmer.get("executiveSummary").get(1).asText()).isEqualTo("កិច្ចការ 1 ហួសកំណត់។");
+        assertThat(khmer.get("executiveSummary").get(1).asString()).isEqualTo("កិច្ចការ 1 ហួសកំណត់។");
 
         mockMvc.perform(get("/api/reports/management?language=fr").header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest());
@@ -76,10 +76,10 @@ class ReportBriefingFlowTests {
         JsonNode khmer = read(mockMvc.perform(get("/api/reports/saved/" + id + "?language=km").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));
         assertThat(khmer.get("verified").asBoolean()).isTrue();
-        assertThat(khmer.get("report").get("executiveSummary").get(1).asText()).isEqualTo("គ្មានអ្វីហួសកំណត់ទេ។");
+        assertThat(khmer.get("report").get("executiveSummary").get(1).asString()).isEqualTo("គ្មានអ្វីហួសកំណត់ទេ។");
         JsonNode own = read(mockMvc.perform(get("/api/reports/saved/" + id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));
-        assertThat(own.get("report").get("executiveSummary").get(1).asText()).isEqualTo("Nothing is overdue.");
+        assertThat(own.get("report").get("executiveSummary").get(1).asString()).isEqualTo("Nothing is overdue.");
     }
 
     @Test
@@ -92,8 +92,8 @@ class ReportBriefingFlowTests {
 
         JsonNode preview = read(mockMvc.perform(get("/api/reports/saved/" + id + "/preview?sections=CHANGES")
                 .header("Authorization", "Bearer " + token)).andExpect(status().isOk()));
-        assertThat(preview.get("name").asText()).isEqualTo("December update");
-        assertThat(preview.get("sections")).extracting(JsonNode::asText).containsExactly("CHANGES");
+        assertThat(preview.get("name").asString()).isEqualTo("December update");
+        assertThat(preview.get("sections")).extracting(JsonNode::asString).containsExactly("CHANGES");
         // Only what a reviewer sees: no goals (Goal health not chosen), no attention list, no owners, no commentary.
         assertThat(preview.get("report").get("goals")).isEmpty();
         assertThat(preview.get("report").get("attention")).isEmpty();
@@ -149,6 +149,6 @@ class ReportBriefingFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

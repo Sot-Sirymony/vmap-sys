@@ -8,10 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -24,8 +22,8 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,6 +33,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V17 phase 1 (BRD 17.0.0): blockers sit on a step or a task, their goal and
@@ -78,7 +78,7 @@ class ObstaclePlacementFlowTests {
         long id = created.get("id").asLong();
         assertThat(created.get("relatedGoalId").asLong()).isEqualTo(first.goalId());
         assertThat(created.get("relatedDreamId").asLong()).isEqualTo(first.dreamId());
-        assertThat(created.get("placement").asText()).isEqualTo("STEP");
+        assertThat(created.get("placement").asString()).isEqualTo("STEP");
 
         // BL-FR-08: moving the step to a goal in another dream moves the obstacle's goal and dream too.
         send(put("/api/steps/" + first.stepId()), token, Map.of("owner", "Me", "goalId", second.goalId(),
@@ -103,7 +103,7 @@ class ObstaclePlacementFlowTests {
                 .header("Authorization", "Bearer " + token)).andExpect(status().isOk())).get("content");
         assertThat(unplaced).hasSize(1);
         assertThat(unplaced.get(0).get("id").asLong()).isEqualTo(id);
-        assertThat(unplaced.get(0).get("placement").asText()).isEqualTo("NONE");
+        assertThat(unplaced.get(0).get("placement").asString()).isEqualTo("NONE");
 
         // BL-FR-06: still editable and resolvable where it is.
         send(put("/api/obstacles/" + id), token, obstacle(Map.of("relatedDreamId", plan.dreamId(), "status", "RESOLVED",
@@ -162,12 +162,12 @@ class ObstaclePlacementFlowTests {
         JsonNode summary = read(mockMvc.perform(multipart("/api/excel/import").file(upload)
                 .header("Authorization", "Bearer " + importer)).andExpect(status().isOk()));
         assertThat(summary.get("rowsBySheet").get("Obstacles").asInt()).isEqualTo(2);
-        assertThat(summary.get("warnings").get(0).asText()).startsWith("Obstacles: imported, needs a step (1)");
+        assertThat(summary.get("warnings").get(0).asString()).startsWith("Obstacles: imported, needs a step (1)");
 
         JsonNode imported = read(mockMvc.perform(get("/api/obstacles").header("Authorization", "Bearer " + importer))
                 .andExpect(status().isOk())).get("content");
         List<String> importedPlacements = new ArrayList<>();
-        imported.forEach(row -> importedPlacements.add(row.get("placement").asText()));
+        imported.forEach(row -> importedPlacements.add(row.get("placement").asString()));
         assertThat(importedPlacements).containsExactlyInAnyOrder("TASK", "NONE");
     }
 
@@ -249,6 +249,6 @@ class ObstaclePlacementFlowTests {
                                 "email", prefix + "-" + System.nanoTime() + "@example.com",
                                 "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

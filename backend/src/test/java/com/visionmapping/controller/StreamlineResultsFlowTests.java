@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.StreamlineResults;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -20,14 +18,16 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V45 (BRD 45): where reviews start, named owners, the 1-in-10 add-back hint,
@@ -64,24 +64,24 @@ class StreamlineResultsFlowTests {
         Plan plan = plan();
         JsonNode fromRule = read(send(post("/api/streamline-reviews"), plan.token(),
                 Map.of("goalId", plan.goalId(), "origin", "RULE", "originRule", "MANY_STEPS")).andExpect(status().isCreated()));
-        assertThat(fromRule.get("origin").asText()).isEqualTo("RULE");
+        assertThat(fromRule.get("origin").asString()).isEqualTo("RULE");
         assertThat(jdbc.queryForObject("select origin_rule from streamline_reviews where id = ?", String.class,
                 fromRule.get("id").asLong())).isEqualTo("MANY_STEPS");
 
         JsonNode fromNudge = read(send(post("/api/streamline-reviews"), plan.token(),
                 Map.of("stepId", plan.stepIds().get(0), "origin", "NUDGE", "originRule", "MANY_TASKS")).andExpect(status().isCreated()));
-        assertThat(fromNudge.get("origin").asText()).isEqualTo("NUDGE");
+        assertThat(fromNudge.get("origin").asString()).isEqualTo("NUDGE");
         assertThat(jdbc.queryForObject("select origin_rule from streamline_reviews where id = ?", String.class,
                 fromNudge.get("id").asLong())).isNull();
 
         // Left out: OTHER, for example a call from outside the app.
         JsonNode unnamed = read(send(post("/api/streamline-reviews"), plan.token(), Map.of("stepId", plan.stepIds().get(1)))
                 .andExpect(status().isCreated()));
-        assertThat(unnamed.get("origin").asText()).isEqualTo("OTHER");
+        assertThat(unnamed.get("origin").asString()).isEqualTo("OTHER");
 
         JsonNode list = read(mockMvc.perform(get("/api/streamline-reviews").header("Authorization", "Bearer " + plan.token())));
         List<String> origins = new ArrayList<>();
-        list.forEach(review -> origins.add(review.get("origin").asText()));
+        list.forEach(review -> origins.add(review.get("origin").asString()));
         assertThat(origins).containsExactlyInAnyOrder("RULE", "NUDGE", "OTHER");
     }
 
@@ -191,7 +191,7 @@ class StreamlineResultsFlowTests {
         String coachEmail = "streamline-results-coach-" + UUID.randomUUID() + "@example.com";
         String coach = register(coachEmail);
         String joinCode = read(send(post("/api/admin/cohorts"), admin, Map.of("name", "Results cohort", "coachEmail", coachEmail))
-                .andExpect(status().isCreated())).get("joinCode").asText();
+                .andExpect(status().isCreated())).get("joinCode").asString();
         String participantEmail = "streamline-results-member-" + UUID.randomUUID() + "@example.com";
         Plan plan = planFor(register(participantEmail, joinCode), participantEmail);
         completedReviewCuttingOneTask(plan);
@@ -291,7 +291,7 @@ class StreamlineResultsFlowTests {
 
     private static JsonNode row(JsonNode rows, String key) {
         for (JsonNode row : rows) {
-            if (key.equals(row.get("key").asText())) {
+            if (key.equals(row.get("key").asString())) {
                 return row;
             }
         }
@@ -343,7 +343,7 @@ class StreamlineResultsFlowTests {
         }
         return read(mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
-                .andExpect(status().isCreated())).get("token").asText();
+                .andExpect(status().isCreated())).get("token").asString();
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

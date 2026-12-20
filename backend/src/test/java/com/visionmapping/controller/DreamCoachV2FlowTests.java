@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V31 v2 step 1: admin owner roles (DC-FR-66), the coach's guided-plan indicator (DC-FR-67) and the wrong-language retry (EC-16). */
 @SpringBootTest
@@ -112,7 +112,7 @@ class DreamCoachV2FlowTests {
         String coach = register(coachEmail, null);
         JsonNode cohort = read(send(post("/api/admin/cohorts"), cohortAdmin, Map.of("name", "Cohort", "coachEmail", coachEmail)));
         String participantEmail = email("v2-participant");
-        String participant = register(participantEmail, cohort.get("joinCode").asText());
+        String participant = register(participantEmail, cohort.get("joinCode").asString());
         long participantId = jdbcTemplate.queryForObject("select id from app_users where email = ?", Long.class, participantEmail);
         long guided = dream(participant);
         long manual = dream(participant);
@@ -130,10 +130,10 @@ class DreamCoachV2FlowTests {
                 .andExpect(status().isOk()));
         assertThat(detail.get("guidePlans")).hasSize(1);
         assertThat(detail.get("guidePlans").get(0).get("dreamId").asLong()).isEqualTo(guided);
-        assertThat(detail.get("guidePlans").get(0).get("finishedAt").asText()).isNotBlank();
+        assertThat(detail.get("guidePlans").get(0).get("finishedAt").asString()).isNotBlank();
         assertThat(detail.get("guidePlans").findValues("dreamId").stream().map(JsonNode::asLong).toList()).containsExactly(guided)
                 .doesNotContain(manual);
-        assertThat(detail.get("guidePlans").get(0).fieldNames()).toIterable().containsExactlyInAnyOrder("dreamId", "finishedAt");
+        assertThat(detail.get("guidePlans").get(0).propertyNames()).containsExactlyInAnyOrder("dreamId", "finishedAt");
     }
 
     @Test
@@ -190,7 +190,7 @@ class DreamCoachV2FlowTests {
         String content = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

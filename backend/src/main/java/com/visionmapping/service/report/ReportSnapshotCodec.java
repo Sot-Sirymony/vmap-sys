@@ -1,6 +1,5 @@
 package com.visionmapping.service.report;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.dto.response.ManagementReportResponse;
 import com.visionmapping.exception.BusinessRuleException;
 import java.io.ByteArrayInputStream;
@@ -14,6 +13,8 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V19 RM-FR-19, RM-NFR-04, RM-NFR-06: a final report's frozen content. The
@@ -61,6 +62,9 @@ public final class ReportSnapshotCodec {
             return new Encoded(data, sha256(json), CURRENT_VERSION);
         } catch (IOException exception) {
             throw new UncheckedIOException("Unable to store the report snapshot.", exception);
+        } catch (JacksonException exception) {
+            // V75: Jackson 3 errors are unchecked; reported the same way as before.
+            throw new UncheckedIOException("Unable to store the report snapshot.", new IOException(exception));
         }
     }
 
@@ -74,6 +78,9 @@ public final class ReportSnapshotCodec {
             return new Decoded(snapshot, sha256(json).equals(checksum));
         } catch (IOException exception) {
             throw new UncheckedIOException("Unable to read the report snapshot.", exception);
+        } catch (JacksonException exception) {
+            // V75: Jackson 3 errors are unchecked; reported the same way as before.
+            throw new UncheckedIOException("Unable to read the report snapshot.", new IOException(exception));
         }
     }
 

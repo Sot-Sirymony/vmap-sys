@@ -15,9 +15,8 @@ import static com.visionmapping.service.connector.mcp.McpArgs.requiredText;
 import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.DreamRequest;
+import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.VisionAreaRequest;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.dto.response.GoalResponse;
@@ -33,8 +32,8 @@ import com.visionmapping.service.DreamClarity;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.TaskItemService;
-import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.VisionAreaService;
+import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.ProgressOverride;
 import java.math.BigDecimal;
@@ -47,6 +46,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * V72.1 phase 1 (FR-72.1-01 to 12, FR-72.1-34 to 36): edit the plan tree.
@@ -401,7 +401,7 @@ public class McpPlanEditTools implements McpToolProvider {
         children.forEach(child -> byCode.put(support.records().code(child), support.records().id(child)));
         List<Long> ordered = new ArrayList<>();
         for (JsonNode item : args.path("items")) {
-            String code = item.asText("").strip().toUpperCase(java.util.Locale.ROOT);
+            String code = item.asString("").strip().toUpperCase(java.util.Locale.ROOT);
             Long id = byCode.get(code);
             if (id == null) {
                 throw new McpToolException(code + " is not one of the active " + childKind.label() + "s of "

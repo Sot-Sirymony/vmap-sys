@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.AuthSession;
 import com.visionmapping.entity.enums.UserStatus;
@@ -26,12 +24,14 @@ import javax.crypto.SecretKey;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V10 phase 3: server-side sessions, short access tokens, refresh with
@@ -66,46 +66,46 @@ class SessionFlowTests {
         JsonNode session = register(uniqueEmail());
 
         assertThat(session.get("expiresIn").asLong()).isEqualTo(30 * 60L);
-        assertThat(session.get("refreshToken").asText()).hasSizeGreaterThanOrEqualTo(43);
-        assertWorks(session.get("token").asText());
+        assertThat(session.get("refreshToken").asString()).hasSizeGreaterThanOrEqualTo(43);
+        assertWorks(session.get("token").asString());
     }
 
     @Test
     void refreshGivesANewPairAndTheNewAccessTokenWorks() throws Exception {
         JsonNode first = register(uniqueEmail());
 
-        JsonNode second = read(refresh(first.get("refreshToken").asText()).andExpect(status().isOk()));
+        JsonNode second = read(refresh(first.get("refreshToken").asString()).andExpect(status().isOk()));
 
-        assertThat(second.get("refreshToken").asText()).isNotEqualTo(first.get("refreshToken").asText());
-        assertWorks(second.get("token").asText());
-        assertThat(second.get("email").asText()).isEqualTo(first.get("email").asText());
+        assertThat(second.get("refreshToken").asString()).isNotEqualTo(first.get("refreshToken").asString());
+        assertWorks(second.get("token").asString());
+        assertThat(second.get("email").asString()).isEqualTo(first.get("email").asString());
     }
 
     @Test
     void anOldRefreshTokenUsedAMomentLaterIsTwoTabsRacingNotTheft() throws Exception {
         JsonNode first = register(uniqueEmail());
-        JsonNode second = read(refresh(first.get("refreshToken").asText()).andExpect(status().isOk()));
+        JsonNode second = read(refresh(first.get("refreshToken").asString()).andExpect(status().isOk()));
 
-        refresh(first.get("refreshToken").asText()).andExpect(status().isConflict());
+        refresh(first.get("refreshToken").asString()).andExpect(status().isConflict());
 
         // The session is still open: the newer tokens keep working.
-        assertWorks(second.get("token").asText());
-        refresh(second.get("refreshToken").asText()).andExpect(status().isOk());
+        assertWorks(second.get("token").asString());
+        refresh(second.get("refreshToken").asString()).andExpect(status().isOk());
     }
 
     @Test
     void anOldRefreshTokenUsedLaterEndsTheSessionAsStolen() throws Exception {
         JsonNode first = register(uniqueEmail());
-        JsonNode second = read(refresh(first.get("refreshToken").asText()).andExpect(status().isOk()));
-        moveRotationIntoThePast(second.get("token").asText());
+        JsonNode second = read(refresh(first.get("refreshToken").asString()).andExpect(status().isOk()));
+        moveRotationIntoThePast(second.get("token").asString());
 
-        refresh(first.get("refreshToken").asText())
+        refresh(first.get("refreshToken").asString())
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Your session has ended. Please sign in again."));
 
         // Both the thief's and the owner's copies stop working.
-        assertRefused(second.get("token").asText());
-        refresh(second.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+        assertRefused(second.get("token").asString());
+        refresh(second.get("refreshToken").asString()).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -121,7 +121,7 @@ class SessionFlowTests {
         user.setStatus(UserStatus.DISABLED);
         appUserRepository.save(user);
 
-        refresh(session.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+        refresh(session.get("refreshToken").asString()).andExpect(status().isUnauthorized());
     }
 
     // ---------- SEC-07-03: ending sessions ----------
@@ -131,11 +131,11 @@ class SessionFlowTests {
         JsonNode session = register(uniqueEmail());
 
         mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("refreshToken", session.get("refreshToken").asText()))))
+                        .content(json(Map.of("refreshToken", session.get("refreshToken").asString()))))
                 .andExpect(status().isNoContent());
 
-        assertRefused(session.get("token").asText());
-        refresh(session.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+        assertRefused(session.get("token").asString());
+        refresh(session.get("refreshToken").asString()).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -152,15 +152,15 @@ class SessionFlowTests {
         JsonNode phone = login(email, PASSWORD);
 
         mockMvc.perform(post("/api/auth/change-password")
-                        .header("Authorization", "Bearer " + laptop.get("token").asText())
+                        .header("Authorization", "Bearer " + laptop.get("token").asString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("currentPassword", PASSWORD, "newPassword", "BrandNewPass456"))))
                 .andExpect(status().isNoContent());
 
-        assertWorks(laptop.get("token").asText());
-        refresh(laptop.get("refreshToken").asText()).andExpect(status().isOk());
-        assertRefused(phone.get("token").asText());
-        refresh(phone.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+        assertWorks(laptop.get("token").asString());
+        refresh(laptop.get("refreshToken").asString()).andExpect(status().isOk());
+        assertRefused(phone.get("token").asString());
+        refresh(phone.get("refreshToken").asString()).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -171,39 +171,39 @@ class SessionFlowTests {
         JsonNode remembered = login(email, PASSWORD, true);
         JsonNode tabOnly = login(email, PASSWORD, false);
 
-        assertThat(sessionOf(remembered.get("token").asText()).getExpiresAt())
+        assertThat(sessionOf(remembered.get("token").asString()).getExpiresAt())
                 .isAfter(Instant.now().plus(Duration.ofDays(29)));
-        assertThat(sessionOf(tabOnly.get("token").asText()).getExpiresAt())
+        assertThat(sessionOf(tabOnly.get("token").asString()).getExpiresAt())
                 .isBefore(Instant.now().plus(Duration.ofHours(13)));
     }
 
     @Test
     void aRememberedSessionUnusedForFourteenDaysEnds() throws Exception {
         JsonNode session = register(uniqueEmail());
-        AuthSession row = sessionOf(session.get("token").asText());
+        AuthSession row = sessionOf(session.get("token").asString());
         row.setLastUsedAt(Instant.now().minus(Duration.ofDays(15)));
         authSessionRepository.save(row);
 
-        refresh(session.get("refreshToken").asText())
+        refresh(session.get("refreshToken").asString())
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Your session has ended. Please sign in again."));
 
-        AuthSession ended = sessionOf(session.get("token").asText());
+        AuthSession ended = sessionOf(session.get("token").asString());
         assertThat(ended.getRevokedAt()).isNotNull();
         assertThat(ended.getRevokedReason()).isEqualTo("IDLE_TIMEOUT");
-        assertRefused(session.get("token").asText());
+        assertRefused(session.get("token").asString());
     }
 
     @Test
     void aRememberedSessionUsedWithinFourteenDaysKeepsGoing() throws Exception {
         JsonNode session = register(uniqueEmail());
-        AuthSession row = sessionOf(session.get("token").asText());
+        AuthSession row = sessionOf(session.get("token").asString());
         row.setLastUsedAt(Instant.now().minus(Duration.ofDays(13)));
         authSessionRepository.save(row);
 
-        JsonNode next = read(refresh(session.get("refreshToken").asText()).andExpect(status().isOk()));
+        JsonNode next = read(refresh(session.get("refreshToken").asString()).andExpect(status().isOk()));
 
-        assertThat(sessionOf(next.get("token").asText()).getLastUsedAt())
+        assertThat(sessionOf(next.get("token").asString()).getLastUsedAt())
                 .isAfter(Instant.now().minus(Duration.ofMinutes(1)));
     }
 
@@ -219,8 +219,8 @@ class SessionFlowTests {
     @Test
     void aTokenFromAnotherIssuerIsRefused() throws Exception {
         JsonNode session = register(uniqueEmail());
-        Long sessionId = sessionOf(session.get("token").asText()).getId();
-        String token = Jwts.builder().issuer("someone-else").subject(session.get("email").asText())
+        Long sessionId = sessionOf(session.get("token").asString()).getId();
+        String token = Jwts.builder().issuer("someone-else").subject(session.get("email").asString())
                 .claim("sid", sessionId).expiration(Date.from(Instant.now().plusSeconds(600))).signWith(appKey()).compact();
         assertRefused(token);
     }
@@ -228,8 +228,8 @@ class SessionFlowTests {
     @Test
     void aTokenWithoutAnExpiryIsRefused() throws Exception {
         JsonNode session = register(uniqueEmail());
-        Long sessionId = sessionOf(session.get("token").asText()).getId();
-        String token = Jwts.builder().issuer("vision-mapping").subject(session.get("email").asText())
+        Long sessionId = sessionOf(session.get("token").asString()).getId();
+        String token = Jwts.builder().issuer("vision-mapping").subject(session.get("email").asString())
                 .claim("sid", sessionId).signWith(appKey()).compact();
         assertRefused(token);
     }
@@ -237,9 +237,9 @@ class SessionFlowTests {
     @Test
     void anUnsignedAlgNoneTokenIsRefused() throws Exception {
         JsonNode session = register(uniqueEmail());
-        Long sessionId = sessionOf(session.get("token").asText()).getId();
+        Long sessionId = sessionOf(session.get("token").asString()).getId();
         String header = base64("{\"alg\":\"none\",\"typ\":\"JWT\"}");
-        String payload = base64("{\"iss\":\"vision-mapping\",\"sub\":\"" + session.get("email").asText()
+        String payload = base64("{\"iss\":\"vision-mapping\",\"sub\":\"" + session.get("email").asString()
                 + "\",\"sid\":" + sessionId + ",\"exp\":" + (Instant.now().getEpochSecond() + 600) + "}");
         assertRefused(header + "." + payload + ".");
     }
@@ -248,8 +248,8 @@ class SessionFlowTests {
     void aTokenNamingSomeoneElsesSessionIsRefused() throws Exception {
         JsonNode mine = register(uniqueEmail());
         JsonNode theirs = register(uniqueEmail());
-        Long theirSession = sessionOf(theirs.get("token").asText()).getId();
-        String token = Jwts.builder().issuer("vision-mapping").subject(mine.get("email").asText())
+        Long theirSession = sessionOf(theirs.get("token").asString()).getId();
+        String token = Jwts.builder().issuer("vision-mapping").subject(mine.get("email").asString())
                 .claim("sid", theirSession).expiration(Date.from(Instant.now().plusSeconds(600))).signWith(appKey()).compact();
         assertRefused(token);
     }

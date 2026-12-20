@@ -8,22 +8,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.visionmapping.support.PlanFixture;
 import com.visionmapping.support.PlanFixture.Branch;
+import com.visionmapping.support.PlanFixture;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V38.10: a task or step that acts on a partner or a message, and a status that follows it. */
 @SpringBootTest
@@ -44,7 +44,7 @@ class PlanActionFlowTests {
                 "supportType", "MENTOR", "status", "TO_CONTACT", "relatedStepId", plan.stepId()));
 
         JsonNode action = read(action(token, "partners", partner, task("Contact Dr Sok", plan.stepId())).andExpect(status().isOk())).get("action");
-        assertThat(action.get("kind").asText()).isEqualTo("TASK");
+        assertThat(action.get("kind").asString()).isEqualTo("TASK");
         assertThat(action.get("stepId").asLong()).isEqualTo(plan.stepId());
         long taskId = action.get("id").asLong();
         mockMvc.perform(get("/api/v1/tasks/" + taskId).header("Authorization", bearer(token)))
@@ -160,6 +160,6 @@ class PlanActionFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Plan Action Test",
                                 "email", "plan-action-" + System.nanoTime() + "@example.com", "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
     }
 }

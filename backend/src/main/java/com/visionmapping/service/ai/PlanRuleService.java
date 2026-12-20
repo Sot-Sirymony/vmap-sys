@@ -1,11 +1,11 @@
 package com.visionmapping.service.ai;
 
-import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGoal;
 import com.visionmapping.dto.request.PlanDraftContent.DraftHelper;
 import com.visionmapping.dto.request.PlanDraftContent.DraftRisk;
 import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
 import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
+import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.response.AiPlanResponses.DraftIssue;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**

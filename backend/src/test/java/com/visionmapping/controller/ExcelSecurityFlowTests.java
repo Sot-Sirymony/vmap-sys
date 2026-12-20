@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
@@ -23,13 +21,15 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbookType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V10 phase 4: spreadsheet formula injection on export (SEC-05-04) and safe,
@@ -90,11 +90,11 @@ class ExcelSecurityFlowTests {
         JsonNode first = importFile(owner, "export.xlsx", workbook);
         JsonNode second = importFile(owner, "export.xlsx", workbook);
 
-        String name = first.get("backupFile").asText();
+        String name = first.get("backupFile").asString();
         assertThat(name).matches("vision-mapping-backup-\\d{8}-\\d{6}-[0-9a-f]{8}\\.xlsx");
         assertThat(java.nio.file.Path.of("target/test-excel-backups", name)).exists();
         // Two imports in the same second keep two snapshots.
-        assertThat(second.get("backupFile").asText()).isNotEqualTo(name);
+        assertThat(second.get("backupFile").asString()).isNotEqualTo(name);
     }
 
     // ---------- SEC-05-05, SEC-08-02: what may be imported ----------
@@ -103,7 +103,7 @@ class ExcelSecurityFlowTests {
     void onlyXlsxFilesAreAccepted() throws Exception {
         String token = register();
         JsonNode summary = importFile(token, "macros.xlsm", export(token));
-        assertThat(summary.get("validationErrors").get(0).asText()).isEqualTo("Only .xlsx workbooks can be imported.");
+        assertThat(summary.get("validationErrors").get(0).asString()).isEqualTo("Only .xlsx workbooks can be imported.");
     }
 
     @Test
@@ -117,7 +117,7 @@ class ExcelSecurityFlowTests {
 
         JsonNode summary = importFile(token, "renamed.xlsx", macroWorkbook);
 
-        assertThat(summary.get("validationErrors").get(0).asText()).startsWith("Workbooks with macros cannot be imported.");
+        assertThat(summary.get("validationErrors").get(0).asString()).startsWith("Workbooks with macros cannot be imported.");
         assertThat(summary.get("createdRecords").asInt()).isZero();
     }
 
@@ -125,7 +125,7 @@ class ExcelSecurityFlowTests {
     void aFileThatIsNotAWorkbookGetsAClearAnswerNotAServerError() throws Exception {
         String token = register();
         JsonNode summary = importFile(token, "fake.xlsx", "this is not a spreadsheet".getBytes());
-        assertThat(summary.get("validationErrors").get(0).asText()).isEqualTo("This file is not a readable .xlsx workbook.");
+        assertThat(summary.get("validationErrors").get(0).asString()).isEqualTo("This file is not a readable .xlsx workbook.");
     }
 
     @Test
@@ -140,7 +140,7 @@ class ExcelSecurityFlowTests {
 
         JsonNode summary = importFile(token, "big.xlsx", big);
 
-        assertThat(summary.get("validationErrors").get(0).asText()).isEqualTo("The sheet \"Vision Areas\" has more than 5000 rows.");
+        assertThat(summary.get("validationErrors").get(0).asString()).isEqualTo("The sheet \"Vision Areas\" has more than 5000 rows.");
         assertThat(summary.get("createdRecords").asInt()).isZero();
     }
 
@@ -187,7 +187,7 @@ class ExcelSecurityFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Excel User",
                                 "email", "excel-" + UUID.randomUUID() + "@example.com", "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(body).get("token").asText();
+        return objectMapper.readTree(body).get("token").asString();
     }
 
     private void createArea(String token, String name) throws Exception {
@@ -201,7 +201,7 @@ class ExcelSecurityFlowTests {
         JsonNode areas = objectMapper.readTree(mockMvc.perform(get("/api/vision-areas").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         List<String> names = new ArrayList<>();
-        (areas.has("content") ? areas.get("content") : areas).forEach(area -> names.add(area.get("name").asText()));
+        (areas.has("content") ? areas.get("content") : areas).forEach(area -> names.add(area.get("name").asString()));
         return names;
     }
 

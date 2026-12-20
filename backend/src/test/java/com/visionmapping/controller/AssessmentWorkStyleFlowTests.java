@@ -12,8 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import java.time.LocalDate;
@@ -26,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** V15 Phase 5 (AH-FR-23 to AH-FR-30, AH-FR-59, AH-FR-60, AH-FR-68 to AH-FR-77, AH-FR-79): Assessment and Work Style. */
 @SpringBootTest
@@ -100,10 +100,10 @@ class AssessmentWorkStyleFlowTests {
 
         JsonNode answer = read(send(post("/api/ai/assessment/explain"), user, Map.of()).andExpect(status().isOk()));
         List<String> keys = new ArrayList<>();
-        answer.get("lowChains").forEach(note -> keys.add(note.get("key").asText()));
+        answer.get("lowChains").forEach(note -> keys.add(note.get("key").asString()));
         assertThat(keys).containsExactly("fearScore", "settlingScore");
         assertThat(answer.get("lowChains").get(0).get("score").asInt()).isEqualTo(1);
-        assertThat(answer.get("trend").asText()).isEqualTo("Steady over three takes.");
+        assertThat(answer.get("trend").asString()).isEqualTo("Steady over three takes.");
         ArgumentCaptor<String> data = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), data.capture(), prompt.capture(), eq(AiDrafts.AssessmentExplanationDraft.class));
@@ -124,9 +124,9 @@ class AssessmentWorkStyleFlowTests {
 
         JsonNode answer = read(send(post("/api/ai/assessment/practice"), user, Map.of()).andExpect(status().isOk()));
         assertThat(answer.get("practices")).hasSize(2);
-        assertThat(answer.get("practices").get(0).get("chainKey").asText()).isEqualTo("fearScore");
-        assertThat(answer.get("practices").get(0).get("habit").asText()).isEqualTo("Weekly fear test");
-        assertThat(answer.get("practices").get(1).get("chainKey").asText()).isEqualTo("visionScore");
+        assertThat(answer.get("practices").get(0).get("chainKey").asString()).isEqualTo("fearScore");
+        assertThat(answer.get("practices").get(0).get("habit").asString()).isEqualTo("Weekly fear test");
+        assertThat(answer.get("practices").get(1).get("chainKey").asString()).isEqualTo("visionScore");
         ArgumentCaptor<String> data = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), data.capture(), anyString(), eq(AiDrafts.PracticeDrafts.class));
         assertThat(data.getValue()).contains("in the Journal, log one fear", "on the Dreams page, rewrite")
@@ -149,8 +149,8 @@ class AssessmentWorkStyleFlowTests {
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.WhatChangedDraft.class)))
                 .thenReturn(structured(new AiDrafts.WhatChangedDraft("Your vision score rose after See Your Dream Clearly.")));
         JsonNode answer = read(send(post("/api/ai/assessment/what-changed"), user, Map.of()).andExpect(status().isOk()));
-        assertThat(answer.get("summary").asText()).startsWith("Your vision score rose");
-        assertThat(answer.get("modulesBetween").get(0).asText()).isEqualTo("See Your Dream Clearly");
+        assertThat(answer.get("summary").asString()).startsWith("Your vision score rose");
+        assertThat(answer.get("modulesBetween").get(0).asString()).isEqualTo("See Your Dream Clearly");
     }
 
     // ---------- Work Style ----------
@@ -184,9 +184,9 @@ class AssessmentWorkStyleFlowTests {
         partner(user, "Mr Dara", null, null);
         JsonNode balance = read(mockMvc.perform(get("/api/work-style-profile/partner-balance").header("Authorization", "Bearer " + user))
                 .andExpect(status().isOk()));
-        assertThat(balance.get("dominant").asText()).isEqualTo("DRIVER");
-        assertThat(balance.get("complementary").get(0).asText()).isEqualTo("PLANNER");
-        assertThat(balance.get("missing").get(0).asText()).isEqualTo("PLANNER");
+        assertThat(balance.get("dominant").asString()).isEqualTo("DRIVER");
+        assertThat(balance.get("complementary").get(0).asString()).isEqualTo("PLANNER");
+        assertThat(balance.get("missing").get(0).asString()).isEqualTo("PLANNER");
         assertThat(balance.get("counts").get("CONNECTOR").asLong()).isEqualTo(1);
         assertThat(balance.get("noStyle").asLong()).isEqualTo(1);
         assertThat(balance.get("partners")).hasSize(2);
@@ -203,7 +203,7 @@ class AssessmentWorkStyleFlowTests {
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.StyleTextDraft.class)))
                 .thenReturn(structured(new AiDrafts.StyleTextDraft("You chose fast decisions in 6 of 8 questions.")));
         JsonNode explain = read(send(post("/api/ai/work-style/help"), user, Map.of("mode", "EXPLAIN")).andExpect(status().isOk()));
-        assertThat(explain.get("text").asText()).startsWith("You chose fast decisions");
+        assertThat(explain.get("text").asString()).startsWith("You chose fast decisions");
 
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.StylePracticeDrafts.class)))
                 .thenReturn(structured(new AiDrafts.StylePracticeDrafts(List.of(
@@ -213,7 +213,7 @@ class AssessmentWorkStyleFlowTests {
                         new AiDrafts.StylePracticeDraft("Four", "TODAY", "")))));
         JsonNode tips = read(send(post("/api/ai/work-style/help"), user, Map.of("mode", "TIPS")).andExpect(status().isOk()));
         assertThat(tips.get("practices")).hasSize(3);
-        assertThat(tips.get("practices").get(0).get("action").asText()).isEqualTo("UNDATED_STEPS");
+        assertThat(tips.get("practices").get(0).get("action").asString()).isEqualTo("UNDATED_STEPS");
         assertThat(tips.get("practices").get(1).get("action").isNull()).isTrue();
 
         when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.StyleTipsDraft.class)))
@@ -247,7 +247,7 @@ class AssessmentWorkStyleFlowTests {
                 "form", Map.of("partnerId", String.valueOf(styled), "request", "Review my note")))
                 .andExpect(status().isOk()));
         List<String> fields = new ArrayList<>();
-        answer.get("changes").forEach(change -> fields.add(change.get("field").asText()));
+        answer.get("changes").forEach(change -> fields.add(change.get("field").asString()));
         assertThat(fields).containsExactly("callToAction", "benefitToPartner");
         ArgumentCaptor<String> data = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), data.capture(), anyString(), eq(AiDrafts.PageAssistantDraft.class));
@@ -321,7 +321,7 @@ class AssessmentWorkStyleFlowTests {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Style Tester", "email", email, "password", "Steady-Harbor-Lamp-42"))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(content).get("token").asText();
+        return objectMapper.readTree(content).get("token").asString();
     }
 
     private static String email(String prefix) {

@@ -4,7 +4,7 @@ import com.visionmapping.service.connector.OAuthServerService;
 import java.io.Serial;
 import java.util.List;
 import java.util.Set;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
