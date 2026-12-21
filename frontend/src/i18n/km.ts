@@ -6728,4 +6728,8 @@ export const km: Record<string, string> = {
   'Could not start the task.': 'មិនអាចចាប់ផ្តើមកិច្ចការបានទេ។',
   '{value}, target {target}': '{value} គោលដៅ {target}',
   'Not measured yet, target {target}': 'មិនទាន់វាស់ គោលដៅ {target}',
+  '1 blocked task has no obstacle yet. Recording what blocks it helps you find who can help.': 'កិច្ចការជាប់គាំង 1 មិនទាន់មានឧបសគ្គនៅឡើយ។ ការកត់ត្រាអ្វីដែលរារាំងវា ជួយអ្នករកអ្នកដែលអាចជួយបាន។',
+  '{count} blocked tasks have no obstacle yet. Recording what blocks them helps you find who can help.': 'កិច្ចការជាប់គាំង {count} មិនទាន់មានឧបសគ្គនៅឡើយ។ ការកត់ត្រាអ្វីដែលរារាំងពួកវា ជួយអ្នករកអ្នកដែលអាចជួយបាន។',
+  'Show tasks': 'បង្ហាញកិច្ចការ',
+  'Hide tasks': 'លាក់កិច្ចការ',
 };

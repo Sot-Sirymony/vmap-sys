@@ -1,6 +1,6 @@
 import { statusColor, statusFamily, type StatusToken } from '../../theme';
 import { useThemeSettings } from '../../context/ThemeModeContext';
-import { styleTokens } from '../../design/tokens';
+import { badgeHue, styleTokens } from '../../design/tokens';
 import { TintedChip } from './TintedChip';
 import { Lozenge } from './Lozenge';
 import { currentLanguage, tr } from '../../i18n/translate';
@@ -23,7 +23,12 @@ export function StatusBadge({ status, bold = false }: { status: string; bold?: b
       />
     );
   }
-  const hue = statusColor(status.toUpperCase() as StatusToken, resolvedMode, settings.highContrast);
+  // V78 (FR-78-10): a known status is tinted from its state (three colours plus
+  // neutral and blue); high contrast and values that are not statuses keep theirs.
+  const family = statusFamily(status.toUpperCase());
+  const hue = family && !settings.highContrast
+    ? badgeHue(family, resolvedMode)
+    : statusColor(status.toUpperCase() as StatusToken, resolvedMode, settings.highContrast);
 
   return <TintedChip label={statusText(status)} hue={hue} />;
 }

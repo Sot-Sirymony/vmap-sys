@@ -10,7 +10,7 @@ import { getBlockedWithoutObstacle, getObstaclePriority, obstacleHelp } from '..
 import type { AiStatus, Helper, ObstacleHelperLink, ObstacleType } from '../../types/vision';
 import { ObstacleHelperPicker, linkFor } from './ObstacleHelperPicker';
 import { ObstacleHelpers } from './ObstacleHelpers';
-import { BlockedTasksCard, ObstaclePriorityCard } from './ObstacleListHelpers';
+import { ObstacleNotices, ObstaclePriorityCard } from './ObstacleListHelpers';
 
 vi.mock('../../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../../api/aiPageApi', () => ({ recordPageOutcome: vi.fn() }));
@@ -174,20 +174,36 @@ describe('Obstacle helpers (V15 Phase 2, V38)', () => {
 describe('Obstacle list helpers (V15 Phase 2)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('lists Blocked tasks without an obstacle and makes one into an obstacle (AH-FR-39)', async () => {
+  it('lists Blocked tasks without an obstacle on request and makes one into an obstacle (AH-FR-39, FR-78-05)', async () => {
     vi.mocked(getBlockedWithoutObstacle).mockResolvedValue([
       { id: 11, code: 'T-011', title: 'Get the survey data', blockerReason: 'Waiting for the ministry', stepId: 5, stepTitle: 'Collect data', goalId: 2, dreamId: 1 },
     ]);
     const onMake = vi.fn();
-    render(<BlockedTasksCard token="token" reloadKey={0} onMakeObstacle={onMake} />);
-    expect(await screen.findByText(/Waiting for the ministry/)).toBeInTheDocument();
+    render(<ObstacleNotices token="token" reloadKey={0} unplacedCount={0} showUnplacedLine onShowUnplaced={vi.fn()} onMakeObstacle={onMake} />);
+    expect(await screen.findByText(/1 blocked task has no obstacle yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for the ministry/)).not.toBeInTheDocument();
+    const show = screen.getByRole('button', { name: 'Show tasks' });
+    expect(show).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(show);
+    expect(screen.getByRole('button', { name: 'Hide tasks' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Waiting for the ministry/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Make this an obstacle' }));
     expect(onMake).toHaveBeenCalledWith(expect.objectContaining({ id: 11, stepId: 5 }));
   });
 
-  it('shows nothing when every Blocked task has an obstacle', async () => {
+  it('puts the blockers not on a step in the same notice area, with a way to show them (FR-78-05)', async () => {
     vi.mocked(getBlockedWithoutObstacle).mockResolvedValue([]);
-    const { container } = render(<BlockedTasksCard token="token" reloadKey={0} onMakeObstacle={vi.fn()} />);
+    const onShow = vi.fn();
+    render(<ObstacleNotices token="token" reloadKey={0} unplacedCount={2} showUnplacedLine onShowUnplaced={onShow} onMakeObstacle={vi.fn()} />);
+    const area = await screen.findByRole('region', { name: 'Needs your attention' });
+    expect(area).toHaveTextContent('2 blockers are not on a step yet.');
+    await userEvent.click(screen.getByRole('button', { name: 'Show them' }));
+    expect(onShow).toHaveBeenCalled();
+  });
+
+  it('shows nothing when every Blocked task has an obstacle and every blocker is on a step', async () => {
+    vi.mocked(getBlockedWithoutObstacle).mockResolvedValue([]);
+    const { container } = render(<ObstacleNotices token="token" reloadKey={0} unplacedCount={0} showUnplacedLine onShowUnplaced={vi.fn()} onMakeObstacle={vi.fn()} />);
     await vi.waitFor(() => expect(getBlockedWithoutObstacle).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });

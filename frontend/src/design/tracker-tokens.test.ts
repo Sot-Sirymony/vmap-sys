@@ -149,7 +149,9 @@ describe('Tracker lozenges (§3.9, §4.1)', () => {
     for (const family of STATUS_FAMILIES) {
       expect(LOZENGE_COLORS).toContain(lozengeForFamily[family]);
     }
-    expect(lozengeForFamily.blocked).toBe('red');
+    expect(lozengeForFamily.blocked).toBe('yellow'); // V78 D-78-3: blocked is a warning
+    expect(lozengeForFamily.held).toBe('grey');
+    expect(lozengeForFamily.declined).toBe('red');
     expect(lozengeForFamily.done).toBe('green');
     expect(lozengeForFamily.moving).toBe('blue');
   });

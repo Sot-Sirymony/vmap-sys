@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { aiOnFor } from '../ai/aiFocus';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { getAiStatus } from '../../api/aiApi';
@@ -18,29 +16,57 @@ import { SuggestionRating } from '../ai/SuggestionRating';
  * V15 (AH-FR-39): Blocked tasks with a blocker reason and no obstacle. A rule,
  * no AI. Make this an obstacle opens the normal obstacle form, filled; nothing
  * is saved until the participant saves it. reloadKey reloads the list after a save.
+ *
+ * V78 (FR-78-05): this and the "not on a step yet" banner are one notice area of
+ * at most two short lines, above the list. The blocked tasks open on request.
  */
-export function BlockedTasksCard({ token, reloadKey, onMakeObstacle }: Readonly<{
+export function ObstacleNotices({ token, reloadKey, unplacedCount, showUnplacedLine, onShowUnplaced, onMakeObstacle }: Readonly<{
   token: string;
   reloadKey: number;
+  /** Open blockers not on a step or task (V17 BL-FR-05). */
+  unplacedCount: number;
+  /** False while the list is already filtered to them. */
+  showUnplacedLine: boolean;
+  onShowUnplaced: () => void;
   onMakeObstacle: (task: BlockedTask) => void;
 }>) {
   const [tasks, setTasks] = useState<BlockedTask[]>([]);
+  const [tasksOpen, setTasksOpen] = useState(false);
 
   useEffect(() => {
     getBlockedWithoutObstacle(token).then(setTasks).catch(() => setTasks([]));
   }, [token, reloadKey]);
 
-  if (tasks.length === 0) {
+  const unplacedLine = showUnplacedLine && unplacedCount > 0;
+  if (!unplacedLine && tasks.length === 0) {
     return null;
   }
   return (
-    <Card component="section" aria-label={tr('Blocked tasks without an obstacle')} sx={{ mb: 2 }}>
-      <CardContent>
-        <Typography variant="subtitle2" component="h2">{tr('Blocked tasks without an obstacle')}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {tr('Recording what blocks them helps you find a solution and the right person to ask.')}
-        </Typography>
-        <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5 }}>
+    <Box component="section" className="page-notices" aria-label={tr('Needs your attention')}>
+      {unplacedLine && (
+        <div className="page-notices__line" role="status">
+          <span>
+            {unplacedCount === 1
+              ? tr('1 blocker is not on a step yet. Put it on the step it holds up, so you can act on it.')
+              : tr('{count} blockers are not on a step yet. Put each on the step it holds up, so you can act on it.', { count: unplacedCount })}
+          </span>
+          <Button variant="text" onClick={onShowUnplaced}>{tr('Show them')}</Button>
+        </div>
+      )}
+      {tasks.length > 0 && (
+        <div className="page-notices__line">
+          <span>
+            {tasks.length === 1
+              ? tr('1 blocked task has no obstacle yet. Recording what blocks it helps you find who can help.')
+              : tr('{count} blocked tasks have no obstacle yet. Recording what blocks them helps you find who can help.', { count: tasks.length })}
+          </span>
+          <Button variant="text" aria-expanded={tasksOpen} aria-controls="blocked-without-obstacle" onClick={() => setTasksOpen((open) => !open)}>
+            {tasksOpen ? tr('Hide tasks') : tr('Show tasks')}
+          </Button>
+        </div>
+      )}
+      {tasks.length > 0 && tasksOpen && (
+        <Box component="ul" id="blocked-without-obstacle" aria-label={tr('Blocked tasks without an obstacle')} sx={{ m: 0, pl: 2.5 }}>
           {tasks.map((task) => (
             <li key={task.id}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -52,8 +78,8 @@ export function BlockedTasksCard({ token, reloadKey, onMakeObstacle }: Readonly<
             </li>
           ))}
         </Box>
-      </CardContent>
-    </Card>
+      )}
+    </Box>
   );
 }
 

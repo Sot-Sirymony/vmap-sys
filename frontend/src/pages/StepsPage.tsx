@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { RecordCode } from '../components/common/RecordCode';
+import { RelativeDate } from '../components/common/RelativeDate';
 import { StepsIcon } from '../components/common/concept-icons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -521,6 +522,13 @@ export function StepsPage() {
       render: (step) => step.sequenceNumber,
     },
     {
+      // V78 (FR-78-12): the date says "overdue" in words, so the row needs no colour wash.
+      key: 'targetDate',
+      label: tr('Target'),
+      sortValue: (step) => step.targetDate ?? '',
+      render: (step) => <RelativeDate date={step.targetDate ?? undefined} completed={step.status === 'COMPLETED'} />,
+    },
+    {
       key: 'priority',
       label: tr('Priority'),
       sortValue: (step) => priorityRank(step.priority),
@@ -750,6 +758,7 @@ export function StepsPage() {
             <>
               <strong>{step.title}</strong>
               <p><RecordCode code={step.code} /> · Seq {step.sequenceNumber} · {taskCountFor(step)} task(s)</p>
+              {step.targetDate && <p>{tr('Target')} <RelativeDate date={step.targetDate} completed={step.status === 'COMPLETED'} /></p>}
               <div className="inline-meta">
                 <PriorityBadge priority={step.priority} />
                 {step.complex && <span>{tr('Complex')}</span>}

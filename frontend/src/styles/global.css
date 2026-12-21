@@ -125,7 +125,7 @@
   --info-text: #003768;
   --info-strong: #006C9C;
   --done-text: #065E49;          /* answered coaching questions — success.darker, AA on --info-bg */
-  --danger-bg: #FFE9D5;          /* overdue row wash — error.lighter */
+  --danger-bg: #FFE9D5;          /* error.lighter */
   /* Progress colours (Vision Map): the status palette's Fluent hues, so a
      finished bar is the same green as a Completed badge. -text variants are
      darkened where needed to keep the % label at 4.5:1 on white. */
@@ -249,26 +249,26 @@
   --st-moving-bg: #EBF3FC;
   --st-moving-fg: #0B5A9E;
   --st-waiting: #3B2596;
-  --st-waiting-bg: #EFECF9;
-  --st-waiting-fg: #3B2596;
+  --st-waiting-bg: #FFF5CC;
+  --st-waiting-fg: #7A4100;
   --st-blocked: #E46C1E;
-  --st-blocked-bg: #FDF0E7;
-  --st-blocked-fg: #A8400C;
+  --st-blocked-bg: #FFF5CC;
+  --st-blocked-fg: #7A4100;
   --st-open: #B4009E;
-  --st-open-bg: #FBEAF8;
-  --st-open-fg: #9C0089;
+  --st-open-bg: #EEF0F3;
+  --st-open-fg: #57606A;
   --st-declined: #C50F1F;
-  --st-declined-bg: #FDECEE;
-  --st-declined-fg: #B00E1C;
+  --st-declined-bg: #FDECEC;
+  --st-declined-fg: #B4262A;
   --st-done: #0E6B0E;
-  --st-done-bg: #E9F4E9;
-  --st-done-fg: #0B5E0B;
+  --st-done-bg: #E6F3E6;
+  --st-done-fg: #0E6B0E;
   --st-idle: #6B7380;
-  --st-idle-bg: #F1F3F5;
+  --st-idle-bg: #EEF0F3;
   --st-idle-fg: #57606A;
   --st-held: #3F4650;
   --st-held-bg: #EEF0F3;
-  --st-held-fg: #3F4650;
+  --st-held-fg: #57606A;
   --chart-1: #2F6FDE;
   --chart-2: #E07A1F;
   --chart-3: #0F8A7C;
@@ -351,14 +351,14 @@
   --st-moving-bg: #203040;
   --st-moving-fg: #4FA3F0;
   --st-waiting: #7B6BE6;
-  --st-waiting-bg: #27273F;
-  --st-waiting-fg: #ABA0F5;
+  --st-waiting-bg: #383226;
+  --st-waiting-fg: #E8B04A;
   --st-blocked: #E0612A;
-  --st-blocked-bg: #372521;
-  --st-blocked-fg: #F08A5D;
+  --st-blocked-bg: #383226;
+  --st-blocked-fg: #E8B04A;
   --st-open: #EE6FD3;
-  --st-open-bg: #39283C;
-  --st-open-fg: #EE6FD3;
+  --st-open-bg: #2C3036;
+  --st-open-fg: #98A1AD;
   --st-declined: #F47A84;
   --st-declined-bg: #3A292F;
   --st-declined-fg: #F47A84;
@@ -369,8 +369,8 @@
   --st-idle-bg: #2C3036;
   --st-idle-fg: #98A1AD;
   --st-held: #D3D8DE;
-  --st-held-bg: #35383E;
-  --st-held-fg: #D3D8DE;
+  --st-held-bg: #2C3036;
+  --st-held-fg: #98A1AD;
   --chart-1: #4A86F0;
   --chart-2: #F09A4A;
   --chart-3: #1E8F81;
@@ -1916,24 +1916,11 @@ button:focus-visible,
   background: var(--background-subtle);
 }
 
-.data-table tr.row-overdue {
-  background: var(--danger-bg);
-}
 
-.data-table tr.row-overdue td:first-child {
-  box-shadow: inset 3px 0 0 #d13438;
-}
 
 /* DESIGN.md: status lives on the label and the date, never the whole row.
-   A row that already says "N days overdue" drops the wash and the stripe;
-   tables with no date column (Steps) keep them until they show one. */
-.data-table tr.row-overdue:has(.date-overdue) {
-  background: none;
-}
-
-.data-table tr.row-overdue:has(.date-overdue) td:first-child {
-  box-shadow: none;
-}
+   V78 (FR-78-12): every table with overdue rows shows its date, so no row is
+   washed or striped for status any more; the row-overdue class stays as a hook. */
 
 .data-table tr.row--reorderable {
   cursor: grab;
@@ -1964,9 +1951,6 @@ button:focus-visible,
   color: var(--primary);
 }
 
-.list-card--overdue {
-  box-shadow: inset 3px 0 0 #d13438;
-}
 
 .list-card--blocked {
   /* BRD 41 §4.3: Tracker's red edge comes from its lozenge palette; the other
@@ -3752,10 +3736,6 @@ button:focus-visible,
   gap: 8px;
 }
 
-.table-card.row-overdue {
-  box-shadow: inset 3px 0 0 var(--destructive), var(--shadow-2);
-}
-
 .table-card.row-archived {
   opacity: 0.65;
   background: var(--background-subtle);
@@ -4932,14 +4912,23 @@ button:focus-visible,
   font-weight: 600;
 }
 
-.placement-banner {
+/* V78 (FR-78-05): one notice area per page, short lines, no coloured stripe (DESIGN.md). */
+.page-notices {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+}
+
+.page-notices__line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  border-left-color: var(--palette-warning-main);
+  gap: 4px 12px;
 }
 
 .placement-missing-hint {
