@@ -358,7 +358,7 @@
       }, {
         "name" : "update_task",
         "title" : "Update a task",
-        "description" : "Changes any of a task's fields: title, description, owner, priority, status, progress, start date, due date, hours and next action. Only the fields sent change. Blocked needs blocker_reason. Ask the user before calling. For more than 3 items, use preview_plan_changes.",
+        "description" : "Changes any of a task's fields: title, description, owner, priority, status, progress, start date, due date, hours, next action and energy. Only the fields sent change. Blocked needs blocker_reason. Ask the user before calling. For more than 3 items, use preview_plan_changes.",
         "inputSchema" : {
           "type" : "object",
           "properties" : {
@@ -377,6 +377,11 @@
             "due_date" : {
               "type" : "string",
               "description" : "New due date, YYYY-MM-DD."
+            },
+            "energy" : {
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+              "type" : "string",
+              "description" : "Energy demand, counted in the dashboard's Energy budget."
             },
             "estimated_hours" : {
               "type" : "number",
@@ -987,7 +992,7 @@
       }, {
         "name" : "preview_plan_changes",
         "title" : "Preview many plan changes",
-        "description" : "Plans up to 200 changes at once without saving: dates, priorities, statuses, titles, order, new dreams, goals, steps or tasks, and new records of bulk kinds such as milestones (V74). To bring in a plan from elsewhere, give each new item a ref and add its children under new:<ref>; items whose title already exists under the same parent are matched and skipped. Use it for a timeline or for more than 3 items. It answers a preview_id (valid 30 minutes), a table of old → new values, warnings and refusals. Show the table to the user, and call apply_plan_changes only after they agree.",
+        "description" : "Plans up to 200 changes at once without saving: dates, priorities, statuses, titles, order, task energy, new dreams, goals, steps or tasks, and new records of bulk kinds such as milestones (V74). To bring in a plan from elsewhere, give each new item a ref and add its children under new:<ref>; items whose title already exists under the same parent are matched and skipped. Use it for a timeline or for more than 3 items. It answers a preview_id (valid 30 minutes), a table of old → new values, warnings and refusals. Show the table to the user, and call apply_plan_changes only after they agree.",
         "inputSchema" : {
           "type" : "object",
           "properties" : {
@@ -1019,6 +1024,11 @@
                   "due_date" : {
                     "type" : "string",
                     "description" : "Due date of a task, YYYY-MM-DD."
+                  },
+                  "energy" : {
+                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+                    "type" : "string",
+                    "description" : "Energy demand of a task, counted in the dashboard's Energy budget."
                   },
                   "item" : {
                     "type" : "string",
