@@ -69,6 +69,10 @@ export function navPathname(pathname: string): string {
   if (/^\/modules\/\d+/.test(pathname)) {
     return '/modules';
   }
+  // V80 (FR-80-13): People and Resources light Who can help.
+  if (/^\/(partners|helpers)(\/|$)/.test(pathname)) {
+    return '/who-can-help';
+  }
   return /^\/dreams\/\d+/.test(pathname) ? '/vision-map' : pathname;
 }
 
@@ -108,9 +112,8 @@ export const navGroups: NavGroup[] = [
     icon: HelpersIcon,
     items: [
       { to: '/obstacles', label: tr('Obstacles'), icon: ObstaclesIcon, signal: 'obstacles' },
-      // V38.1 (D-38.1-1): one link; the page filters by category.
-      { to: '/helpers', label: tr('Helpers'), icon: HelpersIcon },
-      { to: '/partners', label: tr('Partners'), icon: PartnersIcon },
+      // V80 (D-80-5, FR-80-11): people and resources on one page; /partners and /helpers are its sections.
+      { to: '/who-can-help', label: tr('Who can help'), icon: PartnersIcon },
       { to: '/communication', label: tr('Requests'), icon: RequestsIcon, signal: 'requests' },
     ],
   },
@@ -240,6 +243,13 @@ export type SidebarChoices = { hiddenGroups: string[]; hiddenLinks: string[]; pi
 
 export const NO_CHOICES: SidebarChoices = { hiddenGroups: [], hiddenLinks: [], pinned: [], signalsOff: [] };
 
+/** V80 (D-80-5): the Helpers and Partners links became Who can help; saved pins and hidden links follow. */
+const RENAMED_LINKS: Record<string, string> = { '/helpers': '/who-can-help', '/partners': '/who-can-help' };
+
+function currentLink(to: string): string {
+  return RENAMED_LINKS[to] ?? to;
+}
+
 /**
  * The nav groups this person may see (V23: by permission, not role name).
  * V77 (FR-77-08, FR-77-09): hidden groups and links are left out, except the
@@ -254,13 +264,13 @@ export function navGroupsFor(user: AuthUser | null | undefined, hideWisdom = fal
     .filter((group) => group.id === 'admin' || !choices.hiddenGroups.includes(group.id))
     .map((group) => ({ ...group, items: group.items.filter((item) => canSeeNavItem(user, item)) }));
   const everyItem = visible.flatMap((group) => group.items);
-  const pins = choices.pinned
+  const pins = [...new Set(choices.pinned.map(currentLink))]
     .map((to) => everyItem.find((item) => item.to === to))
     .filter((item): item is NavItem => Boolean(item))
     .slice(0, 5);
   const pinned = new Set(pins.map((item) => item.to));
   const keep = (group: NavGroup, item: NavItem) => group.id === 'admin' || item.to === currentTo
-    || UNHIDEABLE_LINKS.includes(item.to) || !choices.hiddenLinks.includes(item.to);
+    || UNHIDEABLE_LINKS.includes(item.to) || !choices.hiddenLinks.map(currentLink).includes(item.to);
   return visible
     .map((group) => {
       const items = group.items.filter((item) => !pinned.has(item.to) && keep(group, item));

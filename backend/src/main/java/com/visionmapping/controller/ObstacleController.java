@@ -45,7 +45,6 @@ public class ObstacleController {
     private final ObstacleService service;
     private final GapStepService gapStepService;
     private final com.visionmapping.service.HelperActionService helperActionService;
-
     /** V17 BL-FR-05: {@code ?placement=UNPLACED} lists the active obstacles that still need a step. */
     @Operation(summary = "List obstacles, one page at a time; placement=UNPLACED lists those that still need a step")
     @GetMapping

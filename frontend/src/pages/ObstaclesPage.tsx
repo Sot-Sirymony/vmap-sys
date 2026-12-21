@@ -8,6 +8,12 @@ import { ObstacleNotices, ObstaclePriorityCard } from '../components/obstacles/O
 import { ObstacleFormFields } from '../components/obstacles/ObstacleFormFields';
 import { ObstacleCard, OPTIONAL_OBSTACLE_COLUMNS, hasNoNextAction, helperSummary, obstacleColumns } from '../components/obstacles/obstacleTable';
 import { useObstacleForm, OBSTACLE_STATUSES } from '../components/obstacles/useObstacleForm';
+import { AskForHelpDialog, type AskMode } from '../components/obstacles/AskForHelpDialog';
+import { CloseObstacleDialog } from '../components/obstacles/CloseObstacleDialog';
+import { ObstacleNextStepAction } from '../components/obstacles/ObstacleNextStepAction';
+import { ObstacleQuickAdd } from '../components/obstacles/ObstacleQuickAdd';
+import { obstacleRequestFrom } from '../components/obstacles/obstacleRequest';
+import { useToast } from '../context/ToastContext';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import {
@@ -67,6 +73,13 @@ export function ObstaclesPage() {
   const navigate = useNavigate();
   const lastCreated = useRef<Obstacle | null>(null);
   const [offerHelp, setOfferHelp] = useState<Obstacle | null>(null);
+  // V80 (FR-80-06, FR-80-07): the obstacle just added in one line, with its guessed type in words.
+  const [quickAdded, setQuickAdded] = useState<Obstacle | null>(null);
+  const [quickSaving, setQuickSaving] = useState(false);
+  // V80 (FR-80-15, FR-80-20): the Ask for help and Close dialogs.
+  const [asking, setAsking] = useState<{ obstacle: Obstacle; mode: AskMode } | null>(null);
+  const [closing, setClosing] = useState<Obstacle | null>(null);
+  const { showToast } = useToast();
   const crud = useCrudEntity<Obstacle, ObstacleRequest>({
     token,
     entityLabel: 'obstacles',
@@ -249,6 +262,26 @@ export function ObstaclesPage() {
     form.reset();
   }
 
+  /** V80 (FR-80-06): one line and a step; the server guesses the type and makes it Medium and Open. */
+  async function quickAdd(title: string, stepId: number): Promise<boolean> {
+    if (!token) {
+      return false;
+    }
+    setQuickSaving(true);
+    try {
+      const created = await createObstacle(token, { title, relatedStepId: stepId });
+      setQuickAdded(created);
+      setOfferHelp(null);
+      await crud.reload();
+      return true;
+    } catch (addError) {
+      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add this obstacle.'));
+      return false;
+    } finally {
+      setQuickSaving(false);
+    }
+  }
+
   // FR-61.2: idempotent on the server, but the button still disables itself mid-flight.
   async function handleReleaseExpectation() {
     if (!token || crud.editingId === null) {
@@ -293,7 +326,7 @@ export function ObstaclesPage() {
       return;
     }
     try {
-      const moved = requestFrom(obstacle);
+      const moved = obstacleRequestFrom(obstacle);
       await updateObstacle(token, obstacle.id, { ...moved, status: nextStatus });
       await crud.reload();
     } catch (moveError) {
@@ -306,12 +339,22 @@ export function ObstaclesPage() {
     const open = !obstacle.archived && isOpenObstacle(obstacle);
     return (
       <>
-      {/* FR-70-11: Get help in words on every open obstacle. */}
-      {open && <Button type="button" variant="secondary" onClick={() => setGetHelp({ obstacle })}>{tr('Get help')}</Button>}
+      {/* V80 (FR-80-03, BO-80-5): the one next step in words, replacing FR-70-11's Get help on every row. */}
+      {open && (
+        <ObstacleNextStepAction obstacle={obstacle} onFindHelp={() => setGetHelp({ obstacle })}
+          onAsk={() => setAsking({ obstacle, mode: 'ASK' })} onFollowUp={() => setAsking({ obstacle, mode: 'FOLLOW_UP' })}
+          onClose={() => setClosing(obstacle)} />
+      )}
       <HelpWithThis compact area="item" itemId={obstacle.id} title={obstacle.title} />
       <RowActionsMenu
         onEdit={() => startEdit(obstacle)}
         extraActions={[
+          // V80 (FR-80-15, FR-80-20): asking and closing are always one click away on an open obstacle.
+          ...(open ? [
+            { label: tr('Ask for help'), onClick: () => setAsking({ obstacle, mode: 'ASK' }) },
+            { label: tr('Get help (all ways)'), onClick: () => setGetHelp({ obstacle }) },
+            { label: tr('Close'), onClick: () => setClosing(obstacle) },
+          ] : []),
           // V42 (D-42-5): a next action for the obstacle itself, one open at a time.
           ...(open && !actionIsOpen(obstacle.action)
             ? [
@@ -380,10 +423,24 @@ export function ObstaclesPage() {
     <PageSection
       title={tr('Obstacles')}
       subtitle={tr('Track blockers and the support needed to resolve them.')}
-      // FR-70-03 (D-70-1): one primary add; Get help stays in the journey header.
-      actions={<Button type="button" onClick={() => { setOfferHelp(null); setCreateOpen(true); }}>{tr('Add obstacle')}</Button>}
+      // V80 (FR-80-06, NFR-80-01): the quick add's Add is the one solid button; the full form is secondary.
+      actions={<Button type="button" variant="secondary" onClick={() => { setOfferHelp(null); setCreateOpen(true); }}>{tr('Add with details')}</Button>}
     >
       <JourneyHeader page="obstacles" token={token} onGetHelp={() => setGetHelp({ obstacle: null })} reloadKey={crud.items} />
+      <ObstacleQuickAdd steps={steps} saving={quickSaving} onAdd={quickAdd} />
+      {quickAdded && (
+        // FR-80-07: the guess in words, with Change and the next step.
+        <Alert severity="success" role="status" className="offer-help" onClose={() => setQuickAdded(null)}
+          action={(
+            <Stack direction="row" spacing={1}>
+              <Button type="button" variant="text" onClick={() => { startEdit(quickAdded); setQuickAdded(null); }}>{tr('Change')}</Button>
+              <Button type="button" variant="secondary" onClick={() => { setGetHelp({ obstacle: quickAdded }); setQuickAdded(null); }}>{tr('Find help')}</Button>
+            </Stack>
+          )}>
+          {tr('Added. Looks like a {kind} blocker, {severity}.', {
+            kind: obstacleTypeLabels[quickAdded.obstacleType].toLowerCase(), severity: severityLabels[quickAdded.severity].toLowerCase() })}
+        </Alert>
+      )}
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Add obstacle')}
@@ -422,7 +479,7 @@ export function ObstaclesPage() {
         <Alert severity="success" role="status" className="offer-help"
           action={(
             <Stack direction="row" spacing={1}>
-              <Button type="button" onClick={() => { setGetHelp({ obstacle: offerHelp }); setOfferHelp(null); }}>{tr('Find who can help')}</Button>
+              <Button type="button" variant="secondary" onClick={() => { setGetHelp({ obstacle: offerHelp }); setOfferHelp(null); }}>{tr('Find who can help')}</Button>
               <Button type="button" variant="secondary" onClick={() => setOfferHelp(null)}>{tr('Not now')}</Button>
             </Stack>
           )}>
@@ -561,6 +618,26 @@ export function ObstaclesPage() {
           }}
         />
       )}
+      {asking && token && (
+        <AskForHelpDialog token={token} obstacle={asking.obstacle} mode={asking.mode} helperId={asking.obstacle.nextStepHelperId}
+          stepTitle={steps.find((step) => step.id === asking.obstacle.relatedStepId)?.title}
+          goalTitle={goals.find((goal) => goal.id === asking.obstacle.relatedGoalId)?.title}
+          userName={user?.fullName ?? ''}
+          onClose={() => setAsking(null)}
+          onDone={() => {
+            setAsking(null);
+            showToast(tr('Saved as sent. You will be reminded to follow up.'));
+            void crud.reload();
+          }} />
+      )}
+      {closing && token && (
+        <CloseObstacleDialog token={token} obstacle={closing} onClose={() => setClosing(null)}
+          onClosed={(closed) => {
+            setClosing(null);
+            showToast(closed.status === 'RESOLVED' ? tr('Marked solved.') : tr('Accepted. Moving on.'));
+            void crud.reload();
+          }} />
+      )}
       {getHelp && token && (
         <GetHelpDialog token={token} obstacle={getHelp.obstacle} defaultOwner={user?.fullName ?? ''}
           onClose={() => setGetHelp(null)}
@@ -576,38 +653,4 @@ export function ObstaclesPage() {
 
 function isOpenObstacle(obstacle: Obstacle): boolean {
   return obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS';
-}
-
-/** The full update a board move sends, built from the loaded obstacle (there is no status PATCH for obstacles). */
-function requestFrom(obstacle: Obstacle): ObstacleRequest {
-  return {
-    relatedDreamId: obstacle.relatedDreamId,
-    relatedGoalId: obstacle.relatedGoalId,
-    relatedStepId: obstacle.relatedStepId,
-    relatedTaskId: obstacle.relatedTaskId,
-    title: obstacle.title,
-    description: obstacle.description,
-    obstacleType: obstacle.obstacleType,
-    severity: obstacle.severity,
-    letterRank: obstacle.letterRank ?? undefined,
-    solution: obstacle.solution,
-    rootCause: obstacle.rootCause,
-    creativeAlternatives: obstacle.creativeAlternatives,
-    conflictIncident: obstacle.conflictIncident,
-    conflictCost: obstacle.conflictCost,
-    conflictOtherPerspective: obstacle.conflictOtherPerspective,
-    conflictLesson: obstacle.conflictLesson,
-    conflictPrivateNote: obstacle.conflictPrivateNote,
-    conflictNextAction: obstacle.conflictNextAction,
-    conflictExpectation: obstacle.conflictExpectation,
-    conflictExpectationAgreed: obstacle.conflictExpectationAgreed ?? undefined,
-    conflictNoCharacterAttacks: obstacle.conflictNoCharacterAttacks ?? undefined,
-    conflictStayedOnIncident: obstacle.conflictStayedOnIncident ?? undefined,
-    conflictNoThreatsOrSarcasm: obstacle.conflictNoThreatsOrSarcasm ?? undefined,
-    conflictDefinedWinWin: obstacle.conflictDefinedWinWin ?? undefined,
-    criticismOverstated: obstacle.criticismOverstated,
-    criticismDelivery: obstacle.criticismDelivery,
-    criticismSubstance: obstacle.criticismSubstance,
-    status: obstacle.status,
-  };
 }

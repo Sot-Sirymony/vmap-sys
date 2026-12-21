@@ -84,6 +84,8 @@ export function ObstacleHelperPicker({
   const [newAlsoPartner, setNewAlsoPartner] = useState(true);
   const [messages, setMessages] = useState<CommunicationMessage[]>([]);
   const [error, setError] = useState('');
+  // V80 (FR-80-02): said when a new person helper was linked to a partner the user already had.
+  const [linkedNote, setLinkedNote] = useState('');
   const [acting, setActing] = useState<{ link: ObstacleHelperLink; kind: 'TASK' | 'STEP' } | null>(null);
   // V38.9: only a helper already saved on the obstacle can get an action.
   const savedIds = new Set((savedObstacle?.helpers ?? []).map((link) => link.helperId));
@@ -144,6 +146,7 @@ export function ObstacleHelperPicker({
         alsoAddAsPartner: person && !newPartnerId && newAlsoPartner,
       });
       onHelperCreated(created);
+      setLinkedNote(created.partnerMatched ? tr('Linked to your partner {name}.', { name: created.partnerName ?? created.name }) : '');
       onChange([...value, linkFor(created)]);
       setAdding(false);
     } catch (saveError) {
@@ -295,6 +298,7 @@ export function ObstacleHelperPicker({
         </Box>
       )}
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+      {linkedNote && <Alert severity="info" sx={{ mt: 1 }} role="status">{linkedNote}</Alert>}
       {!savedObstacle && value.length > 0 && (
         <Typography variant="caption" color="text.secondary" component="p">
           {tr('Save the obstacle to add a task or step for a helper.')}

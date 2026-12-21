@@ -17518,6 +17518,95 @@
         }
       }
     },
+    "/api/v1/obstacles/{id}/ask-for-help" : {
+      "post" : {
+        "tags" : [ "Obstacles" ],
+        "summary" : "Ask one person for help with an obstacle: saves the message, as a draft or as sent",
+        "operationId" : "askForHelp",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskForHelpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AskForHelpResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/milestones" : {
       "get" : {
         "tags" : [ "Milestones" ],
@@ -49756,7 +49845,7 @@
             "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ]
           }
         },
-        "required" : [ "obstacleType", "severity", "status", "title" ]
+        "required" : [ "title" ]
       },
       "ObstacleHelperLinkResponse" : {
         "type" : "object",
@@ -49930,6 +50019,13 @@
           },
           "action" : {
             "$ref" : "#/components/schemas/Action"
+          },
+          "nextStep" : {
+            "type" : "string"
+          },
+          "nextStepHelperId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -50421,6 +50517,13 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "partnerMatched" : {
+            "type" : "boolean"
+          },
+          "lastAskedOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -55020,6 +55123,49 @@
           }
         },
         "required" : [ "date", "kind", "owner", "priority", "title" ]
+      },
+      "AskForHelpRequest" : {
+        "type" : "object",
+        "properties" : {
+          "helperId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "personName" : {
+            "type" : "string",
+            "maxLength" : 180,
+            "minLength" : 0
+          },
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 220,
+            "minLength" : 0
+          },
+          "messageBody" : {
+            "type" : "string",
+            "maxLength" : 6000,
+            "minLength" : 0
+          },
+          "followUpDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "markSent" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AskForHelpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "obstacle" : {
+            "$ref" : "#/components/schemas/ObstacleResponse"
+          },
+          "message" : {
+            "$ref" : "#/components/schemas/CommunicationMessageResponse"
+          }
+        }
       },
       "MilestoneRequest" : {
         "type" : "object",

@@ -10,6 +10,7 @@ import { listDreams } from '../api/dreamApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listGoals } from '../api/goalApi';
 import { archivePartner, permanentlyDeletePartner, createPartner, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
+import { listHelpers } from '../api/helperApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -42,12 +43,17 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useSearchParams } from 'react-router';
 import { useUrlFilter } from '../hooks/useUrlFilter';
-import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
+import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
 import { partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
-import { PageSection } from './PageSection';
+import { personHelpStatus } from '../components/who-can-help/personHelpStatus';
 import { tr } from '../i18n/translate';
+import { SectionShell } from '../components/who-can-help/SectionShell';
 
-export function PartnersPage() {
+/**
+ * V80 (FR-80-11, FR-80-13): embedded is the People section of "Who can help", which owns the page title and the
+ * one Add button; the list, filters and ?create= links work the same.
+ */
+export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean }> = {}) {
   const { token, user } = useAuth();
   // V38.10: the partner a new task or step is being made for.
   const [acting, setActing] = useState<{ partner: Partner; kind: 'TASK' | 'STEP' } | null>(null);
@@ -105,6 +111,15 @@ export function PartnersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const form = usePartnerForm();
+  // V80 (FR-80-14): the person helpers, for each person's status in words.
+  const [personHelpers, setPersonHelpers] = useState<Helper[]>([]);
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    listHelpers(token).then((result) => setPersonHelpers(result.content.filter((helper) => helper.partnerId != null)))
+      .catch(() => setPersonHelpers([]));
+  }, [token, crud.items]);
   // V48 (FR-48-04): partners (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
     onEdit: (kind, id) => {
@@ -137,13 +152,18 @@ export function PartnersPage() {
     if (prefillSupport && SUPPORT_TYPES.includes(prefillSupport as PartnerSupportType)) {
       form.setSupportType(prefillSupport as PartnerSupportType);
     }
+    // V80 (FR-80-12): "More details" from the quick add on Who can help carries the name typed there.
+    const prefillName = searchParams.get('name');
+    if (prefillName) {
+      form.set('name')(prefillName);
+    }
     const prefillStatus = searchParams.get('status');
     if (prefillStatus === 'TO_CONTACT') {
       form.setStatus('TO_CONTACT');
     }
     setCreateOpen(true);
     const next = new URLSearchParams(searchParams);
-    for (const key of ['create', 'relatedDreamId', 'relatedGoalId', 'supportType', 'status']) {
+    for (const key of ['create', 'relatedDreamId', 'relatedGoalId', 'supportType', 'status', 'name']) {
       next.delete(key);
     }
     setSearchParams(next, { replace: true });
@@ -312,6 +332,12 @@ export function PartnersPage() {
       render: (partner) => tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)]),
     },
     {
+      // V80 (FR-80-14): where the help stands, in words.
+      key: 'helpStatus',
+      label: tr('Help'),
+      render: (partner) => personHelpStatus(partner.id, personHelpers),
+    },
+    {
       // V38.10: the task or step acting on this partner, with its status and progress.
       key: 'nextAction',
       label: tr('Next action'),
@@ -338,7 +364,8 @@ export function PartnersPage() {
   const showFirstRun = !crud.loading && crud.items.length === 0 && !filtersNarrowing;
 
   return (
-    <PageSection
+    <SectionShell
+      embedded={embedded}
       title={tr('Partners')}
       subtitle={tr('Track mentors, experts, advisors, and resources.')}
       actions={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Add partner')}</Button>}
@@ -549,7 +576,7 @@ export function PartnersPage() {
           }}
         />
       )}
-    </PageSection>
+    </SectionShell>
   );
 }
 

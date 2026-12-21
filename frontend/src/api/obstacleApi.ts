@@ -1,5 +1,5 @@
 import { apiClient, fetchAllPages } from './apiClient';
-import type { GapStepRequest, GapStepResult, HelperActionRequest, Obstacle, ObstacleRequest } from '../types/vision';
+import type { AskForHelpRequest, AskForHelpResult, GapStepRequest, GapStepResult, HelperActionRequest, Obstacle, ObstacleRequest } from '../types/vision';
 
 export function listObstacles(token: string, includeArchived = false) {
   return fetchAllPages<Obstacle>(`/obstacles?includeArchived=${includeArchived}`, token);
@@ -74,6 +74,15 @@ export function convertObstacleToStep(token: string, id: number, request: GapSte
 /** V38.9: a task or step that acts on one helper of an obstacle; returns the obstacle with the action on that helper. */
 export function createHelperAction(token: string, obstacleId: number, helperId: number, request: HelperActionRequest) {
   return apiClient<Obstacle>(`/obstacles/${obstacleId}/helpers/${helperId}/action`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify(request),
+  });
+}
+
+/** V80 (FR-80-15 to FR-80-17): adds the person, saves the message and, when marked sent, sets a follow-up. */
+export function askForHelp(token: string, obstacleId: number, request: AskForHelpRequest) {
+  return apiClient<AskForHelpResult>(`/obstacles/${obstacleId}/ask-for-help`, {
     method: 'POST',
     token,
     body: JSON.stringify(request),

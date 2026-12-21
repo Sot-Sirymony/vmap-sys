@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
+import * as helperApi from '../api/helperApi';
 import * as partnerApi from '../api/partnerApi';
 import * as storyApi from '../api/storyApi';
 import * as followUpsDueApi from '../api/followUpsDueApi';
@@ -20,6 +21,7 @@ vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/partnerApi');
+vi.mock('../api/helperApi');
 vi.mock('../api/storyApi');
 vi.mock('../api/followUpsDueApi');
 
@@ -56,6 +58,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     vi.mocked(partnerApi.createPartner).mockResolvedValue(mentor);
     vi.mocked(partnerApi.updatePartner).mockResolvedValue(mentor);
     vi.mocked(partnerApi.archivePartner).mockResolvedValue(undefined as never);
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(emptyPage());
   });
 
   it('adds a task to contact a partner on the step it is linked to, and shows it as the next action (V38.10)', async () => {
@@ -126,6 +129,29 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
       name: 'Prof. Chan', email: 'chan@example.com', phone: undefined, supportType: 'EXPERT', status: 'CONTACTED', offerType: 'RECOGNITION',
       relatedVisionAreaId: 1, relatedDreamId: 1, relatedGoalId: 4, relatedStepId: 7, relatedTaskId: 9,
     })));
+  });
+
+  it('says where each person\'s help stands, from the helpers that stand for them (V80 FR-80-14)', async () => {
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([
+      { id: 1, code: 'H-001', category: 'KNOWLEDGE', kind: 'PERSON', name: mentor.name, partnerId: mentor.id, partnerArchived: false,
+        archived: false, openObstacles: 1, toAsk: 0, asked: 1, helping: 0, done: 0, lastAskedOn: '2026-12-14' },
+      { id: 2, code: 'H-002', category: 'KNOWLEDGE', kind: 'BOOK', name: 'A book', partnerId: null, partnerArchived: false,
+        archived: false, openObstacles: 1, toAsk: 1, asked: 0, helping: 0, done: 0 },
+    ]));
+    renderPage(<PartnersPage />);
+    await screen.findByText(mentor.name, { selector: 'td, td *' });
+    expect(await within(row(mentor.name)).findByText('Asked on 14 Dec 2026')).toBeInTheDocument();
+    expect(within(row(funder.name)).getByText('Not linked to an obstacle yet')).toBeInTheDocument();
+  });
+
+  it('is a section of Who can help without its own title or add (V80 FR-80-11), and takes a name from the link', async () => {
+    renderPage(<PartnersPage embedded />, { route: '/partners?create=partner&name=Lina&status=TO_CONTACT' });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('textbox', { name: /^Name/ })).toHaveValue('Lina');
+    expect(currentLocation()).toBe('/partners');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Partners' })).not.toBeInTheDocument();
+    // The form's own submit button is the only "Add partner".
+    expect(screen.queryAllByRole('button', { name: 'Add partner' }).filter((button) => !dialog.contains(button))).toHaveLength(0);
   });
 
   it('opens a new partner already linked to a dream and goal from a link, then cleans the address', async () => {

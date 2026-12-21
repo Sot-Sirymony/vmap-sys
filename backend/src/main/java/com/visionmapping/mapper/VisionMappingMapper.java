@@ -36,6 +36,7 @@ import com.visionmapping.entity.SelfAssessmentItem;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionArea;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.service.support.ObstacleNextStep;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -46,6 +47,19 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class VisionMappingMapper {
+
+    /** V80 (FR-80-03): today, for an obstacle's next step. */
+    private final java.time.Clock clock;
+
+    /** For unit tests that build the mapper by hand: the system clock. */
+    public VisionMappingMapper() {
+        this(java.time.Clock.systemDefaultZone());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public VisionMappingMapper(java.time.Clock clock) {
+        this.clock = clock;
+    }
 
     /** V66 (D-66-5): the five partner stages shown over the stored statuses. */
     public static final class PartnerStage {
@@ -355,6 +369,8 @@ public class VisionMappingMapper {
     }
 
     public ObstacleResponse toResponse(Obstacle entity) {
+        // V80 (FR-80-03): worked out from the obstacle itself, so every caller gets it.
+        ObstacleNextStep.Step nextStep = ObstacleNextStep.of(entity, java.time.LocalDate.now(clock));
         return ObstacleResponse.builder()
                 .id(entity.getId())
                 .relatedDreamId(id(entity.getRelatedDream()))
@@ -394,6 +410,8 @@ public class VisionMappingMapper {
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .action(actionOf(entity.getActionTask(), entity.getActionStep()))
+                .nextStep(nextStep == null ? null : nextStep.kind().name())
+                .nextStepHelperId(nextStep == null ? null : nextStep.helperId())
                 .build();
     }
 
