@@ -12,8 +12,8 @@
 > `components/obstacles/*`, `components/forms/HelperForm.tsx`, `PartnerForm.tsx`, `CommunicationForm.tsx` and
 > `backend/.../service/ObstacleService.java`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v80.0.0 · **Status:** Proposed; decisions D-80-1 to D-80-5
-> open · **Date:** 21 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v80.0.0 · **Status:** Decisions D-80-1 to D-80-5
+> answered (all option A, 21 Dec 2026); ready to build · **Date:** 21 Dec 2026
 
 ---
 
@@ -123,13 +123,13 @@ V80 continues the plain-language work of V78 (dashboard) and V79 (strengths and 
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Recommended |
+| ID | Question | Options | Answer (21 Dec 2026) |
 |---|---|---|---|
-| D-80-1 | How short is a new obstacle? | **A.** "What is blocking you?" and the step; type and severity suggested, rest in More details. **B.** Keep today's form, fold only the rarely used fields. | **A** |
-| D-80-2 | Helpers and Partners | **A.** One "Who can help" page with People and Resources; a person helper is always a partner, entered once. Old pages redirect. **B.** Keep two pages, but a person helper always opens the partner form. **C.** No change. | **A** |
-| D-80-3 | How is help asked for? | **A.** "Ask for help" on the obstacle: pick or add a person, a short message drafted from the obstacle (what I need, why it matters, the ask), editable, then Copy or Mark as sent with a follow-up in 7 days. The full 8-part builder stays on Requests. **B.** Open the full builder, prefilled. | **A** |
-| D-80-4 | When are the closing rules asked? | **A.** Keep the rules; ask in a small dialog when the user chooses Resolved or Accepted. **B.** Also allow Resolved with "I don't know the cause yet", flagged in words. | **A** |
-| D-80-5 | The sidebar group | **A.** 3 links: Obstacles, Who can help, Requests. **B.** 1 link (Obstacles) with the rest as tabs. | **A** |
+| D-80-1 | How short is a new obstacle? | **A.** "What is blocking you?" and the step; type and severity suggested, rest in More details. **B.** Keep today's form, fold only the rarely used fields. | **A** (recommended) |
+| D-80-2 | Helpers and Partners | **A.** One "Who can help" page with People and Resources; a person helper is always a partner, entered once. Old pages redirect. **B.** Keep two pages, but a person helper always opens the partner form. **C.** No change. | **A** (recommended) |
+| D-80-3 | How is help asked for? | **A.** "Ask for help" on the obstacle: pick or add a person, a short message drafted from the obstacle (what I need, why it matters, the ask), editable, then Copy or Mark as sent with a follow-up in 7 days. The full 8-part builder stays on Requests. **B.** Open the full builder, prefilled. | **A** (recommended) |
+| D-80-4 | When are the closing rules asked? | **A.** Keep the rules; ask in a small dialog when the user chooses Resolved or Accepted. **B.** Also allow Resolved with "I don't know the cause yet", flagged in words. | **A** (recommended) |
+| D-80-5 | The sidebar group | **A.** 3 links: Obstacles, Who can help, Requests. **B.** 1 link (Obstacles) with the rest as tabs. | **A** (recommended) |
 
 ## 6. Functional Requirements
 
@@ -212,7 +212,7 @@ V80 continues the plain-language work of V78 (dashboard) and V79 (strengths and 
 
 | Phase | Work | Result |
 |---|---|---|
-| 1 Decide | D-80-1 to D-80-5 | Answers from the product owner |
+| 1 Decide | D-80-1 to D-80-5 | Answered 21 Dec 2026: all option A |
 | 2 Rules and data | WP1: FR-80-01 to FR-80-05 | Server defaults, partner matching, next step |
 | 3 Obstacles | WP2 and WP5: FR-80-06 to FR-80-10, FR-80-20 to FR-80-23 | Quick add, short form, closing dialog |
 | 4 Who can help | WP3: FR-80-11 to FR-80-14 | One page for people and resources |
@@ -262,4 +262,4 @@ V80 continues the plain-language work of V78 (dashboard) and V79 (strengths and 
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | | |
+| | Product owner | D-80-1 to D-80-5: option A | 21 Dec 2026 |
