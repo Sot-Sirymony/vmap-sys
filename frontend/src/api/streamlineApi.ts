@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import type {
-  RepeatCadence, RequirementSource, StreamlineAdvice, StreamlineOrigin, StreamlinePreview, StreamlineReport, StreamlineResults, StreamlineBatchAction, StreamlineBatchResult, StreamlineBatchView, StreamlineDraftAll, StreamlineDrafts, StreamlineUndoResult, StreamlineCandidate, StreamlineItemUpdate, StreamlineListItem, StreamlinePicks, StreamlineRepeatRule, StreamlineReview, StreamlineSimplify, StreamlineSuggestions, StreamlineVerdict,
+  CostUnit, RepeatCadence, RequirementSource, StreamlineBeliefInput, StreamlineAdvice, StreamlineOrigin, StreamlinePreview, StreamlineReport, StreamlineResults, StreamlineBatchAction, StreamlineBatchResult, StreamlineBatchView, StreamlineDraftAll, StreamlineDrafts, StreamlineUndoResult, StreamlineCandidate, StreamlineItemUpdate, StreamlineListItem, StreamlinePicks, StreamlineRepeatRule, StreamlineReview, StreamlineSimplify, StreamlineSuggestions, StreamlineVerdict,
 } from '../types/streamline';
 
 // V27 (BRD 27): the Streamline review API.
@@ -19,7 +19,7 @@ export function listStreamlineCandidates(token: string) {
 }
 
 /** V45 (FR-45-01): origin says where the review was started from; originRule is the rule card's rule. */
-export function startStreamlineReview(token: string, anchor: { goalId?: number; stepId?: number; origin?: StreamlineOrigin; originRule?: string }) {
+export function startStreamlineReview(token: string, anchor: { goalId?: number; stepId?: number; origin?: StreamlineOrigin; originRule?: string; boilItDown?: boolean }) {
   return send<StreamlineReview>(token, base, 'POST', anchor);
 }
 
@@ -178,4 +178,56 @@ export function updateTaskRepeatRule(token: string, id: number, body: { cadence?
 
 export function stopTaskRepeatRule(token: string, id: number) {
   return send<void>(token, `/task-repeat-rules/${id}`, 'DELETE');
+}
+
+// ---------- V82: Boil it down (FR-82-01 to FR-82-08) ----------
+
+export function saveStreamlineGround(token: string, id: number, body: { realGoal: string | null; usualCost: number | null; costUnit: CostUnit | null }) {
+  return send<StreamlineReview>(token, `${base}/${id}/ground`, 'PUT', body);
+}
+
+export function completeStreamlineGround(token: string, id: number) {
+  return send<StreamlineReview>(token, `${base}/${id}/ground/complete`, 'POST');
+}
+
+export function skipStreamlineGround(token: string, id: number, reason: string) {
+  return send<StreamlineReview>(token, `${base}/${id}/ground/not-needed`, 'POST', { reason });
+}
+
+export function addStreamlineBelief(token: string, id: number, belief: StreamlineBeliefInput) {
+  return send<StreamlineReview>(token, `${base}/${id}/beliefs`, 'POST', belief);
+}
+
+export function updateStreamlineBelief(token: string, id: number, beliefId: number, belief: StreamlineBeliefInput) {
+  return send<StreamlineReview>(token, `${base}/${id}/beliefs/${beliefId}`, 'PUT', belief);
+}
+
+/** Archives the belief; restoreStreamlineGroundAnswer brings it back. */
+export function archiveStreamlineGroundAnswer(token: string, id: number, kind: 'beliefs' | 'parts' | 'options', answerId: number) {
+  return send<StreamlineReview>(token, `${base}/${id}/${kind}/${answerId}`, 'DELETE');
+}
+
+export function restoreStreamlineGroundAnswer(token: string, id: number, kind: 'beliefs' | 'parts' | 'options', answerId: number) {
+  return send<StreamlineReview>(token, `${base}/${id}/${kind}/${answerId}/restore`, 'POST');
+}
+
+export function addStreamlinePart(token: string, id: number, part: { name: string; cost: number | null }) {
+  return send<StreamlineReview>(token, `${base}/${id}/parts`, 'POST', part);
+}
+
+export function updateStreamlinePart(token: string, id: number, partId: number, part: { name: string; cost: number | null }) {
+  return send<StreamlineReview>(token, `${base}/${id}/parts/${partId}`, 'PUT', part);
+}
+
+export function addStreamlineOption(token: string, id: number, option: { text: string; nobodyUses: boolean }) {
+  return send<StreamlineReview>(token, `${base}/${id}/options`, 'POST', option);
+}
+
+export function updateStreamlineOption(token: string, id: number, optionId: number, option: { text: string; nobodyUses: boolean }) {
+  return send<StreamlineReview>(token, `${base}/${id}/options/${optionId}`, 'PUT', option);
+}
+
+/** FR-82-06: Test it small makes a task (or a step) from the new answer. */
+export function testStreamlineOption(token: string, id: number, optionId: number, body: { dueDate: string; stepId?: number }) {
+  return send<StreamlineReview>(token, `${base}/${id}/options/${optionId}/test`, 'POST', body);
 }

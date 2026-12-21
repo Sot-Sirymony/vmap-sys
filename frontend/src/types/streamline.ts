@@ -111,6 +111,68 @@ export type StreamlineReview = {
   cancellable?: boolean;
   /** V46 (FR-46-11, FR-46-19): the owner has finished a review before. */
   hasCompletedReview?: boolean;
+  /** V82 (FR-82-01): the Boil it down stage; null for a review started before V82. */
+  ground?: StreamlineGround | null;
+};
+
+/** V82: how a belief is known (D-82-3). */
+export type BeliefBasis = 'CHECKED' | 'INHERITED' | 'NOT_SURE';
+/** V82: where a limit comes from. */
+export type LimitSource = 'PHYSICS' | 'LAW_OR_SAFETY' | 'PERSON' | 'SUPPLIER_OR_MARKET' | 'HABIT' | 'NOT_SURE';
+export type CostUnit = 'MONEY' | 'HOURS';
+/** V82 (FR-82-10): the size of a problem; more than one may apply. */
+export type StreamlineSize = 'BIG' | 'NEW' | 'STUCK' | 'SMALL';
+
+export type StreamlineBelief = {
+  id: number;
+  text: string;
+  basis: BeliefBasis | null;
+  limit: boolean;
+  limitSource: LimitSource | null;
+  ownerName: string | null;
+  ownerUnnamed: boolean;
+  itemId: number | null;
+  itemCode: string | null;
+};
+
+export type StreamlinePart = { id: number; name: string; cost: number | null };
+
+export type StreamlineOption = {
+  id: number;
+  text: string;
+  nobodyUses: boolean;
+  testTaskId: number | null;
+  testStepId: number | null;
+  testCode: string | null;
+  testStatus: string | null;
+  testDueDate: string | null;
+};
+
+/** V82 (FR-82-01 to FR-82-07): Boil it down, before stage 1. */
+export type StreamlineGround = {
+  state: StageState;
+  reason: string | null;
+  realGoal: string | null;
+  usualCost: number | null;
+  costUnit: CostUnit | null;
+  beliefs: StreamlineBelief[];
+  parts: StreamlinePart[];
+  options: StreamlineOption[];
+  partsTotal: number | null;
+  gap: number | null;
+  sharePercent: number | null;
+  /** What Done still needs, in words. */
+  missing: string[];
+};
+
+export type StreamlineBeliefInput = {
+  text: string;
+  basis: BeliefBasis | null;
+  limit: boolean;
+  limitSource?: LimitSource | null;
+  ownerName?: string | null;
+  ownerUnnamed?: boolean;
+  itemId?: number | null;
 };
 
 /** V46 (FR-46-02, FR-46-03): what a review would cover, before it starts. */
@@ -126,6 +188,9 @@ export type StreamlinePreview = {
   openReviewId: number | null;
   startable: boolean;
   reason: string | null;
+  /** V82 (FR-82-10): the size, and a reason for each size but Small. */
+  size?: StreamlineSize[];
+  sizeReasons?: string[];
 };
 
 export type StreamlineListItem = {
@@ -157,6 +222,8 @@ export type StreamlineCandidate = {
   title: string;
   reason: 'MANY_STEPS' | 'OVERDUE' | 'MANY_TASKS' | 'REPEATED_WORK' | 'CYCLE_TIME_DOUBLED';
   detail: string;
+  /** V82 (FR-82-12): the size words of the card. */
+  size?: StreamlineSize[];
 };
 
 export type StreamlineItemUpdate = Partial<{
@@ -205,7 +272,7 @@ export type StreamlineSuggestion = {
 };
 
 /** V30 D-30-4: a goal or step the AI suggests streamlining. */
-export type StreamlinePick = { anchorType: 'GOAL' | 'STEP'; anchorId: number; code: string; title: string; reason: string };
+export type StreamlinePick = { anchorType: 'GOAL' | 'STEP'; anchorId: number; code: string; title: string; reason: string; size?: StreamlineSize[] };
 export type StreamlinePicks = { requestId: number | null; candidates: StreamlinePick[] };
 
 /** V30 D-30-9: advice on a completed review. */

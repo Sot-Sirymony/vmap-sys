@@ -70,6 +70,7 @@ public class StreamlineAiService {
     private final AiStructuredRequests requests;
     private final AiPlanFeedbackService feedback;
     private final StreamlineReviewService reviews;
+    private final com.visionmapping.service.StreamlineSizeCheck sizeCheck;
     private final StreamlineSuggestionStore store;
     private final com.visionmapping.service.AiSettingsService aiSettingsService;
 
@@ -102,7 +103,12 @@ public class StreamlineAiService {
     }
 
     /** V30 (D-30-4): one goal or step the AI suggests streamlining. */
-    public record Pick(String anchorType, Long anchorId, String code, String title, String reason) {
+    public record Pick(String anchorType, Long anchorId, String code, String title, String reason,
+                       // V82 (FR-82-12): the size words of the card.
+                       List<String> size) {
+        public Pick {
+            size = com.visionmapping.util.Copies.list(size);
+        }
     }
 
     public record Picks(Long requestId, List<Pick> candidates) {
@@ -380,7 +386,7 @@ public class StreamlineAiService {
                 continue;
             }
             picks.add(new Pick(candidate.anchorType(), candidate.anchorId(), candidate.code(), candidate.title(),
-                    clipTo(draft.reason(), 300)));
+                    clipTo(draft.reason(), 300), sizeCheck.sizesOf(candidate.anchorType(), candidate.anchorId(), user.getId())));
         }
         return new Picks(feedback.suggested(answer.usage(), picks.size()), picks);
     }

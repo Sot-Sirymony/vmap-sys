@@ -174,7 +174,21 @@ public final class StreamlineResponses {
             int minutes,
             Long openReviewId,
             boolean startable,
-            String reason) {
+            String reason,
+            // V82 (FR-82-10): BIG, NEW, STUCK or SMALL (more than one may apply), with a reason for each but SMALL.
+            List<String> size,
+            List<String> sizeReasons) {
+        public Preview {
+            size = Copies.list(size);
+            sizeReasons = Copies.list(sizeReasons);
+        }
+
+        /** The pre-V82 shape. */
+        public Preview(String anchorType, Long anchorId, String anchorCode, String anchorTitle, int steps, int tasks,
+                       BigDecimal estimatedHours, int minutes, Long openReviewId, boolean startable, String reason) {
+            this(anchorType, anchorId, anchorCode, anchorTitle, steps, tasks, estimatedHours, minutes, openReviewId, startable, reason,
+                    List.of(), List.of());
+        }
     }
 
     public record ListItem(
@@ -200,7 +214,21 @@ public final class StreamlineResponses {
     }
 
     /** §6.2: a goal or step worth streamlining, and why. */
-    public record Candidate(String anchorType, Long anchorId, String code, String title, String reason, String detail) {
+    public record Candidate(String anchorType, Long anchorId, String code, String title, String reason, String detail,
+                            // V82 (FR-82-12): the size words of the card.
+                            List<String> size) {
+        public Candidate {
+            size = Copies.list(size);
+        }
+
+        /** The pre-V82 shape. */
+        public Candidate(String anchorType, Long anchorId, String code, String title, String reason, String detail) {
+            this(anchorType, anchorId, code, title, reason, detail, List.of());
+        }
+
+        public Candidate withSize(List<String> sizes) {
+            return new Candidate(anchorType, anchorId, code, title, reason, detail, sizes);
+        }
     }
 
     /** SR-FR-09: a repeating task rule. */

@@ -22,6 +22,7 @@ import { tr } from '../i18n/translate';
 import type { StreamlineCandidate, StreamlineListItem, StreamlineOrigin } from '../types/streamline';
 import { can } from '../utils/permissions';
 import { PageSection } from './PageSection';
+import { StreamlineSizeWords } from '../components/streamline/StreamlineSizeWords';
 
 // V32 D-32-12: dismissals were kept in the browser before V32; they move to the server once.
 const DISMISS_KEY = 'vms-streamline-dismissed';
@@ -97,6 +98,8 @@ export function StreamlineCandidates({ token, candidates, onStart, limit, title 
               <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>
                 {reasons[candidate.reason] ?? candidate.reason} — {candidate.detail}
               </Typography>
+              {/* V82 (FR-82-12): the same size words as the start preview. */}
+              <StreamlineSizeWords sizes={candidate.size} />
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
               {/* V78 (FR-78-08): a list repeats this button, so it is an outline button. */}

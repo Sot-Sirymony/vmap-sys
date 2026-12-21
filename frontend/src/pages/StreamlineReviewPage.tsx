@@ -35,6 +35,7 @@ import {
   type RowFailure,
   type StageActions,
 } from '../components/streamline/StreamlineStages';
+import { GroundStepLink, StreamlineGround } from '../components/streamline/StreamlineGround';
 import { previewPath } from '../components/streamline/StreamlineStart';
 import { StreamlineSuggestionsPanel } from '../components/streamline/StreamlineSuggestionsPanel';
 import { PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
@@ -245,7 +246,9 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
     };
   }, [actions]);
 
-  const stage = review ? viewStage ?? (review.status === 'OPEN' ? review.currentStage : 5) : 1;
+  // V82 (FR-82-13): viewStage 0 is Boil it down; an open review with it not started opens on it.
+  const showGround = !!review?.ground && (viewStage === 0 || (viewStage === null && review.status === 'OPEN' && review.ground.state === 'PENDING'));
+  const stage = review ? (viewStage || null) ?? (review.status === 'OPEN' ? review.currentStage : 5) : 1;
   // A new stage starts with the full list and no refusal.
   useEffect(() => {
     setShowLeft(false);
@@ -299,8 +302,14 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   }
 
   const stageList = (
-    <StageNavigation review={review} stage={stage} phone={phone} onChoose={(number) => setViewStage(number)} />
+    <Box sx={{ display: 'grid', gap: 1 }}>
+      <GroundStepLink review={review} selected={showGround} onChoose={() => setViewStage(0)} />
+      <StageNavigation review={review} stage={stage} phone={phone} onChoose={(number) => setViewStage(number)} />
+    </Box>
   );
+  const groundPanel = review.ground ? (
+    <StreamlineGround token={token} review={review} readOnly={readOnly} onReview={setReview} onFinished={() => setViewStage(null)} />
+  ) : null;
 
   const stagePanel = (
     <Box component="section" aria-labelledby="stage-title" sx={{ ...surface('card'), display: 'grid', gap: 2 }}>
@@ -398,7 +407,8 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         code: review.code,
         anchor,
         anchorCode: review.anchorCode,
-        status: review.status === 'OPEN' ? tr('Stage {stage} of 5', { stage: review.currentStage }) : statuses[review.status],
+        status: review.status !== 'OPEN' ? statuses[review.status]
+          : review.ground?.state === 'PENDING' ? tr('Before you start: Boil it down') : tr('Stage {stage} of 5', { stage: review.currentStage }),
       })}
       actions={
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -444,14 +454,14 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
           </Box>
           <Box id="streamline-stage-details" hidden={!detailsOpen} sx={{ display: 'grid', gap: 2 }}>
             {detailsOpen && stageList}
-            {detailsOpen && stagePanel}
+            {detailsOpen && (showGround ? groundPanel : stagePanel)}
           </Box>
         </>
       ) : (
         <>
           {stageList}
           {review.status !== 'OPEN' && <SummaryCard review={review} token={token} advice={false} />}
-          {stagePanel}
+          {showGround ? groundPanel : stagePanel}
         </>
       )}
 

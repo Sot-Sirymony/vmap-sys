@@ -94,6 +94,7 @@ public class StreamlineReviewService {
     private final com.visionmapping.repository.StreamlineCandidateDismissalRepository dismissals;
     private final com.visionmapping.repository.StreamlineReviewResultRepository results;
     private final StreamlineGroundViews groundViews;
+    private final StreamlineSizeCheck sizeCheck;
     private SecurityEventService securityEvents;
 
     @Autowired(required = false)
@@ -227,9 +228,10 @@ public class StreamlineReviewService {
         Scope scope = scope(goal, step, userId);
         int count = scope.steps().size() + scope.tasks().size();
         boolean empty = count == 0;
+        StreamlineSizeCheck.Size size = sizeCheck.size(goal, step, scope.steps(), scope.tasks());
         return new StreamlineResponses.Preview(type, anchorId, code, title, scope.steps().size(), scope.tasks().size(),
                 hours(scope.steps(), scope.tasks()), empty ? 0 : minutes(count), openId, !empty && openId == null,
-                empty ? nothingToReview(goal) : null);
+                empty ? nothingToReview(goal) : null, size.sizes(), size.reasons());
     }
 
     /**
@@ -852,7 +854,8 @@ public class StreamlineReviewService {
                 .filter(ranked -> !dismissed.contains(dismissalKey(ranked.candidate().anchorType(), ranked.candidate().anchorId(),
                         ranked.candidate().reason())))
                 .sorted(Comparator.comparingLong(Ranked::weight).reversed().thenComparing(ranked -> ranked.candidate().code()))
-                .limit(5).map(Ranked::candidate).toList();
+                .limit(5).map(Ranked::candidate)
+                .map(candidate -> candidate.withSize(sizeCheck.sizesOf(candidate.anchorType(), candidate.anchorId(), userId))).toList();
     }
 
     /** V32 D-32-10, BR-32-9: only tasks with a start and a completed time count; at least 3 in each window. */
