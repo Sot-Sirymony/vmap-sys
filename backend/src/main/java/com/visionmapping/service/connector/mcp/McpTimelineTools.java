@@ -25,6 +25,7 @@ import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.ConnectorPreview;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.DreamType;
+import com.visionmapping.entity.enums.EnergyDemand;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.ScheduleMode;
 import com.visionmapping.entity.enums.WorkStatus;
@@ -81,6 +82,7 @@ public class McpTimelineTools implements McpToolProvider {
     static final String START = "start_date";
     static final String TARGET = "target_date";
     static final String DUE = "due_date";
+    static final String ENERGY = "energy";
     static final String ORDER = "order";
     static final String REF = "ref";
     static final String NEW = "new:";
@@ -140,10 +142,12 @@ public class McpTimelineTools implements McpToolProvider {
                 Map.entry(DUE, prop("string", "Due date of a task, YYYY-MM-DD.")),
                 Map.entry("priority", enumProp("New priority.", names(Priority.values()))),
                 Map.entry("status", prop("string", "New status: the app's values for that kind of item.")),
+                Map.entry(ENERGY, enumProp("Energy demand of a task, counted in the dashboard's Energy budget.",
+                        names(EnergyDemand.values()))),
                 Map.entry(ORDER, prop("integer", "New place among its siblings, 1 = first."))), List.of());
         return List.of(
                 write("preview_plan_changes", "Preview many plan changes",
-                        "Plans up to 200 changes at once without saving: dates, priorities, statuses, titles, order, new dreams, goals, "
+                        "Plans up to 200 changes at once without saving: dates, priorities, statuses, titles, order, task energy, new dreams, goals, "
                                 + "steps or tasks, and new records of bulk kinds such as milestones (V74). To bring in a plan from "
                                 + "elsewhere, give each new item a ref and add its children under new:<ref>; items whose title already "
                                 + "exists under the same parent are matched and skipped. Use it for a timeline or for more than 3 items. "
@@ -352,6 +356,13 @@ public class McpTimelineTools implements McpToolProvider {
         if (priority != null) {
             planned.put("priority", priority.name());
         }
+        EnergyDemand energy = optionalEnum(change, ENERGY, EnergyDemand.class);
+        if (energy != null) {
+            if (kind != McpKind.TASK) {
+                throw new McpToolException("energy is set on a task, not on a " + kind.label() + ".");
+            }
+            planned.put(ENERGY, energy.name());
+        }
         String status = optionalText(change, "status");
         if (status != null) {
             planned.put("status", kind == McpKind.DREAM ? statusOf(change, DreamStatus.class) : statusOf(change, WorkStatus.class));
@@ -473,7 +484,7 @@ public class McpTimelineTools implements McpToolProvider {
                 row.put("new", kind.label());
                 row.put("under", change.get(PARENT).asString(""));
                 row.put("title", change.path("title").asString(""));
-                for (String field : List.of(START, TARGET, DUE, "priority", "status", ORDER)) {
+                for (String field : List.of(START, TARGET, DUE, "priority", "status", ENERGY, ORDER)) {
                     if (change.hasNonNull(field)) {
                         row.put(field, change.get(field).asString(""));
                     }
@@ -511,6 +522,9 @@ public class McpTimelineTools implements McpToolProvider {
         pairs.put(kind == McpKind.TASK ? DUE : TARGET, kind == McpKind.TASK ? "dueDate" : "targetDate");
         pairs.put("priority", "priority");
         pairs.put("status", "status");
+        if (kind == McpKind.TASK) {
+            pairs.put(ENERGY, "energyDemand");
+        }
         return pairs;
     }
 
@@ -692,7 +706,8 @@ public class McpTimelineTools implements McpToolProvider {
                     ops.children(McpKind.GOAL, parentId).size() + 1, false, priority, date(change, TARGET), status,
                     null, null, null, null, start)));
             case TASK -> tasks.createTask(support.valid(new TaskItemRequest(parentId, title, null, support.defaultOwner(),
-                    priority, null, start, date(change, DUE), status, BigDecimal.ZERO, null, null, null, null, null, null)));
+                    priority, null, start, date(change, DUE), status, BigDecimal.ZERO, null, null, null, null,
+                    change.has(ENERGY) ? EnergyDemand.valueOf(change.get(ENERGY).asString("")) : null, null)));
             default -> throw new McpToolException("A preview adds dreams, goals, steps and tasks.");
         };
         support.recordChange(tool, kind.name(), support.records().id(created), support.records().code(created),

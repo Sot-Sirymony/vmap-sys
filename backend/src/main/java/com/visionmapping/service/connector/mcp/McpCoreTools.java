@@ -28,6 +28,7 @@ import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.EnergyDemand;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.ScheduleMode;
 import com.visionmapping.entity.enums.Severity;
@@ -162,7 +163,7 @@ public class McpCoreTools implements McpToolProvider {
                         this::addTask),
                 write("update_task", "Update a task",
                         "Changes any of a task's fields: title, description, owner, priority, status, progress, start date, due date, "
-                                + "hours and next action. Only the fields sent change. Blocked needs blocker_reason. Ask the user before calling. "
+                                + "hours, next action and energy. Only the fields sent change. Blocked needs blocker_reason. Ask the user before calling. "
                                 + "For more than 3 items, use preview_plan_changes.",
                         schema(Map.ofEntries(
                                 Map.entry("task", prop("string", "Task code such as T-004, or its id.")),
@@ -177,6 +178,8 @@ public class McpCoreTools implements McpToolProvider {
                                 Map.entry("estimated_hours", prop("number", "Hours planned.")),
                                 Map.entry("actual_hours", prop("number", "Hours spent.")),
                                 Map.entry("next_action", prop("string", "The very next thing to do.")),
+                                Map.entry("energy", enumProp("Energy demand, counted in the dashboard's Energy budget.",
+                                        names(EnergyDemand.values()))),
                                 Map.entry("blocker_reason", prop("string", "What is blocking it. Needed for BLOCKED.")),
                                 Map.entry("note", prop("string", "Optional: what changed, when it leaves Blocked."))), List.of("task")),
                         this::updateTask),
@@ -536,6 +539,7 @@ public class McpCoreTools implements McpToolProvider {
         McpSupport.put(changes, args, "estimated_hours", "estimatedHours", a -> optionalNumber(a, "estimated_hours"));
         McpSupport.put(changes, args, "actual_hours", "actualHours", a -> optionalNumber(a, "actual_hours"));
         McpSupport.put(changes, args, "next_action", "nextAction", a -> optionalText(a, "next_action"));
+        McpSupport.put(changes, args, "energy", "energyDemand", a -> optionalEnum(a, "energy", EnergyDemand.class));
         LocalDate due = optionalDate(args, "due_date");
         if (due != null) {
             changes.put("dueDate", due);

@@ -92,6 +92,10 @@ class ClaudeConnectorEditFlowTests {
         assertThat(dream.get("title").asString()).isEqualTo("Lead a backend team");
         assertThat(api(user, "/api/steps/" + plan.stepId()).get("startDate").asString()).isEqualTo(d(0));
         assertThat(api(user, "/api/tasks/" + plan.taskId()).get("owner").asString()).isEqualTo("Sam");
+        // FR-34.1: Claude can set a task's energy, which the dashboard's Energy budget counts.
+        assertOk(tool(token, "update_task", Map.of("task", plan.taskCode(), "energy", "DRAIN")));
+        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("energyDemand").asString()).isEqualTo("DRAIN");
+        assertError(tool(token, "update_task", Map.of("task", plan.taskCode(), "energy", "TIRED")), "energy");
 
         // AC-72.1-14: a start after the target is refused, from Claude and in the app.
         JsonNode late = tool(token, "update_step", Map.of("step", plan.stepCode(), "start_date", d(40)));
@@ -196,10 +200,10 @@ class ClaudeConnectorEditFlowTests {
                 Map.of("item", plan.dreamCode(), "start_date", d(0), "target_date", d(180), "priority", "CRITICAL"),
                 Map.of("item", secondCode, "start_date", d(181), "target_date", d(365), "priority", "HIGH"),
                 Map.of("item", plan.goalCode(), "start_date", d(0), "target_date", d(60), "order", 1),
-                Map.of("item", plan.taskCode(), "start_date", d(0), "due_date", d(5)),
+                Map.of("item", plan.taskCode(), "start_date", d(0), "due_date", d(5), "energy", "CHARGE"),
                 Map.of("add_goal_to", secondCode, "title", "Learn Docker and Kubernetes", "start_date", d(181), "target_date", d(250)),
                 Map.of("add_step_to", plan.goalCode(), "title", "Book the exam", "start_date", d(50), "target_date", d(55)),
-                Map.of("add_task_to", plan.stepCode(), "title", "Save 15 articles", "due_date", d(10)));
+                Map.of("add_task_to", plan.stepCode(), "title", "Save 15 articles", "due_date", d(10), "energy", "DRAIN"));
         JsonNode preview = tool(token, "preview_plan_changes", Map.of("changes", changes));
         assertOk(preview);
         JsonNode table = result(preview);
@@ -207,6 +211,8 @@ class ClaudeConnectorEditFlowTests {
         assertThat(table.at("/would_be_refused").size()).isZero();
         assertThat(table.at("/changes/0/changes/target_date").asString()).isEqualTo("(none) → " + d(180));
         assertThat(table.at("/changes/4/new").asString()).isEqualTo("goal");
+        assertThat(table.at("/changes/3/changes/energy").asString()).isEqualTo("(none) → CHARGE");
+        assertThat(table.at("/changes/6/energy").asString()).isEqualTo("DRAIN");
         // Nothing is saved by a preview.
         assertThat(api(user, "/api/dreams/" + plan.dreamId()).get("targetDate").isNull()).isTrue();
         assertThat(jdbcTemplate.queryForObject("select count(*) from goals where title = 'Learn Docker and Kubernetes'", Long.class))
@@ -218,6 +224,9 @@ class ClaudeConnectorEditFlowTests {
         assertThat(result(applied).get("undo").asString()).contains("undo_change");
         assertThat(api(user, "/api/dreams/" + secondDream).get("startDate").asString()).isEqualTo(d(181));
         assertThat(api(user, "/api/tasks/" + plan.taskId()).get("dueDate").asString()).isEqualTo(d(5));
+        assertThat(api(user, "/api/tasks/" + plan.taskId()).get("energyDemand").asString()).isEqualTo("CHARGE");
+        assertThat(jdbcTemplate.queryForObject("select energy_demand from task_items where title = 'Save 15 articles'", String.class))
+                .isEqualTo("DRAIN");
         assertThat(jdbcTemplate.queryForObject("select start_date from goals where title = 'Learn Docker and Kubernetes'",
                 LocalDate.class)).isEqualTo(START.plusDays(181));
         assertThat(jdbcTemplate.queryForObject("select count(distinct batch_id) from connector_changes c join app_users u "
@@ -254,6 +263,8 @@ class ClaudeConnectorEditFlowTests {
                 "due_date");
         assertError(tool(token, "preview_plan_changes", Map.of("changes", List.of(Map.of("item", plan.dreamCode(), "order", 0)))),
                 "order starts at 1");
+        assertError(tool(token, "preview_plan_changes", Map.of("changes", List.of(Map.of("item", plan.stepCode(), "energy", "DRAIN")))),
+                "energy is set on a task");
     }
 
     @Test
