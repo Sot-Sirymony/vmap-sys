@@ -92,9 +92,11 @@ class ClaudeConnectorEditFlowTests {
         assertThat(dream.get("title").asString()).isEqualTo("Lead a backend team");
         assertThat(api(user, "/api/steps/" + plan.stepId()).get("startDate").asString()).isEqualTo(d(0));
         assertThat(api(user, "/api/tasks/" + plan.taskId()).get("owner").asString()).isEqualTo("Sam");
-        // FR-34.1: Claude can set a task's energy, which the dashboard's Energy budget counts.
+        // FR-34.1: Claude can set a task's energy, which the dashboard's Energy budget counts. Empty reads as Neutral.
+        assertThat(result(tool(token, "get_item", Map.of("code", plan.taskCode()))).get("energy").asString()).isEqualTo("NEUTRAL");
         assertOk(tool(token, "update_task", Map.of("task", plan.taskCode(), "energy", "DRAIN")));
         assertThat(api(user, "/api/tasks/" + plan.taskId()).get("energyDemand").asString()).isEqualTo("DRAIN");
+        assertThat(result(tool(token, "get_item", Map.of("code", plan.taskCode()))).get("energy").asString()).isEqualTo("DRAIN");
         assertError(tool(token, "update_task", Map.of("task", plan.taskCode(), "energy", "TIRED")), "energy");
 
         // AC-72.1-14: a start after the target is refused, from Claude and in the app.

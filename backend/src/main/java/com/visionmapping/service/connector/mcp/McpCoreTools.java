@@ -158,7 +158,9 @@ public class McpCoreTools implements McpToolProvider {
                                 "owner", prop("string", "Optional. Defaults to the user."),
                                 "priority", enumProp("Default Medium.", names(Priority.values())),
                                 "description", prop("string", "Optional details."),
-                                "next_action", prop("string", "Optional: the very next thing to do.")),
+                                "next_action", prop("string", "Optional: the very next thing to do."),
+                                "energy", enumProp("Optional energy demand, counted in the dashboard's Energy budget.",
+                                        names(EnergyDemand.values()))),
                                 List.of("step", "title", "due_date")),
                         this::addTask),
                 write("update_task", "Update a task",
@@ -515,7 +517,8 @@ public class McpCoreTools implements McpToolProvider {
         String owner = Objects.requireNonNullElse(optionalText(args, "owner"), support.defaultOwner());
         TaskItemRequest request = new TaskItemRequest(step.id(), requiredText(args, "title"), optionalText(args, "description"),
                 owner, McpSupport.priority(args), null, optionalDate(args, "start_date"), due, WorkStatus.NOT_STARTED,
-                BigDecimal.ZERO, null, null, null, optionalText(args, "next_action"), null, null);
+                BigDecimal.ZERO, null, null, null, optionalText(args, "next_action"),
+                optionalEnum(args, "energy", EnergyDemand.class), null);
         TaskItemResponse task = tasks.createTask(support.valid(request));
         support.recordAdded("add_task", McpKind.TASK, task);
         return Map.of("added", support.taskSummary(task));

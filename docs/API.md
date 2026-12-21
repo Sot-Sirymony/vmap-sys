@@ -1489,9 +1489,10 @@ only when the person ticks it. Tools added:
 lists each changed field with its before and after value. Status `ARCHIVED` is refused in the update tools: use
 `archive_item`.
 
-`update_task` and each task row of `preview_plan_changes` (an existing task or `add_task_to`) take `energy`:
-`CHARGE`, `NEUTRAL` or `DRAIN`, the task's energy demand that the dashboard's Energy budget counts (FR-34.1). On
-a dream, goal or step row it is refused.
+`add_task`, `update_task` and each task row of `preview_plan_changes` (an existing task or `add_task_to`) take
+`energy`: `CHARGE`, `NEUTRAL` or `DRAIN`, the task's energy demand that the dashboard's Energy budget counts
+(FR-34.1). On a dream, goal or step row it is refused. Every task in an answer (`get_item`, `get_today`, `get_plan`,
+`add_task`, …) shows its `energy`; an empty one reads as `NEUTRAL`, as on the dashboard.
 
 **Undo.** Each change stores the fields it changed with their before and after values (`before_values`,
 `after_values`) and, for an applied preview, `batch_id`. A change can be undone for 7 days, and only while no later

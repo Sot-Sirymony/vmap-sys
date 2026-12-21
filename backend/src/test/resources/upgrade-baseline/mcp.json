@@ -319,6 +319,11 @@
               "type" : "string",
               "description" : "YYYY-MM-DD."
             },
+            "energy" : {
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+              "type" : "string",
+              "description" : "Optional energy demand, counted in the dashboard's Energy budget."
+            },
             "next_action" : {
               "type" : "string",
               "description" : "Optional: the very next thing to do."

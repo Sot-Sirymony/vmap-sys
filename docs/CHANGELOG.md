@@ -1824,7 +1824,8 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 ## Unreleased — no BRD change
 
 **Claude can set a task's energy** (21 Dec 2026, product owner's request): the connector's `update_task` and the task
-rows of `preview_plan_changes` take `energy` (`CHARGE`, `NEUTRAL` or `DRAIN`). Before, a plan brought in through
+rows of `preview_plan_changes` take `energy` (`CHARGE`, `NEUTRAL` or `DRAIN`); so does `add_task`, and every task
+Claude reads (`get_item`, `get_today`, `get_plan`, …) shows its energy, empty reading as Neutral. Before, a plan brought in through
 Claude could only write the energy into the description, so the dashboard's Energy budget counted every task as
 Neutral. Changes made this way can be undone like any other connector change.
 
