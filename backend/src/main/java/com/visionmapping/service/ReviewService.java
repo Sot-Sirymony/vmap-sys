@@ -45,13 +45,16 @@ public class ReviewService {
     private final GratitudeEntryRepository gratitudeEntryRepository;
     private final com.visionmapping.service.support.GrowthClock growthClock;
     private final com.visionmapping.repository.VerseRepository verseRepository;
+    private final ReviewLinks links;
+    private final java.time.Clock clock;
+
+    static final String DRAFT_TYPES = "Only a weekly or monthly review can be saved as a draft.";
+    static final String ONE_DRAFT = "You already have an unfinished %s review for this %s. Continue that one.";
 
     @Cacheable(CacheConfig.REVIEW_LIST_CACHE)
     @Transactional(readOnly = true)
     public List<ReviewResponse> listReviews(ArchiveFilter archiveFilter) {
-        return findAllForUser(reviewRepository, lookup.userId(), archiveFilter).stream()
-                .map(mapper::toResponse)
-                .toList();
+        return links.withLinks(findAllForUser(reviewRepository, lookup.userId(), archiveFilter), mapper::toResponse);
     }
 
     /** V33 (D-33-10): the properties the review list can be sorted by. */
@@ -60,8 +63,12 @@ public class ReviewService {
     /** V33 (D-33-9): one page of the user's reviews. */
     @Transactional(readOnly = true)
     public PagedResponse<ReviewResponse> pageReviews(ArchiveFilter archiveFilter, Pageable pageable) {
-        return PagedResponse.from(findPageForUser(reviewRepository, lookup.userId(), archiveFilter,
-                Pageables.whitelist(pageable, REVIEW_SORTS)), mapper::toResponse);
+        org.springframework.data.domain.Page<Review> page = findPageForUser(reviewRepository, lookup.userId(), archiveFilter,
+                Pageables.whitelist(pageable, REVIEW_SORTS));
+        List<ReviewResponse> content = links.withLinks(page.getContent(), mapper::toResponse);
+        java.util.Map<Long, ReviewResponse> byId = new java.util.HashMap<>();
+        content.forEach(response -> byId.put(response.id(), response));
+        return PagedResponse.from(page, review -> byId.get(review.getId()));
     }
 
     public ReviewResponse createReview(ReviewRequest request) {
@@ -69,7 +76,7 @@ public class ReviewService {
         Review entity = Review.builder()
                 .user(lookup.currentUser())
                 .reviewType(request.reviewType())
-                .reviewDate(request.reviewDate())
+                .reviewDate(request.reviewDate() != null ? request.reviewDate() : now())
                 .letterRank(request.letterRank())
                 .relatedVisionArea(lookup.optionalVisionArea(request.relatedVisionAreaId()))
                 .relatedDream(lookup.optionalDream(request.relatedDreamId()))
@@ -91,9 +98,18 @@ public class ReviewService {
                 .diligenceQualityOutcome(request.diligenceQualityOutcome())
                 .diligenceScorePercent(computeDiligenceScore(request))
                 .diligenceNote(request.diligenceNote())
+                .draft(Boolean.TRUE.equals(request.draft()))
                 .build();
+        if (entity.getReviewType() == com.visionmapping.entity.enums.ReviewType.WEEKLY && request.weekStart() == null) {
+            // FR-81-01: a weekly review is of the week it is written in, unless another week is given.
+            entity.setWeekStart(com.visionmapping.service.support.GrowthClock.weekStart(entity.getReviewDate().toLocalDate()));
+        }
         applyWeekFields(entity, request);
-        ReviewResponse response = mapper.toResponse(reviewRepository.save(entity));
+        requireOneDraftPerPeriod(entity);
+        Review saved = reviewRepository.save(entity);
+        links.saveTopItems(saved, request.topItems());
+        links.saveDreamDecisions(saved, request.dreamDecisions(), false);
+        ReviewResponse response = links.withLinks(saved, mapper::toResponse);
         maybeLogGratitude(request);
         return response;
     }
@@ -101,14 +117,20 @@ public class ReviewService {
     @Cacheable(CacheConfig.REVIEW_CACHE)
     @Transactional(readOnly = true)
     public ReviewResponse getReview(Long id) {
-        return mapper.toResponse(lookup.review(id));
+        return links.withLinks(lookup.review(id), mapper::toResponse);
     }
 
     public ReviewResponse updateReview(Long id, ReviewRequest request) {
         validateDiligenceChecklist(request);
         Review entity = lookup.review(id);
+        boolean wasFinished = !entity.isDraft();
         entity.setReviewType(request.reviewType());
-        entity.setReviewDate(request.reviewDate());
+        if (request.reviewDate() != null) {
+            entity.setReviewDate(request.reviewDate());
+        }
+        if (request.draft() != null) {
+            entity.setDraft(request.draft());
+        }
         entity.setLetterRank(request.letterRank());
         entity.setRelatedVisionArea(lookup.optionalVisionArea(request.relatedVisionAreaId()));
         entity.setRelatedDream(lookup.optionalDream(request.relatedDreamId()));
@@ -131,7 +153,10 @@ public class ReviewService {
         entity.setDiligenceScorePercent(computeDiligenceScore(request));
         entity.setDiligenceNote(request.diligenceNote());
         applyWeekFields(entity, request);
-        ReviewResponse response = mapper.toResponse(entity);
+        requireOneDraftPerPeriod(entity);
+        links.saveTopItems(entity, request.topItems());
+        links.saveDreamDecisions(entity, request.dreamDecisions(), wasFinished);
+        ReviewResponse response = links.withLinks(entity, mapper::toResponse);
         maybeLogGratitude(request);
         return response;
     }
@@ -148,6 +173,43 @@ public class ReviewService {
         Review review = lookup.review(id);
         requireArchived(review.isArchived(), "Review");
         reviewRepository.delete(review);
+    }
+
+    /** FR-81-01: a review written without a date is written now, in the user's own time zone. */
+    private java.time.LocalDateTime now() {
+        return java.time.LocalDateTime.now(clock.withZone(growthClock.zoneOf(lookup.currentUser())))
+                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+    }
+
+    /**
+     * FR-81-06: only a weekly or monthly review can be a draft, and the user keeps
+     * one draft per type and period (the week, or the calendar month of the review
+     * date), so "Save and finish later" always continues the same review.
+     */
+    private void requireOneDraftPerPeriod(Review entity) {
+        if (!entity.isDraft()) {
+            return;
+        }
+        com.visionmapping.entity.enums.ReviewType type = entity.getReviewType();
+        if (type != com.visionmapping.entity.enums.ReviewType.WEEKLY && type != com.visionmapping.entity.enums.ReviewType.MONTHLY) {
+            throw new BusinessRuleException(DRAFT_TYPES);
+        }
+        Object period = period(entity);
+        boolean another = reviewRepository.findByUser_IdAndReviewTypeAndDraftTrueAndArchivedFalse(lookup.userId(), type).stream()
+                .filter(other -> !Objects.equals(other.getId(), entity.getId()))
+                .anyMatch(other -> Objects.equals(period(other), period));
+        if (another) {
+            boolean weekly = type == com.visionmapping.entity.enums.ReviewType.WEEKLY;
+            throw new BusinessRuleException(ONE_DRAFT.formatted(weekly ? "weekly" : "monthly", weekly ? "week" : "month"));
+        }
+    }
+
+    private static Object period(Review review) {
+        if (review.getReviewType() == com.visionmapping.entity.enums.ReviewType.WEEKLY) {
+            return review.getWeekStart() != null ? review.getWeekStart()
+                    : com.visionmapping.service.support.GrowthClock.weekStart(review.getReviewDate().toLocalDate());
+        }
+        return java.time.YearMonth.from(review.getReviewDate());
     }
 
     /**

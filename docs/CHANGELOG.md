@@ -17,6 +17,23 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 81.0.0 — Weekly and monthly review made short (in progress: phase 2 built)
+
+Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phase 2, on the answers to
+D-81-1 to D-81-6 (all option A).
+
+- **Phase 2, rules and data:** migration `V161` adds `reviews.draft` and the `review_top_items` and
+  `review_dream_decisions` tables. A review needs only its type: the date defaults to now in the user's time zone and
+  a weekly review to its week (FR-81-01). `GET /api/reviews/period` reads a weekly or monthly period from the plan:
+  work completed in it, work stuck or overdue today and requests waiting for a reply, each with the line saved when it
+  is ticked (FR-81-02, FR-81-04). A review links up to three open tasks or steps as the top three (FR-81-03). A
+  monthly review records Keep, Revise or Pause per dream, and Pause sets the dream to Paused once, when the review is
+  finished (FR-81-05). A weekly or monthly review can be saved as a draft, one per type and period; a draft does not
+  clear a due review, reset the weekly review prompt or count in Growth metrics (FR-81-06). The diligence checkup
+  stays all ten or none on every path (FR-81-07). Flow tests: `ReviewV81FlowTests`.
+- **Not yet:** the guided weekly and monthly review pages (phases 3 and 4), the top three on Today and the past
+  reviews page (phase 5), Khmer drafts and UAT.
+
 ## 79.0.0 — Strengths and gaps made easy (built; awaiting UAT and Khmer review)
 
 Implements [BRD 79.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v79.0.0.md), phases 2 and 3, on the

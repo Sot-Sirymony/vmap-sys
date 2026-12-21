@@ -509,6 +509,42 @@ Review types:
 - MONTHLY
 - QUARTERLY
 
+V81 phase 2 (BRD 81.0.0, FR-81-01 to FR-81-07):
+- `POST /reviews` needs only `reviewType`. `reviewDate` left out is now in the
+  user's time zone (on `PUT`, left out keeps the saved date). A new `WEEKLY`
+  review without `weekStart` is of the week of its `reviewDate`.
+- `draft` (boolean): `true` saves a `WEEKLY` or `MONTHLY` review unfinished
+  (other types answer 400 "Only a weekly or monthly review can be saved as a
+  draft."). Left out: finished on `POST`, kept on `PUT`. One draft per type and
+  period (the week, or the calendar month of `reviewDate`); a second answers 400
+  "You already have an unfinished weekly review for this week. Continue that
+  one." A draft does not clear a due review (`GET /reviews/due`), does not reset
+  the daily plan's weekly review prompt and is not counted in Growth metrics.
+  The diligence checkup is all ten or none for a draft too.
+- `topItems`: up to three `{ "kind": "TASK" | "STEP", "id": 12 }`, in order
+  (a fourth answers 400 "Choose up to three."). A newly chosen item must be
+  open; one already linked to the review stays when it is done or archived.
+  Left out keeps them; `[]` clears them. Another user's item answers 404.
+- `dreamDecisions` (`MONTHLY` only, else 400 "Dream decisions belong to a
+  monthly review."): `{ "dreamId", "decision": "KEEP" | "REVISE" | "PAUSE",
+  "note" }`, one per dream. Left out keeps them; `[]` clears them. `PAUSE` sets
+  the dream to Paused (through the usual dream status rules) when the review is
+  saved finished, and only once: saving the finished review again does not
+  pause a dream the user has since resumed.
+- Responses add `draft`, `topItems` (`kind`, `id`, `code`, `title`, `status`,
+  `done`, `archived`) and `dreamDecisions` (`dreamId`, `dreamCode`,
+  `dreamTitle`, `decision`, `note`).
+- `GET /reviews/period?type=WEEKLY|MONTHLY&date=YYYY-MM-DD` (`date` is any day
+  in the period, today when left out; other types answer 400): `start`, `end`,
+  `completed` (tasks and steps completed in the period, in the user's time
+  zone), `stuck` (open tasks and steps that are Blocked or held up by an open
+  obstacle, today; `reason` is the blocker reason or the obstacle's title,
+  `obstacleId` when an obstacle holds it up), `overdue` (open tasks due before
+  today, not already in `stuck`) and `waitingRequests` (Sent or Followed up
+  requests: `subject`, `partnerName`, `followUpDate`, `followUpDue`). Each item
+  carries `line`, for example `T-004 Search PubMed`, the text saved in
+  `completedTasks` or `blockedTasks` when it is ticked (FR-81-04).
+
 ### Obstacles
 
 ```text

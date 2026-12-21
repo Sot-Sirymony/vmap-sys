@@ -183,7 +183,7 @@ public class DailyPlanService {
 
     private LocalDate lastWeeklyReview(Long userId) {
         return reviewRepository
-                .findFirstByUser_IdAndReviewTypeAndArchivedFalseOrderByReviewDateDesc(userId, ReviewType.WEEKLY)
+                .findFirstByUser_IdAndReviewTypeAndArchivedFalseAndDraftFalseOrderByReviewDateDesc(userId, ReviewType.WEEKLY)
                 .map(Review::getReviewDate)
                 .map(reviewDate -> reviewDate.toLocalDate())
                 .orElse(null);

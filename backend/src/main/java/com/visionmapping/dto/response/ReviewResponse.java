@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import lombok.Builder;
 
-@Builder
+@Builder(toBuilder = true)
 public record ReviewResponse(
         Long id,
         ReviewType reviewType,
@@ -39,6 +39,22 @@ public record ReviewResponse(
         // V66 (D-66-12).
         java.time.LocalDate weekStart,
         Long topVerseId,
-        String nextWeekFocus
+        String nextWeekFocus,
+        // V81 (FR-81-06, FR-81-03, FR-81-05).
+        boolean draft,
+        java.util.List<ReviewTopItemResponse> topItems,
+        java.util.List<ReviewDreamDecisionResponse> dreamDecisions
 ) {
+    public ReviewResponse {
+        topItems = com.visionmapping.util.Copies.list(topItems);
+        dreamDecisions = com.visionmapping.util.Copies.list(dreamDecisions);
+    }
+
+    /** V81 (FR-81-03): one of next period's top three; done when its task or step is completed. */
+    public record ReviewTopItemResponse(String kind, Long id, String code, String title, String status, boolean done, boolean archived) {
+    }
+
+    /** V81 (FR-81-05): the decision on one dream. */
+    public record ReviewDreamDecisionResponse(Long dreamId, String dreamCode, String dreamTitle, String decision, String note) {
+    }
 }

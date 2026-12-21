@@ -94,7 +94,7 @@ public class ReviewRhythmService {
     }
 
     private void addIfDue(List<DueReview> due, Long userId, Dream dream, ReviewType type, LocalDate since) {
-        if (!reviews.existsByUser_IdAndRelatedDream_IdAndReviewTypeAndArchivedFalseAndReviewDateGreaterThanEqual(userId, dream.getId(),
+        if (!reviews.existsByUser_IdAndRelatedDream_IdAndReviewTypeAndArchivedFalseAndDraftFalseAndReviewDateGreaterThanEqual(userId, dream.getId(),
                 type, since.atStartOfDay())) {
             due.add(new DueReview(dream.getId(), dream.getTitle(), type.name(), since));
         }

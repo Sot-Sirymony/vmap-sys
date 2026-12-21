@@ -84,4 +84,11 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
             where i.user.id = :userId and i.archived = false and i.id in :ids
             """)
     List<TaskItem> findOwnWithDream(@Param("userId") Long userId, @Param("ids") java.util.Collection<Long> ids);
+
+    /** V81 (FR-81-02): the user's open work in one status, for the review's "What is stuck". */
+    List<TaskItem> findByUser_IdAndArchivedFalseAndStatus(Long userId, com.visionmapping.entity.enums.WorkStatus status);
+
+    /** V81 (FR-81-02): open tasks due before a day (overdue, BR-9), oldest first. */
+    List<TaskItem> findByUser_IdAndArchivedFalseAndDueDateBeforeAndStatusNotOrderByDueDateAscIdAsc(Long userId, LocalDate date,
+            com.visionmapping.entity.enums.WorkStatus status);
 }
