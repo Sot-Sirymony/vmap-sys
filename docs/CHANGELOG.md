@@ -17,6 +17,29 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 80.0.0 — Get unstuck made easy (built; awaiting UAT and Khmer review)
+
+Implements [BRD 80.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v80.0.0.md), phases 2 to 6, on the
+answers to D-80-1 to D-80-5. Differences are in the BRD's build note.
+
+- **Phase 2, rules and data:** a new obstacle needs only a title and its step; the type is guessed from the title,
+  severity is Medium and status Open. Every obstacle read carries `nextStep` (Find help, Ask, Waiting, Follow up,
+  Close) and `nextStepHelperId`. A person or organization helper finds a partner with the same name before adding one
+  (`partnerMatched` in the answer); a helper carries `lastAskedOn`. New `POST /api/v1/obstacles/{id}/ask-for-help`
+  saves a request linked to the obstacle and helper, as a draft or as sent with a follow-up 7 days ahead. No
+  migration. The OpenAPI baseline records the changes; the MCP catalogue is unchanged.
+- **Phase 3, Obstacles:** one quick-add line (What is blocking you?, the step, Add), then "Added. Looks like a
+  {kind} blocker, {severity}." with Change and Find help. Each open obstacle shows its one next step in words. A
+  Close dialog asks Solved (the real cause, and the four questions for a conflict with a person) or Accept (three
+  other ways forward). The form says Real cause, Other ways forward, Order to tackle and Questions for a conflict with
+  a person; Status is under More details.
+- **Phase 4, Who can help:** one page with People (partners, with where their help stands) and Resources, and one
+  Add with a Person or Resource switch; a person needs only a name and is not added twice. `/partners` and `/helpers`
+  open its sections. The sidebar's Get unstuck group has three links: Obstacles, Who can help, Requests.
+- **Phase 5, Ask for help:** from the row, pick the person (or type a name), edit three short parts or the message,
+  then Copy message or Mark as sent. Follow up uses the same dialog with a short follow-up draft.
+- **Khmer:** 61 first drafts, for review in [km-review-v80.csv](km-review-v80.csv).
+
 ## 79.0.0 — Strengths and gaps made easy (built; awaiting UAT and Khmer review)
 
 Implements [BRD 79.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v79.0.0.md), phases 2 and 3, on the

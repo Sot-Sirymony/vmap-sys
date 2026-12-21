@@ -58,7 +58,11 @@ public record ObstacleResponse(
         Instant createdAt,
         Instant updatedAt,
         // V42 (D-42-5): the obstacle's current follow-up action, or null.
-        ObstacleHelperLinkResponse.Action action
+        ObstacleHelperLinkResponse.Action action,
+        // V80 (FR-80-03): the one next step (FIND_HELP, ASK, WAITING, FOLLOW_UP, CLOSE), or null once closed,
+        // and the helper it is about.
+        String nextStep,
+        Long nextStepHelperId
 ) {
 
     public ObstacleResponse {

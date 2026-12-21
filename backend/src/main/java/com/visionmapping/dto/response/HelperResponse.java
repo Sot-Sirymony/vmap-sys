@@ -13,7 +13,7 @@ import lombok.Builder;
  * V38 (D-38-8): a helper with how many open obstacles it is on and its help
  * status counts. {@code obstacles} is filled only when one helper is read.
  */
-@Builder
+@Builder(toBuilder = true)
 public record HelperResponse(
         Long id,
         String code,
@@ -37,7 +37,11 @@ public record HelperResponse(
         int done,
         List<LinkedObstacle> obstacles,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        // V80 (FR-80-02): true when this save linked the helper to a partner the user already had, by name.
+        boolean partnerMatched,
+        // V80 (FR-80-14): the latest day this helper was asked and has not answered yet; null when none is waiting.
+        java.time.LocalDate lastAskedOn
 ) {
 
     /** One obstacle this helper is on. */

@@ -1230,6 +1230,44 @@ Anything you need to act on can become a task or step in your plan, and stay lin
 - **On the Dashboard,** the Insights tabs list obstacles and partners with no next action, with **Convert**, **Create
   follow-up** and **Log contact** buttons.
 
+## Getting unstuck made easy (V80)
+
+### Add what is blocking you
+
+At the top of **Obstacles**, type what is blocking you, choose the step it holds up and press **Enter** (or **Add**).
+The app guesses the kind of blocker from your words and says it: "Added. Looks like a knowledge blocker, medium."
+Press **Change** to correct it, or **Find help** to look for help now. **Add with details** opens the full form.
+
+### One next step on each row
+
+Each open obstacle shows what to do next, in words:
+
+- **Find help**: no one or nothing is lined up yet.
+- **Ask {name}**: someone is lined up but not asked yet.
+- **Waiting on {name}**: you asked; nothing to do until the follow-up date.
+- **Follow up with {name}**: a week has passed since you asked.
+- **Close**: the help is done or the step is finished.
+
+### Ask for help
+
+**Ask {name}** (or **Ask for help** in the row's menu) opens a short dialog. Choose who to ask, or **Someone else** and
+type their name: if they are already one of your people, they are linked, not added twice. Edit the three parts (what
+I need, why it matters, the ask) or the message itself. **Copy message** to send it yourself, then **Mark as sent**:
+the request is saved, the person is marked Asked, and a follow-up is set a week ahead (change it under **Follow up
+on**). The full message builder is still on **Requests**.
+
+### Close an obstacle
+
+**Close** asks how it ended. **Solved it** asks for the real cause (and, for a conflict with a person, four short
+questions). **Accept it and move on** asks for three other ways forward first, so giving up is never the first choice.
+
+### Who can help
+
+**Who can help** in the sidebar lists your **People** (each with where their help stands: To ask, Asked on {date},
+Helping, Done, or Not linked to an obstacle yet) and your **Resources** (books, courses, tools and more). **Add** asks
+Person or Resource; a person needs only a name, and **More details** opens the full form. Links to Partners and Helpers
+still work and open the matching section.
+
 ## Getting unstuck: Obstacles, Helpers, Partners and Messages (V48)
 
 These four pages work as one flow: **something is in the way → who can help → ask them → follow up**. The strip at

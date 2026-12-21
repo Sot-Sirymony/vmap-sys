@@ -76,8 +76,8 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     }
     expect(nav.getByRole('link', { name: 'Weekly Review' })).toHaveAttribute('href', '/reviews?type=WEEKLY');
     expect(nav.getByRole('link', { name: 'Daily Log' })).toHaveAttribute('href', '/daily-log');
-    // 3 + 7 + 4 + 5 + 4 + 5 + 4 for a participant; Ask the coach is extra.
-    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(32);
+    // 3 + 7 + 3 + 5 + 4 + 5 + 4 for a participant; Ask the coach is extra.
+    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(31);
   });
 
   it('gives a short heading its full name as a tooltip (V77 FR-77-04)', async () => {
@@ -146,7 +146,7 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     await userEvent.click(await within(sidebar()).findByRole('button', { name: 'Customise' }));
     const dialog = await screen.findByRole('dialog', { name: 'Customise sidebar' });
     await waitFor(() => expect(within(dialog).getByText('Pin up to 5 to the top of Home · 5 pinned')).toBeInTheDocument());
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Pin Partners' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Pin Requests' }));
     expect(within(dialog).getByRole('alert')).toHaveTextContent('You can pin up to 5. Unpin one first.');
     expect(saveSidebarChoices).not.toHaveBeenCalled();
   });
@@ -287,8 +287,8 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     const groupButton = await within(sidebar()).findByRole('button', { name: 'Get unstuck' });
     await userEvent.click(groupButton);
     const flyout = await screen.findByRole('list', { name: 'Get unstuck' });
-    await userEvent.click(within(flyout).getByRole('link', { name: 'Helpers' }));
-    expect(currentLocation()).toBe('/helpers');
+    await userEvent.click(within(flyout).getByRole('link', { name: 'Who can help' }));
+    expect(currentLocation()).toBe('/who-can-help');
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Get unstuck' })).not.toBeInTheDocument());
 
     await userEvent.click(within(sidebar()).getByRole('button', { name: 'Look back' }));

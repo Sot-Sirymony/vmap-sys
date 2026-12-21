@@ -637,11 +637,35 @@ export type Obstacle = {
   placementExempt?: boolean;
   anchorArchived?: boolean;
   archived: boolean;
+  /** V80 (FR-80-03): the one next step, set by the server; null once closed. */
+  nextStep?: ObstacleNextStep | null;
+  /** V80: the helper the next step is about. */
+  nextStepHelperId?: number | null;
 };
 
-export type ObstacleRequest = Omit<Obstacle, 'id' | 'archived' | 'expectationReleasedAt' | 'placement' | 'placementExempt' | 'anchorArchived' | 'helpers'> & {
+/** V80 (FR-80-03): what to do next with an open obstacle. */
+export type ObstacleNextStep = 'FIND_HELP' | 'ASK' | 'WAITING' | 'FOLLOW_UP' | 'CLOSE';
+
+export type ObstacleRequest = Omit<Obstacle, 'id' | 'archived' | 'expectationReleasedAt' | 'placement' | 'placementExempt' | 'anchorArchived' | 'helpers'
+  | 'nextStep' | 'nextStepHelperId' | 'obstacleType' | 'severity' | 'status'> & {
   helpers?: ObstacleHelperLinkRequest[];
+  /** V80 (FR-80-01): optional; a new obstacle guesses its type and is Medium and Open. */
+  obstacleType?: ObstacleType;
+  severity?: Severity;
+  status?: ObstacleStatus;
 };
+
+/** V80 (FR-80-15 to FR-80-17): ask one person for help with an obstacle. */
+export type AskForHelpRequest = {
+  helperId?: number;
+  personName?: string;
+  subject?: string;
+  messageBody: string;
+  followUpDate?: string;
+  markSent: boolean;
+};
+
+export type AskForHelpResult = { obstacle: Obstacle; message: CommunicationMessage };
 
 // V38 (BRD 38): obstacle helpers.
 export type HelperKind = 'PERSON' | 'ORGANIZATION' | 'BOOK' | 'COURSE' | 'TOOL' | 'PROCESS' | 'RULE' | 'ACCESS' | 'FUNDING' | 'OTHER';
@@ -706,6 +730,10 @@ export type Helper = {
   helping: number;
   done: number;
   obstacles?: HelperLinkedObstacle[] | null;
+  /** V80 (FR-80-02): this save linked it to a partner the user already had, by name. */
+  partnerMatched?: boolean;
+  /** V80 (FR-80-14): the latest day this helper was asked and has not answered yet. */
+  lastAskedOn?: string | null;
 };
 
 export type HelperLinkedObstacle = {

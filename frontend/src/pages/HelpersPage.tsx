@@ -41,12 +41,12 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useStoredState } from '../hooks/useStoredState';
 import { tr } from '../i18n/translate';
+import { SectionShell } from '../components/who-can-help/SectionShell';
 import type { HelpStatus, Helper, HelperRequest, ObstacleType, Partner } from '../types/vision';
 import {
   HELPER_CATEGORIES, HELPER_KIND_LABELS, HELP_STATUS_LABELS, helperCategoryBySlug, helperCategoryFor, type HelperCategory,
 } from '../utils/helperCategories';
 import { obstacleTypeLabels } from '../utils/enumLabels';
-import { PageSection } from './PageSection';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; helper: Helper } | null;
 
@@ -74,7 +74,14 @@ const NO_FILTERS: HelperFilters = { search: '', kind: '', helpStatus: '', partne
  * V38.11: in both views, helpers can be ticked and archived together; ticked
  * archived ones (with "Show archived") can be restored or deleted together.
  */
-export function HelpersPage() {
+/** V80 (FR-80-11): people are listed under People, so the Resources section of "Who can help" lists the rest. */
+const PEOPLE_KINDS = new Set(['PERSON', 'ORGANIZATION']);
+
+/**
+ * V80 (FR-80-11, FR-80-13): embedded is the Resources section of "Who can help", which owns the page title and
+ * the one Add button. ?obstacleId= still lists every helper of that obstacle, people included.
+ */
+export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean }> = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const obstacleId = obstacleIdFrom(searchParams.get('obstacleId'));
   // D-38.1-5: an unknown category reads as All. V38.3: one obstacle's helpers ignore the category.
@@ -112,6 +119,17 @@ export function HelpersPage() {
   // V48 (FR-48-04): ?edit={id} opens a helper to edit, from the drawer or another page.
   const editParam = searchParams.get('edit');
 
+  // V80 (FR-80-12): "Add" on Who can help, as a resource, opens the helper form.
+  useEffect(() => {
+    if (searchParams.get('create') !== 'helper') {
+      return;
+    }
+    setEditing({ kind: 'new' });
+    const next = new URLSearchParams(searchParams);
+    next.delete('create');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   const load = useCallback(async () => {
     if (!token) {
       return;
@@ -123,11 +141,11 @@ export function HelpersPage() {
       const page = obstacleId
         ? await listHelpers(token, { obstacleId, includeArchived: true, size: 500 })
         : await listHelpers(token, { category: category?.type, includeArchived: showArchived, size: 500 });
-      setHelpers(page.content);
+      setHelpers(embedded && !obstacleId ? page.content.filter((helper) => !PEOPLE_KINDS.has(helper.kind)) : page.content);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : tr('Unable to load your helpers.'));
     }
-  }, [token, category, obstacleId, showArchived]);
+  }, [token, category, obstacleId, showArchived, embedded]);
 
   useEffect(() => {
     setHelpers(null);
@@ -178,7 +196,10 @@ export function HelpersPage() {
       ? await updateHelper(token, editing.helper.id, request)
       : await createHelper(token, request);
     setEditing(null);
-    showToast(tr('{name} was saved.', { name: saved.name }));
+    // V80 (FR-80-02): a person already among the partners is linked, not added twice.
+    showToast(saved.partnerMatched
+      ? tr('Linked to your partner {name}.', { name: saved.partnerName ?? saved.name })
+      : tr('{name} was saved.', { name: saved.name }));
     if (category && saved.category !== category.type) {
       // A helper saved in another category shows that category, so it doesn't seem to vanish.
       choose(helperCategoryFor(saved.category));
@@ -473,7 +494,8 @@ export function HelpersPage() {
   });
 
   return (
-    <PageSection
+    <SectionShell
+      embedded={embedded}
       title={tr('Helpers')}
       subtitle={category ? category.hint : tr('The people and resources that can help you get past your obstacles.')}
       actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
@@ -606,7 +628,7 @@ export function HelpersPage() {
           }}
         />
       )}
-    </PageSection>
+    </SectionShell>
   );
 }
 

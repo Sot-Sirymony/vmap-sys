@@ -44,8 +44,8 @@ const SavedReportPage = lazy(() => import('./pages/SavedReportPage').then((m) =>
 const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
 const StepsPage = lazy(() => import('./pages/StepsPage').then((m) => ({ default: m.StepsPage })));
 const TasksBoardPage = lazy(() => import('./pages/TasksBoardPage').then((m) => ({ default: m.TasksBoardPage })));
-const PartnersPage = lazy(() => import('./pages/PartnersPage').then((m) => ({ default: m.PartnersPage })));
-const HelpersPage = lazy(() => import('./pages/HelpersPage').then((m) => ({ default: m.HelpersPage })));
+// V80 (FR-80-11, FR-80-13): /partners and /helpers are the two sections of Who can help.
+const WhoCanHelpPage = lazy(() => import('./pages/WhoCanHelpPage').then((m) => ({ default: m.WhoCanHelpPage })));
 const HelpersCategoryRedirect = lazy(() => import('./pages/HelpersPage').then((m) => ({ default: m.HelpersCategoryRedirect })));
 const PartnerDetailPage = lazy(() => import('./pages/PartnerDetailPage').then((m) => ({ default: m.PartnerDetailPage })));
 const WorkStylePage = lazy(() => import('./pages/WorkStylePage').then((m) => ({ default: m.WorkStylePage })));
@@ -154,12 +154,13 @@ export function App() {
             <Route path="/steps/:recordId" element={<RecordDetailPage kind="step" />} />
             <Route path="/tasks" element={<TasksBoardPage />} />
             <Route path="/tasks/:recordId" element={<RecordDetailPage kind="task" />} />
-            <Route path="/partners" element={<PartnersPage />} />
+            <Route path="/who-can-help" element={<WhoCanHelpPage section="people" />} />
+            <Route path="/partners" element={<WhoCanHelpPage section="people" />} />
             <Route path="/partners/:partnerId" element={<PartnerDetailPage />} />
             <Route path="/work-style" element={<WorkStylePage />} />
             <Route path="/obstacles" element={<ObstaclesPage />} />
             {/* V38.1 (D-38.1-2, D-38.1-5): one Helpers page; the old category addresses open it filtered. */}
-            <Route path="/helpers" element={<HelpersPage />} />
+            <Route path="/helpers" element={<WhoCanHelpPage section="resources" />} />
             <Route path="/helpers/:category" element={<HelpersCategoryRedirect />} />
             <Route path="/communication" element={<CommunicationBuilderPage />} />
             <Route path="/reviews" element={<ReviewsPage />} />

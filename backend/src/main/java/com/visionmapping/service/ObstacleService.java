@@ -21,6 +21,7 @@ import com.visionmapping.entity.enums.HelpStatus;
 import com.visionmapping.entity.enums.ObstaclePlacement;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
@@ -28,6 +29,7 @@ import com.visionmapping.repository.HelperRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.ObstacleTypeGuess;
 import com.visionmapping.util.Pageables;
 import java.time.Clock;
 import java.time.Instant;
@@ -151,8 +153,8 @@ public class ObstacleService {
                 .user(lookup.currentUser())
                 .title(request.title())
                 .description(request.description())
-                .obstacleType(request.obstacleType())
-                .severity(request.severity())
+                .obstacleType(request.obstacleType() == null ? ObstacleTypeGuess.of(request.title()) : request.obstacleType())
+                .severity(request.severity() == null ? Severity.MEDIUM : request.severity())
                 .letterRank(request.letterRank())
                 .solution(request.solution())
                 .rootCause(request.rootCause())
@@ -172,7 +174,7 @@ public class ObstacleService {
                 .criticismOverstated(request.criticismOverstated())
                 .criticismDelivery(request.criticismDelivery())
                 .criticismSubstance(request.criticismSubstance())
-                .status(request.status())
+                .status(request.status() == null ? ObstacleStatus.OPEN : request.status())
                 .build();
         applyNewLinks(entity, request, policy);
         applyHelpers(entity, request.helpers());
@@ -209,8 +211,12 @@ public class ObstacleService {
         Obstacle entity = lookup.obstacle(id);
         entity.setTitle(request.title());
         entity.setDescription(request.description());
-        entity.setObstacleType(request.obstacleType());
-        entity.setSeverity(request.severity());
+        if (request.obstacleType() != null) {
+            entity.setObstacleType(request.obstacleType());
+        }
+        if (request.severity() != null) {
+            entity.setSeverity(request.severity());
+        }
         entity.setLetterRank(request.letterRank());
         entity.setSolution(request.solution());
         entity.setRootCause(request.rootCause());
@@ -231,7 +237,9 @@ public class ObstacleService {
         entity.setCriticismDelivery(request.criticismDelivery());
         entity.setCriticismSubstance(request.criticismSubstance());
         ObstacleStatus before = entity.getStatus();
-        entity.setStatus(request.status());
+        if (request.status() != null) {
+            entity.setStatus(request.status());
+        }
         applyUpdatedLinks(entity, request);
         applyHelpers(entity, request.helpers());
         prepareObstacle(entity);

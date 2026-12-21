@@ -1842,3 +1842,21 @@ additive (BR-66-1).
 
 Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
 
+## Get unstuck (V80)
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/v1/obstacles/{id}/ask-for-help` | `{ helperId?, personName?, subject?, messageBody, followUpDate?, markSent }` | Asks one person for help with the obstacle. `helperId` is a person or organization helper (added to the obstacle at To ask when it is not on it yet), or `personName` is found among the partners (case and spaces ignored) or added. Saves a request linked to the obstacle, the helper and the partner. `markSent: true` marks it sent with `followUpDate` (7 days ahead when empty), sets the helper to Asked from today and the partner to Contacted. Answers `{ obstacle, message }`. 404 for another user's obstacle or helper; 400 for a closed obstacle, no person, a helper that is not a person, or an empty message |
+
+Changes to existing resources:
+
+- `POST /api/v1/obstacles` needs only `title` and the step or task: `obstacleType` is guessed from the title (else
+  `OTHER`), `severity` is `MEDIUM`, `status` is `OPEN`. On `PUT`, a type, severity or status left out keeps what is
+  saved.
+- An obstacle has `nextStep` (`FIND_HELP`, `ASK`, `WAITING`, `FOLLOW_UP`, `CLOSE`; null once closed or archived) and
+  `nextStepHelperId`.
+- A helper has `lastAskedOn` (the latest day it was asked and has not answered) and, on create and update,
+  `partnerMatched` (true when a person or organization was linked to a partner with the same name instead of adding
+  one).
+
+No migration.
