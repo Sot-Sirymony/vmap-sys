@@ -101,13 +101,13 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     vi.mocked(getNavAttention).mockResolvedValue({ today: 12, blockingObstacles: 2, followUpsDue: 0, weeklyReviewDue: true, monthlyReviewDue: false });
     renderLayout('/today');
     const nav = within(sidebar());
-    expect(await nav.findByRole('link', { name: 'Today, 12 due' })).toHaveTextContent('9+');
+    expect(await nav.findByRole('link', { name: /^Today ?, 12 due$/ })).toHaveTextContent('9+');
     await openGroup('Get unstuck');
-    expect(nav.getByRole('link', { name: 'Obstacles, 2 blocking' })).toHaveTextContent('2');
+    expect(nav.getByRole('link', { name: /^Obstacles ?, 2 blocking$/ })).toHaveTextContent('2');
     // Zero shows nothing.
     expect(nav.getByRole('link', { name: 'Requests' })).toBeInTheDocument();
     await openGroup('Look back');
-    expect(nav.getByRole('link', { name: 'Weekly Review, due' })).toHaveTextContent('Due');
+    expect(nav.getByRole('link', { name: /^Weekly Review ?, due$/ })).toHaveTextContent('Due');
   });
 
   it('hides signals the person switched off (V77 FR-77-16)', async () => {

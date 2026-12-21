@@ -288,6 +288,8 @@ All four go with the review and with the account; none deletes plan data.
 | `POST /stages/0/complete`, `POST /stages/0/not-needed` | Finish or skip Boil it down, as for the other stages |
 
 **Build note (Phase 2):** finishing and skipping were built as `POST /ground/complete` and `POST /ground/not-needed`, not `/stages/0/...`, so the stage numbers 1 to 5 keep their meaning in the API and the export. There is no `GET /ground`: the review itself carries `ground`. Archived beliefs, parts and new answers come back with `POST .../{id}/restore`. Starting a review gains `boilItDown`; without it the stage is skipped.
+
+**Build note (Phases 3 to 6):** the size reasons come from the server in English words (for example "18 open items"); the fixed reasons have Khmer entries, the ones with a number do not yet. Stage 0 suggestions use the existing suggestion endpoints with stage 0, not new ones. The export keeps one Streamline sheet and adds a Streamline Beliefs sheet. The nav due counts were moved from `aria-label` to hidden text so the e2e axe checks pass.
 | `GET /streamline-reviews/preview` | Gains `size` and `sizeReasons` |
 
 ## 10. Risks and Mitigation Strategies

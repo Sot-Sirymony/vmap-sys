@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 82.0.0 — First principles in the Streamline review (in progress: phase 2 of 6 built)
+## 82.0.0 — First principles in the Streamline review (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 82.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v82.0.0.md) on the answers to D-82-1 to D-82-8
 (all option A).
@@ -34,6 +34,27 @@ Implements [BRD 82.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v82.0
   has `ground: null` and no Boil it down. A review with any Boil it down answer can no longer be cancelled.
   New endpoints under `/api/v1/streamline-reviews/{id}`: `/ground`, `/ground/complete`, `/ground/not-needed`,
   `/beliefs`, `/parts`, `/options`. Another user gets **404**, logged as a security event.
+- **Phase 3, the screens (FR-82-10 to FR-82-14):** a size check (`StreamlineSizeCheck`) marks a goal or step Big
+  (more than 10 open items or 40 open hours), New (started in the last 30 days, nothing finished) or Stuck (blocked,
+  more than 14 days late, or tasks taking twice as long), else Small, with the reasons in words. The start screen,
+  the rule cards and the AI picks show it; a Big, New or Stuck problem starts with Boil it down, a Small one can
+  still choose it. Boil it down is one panel in four parts: the real goal, your beliefs (one line each, Enter adds,
+  five question prompts, a mark per belief, limits with where they come from), what it is made of (the gap in
+  words) and new answers with Test it small. Drafts are kept in the browser until saved.
+- **Phase 4, what it feeds (FR-82-19 to FR-82-23):** migration `V163` adds `streamline_items.from_ground`. Finishing or
+  skipping Boil it down marks each item linked to an Inherited or Not sure belief as Not sure in stage 1, with the
+  belief as its reason, labelled "From Boil it down". The later stages show your real limits; the finished review
+  has an On one page summary to copy or print. Results count new answers tried and tests finished; the admin
+  report counts Boil it down use (hidden under 5 users). The Excel export gains two Streamline columns and a
+  Streamline Beliefs sheet.
+- **Phase 5, AI (FR-82-15 to FR-82-18):** migration `V164` lets suggestions use stage 0. AI suggests beliefs to check
+  (always added as Not sure) and parts (never a cost); names of people who set limits are replaced by "a person"
+  before anything goes to the model.
+- **Phase 6, checks:** Khmer first drafts for every new string (`khmerV82.test.ts`, `docs/km-review-v82.csv`), the
+  Streamline e2e walks Boil it down from start to the one-page summary, and the axe style matrix covers it. The
+  sidebar and bottom bar now give their due counts as hidden link text instead of an `aria-label`, so the visible
+  name matches what a screen reader hears (axe label-content-name-mismatch).
+- Backend 1551 tests (3 skipped); frontend 265 files, 2601 tests; Streamline e2e 14 tests pass.
 
 ## 81.0.0 — Weekly and monthly review made short (built and verified; awaiting UAT and Khmer review)
 

@@ -262,7 +262,7 @@ function NavRow({ item, active, collapsed, classic, onNavigate, label }: {
       end={item.to === '/'}
       selected={active}
       onClick={onNavigate}
-      aria-label={signal ? `${name}, ${signal.spoken}` : (collapsed ? name : undefined)}
+      aria-label={collapsed ? (signal ? `${name}, ${signal.spoken}` : name) : undefined}
       sx={{
         position: 'relative',
         minHeight: collapsed ? 44 : { xs: 44, md: 40 },
@@ -287,7 +287,7 @@ function NavRow({ item, active, collapsed, classic, onNavigate, label }: {
         <item.icon size={ICON_SIZE.nav} aria-hidden />
       </ListItemIcon>
       {!collapsed && (
-        <ListItemText primary={name}
+        <ListItemText primary={signal ? <>{name}<span className="sr-only">, {signal.spoken}</span></> : name}
           slotProps={{ primary: { noWrap: true, sx: { fontSize: 'var(--font-body-sm)', fontFamily: 'inherit' } } }} sx={{ minWidth: 0, my: 0 }} />
       )}
       {signal && !collapsed && (

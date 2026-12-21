@@ -13936,7 +13936,7 @@
             "type" : "integer",
             "format" : "int32",
             "maximum" : 5,
-            "minimum" : 1
+            "minimum" : 0
           }
         } ],
         "responses" : {
@@ -14023,7 +14023,7 @@
             "type" : "integer",
             "format" : "int32",
             "maximum" : 5,
-            "minimum" : 1
+            "minimum" : 0
           }
         }, {
           "name" : "language",
@@ -14121,7 +14121,7 @@
             "type" : "integer",
             "format" : "int32",
             "maximum" : 5,
-            "minimum" : 1
+            "minimum" : 0
           }
         } ],
         "requestBody" : {
@@ -56475,6 +56475,12 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "size" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -62167,6 +62173,18 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "size" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "sizeReasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -62191,6 +62209,12 @@
           },
           "detail" : {
             "type" : "string"
+          },
+          "size" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -62239,6 +62263,14 @@
           "noData" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "optionsTried" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "testsFinished" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -65484,6 +65516,25 @@
           },
           "refusedPerCompleted" : {
             "type" : "number"
+          },
+          "groundHidden" : {
+            "type" : "boolean"
+          },
+          "reviewsWithGround" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "beliefsInherited" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "testsCreated" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "testsFinished" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
