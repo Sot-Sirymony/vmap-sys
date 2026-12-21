@@ -36156,6 +36156,93 @@
         "security" : [ ]
       }
     },
+    "/api/v1/reviews/period" : {
+      "get" : {
+        "tags" : [ "Reviews" ],
+        "summary" : "What the plan says about a weekly or monthly review's period",
+        "description" : "V81 (FR-81-02): work completed in the period, work stuck and overdue today, and requests waiting for a reply. date is any day in the period; today when left out.",
+        "operationId" : "period",
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ]
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewPeriodResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reviews/due" : {
       "get" : {
         "tags" : [ "Due reviews" ],
@@ -48045,6 +48132,26 @@
           }
         }
       },
+      "ReviewDreamDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "decision" : {
+            "type" : "string",
+            "enum" : [ "KEEP", "REVISE", "PAUSE" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "decision", "dreamId" ]
+      },
       "ReviewRequest" : {
         "type" : "object",
         "properties" : {
@@ -48150,9 +48257,64 @@
             "type" : "string",
             "maxLength" : 2000,
             "minLength" : 0
+          },
+          "draft" : {
+            "type" : "boolean"
+          },
+          "topItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewTopItemRef"
+            },
+            "maxItems" : 3,
+            "minItems" : 0
+          },
+          "dreamDecisions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewDreamDecisionRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
           }
         },
-        "required" : [ "reviewDate", "reviewType" ]
+        "required" : [ "reviewType" ]
+      },
+      "ReviewTopItemRef" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "id", "kind" ]
+      },
+      "ReviewDreamDecisionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamCode" : {
+            "type" : "string"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          },
+          "decision" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
       },
       "ReviewResponse" : {
         "type" : "object",
@@ -48256,6 +48418,48 @@
           },
           "nextWeekFocus" : {
             "type" : "string"
+          },
+          "draft" : {
+            "type" : "boolean"
+          },
+          "topItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewTopItemResponse"
+            }
+          },
+          "dreamDecisions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewDreamDecisionResponse"
+            }
+          }
+        }
+      },
+      "ReviewTopItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -60455,6 +60659,144 @@
           }
         }
       },
+      "ReviewMissingItem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReviewPeriodItem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "obstacleId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "line" : {
+            "type" : "string"
+          },
+          "nextStep" : {
+            "type" : "string"
+          },
+          "nextStepHelperName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReviewPeriodResponse" : {
+        "type" : "object",
+        "properties" : {
+          "reviewType" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "end" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "completed" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewPeriodItem"
+            }
+          },
+          "stuck" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewPeriodItem"
+            }
+          },
+          "overdue" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewPeriodItem"
+            }
+          },
+          "waitingRequests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewWaitingRequest"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewMissingItem"
+            }
+          }
+        }
+      },
+      "ReviewWaitingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "followUpDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "followUpDue" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "DueReview" : {
         "type" : "object",
         "properties" : {
@@ -62388,6 +62730,12 @@
           "daysSinceActivity" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "weekTopItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewTopItemResponse"
+            }
           }
         }
       },

@@ -39,7 +39,9 @@ public record DailyPlanResponse(
         List<ItemRef> yesterdayFocus,
         // V71 (FR-71-09): whole days from the user's last plan activity (a step, task or
         // check-in change, as ActivityService reads it) to the date; 0 when there was some that day.
-        long daysSinceActivity
+        long daysSinceActivity,
+        // V81 (FR-81-22, D-81-3): this week's top three, chosen in last week's finished weekly review; empty without one.
+        List<ReviewResponse.ReviewTopItemResponse> weekTopItems
 ) {
 
     public DailyPlanResponse {
@@ -51,6 +53,7 @@ public record DailyPlanResponse(
         doneToday = Copies.list(doneToday);
         week = Copies.list(week);
         yesterdayFocus = Copies.list(yesterdayFocus);
+        weekTopItems = Copies.list(weekTopItems);
     }
 
     /** V55 (FR-55-03): the groups beyond Late, Due today and Done today, plus Focus's done count. */

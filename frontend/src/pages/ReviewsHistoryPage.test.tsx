@@ -2,20 +2,26 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
-import * as aiDailyApi from '../api/aiDailyApi';
 import * as dreamApi from '../api/dreamApi';
+import * as goalApi from '../api/goalApi';
 import * as reviewApi from '../api/reviewApi';
+import * as stepApi from '../api/stepApi';
+import * as taskApi from '../api/taskApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aReview, aVisionArea } from '../test/builders';
 import { renderPage } from '../test/render';
-import { ReviewsPage } from './ReviewsPage';
+import { localToday } from '../components/reviews/weeklyReviewModel';
+import { ReviewsHistoryPage } from './ReviewsHistoryPage';
 
 vi.mock('../api/aiApi');
 vi.mock('../api/aiDailyApi');
 vi.mock('../api/dreamApi');
+vi.mock('../api/goalApi');
 vi.mock('../api/reviewApi');
+vi.mock('../api/stepApi');
+vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 
 const allDiligence = {
@@ -44,16 +50,15 @@ async function chooseType(dialog: HTMLElement, type: string) {
   await userEvent.click(await screen.findByRole('option', { name: type }));
 }
 
-async function answer(dialog: HTMLElement, question: RegExp, choice: 'Yes' | 'No') {
-  await userEvent.click(within(within(dialog).getByRole('group', { name: question })).getByRole('button', { name: choice }));
-}
-
 // Long form pages: each test may take several seconds on a busy CI runner (COV-NFR-05).
-describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
+describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 30000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    answerEmptyLists([dreamApi, reviewApi, visionAreaApi]);
+    answerEmptyLists([dreamApi, goalApi, reviewApi, visionAreaApi, stepApi, taskApi]);
+    vi.mocked(reviewApi.getReviewPeriod).mockResolvedValue({
+      reviewType: 'WEEKLY', start: '2026-10-26', end: '2026-11-01', completed: [], stuck: [], overdue: [], waitingRequests: [],
+    });
     vi.mocked(reviewApi.listReviews).mockResolvedValue([weekly, daily, monthly]);
     vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 1, name: 'Career' }), aVisionArea({ id: 2, name: 'Health' })]);
     vi.mocked(dreamApi.listDreams).mockResolvedValue([
@@ -68,7 +73,7 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
   afterEach(() => setCurrentLanguage('en'));
 
   it('lists reviews newest first, with the diligence score when the checkup was done', async () => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     expect(await screen.findByText('A steady week', { selector: 'td, td *' })).toBeInTheDocument();
     const dates = screen.getAllByRole('row').slice(1).map((tableRow) => within(tableRow).queryAllByRole('cell')[2]?.textContent);
     expect(dates).toEqual(['Nov 6, 2026', 'Nov 1, 2026', 'Oct 31, 2026']);
@@ -78,11 +83,9 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
 
   it.each([
     ['Daily', ['What moved forward today?', 'What is delayed or blocked?', 'What is the single next action for tomorrow?']],
-    ['Weekly', ['Which goals moved this week?', 'Which tasks are overdue or blocked?', 'Which partner needs a follow-up?', 'What are the top 3 priorities for next week?']],
-    ['Monthly', ['Which dreams still matter?', 'Which dreams should be revised up, paused, or removed?', 'What new dreams, partners, or resources are missing?']],
     ['Quarterly', ['Are these still the right vision areas?', 'What worked and what failed this quarter?', 'What changes for next quarter?']],
   ])('shows the %s review questions', async (type, questions) => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     const dialog = await openNewReview();
     await chooseType(dialog, type);
@@ -92,8 +95,31 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
     }
   });
 
+  it('writes only daily and quarterly reviews in the form; weekly and monthly have their guided reviews (V81)', async () => {
+    renderPage(<ReviewsHistoryPage />);
+    await screen.findByText('A steady week', { selector: 'td, td *' });
+    const dialog = await openNewReview();
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Type' }));
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Daily', 'Quarterly']);
+  });
+
+  it('starts filtered to one type from a review page\'s Past reviews link', async () => {
+    renderPage(<ReviewsHistoryPage />, { route: '/reviews/history?type=WEEKLY' });
+    expect(await screen.findByText('A steady week', { selector: 'td, td *' })).toBeInTheDocument();
+    expect(screen.queryByText('Wrote two pages', { selector: 'td, td *' })).not.toBeInTheDocument();
+  });
+
+  it('edits a monthly review in the guided monthly review (FR-81-25)', async () => {
+    renderPage(<ReviewsHistoryPage />);
+    await screen.findByText('A steady week', { selector: 'td, td *' });
+    const monthlyRow = screen.getAllByRole('row').find((tableRow) => within(tableRow).queryByText('MONTHLY')) as HTMLElement;
+    await userEvent.click(within(monthlyRow).getByRole('button', { name: 'Review actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(await screen.findByRole('dialog', { name: 'Monthly review: 2026-10' })).toBeInTheDocument();
+  });
+
   it('saves a daily review without the diligence checkup', async () => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     const dialog = await openNewReview();
     await chooseType(dialog, 'Daily');
@@ -105,41 +131,12 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
 
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       reviewType: 'DAILY', summary: 'Finished the outline', nextActions: 'Write the methods', gratitudeNote: 'My supervisor',
-      diligenceClearVision: undefined, diligenceNote: undefined,
     })));
-  });
-
-  it('refuses a half-answered diligence checkup on a weekly review', async () => {
-    renderPage(<ReviewsPage />);
-    await screen.findByText('A steady week', { selector: 'td, td *' });
-    const dialog = await openNewReview();
-    await answer(dialog, DILIGENCE[0], 'Yes');
-    await answer(dialog, DILIGENCE[1], 'No');
-    expect(within(dialog).getByText('(2 of 10 answered so far)')).toBeInTheDocument();
-    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create review' }).at(-1)!);
-    expect(await screen.findByText('Answer every diligence question, or skip the whole checklist.')).toBeInTheDocument();
-    expect(reviewApi.createReview).not.toHaveBeenCalled();
-  });
-
-  it('saves a monthly review with every diligence answer and the checkup note', async () => {
-    renderPage(<ReviewsPage />);
-    await screen.findByText('A steady week', { selector: 'td, td *' });
-    const dialog = await openNewReview();
-    await chooseType(dialog, 'Monthly');
-    for (const [index, question] of DILIGENCE.entries()) {
-      await answer(dialog, question, index === 4 ? 'No' : 'Yes');
-    }
-    await userEvent.type(field(dialog, /^Checkup note/), 'Too much manual data entry');
-    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create review' }).at(-1)!);
-
-    await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
-      reviewType: 'MONTHLY', diligenceClearVision: true, diligenceSmarterRoute: false, diligenceQualityOutcome: true,
-      diligenceNote: 'Too much manual data entry', gratitudeNote: undefined,
-    })));
+    expect(vi.mocked(reviewApi.createReview).mock.calls[0][1]).not.toHaveProperty('diligenceClearVision');
   });
 
   it('offers only the dreams in the chosen vision area, and clears a dream from another area', async () => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     const dialog = await openNewReview();
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Dream' }));
@@ -152,70 +149,32 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
     expect(screen.queryByRole('option', { name: 'Run a marathon' })).not.toBeInTheDocument();
   });
 
-  it('fills a weekly review from the AI draft, which the participant then edits and saves', async () => {
-    vi.mocked(aiDailyApi.draftWeeklyReview).mockResolvedValue({
-      summary: 'Good progress on the concept note.', delayedTasks: 'Reference table', completedTasks: 'Search PubMed',
-      blockedTasks: 'Ethics form', lessonsLearned: 'Start earlier', nextActions: 'Email the mentor',
-    } as never);
-    renderPage(<ReviewsPage />);
-    await screen.findByText('A steady week', { selector: 'td, td *' });
-    const dialog = await openNewReview();
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Draft with AI' }));
-
-    expect(aiDailyApi.draftWeeklyReview).toHaveBeenCalledWith('token', 'en');
-    await waitFor(() => expect(field(dialog, /^Summary/)).toHaveValue('Good progress on the concept note.\n\nDelayed:\nReference table'));
-    expect(field(dialog, /^Completed Tasks/)).toHaveValue('Search PubMed');
-    expect(field(dialog, /^Blocked Tasks/)).toHaveValue('Ethics form');
-    expect(field(dialog, /^Lessons Learned/)).toHaveValue('Start earlier');
-    expect(field(dialog, /^Next Actions/)).toHaveValue('Email the mentor');
-    expect(reviewApi.createReview).not.toHaveBeenCalled();
-  });
-
-  it('shows why the AI draft failed', async () => {
-    vi.mocked(aiDailyApi.draftWeeklyReview).mockRejectedValue(new Error('AI help is temporarily unavailable.'));
-    renderPage(<ReviewsPage />);
-    await screen.findByText('A steady week', { selector: 'td, td *' });
-    const dialog = await openNewReview();
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Draft with AI' }));
-    expect(await within(dialog).findByText('AI help is temporarily unavailable.')).toBeInTheDocument();
-  });
-
-  it('offers the AI draft only for weekly reviews, and not at all while AI is off (AI-NFR-02)', async () => {
-    const { unmount } = renderPage(<ReviewsPage />);
-    await screen.findByText('A steady week', { selector: 'td, td *' });
-    let dialog = await openNewReview();
-    expect(await within(dialog).findByRole('button', { name: 'Draft with AI' })).toBeInTheDocument();
-    await chooseType(dialog, 'Daily');
-    expect(within(dialog).queryByRole('button', { name: 'Draft with AI' })).not.toBeInTheDocument();
-    unmount();
-
-    vi.mocked(aiApi.getAiStatus).mockResolvedValue({ reason: 'OFF' } as never);
-    renderPage(<ReviewsPage />);
-    await screen.findByText('A steady week', { selector: 'td, td *' });
-    dialog = await openNewReview();
-    await waitFor(() => expect(aiApi.getAiStatus).toHaveBeenCalled());
-    expect(within(dialog).getByText('Weekly review questions')).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: 'Draft with AI' })).not.toBeInTheDocument();
-  });
-
-  it('edits a review with its saved checkup answers, and never carries the gratitude note over', async () => {
-    renderPage(<ReviewsPage />);
+  it('edits a weekly review in the guided review with its saved checkup answers, and never carries the gratitude note over', async () => {
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(within(row('A steady week')).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Review' });
-    expect(field(dialog, /^Summary/)).toHaveValue('A steady week');
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-10-26' });
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Next' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    await userEvent.type(field(dialog, /What would you do differently/), 'Protect mornings');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Diligence checkup/ }));
     expect(within(within(dialog).getByRole('group', { name: DILIGENCE[0] })).getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Something you are grateful for/ }));
     expect(field(dialog, /grateful for/)).toHaveValue('');
-    await userEvent.type(field(dialog, /^Lessons Learned/), 'Protect mornings');
+    // A finished review is saved again, not kept as a draft.
+    expect(within(dialog).queryByRole('button', { name: 'Save and finish later' })).not.toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(reviewApi.updateReview).toHaveBeenCalledWith('token', 1, expect.objectContaining({
       reviewType: 'WEEKLY', lessonsLearned: 'Protect mornings', relatedDreamId: 1, diligenceSmarterRoute: false, diligenceExpeditious: false,
+      summary: 'A steady week', draft: false,
     })));
   });
 
   it('archives a review with a way to undo', async () => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(within(row('A steady week')).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
@@ -225,7 +184,7 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
   });
 
   it('filters by review type, dream and search, and says when nothing matches', async () => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(within(screen.getByText('Review Type', { selector: 'label' })).getByRole('combobox'));
     await userEvent.click(await screen.findByRole('option', { name: 'Daily' }));
@@ -239,7 +198,7 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
   });
 
   it('cancels an edit and starts the next review blank', async () => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(within(row('Wrote two pages')).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
@@ -247,12 +206,12 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
     await userEvent.click(within(editDialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit Review' })).not.toBeInTheDocument());
     const dialog = await openNewReview();
-    expect(within(dialog).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Weekly');
+    expect(within(dialog).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Daily');
     expect(field(dialog, /^Summary/)).toHaveValue('');
   });
 
   it('archives several reviews at once, and restores an archived one', async () => {
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Weekly review Nov 1, 2026' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Daily review Nov 6, 2026' }));
@@ -272,7 +231,7 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
 
   it('filters by vision area and rank', async () => {
     vi.mocked(reviewApi.listReviews).mockResolvedValue([{ ...weekly, relatedVisionAreaId: 1, letterRank: 'A' }, daily]);
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(within(screen.getByText('Vision Area', { selector: 'label' })).getByRole('combobox'));
     await userEvent.click(await screen.findByRole('option', { name: 'Health' }));
@@ -285,28 +244,37 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
 
   it('says when there are no reviews yet', async () => {
     vi.mocked(reviewApi.listReviews).mockResolvedValue([]);
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     expect(await screen.findByText('No reviews yet.')).toBeInTheDocument();
   });
 
   it('shows the review form in Khmer (COV-NFR-08)', async () => {
     setCurrentLanguage('km');
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(screen.getByRole('button', { name: 'បង្កើតការពិនិត្យ' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('ការត្រួតពិនិត្យការខិតខំ')).toBeInTheDocument();
+    expect(within(dialog).getByText('សង្ខេប')).toBeInTheDocument();
   });
 
   it('lists reviews a dream rhythm makes due and starts one with its type and dream filled in (V31 DC-FR-50)', async () => {
     vi.mocked(reviewApi.listDueReviews).mockResolvedValue([
       { dreamId: 2, dreamTitle: 'Run a marathon', reviewType: 'MONTHLY', dueSince: '2026-11-01' },
     ]);
-    renderPage(<ReviewsPage />);
+    renderPage(<ReviewsHistoryPage />);
+    // A due quarterly review opens the form with its dream; a due monthly one opens its guided review.
     expect(await screen.findByText(/Monthly review of "Run a marathon"/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Start this review' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Monthly');
-    expect(within(dialog).getByRole('combobox', { name: 'Dream' })).toHaveTextContent('Run a marathon');
+    // V81 (FR-81-17): a due monthly review opens the guided monthly review of this month, for its dream.
+    const month = localToday().slice(0, 7);
+    const dialog = await screen.findByRole('dialog', { name: `Monthly review: ${month}` });
+    expect(await within(dialog).findByRole('heading', { name: 'Your dreams' })).toBeInTheDocument();
+    for (let step = 0; step < 3; step += 1) {
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    }
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Finish review' }));
+    await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
+      reviewType: 'MONTHLY', draft: false, relatedDreamId: 2, relatedVisionAreaId: 2,
+    })));
   });
 });

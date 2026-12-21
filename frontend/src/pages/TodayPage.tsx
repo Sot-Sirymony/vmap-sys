@@ -49,6 +49,7 @@ import {
   type DayGroupName,
 } from '../components/today/todayModel';
 import { WeekStrip } from '../components/today/WeekStrip';
+import { WeekTopThree } from '../components/today/WeekTopThree';
 import { useTodayDay } from '../components/today/useTodayDay';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -337,6 +338,7 @@ export function TodayPage() {
                   }}>{tr('Not today')}</Button>
                 </Box>
               )}
+              <WeekTopThree items={plan.weekTopItems ?? []} onOpen={openItem} />
               {!nothingDue && (
                 <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
                   dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}

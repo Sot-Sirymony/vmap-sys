@@ -19,7 +19,7 @@ import { renderPage } from '../test/render';
 import { DreamsPage } from './DreamsPage';
 import { GoalsPage } from './GoalsPage';
 import { ObstaclesPage } from './ObstaclesPage';
-import { ReviewsPage } from './ReviewsPage';
+import { ReviewsHistoryPage } from './ReviewsHistoryPage';
 import { TasksBoardPage } from './TasksBoardPage';
 import { VisionAreasPage } from './VisionAreasPage';
 
@@ -49,7 +49,7 @@ const cases: [string, ComponentType, () => void][] = [
   ['Goals', GoalsPage, () => vi.mocked(goalApi.listGoals).mockResolvedValue(ranked((o) => aGoal({ ...o, title: `Goal ${o.id}` })))],
   ['Tasks', TasksBoardPage, () => vi.mocked(taskApi.listTasks).mockResolvedValue(ranked((o) => aTask({ ...o, title: `Task ${o.id}` })))],
   ['Obstacles', ObstaclesPage, () => vi.mocked(obstacleApi.listObstacles).mockResolvedValue(ranked((o) => anObstacle({ ...o, title: `Obstacle ${o.id}` })))],
-  ['Reviews', ReviewsPage, () => vi.mocked(reviewApi.listReviews).mockResolvedValue(ranked((o) => aReview(o)))],
+  ['Reviews', ReviewsHistoryPage, () => vi.mocked(reviewApi.listReviews).mockResolvedValue(ranked((o) => aReview(o)))],
 ];
 
 describe('letter rank filters', () => {

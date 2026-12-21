@@ -37,6 +37,7 @@ import org.springframework.data.web.PageableDefault;
 public class ReviewController {
 
     private final ReviewService service;
+    private final com.visionmapping.service.ReviewPeriodService periodService;
 
     @Operation(summary = "List reviews, one page at a time")
     @GetMapping
@@ -44,6 +45,17 @@ public class ReviewController {
             @RequestParam(defaultValue = "false") boolean includeArchived,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
         return ResponseEntity.ok(service.pageReviews(ArchiveFilter.of(includeArchived), pageable));
+    }
+
+    @Operation(summary = "What the plan says about a weekly or monthly review's period",
+            description = "V81 (FR-81-02): work completed in the period, work stuck and overdue today, and requests "
+                    + "waiting for a reply. date is any day in the period; today when left out.")
+    @GetMapping("/period")
+    public ResponseEntity<com.visionmapping.dto.response.ReviewPeriodResponse> period(
+            @RequestParam com.visionmapping.entity.enums.ReviewType type,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate date) {
+        return ResponseEntity.ok(periodService.period(type, date));
     }
 
     @Operation(summary = "Create a review")

@@ -17,6 +17,59 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 81.0.0 — Weekly and monthly review made short (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 6, on the answers to
+D-81-1 to D-81-6 (all option A).
+
+- **Phase 2, rules and data:** migration `V161` adds `reviews.draft` and the `review_top_items` and
+  `review_dream_decisions` tables. A review needs only its type: the date defaults to now in the user's time zone and
+  a weekly review to its week (FR-81-01). `GET /api/reviews/period` reads a weekly or monthly period from the plan:
+  work completed in it, work stuck or overdue today and requests waiting for a reply, each with the line saved when it
+  is ticked (FR-81-02, FR-81-04). A review links up to three open tasks or steps as the top three (FR-81-03). A
+  monthly review records Keep, Revise or Pause per dream, and Pause sets the dream to Paused once, when the review is
+  finished (FR-81-05). A weekly or monthly review can be saved as a draft, one per type and period; a draft does not
+  clear a due review, reset the weekly review prompt or count in Growth metrics (FR-81-06). The diligence checkup
+  stays all ten or none on every path (FR-81-07). Flow tests: `ReviewV81FlowTests`.
+- **Phase 3, guided weekly review:** Write this week's review, a due weekly review or editing a weekly review opens
+  one dialog with the week's figures folded at the top (FR-81-08) and five short sections: What moved, the week's
+  completed work ticked plus "Anything else that moved?" (FR-81-09); What is stuck, blocked and overdue work and
+  requests waiting for a reply, each with its next step as a link (FR-81-10); What I learned (FR-81-11); Next week's
+  top 3, chosen from open tasks and steps, overdue and due soon first, with a search, and next week's focus on Sunday
+  (FR-81-12); and Go deeper (optional), with the diligence checkup, gratitude, the top verse on Sunday and inner
+  blockers folded, and Finish review as the only solid button (FR-81-13). Each section shows "2 of 5", Back and Next;
+  closing or Esc with unsaved answers asks first, and Save and finish later keeps one draft for the week, shown as
+  Unfinished in the list (FR-81-14). Draft with AI still fills the sections (FR-81-15), and the weekly guide
+  questions are now the section titles (FR-81-16). An error keeps every answer. New components in
+  `frontend/src/components/reviews/`; Khmer first drafts in `docs/km-review-v81.csv` (90 strings with phase 4, 100 with phase 5).
+- **Phase 4, guided monthly review:** Write this month's review, a due monthly review or editing a monthly review
+  opens one dialog with the month's figures folded at the top (FR-81-17) and four sections. Your dreams shows each
+  active dream with its progress and Keep, Revise or Pause and a note; Pause asks first and sets the dream to Paused
+  when the review is finished, and Add a new dream opens the dream guide over the review (FR-81-18). What is missing
+  lists important gaps with no way to cover them and open obstacles with no helper, from a new `missing` list on the
+  monthly period, each with a link, and "What else is missing?" (FR-81-19). Streamline picks one open goal or step
+  (FR-81-20). Go deeper has the diligence checkup and gratitude (FR-81-21). After finishing, the review offers to
+  revise each dream marked Revise and to start the chosen Streamline review (D-81-4). Decisions are saved as links and
+  as summary lines; text the monthly review does not ask about is kept as written. Drafts work as for the week.
+- **Links from a guided review** (weekly and monthly) now open in a new tab, so unsaved answers are not lost.
+- **Phase 5, Today and past reviews:** the daily plan returns `weekTopItems`, the top three chosen in last week's
+  finished weekly review, and Today shows them inside Your day as "This week's top 3", one line each with its status
+  in words (FR-81-22). The Weekly and Monthly Review pages show the summary, the reviews due of that type and the last
+  three reviews, one line each, with **Past reviews** (FR-81-23). `/reviews/history` holds the table, filters,
+  archive and restore for every type; `/reviews` without a type opens it, and `?type=WEEKLY` and `?type=MONTHLY` keep
+  their pages (FR-81-24). Any weekly or monthly review opens in its guided review (FR-81-25); the old form now writes
+  only daily and quarterly reviews. `ReviewsPage.tsx` is split into the review pages, the past reviews page and shared
+  pieces in `components/reviews/` (NFR-81-07).
+- **Phase 6, verify (after merging V80):** What is stuck says each obstacle's V80 next step (Find help, Ask {name},
+  Follow up with {name}, Waiting on {name}, Close) from new `nextStep` and `nextStepHelperName` on the period.
+  Unfinished reviews are left out of the Excel export (NFR-81-06). The header says Monthly Review on the monthly page.
+  An unfinished review's Continue button is named "Continue the review of {date}". New checks: `ReviewV81VerifyTests`
+  (AC-81-08, the 1,000-task timing of NFR-81-05, the export), a keyboard-only weekly review test (NFR-81-04) and
+  `e2e/reviews.e2e.ts`, the weekly and monthly reviews in a real browser with axe and one solid button per section.
+  The BRD's build note maps each acceptance criterion to its test and holds a short UAT script.
+- **Not yet:** UAT and the Khmer review (`docs/km-review-v81.csv`, 101 strings). Open question 2 (the top three in the
+  Claude connector's `get_today`) is not answered, so the connector is unchanged.
+
 ## 80.0.0 — Get unstuck made easy (built; awaiting UAT and Khmer review)
 
 Implements [BRD 80.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v80.0.0.md), phases 2 to 6, on the

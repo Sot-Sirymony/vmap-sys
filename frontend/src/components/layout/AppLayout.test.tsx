@@ -177,6 +177,9 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     renderLayout('/reviews?type=MONTHLY');
     expect(within(sidebar()).getByRole('link', { name: 'Monthly Review' })).toHaveClass('Mui-selected');
     expect(within(sidebar()).getByRole('link', { name: 'Weekly Review' })).not.toHaveClass('Mui-selected');
+    // V81: the header names the same page.
+    expect(within(screen.getByRole('banner')).getByText('Monthly Review')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByText('Weekly Review')).not.toBeInTheDocument();
   });
 
   it('remembers folded groups on this device, but never hides the current page (V37 BR-37-3, BR-37-4)', async () => {

@@ -362,6 +362,9 @@ public class VisionMappingMapper {
                 .weekStart(entity.getWeekStart())
                 .topVerseId(entity.getTopVerseId())
                 .nextWeekFocus(entity.getNextWeekFocus())
+                .draft(entity.isDraft())
+                .topItems(java.util.List.of())
+                .dreamDecisions(java.util.List.of())
                 .build();
     }
 

@@ -52,6 +52,7 @@ const WorkStylePage = lazy(() => import('./pages/WorkStylePage').then((m) => ({ 
 const ObstaclesPage = lazy(() => import('./pages/ObstaclesPage').then((m) => ({ default: m.ObstaclesPage })));
 const CommunicationBuilderPage = lazy(() => import('./pages/CommunicationBuilderPage').then((m) => ({ default: m.CommunicationBuilderPage })));
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage })));
+const ReviewsHistoryPage = lazy(() => import('./pages/ReviewsHistoryPage').then((m) => ({ default: m.ReviewsHistoryPage })));
 const StreamlineListPage = lazy(() => import('./pages/StreamlineListPage').then((m) => ({ default: m.StreamlineListPage })));
 const StreamlineStartPage = lazy(() => import('./pages/StreamlineListPage').then((m) => ({ default: m.StreamlineStartPage })));
 const StreamlineReviewPage = lazy(() => import('./pages/StreamlineReviewPage').then((m) => ({ default: m.StreamlineReviewPage })));
@@ -164,6 +165,8 @@ export function App() {
             <Route path="/helpers/:category" element={<HelpersCategoryRedirect />} />
             <Route path="/communication" element={<CommunicationBuilderPage />} />
             <Route path="/reviews" element={<ReviewsPage />} />
+            {/* V81 (FR-81-24, D-81-6): every past review; /reviews without a type opens it. */}
+            <Route path="/reviews/history" element={<ReviewsHistoryPage />} />
             {/* V27: the Streamline review (BRD 27). */}
             <Route path="/streamline" element={<StreamlineListPage />} />
             <Route path="/streamline/new" element={<StreamlineStartPage />} />

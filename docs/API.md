@@ -509,6 +509,46 @@ Review types:
 - MONTHLY
 - QUARTERLY
 
+V81 phase 2 (BRD 81.0.0, FR-81-01 to FR-81-07):
+- `POST /reviews` needs only `reviewType`. `reviewDate` left out is now in the
+  user's time zone (on `PUT`, left out keeps the saved date). A new `WEEKLY`
+  review without `weekStart` is of the week of its `reviewDate`.
+- `draft` (boolean): `true` saves a `WEEKLY` or `MONTHLY` review unfinished
+  (other types answer 400 "Only a weekly or monthly review can be saved as a
+  draft."). Left out: finished on `POST`, kept on `PUT`. One draft per type and
+  period (the week, or the calendar month of `reviewDate`); a second answers 400
+  "You already have an unfinished weekly review for this week. Continue that
+  one." A draft does not clear a due review (`GET /reviews/due`), does not reset
+  the daily plan's weekly review prompt and is not counted in Growth metrics.
+  The diligence checkup is all ten or none for a draft too.
+- `topItems`: up to three `{ "kind": "TASK" | "STEP", "id": 12 }`, in order
+  (a fourth answers 400 "Choose up to three."). A newly chosen item must be
+  open; one already linked to the review stays when it is done or archived.
+  Left out keeps them; `[]` clears them. Another user's item answers 404.
+- `dreamDecisions` (`MONTHLY` only, else 400 "Dream decisions belong to a
+  monthly review."): `{ "dreamId", "decision": "KEEP" | "REVISE" | "PAUSE",
+  "note" }`, one per dream. Left out keeps them; `[]` clears them. `PAUSE` sets
+  the dream to Paused (through the usual dream status rules) when the review is
+  saved finished, and only once: saving the finished review again does not
+  pause a dream the user has since resumed.
+- Responses add `draft`, `topItems` (`kind`, `id`, `code`, `title`, `status`,
+  `done`, `archived`) and `dreamDecisions` (`dreamId`, `dreamCode`,
+  `dreamTitle`, `decision`, `note`).
+- `GET /reviews/period?type=WEEKLY|MONTHLY&date=YYYY-MM-DD` (`date` is any day
+  in the period, today when left out; other types answer 400): `start`, `end`,
+  `completed` (tasks and steps completed in the period, in the user's time
+  zone), `stuck` (open tasks and steps that are Blocked or held up by an open
+  obstacle, today; `reason` is the blocker reason or the obstacle's title,
+  `obstacleId` when an obstacle holds it up, with V80's `nextStep` (FIND_HELP,
+  ASK, WAITING, FOLLOW_UP or CLOSE) and `nextStepHelperName`), `overdue` (open tasks due before
+  today, not already in `stuck`) and `waitingRequests` (Sent or Followed up
+  requests: `subject`, `partnerName`, `followUpDate`, `followUpDue`). Each item
+  carries `line`, for example `T-004 Search PubMed`, the text saved in
+  `completedTasks` or `blockedTasks` when it is ticked (FR-81-04). A monthly
+  period also lists `missing` (FR-81-19, empty for a week): important gaps of
+  a dream with no way to cover them (`kind` GAP, with `dreamId` and
+  `dreamTitle`), then open obstacles with no helper (`kind` OBSTACLE).
+
 ### Obstacles
 
 ```text
@@ -950,7 +990,7 @@ the server's date is rejected for check-ins and habit checks.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/daily-plan?date=&tz=` | Due and overdue steps and tasks, attitude, habits, weekly review prompt. V52: also `late` (due before the date, oldest first), `dueToday` (most important first), `doneToday` (steps and tasks completed on the date, in the `tz` time zone, else the reminder time zone, else the server's), `nextDue` (first open item due after the date, or null) and `dailyReviewId` (the date's Daily review, or null). Each item carries `progressPercent`; each habit `lastSevenDays` (seven booleans, oldest first). `items` is kept for older clients. V55: also `groups` (`focus`, `focusDone`, `focusTotal`, `stuck`, `waiting`, `inProgress`, `comingUp`; each item in one group only, first match: Focus, Stuck, Waiting, Late, Due today, In progress, Coming up; Stuck and Waiting look 7 days ahead and include late items; `late` and `dueToday` no longer hold Focus, Stuck or Waiting items), `load` (`plannedHours` of Focus, Late and Due today, `unestimated` count, `dailyHours` = hours a week ÷ 5 or null), `week` (Monday to Sunday: `done`, `closed`, the done `items`), `focusPlanned` and `yesterdayFocus` (yesterday's unfinished Focus items). Each open item carries `details`: `estimatedHours`, `startedOn`, `blockerReason`, `nextAction`, `helpers`, `helpersAsked`, `obstacleId`, `followUpDate`, `followUpMessageId`, `dreamWhy`, `stepId`. V71: also `daysSinceActivity` (whole days since the latest change to one of the user's steps, tasks or check-ins, in the time zone used for the date; counted from the account's creation when there is none; never below 0), which Today uses to offer Catch up |
+| GET | `/api/daily-plan?date=&tz=` | Due and overdue steps and tasks, attitude, habits, weekly review prompt. V52: also `late` (due before the date, oldest first), `dueToday` (most important first), `doneToday` (steps and tasks completed on the date, in the `tz` time zone, else the reminder time zone, else the server's), `nextDue` (first open item due after the date, or null) and `dailyReviewId` (the date's Daily review, or null). Each item carries `progressPercent`; each habit `lastSevenDays` (seven booleans, oldest first). `items` is kept for older clients. V55: also `groups` (`focus`, `focusDone`, `focusTotal`, `stuck`, `waiting`, `inProgress`, `comingUp`; each item in one group only, first match: Focus, Stuck, Waiting, Late, Due today, In progress, Coming up; Stuck and Waiting look 7 days ahead and include late items; `late` and `dueToday` no longer hold Focus, Stuck or Waiting items), `load` (`plannedHours` of Focus, Late and Due today, `unestimated` count, `dailyHours` = hours a week ÷ 5 or null), `week` (Monday to Sunday: `done`, `closed`, the done `items`), `focusPlanned` and `yesterdayFocus` (yesterday's unfinished Focus items). Each open item carries `details`: `estimatedHours`, `startedOn`, `blockerReason`, `nextAction`, `helpers`, `helpersAsked`, `obstacleId`, `followUpDate`, `followUpMessageId`, `dreamWhy`, `stepId`. V71: also `daysSinceActivity` (whole days since the latest change to one of the user's steps, tasks or check-ins, in the time zone used for the date; counted from the account's creation when there is none; never below 0), which Today uses to offer Catch up. V81: also `weekTopItems`, this week's top three as chosen in the finished weekly review of the week before the date's week (`kind`, `id`, `code`, `title`, `status`, `done`, `archived`), empty without one |
 | PUT | `/api/daily-plan/{date}/focus` | V55: replace the day's Focus with `{ "items": [{ "kind": "STEP" \| "TASK", "id": 1 }] }`, at most 3, in the user's order; an empty list clears it. **204**. **400** for more than three; **404** when an item is not the user's own or is archived. Focus never changes an item |
 | GET, PUT | `/api/today-preferences` | V55: `{ "hiddenBlocks": ["CHECK_IN" \| "HABITS" \| "ALSO_TODAY" \| "WEEK" \| "WHY" \| "DAILY_LOG"], "startOnToday": false }`, stored on the user (all devices). V71: `DAILY_LOG` hides the Daily Log card (at most 6 blocks, duplicates kept once); new accounts start with `startOnToday` true |
 | GET | `/api/attitude-checkins` | Last 30 check-ins |

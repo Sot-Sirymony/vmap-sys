@@ -89,4 +89,14 @@ public interface CommunicationMessageRepository extends JpaRepository<Communicat
 
     /** V66 (BR-16): requests saved in a period. */
     long countByUser_IdAndArchivedFalseAndCreatedAtBetween(Long userId, java.time.Instant from, java.time.Instant to);
+
+    /** V81 (FR-81-02): requests sent and waiting for a reply, with their partner, follow-up first. */
+    @Query("""
+            select m from CommunicationMessage m left join fetch m.partner
+            where m.user.id = :userId and m.archived = false
+              and m.status in (com.visionmapping.entity.enums.CommunicationStatus.SENT,
+                               com.visionmapping.entity.enums.CommunicationStatus.FOLLOWED_UP)
+            order by m.followUpDate asc nulls last, m.id
+            """)
+    List<CommunicationMessage> findWaitingForReply(@Param("userId") Long userId);
 }

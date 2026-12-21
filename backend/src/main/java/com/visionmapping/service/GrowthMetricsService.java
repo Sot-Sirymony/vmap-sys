@@ -132,7 +132,7 @@ public class GrowthMetricsService {
         Map<Long, Integer> reviews = new HashMap<>();
         jdbc.query("""
                 select user_id, count(*) as reviews from reviews
-                 where review_type = 'WEEKLY' and archived = false and review_date >= ? and review_date < ?
+                 where review_type = 'WEEKLY' and archived = false and draft = false and review_date >= ? and review_date < ?
                  group by user_id
                 """, row -> {
                     reviews.put(row.getLong("user_id"), row.getInt("reviews"));

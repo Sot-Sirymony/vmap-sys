@@ -128,6 +128,10 @@ public class Review extends BaseAuditableEntity implements PlanLinked {
     @Column(name = "next_week_focus", length = 2000)
     private String nextWeekFocus;
 
+    /** V81 (FR-81-06): saved unfinished. A draft does not clear a due review and is not counted in Growth metrics. */
+    @Column(nullable = false)
+    private boolean draft;
+
     @Column(nullable = false)
     private boolean archived;
 }

@@ -92,4 +92,7 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     /** V66 (BR-08): the steps planned for one week. */
     List<VisionStep> findByUser_IdAndArchivedFalseAndPlannedWeek(Long userId, java.time.LocalDate plannedWeek);
+
+    /** V81 (FR-81-02): the user's steps in one status, for the review's "What is stuck". */
+    List<VisionStep> findByUser_IdAndArchivedFalseAndStatus(Long userId, com.visionmapping.entity.enums.WorkStatus status);
 }
