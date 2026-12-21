@@ -36,6 +36,7 @@ import {
   type StageActions,
 } from '../components/streamline/StreamlineStages';
 import { GroundStepLink, StreamlineGround } from '../components/streamline/StreamlineGround';
+import { StreamlineOnePage, StreamlineRealLimits } from '../components/streamline/StreamlineOnePage';
 import { previewPath } from '../components/streamline/StreamlineStart';
 import { StreamlineSuggestionsPanel } from '../components/streamline/StreamlineSuggestionsPanel';
 import { PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
@@ -382,6 +383,8 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         </Alert>
       )}
 
+      {/* V82 (FR-82-21): stages 2 to 5 are weighed against the checked limits. */}
+      {stage >= 2 && <StreamlineRealLimits review={review} />}
       {showLeft && left.length === 0 && <Typography variant="body2">{tr('Nothing left in this stage.')}</Typography>}
       {stage === 1 && <QuestionStage {...stageProps} />}
       {stage === 2 && <DeleteStage {...stageProps} />}
@@ -436,6 +439,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         <>
           {/* FR-46-14: the finish screen — the summary first, then what to do next. */}
           <SummaryCard review={review} token={token} advice={!coach} />
+          <StreamlineOnePage review={review} />
           {!coach && (
             <Box component="section" aria-label={tr('What next')} sx={{ ...surface('card'), display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }} data-testid="finish-actions">
               <MuiButton variant="contained" component={Link} to={anchorPath}>{review.anchorType === 'GOAL' ? tr('Open the goal') : tr('Open the step')}</MuiButton>
@@ -461,6 +465,8 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         <>
           {stageList}
           {review.status !== 'OPEN' && <SummaryCard review={review} token={token} advice={false} />}
+          {/* FR-82-22, FR-82-24: On one page once the review has ended, and for a coach at any time. */}
+          {(review.status !== 'OPEN' || coach) && <StreamlineOnePage review={review} />}
           {showGround ? groundPanel : stagePanel}
         </>
       )}

@@ -6816,3 +6816,10 @@ body:has(.dream-coach-fab) .page-shell {
 .obstacle-quick-add > :nth-child(2) {
   flex: 1 1 200px;
 }
+
+/* V82 (FR-82-22): Print on the one-page Streamline summary prints the page without its own buttons. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

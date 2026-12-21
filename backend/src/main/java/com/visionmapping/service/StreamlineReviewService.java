@@ -280,6 +280,7 @@ public class StreamlineReviewService {
                 || request.ownerUnnamed() != null;
         if (question) {
             review.requireUnlocked(1);
+            item.setFromGround(false);
             applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
                     request.ownerUnnamed(), selfName(review));
             if (request.partnerId() != null) {
@@ -362,6 +363,7 @@ public class StreamlineReviewService {
             if (item == null) {
                 throw new ResourceNotFoundException("Item not found in this review: " + id);
             }
+            item.setFromGround(false);
             applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
                     request.ownerUnnamed(), selfName(review));
         }
@@ -1077,7 +1079,7 @@ public class StreamlineReviewService {
                 item.getArchivedAt(), item.getRestoredAt(), task == null ? null : task.cycleTimeDays(),
                 delay == null ? null : delay.waitingDays(), delay == null ? null : delay.blockedDays(),
                 task != null && repeated.contains(normalise(task.getTitle())), task == null ? null : ruleBySource.get(task.getId()),
-                item.getRemindCadence(), item.getRemindDay(), item.isOwnerUnnamed());
+                item.getRemindCadence(), item.getRemindDay(), item.isOwnerUnnamed(), item.isFromGround());
     }
 
     private StreamlineResponses.Summary summary(StreamlineReview review, List<StreamlineItem> all, @Nullable BigDecimal cycleNow) {
@@ -1195,12 +1197,16 @@ public class StreamlineReviewService {
             if (review.getStatus() == StreamlineStatus.CANCELLED) {
                 continue;
             }
+            // V82 (FR-82-25): the real goal and the new answers of Boil it down, on every row of the review.
+            String options = groundViews.activeOptions(review).stream().map(com.visionmapping.entity.StreamlineOption::getText)
+                    .collect(Collectors.joining("; "));
             for (StreamlineItem item : items.findByReview_IdOrderByIdAsc(review.getId())) {
                 rows.add(List.of(review.getCode(), review.anchorTitle(), review.getStatus().name(), item.code(), item.title(),
                         value(item.getRequirementSource()), value(item.getVerdict()), value(item.getDecision()),
                         item.isSimplified() ? "Yes" : "", value(item.getSpeedLevers()), value(item.getAutomation()),
                         value(item.getArchivedAt()), value(item.getRestoredAt()), value(review.getOrigin()),
-                        item.isOwnerUnnamed() ? "Yes" : "", outcomes.getOrDefault(review.getId(), "")));
+                        item.isOwnerUnnamed() ? "Yes" : "", outcomes.getOrDefault(review.getId(), ""),
+                        value(review.getRealGoal()), options));
             }
         }
         return rows;

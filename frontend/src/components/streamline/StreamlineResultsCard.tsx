@@ -29,6 +29,10 @@ export function StreamlineResultsCard({ token, participantId }: { token: string;
     [tr('After 90 days'), tr('{faster} faster · {slower} slower · {same} the same · {noData} not enough data',
       { faster: results.faster, slower: results.slower, same: results.same, noData: results.noData })],
   ];
+  // V82 (FR-82-23): only once a new answer from Boil it down has been tried.
+  if ((results.optionsTried ?? 0) > 0) {
+    figures.push([tr('New answers tried'), tr('{tried} tried · {finished} tests finished', { tried: results.optionsTried ?? 0, finished: results.testsFinished ?? 0 })]);
+  }
   return (
     <Box component="section" aria-label={participantId === undefined ? tr('Your Streamline results') : tr('Streamline results')}
       sx={{ ...surface('card'), display: 'grid', gap: 1.5 }}>

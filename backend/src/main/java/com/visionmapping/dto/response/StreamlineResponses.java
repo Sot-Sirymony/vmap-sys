@@ -71,9 +71,16 @@ public final class StreamlineResponses {
             RepeatCadence remindCadence,
             Integer remindDay,
             // V45 (BR-45-03): the owner is a role or an organisation, not a named person.
-            boolean ownerUnnamed) {
+            boolean ownerUnnamed,
+            // V82 (FR-82-20): the answer was started from a Boil it down belief ("From Boil it down").
+            boolean fromGround) {
         public Item {
             speedLevers = Copies.list(speedLevers);
+        }
+
+        /** The pre-V82 shape: not from Boil it down. */
+        public Item(Long id, String kind, Long stepId, Long taskId, Long parentStepId, String code, String title, WorkStatus status, boolean archived, BigDecimal estimatedHours, String requirementOwner, RequirementSource requirementSource, Long partnerId, String whyNeeded, StreamlineVerdict verdict, StreamlineDecision decision, Long mergeIntoItemId, String keepReason, boolean simplified, String simplifyNote, List<SpeedLever> speedLevers, AutomationChoice automation, Long delegatePartnerId, boolean archivedWithParent, Instant archivedAt, Instant restoredAt, BigDecimal cycleTimeDays, BigDecimal waitingDays, BigDecimal blockedDays, boolean repeatCandidate, Long repeatRuleId, RepeatCadence remindCadence, Integer remindDay, boolean ownerUnnamed) {
+            this(id, kind, stepId, taskId, parentStepId, code, title, status, archived, estimatedHours, requirementOwner, requirementSource, partnerId, whyNeeded, verdict, decision, mergeIntoItemId, keepReason, simplified, simplifyNote, speedLevers, automation, delegatePartnerId, archivedWithParent, archivedAt, restoredAt, cycleTimeDays, waitingDays, blockedDays, repeatCandidate, repeatRuleId, remindCadence, remindDay, ownerUnnamed, false);
         }
     }
 
@@ -288,7 +295,15 @@ public final class StreamlineResponses {
             int faster,
             int slower,
             int same,
-            int noData) {
+            int noData,
+            // V82 (FR-82-23): new answers from Boil it down that were tested, and the tests finished.
+            long optionsTried,
+            long testsFinished) {
+        /** The pre-V82 shape. */
+        public Results(int completed, int withResult, int pending, long cut, long broughtBack, long netRemoved, BigDecimal hoursRemoved,
+                       int faster, int slower, int same, int noData) {
+            this(completed, withResult, pending, cut, broughtBack, netRemoved, hoursRemoved, faster, slower, same, noData, 0, 0);
+        }
     }
 
     /**
@@ -328,7 +343,13 @@ public final class StreamlineResponses {
             // V46 (FR-46-20): median days from start to finish, and refused "Done" per completed review;
             // null (hidden) when the completed reviews come from fewer than 5 users.
             BigDecimal medianDaysToFinish,
-            BigDecimal refusedPerCompleted) {
+            BigDecimal refusedPerCompleted,
+            // V82 (FR-82-26): Boil it down counts; null (hidden) when the reviews that used it come from fewer than 5 users.
+            boolean groundHidden,
+            Long reviewsWithGround,
+            Long beliefsInherited,
+            Long testsCreated,
+            Long testsFinished) {
         public Report {
             origins = Copies.list(origins);
             stages = Copies.list(stages);

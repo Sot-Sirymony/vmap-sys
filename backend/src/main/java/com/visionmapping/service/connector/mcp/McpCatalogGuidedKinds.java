@@ -68,7 +68,9 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
         return McpCatalogKind.builder()
                 .name("streamline_review").store("STREAMLINE").label("Streamline review")
                 .description("A five-stage review of a goal or step (V27): question every requirement, delete, simplify, speed "
-                        + "up, then automate. Go stage by stage with the user and save each answer.")
+                        + "up, then automate. Go stage by stage with the user and save each answer. Since V82 a review may start "
+                        + "with Boil it down (ground: the real goal, beliefs, parts and new answers); read it here, the user changes it "
+                        + "in the app.")
                 .list(query -> streamline.list())
                 .get(streamline::get)
                 .actions(actions(

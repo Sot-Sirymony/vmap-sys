@@ -61,6 +61,10 @@ public class StreamlineItem extends BaseAuditableEntity {
     /** V45 (BR-45-03): the owner is a role or an organisation, not a named person ("Unnamed"). */
     @Column(name = "owner_unnamed", nullable = false)
     private boolean ownerUnnamed;
+
+    /** V82 (FR-82-20): the stage 1 answer was started from a Boil it down belief; cleared when the user answers. */
+    @Column(name = "from_ground", nullable = false)
+    private boolean fromGround;
     @Column(name = "why_needed", length = 300)
     private String whyNeeded;
     @Enumerated(EnumType.STRING)

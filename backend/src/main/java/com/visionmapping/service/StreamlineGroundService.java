@@ -14,9 +14,11 @@ import com.visionmapping.entity.StreamlinePart;
 import com.visionmapping.entity.StreamlineItem;
 import com.visionmapping.entity.StreamlineReview;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.BeliefBasis;
 import com.visionmapping.entity.enums.LimitSource;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.StreamlineStageState;
+import com.visionmapping.entity.enums.StreamlineVerdict;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
@@ -59,6 +61,8 @@ public class StreamlineGroundService {
     static final int MAX_PARTS = 12;
     static final int MAX_OPTIONS = 5;
     static final String TARGET = "Streamline review";
+    /** The length of an item's "why" (V27). */
+    static final int WHY_MAX = 300;
     static final String NOT_PART = "This review started before Boil it down, so it has no Boil it down stage.";
 
     private final EntityLookup lookup;
@@ -294,6 +298,7 @@ public class StreamlineGroundService {
         }
         review.setGroundState(StreamlineStageState.DONE);
         review.setGroundReason(null);
+        carryIntoQuestion(review);
         return reviewService.get(reviewId);
     }
 
@@ -301,7 +306,26 @@ public class StreamlineGroundService {
         StreamlineReview review = pending(reviewId);
         review.setGroundState(StreamlineStageState.NOT_NEEDED);
         review.setGroundReason(request.reason().strip());
+        carryIntoQuestion(review);
         return reviewService.get(reviewId);
+    }
+
+    /**
+     * FR-82-20: on entering stage 1, an item linked to an Inherited or Not sure
+     * belief, and not answered yet, starts at Not sure with the belief as its why.
+     * The first such belief wins; the user can change the answer as any other.
+     */
+    private void carryIntoQuestion(StreamlineReview review) {
+        for (StreamlineBelief belief : views.activeBeliefs(review)) {
+            StreamlineItem item = belief.getItem();
+            if (item == null || belief.getBasis() == null || belief.getBasis() == BeliefBasis.CHECKED
+                    || item.getVerdict() != null || item.getWhyNeeded() != null) {
+                continue;
+            }
+            item.setVerdict(StreamlineVerdict.NOT_SURE);
+            item.setWhyNeeded(truncate(belief.getText(), WHY_MAX));
+            item.setFromGround(true);
+        }
     }
 
     // ---------- Lookups ----------

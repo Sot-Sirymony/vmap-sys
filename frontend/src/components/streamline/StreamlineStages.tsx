@@ -215,6 +215,8 @@ function QuestionRow({ item, readOnly, actions, failure, selected, onToggle, onS
             <Checkbox checked={selected} onChange={onToggle} slotProps={{ input: { 'aria-label': tr('Select {code}', { code: item.code }) } }} />
           )}
           <ItemTitle item={item} />
+          {/* V82 (FR-82-20): started from a Boil it down belief; the user answers it as any other. */}
+          {item.fromGround && <Typography variant="caption" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} data-testid="from-ground">{tr('From Boil it down')}</Typography>}
         </Box>
         {!readOnly && onSelectTasks && <Button variant="secondary" onClick={onSelectTasks}>{tr('Select its tasks')}</Button>}
       </Box>

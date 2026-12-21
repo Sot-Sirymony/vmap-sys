@@ -7,9 +7,12 @@ import com.visionmapping.entity.StreamlinePart;
 import com.visionmapping.entity.StreamlineReview;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.StreamlineBeliefRepository;
 import com.visionmapping.repository.StreamlineOptionRepository;
 import com.visionmapping.repository.StreamlinePartRepository;
+import com.visionmapping.repository.StreamlineReviewRepository;
+import com.visionmapping.service.support.EntityLookup;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -33,6 +36,8 @@ public class StreamlineGroundViews {
     private final StreamlineBeliefRepository beliefs;
     private final StreamlinePartRepository parts;
     private final StreamlineOptionRepository options;
+    private final StreamlineReviewRepository reviewRepository;
+    private final EntityLookup lookup;
 
     /** The stage, or null for a review started before V82. */
     public StreamlineResponses.@Nullable Ground view(StreamlineReview review) {
@@ -104,5 +109,65 @@ public class StreamlineGroundViews {
                 task != null ? task.getCode() : step != null ? step.getCode() : null,
                 task != null ? task.getStatus() : step != null ? step.getStatus() : null,
                 task != null ? task.getDueDate() : step != null ? step.getTargetDate() : null);
+    }
+
+    /** FR-82-23, FR-82-26: what Boil it down left behind in some reviews. */
+    public record Counts(long withGround, long users, long beliefsInherited, long testsCreated, long testsFinished) {
+    }
+
+    /** Counts over the given reviews: those whose Boil it down is done, their inherited beliefs, and their tests. */
+    public Counts counts(List<StreamlineReview> reviews) {
+        long withGround = 0;
+        long inherited = 0;
+        long created = 0;
+        long finished = 0;
+        java.util.Set<Long> users = new java.util.HashSet<>();
+        for (StreamlineReview review : reviews) {
+            if (review.getGroundState() != com.visionmapping.entity.enums.StreamlineStageState.DONE) {
+                continue;
+            }
+            withGround++;
+            users.add(review.getUser().getId());
+            inherited += activeBeliefs(review).stream()
+                    .filter(belief -> belief.getBasis() == com.visionmapping.entity.enums.BeliefBasis.INHERITED).count();
+            for (StreamlineOption option : activeOptions(review)) {
+                if (option.getTestTask() != null || option.getTestStep() != null) {
+                    created++;
+                    WorkStatus status = option.getTestTask() != null ? option.getTestTask().getStatus() : option.getTestStep().getStatus();
+                    if (status == WorkStatus.COMPLETED) {
+                        finished++;
+                    }
+                }
+            }
+        }
+        return new Counts(withGround, users.size(), inherited, created, finished);
+    }
+
+    /**
+     * FR-82-25: one row per active belief of the user's reviews, for the "Streamline Beliefs" sheet:
+     * review code, belief, basis, limit source (with the person's name as typed), linked item code.
+     */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<List<Object>> exportBeliefRows() {
+        List<List<Object>> rows = new ArrayList<>();
+        for (StreamlineReview review : reviewRepository.findByUser_IdOrderByStartedAtDescIdDesc(lookup.userId())) {
+            if (review.getStatus() == com.visionmapping.entity.enums.StreamlineStatus.CANCELLED || review.getGroundState() == null) {
+                continue;
+            }
+            for (StreamlineBelief belief : activeBeliefs(review)) {
+                String source = "";
+                if (belief.isLimit()) {
+                    source = belief.getLimitSource() == null ? "NOT_SURE" : belief.getLimitSource().name();
+                    if (belief.getOwnerName() != null) {
+                        source += " (" + belief.getOwnerName() + ")";
+                    } else if (belief.isOwnerUnnamed()) {
+                        source += " (a role)";
+                    }
+                }
+                rows.add(List.of(review.getCode(), belief.getText(), belief.getBasis() == null ? "" : belief.getBasis().name(), source,
+                        belief.getItem() == null ? "" : belief.getItem().code()));
+            }
+        }
+        return rows;
     }
 }

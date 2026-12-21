@@ -61,6 +61,7 @@ public class StreamlineResults {
     private final StreamlineReviewResultRepository results;
     private final TaskRepeatRuleRepository repeatRules;
     private final StreamlineReviewService reviewService;
+    private final StreamlineGroundViews groundViews;
     private final PermissionService permissions;
     private final EntityLookup lookup;
     private final Clock clock;
@@ -174,9 +175,12 @@ public class StreamlineResults {
             }
         }
         int withResult = fixed.size();
+        // V82 (FR-82-23): the new answers tried in completed reviews, and the tests finished.
+        StreamlineGroundViews.Counts ground = groundViews.counts(reviews.findByUser_IdOrderByStartedAtDescIdDesc(userId).stream()
+                .filter(review -> review.getStatus() == StreamlineStatus.COMPLETED).toList());
         return new StreamlineResponses.Results(completed, withResult, completed - withResult, cut, back, cut - back,
                 hours.setScale(2, RoundingMode.HALF_UP), outcomes.getOrDefault("FASTER", 0), outcomes.getOrDefault("SLOWER", 0),
-                outcomes.getOrDefault("SAME", 0), outcomes.getOrDefault("NO_DATA", 0));
+                outcomes.getOrDefault("SAME", 0), outcomes.getOrDefault("NO_DATA", 0), ground.testsCreated(), ground.testsFinished());
     }
 
     // ---------- FR-45-05: the product owner's report ----------
@@ -254,13 +258,19 @@ public class StreamlineResults {
         BigDecimal refused = uxHidden ? null : BigDecimal.valueOf(finished.stream().mapToLong(StreamlineReview::getRefusedCompletions).sum())
                 .divide(BigDecimal.valueOf(finished.size()), 1, RoundingMode.HALF_UP);
 
+        // V82 (FR-82-26): Boil it down, hidden like the other breakdowns.
+        StreamlineGroundViews.Counts ground = groundViews.counts(started);
+        boolean groundHidden = ground.users() < MIN_GROUP;
+
         return new StreamlineResponses.Report(period, users.size(), started.size(), completed, abandoned, origins, stages,
                 resultsHidden, resultsHidden ? null : (long) fixed.size(), net, hours,
                 resultsHidden ? null : outcomes.getOrDefault("FASTER", 0L),
                 resultsHidden ? null : outcomes.getOrDefault("SLOWER", 0L),
                 resultsHidden ? null : outcomes.getOrDefault("NO_DATA", 0L),
                 methodHidden, methodHidden ? null : number(owners, 1), methodHidden ? null : number(owners, 2),
-                methodHidden ? null : withHint, cancelled, medianDays, refused);
+                methodHidden ? null : withHint, cancelled, medianDays, refused,
+                groundHidden, groundHidden ? null : ground.withGround(), groundHidden ? null : ground.beliefsInherited(),
+                groundHidden ? null : ground.testsCreated(), groundHidden ? null : ground.testsFinished());
     }
 
     private static final long MINUTES_PER_DAY = 24L * 60;

@@ -63,6 +63,8 @@ export type StreamlineItem = {
   remindDay?: number | null;
   /** V45 (BR-45-03): the owner is a role or an organisation, not a named person. */
   ownerUnnamed?: boolean;
+  /** V82 (FR-82-20): the answer was started from a Boil it down belief. */
+  fromGround?: boolean;
 };
 
 export type StreamlineSummary = {
@@ -366,6 +368,9 @@ export type StreamlineResults = {
   slower: number;
   same: number;
   noData: number;
+  /** V82 (FR-82-23): new answers from Boil it down that were tested, and the tests finished. */
+  optionsTried?: number;
+  testsFinished?: number;
 };
 
 /** V45 (FR-45-05): one row of the report; counts are null when the group has fewer than 5 users. */
@@ -396,4 +401,10 @@ export type StreamlineReport = {
   /** V46 (FR-46-20): null when the completed reviews come from fewer than 5 users. */
   medianDaysToFinish?: number | null;
   refusedPerCompleted?: number | null;
+  /** V82 (FR-82-26): Boil it down; the counts are null when fewer than 5 users used it. */
+  groundHidden?: boolean;
+  reviewsWithGround?: number | null;
+  beliefsInherited?: number | null;
+  testsCreated?: number | null;
+  testsFinished?: number | null;
 };
