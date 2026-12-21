@@ -6777,3 +6777,16 @@ h4 {
     min-width: 44px;
   }
 }
+
+/* V78 (FR-78-07): while the floating coach button shows, the page ends with room
+   for it, so it never covers the last table column, a card corner or a button.
+   The button is 56px, 24px from the bottom (88px on phones, above the bottom bar). */
+body:has(.dream-coach-fab) .page-shell {
+  padding-bottom: 96px;
+}
+
+@media (max-width: 899.95px) {
+  body:has(.dream-coach-fab) .page-shell {
+    padding-bottom: 160px;
+  }
+}

@@ -571,7 +571,7 @@ export function SavedReportPage() {
           {isDraft ? (
             !saved.archived && <Button onClick={continuePreparing}>{tr('Continue preparing')}</Button>
           ) : (
-            <Button onClick={openSharing}>{tr('Share or download')}</Button>
+            <Button variant="secondary" onClick={openSharing}>{tr('Share or download')}</Button>
           )}
           <IconButton aria-label={tr('More actions')} aria-haspopup="menu" aria-expanded={Boolean(menu)} onClick={(event) => setMenu(event.currentTarget)}
             disabled={busy}>

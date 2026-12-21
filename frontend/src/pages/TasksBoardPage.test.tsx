@@ -269,6 +269,9 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     vi.mocked(taskApi.listTasks).mockResolvedValue([]);
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     expect(await screen.findByText('No tasks yet')).toBeInTheDocument();
+    // V78 (FR-78-08): Create task stays the one solid button; the empty state's is an outline button.
+    expect(screen.getByRole('button', { name: 'Create task' })).toHaveClass('MuiButton-contained');
+    expect(screen.getByRole('button', { name: 'Create your first task' })).toHaveClass('MuiButton-outlined');
   });
 
   it('opens the create form from the dashboard’s "New Task" link, once', async () => {

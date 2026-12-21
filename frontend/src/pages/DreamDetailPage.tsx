@@ -504,7 +504,7 @@ export function DreamDetailPage() {
         <EmptyState
           headline={tr('No dreams on the map yet')}
           icon={DreamsIcon}
-          action={<Button type="button" onClick={() => openNewDream(filterVisionAreaId)}>{tr('Create your first dream')}</Button>}
+          action={<Button type="button" variant="secondary" onClick={() => openNewDream(filterVisionAreaId)}>{tr('Create your first dream')}</Button>}
         >
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}
         </EmptyState>

@@ -54,6 +54,8 @@ describe('StreamlineListPage (SR-FR-11)', () => {
     expect(card).toHaveTextContent('Compare loans');
     expect(card).toHaveTextContent('Stage 2 of 5: Delete · 3 left');
     expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/streamline/5');
+    // V78 (FR-78-08): the first Continue is the one solid button; suggestions use outline buttons.
+    expect(within(card).getByRole('link', { name: 'Continue' })).toHaveClass('MuiButton-contained');
     const past = screen.getByRole('region', { name: 'Past reviews' });
     expect(within(past).getByText('Completed')).toBeInTheDocument();
     expect(within(past).getByText('Stopped')).toBeInTheDocument();
@@ -61,6 +63,9 @@ describe('StreamlineListPage (SR-FR-11)', () => {
     expect(screen.getByText('Steps 9 → 4 · 5 cut · 1 brought back')).toBeInTheDocument();
     const cards = screen.getByRole('region', { name: 'Worth streamlining' });
     expect(within(cards).getByText(/Many open steps — 9 open steps/)).toBeInTheDocument();
+    for (const button of within(cards).getAllByRole('button', { name: 'Run a Streamline review' })) {
+      expect(button).toHaveClass('MuiButton-outlined');
+    }
   });
 
   it('opens the start preview from a suggestion, keeping its rule; nothing starts yet (V46 FR-46-02)', async () => {

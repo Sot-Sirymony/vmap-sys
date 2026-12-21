@@ -737,9 +737,9 @@ export function StepsPage() {
           icon={StepsIcon}
           action={
             goals.length === 0 ? (
-              <Button type="button" onClick={() => navigate('/goals?create=goal')}>{tr('Create a goal first')}</Button>
+              <Button type="button" variant="secondary" onClick={() => navigate('/goals?create=goal')}>{tr('Create a goal first')}</Button>
             ) : (
-              <Button type="button" onClick={() => setCreateOpen(true)}>{tr('Create your first step')}</Button>
+              <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first step')}</Button>
             )
           }
         >
