@@ -13,7 +13,7 @@ export function personHelpStatus(partnerId: number, helpers: Helper[]): string {
     return tr('To ask');
   }
   if (total('asked') > 0) {
-    const last = theirs.map((helper) => helper.lastAskedOn ?? '').sort().at(-1);
+    const last = theirs.map((helper) => helper.lastAskedOn ?? '').sort((a, b) => a.localeCompare(b)).at(-1);
     return last ? tr('Asked on {date}', { date: formatDay(last) }) : tr('Asked');
   }
   if (total('helping') > 0) {
