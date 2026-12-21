@@ -499,7 +499,7 @@ export function CommunicationBuilderPage() {
           columns={columns}
           // V48 (FR-48-17): an empty list says where messages come from, with the button.
           emptyMessage={hasFilters ? tr('No messages match these filters.') : tr('No messages yet. Messages start from a helper or partner: Write a message.')}
-          emptyAction={hasFilters ? undefined : <Button type="button" onClick={openWriting}>{tr('Write a message')}</Button>}
+          emptyAction={hasFilters ? undefined : <Button type="button" variant="secondary" onClick={openWriting}>{tr('Write a message')}</Button>}
           rowClassName={(message) => (message.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per message on a phone.
           mobileCard={(message) => (

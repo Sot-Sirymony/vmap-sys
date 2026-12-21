@@ -201,6 +201,15 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     expect(currentLocation()).toBe('/dreams?create=dream');
   });
 
+  it('opens the create form from the empty state (FR-78-08)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([]);
+    renderPage(<GoalsPage />);
+    const first = await screen.findByRole('button', { name: 'Create your first goal' });
+    expect(first).toHaveClass('MuiButton-outlined');
+    await userEvent.click(first);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
   it('filters by vision area, dream, status, priority and target date range', async () => {
     renderPage(<GoalsPage />);
     await screen.findByText('Prepare one concept note');

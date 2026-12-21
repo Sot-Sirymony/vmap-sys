@@ -525,7 +525,7 @@ export function HelpersPage() {
         <EmptyState
           headline={obstacleId ? tr('This obstacle has no helpers yet.') : tr('No helpers yet')}
           icon={Icon}
-          action={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add your first helper')}</Button>}
+          action={<Button variant="secondary" onClick={() => setEditing({ kind: 'new' })}>{tr('Add your first helper')}</Button>}
         >
           {tr('No helpers here yet. Add one, or add them from an obstacle.')}
         </EmptyState>

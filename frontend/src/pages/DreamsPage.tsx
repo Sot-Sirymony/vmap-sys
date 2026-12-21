@@ -851,9 +851,9 @@ export function DreamsPage() {
           icon={DreamsIcon}
           action={
             visionAreas.length === 0 ? (
-              <Button type="button" onClick={() => navigate('/vision-areas?create=area')}>{tr('Create a vision area first')}</Button>
+              <Button type="button" variant="secondary" onClick={() => navigate('/vision-areas?create=area')}>{tr('Create a vision area first')}</Button>
             ) : (
-              <Button type="button" onClick={() => setWizardOpen(true)}>{tr('Start your first dream')}</Button>
+              <Button type="button" variant="secondary" onClick={() => setWizardOpen(true)}>{tr('Start your first dream')}</Button>
             )
           }
         >

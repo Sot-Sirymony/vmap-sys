@@ -790,9 +790,9 @@ export function GoalsPage() {
           icon={GoalsIcon}
           action={
             dreams.length === 0 ? (
-              <Button type="button" onClick={() => navigate('/dreams?create=dream')}>{tr('Create a dream first')}</Button>
+              <Button type="button" variant="secondary" onClick={() => navigate('/dreams?create=dream')}>{tr('Create a dream first')}</Button>
             ) : (
-              <Button type="button" onClick={() => setCreateOpen(true)}>{tr('Create your first goal')}</Button>
+              <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first goal')}</Button>
             )
           }
         >
@@ -864,7 +864,7 @@ export function GoalsPage() {
                       </Select>
                     </FormControl>
                   </label>
-                  <Button type="button" onClick={() => void handleBulkApply()} disabled={bulkApplying}>
+                  <Button type="button" variant="secondary" onClick={() => void handleBulkApply()} disabled={bulkApplying}>
                     {bulkApplying ? tr('Applying...') : tr('Apply')}
                   </Button>
                   <label>
@@ -878,7 +878,7 @@ export function GoalsPage() {
                       </Select>
                     </FormControl>
                   </label>
-                  <Button type="button" onClick={() => void handleBulkPriority()} disabled={bulkApplying}>{tr('Apply')}</Button>
+                  <Button type="button" variant="secondary" onClick={() => void handleBulkPriority()} disabled={bulkApplying}>{tr('Apply')}</Button>
                   <BulkArchiveAction
                     selectedIds={selectedIds}
                     items={crud.items}

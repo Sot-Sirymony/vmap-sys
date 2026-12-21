@@ -429,7 +429,7 @@ export function VisionAreasPage() {
         <EmptyState
           headline={tr('No vision areas yet')}
           icon={VisionAreasIcon}
-          action={<Button type="button" onClick={() => setWizardOpen(true)}>{tr('Create your first vision area')}</Button>}
+          action={<Button type="button" variant="secondary" onClick={() => setWizardOpen(true)}>{tr('Create your first vision area')}</Button>}
         >
           {tr('A vision area is a major part of your life or work — like Career, Health, or Family. Everything else builds under it.')}
         </EmptyState>

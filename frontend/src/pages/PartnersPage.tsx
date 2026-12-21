@@ -407,7 +407,7 @@ export function PartnersPage() {
         <EmptyState
           headline={tr('No partners yet')}
           icon={PartnersIcon}
-          action={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Add your first partner')}</Button>}
+          action={<Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Add your first partner')}</Button>}
         >
           {tr('Partners are the mentors, experts, and supporters who help unblock your work — link them to a dream, goal, step, or task.')}
         </EmptyState>

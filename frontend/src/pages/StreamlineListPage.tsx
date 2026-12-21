@@ -99,7 +99,8 @@ export function StreamlineCandidates({ token, candidates, onStart, limit, title 
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button onClick={() => onStart(candidate)}>{tr('Run a Streamline review')}</Button>
+              {/* V78 (FR-78-08): a list repeats this button, so it is an outline button. */}
+              <Button variant="secondary" onClick={() => onStart(candidate)}>{tr('Run a Streamline review')}</Button>
               <Button variant="secondary" onClick={() => notNow(candidate)}>{tr('Not now')}</Button>
             </Box>
           </Box>
@@ -153,7 +154,7 @@ export function StreamlineListPage() {
       {open.length > 0 && (
         <Box component="section" aria-labelledby="streamline-continue" sx={{ display: 'grid', gap: 1 }}>
           <Typography id="streamline-continue" variant="subtitle2" component="h2">{tr('Continue where you left off')}</Typography>
-          {open.map((review) => (
+          {open.map((review, index) => (
             <Box key={review.id} sx={{ ...surface('card'), display: 'flex', gap: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="continue-card">
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="body1" sx={{ fontWeight: 600 }}>{review.anchorTitle}</Typography>
@@ -162,7 +163,8 @@ export function StreamlineListPage() {
                   {review.currentStage <= 2 && (review.stageLeft ?? 0) > 0 ? ` · ${tr('{count} left', { count: review.stageLeft ?? 0 })}` : ''}
                 </Typography>
               </Box>
-              <MuiButton variant="contained" component={Link} to={`/streamline/${review.id}`}>{tr('Continue')}</MuiButton>
+              {/* V78 (FR-78-08): only the first open review gets the solid button. */}
+              <MuiButton variant={index === 0 ? 'contained' : 'outlined'} component={Link} to={`/streamline/${review.id}`}>{tr('Continue')}</MuiButton>
             </Box>
           ))}
         </Box>

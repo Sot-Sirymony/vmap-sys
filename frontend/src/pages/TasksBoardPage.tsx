@@ -1046,9 +1046,9 @@ export function TasksBoardPage() {
           icon={TasksIcon}
           action={
             steps.length === 0 ? (
-              <Button type="button" onClick={() => navigate('/steps?create=step')}>{tr('Create a step first')}</Button>
+              <Button type="button" variant="secondary" onClick={() => navigate('/steps?create=step')}>{tr('Create a step first')}</Button>
             ) : (
-              <Button type="button" onClick={() => setCreateOpen(true)}>{tr('Create your first task')}</Button>
+              <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first task')}</Button>
             )
           }
         >
@@ -1089,7 +1089,7 @@ export function TasksBoardPage() {
                         </Select>
                       </FormControl>
                     </label>
-                    <Button type="button" onClick={() => void applyBulk('status')} disabled={bulkApplying}>{tr('Apply')}</Button>
+                    <Button type="button" variant="secondary" onClick={() => void applyBulk('status')} disabled={bulkApplying}>{tr('Apply')}</Button>
                     <label>
                       {tr('Set priority')}
                       <FormControl fullWidth size="small">
@@ -1101,7 +1101,7 @@ export function TasksBoardPage() {
                         </Select>
                       </FormControl>
                     </label>
-                    <Button type="button" onClick={() => void applyBulk('priority')} disabled={bulkApplying}>{tr('Apply')}</Button>
+                    <Button type="button" variant="secondary" onClick={() => void applyBulk('priority')} disabled={bulkApplying}>{tr('Apply')}</Button>
                     <Button type="button" variant="secondary" onClick={() => void applyPlannedWeek(thisMonday())} disabled={bulkApplying}>
                       {tr('Plan for this week')}
                     </Button>

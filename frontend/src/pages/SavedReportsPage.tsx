@@ -213,7 +213,7 @@ export function SavedReportsPage() {
       {reports === null && !error && <Loading />}
       {reports !== null && reports.length === 0 && !showArchived ? (
         <EmptyState headline={tr('No reports yet')} icon={FileBarChart}
-          action={<Button onClick={() => navigate('/vision-map/report')}>{tr('Open the Management Report')}</Button>}>
+          action={<Button variant="secondary" onClick={() => navigate('/vision-map/report')}>{tr('Open the Management Report')}</Button>}>
           {tr('Open the Management Report, check what it covers, and press Prepare a report.')}
         </EmptyState>
       ) : reports !== null && (
