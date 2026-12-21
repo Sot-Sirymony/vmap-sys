@@ -1310,6 +1310,8 @@ export type DailyPlan = {
   yesterdayFocus?: DailyPlanItemRef[];
   /** V71 (FR-71-09): whole days since the last plan activity. */
   daysSinceActivity?: number | null;
+  /** V81 (FR-81-22): this week's top three, chosen in last week's finished weekly review. */
+  weekTopItems?: ReviewTopItem[];
 };
 
 // FR-59.1: what kind of thing a gratitude entry is about.

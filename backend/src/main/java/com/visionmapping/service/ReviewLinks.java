@@ -69,6 +69,11 @@ class ReviewLinks {
                 .build()).toList();
     }
 
+    /** FR-81-22: one review's top three, in the order chosen. */
+    List<ReviewResponse.ReviewTopItemResponse> topItemsOf(Review review) {
+        return topItems.findForReviews(List.of(review.getId())).stream().map(ReviewLinks::toResponse).toList();
+    }
+
     ReviewResponse withLinks(Review review, Function<Review, ReviewResponse> mapper) {
         return withLinks(List.of(review), mapper).get(0);
     }

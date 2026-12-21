@@ -101,4 +101,31 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
     expect(within(dialog).getByText('1 of 4')).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Your dreams' })).toBeInTheDocument();
   });
+
+  it('shows the last three reviews of its type, one line each, and links to every past review (FR-81-23)', async () => {
+    vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek());
+    vi.mocked(reviewApi.listReviews).mockResolvedValue([
+      aReview({ id: 1, reviewType: 'WEEKLY', reviewDate: '2026-11-01T18:00:00', summary: 'Oldest week' }),
+      aReview({ id: 2, reviewType: 'WEEKLY', reviewDate: '2026-11-08T18:00:00', summary: 'Second week' }),
+      aReview({ id: 3, reviewType: 'WEEKLY', reviewDate: '2026-11-15T18:00:00', summary: '', completedTasks: 'T-004 Search PubMed\nMore' }),
+      aReview({ id: 4, reviewType: 'WEEKLY', reviewDate: '2026-11-22T18:00:00', summary: 'Latest week', draft: true }),
+      aReview({ id: 5, reviewType: 'MONTHLY', reviewDate: '2026-11-30T18:00:00', summary: 'A month' }),
+    ]);
+    renderPage(<ReviewsPage />, { route: '/reviews?type=WEEKLY' });
+    const recent = await screen.findByRole('region', { name: 'Your last weekly reviews' });
+    const lines = (await within(recent).findAllByRole('listitem')).map((line) => line.textContent);
+    expect(lines).toEqual([
+      'Nov 22, 2026 · Unfinished · Latest weekContinue',
+      'Nov 15, 2026 · Finished · T-004 Search PubMedOpen',
+      'Nov 8, 2026 · Finished · Second weekOpen',
+    ]);
+    expect(within(recent).getByRole('link', { name: 'Past reviews' })).toHaveAttribute('href', '/reviews/history?type=WEEKLY');
+    await userEvent.click(within(recent).getByRole('button', { name: 'Open the review of Nov 15, 2026' }));
+    expect(await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-11-09' })).toBeInTheDocument();
+  });
+
+  it('opens past reviews when no type is given (FR-81-24)', async () => {
+    renderPage(<ReviewsPage />, { route: '/reviews' });
+    await waitFor(() => expect(screen.getByLabelText('Current location')).toHaveTextContent('/reviews/history'));
+  });
 });

@@ -16,7 +16,10 @@ const CHANGED = [
   'components/reviews/MonthlyReviewSections.tsx',
   'components/reviews/monthlyReviewModel.ts',
   'components/reviews/ReviewLink.tsx',
+  'components/reviews/DueReviewsCard.tsx',
+  'components/today/WeekTopThree.tsx',
   'pages/ReviewsPage.tsx',
+  'pages/ReviewsHistoryPage.tsx',
 ];
 
 /** Server messages from V81 phase 2, shown through tr(). */

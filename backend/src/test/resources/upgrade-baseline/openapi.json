@@ -62578,6 +62578,12 @@
           "daysSinceActivity" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "weekTopItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewTopItemResponse"
+            }
           }
         }
       },

@@ -6882,4 +6882,15 @@ export const km: Record<string, string> = {
   'You chose to revise these dreams. Change each one now, or later from Dreams.': 'អ្នកបានជ្រើសរើសកែសម្រួលក្តីស្រមៃទាំងនេះ។ សូមកែនីមួយៗឥឡូវនេះ ឬនៅពេលក្រោយពីទំព័រក្តីស្រមៃ។',
   'Next, the Streamline review of {item}.': 'បន្ទាប់មក ការពិនិត្យសម្រួលនៃ {item}។',
   'Start the Streamline review': 'ចាប់ផ្តើមការពិនិត្យសម្រួល',
+  // V81 Today's top three and past reviews (first drafts for the Khmer review)
+  'This week\'s top 3': 'កិច្ចការសំខាន់ទាំង 3 សម្រាប់សប្តាហ៍នេះ',
+  'Your last weekly reviews': 'ការពិនិត្យប្រចាំសប្តាហ៍ចុងក្រោយរបស់អ្នក',
+  'Your last monthly reviews': 'ការពិនិត្យប្រចាំខែចុងក្រោយរបស់អ្នក',
+  'Look back at your week and choose next week\'s top 3.': 'មើលសប្តាហ៍របស់អ្នកឡើងវិញ ហើយជ្រើសរើសកិច្ចការសំខាន់ទាំង 3 សម្រាប់សប្តាហ៍ក្រោយ។',
+  'Look back at your month and decide on each dream.': 'មើលខែរបស់អ្នកឡើងវិញ ហើយសម្រេចចិត្តលើក្តីស្រមៃនីមួយៗ។',
+  'Finished': 'បានបញ្ចប់',
+  'Open the review of {date}': 'បើកការពិនិត្យនៃ {date}',
+  'Unable to load reviews.': 'មិនអាចផ្ទុកការពិនិត្យបានទេ។',
+  'Every review you have written, of every type.': 'រាល់ការពិនិត្យដែលអ្នកបានសរសេរ គ្រប់ប្រភេទ។',
+  'Weekly and monthly reviews are written on their own pages, from the sidebar.': 'ការពិនិត្យប្រចាំសប្តាហ៍ និងប្រចាំខែ ត្រូវបានសរសេរនៅទំព័ររៀងៗខ្លួន ពីរបារចំហៀង។',
 };

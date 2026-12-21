@@ -276,6 +276,48 @@ class ReviewV81FlowTests {
                 .get("status").asString();
     }
 
+    @Test
+    void lastWeeksTopThreeShowsOnTodayThisWeekOnly() throws Exception {
+        String user = register();
+        Branch plan = PlanFixture.branch(mockMvc, objectMapper, user);
+        long one = task(user, plan.stepId(), "Write rationale", "NOT_STARTED", TODAY.plusDays(5));
+        long two = task(user, plan.stepId(), "Book the room", "NOT_STARTED", TODAY.plusDays(5));
+        long three = task(user, plan.stepId(), "Call the printer", "NOT_STARTED", TODAY.plusDays(5));
+        LocalDate lastWeek = MONDAY.minusWeeks(1);
+
+        // Nothing yet: no finished review of last week.
+        assertThat(today(user).get("weekTopItems")).isEmpty();
+
+        // A draft of last week and a finished review of this week do not count.
+        send(post("/api/reviews"), user, Map.of("reviewType", "WEEKLY", "draft", true, "weekStart", lastWeek.toString(),
+                "topItems", List.of(Map.of("kind", "TASK", "id", three)))).andExpect(status().isCreated());
+        send(post("/api/reviews"), user, Map.of("reviewType", "WEEKLY", "weekStart", MONDAY.toString(),
+                "topItems", List.of(Map.of("kind", "TASK", "id", three)))).andExpect(status().isCreated());
+        assertThat(today(user).get("weekTopItems")).isEmpty();
+
+        send(post("/api/reviews"), user, Map.of("reviewType", "WEEKLY", "weekStart", lastWeek.toString(), "topItems",
+                List.of(Map.of("kind", "TASK", "id", two), Map.of("kind", "TASK", "id", one)))).andExpect(status().isCreated());
+        send(patch("/api/tasks/" + two + "/status"), user, Map.of("status", "COMPLETED", "manualOverride", false)).andExpect(status().isOk());
+
+        JsonNode top = today(user).get("weekTopItems");
+        assertThat(top.findValuesAsString("title")).containsExactly("Book the room", "Write rationale");
+        assertThat(top.get(0).get("done").asBoolean()).isTrue();
+        assertThat(top.get(1).get("status").asString()).isEqualTo("NOT_STARTED");
+
+        // Next week, last week's top three is gone.
+        JsonNode nextWeek = read(mockMvc.perform(get("/api/daily-plan").param("date", MONDAY.plusWeeks(1).toString())
+                .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
+        assertThat(nextWeek.get("weekTopItems")).hasSize(1);
+        assertThat(nextWeek.get("weekTopItems").get(0).get("title").asString()).isEqualTo("Call the printer");
+
+        assertThat(today(register()).get("weekTopItems")).isEmpty();
+    }
+
+    private JsonNode today(String user) throws Exception {
+        return read(mockMvc.perform(get("/api/daily-plan").param("date", TODAY.toString()).header("Authorization", "Bearer " + user))
+                .andExpect(status().isOk()));
+    }
+
     private long task(String user, long stepId, String title, String status, LocalDate due) throws Exception {
         return PlanFixture.createdId(mockMvc, objectMapper, user, "/api/tasks", Map.of("stepId", stepId, "title", title,
                 "owner", "Me", "priority", "HIGH", "dueDate", due.toString(), "status", status, "progressPercent", 0));

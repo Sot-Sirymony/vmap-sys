@@ -103,6 +103,26 @@ describe('TodayPage (V52)', () => {
     expect(screen.getByTestId('today-row-TASK-7')).not.toHaveTextContent('· Me');
   });
 
+  it('shows this week\'s top 3 from last week\'s review in the plan area, with status in words (V81 FR-81-22)', async () => {
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, weekTopItems: [
+      { kind: 'TASK', id: 7, code: 'T-007', title: 'Call the bank', status: 'IN_PROGRESS', done: false, archived: false },
+      { kind: 'STEP', id: 3, code: 'S-003', title: 'Compare loans', status: 'COMPLETED', done: true, archived: false },
+    ] });
+    renderPage();
+    const top = await screen.findByRole('region', { name: "This week's top 3" });
+    expect(top.closest('[aria-labelledby="your-day-heading"]')).not.toBeNull();
+    const lines = within(top).getAllByRole('listitem').map((line) => line.textContent);
+    expect(lines).toEqual(['T-007 Call the bank · In Progress', 'S-003 Compare loans · Done']);
+    await userEvent.click(within(top).getByRole('button', { name: 'S-003 Compare loans' }));
+    expect(await screen.findByTestId('record-drawer')).toHaveTextContent('step 3');
+  });
+
+  it('shows no top 3 without last week\'s review', async () => {
+    renderPage();
+    await screen.findByTestId('day-summary');
+    expect(screen.queryByRole('region', { name: "This week's top 3" })).not.toBeInTheDocument();
+  });
+
   it('keeps Done today folded until it is opened', async () => {
     renderPage();
 

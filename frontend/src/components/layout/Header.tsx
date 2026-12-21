@@ -26,6 +26,10 @@ import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
 function currentPageLabel(pathname: string) {
+  // V81 (FR-81-24): past reviews has no sidebar entry of its own.
+  if (pathname === '/reviews/history') {
+    return tr('Past reviews');
+  }
   // V66 (D-66-9): /reviews?type=WEEKLY is a link to /reviews, so only the path part is compared.
   const pathOf = (to: string) => to.split('?')[0];
   const exact = navItems.find((item) => (item.to === '/' ? pathname === '/' : pathname === pathOf(item.to)));

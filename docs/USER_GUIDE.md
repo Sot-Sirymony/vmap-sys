@@ -540,14 +540,32 @@ Open `Communication` to draft support requests. Select a partner and related wor
 
 ## Review Progress
 
-Open `Reviews` to record daily, weekly, monthly, or quarterly reviews.
+**Weekly Review** and **Monthly Review** in the sidebar each open their own page: the summary of the week or month,
+any reviews a dream's rhythm makes due, and your last three reviews of that type, one line each. **Past reviews** opens
+every review of every type, with filters, archive and restore. A daily review is written by **Close the day** on Today;
+a quarterly one from **Create review** on Past reviews.
 
-Useful review notes:
-- what was completed
-- what was delayed
-- what is blocked
-- lessons learned
-- next actions
+**The weekly review (V81).** **Write this week's review** opens five short sections, one at a time, with "2 of 5" and
+**Back** and **Next**:
+
+1. **What moved**: the tasks and steps you finished this week, already ticked. Untick one to leave it out, or add a line.
+2. **What is stuck**: blocked work with its reason, overdue work and requests waiting for a reply, each with a link to
+   act on it (links open in a new tab, so the review stays open). Add anything else in the way.
+3. **What I learned**: one box.
+4. **Next week's top 3**: choose up to three open tasks or steps, late and due-soon first. Next week, they show on
+   Today as **This week's top 3**, each with its status in words.
+5. **Go deeper (optional)**: the diligence checkup (all ten questions or none), something you are grateful for, the
+   top verse on Sunday and your inner blockers. **Finish review** saves it.
+
+**The monthly review (V81).** **Write this month's review** opens four sections: **Your dreams** (Keep, Revise or Pause
+each active dream, with a note; Pause asks first and pauses the dream when you finish; **Add a new dream** opens the
+dream guide), **What is missing** (important gaps with no way to cover them and obstacles with no helper, each with a
+link), **Streamline** (one goal or step to streamline) and **Go deeper (optional)**. After you finish, you can revise
+each dream you marked Revise and start the Streamline review.
+
+**Save and finish later** keeps an unfinished review, one per week or month; it shows as **Unfinished** and opens
+again where you left it. Closing with unsaved answers asks first. A review written before V81 opens in the same
+sections, with its text in the boxes.
 
 ## Reports: write, finalise, share and look back (V51)
 

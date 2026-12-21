@@ -27,6 +27,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import com.visionmapping.dto.response.ReviewResponse;
+import com.visionmapping.service.support.GrowthClock;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +57,7 @@ public class DailyPlanService {
     private final TaskItemRepository taskItemRepository;
     private final AttitudeCheckInRepository attitudeCheckInRepository;
     private final ReviewRepository reviewRepository;
+    private final ReviewLinks reviewLinks;
     private final HabitService habitService;
     private final StreamlineReminders streamlineReminders;
     private final TodayInMotion inMotion;
@@ -86,7 +89,20 @@ public class DailyPlanService {
                 streamlineReminders.dueFor(userId, date),
                 day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
-                daysSinceActivity(zone, date));
+                daysSinceActivity(zone, date), weekTopItems(userId, date));
+    }
+
+    /**
+     * V81 (FR-81-22, D-81-3): the top three chosen in the finished weekly review of
+     * the week before the date's week, so they show for the week they were chosen
+     * for and no longer after it.
+     */
+    private List<ReviewResponse.ReviewTopItemResponse> weekTopItems(Long userId, LocalDate date) {
+        LocalDate lastWeek = GrowthClock.weekStart(date).minusWeeks(1);
+        return reviewRepository
+                .findFirstByUser_IdAndReviewTypeAndWeekStartAndArchivedFalseAndDraftFalseOrderByReviewDateDescIdDesc(userId, ReviewType.WEEKLY, lastWeek)
+                .map(reviewLinks::topItemsOf)
+                .orElse(List.of());
     }
 
     /**

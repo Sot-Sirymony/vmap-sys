@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 81.0.0 — Weekly and monthly review made short (in progress: phases 2 to 4 built)
+## 81.0.0 — Weekly and monthly review made short (built; awaiting UAT and Khmer review)
 
-Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 4, on the answers to
+Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 5, on the answers to
 D-81-1 to D-81-6 (all option A).
 
 - **Phase 2, rules and data:** migration `V161` adds `reviews.draft` and the `review_top_items` and
@@ -41,7 +41,7 @@ D-81-1 to D-81-6 (all option A).
   closing or Esc with unsaved answers asks first, and Save and finish later keeps one draft for the week, shown as
   Unfinished in the list (FR-81-14). Draft with AI still fills the sections (FR-81-15), and the weekly guide
   questions are now the section titles (FR-81-16). An error keeps every answer. New components in
-  `frontend/src/components/reviews/`; Khmer first drafts in `docs/km-review-v81.csv` (90 strings with phase 4).
+  `frontend/src/components/reviews/`; Khmer first drafts in `docs/km-review-v81.csv` (90 strings with phase 4, 100 with phase 5).
 - **Phase 4, guided monthly review:** Write this month's review, a due monthly review or editing a monthly review
   opens one dialog with the month's figures folded at the top (FR-81-17) and four sections. Your dreams shows each
   active dream with its progress and Keep, Revise or Pause and a note; Pause asks first and sets the dream to Paused
@@ -52,7 +52,17 @@ D-81-1 to D-81-6 (all option A).
   revise each dream marked Revise and to start the chosen Streamline review (D-81-4). Decisions are saved as links and
   as summary lines; text the monthly review does not ask about is kept as written. Drafts work as for the week.
 - **Links from a guided review** (weekly and monthly) now open in a new tab, so unsaved answers are not lost.
-- **Not yet:** the top three on Today and the past reviews page (phase 5), Khmer review and UAT.
+- **Phase 5, Today and past reviews:** the daily plan returns `weekTopItems`, the top three chosen in last week's
+  finished weekly review, and Today shows them inside Your day as "This week's top 3", one line each with its status
+  in words (FR-81-22). The Weekly and Monthly Review pages show the summary, the reviews due of that type and the last
+  three reviews, one line each, with **Past reviews** (FR-81-23). `/reviews/history` holds the table, filters,
+  archive and restore for every type; `/reviews` without a type opens it, and `?type=WEEKLY` and `?type=MONTHLY` keep
+  their pages (FR-81-24). Any weekly or monthly review opens in its guided review (FR-81-25); the old form now writes
+  only daily and quarterly reviews. `ReviewsPage.tsx` is split into the review pages, the past reviews page and shared
+  pieces in `components/reviews/` (NFR-81-07).
+- **Not yet:** UAT and the Khmer review (`docs/km-review-v81.csv`, 100 strings). Open question 2 (the top three in the
+  Claude connector's `get_today`) is not answered, so the connector is unchanged. Unfinished reviews still appear in
+  the Excel export and the plan PDF like finished ones.
 
 ## 79.0.0 — Strengths and gaps made easy (built; awaiting UAT and Khmer review)
 

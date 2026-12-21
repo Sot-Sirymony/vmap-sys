@@ -24,4 +24,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long>, UserScope
 
     /** V81 (FR-81-06): the user's drafts of one type, to keep one draft per type and period. */
     java.util.List<Review> findByUser_IdAndReviewTypeAndDraftTrueAndArchivedFalse(Long userId, ReviewType reviewType);
+
+    /** V81 (FR-81-22): the user's latest finished weekly review of a week, for that week's top three on Today next week. */
+    java.util.Optional<com.visionmapping.entity.Review> findFirstByUser_IdAndReviewTypeAndWeekStartAndArchivedFalseAndDraftFalseOrderByReviewDateDescIdDesc(
+            Long userId, com.visionmapping.entity.enums.ReviewType reviewType, java.time.LocalDate weekStart);
 }
