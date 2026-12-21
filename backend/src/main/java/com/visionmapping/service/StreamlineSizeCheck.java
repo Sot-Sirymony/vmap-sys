@@ -46,6 +46,7 @@ public class StreamlineSizeCheck {
     private final com.visionmapping.repository.TaskItemRepository taskRepository;
 
     /** FR-82-12: the size words of a rule card or an AI pick, from the anchor's type and id. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<String> sizesOf(String anchorType, Long anchorId, Long userId) {
         if ("GOAL".equals(anchorType)) {
             List<VisionStep> steps = stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(anchorId, userId);

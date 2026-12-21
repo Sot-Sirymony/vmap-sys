@@ -254,10 +254,12 @@ export type StreamlineSimplify = Partial<{
 }>;
 
 export type StreamlineSuggestion = {
+  /** V82: null for a Boil it down card (BELIEF, PART) that is not about one item. */
   itemId: number;
   code: string;
   title: string;
-  action: 'QUESTION' | 'VERDICT' | 'ANSWER' | 'DELETE' | 'MERGE' | 'KEEP' | 'SIMPLIFY' | 'LEVER' | 'REPEAT' | 'DELEGATE' | 'REMIND';
+  /** V82 (FR-82-28, FR-82-29): BELIEF and PART are Boil it down's cards ("stage 0"). */
+  action: 'QUESTION' | 'VERDICT' | 'ANSWER' | 'DELETE' | 'MERGE' | 'KEEP' | 'SIMPLIFY' | 'LEVER' | 'REPEAT' | 'DELEGATE' | 'REMIND' | 'BELIEF' | 'PART';
   detail: string;
   reason: string;
   targetItemId: number | null;

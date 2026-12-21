@@ -140,6 +140,10 @@ public class StreamlineSuggestionStore {
      * is still active and the change it suggests has not been made already.
      */
     static boolean stillOpen(StreamlineResponses.Review review, StreamlineAiService.Suggestion card) {
+        // V82: Boil it down's cards stand for a belief or a part to add, not for an item.
+        if (StreamlineGroundAi.ACTIONS.contains(card.action())) {
+            return StreamlineGroundAi.stillOpen(review, card);
+        }
         Map<Long, StreamlineResponses.Item> active = review.items().stream()
                 .filter(item -> !item.archived())
                 .collect(Collectors.toMap(StreamlineResponses.Item::id, Function.identity(), (first, second) -> first));

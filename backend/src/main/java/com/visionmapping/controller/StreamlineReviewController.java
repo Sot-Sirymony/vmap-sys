@@ -212,7 +212,7 @@ public class StreamlineReviewController {
     /** SR-FR-14 (D-27-9): AI suggestions for one stage. Suggestions only; nothing changes until the user applies one. */
     @Operation(summary = "Get AI suggestions for a stage")
     @PostMapping("/{id}/stages/{stage}/suggestions")
-    public ResponseEntity<StreamlineAiService.Suggestions> suggestions(@PathVariable @Positive Long id, @PathVariable @Min(1) @Max(5) int stage,
+    public ResponseEntity<StreamlineAiService.Suggestions> suggestions(@PathVariable @Positive Long id, @PathVariable @Min(0) @Max(5) int stage,
                                                        @RequestParam(defaultValue = "en") @Pattern(regexp = "en|km") String language) {
         return ResponseEntity.ok(aiService.suggest(id, stage, language));
     }
@@ -224,7 +224,7 @@ public class StreamlineReviewController {
     @Operation(summary = "Get a stage's saved suggestions (204 when there are none)")
     @GetMapping("/{id}/stages/{stage}/suggestions")
     public ResponseEntity<StreamlineAiService.Suggestions> savedSuggestions(
-            @PathVariable @Positive Long id, @PathVariable @Min(1) @Max(5) int stage) {
+            @PathVariable @Positive Long id, @PathVariable @Min(0) @Max(5) int stage) {
         return aiService.saved(id, stage).map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -232,7 +232,7 @@ public class StreamlineReviewController {
     /** V32 D-32-1: removes a dismissed card from the saved set. */
     @Operation(summary = "Dismiss a suggestion card")
     @PostMapping(value = "/{id}/stages/{stage}/suggestions/dismiss", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Void> dismissSuggestion(@PathVariable @Positive Long id, @PathVariable @Min(1) @Max(5) int stage,
+    public ResponseEntity<Void> dismissSuggestion(@PathVariable @Positive Long id, @PathVariable @Min(0) @Max(5) int stage,
                                   @Valid @RequestBody StreamlineRequests.DismissSuggestion request) {
         aiService.dismiss(id, stage, request.itemId(), request.action(), request.targetItemId());
         return ResponseEntity.noContent().build();

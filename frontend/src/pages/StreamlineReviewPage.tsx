@@ -309,7 +309,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
     </Box>
   );
   const groundPanel = review.ground ? (
-    <StreamlineGround token={token} review={review} readOnly={readOnly} onReview={setReview} onFinished={() => setViewStage(null)} />
+    <StreamlineGround token={token} review={review} readOnly={readOnly} onReview={setReview} onFinished={() => setViewStage(null)} ai={!coach} />
   ) : null;
 
   const stagePanel = (

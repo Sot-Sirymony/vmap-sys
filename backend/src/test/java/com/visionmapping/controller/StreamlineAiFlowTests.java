@@ -402,6 +402,37 @@ class StreamlineAiFlowTests {
         throw new AssertionError("No first step");
     }
 
+    /** V82 (FR-82-28 to FR-82-30, NFR-82-08): Boil it down's suggestions are "stage 0", saved, and never carry typed names. */
+    @Test
+    void v82_boilItDownSuggestsBeliefsAsNotSureAndPartsWithoutNames() throws Exception {
+        String user = consented("ground");
+        long goal = goalWithSteps(user, "Save a deposit", 1, 1);
+        long review = read(send(post("/api/streamline-reviews"), user, Map.of("goalId", goal, "boilItDown", true))
+                .andExpect(status().isCreated())).get("id").asLong();
+        send(post("/api/streamline-reviews/" + review + "/beliefs"), user, Map.of("text", "Vanna signs every form", "basis", "INHERITED",
+                "limit", true, "limitSource", "PERSON", "ownerName", "Vanna")).andExpect(status().isOk());
+        ArgumentCaptor<String> records = ArgumentCaptor.forClass(String.class);
+        when(claudeClient.structured(anyString(), anyString(), records.capture(), anyString(), eq(StreamlineAiService.SuggestionDrafts.class)))
+                .thenReturn(new ClaudeClient.Structured<>(new StreamlineAiService.SuggestionDrafts(List.of(
+                        new StreamlineAiService.SuggestionDraft("", "BELIEF", "A deposit must be 20%", "Often assumed", "", "", "", "", "", "", "", "", ""),
+                        new StreamlineAiService.SuggestionDraft("", "PART", "Legal fees", "", "", "", "", "", "", "", "", "", ""))),
+                        "claude-opus-5-5", 10, 10, false));
+
+        JsonNode cards = read(send(post("/api/streamline-reviews/" + review + "/stages/0/suggestions"), user, Map.of())
+                .andExpect(status().isOk())).get("suggestions");
+        assertThat(cards).hasSize(2);
+        assertThat(cards.get(0).get("action").asString()).isEqualTo("BELIEF");
+        assertThat(cards.get(1).get("detail").asString()).isEqualTo("Legal fees");
+        assertThat(records.getValue()).contains("a person signs every form").doesNotContain("Vanna");
+        // D-32-1: kept, so the part shows them again without a new request.
+        JsonNode saved = read(mockMvc.perform(get("/api/streamline-reviews/" + review + "/stages/0/suggestions").header("Authorization", "Bearer " + user))
+                .andExpect(status().isOk()));
+        assertThat(saved.get("suggestions")).hasSize(2);
+
+        send(post("/api/streamline-reviews/" + review + "/ground/not-needed"), user, Map.of("reason", "Small enough after all")).andExpect(status().isOk());
+        send(post("/api/streamline-reviews/" + review + "/stages/0/suggestions"), user, Map.of()).andExpect(status().isBadRequest());
+    }
+
     private String consented(String prefix) throws Exception {
         String token = register(prefix);
         send(put("/api/ai/consent"), token, Map.of("consent", true)).andExpect(status().isOk());

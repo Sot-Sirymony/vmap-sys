@@ -19,6 +19,7 @@ import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { statusLabel } from '../common/StatusChip';
 import { beliefInput, GroundBeliefs, type BeliefActions } from './GroundBeliefs';
+import { GroundSuggestions } from './GroundSuggestions';
 import { gapSentence, startsWithTool } from './groundLabels';
 
 const PART_COUNT = 4;
@@ -60,16 +61,15 @@ export const PART_TITLES = (): string[] => [tr('The real goal'), tr('What you be
  * answer is saved as it is given, so leaving half-way keeps it (as V46).
  * A coach sees the same parts read-only (FR-82-24).
  */
-export function StreamlineGround({ token, review, readOnly, onReview, onFinished, beliefSuggestions, partSuggestions }: {
+export function StreamlineGround({ token, review, readOnly, onReview, onFinished, ai = false }: {
   token: string;
   review: StreamlineReview;
   readOnly: boolean;
   onReview: (review: StreamlineReview) => void;
   /** Done or skipped: the page moves on to stage 1. */
   onFinished: () => void;
-  /** V82 Phase 5 (FR-82-28, FR-82-29): AI suggestions, when the page offers them. */
-  beliefSuggestions?: ReactNode;
-  partSuggestions?: ReactNode;
+  /** FR-82-28, FR-82-29: offer AI suggestions (never to a coach, D-30-11). */
+  ai?: boolean;
 }) {
   const ground = review.ground as Ground;
   const { showToast } = useToast();
@@ -83,6 +83,7 @@ export function StreamlineGround({ token, review, readOnly, onReview, onFinished
   const first = useRef(true);
   const pending = ground.state === 'PENDING';
   const editable = !readOnly && review.status === 'OPEN';
+  const suggesting = ai && editable && pending;
 
   useEffect(() => {
     if (first.current) {
@@ -149,14 +150,20 @@ export function StreamlineGround({ token, review, readOnly, onReview, onFinished
       {part === 1 && (
         <>
           <Typography variant="body2">{tr('Write what you believe about this, one line each. Then mark how you know it.')}</Typography>
-          {editable && beliefSuggestions}
+          {suggesting && (
+            <GroundSuggestions token={token} reviewId={review.id} kind="BELIEF"
+              onAdd={(card) => run(() => addStreamlineBelief(token, review.id, { text: card.detail, basis: 'NOT_SURE', limit: false, itemId: card.itemId ?? null }))} />
+          )}
           <GroundBeliefs beliefs={ground.beliefs} items={review.items} readOnly={!editable} draft={drafts.belief}
             onDraft={(belief) => setDraft({ belief })} actions={beliefActions} />
         </>
       )}
       {part === 2 && (
         <PartsPart ground={ground} editable={editable} draft={drafts.part} onDraft={(text) => setDraft({ part: text })}
-          suggestions={editable ? partSuggestions : null}
+          suggestions={suggesting ? (
+            <GroundSuggestions token={token} reviewId={review.id} kind="PART"
+              onAdd={(card) => run(() => addStreamlinePart(token, review.id, { name: card.detail, cost: null }))} />
+          ) : null}
           onCost={(usualCost, costUnit) => run(() => saveStreamlineGround(token, review.id, { realGoal: ground.realGoal, usualCost, costUnit }))}
           onAdd={(name, cost) => run(() => addStreamlinePart(token, review.id, { name, cost }))}
           onUpdate={(item, name, cost) => run(() => updateStreamlinePart(token, review.id, item.id, { name, cost }))}
