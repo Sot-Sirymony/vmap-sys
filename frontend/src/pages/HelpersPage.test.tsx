@@ -109,6 +109,11 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     renderPage(<HelpersPage />, { route: '/helpers?obstacleId=abc', path: '/helpers' });
     expect(await screen.findByText('No helpers here yet. Add one, or add them from an obstacle.')).toBeInTheDocument();
     expect(screen.queryByText(/Showing helpers for Obstacle/)).not.toBeInTheDocument();
+    // V78 (FR-78-08): the empty state's button is an outline button that opens the form.
+    const first = screen.getByRole('button', { name: 'Add your first helper' });
+    expect(first).toHaveClass('MuiButton-outlined');
+    await userEvent.click(first);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('reads an unknown category as All (D-38.1-5)', async () => {

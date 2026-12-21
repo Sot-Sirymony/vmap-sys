@@ -216,6 +216,17 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     vi.mocked(goalApi.listGoals).mockResolvedValue([]);
     renderPage(<StepsPage />);
     expect(await screen.findByText('No steps yet')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Create a goal first' }));
+    expect(currentLocation()).toBe('/goals?create=goal');
+  });
+
+  it('opens the create form from the empty state (FR-78-08)', async () => {
+    vi.mocked(stepApi.listSteps).mockResolvedValue([]);
+    renderPage(<StepsPage />);
+    const first = await screen.findByRole('button', { name: 'Create your first step' });
+    expect(first).toHaveClass('MuiButton-outlined');
+    await userEvent.click(first);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('filters by status, priority, vision area from the address, and search', async () => {

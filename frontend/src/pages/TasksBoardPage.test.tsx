@@ -272,6 +272,18 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     // V78 (FR-78-08): Create task stays the one solid button; the empty state's is an outline button.
     expect(screen.getByRole('button', { name: 'Create task' })).toHaveClass('MuiButton-contained');
     expect(screen.getByRole('button', { name: 'Create your first task' })).toHaveClass('MuiButton-outlined');
+    await userEvent.click(screen.getByRole('button', { name: 'Create your first task' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('asks for a step first when there are none (FR-78-08)', async () => {
+    vi.mocked(taskApi.listTasks).mockResolvedValue([]);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([]);
+    renderPage(<TasksBoardPage />, { auth: { user: ME } });
+    const first = await screen.findByRole('button', { name: 'Create a step first' });
+    expect(first).toHaveClass('MuiButton-outlined');
+    await userEvent.click(first);
+    expect(currentLocation()).toBe('/steps?create=step');
   });
 
   it('opens the create form from the dashboard’s "New Task" link, once', async () => {

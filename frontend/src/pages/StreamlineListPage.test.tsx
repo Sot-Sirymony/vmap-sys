@@ -68,6 +68,18 @@ describe('StreamlineListPage (SR-FR-11)', () => {
     }
   });
 
+  it('gives only the first open review the solid Continue button (FR-78-08)', async () => {
+    vi.mocked(api.listStreamlineReviews).mockResolvedValue([
+      ...reviews,
+      { ...reviews[1], id: 7, code: 'SR-007', stepId: 10, anchorTitle: 'Pick a bank' },
+    ]);
+    renderPage(<StreamlineListPage />);
+    const [first, second] = await screen.findAllByTestId('continue-card');
+    expect(within(first).getByRole('link', { name: 'Continue' })).toHaveClass('MuiButton-contained');
+    expect(within(second).getByRole('link', { name: 'Continue' })).toHaveClass('MuiButton-outlined');
+    expect(within(second).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/streamline/7');
+  });
+
   it('opens the start preview from a suggestion, keeping its rule; nothing starts yet (V46 FR-46-02)', async () => {
     const user = userEvent.setup();
     renderPage(<StreamlineListPage />, { path: '/streamline', route: '/streamline' });

@@ -152,5 +152,11 @@ describe('SavedReportsPage (V19 RM-FR-17, V50 FR-50-07, V51)', () => {
     renderPage(<SavedReportsPage />, { route: '/vision-map/reports' });
     expect(await screen.findByText('No reports yet')).toBeInTheDocument();
     expect(screen.getByText('Open the Management Report, check what it covers, and press Prepare a report.')).toBeInTheDocument();
+    // V78 (FR-78-08): the header keeps the solid button; the empty state's is an outline button.
+    const [header, empty] = screen.getAllByRole('button', { name: 'Open the Management Report' });
+    expect(header).toHaveClass('MuiButton-contained');
+    expect(empty).toHaveClass('MuiButton-outlined');
+    await userEvent.click(empty);
+    expect(currentLocation()).toBe('/vision-map/report');
   });
 });

@@ -92,6 +92,20 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     renderPage(<DreamsPage />);
     await waitFor(() => expect(visionAreaApi.listVisionAreas).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: 'Create dream' })).toBeDisabled();
+    // V78 (FR-78-08): the empty state's button is an outline button that leads to the areas.
+    const first = screen.getByRole('button', { name: 'Create a vision area first' });
+    expect(first).toHaveClass('MuiButton-outlined');
+    await userEvent.click(first);
+    expect(currentLocation()).toBe('/vision-areas?create=area');
+  });
+
+  it('starts the first dream from the empty state (FR-78-08)', async () => {
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
+    renderPage(<DreamsPage />);
+    const start = await screen.findByRole('button', { name: 'Start your first dream' });
+    expect(start).toHaveClass('MuiButton-outlined');
+    await userEvent.click(start);
+    expect(await screen.findByLabelText(/What exactly do you want to achieve/)).toBeInTheDocument();
   });
 
   it('edits a dream, and cancels an edit without saving', async () => {
