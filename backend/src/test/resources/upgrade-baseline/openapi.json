@@ -60513,6 +60513,28 @@
           }
         }
       },
+      "ReviewMissingItem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          }
+        }
+      },
       "ReviewPeriodItem" : {
         "type" : "object",
         "properties" : {
@@ -60584,6 +60606,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ReviewWaitingRequest"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewMissingItem"
             }
           }
         }

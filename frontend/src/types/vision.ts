@@ -649,6 +649,17 @@ export type ReviewPeriod = {
   stuck: ReviewPeriodItem[];
   overdue: ReviewPeriodItem[];
   waitingRequests: ReviewWaitingRequest[];
+  /** V81 (FR-81-19): monthly only; what the plan shows is needed and has no source yet. */
+  missing?: ReviewMissingItem[];
+};
+
+/** V81 (FR-81-19): an important gap with no way to cover it, or an open obstacle with no helper. */
+export type ReviewMissingItem = {
+  kind: 'GAP' | 'OBSTACLE';
+  id: number;
+  title: string;
+  dreamId?: number | null;
+  dreamTitle?: string | null;
 };
 
 export type Obstacle = {

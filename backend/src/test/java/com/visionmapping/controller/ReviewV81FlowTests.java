@@ -113,11 +113,24 @@ class ReviewV81FlowTests {
         assertThat(waiting.get(0).get("partnerName").asString()).isEqualTo("Dr Lim");
         assertThat(waiting.get(0).get("followUpDue").asBoolean()).isTrue();
 
+        // FR-81-19: what is missing is for the monthly review only.
+        assertThat(week.get("missing")).isEmpty();
+        PlanFixture.createdId(mockMvc, objectMapper, user, "/api/self-assessment-items", Map.of("dreamId", plan.dreamId(),
+                "kind", "WEAKNESS", "description", "Statistics", "relevance", "HIGH"));
+        PlanFixture.createdId(mockMvc, objectMapper, user, "/api/self-assessment-items", Map.of("dreamId", plan.dreamId(),
+                "kind", "WEAKNESS", "description", "Bookkeeping", "relevance", "LOW"));
+
         JsonNode month = read(mockMvc.perform(get("/api/reviews/period").param("type", "MONTHLY").param("date", "2026-02-10")
                 .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
         assertThat(month.get("start").asString()).isEqualTo("2026-02-01");
         assertThat(month.get("end").asString()).isEqualTo("2026-02-28");
         assertThat(month.get("completed")).isEmpty();
+        // An important gap with no way to cover it, then the open obstacle with no helper; the low gap is left out.
+        JsonNode missing = month.get("missing");
+        assertThat(missing.findValuesAsString("kind")).containsExactly("GAP", "OBSTACLE");
+        assertThat(missing.findValuesAsString("title")).containsExactly("Statistics", "No access to the data");
+        assertThat(missing.get(0).get("dreamId").asLong()).isEqualTo(plan.dreamId());
+        assertThat(missing.get(1).get("id").asLong()).isEqualTo(obstacle);
 
         mockMvc.perform(get("/api/reviews/period").param("type", "DAILY").header("Authorization", "Bearer " + user))
                 .andExpect(status().isBadRequest())
@@ -130,6 +143,9 @@ class ReviewV81FlowTests {
         assertThat(theirs.get("stuck")).isEmpty();
         assertThat(theirs.get("overdue")).isEmpty();
         assertThat(theirs.get("waitingRequests")).isEmpty();
+        JsonNode theirMonth = read(mockMvc.perform(get("/api/reviews/period").param("type", "MONTHLY").header("Authorization", "Bearer " + other))
+                .andExpect(status().isOk()));
+        assertThat(theirMonth.get("missing")).isEmpty();
     }
 
     @Test

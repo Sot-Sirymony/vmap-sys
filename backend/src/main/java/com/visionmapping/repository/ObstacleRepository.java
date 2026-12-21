@@ -100,4 +100,14 @@ public interface ObstacleRepository extends JpaRepository<Obstacle, Long>, UserS
             order by o.id
             """)
     java.util.List<Obstacle> findOpenWithAnchor(@Param("userId") Long userId);
+
+    /** V81 (FR-81-19): the user's open obstacles that have no helper yet, for the monthly review's "What is missing". */
+    @Query("""
+            select o from Obstacle o left join fetch o.relatedDream
+            where o.user.id = :userId and o.archived = false
+              and o.status in (com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)
+              and o.helperLinks is empty
+            order by o.id
+            """)
+    java.util.List<Obstacle> findOpenWithoutHelper(@Param("userId") Long userId);
 }

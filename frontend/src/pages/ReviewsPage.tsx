@@ -27,7 +27,7 @@ import { Textarea } from '../components/common/Textarea';
 import { useAuth } from '../context/AuthContext';
 import { MonthlySummaryPanel } from '../components/growth/MonthlySummaryPanel';
 import { WeeklySummaryPanel } from '../components/growth/WeeklySummaryPanel';
-import type { WeeklySummary } from '../types/growth';
+import type { MonthlySummary, WeeklySummary } from '../types/growth';
 import { getWeeklySummary } from '../api/growthApi';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import type { DueReview, Dream, Review, ReviewRequest, ReviewType, VisionArea } from '../types/vision';
@@ -39,7 +39,9 @@ import { formatDate } from '../i18n/formatDate';
 import { draftWeeklyReview } from '../api/aiDailyApi';
 import { Button } from '../components/common/Button';
 import { DILIGENCE_QUESTIONS, EMPTY_DILIGENCE, type DiligenceKey } from '../components/reviews/diligence';
+import { GuidedMonthlyReview } from '../components/reviews/GuidedMonthlyReview';
 import { GuidedWeeklyReview } from '../components/reviews/GuidedWeeklyReview';
+import { draftOfMonth, monthOf } from '../components/reviews/monthlyReviewModel';
 import { SECTION_TITLES } from '../components/reviews/WeeklyReviewSections';
 import { draftOfWeek, localToday, mondayOf } from '../components/reviews/weeklyReviewModel';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
@@ -115,6 +117,8 @@ export function ReviewsPage() {
   const [creating, setCreating] = useState(false);
   // V81 phase 3 (FR-81-08): the guided weekly review, for a week, continuing a saved review when there is one.
   const [guided, setGuided] = useState<{ weekStart: string; existing: Review | null; dreamId?: number; areaId?: number } | null>(null);
+  // V81 phase 4 (FR-81-17): the guided monthly review, for a month (YYYY-MM).
+  const [guidedMonth, setGuidedMonth] = useState<{ month: string; existing: Review | null; dreamId?: number; areaId?: number } | null>(null);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [reviewType, setReviewType] = useState<ReviewType>('WEEKLY');
   // V66 (GS-FR-30, GS-FR-31, D-66-12): /reviews?type=WEEKLY|MONTHLY shows the generated summary first.
@@ -187,12 +191,10 @@ export function ReviewsPage() {
     setGuided({ weekStart: week.weekStart, existing: draftOfWeek(crud.items, week.weekStart) });
   }
 
-  function startMonthlyReview() {
+  /** V81 FR-81-17: the guided monthly review of the summary's month; an unfinished one is continued. */
+  function startMonthlyReview(month: MonthlySummary) {
     crud.cancelEdit();
-    setReviewType('MONTHLY');
-    setReviewDate(nowForDateTimeInput());
-    resetWeekFields();
-    setCreating(true);
+    setGuidedMonth({ month: month.month, existing: draftOfMonth(crud.items, month.month) });
   }
 
   async function handleAiDraft() {
@@ -284,6 +286,11 @@ export function ReviewsPage() {
       setGuided({ weekStart: review.weekStart ?? mondayOf(review.reviewDate), existing: review });
       return;
     }
+    if (review.reviewType === 'MONTHLY') {
+      // V81 (FR-81-25): a monthly review, old or new, opens in the guided review with its saved answers.
+      setGuidedMonth({ month: monthOf(review), existing: review });
+      return;
+    }
     crud.startEdit(review.id);
     setReviewType(review.reviewType);
     setReviewDate(review.reviewDate);
@@ -350,6 +357,12 @@ export function ReviewsPage() {
       const dream = dreams.find((item) => item.id === review.dreamId);
       const weekOf = mondayOf(localToday());
       setGuided({ weekStart: weekOf, existing: draftOfWeek(crud.items, weekOf), dreamId: review.dreamId, areaId: dream?.visionAreaId });
+      return;
+    }
+    if (review.reviewType === 'MONTHLY') {
+      const dream = dreams.find((item) => item.id === review.dreamId);
+      const month = localToday().slice(0, 7);
+      setGuidedMonth({ month, existing: draftOfMonth(crud.items, month), dreamId: review.dreamId, areaId: dream?.visionAreaId });
       return;
     }
     setReviewType(review.reviewType);
@@ -666,6 +679,19 @@ export function ReviewsPage() {
           onClose={() => setGuided(null)}
           onSaved={() => {
             setGuided(null);
+            void crud.reload();
+          }} />
+      )}
+      {token && guidedMonth && (
+        <GuidedMonthlyReview
+          token={token}
+          month={guidedMonth.month}
+          existing={guidedMonth.existing}
+          relatedDreamId={guidedMonth.dreamId}
+          relatedVisionAreaId={guidedMonth.areaId}
+          onClose={() => setGuidedMonth(null)}
+          onSaved={() => {
+            setGuidedMonth(null);
             void crud.reload();
           }} />
       )}

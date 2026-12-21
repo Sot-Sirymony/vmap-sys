@@ -1,10 +1,12 @@
 package com.visionmapping.service;
 
 import com.visionmapping.dto.response.ReviewPeriodResponse;
+import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewMissingItem;
 import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewPeriodItem;
 import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewWaitingRequest;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.CommunicationMessage;
+import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
@@ -14,6 +16,7 @@ import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.repository.ObstacleRepository;
+import com.visionmapping.repository.SelfAssessmentItemRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
@@ -51,6 +54,7 @@ public class ReviewPeriodService {
     private final VisionStepRepository steps;
     private final ObstacleRepository obstacles;
     private final CommunicationMessageRepository messages;
+    private final SelfAssessmentItemRepository selfAssessment;
 
     /** The period of a weekly or monthly review that holds {@code date} (today when left out). */
     public ReviewPeriodResponse period(ReviewType type, @Nullable LocalDate date) {
@@ -71,7 +75,8 @@ public class ReviewPeriodService {
         }
         Long userId = user.getId();
         return new ReviewPeriodResponse(type.name(), start, end, completed(userId, zone, start, end), stuck(userId),
-                List.of(), waiting(userId, today)).withOverdue(overdue(userId, today));
+                List.of(), waiting(userId, today), type == ReviewType.MONTHLY ? missing(userId) : List.of())
+                .withOverdue(overdue(userId, today));
     }
 
     private List<ReviewPeriodItem> completed(Long userId, ZoneId zone, LocalDate start, LocalDate end) {
@@ -107,6 +112,19 @@ public class ReviewPeriodService {
     private List<ReviewPeriodItem> overdue(Long userId, LocalDate today) {
         return tasks.findByUser_IdAndArchivedFalseAndDueDateBeforeAndStatusNotOrderByDueDateAscIdAsc(userId, today, WorkStatus.COMPLETED)
                 .stream().map(task -> item(task, null, null)).toList();
+    }
+
+    /** FR-81-19: important gaps with no way to cover them, then open obstacles with no helper. */
+    private List<ReviewMissingItem> missing(Long userId) {
+        List<ReviewMissingItem> missing = new ArrayList<>();
+        selfAssessment.findUncoveredGaps(userId).forEach(gap -> missing.add(
+                new ReviewMissingItem("GAP", gap.getId(), gap.getDescription(), gap.getDream().getId(), gap.getDream().getTitle())));
+        obstacles.findOpenWithoutHelper(userId).forEach(obstacle -> {
+            Dream dream = obstacle.getRelatedDream();
+            missing.add(new ReviewMissingItem("OBSTACLE", obstacle.getId(), obstacle.getTitle(),
+                    dream == null ? null : dream.getId(), dream == null ? null : dream.getTitle()));
+        });
+        return missing;
     }
 
     private List<ReviewWaitingRequest> waiting(Long userId, LocalDate today) {

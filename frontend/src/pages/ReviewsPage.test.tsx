@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
 import * as aiDailyApi from '../api/aiDailyApi';
 import * as dreamApi from '../api/dreamApi';
+import * as goalApi from '../api/goalApi';
 import * as reviewApi from '../api/reviewApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
@@ -12,11 +13,13 @@ import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aReview, aVisionArea } from '../test/builders';
 import { renderPage } from '../test/render';
+import { localToday } from '../components/reviews/weeklyReviewModel';
 import { ReviewsPage } from './ReviewsPage';
 
 vi.mock('../api/aiApi');
 vi.mock('../api/aiDailyApi');
 vi.mock('../api/dreamApi');
+vi.mock('../api/goalApi');
 vi.mock('../api/reviewApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
@@ -57,7 +60,7 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    answerEmptyLists([dreamApi, reviewApi, visionAreaApi, stepApi, taskApi]);
+    answerEmptyLists([dreamApi, goalApi, reviewApi, visionAreaApi, stepApi, taskApi]);
     vi.mocked(reviewApi.getReviewPeriod).mockResolvedValue({
       reviewType: 'WEEKLY', start: '2026-10-26', end: '2026-11-01', completed: [], stuck: [], overdue: [], waitingRequests: [],
     });
@@ -320,8 +323,16 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
     renderPage(<ReviewsPage />);
     expect(await screen.findByText(/Monthly review of "Run a marathon"/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Start this review' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Monthly');
-    expect(within(dialog).getByRole('combobox', { name: 'Dream' })).toHaveTextContent('Run a marathon');
+    // V81 (FR-81-17): a due monthly review opens the guided monthly review of this month, for its dream.
+    const month = localToday().slice(0, 7);
+    const dialog = await screen.findByRole('dialog', { name: `Monthly review: ${month}` });
+    expect(await within(dialog).findByRole('heading', { name: 'Your dreams' })).toBeInTheDocument();
+    for (let step = 0; step < 3; step += 1) {
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    }
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Finish review' }));
+    await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
+      reviewType: 'MONTHLY', draft: false, relatedDreamId: 2, relatedVisionAreaId: 2,
+    })));
   });
 });

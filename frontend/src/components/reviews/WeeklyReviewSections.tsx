@@ -1,8 +1,6 @@
-import { Link as RouterLink } from 'react-router';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import Link from '@mui/material/Link';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -20,6 +18,7 @@ import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { WeeklyInnerBlockerCheckins, type CheckinAnswers } from '../inner-blockers/WeeklyInnerBlockerCheckins';
 import { DILIGENCE_QUESTIONS } from './diligence';
+import { ReviewLink } from './ReviewLink';
 import { diligenceAnswered, itemKey, TOP_LIMIT, type TopCandidate, type WeeklyAnswers } from './weeklyReviewModel';
 
 type Update = (patch: Partial<WeeklyAnswers>) => void;
@@ -100,7 +99,7 @@ export function WhatIsStuckSection({ period, answers, update, live }: Readonly<{
               <li key={itemKey(item)}>
                 {item.line}: {stuckWords(item)}
                 {item.obstacleId && (
-                  <> <Link component={RouterLink} to={`/obstacles?edit=${item.obstacleId}`}>{tr('Open the obstacle')}</Link></>
+                  <> <ReviewLink to={`/obstacles?edit=${item.obstacleId}`}>{tr('Open the obstacle')}</ReviewLink></>
                 )}
               </li>
             ))}
@@ -127,7 +126,7 @@ export function WhatIsStuckSection({ period, answers, update, live }: Readonly<{
                 <li key={request.id}>
                   {request.subject ? `${request.subject}: ` : ''}
                   {request.followUpDue
-                    ? <Link component={RouterLink} to="/communication">{tr('Follow up with {name}', { name })}</Link>
+                    ? <ReviewLink to="/communication">{tr('Follow up with {name}', { name })}</ReviewLink>
                     : request.followUpDate
                       ? tr('Waiting for {name} until {date}', { name, date: request.followUpDate })
                       : tr('Waiting for {name}', { name })}
@@ -213,10 +212,15 @@ export function TopThreeSection({ answers, update, candidates, sundayOpen }: Rea
   );
 }
 
-/** FR-81-13: the optional parts, each folded with one line saying why. */
-export function GoDeeperSection({ token, reviewId, answers, update, verses, sundayOpen, checkins, onCheckins }: Readonly<{
-  token: string; reviewId: number | null; answers: WeeklyAnswers; update: Update; verses: Verse[]; sundayOpen: boolean;
-  checkins: CheckinAnswers; onCheckins: (answers: CheckinAnswers) => void;
+export type DeeperAnswers = Pick<WeeklyAnswers, 'diligence' | 'diligenceNote' | 'gratitude'> & { topVerseId?: string };
+
+/**
+ * FR-81-13 / FR-81-21: the optional parts, each folded with one line on why.
+ * The monthly review leaves out the verse and the inner blocker check-ins.
+ */
+export function GoDeeperSection({ token, reviewId, answers, update, verses = [], sundayOpen = false, checkins, onCheckins }: Readonly<{
+  token: string; reviewId: number | null; answers: DeeperAnswers; update: (patch: Partial<DeeperAnswers>) => void;
+  verses?: Verse[]; sundayOpen?: boolean; checkins?: CheckinAnswers; onCheckins?: (answers: CheckinAnswers) => void;
 }>) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const toggle = (key: string) => (next: boolean) => setOpen((current) => ({ ...current, [key]: next }));
@@ -262,10 +266,12 @@ export function GoDeeperSection({ token, reviewId, answers, update, verses, sund
           </RadioGroup>
         </Disclosure>
       )}
-      <Disclosure label={tr('Inner blockers')} open={Boolean(open.inner)} onToggle={toggle('inner')}
-        hint={tr('A quick check on the fears and habits you are working on.')}>
-        <WeeklyInnerBlockerCheckins token={token} reviewId={reviewId} value={checkins} onChange={onCheckins} />
-      </Disclosure>
+      {checkins && onCheckins && (
+        <Disclosure label={tr('Inner blockers')} open={Boolean(open.inner)} onToggle={toggle('inner')}
+          hint={tr('A quick check on the fears and habits you are working on.')}>
+          <WeeklyInnerBlockerCheckins token={token} reviewId={reviewId} value={checkins} onChange={onCheckins} />
+        </Disclosure>
+      )}
     </Stack>
   );
 }

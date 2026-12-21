@@ -543,7 +543,10 @@ V81 phase 2 (BRD 81.0.0, FR-81-01 to FR-81-07):
   today, not already in `stuck`) and `waitingRequests` (Sent or Followed up
   requests: `subject`, `partnerName`, `followUpDate`, `followUpDue`). Each item
   carries `line`, for example `T-004 Search PubMed`, the text saved in
-  `completedTasks` or `blockedTasks` when it is ticked (FR-81-04).
+  `completedTasks` or `blockedTasks` when it is ticked (FR-81-04). A monthly
+  period also lists `missing` (FR-81-19, empty for a week): important gaps of
+  a dream with no way to cover them (`kind` GAP, with `dreamId` and
+  `dreamTitle`), then open obstacles with no helper (`kind` OBSTACLE).
 
 ### Obstacles
 

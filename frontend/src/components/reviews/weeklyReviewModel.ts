@@ -89,12 +89,12 @@ export function isLive(existing: Review | null) {
   return !existing || Boolean(existing.draft);
 }
 
-export function diligenceAnswered(answers: WeeklyAnswers) {
+export function diligenceAnswered(answers: Pick<WeeklyAnswers, 'diligence'>) {
   return DILIGENCE_QUESTIONS.filter((question) => answers.diligence[question.key] !== null).length;
 }
 
 /** FR-53 / FR-81-07: the checkup is all ten or none. */
-export function diligenceComplete(answers: WeeklyAnswers) {
+export function diligenceComplete(answers: Pick<WeeklyAnswers, 'diligence'>) {
   const answered = diligenceAnswered(answers);
   return answered === 0 || answered === DILIGENCE_QUESTIONS.length;
 }

@@ -1,15 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DECISION_HINTS, MONTHLY_SECTION_TITLES } from '../components/reviews/MonthlyReviewSections';
+import { DECISION_LABELS } from '../components/reviews/monthlyReviewModel';
 import { SECTION_TITLES } from '../components/reviews/WeeklyReviewSections';
 import { interfaceText } from './khmerV71.test';
 import { km } from './km';
 
-/** V81 (BRD V81.0.0, NFR-81-03): every string of the guided weekly review, and the new server messages, in Khmer. */
+/** V81 (BRD V81.0.0, NFR-81-03): every string of the guided weekly and monthly reviews, and the new server messages, in Khmer. */
 const CHANGED = [
   'components/reviews/GuidedWeeklyReview.tsx',
   'components/reviews/WeeklyReviewSections.tsx',
   'components/reviews/diligence.ts',
+  'components/reviews/GuidedMonthlyReview.tsx',
+  'components/reviews/MonthlyReviewSections.tsx',
+  'components/reviews/monthlyReviewModel.ts',
+  'components/reviews/ReviewLink.tsx',
   'pages/ReviewsPage.tsx',
 ];
 
@@ -32,6 +38,6 @@ describe('V81 Khmer entries (NFR-81-03)', () => {
   });
 
   it('has the section titles and the server messages', () => {
-    expect([...SECTION_TITLES, ...SERVER].filter((text) => !(text in km))).toEqual([]);
+    expect([...SECTION_TITLES, ...MONTHLY_SECTION_TITLES, ...Object.values(DECISION_LABELS), ...Object.values(DECISION_HINTS), ...SERVER].filter((text) => !(text in km))).toEqual([]);
   });
 });

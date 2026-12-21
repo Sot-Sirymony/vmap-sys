@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 81.0.0 — Weekly and monthly review made short (in progress: phases 2 and 3 built)
+## 81.0.0 — Weekly and monthly review made short (in progress: phases 2 to 4 built)
 
-Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 and 3, on the answers to
+Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 4, on the answers to
 D-81-1 to D-81-6 (all option A).
 
 - **Phase 2, rules and data:** migration `V161` adds `reviews.draft` and the `review_top_items` and
@@ -41,9 +41,18 @@ D-81-1 to D-81-6 (all option A).
   closing or Esc with unsaved answers asks first, and Save and finish later keeps one draft for the week, shown as
   Unfinished in the list (FR-81-14). Draft with AI still fills the sections (FR-81-15), and the weekly guide
   questions are now the section titles (FR-81-16). An error keeps every answer. New components in
-  `frontend/src/components/reviews/`; Khmer first drafts in `docs/km-review-v81.csv`.
-- **Not yet:** the guided monthly review (phase 4), the top three on Today and the past reviews page (phase 5), Khmer
-  review and UAT.
+  `frontend/src/components/reviews/`; Khmer first drafts in `docs/km-review-v81.csv` (90 strings with phase 4).
+- **Phase 4, guided monthly review:** Write this month's review, a due monthly review or editing a monthly review
+  opens one dialog with the month's figures folded at the top (FR-81-17) and four sections. Your dreams shows each
+  active dream with its progress and Keep, Revise or Pause and a note; Pause asks first and sets the dream to Paused
+  when the review is finished, and Add a new dream opens the dream guide over the review (FR-81-18). What is missing
+  lists important gaps with no way to cover them and open obstacles with no helper, from a new `missing` list on the
+  monthly period, each with a link, and "What else is missing?" (FR-81-19). Streamline picks one open goal or step
+  (FR-81-20). Go deeper has the diligence checkup and gratitude (FR-81-21). After finishing, the review offers to
+  revise each dream marked Revise and to start the chosen Streamline review (D-81-4). Decisions are saved as links and
+  as summary lines; text the monthly review does not ask about is kept as written. Drafts work as for the week.
+- **Links from a guided review** (weekly and monthly) now open in a new tab, so unsaved answers are not lost.
+- **Not yet:** the top three on Today and the past reviews page (phase 5), Khmer review and UAT.
 
 ## 79.0.0 — Strengths and gaps made easy (built; awaiting UAT and Khmer review)
 

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
 import * as dreamApi from '../api/dreamApi';
+import * as goalApi from '../api/goalApi';
 import * as growthApi from '../api/growthApi';
 import * as reviewApi from '../api/reviewApi';
 import * as stepApi from '../api/stepApi';
@@ -17,6 +18,7 @@ import { ReviewsPage } from './ReviewsPage';
 vi.mock('../api/aiApi');
 vi.mock('../api/aiDailyApi');
 vi.mock('../api/dreamApi');
+vi.mock('../api/goalApi');
 vi.mock('../api/growthApi');
 vi.mock('../api/reviewApi');
 vi.mock('../api/stepApi');
@@ -38,7 +40,7 @@ function aWeek(overrides: Partial<WeeklySummary> = {}): WeeklySummary {
 describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { timeout: 30000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    answerEmptyLists([dreamApi, reviewApi, visionAreaApi, stepApi, taskApi]);
+    answerEmptyLists([dreamApi, goalApi, reviewApi, visionAreaApi, stepApi, taskApi]);
     vi.mocked(reviewApi.getReviewPeriod).mockResolvedValue({
       reviewType: 'WEEKLY', start: '2026-12-07', end: '2026-12-13', completed: [], stuck: [], overdue: [], waitingRequests: [],
     });
@@ -92,8 +94,11 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
     });
     renderPage(<ReviewsPage />, { route: '/reviews?type=MONTHLY' });
     await userEvent.click(await screen.findByRole('button', { name: "Write this month's review" }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Monthly');
-    expect(within(dialog).queryByLabelText(/Week \(its Monday\)/)).not.toBeInTheDocument();
+    // V81 (FR-81-17): the guided monthly review of the summary's month, with its figures folded at the top.
+    const dialog = await screen.findByRole('dialog', { name: 'Monthly review: 2026-12' });
+    await waitFor(() => expect(reviewApi.getReviewPeriod).toHaveBeenCalledWith('token', 'MONTHLY', '2026-12-01'));
+    expect(await within(dialog).findByRole('button', { name: 'Your month in numbers' })).toBeInTheDocument();
+    expect(within(dialog).getByText('1 of 4')).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Your dreams' })).toBeInTheDocument();
   });
 });

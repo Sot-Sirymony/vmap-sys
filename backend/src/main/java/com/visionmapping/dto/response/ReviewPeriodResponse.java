@@ -19,13 +19,16 @@ public record ReviewPeriodResponse(
         // Open tasks due before today that are not already in stuck.
         List<ReviewPeriodItem> overdue,
         // Requests sent and waiting for a reply, today.
-        List<ReviewWaitingRequest> waitingRequests
+        List<ReviewWaitingRequest> waitingRequests,
+        // Monthly only (FR-81-19): partners and resources the plan shows are needed. Empty for a weekly review.
+        List<ReviewMissingItem> missing
 ) {
     public ReviewPeriodResponse {
         completed = com.visionmapping.util.Copies.list(completed);
         stuck = com.visionmapping.util.Copies.list(stuck);
         overdue = com.visionmapping.util.Copies.list(overdue);
         waitingRequests = com.visionmapping.util.Copies.list(waitingRequests);
+        missing = com.visionmapping.util.Copies.list(missing);
     }
 
     /** The same period with its overdue tasks; a task already in {@code stuck} is left out. */
@@ -33,7 +36,7 @@ public record ReviewPeriodResponse(
         java.util.Set<String> inStuck = new java.util.HashSet<>();
         stuck.forEach(item -> inStuck.add(item.kind() + ":" + item.id()));
         List<ReviewPeriodItem> rest = candidates.stream().filter(item -> !inStuck.contains(item.kind() + ":" + item.id())).toList();
-        return new ReviewPeriodResponse(reviewType, start, end, completed, stuck, rest, waitingRequests);
+        return new ReviewPeriodResponse(reviewType, start, end, completed, stuck, rest, waitingRequests, missing);
     }
 
     /**
@@ -49,5 +52,14 @@ public record ReviewPeriodResponse(
     /** A sent request; {@code followUpDue} when its follow-up date is today or past. */
     public record ReviewWaitingRequest(Long id, String subject, Long partnerId, String partnerName, String status,
             LocalDate followUpDate, boolean followUpDue) {
+    }
+
+    /**
+     * FR-81-19: something the plan shows is needed and has no source yet. {@code kind}
+     * is GAP (an important gap of a dream with no plan to cover it) or OBSTACLE (an
+     * open obstacle with no helper). {@code dreamId} is the gap's dream; for an
+     * obstacle it is set only when the obstacle names its dream.
+     */
+    public record ReviewMissingItem(String kind, Long id, String title, Long dreamId, String dreamTitle) {
     }
 }

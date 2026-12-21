@@ -88,10 +88,11 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
 
     await next(dialog);
     expect(within(dialog).getByRole('heading', { name: 'What is stuck' })).toHaveFocus();
-    expect(within(dialog).getByRole('link', { name: 'Open the obstacle' })).toHaveAttribute('href', '/obstacles?edit=44');
+    expect(within(dialog).getByRole('link', { name: 'Open the obstacle (opens in a new tab)' })).toHaveAttribute('href', '/obstacles?edit=44');
+    expect(within(dialog).getByRole('link', { name: 'Open the obstacle (opens in a new tab)' })).toHaveAttribute('target', '_blank');
     expect(within(dialog).getByText(/Blocked: Waiting for the board/)).toBeInTheDocument();
     expect(within(dialog).getByText(/was due 2026-12-18/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Follow up with Dr Lim' })).toHaveAttribute('href', '/communication');
+    expect(within(dialog).getByRole('link', { name: 'Follow up with Dr Lim (opens in a new tab)' })).toHaveAttribute('href', '/communication');
     expect(within(dialog).getByText(/Waiting for Ms Dara until 2027-01-05/)).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'What is in the way?' }), 'No time on Tuesdays');
 
