@@ -190,7 +190,8 @@ public class PlanStatusService {
                         numbers("unclearParts", DreamClarity.COUNTED_PARTS - DreamClarity.clearCount(DreamClarity.check(dream, LocalDate.now(clock)))),
                         List.of(), null),
                 row("STRENGTHS", "Strengths and gaps", PlanStatusResponse.EXTRA, strengths.complete(), strengthsDetail(strengths),
-                        numbers("uncoveredGaps", strengths.uncoveredGaps(), "started", strengths.started() ? 1 : 0), List.of(), null),
+                        numbers("uncoveredGaps", strengths.uncoveredGaps(), "started", strengths.started() ? 1 : 0,
+                                "missingExamples", strengths.missingExamples()), List.of(), null),
                 row("INNER", "Inner blockers", PlanStatusResponse.EXTRA, innerBlockers > 0,
                         innerBlockers > 0 ? count(innerBlockers, "inner blocker") + " named."
                                 : "Name what might hold you back inside, with one short practice.",
@@ -285,6 +286,10 @@ public class PlanStatusService {
         }
         if (strengths.uncoveredGaps() > 0) {
             return count(strengths.uncoveredGaps(), "important gap") + " still without a way to cover it.";
+        }
+        if (strengths.missingExamples() > 0) {
+            // V79 (FR-79-04): the profile is complete only when every important item has a real example.
+            return count(strengths.missingExamples(), "important item") + " still without a real example.";
         }
         return strengths.started()
                 ? "Add at least one strength and one weakness."

@@ -15,8 +15,10 @@ public record SelfAssessmentItemRequest(
         @NotNull Long dreamId,
         @NotNull StrengthKind kind,
         @NotBlank @Size(max = 300) String description,
-        @NotBlank(message = "Give a real example as evidence.") @Size(max = 2000) String evidence,
-        @NotNull Relevance relevance,
+        // V79 (FR-79-01, D-79-1): optional; an item without one shows "No example yet".
+        @Size(max = 2000) String evidence,
+        // V79 (FR-79-02, D-79-2): optional; Matters a lot when not sent.
+        Relevance relevance,
         SelfAssessmentSource source,
         @Size(max = 160) String outsideBy,
         @Size(max = 2000) String outsideView,

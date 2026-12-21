@@ -42,14 +42,25 @@ class StrengthsAndGapsFlowTests {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void anItemCannotBeSavedWithoutEvidence() throws Exception {
+    void anItemCanBeAddedInOneLineAndItsExampleWrittenLater() throws Exception {
+        // V79 (FR-79-01, FR-79-02, D-79-1, D-79-2): no example and no relevance needed; it matters a lot by default.
         String token = registerAndToken("evidence");
         long dreamId = dream(token);
-        send(post("/api/self-assessment-items"), token, item(dreamId, "STRENGTH", "Builds trust", " ", "HIGH"))
-                .andExpect(status().isBadRequest());
-        send(post("/api/self-assessment-items"), token, item(dreamId, "STRENGTH", "Builds trust", "Kept 9 of 10 clients", "HIGH"))
+        send(post("/api/self-assessment-items"), token, Map.of("dreamId", dreamId, "kind", "STRENGTH", "description", "Builds trust"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.source").value("MANUAL"));
+                .andExpect(jsonPath("$.source").value("MANUAL"))
+                .andExpect(jsonPath("$.relevance").value("HIGH"))
+                .andExpect(jsonPath("$.evidence").doesNotExist());
+        long blank = id(send(post("/api/self-assessment-items"), token, item(dreamId, "WEAKNESS", "Bookkeeping", " ", "MEDIUM")));
+        send(put("/api/self-assessment-items/" + blank), token, item(dreamId, "WEAKNESS", "Bookkeeping", "Missed a filing", "MEDIUM"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.evidence").value("Missed a filing"))
+                .andExpect(jsonPath("$.relevance").value("MEDIUM"));
+        JsonNode profile = profile(token, dreamId);
+        // Only items that matter a lot count as missing an example.
+        assertThat(profile.get("missingExamples").asInt()).isEqualTo(1);
+        send(post("/api/self-assessment-items"), token, Map.of("dreamId", dreamId, "kind", "STRENGTH", "description", " "))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -88,6 +99,16 @@ class StrengthsAndGapsFlowTests {
         assertThat(profile(token, dreamId).get("complete").asBoolean()).isTrue();
         mockMvc.perform(get("/api/plan-status/" + dreamId).header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.stages[1].done").value(true));
+
+        // V79 (FR-79-04): an important item without a real example keeps the profile open.
+        long quick = id(send(post("/api/self-assessment-items"), token, Map.of("dreamId", dreamId, "kind", "STRENGTH", "description", "Calm under pressure")));
+        assertThat(profile(token, dreamId).get("complete").asBoolean()).isFalse();
+        mockMvc.perform(get("/api/plan-status/" + dreamId).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.stages[1].done").value(false))
+                .andExpect(jsonPath("$.stages[1].detail").value("1 important item still without a real example."));
+        send(put("/api/self-assessment-items/" + quick), token, item(dreamId, "STRENGTH", "Calm under pressure", "Led the outage call", "HIGH"))
+                .andExpect(status().isOk());
+        assertThat(profile(token, dreamId).get("complete").asBoolean()).isTrue();
     }
 
     @Test

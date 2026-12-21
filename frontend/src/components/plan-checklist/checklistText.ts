@@ -68,6 +68,11 @@ export function rowDetail(stage: PlanStatusStage): string {
         return plural(count('uncoveredGaps'), '{count} important gap still without a way to cover it.',
           '{count} important gaps still without a way to cover it.');
       }
+      // V79 (FR-79-04): an important item still without a real example keeps the stage open.
+      if (count('missingExamples') > 0) {
+        return plural(count('missingExamples'), '{count} important item still without a real example.',
+          '{count} important items still without a real example.');
+      }
       return tr(count('started') > 0 ? 'Add at least one strength and one weakness.'
         : 'Take an honest look at what you bring and what you lack for this dream.');
     case 'INNER':

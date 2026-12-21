@@ -1,23 +1,23 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
-import FormControl from '@mui/material/FormControl';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { Button } from '../common/Button';
+import { Disclosure } from '../common/Disclosure';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { useI18n } from '../../i18n/I18nContext';
 import type { Relevance, SelfAssessmentItemRequest, SelfAssessmentSource, StrengthKind } from '../../types/vision';
-import { relevanceLabels, strengthKindLabels } from '../../utils/enumLabels';
+import { strengthKindLabels } from '../../utils/enumLabels';
 
 export type StrengthFormValues = {
   kind: StrengthKind;
   description: string;
   evidence: string;
-  relevance: Relevance | '';
+  relevance: Relevance;
   source: SelfAssessmentSource;
   outsideBy: string;
   outsideView: string;
@@ -28,7 +28,7 @@ export const EMPTY_STRENGTH_FORM: StrengthFormValues = {
   kind: 'STRENGTH',
   description: '',
   evidence: '',
-  relevance: '',
+  relevance: 'HIGH',
   source: 'MANUAL',
   outsideBy: '',
   outsideView: '',
@@ -45,18 +45,24 @@ type StrengthItemFormProps = {
 };
 
 /**
- * FR-79, FR-81 and FR-83: one strength or gap. Evidence is required before it
- * can be saved (AC-08); the outside view is optional, and asks whether the
- * user agrees with it so a difference can be flagged.
+ * FR-79, FR-81 and FR-83, as changed by V79 (FR-79-07, D-79-1, D-79-2): one strength or gap. Only the text is
+ * needed. The real example is optional, relevance is one "Matters a lot" tick, and someone else's view is folded
+ * away; when given, it asks whether the user agrees so a difference can be flagged.
  */
 export function StrengthItemForm({ dreamId, initial, editing, saving, onSubmit, onCancel }: StrengthItemFormProps) {
   const { t } = useI18n();
   const [values, setValues] = useState<StrengthFormValues>(initial);
+  const [viewOpen, setViewOpen] = useState(Boolean(initial.outsideView));
 
-  useEffect(() => setValues(initial), [initial]);
+  useEffect(() => {
+    setValues(initial);
+    setViewOpen(Boolean(initial.outsideView));
+  }, [initial]);
 
-  const ready = Boolean(values.description.trim() && values.evidence.trim() && values.relevance);
+  const ready = Boolean(values.description.trim());
   const hasOutsideView = Boolean(values.outsideView.trim());
+  // D-79-2: off keeps an older "matters some" or "matters little" as it was; a new one becomes "matters some".
+  const offValue: Relevance = initial.relevance === 'HIGH' ? 'MEDIUM' : initial.relevance;
 
   function update<K extends keyof StrengthFormValues>(key: K, value: StrengthFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -64,7 +70,7 @@ export function StrengthItemForm({ dreamId, initial, editing, saving, onSubmit, 
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!ready || !values.relevance) {
+    if (!ready) {
       return;
     }
     onSubmit({
@@ -98,53 +104,43 @@ export function StrengthItemForm({ dreamId, initial, editing, saving, onSubmit, 
         <Input value={values.description} onChange={(event) => update('description', event.target.value)} maxLength={300} required />
       </label>
       <label>
-        {t('Evidence: one real example')}
-        <Textarea value={values.evidence} onChange={(event) => update('evidence', event.target.value)} required />
+        {t('One real example (optional)')}
+        <Textarea value={values.evidence} onChange={(event) => update('evidence', event.target.value)}
+          placeholder={t('When did this show? For example: led the team call when the system went down.')} />
       </label>
-      <label>
-        {t('How much does it matter to this dream?')}
-        <FormControl fullWidth size="small">
-          <Select
-            SelectDisplayProps={{ 'aria-label': t('How much does it matter to this dream?') }}
-            value={values.relevance}
-            displayEmpty
-            onChange={(event) => update('relevance', event.target.value as Relevance)}
-          >
-            <MenuItem value="" disabled>{t('Choose one')}</MenuItem>
-            {(Object.keys(relevanceLabels) as Relevance[]).map((value) => (
-              <MenuItem value={value} key={value}>{t(relevanceLabels[value])}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </label>
-      <Typography variant="body2" sx={{ fontWeight: 600, mt: 1 }}>{t('Outside view (optional)')}</Typography>
-      <Typography variant="body2" color="text.secondary">{t('What has someone else said about this? Type it in yourself.')}</Typography>
-      <label>
-        {t('Who said it?')}
-        <Input value={values.outsideBy} onChange={(event) => update('outsideBy', event.target.value)} maxLength={160} />
-      </label>
-      <label>
-        {t('What did they say?')}
-        <Textarea value={values.outsideView} onChange={(event) => update('outsideView', event.target.value)} />
-      </label>
-      {hasOutsideView && (
-        <Box>
-          <Typography variant="body2">{t('Do you agree with them?')}</Typography>
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            aria-label={t('Do you agree with them?')}
-            value={values.outsideAgrees === null ? null : String(values.outsideAgrees)}
-            onChange={(_event, value: string | null) => update('outsideAgrees', value === null ? null : value === 'true')}
-          >
-            <ToggleButton value="true">{t('Yes')}</ToggleButton>
-            <ToggleButton value="false">{t('No')}</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      )}
+      <FormControlLabel
+        control={<Checkbox checked={values.relevance === 'HIGH'} onChange={(event) => update('relevance', event.target.checked ? 'HIGH' : offValue)} />}
+        label={t('Matters a lot to this dream')}
+      />
+      <Disclosure label={t("Someone else's view (optional)")} open={viewOpen} onToggle={setViewOpen}>
+        <Typography variant="body2" color="text.secondary">{t('What has someone else said about this? Type it in yourself.')}</Typography>
+        <label>
+          {t('Who said it?')}
+          <Input value={values.outsideBy} onChange={(event) => update('outsideBy', event.target.value)} maxLength={160} />
+        </label>
+        <label>
+          {t('What did they say?')}
+          <Textarea value={values.outsideView} onChange={(event) => update('outsideView', event.target.value)} />
+        </label>
+        {hasOutsideView && (
+          <Box>
+            <Typography variant="body2">{t('Do you agree with them?')}</Typography>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              aria-label={t('Do you agree with them?')}
+              value={values.outsideAgrees === null ? null : String(values.outsideAgrees)}
+              onChange={(_event, value: string | null) => update('outsideAgrees', value === null ? null : value === 'true')}
+            >
+              <ToggleButton value="true">{t('Yes')}</ToggleButton>
+              <ToggleButton value="false">{t('No')}</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+        )}
+      </Disclosure>
       <Box sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" disabled={saving || !ready}>{saving ? t('Saving…') : editing ? t('Save changes') : t('Add')}</Button>
-        {(editing || values.description || values.evidence) && <Button variant="secondary" onClick={onCancel}>{t('Cancel')}</Button>}
+        <Button variant="secondary" onClick={onCancel}>{t('Cancel')}</Button>
       </Box>
     </Box>
   );

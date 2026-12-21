@@ -14,6 +14,7 @@ import java.util.List;
  *
  * @param complete       BR-63: at least one strength and one weakness, and every high-relevance weakness covered
  * @param uncoveredGaps  high-relevance weaknesses still without a way to cover them
+ * @param missingExamples V79 (FR-79-03): high-relevance items with no real example yet
  * @param learnInUse     BR-62: high-relevance weaknesses set to Learn, across every dream
  * @param learnLimit     BR-62: the most that may be set to Learn at one time
  * @param lastSavedOn    when the profile was last saved, or null if never
@@ -29,6 +30,7 @@ public record StrengthsProfileResponse(
         List<SelfAssessmentItemResponse> recordedOnly,
         boolean complete,
         int uncoveredGaps,
+        int missingExamples,
         long learnInUse,
         int learnLimit,
         LocalDate lastSavedOn,

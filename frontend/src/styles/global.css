@@ -6414,6 +6414,17 @@ h4 {
   font-weight: 400;
 }
 
+.strengths-quick-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.strengths-quick-add__note {
+  margin-top: 4px !important;
+}
+
 .support-card {
   display: grid;
   gap: 6px;

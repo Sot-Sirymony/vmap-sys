@@ -283,9 +283,10 @@ export const relevanceLabels: Record<Relevance, string> = {
 };
 
 export const gapCoverMethodLabels: Record<GapCoverMethod, string> = {
-  PARTNER: tr('Partner'),
-  DELEGATE: tr('Delegate or automate'),
-  RESOURCE: tr('Resource'),
+  // V79 (FR-79-15): the five ways in everyday words.
+  PARTNER: tr('Ask someone to help'),
+  DELEGATE: tr('Hand it off or automate'),
+  RESOURCE: tr('Get a resource'),
   LEARN: tr('Learn it myself'),
   ACCEPT: tr('Accept it'),
 };
