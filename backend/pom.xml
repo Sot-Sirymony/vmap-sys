@@ -29,7 +29,7 @@
           PostgreSQL driver 42.7.15, all newer than the old overrides, so none
           remain.
         -->
-        <jjwt.version>0.12.6</jjwt.version>
+        <jjwt.version>0.13.0</jjwt.version>
         <poi.version>5.3.0</poi.version>
         <jacoco.version>0.8.16</jacoco.version>
         <!-- BRD 12 COV-FR-03: minimum backend coverage; see the jacoco check below.
@@ -134,7 +134,7 @@
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
-            <version>3.2.0</version>
+            <version>3.24.0</version>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
