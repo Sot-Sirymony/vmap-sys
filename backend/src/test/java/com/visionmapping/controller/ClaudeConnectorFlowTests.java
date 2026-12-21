@@ -187,9 +187,14 @@ class ClaudeConnectorFlowTests {
         assertThat(noDue.at("/result/isError").asBoolean()).isTrue();
         assertThat(text(noDue)).contains("due date");
         JsonNode task = tool(tokens.access(), "add_task", Map.of("step", stepCode, "title", "Call the agent",
-                "due_date", TODAY.toString(), "priority", "HIGH"));
+                "due_date", TODAY.toString(), "priority", "HIGH", "energy", "CHARGE"));
         assertOk(task);
         String taskCode = result(task).at("/added/code").asString();
+        // FR-34.1: a new task can carry its energy, and every task answer shows it.
+        assertThat(result(task).at("/added/energy").asString()).isEqualTo("CHARGE");
+        assertThat(result(tool(tokens.access(), "get_item", Map.of("code", taskCode))).get("energy").asString()).isEqualTo("CHARGE");
+        assertThat(text(tool(tokens.access(), "add_task", Map.of("step", stepCode, "title", "x", "due_date", TODAY.toString(),
+                "energy", "SLEEPY")))).contains("energy");
 
         JsonNode noReason = tool(tokens.access(), "update_task", Map.of("task", taskCode, "status", "BLOCKED"));
         assertThat(noReason.at("/result/isError").asBoolean()).isTrue();

@@ -13,6 +13,7 @@ import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ConnectorChange;
+import com.visionmapping.entity.enums.EnergyDemand;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.ConnectorChangeRepository;
@@ -274,6 +275,8 @@ public class McpSupport {
         item.put("start_date", text(task.startDate()));
         item.put("due_date", text(task.dueDate()));
         item.put("progress", task.progressPercent());
+        // FR-34.1: an empty energy reads as Neutral, as in the dashboard's Energy budget.
+        item.put("energy", task.energyDemand() == null ? EnergyDemand.NEUTRAL.name() : task.energyDemand().name());
         if (task.blockerReason() != null && task.status() == WorkStatus.BLOCKED) {
             item.put("blocker_reason", task.blockerReason());
         }
