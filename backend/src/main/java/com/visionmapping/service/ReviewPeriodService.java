@@ -7,7 +7,9 @@ import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewWaitingRequest;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.Dream;
+import com.visionmapping.entity.Helper;
 import com.visionmapping.entity.Obstacle;
+import com.visionmapping.entity.ObstacleHelper;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.ReviewItemKind;
@@ -21,6 +23,7 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.GrowthClock;
+import com.visionmapping.service.support.ObstacleNextStep;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -74,7 +77,7 @@ public class ReviewPeriodService {
             throw new BusinessRuleException(WEEKLY_OR_MONTHLY);
         }
         Long userId = user.getId();
-        return new ReviewPeriodResponse(type.name(), start, end, completed(userId, zone, start, end), stuck(userId),
+        return new ReviewPeriodResponse(type.name(), start, end, completed(userId, zone, start, end), stuck(userId, today),
                 List.of(), waiting(userId, today), type == ReviewType.MONTHLY ? missing(userId) : List.of())
                 .withOverdue(overdue(userId, today));
     }
@@ -89,15 +92,15 @@ public class ReviewPeriodService {
         return done.stream().map(Done::item).toList();
     }
 
-    private List<ReviewPeriodItem> stuck(Long userId) {
+    private List<ReviewPeriodItem> stuck(Long userId, LocalDate today) {
         Map<String, ReviewPeriodItem> stuck = new LinkedHashMap<>();
         for (Obstacle obstacle : obstacles.findOpenWithAnchor(userId)) {
             TaskItem task = obstacle.getRelatedTask();
             VisionStep step = obstacle.getRelatedStep();
             if (task != null && isOpen(task.isArchived(), task.getStatus())) {
-                stuck.putIfAbsent(key(ReviewItemKind.TASK, task.getId()), item(task, obstacle.getTitle(), obstacle.getId()));
+                stuck.putIfAbsent(key(ReviewItemKind.TASK, task.getId()), withNextStep(item(task, obstacle.getTitle(), obstacle.getId()), obstacle, today));
             } else if (task == null && step != null && isOpen(step.isArchived(), step.getStatus())) {
-                stuck.putIfAbsent(key(ReviewItemKind.STEP, step.getId()), item(step, obstacle.getTitle(), obstacle.getId()));
+                stuck.putIfAbsent(key(ReviewItemKind.STEP, step.getId()), withNextStep(item(step, obstacle.getTitle(), obstacle.getId()), obstacle, today));
             }
         }
         for (TaskItem task : tasks.findByUser_IdAndArchivedFalseAndStatus(userId, WorkStatus.BLOCKED)) {
@@ -143,18 +146,32 @@ public class ReviewPeriodService {
         return !archived && status != WorkStatus.COMPLETED;
     }
 
+    /** FR-81-10 with V80: the stuck line says the obstacle's one next step, as the Obstacles page does. */
+    private static ReviewPeriodItem withNextStep(ReviewPeriodItem item, Obstacle obstacle, LocalDate today) {
+        ObstacleNextStep.Step next = ObstacleNextStep.of(obstacle, today);
+        if (next == null) {
+            return item;
+        }
+        @Nullable String helperName = next.helperId() == null ? null : obstacle.getHelperLinks().stream()
+                .map(ObstacleHelper::getHelper)
+                .filter(helper -> next.helperId().equals(helper.getId()))
+                .map(Helper::getName)
+                .findFirst().orElse(null);
+        return item.withNextStep(next.kind().name(), helperName);
+    }
+
     private static String key(ReviewItemKind kind, Long id) {
         return kind.name() + ":" + id;
     }
 
     private static ReviewPeriodItem item(TaskItem task, @Nullable String reason, @Nullable Long obstacleId) {
         return new ReviewPeriodItem(ReviewItemKind.TASK.name(), task.getId(), task.getCode(), task.getTitle(), name(task.getStatus()),
-                task.getDueDate(), blankToNull(reason), obstacleId, line(task.getCode(), task.getTitle()));
+                task.getDueDate(), blankToNull(reason), obstacleId, line(task.getCode(), task.getTitle()), null, null);
     }
 
     private static ReviewPeriodItem item(VisionStep step, @Nullable String reason, @Nullable Long obstacleId) {
         return new ReviewPeriodItem(ReviewItemKind.STEP.name(), step.getId(), step.getCode(), step.getTitle(), name(step.getStatus()),
-                step.getTargetDate(), blankToNull(reason), obstacleId, line(step.getCode(), step.getTitle()));
+                step.getTargetDate(), blankToNull(reason), obstacleId, line(step.getCode(), step.getTitle()), null, null);
     }
 
     /** FR-81-04: the line saved in the review's text when the item is ticked. */

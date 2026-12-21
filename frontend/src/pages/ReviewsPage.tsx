@@ -110,7 +110,8 @@ function ReviewTypePage({ type, week, onWeekChange }: Readonly<{
                     {firstLine(review) ? ` · ${firstLine(review)}` : ''}
                   </Typography>
                   <Button variant="text" onClick={() => guided.open(review)}
-                    aria-label={tr('Open the review of {date}', { date: reviewDay(review) })}>
+                    aria-label={review.draft ? tr('Continue the review of {date}', { date: reviewDay(review) })
+                      : tr('Open the review of {date}', { date: reviewDay(review) })}>
                     {review.draft ? tr('Continue') : tr('Open')}
                   </Button>
                 </Box>

@@ -233,6 +233,8 @@ public class ExcelService {
 
             writeRows(workbook, "Reviews", List.of("ID", TYPE, "Date", "Vision Area ID", "Dream ID", "Summary", "Next Actions"),
                     reviewService.listReviews(ArchiveFilter.ACTIVE_ONLY).stream()
+                            // V81 (NFR-81-06): an unfinished review is not exported until it is finished.
+                            .filter(item -> !item.draft())
                             .map(item -> List.of(item.id(), item.reviewType(), item.reviewDate(), value(item.relatedVisionAreaId()), value(item.relatedDreamId()), value(item.summary()), value(item.nextActions())))
                             .toList(), headerStyle);
 

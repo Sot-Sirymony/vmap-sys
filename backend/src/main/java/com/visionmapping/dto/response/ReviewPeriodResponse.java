@@ -46,7 +46,12 @@ public record ReviewPeriodResponse(
      * obstacle holds the item up.
      */
     public record ReviewPeriodItem(String kind, Long id, String code, String title, String status, LocalDate dueDate,
-            String reason, Long obstacleId, String line) {
+            String reason, Long obstacleId, String line, String nextStep, String nextStepHelperName) {
+
+        /** V80 (FR-81-10): the obstacle's next step in words, and the helper it is about. */
+        public ReviewPeriodItem withNextStep(String step, String helperName) {
+            return new ReviewPeriodItem(kind, id, code, title, status, dueDate, reason, obstacleId, line, step, helperName);
+        }
     }
 
     /** A sent request; {@code followUpDue} when its follow-up date is today or past. */

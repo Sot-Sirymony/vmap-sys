@@ -6890,6 +6890,7 @@ export const km: Record<string, string> = {
   'Look back at your month and decide on each dream.': 'មើលខែរបស់អ្នកឡើងវិញ ហើយសម្រេចចិត្តលើក្តីស្រមៃនីមួយៗ។',
   'Finished': 'បានបញ្ចប់',
   'Open the review of {date}': 'បើកការពិនិត្យនៃ {date}',
+  'Continue the review of {date}': 'បន្តការពិនិត្យនៃ {date}',
   'Unable to load reviews.': 'មិនអាចផ្ទុកការពិនិត្យបានទេ។',
   'Every review you have written, of every type.': 'រាល់ការពិនិត្យដែលអ្នកបានសរសេរ គ្រប់ប្រភេទ។',
   'Weekly and monthly reviews are written on their own pages, from the sidebar.': 'ការពិនិត្យប្រចាំសប្តាហ៍ និងប្រចាំខែ ត្រូវបានសរសេរនៅទំព័ររៀងៗខ្លួន ពីរបារចំហៀង។',

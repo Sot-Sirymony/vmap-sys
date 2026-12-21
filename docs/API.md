@@ -539,7 +539,8 @@ V81 phase 2 (BRD 81.0.0, FR-81-01 to FR-81-07):
   `completed` (tasks and steps completed in the period, in the user's time
   zone), `stuck` (open tasks and steps that are Blocked or held up by an open
   obstacle, today; `reason` is the blocker reason or the obstacle's title,
-  `obstacleId` when an obstacle holds it up), `overdue` (open tasks due before
+  `obstacleId` when an obstacle holds it up, with V80's `nextStep` (FIND_HELP,
+  ASK, WAITING, FOLLOW_UP or CLOSE) and `nextStepHelperName`), `overdue` (open tasks due before
   today, not already in `stuck`) and `waitingRequests` (Sent or Followed up
   requests: `subject`, `partnerName`, `followUpDate`, `followUpDue`). Each item
   carries `line`, for example `T-004 Search PubMed`, the text saved in

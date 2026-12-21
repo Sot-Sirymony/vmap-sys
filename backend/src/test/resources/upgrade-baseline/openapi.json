@@ -60713,6 +60713,12 @@
           },
           "line" : {
             "type" : "string"
+          },
+          "nextStep" : {
+            "type" : "string"
+          },
+          "nextStepHelperName" : {
+            "type" : "string"
           }
         }
       },

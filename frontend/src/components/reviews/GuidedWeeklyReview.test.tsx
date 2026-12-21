@@ -115,6 +115,34 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), true);
   });
 
+  it('is finished by keyboard alone with nothing typed and no checkup (AC-81-01, AC-81-05, NFR-81-04)', async () => {
+    const dialog = await open();
+    expect(await within(dialog).findByRole('heading', { name: 'What moved' })).toHaveFocus();
+    // Tab to a button and press Enter, as a keyboard user would.
+    const press = async (name: string) => {
+      const target = within(dialog).getByRole('button', { name });
+      for (let tab = 0; tab < 60 && document.activeElement !== target; tab += 1) {
+        await userEvent.tab();
+      }
+      expect(target).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+    };
+    await press('Next');
+    expect(within(dialog).getByRole('heading', { name: 'What is stuck' })).toHaveFocus();
+    await press('Back');
+    expect(within(dialog).getByRole('heading', { name: 'What moved' })).toHaveFocus();
+    for (const title of ['What is stuck', 'What I learned', "Next week's top 3", 'Go deeper (optional)']) {
+      await press('Next');
+      expect(within(dialog).getByRole('heading', { name: title })).toHaveFocus();
+    }
+    await press('Finish review');
+
+    await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledTimes(1));
+    const request = vi.mocked(reviewApi.createReview).mock.calls[0][1];
+    expect(request).toEqual(expect.objectContaining({ reviewType: 'WEEKLY', draft: false, completedTasks: 'T-004 Search PubMed\nT-005 Save 15 articles' }));
+    expect(request.diligenceClearVision).toBeUndefined();
+  });
+
   it('chooses at most three, the late one first (AC-81-03)', async () => {
     const dialog = await open();
     await within(dialog).findByRole('heading', { name: 'What moved' });

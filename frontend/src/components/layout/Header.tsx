@@ -25,14 +25,20 @@ import type { Partner } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
-function currentPageLabel(pathname: string) {
+function currentPageLabel(pathname: string, search = '') {
   // V81 (FR-81-24): past reviews has no sidebar entry of its own.
   if (pathname === '/reviews/history') {
     return tr('Past reviews');
   }
   // V66 (D-66-9): /reviews?type=WEEKLY is a link to /reviews, so only the path part is compared.
   const pathOf = (to: string) => to.split('?')[0];
-  const exact = navItems.find((item) => (item.to === '/' ? pathname === '/' : pathname === pathOf(item.to)));
+  const exacts = navItems.filter((item) => (item.to === '/' ? pathname === '/' : pathname === pathOf(item.to)));
+  // V81: of the items that share the path, the one whose query is in the address names the page (Monthly Review).
+  const query = new URLSearchParams(search).toString();
+  const exact = exacts.find((item) => {
+    const itemQuery = item.to.split('?')[1];
+    return itemQuery !== undefined && query.includes(itemQuery);
+  }) ?? exacts[0];
   if (exact) {
     return exact.label;
   }
@@ -137,13 +143,13 @@ function PartnerStack() {
  * still a change from Classic: one title, sized as a title, instead of a
  * two-link breadcrumb trail whose first link was never a destination.
  */
-function ModernTitle({ pathname }: { pathname: string }) {
+function ModernTitle({ pathname, search }: { pathname: string; search: string }) {
   // V78 (FR-78-01, D-78-1): the dashboard page already greets the user, so the
   // header names the page there too, with no second greeting and no emoji.
   const { t } = useI18n();
   return (
     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-      <Typography variant="subtitle1" component="p" noWrap>{t(currentPageLabel(pathname))}</Typography>
+      <Typography variant="subtitle1" component="p" noWrap>{t(currentPageLabel(pathname, search))}</Typography>
     </Box>
   );
 }
@@ -192,13 +198,13 @@ export function Header() {
         </IconButton>
 
         {modern ? (
-          <ModernTitle pathname={location.pathname} />
+          <ModernTitle pathname={location.pathname} search={location.search} />
         ) : (
           <>
             <Divider orientation="vertical" flexItem sx={{ height: 20, alignSelf: 'center' }} />
             <Breadcrumbs separator="›" sx={{ flexGrow: 1 }}>
               <Typography variant="body2" color="text.secondary">Vision Mapping</Typography>
-              <Typography variant="body2" color="text.primary">{t(currentPageLabel(location.pathname))}</Typography>
+              <Typography variant="body2" color="text.primary">{t(currentPageLabel(location.pathname, location.search))}</Typography>
             </Breadcrumbs>
           </>
         )}

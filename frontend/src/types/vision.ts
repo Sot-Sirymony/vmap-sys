@@ -629,6 +629,9 @@ export type ReviewPeriodItem = {
   obstacleId?: number | null;
   /** The text saved in the review when the item is ticked, e.g. "T-004 Search PubMed". */
   line: string;
+  /** V80: the obstacle's one next step, and the helper it is about. */
+  nextStep?: ObstacleNextStep | null;
+  nextStepHelperName?: string | null;
 };
 
 export type ReviewWaitingRequest = {

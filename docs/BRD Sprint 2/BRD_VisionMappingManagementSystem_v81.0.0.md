@@ -227,6 +227,49 @@ V81 continues the plain-language work of V78 (dashboard), V79 (strengths and gap
 | 5 Today and history | WP4: FR-81-22 to FR-81-25 | Top three on Today, past reviews page, redirects |
 | 6 Verify | Tests, Khmer drafts, UAT | AC-81-01 to AC-81-08 checked |
 
+### Build note (21 Dec 2026)
+
+Phases 2 to 6 are built, after V80. Where the build reads a requirement one way, it is said here.
+
+- **FR-81-10 with V80:** each stuck item held up by an obstacle carries V80's next step (`nextStep`,
+  `nextStepHelperName` on the period), and its link says it in the Obstacles page's words: Find help, Ask {name},
+  Follow up with {name}, Waiting on {name} or Close. "Open the obstacle" is kept for an obstacle with no next step.
+- **FR-81-18 and D-81-4:** Revise is offered on the "Review finished" panel, one button per dream; the dream editor
+  does not open by itself.
+- **FR-81-23:** an unfinished review's button reads Continue and is named "Continue the review of {date}", so its
+  name starts with the word it shows.
+- **NFR-81-06:** unfinished reviews are left out of the Excel export's Reviews sheet. The plan PDF has no reviews.
+  The Claude connector still lists drafts, each with `draft: true`.
+- **Header:** on `/reviews?type=MONTHLY` the header now says Monthly Review (it said Weekly Review since V66).
+
+**Checks (phase 6):**
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-81-01 | `GuidedWeeklyReview.test.tsx` (keyboard alone, nothing typed); `e2e/reviews.e2e.ts` ("1 of 5" to "5 of 5") |
+| AC-81-02 | `GuidedWeeklyReview.test.tsx`; `weeklyReviewModel.test.ts`; `e2e/reviews.e2e.ts` |
+| AC-81-03 | `GuidedWeeklyReview.test.tsx` (no fourth); `ReviewV81FlowTests` (Today next week only); `e2e/reviews.e2e.ts` |
+| AC-81-04 | `GuidedMonthlyReview.test.tsx`; `ReviewV81FlowTests` (Keep changes nothing); `e2e/reviews.e2e.ts` |
+| AC-81-05 | `GuidedWeeklyReview.test.tsx` (1 of 10 refused, none finishes); `ReviewV81FlowTests` |
+| AC-81-06 | `GuidedWeeklyReview.test.tsx`, `GuidedMonthlyReview.test.tsx`; `ReviewV81FlowTests` (still due); `e2e/reviews.e2e.ts` |
+| AC-81-07 | `ReviewsPage.v66.test.tsx`, `ReviewsHistoryPage.test.tsx`; `e2e/reviews.e2e.ts` |
+| AC-81-08 | `ReviewV81VerifyTests` (an old review opens, edits and exports) |
+| NFR-81-01 | `e2e/reviews.e2e.ts` (one solid button in every section) |
+| NFR-81-04 | `GuidedWeeklyReview.test.tsx` (Tab and Enter only; focus on the section title after Next and Back) |
+| NFR-81-05 | `ReviewV81VerifyTests` (1,000 tasks, weekly and monthly period under 1 second on H2) |
+| NFR-81-07 | Every file V81 added or split is under 800 lines; `ReviewsHistoryPage.tsx` is the largest at 472 |
+
+**UAT for the product owner (about 15 minutes):**
+
+1. Weekly Review, Write this week's review: tick or untick what moved, see "1 of 5", reach Finish with nothing typed.
+2. In What is stuck, an obstacle with no helper shows Find help; the link opens in a new tab.
+3. Choose three for next week's top 3; a fourth cannot be chosen. Next Monday, Today shows them in Your day.
+4. Save and finish later on any section; the review shows as Unfinished with Continue, and stays due.
+5. Monthly Review: Pause a dream (it asks first), Keep another; finish; only the paused dream changes.
+6. Answer 7 of the 10 diligence questions and try to finish: it says why. Clear them and finish.
+7. Open `/reviews`, an old bookmark `/reviews?type=WEEKLY&week=…` and a review written before V81.
+8. Switch to Khmer and walk steps 1 and 5; note any wording for the Khmer reviewer.
+
 ## 10. Risks and Mitigation Strategies
 
 ### Risk Mitigation Plan

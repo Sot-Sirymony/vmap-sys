@@ -119,6 +119,8 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
       'Nov 15, 2026 · Finished · T-004 Search PubMedOpen',
       'Nov 8, 2026 · Finished · Second weekOpen',
     ]);
+    // The button's name starts with the word it shows (WCAG 2.5.3).
+    expect(within(recent).getByRole('button', { name: 'Continue the review of Nov 22, 2026' })).toHaveTextContent('Continue');
     expect(within(recent).getByRole('link', { name: 'Past reviews' })).toHaveAttribute('href', '/reviews/history?type=WEEKLY');
     await userEvent.click(within(recent).getByRole('button', { name: 'Open the review of Nov 15, 2026' }));
     expect(await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-11-09' })).toBeInTheDocument();

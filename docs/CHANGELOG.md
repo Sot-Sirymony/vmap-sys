@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 81.0.0 — Weekly and monthly review made short (built; awaiting UAT and Khmer review)
+## 81.0.0 — Weekly and monthly review made short (built and verified; awaiting UAT and Khmer review)
 
-Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 5, on the answers to
+Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 6, on the answers to
 D-81-1 to D-81-6 (all option A).
 
 - **Phase 2, rules and data:** migration `V161` adds `reviews.draft` and the `review_top_items` and
@@ -60,9 +60,15 @@ D-81-1 to D-81-6 (all option A).
   their pages (FR-81-24). Any weekly or monthly review opens in its guided review (FR-81-25); the old form now writes
   only daily and quarterly reviews. `ReviewsPage.tsx` is split into the review pages, the past reviews page and shared
   pieces in `components/reviews/` (NFR-81-07).
-- **Not yet:** UAT and the Khmer review (`docs/km-review-v81.csv`, 100 strings). Open question 2 (the top three in the
-  Claude connector's `get_today`) is not answered, so the connector is unchanged. Unfinished reviews still appear in
-  the Excel export and the plan PDF like finished ones.
+- **Phase 6, verify (after merging V80):** What is stuck says each obstacle's V80 next step (Find help, Ask {name},
+  Follow up with {name}, Waiting on {name}, Close) from new `nextStep` and `nextStepHelperName` on the period.
+  Unfinished reviews are left out of the Excel export (NFR-81-06). The header says Monthly Review on the monthly page.
+  An unfinished review's Continue button is named "Continue the review of {date}". New checks: `ReviewV81VerifyTests`
+  (AC-81-08, the 1,000-task timing of NFR-81-05, the export), a keyboard-only weekly review test (NFR-81-04) and
+  `e2e/reviews.e2e.ts`, the weekly and monthly reviews in a real browser with axe and one solid button per section.
+  The BRD's build note maps each acceptance criterion to its test and holds a short UAT script.
+- **Not yet:** UAT and the Khmer review (`docs/km-review-v81.csv`, 101 strings). Open question 2 (the top three in the
+  Claude connector's `get_today`) is not answered, so the connector is unchanged.
 
 ## 80.0.0 — Get unstuck made easy (built; awaiting UAT and Khmer review)
 

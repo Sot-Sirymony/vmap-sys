@@ -78,6 +78,25 @@ function stuckWords(item: ReviewPeriodItem) {
   return item.status ? tr(workStatusLabels[item.status]) : '';
 }
 
+/** FR-81-10 with V80: the obstacle's next step in the Obstacles page's words; "Open the obstacle" when there is none. */
+export function obstacleLinkWords(item: ReviewPeriodItem): string {
+  const name = item.nextStepHelperName ?? '';
+  switch (item.nextStep) {
+    case 'FIND_HELP':
+      return tr('Find help');
+    case 'ASK':
+      return name ? tr('Ask {name}', { name }) : tr('Ask for help');
+    case 'FOLLOW_UP':
+      return name ? tr('Follow up with {name}', { name }) : tr('Follow up');
+    case 'WAITING':
+      return name ? tr('Waiting on {name}', { name }) : tr('Waiting');
+    case 'CLOSE':
+      return tr('Close');
+    default:
+      return tr('Open the obstacle');
+  }
+}
+
 /** FR-81-10: work stuck and late today, and requests still waiting, each with its next step in words. */
 export function WhatIsStuckSection({ period, answers, update, live }: Readonly<{
   period: ReviewPeriod; answers: WeeklyAnswers; update: Update; live: boolean;
@@ -99,7 +118,7 @@ export function WhatIsStuckSection({ period, answers, update, live }: Readonly<{
               <li key={itemKey(item)}>
                 {item.line}: {stuckWords(item)}
                 {item.obstacleId && (
-                  <> <ReviewLink to={`/obstacles?edit=${item.obstacleId}`}>{tr('Open the obstacle')}</ReviewLink></>
+                  <> <ReviewLink to={`/obstacles?edit=${item.obstacleId}`}>{obstacleLinkWords(item)}</ReviewLink></>
                 )}
               </li>
             ))}

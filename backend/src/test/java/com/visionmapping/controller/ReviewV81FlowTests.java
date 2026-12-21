@@ -104,6 +104,9 @@ class ReviewV81FlowTests {
         assertThat(stuck.get(0).get("kind").asString()).isEqualTo("STEP");
         assertThat(stuck.get(0).get("obstacleId").asLong()).isEqualTo(obstacle);
         assertThat(stuck.get(0).get("reason").asString()).isEqualTo("No access to the data");
+        // V80: the obstacle has no helper yet, so its next step is Find help; a blocked task has none.
+        assertThat(stuck.get(0).get("nextStep").asString()).isEqualTo("FIND_HELP");
+        assertThat(stuck.get(1).get("nextStep").isNull()).isTrue();
         assertThat(stuck.get(1).get("reason").asString()).isEqualTo("Waiting for the board");
         // The blocked task is overdue too, but it is listed once, as stuck.
         assertThat(week.get("overdue").findValuesAsString("title")).containsExactly("Save 15 articles");
