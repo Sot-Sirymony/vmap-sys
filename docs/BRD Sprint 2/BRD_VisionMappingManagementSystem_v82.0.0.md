@@ -286,6 +286,8 @@ All four go with the review and with the account; none deletes plan data.
 | `POST /parts`, `PUT /parts/{partId}`, `DELETE /parts/{partId}` | Parts; the answer carries the total, gap and share |
 | `POST /options`, `PUT /options/{optionId}`, `DELETE /options/{optionId}`, `POST /options/{optionId}/test` | Options and their small test |
 | `POST /stages/0/complete`, `POST /stages/0/not-needed` | Finish or skip Boil it down, as for the other stages |
+
+**Build note (Phase 2):** finishing and skipping were built as `POST /ground/complete` and `POST /ground/not-needed`, not `/stages/0/...`, so the stage numbers 1 to 5 keep their meaning in the API and the export. There is no `GET /ground`: the review itself carries `ground`. Archived beliefs, parts and new answers come back with `POST .../{id}/restore`. Starting a review gains `boilItDown`; without it the stage is skipped.
 | `GET /streamline-reviews/preview` | Gains `size` and `sizeReasons` |
 
 ## 10. Risks and Mitigation Strategies

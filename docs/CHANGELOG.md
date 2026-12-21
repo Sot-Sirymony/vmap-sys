@@ -17,6 +17,24 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 82.0.0 — First principles in the Streamline review (in progress: phase 2 of 6 built)
+
+Implements [BRD 82.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v82.0.0.md) on the answers to D-82-1 to D-82-8
+(all option A).
+
+- **Phase 2, rules and data (FR-82-01 to FR-82-09):** migration `V162` adds the Boil it down stage to
+  `streamline_reviews` (`ground_state`, `ground_reason`, `real_goal`, `usual_cost`, `cost_unit`) and the
+  `streamline_beliefs`, `streamline_parts` and `streamline_options` tables. The stage comes before stage 1:
+  while it is pending, stage 1 and later are locked. It is done with a real goal, at least 3 beliefs (each
+  Checked, Inherited or Not sure) and at least one new answer; parts and the usual cost are optional and give
+  the total, the gap and the share. A new answer can be tested small: a task on the review's step, or on a
+  chosen step of the goal, or a new step on the goal. Answers are archived, never deleted (at most 30
+  beliefs, 12 parts, 5 new answers). Starting a review without `boilItDown: true` skips the stage with
+  "Small problem: went straight to Question.", so older clients work as before; a review started before V82
+  has `ground: null` and no Boil it down. A review with any Boil it down answer can no longer be cancelled.
+  New endpoints under `/api/v1/streamline-reviews/{id}`: `/ground`, `/ground/complete`, `/ground/not-needed`,
+  `/beliefs`, `/parts`, `/options`. Another user gets **404**, logged as a security event.
+
 ## 81.0.0 — Weekly and monthly review made short (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 6, on the answers to

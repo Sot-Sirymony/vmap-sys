@@ -124,10 +124,24 @@ public final class StreamlineResponses {
             // V46 (FR-46-04): open and nothing answered, decided or changed yet, so it can be cancelled.
             boolean cancellable,
             // V46 (FR-46-11, FR-46-19): the owner has finished a review before; tips start closed.
-            boolean hasCompletedReview) {
+            boolean hasCompletedReview,
+            // V82 (FR-82-01): the Boil it down stage; null for a review started before V82.
+            Ground ground) {
         public Review {
             stages = Copies.list(stages);
             items = Copies.list(items);
+        }
+
+        /** The V46 shape, kept for callers that build a review without Boil it down. */
+        @SuppressWarnings("java:S107")
+        public Review(Long id, String code, String anchorType, Long goalId, Long stepId, String anchorCode, String anchorTitle,
+                      StreamlineStatus status, int currentStage, List<Stage> stages, BigDecimal baselineCycleDays,
+                      BigDecimal targetCycleDays, BigDecimal currentCycleDays, BigDecimal waitingDays, BigDecimal blockedDays,
+                      Instant startedAt, Instant completedAt, List<Item> items, Summary summary,
+                      com.visionmapping.entity.enums.StreamlineOrigin origin, boolean cancellable, boolean hasCompletedReview) {
+            this(id, code, anchorType, goalId, stepId, anchorCode, anchorTitle, status, currentStage, stages, baselineCycleDays,
+                    targetCycleDays, currentCycleDays, waitingDays, blockedDays, startedAt, completedAt, items, summary, origin,
+                    cancellable, hasCompletedReview, null);
         }
 
         /** The V45 shape, kept for callers that build a review without the V46 fields. */
@@ -291,5 +305,46 @@ public final class StreamlineResponses {
             origins = Copies.list(origins);
             stages = Copies.list(stages);
         }
+    }
+
+    // ---------- V82: Boil it down (FR-82-01 to FR-82-07) ----------
+
+    /**
+     * The Boil it down stage of a review. partsTotal, gap and sharePercent are worked out from the
+     * active parts and the usual cost (FR-82-04); missing lists what Done still needs (FR-82-07).
+     */
+    public record Ground(
+            StreamlineStageState state,
+            String reason,
+            String realGoal,
+            BigDecimal usualCost,
+            com.visionmapping.entity.enums.CostUnit costUnit,
+            List<Belief> beliefs,
+            List<Part> parts,
+            List<Option> options,
+            BigDecimal partsTotal,
+            BigDecimal gap,
+            Integer sharePercent,
+            List<String> missing) {
+        // Removed answers are archived and left out; restoring one brings it back (CLAUDE.md: no permanent delete).
+        public Ground {
+            beliefs = Copies.list(beliefs);
+            parts = Copies.list(parts);
+            options = Copies.list(options);
+            missing = Copies.list(missing);
+        }
+    }
+
+    public record Belief(Long id, String text, com.visionmapping.entity.enums.BeliefBasis basis, boolean limit,
+                         com.visionmapping.entity.enums.LimitSource limitSource, String ownerName, boolean ownerUnnamed,
+                         Long itemId, String itemCode) {
+    }
+
+    public record Part(Long id, String name, BigDecimal cost) {
+    }
+
+    /** testTaskId or testStepId is the trial in the plan; testStatus is its status, for "On one page". */
+    public record Option(Long id, String text, boolean nobodyUses, Long testTaskId, Long testStepId, String testCode,
+                         WorkStatus testStatus, LocalDate testDueDate) {
     }
 }

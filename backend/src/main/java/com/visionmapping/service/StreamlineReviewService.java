@@ -93,6 +93,7 @@ public class StreamlineReviewService {
     private final com.visionmapping.repository.StreamlineSuggestionSetRepository suggestionSets;
     private final com.visionmapping.repository.StreamlineCandidateDismissalRepository dismissals;
     private final com.visionmapping.repository.StreamlineReviewResultRepository results;
+    private final StreamlineGroundViews groundViews;
     private SecurityEventService securityEvents;
 
     @Autowired(required = false)
@@ -145,6 +146,9 @@ public class StreamlineReviewService {
                 // V45 (FR-45-01): where it was started from; the rule only for a rule card.
                 .origin(request.origin() == null ? com.visionmapping.entity.enums.StreamlineOrigin.OTHER : request.origin())
                 .originRule(request.origin() == com.visionmapping.entity.enums.StreamlineOrigin.RULE ? request.originRule() : null)
+                // V82 (FR-82-08): Boil it down first when asked; otherwise skipped with a ready-made reason, as before V82.
+                .groundState(Boolean.TRUE.equals(request.boilItDown()) ? StreamlineStageState.PENDING : StreamlineStageState.NOT_NEEDED)
+                .groundReason(Boolean.TRUE.equals(request.boilItDown()) ? null : SMALL_PROBLEM)
                 .build());
         for (VisionStep scopeStep : steps) {
             items.save(StreamlineItem.builder().review(review).step(scopeStep).build());
@@ -155,6 +159,8 @@ public class StreamlineReviewService {
         return view(review);
     }
 
+    /** V82 (FR-82-08, FR-82-11): the reason kept when a review goes straight to Question. */
+    public static final String SMALL_PROBLEM = "Small problem: went straight to Question.";
     static final String ONE_ANCHOR = "Choose a goal or a step to streamline (one, not both).";
     static final String RESTORE_FIRST = "Restore it before streamlining it.";
     /** Q-46-2: seconds per item in stage 1, and minutes for each later stage. */
@@ -695,7 +701,7 @@ public class StreamlineReviewService {
         if (!review.isOpen()) {
             throw new BusinessRuleException("This review is already closed.");
         }
-        if (!cancellable(review, items.findByReview_IdOrderByIdAsc(review.getId()))) {
+        if (!cancellable(review, items.findByReview_IdOrderByIdAsc(review.getId())) || !groundViews.untouched(review)) {
             throw new BusinessRuleException("You have already answered or changed something, so this review can't be cancelled. "
                     + "Use Stop this review instead: what you changed stays changed.");
         }
@@ -706,7 +712,9 @@ public class StreamlineReviewService {
 
     /** FR-46-04: open, at stage 1 with nothing done, no target set, and no item touched. */
     static boolean cancellable(StreamlineReview review, List<StreamlineItem> all) {
-        if (!review.isOpen() || review.getCurrentStage() != 1 || review.getTargetCycleDays() != null) {
+        if (!review.isOpen() || review.getCurrentStage() != 1 || review.getTargetCycleDays() != null
+                // V82: an answer in Boil it down counts as a change.
+                || review.getRealGoal() != null || review.getUsualCost() != null || review.getGroundState() == StreamlineStageState.DONE) {
             return false;
         }
         for (int stage = 1; stage <= StreamlineReview.STAGES; stage++) {
@@ -1044,7 +1052,8 @@ public class StreamlineReviewService {
                 review.getGoal() != null ? review.getGoal().getCode() : review.getStep().getCode(), review.anchorTitle(),
                 review.getStatus(), review.getCurrentStage(), stages, review.getBaselineCycleDays(), review.getTargetCycleDays(),
                 cycleNow, waiting, blocked, review.getStartedAt(), review.getCompletedAt(), itemViews, summary(review, all, cycleNow),
-                review.getOrigin(), cancellable(review, all), reviews.countByUser_IdAndStatus(userId, StreamlineStatus.COMPLETED) > 0);
+                review.getOrigin(), cancellable(review, all) && groundViews.untouched(review), reviews.countByUser_IdAndStatus(userId, StreamlineStatus.COMPLETED) > 0,
+                groundViews.view(review));
     }
 
     private StreamlineResponses.Item itemView(StreamlineItem item, Map<Long, CycleTimeCalculator.Delays> delays, Set<String> repeated,
