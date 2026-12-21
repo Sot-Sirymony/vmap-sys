@@ -46,7 +46,8 @@ export function JourneyHeader({ page, token, onGetHelp, reloadKey }: Readonly<{
     <div className="journey-header" role="region" aria-label={tr('Getting unstuck')}>
       <p className="journey-header__purpose">{tr(PURPOSE[page])}</p>
       <div className="journey-header__actions">
-        <Button startIcon={<HelpersIcon size={ICON_SIZE.control} aria-hidden />} onClick={() => (onGetHelp ? onGetHelp() : navigate('/obstacles?getHelp=new'))}>
+        {/* V78 (FR-78-08, D-78-2): the page's own add button is the one solid button; Get help is an outline button. */}
+        <Button variant="secondary" startIcon={<HelpersIcon size={ICON_SIZE.control} aria-hidden />} onClick={() => (onGetHelp ? onGetHelp() : navigate('/obstacles?getHelp=new'))}>
           {tr('Get help')}
         </Button>
         <Link component={RouterLink} to="/communication?tab=follow-ups" className="journey-header__due">

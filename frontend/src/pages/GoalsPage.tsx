@@ -511,6 +511,13 @@ export function GoalsPage() {
       ),
     },
     {
+      // V78 (FR-78-12): the date says "overdue" in words, so the row needs no colour wash.
+      key: 'targetDate',
+      label: tr('Target'),
+      sortValue: (goal) => goal.targetDate ?? '',
+      render: (goal) => <RelativeDate date={goal.targetDate ?? undefined} completed={goal.status === 'COMPLETED'} />,
+    },
+    {
       key: 'priority',
       label: tr('Priority'),
       sortValue: (goal) => priorityRank(goal.priority),

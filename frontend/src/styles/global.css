@@ -125,7 +125,7 @@
   --info-text: #003768;
   --info-strong: #006C9C;
   --done-text: #065E49;          /* answered coaching questions — success.darker, AA on --info-bg */
-  --danger-bg: #FFE9D5;          /* overdue row wash — error.lighter */
+  --danger-bg: #FFE9D5;          /* error.lighter */
   /* Progress colours (Vision Map): the status palette's Fluent hues, so a
      finished bar is the same green as a Completed badge. -text variants are
      darkened where needed to keep the % label at 4.5:1 on white. */
@@ -1916,24 +1916,11 @@ button:focus-visible,
   background: var(--background-subtle);
 }
 
-.data-table tr.row-overdue {
-  background: var(--danger-bg);
-}
 
-.data-table tr.row-overdue td:first-child {
-  box-shadow: inset 3px 0 0 #d13438;
-}
 
 /* DESIGN.md: status lives on the label and the date, never the whole row.
-   A row that already says "N days overdue" drops the wash and the stripe;
-   tables with no date column (Steps) keep them until they show one. */
-.data-table tr.row-overdue:has(.date-overdue) {
-  background: none;
-}
-
-.data-table tr.row-overdue:has(.date-overdue) td:first-child {
-  box-shadow: none;
-}
+   V78 (FR-78-12): every table with overdue rows shows its date, so no row is
+   washed or striped for status any more; the row-overdue class stays as a hook. */
 
 .data-table tr.row--reorderable {
   cursor: grab;
@@ -1964,9 +1951,6 @@ button:focus-visible,
   color: var(--primary);
 }
 
-.list-card--overdue {
-  box-shadow: inset 3px 0 0 #d13438;
-}
 
 .list-card--blocked {
   /* BRD 41 §4.3: Tracker's red edge comes from its lozenge palette; the other
@@ -3752,10 +3736,6 @@ button:focus-visible,
   gap: 8px;
 }
 
-.table-card.row-overdue {
-  box-shadow: inset 3px 0 0 var(--destructive), var(--shadow-2);
-}
-
 .table-card.row-archived {
   opacity: 0.65;
   background: var(--background-subtle);
@@ -4932,14 +4912,23 @@ button:focus-visible,
   font-weight: 600;
 }
 
-.placement-banner {
+/* V78 (FR-78-05): one notice area per page, short lines, no coloured stripe (DESIGN.md). */
+.page-notices {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+}
+
+.page-notices__line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  border-left-color: var(--palette-warning-main);
+  gap: 4px 12px;
 }
 
 .placement-missing-hint {

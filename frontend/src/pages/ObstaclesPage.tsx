@@ -4,7 +4,7 @@ import Stack from '@mui/material/Stack';
 import { followUpsBySource } from '../components/follow-ups/FollowUpHistory';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { HelpWithThis, PageAssistantProvider, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
-import { BlockedTasksCard, ObstaclePriorityCard } from '../components/obstacles/ObstacleListHelpers';
+import { ObstacleNotices, ObstaclePriorityCard } from '../components/obstacles/ObstacleListHelpers';
 import { ObstacleFormFields } from '../components/obstacles/ObstacleFormFields';
 import { ObstacleCard, OPTIONAL_OBSTACLE_COLUMNS, hasNoNextAction, helperSummary, obstacleColumns } from '../components/obstacles/obstacleTable';
 import { useObstacleForm, OBSTACLE_STATUSES } from '../components/obstacles/useObstacleForm';
@@ -440,16 +440,11 @@ export function ObstaclesPage() {
           { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => setFilterStatus(filterStatus === 'RESOLVED' ? '' : 'RESOLVED') },
         ]}
       />
-      {unplacedCount > 0 && filterPlacement !== 'unplaced' && (
-        // V17 BL-FR-05: blockers belong on a step or task, where they can be acted on.
-        <div className="coaching-panel placement-banner" role="status">
-          <span>
-            {unplacedCount === 1
-              ? tr('1 blocker is not on a step yet. Put it on the step it holds up, so you can act on it.')
-              : tr('{count} blockers are not on a step yet. Put each on the step it holds up, so you can act on it.', { count: unplacedCount })}
-          </span>
-          <Button type="button" variant="secondary" onClick={() => setFilterPlacement('unplaced')}>{tr('Show them')}</Button>
-        </div>
+      {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
+      {token && (
+        <ObstacleNotices token={token} reloadKey={crud.items.length} unplacedCount={unplacedCount}
+          showUnplacedLine={filterPlacement !== 'unplaced'} onShowUnplaced={() => setFilterPlacement('unplaced')}
+          onMakeObstacle={makeObstacleFromTask} />
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
       <FilterPanel activeCount={[filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length + (crud.showArchived ? 1 : 0)}
@@ -466,8 +461,6 @@ export function ObstaclesPage() {
           options={[{ value: 'none', label: tr('No next action') }]} />
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
-      {token && <BlockedTasksCard token={token} reloadKey={crud.items.length} onMakeObstacle={makeObstacleFromTask} />}
-      {token && <ObstaclePriorityCard token={token} />}
       <div className="view-toggle-row">
         <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Obstacle view')} />
         {viewMode === 'list' && <ColumnsChooser options={OPTIONAL_OBSTACLE_COLUMNS} shown={shownColumns} onChange={setShownColumns} />}
@@ -526,6 +519,8 @@ export function ObstaclesPage() {
         </CardContent>
       </Card>
       )}
+      {/* V78 (FR-78-05): the sort-order helper sits under the list, so the list starts higher. */}
+      {token && <ObstaclePriorityCard token={token} />}
       {drawer.drawer}
       {convertObstacle && token && (
         <GapStepDialog

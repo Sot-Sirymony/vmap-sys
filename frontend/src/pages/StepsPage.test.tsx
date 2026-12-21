@@ -60,6 +60,13 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     expect(within(row('Select topic')).queryByText('Complex step, no tasks yet')).not.toBeInTheDocument();
   });
 
+  it('shows the target date, saying overdue in words instead of washing the row (FR-78-12)', async () => {
+    renderPage(<StepsPage />);
+    await screen.findByText('Search literature', { selector: 'td *, td' });
+    expect(screen.getByRole('columnheader', { name: /Target/ })).toBeInTheDocument();
+    expect(within(row('Search literature')).getByText(/overdue/i)).toBeInTheDocument();
+  });
+
   it('creates a step under a goal with owner, order, target date and the complex flag, then continues the order', async () => {
     renderPage(<StepsPage />, { auth: { user: { id: 1, fullName: 'Sok Dara', email: 'dara@example.com', role: 'USER' } } });
     await screen.findByText('Search literature', { selector: 'td *, td' });
