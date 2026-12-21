@@ -69,7 +69,7 @@ export function StatusChip({ status, variant = 'subtle', label }: StatusChipProp
 
   let background = variant === 'outline' ? 'transparent' : `var(--st-${family}-bg)`;
   let color = `var(--st-${family}-fg)`;
-  let border = variant === 'outline' || family === 'held' ? `1px ${family === 'held' ? 'dashed' : 'solid'} var(--st-${family})` : '1px solid transparent';
+  let border = variant === 'outline' || family === 'held' ? `1px ${family === 'held' ? 'dashed' : 'solid'} var(--st-${family}-fg)` : '1px solid transparent';
   if (settings.highContrast) {
     const tint = tintColors(statusColor(status.toUpperCase() as StatusToken, resolvedMode, true));
     background = variant === 'outline' ? 'transparent' : tint.background;

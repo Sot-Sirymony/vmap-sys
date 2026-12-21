@@ -140,7 +140,7 @@ Answered by the product owner on 21 Dec 2026; every proposed answer was taken.
 | --- | --- | --- |
 | D-78-1 | Which greeting stays on the dashboard, the header's or the page's? | The page's "Good morning / evening"; the header's "Welcome back" and emoji go on the dashboard |
 | D-78-2 | What is the one primary action on Dashboard and on Obstacles? | Dashboard: "Start next task". Obstacles: "Add obstacle". New Task, Streamline review and Get help become outline buttons |
-| D-78-3 | Which status families merge into which states? | done → good (green); waiting, blocked → warning (amber); declined → error (red); open, idle, held → neutral (grey); moving keeps the primary blue |
+| D-78-3 | Which status families merge into which states? | done → good (green); waiting, blocked → warning (amber); declined → error (red); open, idle, held → neutral (grey); moving keeps the primary blue. Follow-up (21 Dec 2026): this applies to chips, badges and lozenges; chart fills stay one per status so every slice can be told apart |
 | D-78-4 | Does Tracker keep its 14 px body, or follow `DESIGN.md` at 16 px? | Tracker keeps 14 px; `DESIGN.md` records it as the one exception |
 
 ---

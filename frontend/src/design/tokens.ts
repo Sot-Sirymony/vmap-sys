@@ -26,6 +26,13 @@
  *   idle     not started           Not started, Idea, To contact, Draft
  *   held     on hold               Paused, Archived, Accepted, Won't fix
  *
+ * V78 (FR-78-10, D-78-3, decided 21 Dec 2026): chips (bg, fg) use the three
+ * DESIGN.md states plus neutral and the primary blue: done → good; waiting and
+ * blocked → warning; declined → error; open, idle and held → neutral; moving
+ * keeps the primary blue. The status word on every chip tells the merged ones
+ * apart. Chart fills (fill) stay one per family, so every slice of a status
+ * chart can still be told apart, by everyone (the floors below).
+ *
  * Separation is by lightness as well as hue, because hue alone collapses for
  * red-green colour blindness: in light mode Blocked is a bright orange beside a
  * deep green Completed, and Waiting is a deep indigo beside a mid blue In
@@ -54,27 +61,52 @@ export const WORK_STATUS_FAMILIES: readonly StatusFamily[] = ['idle', 'moving', 
 export const statusTones: Record<Mode, Record<StatusFamily, StatusTone>> = {
   light: {
     moving: { fill: '#0F6CBD', bg: '#EBF3FC', fg: '#0B5A9E' },
-    waiting: { fill: '#3B2596', bg: '#EFECF9', fg: '#3B2596' },
-    blocked: { fill: '#E46C1E', bg: '#FDF0E7', fg: '#A8400C' },
-    open: { fill: '#B4009E', bg: '#FBEAF8', fg: '#9C0089' },
-    declined: { fill: '#C50F1F', bg: '#FDECEE', fg: '#B00E1C' },
-    done: { fill: '#0E6B0E', bg: '#E9F4E9', fg: '#0B5E0B' },
-    idle: { fill: '#6B7380', bg: '#F1F3F5', fg: '#57606A' },
-    held: { fill: '#3F4650', bg: '#EEF0F3', fg: '#3F4650' },
+    waiting: { fill: '#3B2596', bg: '#FFF5CC', fg: '#7A4100' },
+    blocked: { fill: '#E46C1E', bg: '#FFF5CC', fg: '#7A4100' },
+    open: { fill: '#B4009E', bg: '#EEF0F3', fg: '#57606A' },
+    declined: { fill: '#C50F1F', bg: '#FDECEC', fg: '#B4262A' },
+    done: { fill: '#0E6B0E', bg: '#E6F3E6', fg: '#0E6B0E' },
+    idle: { fill: '#6B7380', bg: '#EEF0F3', fg: '#57606A' },
+    held: { fill: '#3F4650', bg: '#EEF0F3', fg: '#57606A' },
   },
   // Dark chip backgrounds are the fill mixed at 16% over the dark surface
   // (#171A1F), written out as hex so the contrast test measures what renders.
   dark: {
     moving: { fill: '#4FA3F0', bg: '#203040', fg: '#4FA3F0' },
-    waiting: { fill: '#7B6BE6', bg: '#27273F', fg: '#ABA0F5' },
-    blocked: { fill: '#E0612A', bg: '#372521', fg: '#F08A5D' },
-    open: { fill: '#EE6FD3', bg: '#39283C', fg: '#EE6FD3' },
+    waiting: { fill: '#7B6BE6', bg: '#383226', fg: '#E8B04A' },
+    blocked: { fill: '#E0612A', bg: '#383226', fg: '#E8B04A' },
+    open: { fill: '#EE6FD3', bg: '#2C3036', fg: '#98A1AD' },
     declined: { fill: '#F47A84', bg: '#3A292F', fg: '#F47A84' },
     done: { fill: '#72D872', bg: '#26382C', fg: '#72D872' },
     idle: { fill: '#98A1AD', bg: '#2C3036', fg: '#98A1AD' },
-    held: { fill: '#D3D8DE', bg: '#35383E', fg: '#D3D8DE' },
+    held: { fill: '#D3D8DE', bg: '#2C3036', fg: '#98A1AD' },
   },
 };
+
+/**
+ * V78 (FR-78-10, D-78-3): the hue a status badge is tinted from. Three states
+ * (good, warning, error) plus neutral and the primary blue, from DESIGN.md.
+ * Charts keep the per-family `fill` above.
+ */
+const STATE_HUES: Record<Mode, { primary: string; good: string; warning: string; error: string; neutral: string }> = {
+  light: { primary: '#0F6CBD', good: '#0E6B0E', warning: '#7A4100', error: '#B4262A', neutral: '#57606A' },
+  dark: { primary: '#5AA2E6', good: '#6CC46C', warning: '#E8B04A', error: '#F08080', neutral: '#9AA4AF' },
+};
+
+const STATE_OF_FAMILY: Record<StatusFamily, keyof (typeof STATE_HUES)['light']> = {
+  moving: 'primary',
+  waiting: 'warning',
+  blocked: 'warning',
+  declined: 'error',
+  done: 'good',
+  open: 'neutral',
+  idle: 'neutral',
+  held: 'neutral',
+};
+
+export function badgeHue(family: StatusFamily, mode: Mode): string {
+  return STATE_HUES[mode][STATE_OF_FAMILY[family]];
+}
 
 /** Neutral surfaces and text (BRD 25 §5.1), for the default Neutral tone. */
 export type NeutralTokens = {
@@ -701,10 +733,11 @@ export const lozengeForFamily: Record<StatusFamily, LozengeColor> = {
   open: 'grey',
   moving: 'blue',
   waiting: 'yellow',
-  blocked: 'red',
+  // V78 (D-78-3): blocked joins waiting (warning), held joins the neutrals.
+  blocked: 'yellow',
   declined: 'red',
   done: 'green',
-  held: 'purple',
+  held: 'grey',
 };
 
 export type LozengeTone = { fg: string; bg: string; boldBg: string; boldFg: string };

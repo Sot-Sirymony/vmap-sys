@@ -23,7 +23,7 @@ describe('StatusBadge in Tracker (D-41-6)', () => {
 
   it('renders a lozenge in the colour of the status family, with the status word', () => {
     render(<><StatusBadge status="BLOCKED" /><StatusBadge status="COMPLETED" /><StatusBadge status="IN_PROGRESS" /></>);
-    expect(screen.getByText('BLOCKED')).toHaveClass('lozenge', 'lozenge-red', 'lozenge-upper');
+    expect(screen.getByText('BLOCKED')).toHaveClass('lozenge', 'lozenge-yellow', 'lozenge-upper');
     expect(screen.getByText('COMPLETED')).toHaveClass('lozenge-green');
     expect(screen.getByText('IN PROGRESS')).toHaveClass('lozenge-blue');
     expect(screen.getByText('BLOCKED')).toHaveAttribute('title', 'BLOCKED');
