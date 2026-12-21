@@ -19,8 +19,10 @@ public record ObstacleRequest(
         Long relatedTaskId,
         @NotBlank @Size(max = 220) String title,
         @Size(max = 3000) String description,
-        @NotNull ObstacleType obstacleType,
-        @NotNull Severity severity,
+        // V80 (FR-80-01, D-80-1): optional. A new obstacle guesses its type from its title and is Medium;
+        // an edit that leaves them out keeps what is saved.
+        ObstacleType obstacleType,
+        Severity severity,
         // Optional, a single uppercase letter; ties allowed — see Dream.letterRank (FR-57).
         @Pattern(regexp = "^[A-Z]$", message = "Letter rank must be exactly one uppercase letter (A-Z).") String letterRank,
         @Size(max = 3000) String solution,
@@ -48,7 +50,8 @@ public record ObstacleRequest(
         // keeps the links as they are, so callers that don't know about helpers
         // (the Excel hierarchy import, block marking) never clear them.
         @Valid @Size(max = 10, message = "An obstacle can have at most 10 helpers.") List<ObstacleHelperLinkRequest> helpers,
-        @NotNull ObstacleStatus status
+        // V80 (FR-80-01): optional; a new obstacle is Open, an edit that leaves it out keeps its status.
+        ObstacleStatus status
 ) {
 
     public ObstacleRequest {

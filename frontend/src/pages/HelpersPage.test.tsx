@@ -182,6 +182,19 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     })));
   });
 
+  it('says when a new person was linked to a partner already there (V80 FR-80-02)', async () => {
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([]));
+    vi.mocked(helperApi.createHelper).mockResolvedValue(helper({
+      id: 2, name: 'Dr Lina', kind: 'PERSON', category: 'DECISION', partnerId: 9, partnerName: 'Dr Lina', partnerMatched: true,
+    }));
+    renderCategory('decision');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add helper' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'dr lina');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
+    expect(await screen.findByText('Linked to your partner Dr Lina.')).toBeInTheDocument();
+  });
+
   it('asks for the name first and adds a person as a new partner from the Partner choice (FR-70-09)', async () => {
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([]));
     vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 2, name: 'Dr Lina', kind: 'PERSON', category: 'DECISION' }));
@@ -495,5 +508,17 @@ describe('HelpersPage, getting unstuck (V48)', { timeout: 30000 }, () => {
     expect(await screen.findByRole('button', { name: 'Dr Lina' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByText(/· Dr Lina · Not asked yet$/)).toBeInTheDocument();
+  });
+
+  it('lists only resources as a section of Who can help, and opens the form from ?create=helper (V80 FR-80-11, FR-80-12)', async () => {
+    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([
+      helper(), helper({ id: 2, code: 'H-002', kind: 'PERSON', name: 'Dr Lina', partnerId: 9, partnerName: 'Dr Lina' }),
+    ]));
+    renderPage(<HelpersPage embedded />, { route: '/helpers?create=helper', path: '/helpers' });
+    expect(await screen.findByRole('dialog', { name: 'Add helper' })).toBeInTheDocument();
+    expect(currentLocation()).toBe('/helpers');
+    expect(await screen.findAllByText('Research Design')).not.toHaveLength(0);
+    expect(screen.queryByText('Dr Lina', { selector: 'td, td *' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 });

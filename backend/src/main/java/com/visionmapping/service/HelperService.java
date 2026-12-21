@@ -118,15 +118,15 @@ public class HelperService {
                 .code(nextCode("H", helperRepository.findCodesByUserId(user.getId())))
                 .user(user)
                 .build();
-        apply(helper, request);
+        boolean matched = apply(helper, request);
         Helper saved = helperRepository.save(helper);
-        return toResponse(saved, List.of(), true);
+        return toResponse(saved, List.of(), true).toBuilder().partnerMatched(matched).build();
     }
 
     public HelperResponse updateHelper(Long id, HelperRequest request) {
         Helper helper = helper(id);
-        apply(helper, request);
-        return toResponse(helper, linkRepository.findActiveByHelperId(helper.getId()), true);
+        boolean matched = apply(helper, request);
+        return toResponse(helper, linkRepository.findActiveByHelperId(helper.getId()), true).toBuilder().partnerMatched(matched).build();
     }
 
     public void archiveHelper(Long id) {
@@ -161,6 +161,33 @@ public class HelperService {
                         .name(partner.getName())
                         .partner(partner)
                         .build()));
+    }
+
+    /**
+     * V80 (FR-80-15, D-80-2): the helper for a person named in "Ask for help": the user's partner of that name, or a
+     * new one, and the helper that stands for it.
+     */
+    public Helper helperForPerson(String name, ObstacleType category) {
+        String trimmed = name.trim();
+        Partner partner = partnerNamed(trimmed);
+        return helperForPartner(partner != null ? partner : newPartnerFor(trimmed, category, null), category);
+    }
+
+    /**
+     * V80 (FR-80-15): the partner a person or organization helper stands for, linking one (by name, else new) when it
+     * has none yet. Null for a book, tool or other resource, which can't be asked.
+     */
+    @Nullable
+    public Partner partnerToAsk(Helper helper) {
+        if (helper.getPartner() != null && !helper.getPartner().isArchived()) {
+            return helper.getPartner();
+        }
+        if (!helper.getKind().canBePartner()) {
+            return null;
+        }
+        Partner partner = partnerNamed(helper.getName());
+        helper.setPartner(partner != null ? partner : newPartnerFor(helper.getName(), helper.getCategory(), helper.getDetails()));
+        return helper.getPartner();
     }
 
     /**
@@ -214,7 +241,8 @@ public class HelperService {
         return lookup.ownedBy(helperRepository::findById, helper -> helper.getUser().getId(), NOT_FOUND_LABEL, id);
     }
 
-    private void apply(Helper helper, HelperRequest request) {
+    /** Applies the request; true when the helper was linked to an existing partner by its name (FR-80-02). */
+    private boolean apply(Helper helper, HelperRequest request) {
         Partner before = helper.getPartner();
         helper.setReferenceCode(blankToNull(request.referenceCode()));
         helper.setCategory(request.category());
@@ -222,10 +250,22 @@ public class HelperService {
         helper.setName(request.name().trim());
         helper.setDetails(blankToNull(request.details()));
         helper.setLinkUrl(blankToNull(request.linkUrl()));
-        Partner partner = partnerFor(request);
+        // V80 (FR-80-02, D-80-2): a person or organization always stands for one partner.
+        boolean person = request.partnerId() == null && request.kind().canBePartner();
+        Partner matched = person && (before == null || before.isArchived()) ? partnerNamed(request.name()) : null;
+        Partner partner;
+        if (matched != null) {
+            partner = matched;
+        } else if (person && before != null && !before.isArchived()) {
+            partner = before;
+        } else if (person) {
+            partner = newPartnerFor(request.name().trim(), request.category(), request.details());
+        } else {
+            partner = partnerFor(request);
+        }
         helper.setPartner(partner);
         if (partner == null) {
-            return;
+            return false;
         }
         // V48 (FR-48-08, Q-48-4): one person, one name. Renaming a helper that already stood for this partner
         // renames the partner; a helper newly linked to a partner takes the partner's name.
@@ -234,6 +274,24 @@ public class HelperService {
         } else {
             helper.setName(partner.getName());
         }
+        return matched != null;
+    }
+
+    /**
+     * V80 (FR-80-02, D-80-2): the user's partner with this name, case and spaces ignored, so a person is entered
+     * once; null when there is none.
+     */
+    @Nullable
+    private Partner partnerNamed(String name) {
+        String key = nameKey(name);
+        return partnerRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+                .filter(partner -> nameKey(partner.getName()).equals(key))
+                .min(java.util.Comparator.comparing(Partner::getId))
+                .orElse(null);
+    }
+
+    private static String nameKey(String name) {
+        return name.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
     }
 
     /**
@@ -331,6 +389,10 @@ public class HelperService {
                 .obstacles(withObstacles ? links.stream().map(HelperService::toLinked).toList() : null)
                 .createdAt(helper.getCreatedAt())
                 .updatedAt(helper.getUpdatedAt())
+                .partnerMatched(false)
+                .lastAskedOn(links.stream().filter(link -> link.getHelpStatus() == HelpStatus.ASKED)
+                        .map(ObstacleHelper::getAskedOn).filter(java.util.Objects::nonNull)
+                        .max(java.util.Comparator.naturalOrder()).orElse(null))
                 .build();
     }
 

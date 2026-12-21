@@ -37,13 +37,15 @@ describe('every destination (V37 D-37-6, BR-37-1)', () => {
     const labels = (id: string) => groups.find((group) => group.id === id)?.items.map((item) => item.label);
     expect(labels('home')).toEqual(['Today', 'Tasks', 'Dashboard']);
     expect(labels('plan')).toEqual(['Vision Areas', 'Dreams', 'Goals', 'Steps', 'Vision Map', 'Build my plan', 'Plan checklist']);
-    expect(labels('unstuck')).toEqual(['Obstacles', 'Helpers', 'Partners', 'Requests']);
+    // V80 (D-80-5, AC-80-07): three links.
+    expect(labels('unstuck')).toEqual(['Obstacles', 'Who can help', 'Requests']);
     expect(labels('back')).toEqual(['Weekly Review', 'Monthly Review', 'Streamline', 'Insights', 'Journal']);
     expect(labels('wisdom')).toEqual(['Daily Log', 'Verse Library', 'Character Log', 'Relationship Log']);
     expect(labels('achiever')).toEqual(['Profile Assessment', 'Session Path', 'Strengths & gaps', 'Setbacks & Attempts', 'Work Style']);
     expect(labels('conversion')).toEqual(['Chain Assessment', 'Chain Plans', 'Criticism Log', 'Passion Check']);
-    expect(groups.flatMap((group) => group.items)).toHaveLength(32);
+    expect(groups.flatMap((group) => group.items)).toHaveLength(31);
     expect(groupIdFor('/helpers', groups)).toBe('unstuck');
+    expect(groupIdFor('/partners/7', groups)).toBe('unstuck');
   });
 
   it('keeps every page of the old sidebar reachable (V77 FR-77-06)', () => {
@@ -51,9 +53,18 @@ describe('every destination (V37 D-37-6, BR-37-1)', () => {
     for (const to of ['/today', '/', '/reviews?type=WEEKLY', '/reviews?type=MONTHLY', '/daily-log', '/tasks', '/verses', '/character-log',
       '/relationship-log', '/profile-assessment', '/modules', '/strengths', '/communication', '/setbacks', '/dreams', '/steps',
       '/assessment', '/chain-plans', '/criticism-log', '/passion-check', '/vision-areas', '/vision-map', '/plan', '/build-my-plan',
-      '/goals', '/obstacles', '/helpers', '/partners', '/streamline', '/insights', '/work-style', '/journal']) {
+      // V80 (FR-80-13): /helpers and /partners are the two sections of Who can help.
+      '/goals', '/obstacles', '/who-can-help', '/streamline', '/insights', '/work-style', '/journal']) {
       expect(now).toContain(to);
     }
+  });
+
+  it('moves saved Helpers and Partners pins and hidden links to Who can help (V80 D-80-5)', () => {
+    const choices = { ...NO_CHOICES, pinned: ['/helpers', '/partners', '/goals'], hiddenLinks: [] };
+    const home = navGroupsFor(user('USER'), false, choices).find((group) => group.id === 'home');
+    expect(home?.items.map((item) => item.to)).toEqual(['/who-can-help', '/goals', '/today', '/tasks', '/']);
+    const hidden = navGroupsFor(user('USER'), false, { ...NO_CHOICES, hiddenLinks: ['/partners'] });
+    expect(hidden.find((group) => group.id === 'unstuck')?.items.map((item) => item.to)).toEqual(['/obstacles', '/communication']);
   });
 
   it('pins up to five links to the top of Home and hides what the person chose (V77 FR-77-08, FR-77-09)', () => {

@@ -20,6 +20,7 @@ const ROUTES: ((seed: Seed) => string)[] = [
   () => '/tasks',
   () => '/obstacles',
   () => '/partners',
+  () => '/helpers',
   (seed) => `/partners/${seed.partnerId}`,
   () => '/work-style',
   () => '/communication',
@@ -33,7 +34,7 @@ const ROUTES: ((seed: Seed) => string)[] = [
 ];
 
 const NAMES = ['/', '/today', '/journal', '/assessment', '/strengths', '/modules', '/plan', '/vision-areas', '/dreams', '/dreams/:id', '/vision-map', '/vision-map/report',
-  '/goals', '/steps', '/steps/undated', '/tasks', '/obstacles', '/partners', '/partners/:id', '/work-style', '/communication', '/reviews',
+  '/goals', '/steps', '/steps/undated', '/tasks', '/obstacles', '/partners', '/helpers', '/partners/:id', '/work-style', '/communication', '/reviews',
   '/insights', '/issue-reports', '/import-export', '/settings/appearance', '/settings/security', '/settings/account'];
 
 let seed: Seed;

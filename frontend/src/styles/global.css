@@ -6801,3 +6801,18 @@ body:has(.dream-coach-fab) .page-shell {
     padding-bottom: 160px;
   }
 }
+
+/* V80 (FR-80-01): one line to add an obstacle, above the list. */
+.obstacle-quick-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.obstacle-quick-add > :first-child {
+  flex: 2 1 280px;
+}
+.obstacle-quick-add > :nth-child(2) {
+  flex: 1 1 200px;
+}

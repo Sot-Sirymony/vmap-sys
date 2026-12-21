@@ -43,7 +43,8 @@ type Props = {
 
 /**
  * V48 (FR-48-05): the short obstacle form. Title, kind (with the one-line
- * hint Get help uses), where, severity and status first; More details holds
+ * hint Get help uses), where and severity first (V80 FR-80-08 and FR-80-09: status moved into More details, and the
+ * real cause and other ways forward show only while closing); More details holds
  * the helpers, description, solution, root cause, creative alternatives and
  * rank. A partner conflict adds its own Conflict section, closed unless
  * already filled or being resolved. Nothing is removed and no rule changes.
@@ -91,6 +92,21 @@ export function ObstacleFormFields(props: Readonly<Props>) {
         {tr('What is blocking you?')}
         <Input value={text.title} onChange={(event) => set('title')(event.target.value)} required autoFocus />
       </label>
+      {/* V80 (FR-80-10): how a past one of the same type was solved, once, under the title. */}
+      {props.relatedObstacles.length > 0 && (
+        <div className="field-full coaching-panel">
+          <strong>
+            {tr('You have resolved {count} {kind} obstacle(s) before', { count: props.relatedObstacles.length,
+              kind: obstacleTypeLabels[form.obstacleType].toLowerCase() })}
+          </strong>
+          <p>{tr('How you cracked it last time — reuse it instead of relearning it.')}</p>
+          <ul>
+            {props.relatedObstacles.slice(0, 3).map((item) => (
+              <li key={item.id}><span>{item.title}</span>{item.rootCause ?? ''}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <label>
         {tr('What kind of blocker is it?')}
         <FormControl fullWidth size="small">
@@ -143,14 +159,6 @@ export function ObstacleFormFields(props: Readonly<Props>) {
           </Select>
         </FormControl>
       </label>
-      <label>
-        {tr('Status')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={form.status} onChange={(event) => form.setStatus(event.target.value as ObstacleStatus)}>
-            {OBSTACLE_STATUSES.map((value) => <MenuItem value={value} key={value}>{obstacleStatusLabels[value]}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </label>
       {!text.relatedStepId && !text.relatedTaskId && unplacedContext && (
         // BL-FR-06: an older obstacle keeps its dream or goal until it is moved.
         <p className="field-full field-hint placement-missing-hint">
@@ -173,7 +181,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
       )}
 
       <Disclosure label={tr('More details')} open={moreOpen} onToggle={setMoreOpen}
-        hint={tr('Helpers, description, solution, root cause, other ways forward, rank')}>
+        hint={tr('Helpers, description, solution, order to tackle, status')}>
         {token && (
           // V15 Phase 2 (AH-FR-31 to AH-FR-37): helpers that fill this form or open another normal form.
           <ObstacleHelpers token={token} obstacleId={editingId} obstacleType={form.obstacleType} read={form.read} apply={form.apply}
@@ -197,44 +205,44 @@ export function ObstacleFormFields(props: Readonly<Props>) {
           {tr('Solution')}
           <Textarea value={text.solution} onChange={(event) => set('solution')(event.target.value)} />
         </label>
-        {props.relatedObstacles.length > 0 && (
-          <div className="field-full coaching-panel">
-            <strong>
-              {tr('You have resolved {count} {kind} obstacle(s) before', { count: props.relatedObstacles.length,
-                kind: obstacleTypeLabels[form.obstacleType].toLowerCase() })}
-            </strong>
-            <p>{tr('How you cracked it last time — reuse it instead of relearning it.')}</p>
-            <ul>
-              {props.relatedObstacles.slice(0, 3).map((item) => (
-                <li key={item.id}><span>{item.title}</span>{item.rootCause ?? ''}</li>
-              ))}
-            </ul>
-          </div>
+        {/* V80 (FR-80-08): the closing questions show only while closing here; Close on the row asks them too. */}
+        {closing && (
+          <>
+            <label className="field-full">
+              {tr('Real cause')}
+              <Textarea value={text.rootCause} onChange={(event) => set('rootCause')(event.target.value)} required={form.status === 'RESOLVED'} />
+              <span className="field-hint">{tr('Why it happened, not only how you got around it. You need it to mark the obstacle Resolved.')}</span>
+            </label>
+            <label className="field-full">
+              {tr('Other ways forward')}
+              <Textarea value={text.creativeAlternatives} onChange={(event) => set('creativeAlternatives')(event.target.value)}
+                required={form.status === 'ACCEPTED'} />
+              <span className="field-hint">
+                {tr('One per line. Three are needed to mark it Accepted, so giving up is never the first choice. {count} of 3 so far.',
+                  { count: alternativeCount })}
+              </span>
+            </label>
+          </>
         )}
-        <label className="field-full">
-          {tr('Root Cause')}
-          <Textarea value={text.rootCause} onChange={(event) => set('rootCause')(event.target.value)} required={form.status === 'RESOLVED'} />
-          <span className="field-hint">{tr('Why it happened, not only how you got around it. You need it to mark the obstacle Resolved.')}</span>
-        </label>
-        <label className="field-full">
-          {tr('Creative Alternatives')}
-          <Textarea value={text.creativeAlternatives} onChange={(event) => set('creativeAlternatives')(event.target.value)}
-            required={form.status === 'ACCEPTED'} />
-          <span className="field-hint">
-            {tr('Other ways forward, one per line. Three are needed to mark it Accepted, so giving up is never the first choice. {count} of 3 so far.',
-              { count: alternativeCount })}
-          </span>
-        </label>
         <label>
-          {tr('Rank')}
+          {tr('Order to tackle')}
           <Input value={text.letterRank} placeholder={tr('e.g. A')} maxLength={1}
             onChange={(event) => set('letterRank')(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))} />
           <span className="field-hint">{tr('Optional. A, B, C… given after you list everything. Ties are fine.')}</span>
         </label>
+        {/* V80 (FR-80-09): the status lives here; Close on the row is the usual way to finish an obstacle. */}
+        <label>
+          {tr('Status')}
+          <FormControl fullWidth size="small">
+            <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={form.status} onChange={(event) => form.setStatus(event.target.value as ObstacleStatus)}>
+              {OBSTACLE_STATUSES.map((value) => <MenuItem value={value} key={value}>{obstacleStatusLabels[value]}</MenuItem>)}
+            </Select>
+          </FormControl>
+        </label>
       </Disclosure>
 
       {form.obstacleType === 'PARTNER' && (
-        <Disclosure label={tr('Conflict')} open={conflictOpen} onToggle={setConflictOpen}
+        <Disclosure label={tr('Questions for a conflict with a person')} open={conflictOpen} onToggle={setConflictOpen}
           hint={tr('Work through a conflict with a person, and check yourself before resolving it')}>
           <ObstacleConflictSection form={form} token={token} obstacleId={editingId} releasing={props.releasing}
             onRelease={props.onRelease} onTurnCriticismIntoTask={props.onTurnCriticismIntoTask} />

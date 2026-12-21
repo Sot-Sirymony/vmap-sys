@@ -101,6 +101,8 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   const [stage, setStage] = useState<Stage>(startObstacle ? 1 : 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // V80 (FR-80-02): said when a new person helper was linked to a partner the user already had.
+  const [linkedNote, setLinkedNote] = useState('');
   const [saved, setSaved] = useState<Saved>({ obstacle: startObstacle, helpersAdded: 0, messages: [], tasks: [], partnersContacted: [] });
   // V40 (BRD 40): the assistant, one card per step. With AI off none of it shows (D-40-4).
   const assistant = useGetHelpAssistant(token);
@@ -469,6 +471,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
         alsoAddAsPartner: kindCanBePartner(newKind) && newAlsoPartner,
       });
       setCreated((value) => [helper, ...value]);
+      setLinkedNote(helper.partnerMatched ? tr('Linked to your partner {name}.', { name: helper.partnerName ?? helper.name }) : '');
       setPickedHelpers((value) => [...value, helper.id]);
       setAdding(false);
       setNewName('');
@@ -643,6 +646,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
         ))}
         {stage < 4 && <Typography variant="h6" component="h2">{stepNames[activeStep]}</Typography>}
         {error && <Alert severity="error">{error}</Alert>}
+        {linkedNote && <Alert severity="info" role="status">{linkedNote}</Alert>}
         {assistant.crisis && <Alert severity="info" role="alert" sx={{ whiteSpace: 'pre-wrap' }}>{assistant.crisis}</Alert>}
         {assistant.error && <Alert severity="warning">{assistant.error}</Alert>}
 

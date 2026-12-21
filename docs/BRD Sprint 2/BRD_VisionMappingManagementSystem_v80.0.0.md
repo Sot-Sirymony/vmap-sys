@@ -13,7 +13,7 @@
 > `backend/.../service/ObstacleService.java`.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v80.0.0 · **Status:** Decisions D-80-1 to D-80-5
-> answered (all option A, 21 Dec 2026); ready to build · **Date:** 21 Dec 2026
+> answered (all option A, 21 Dec 2026); phases 2 to 6 built, awaiting UAT and Khmer review · **Date:** 21 Dec 2026
 
 ---
 
@@ -218,6 +218,26 @@ V80 continues the plain-language work of V78 (dashboard) and V79 (strengths and 
 | 4 Who can help | WP3: FR-80-11 to FR-80-14 | One page for people and resources |
 | 5 Ask for help | WP4: FR-80-15 to FR-80-19 | The dialog from the obstacle row |
 | 6 Verify | Tests, Khmer drafts, UAT | AC-80-01 to AC-80-08 checked |
+
+### Build note (21 Dec 2026)
+
+Phases 2 to 6 are built. Where the build reads a requirement one way, it is said here.
+
+- **FR-80-01:** the type is guessed from the title's words (money, time, decision, motivation, partner, system, skill,
+  knowledge), else Other. The edit form still offers every field.
+- **FR-80-03:** the next step is worked out on every read of an obstacle (`nextStep`, `nextStepHelperId`). Follow up
+  shows once a person has been Asked for 7 days or more; sending the follow-up starts the 7 days again.
+- **FR-80-08:** the real cause and other ways forward show in the edit form only while its status is Resolved or
+  Accepted; Close on the row is the usual way to ask them. Status moved under More details.
+- **FR-80-11 to FR-80-13:** `/partners` and `/helpers` are the People and Resources sections of the new
+  `/who-can-help` page, not redirects, so their filters, `?create=` and `?edit=` links work unchanged. Resources lists
+  the helpers that are not a person or organization, except when one obstacle's helpers are shown (`?obstacleId=`).
+  Saved sidebar pins and hidden links for Helpers or Partners now mean Who can help.
+- **FR-80-14:** a person's status comes from the helpers that stand for them, in this order: To ask, Asked on {date},
+  Helping, Done, else Not linked to an obstacle yet.
+- **FR-80-15:** the ask is a new endpoint, `POST /api/v1/obstacles/{id}/ask-for-help`; a person typed by name is found
+  among the partners (case and spaces ignored) before one is added. The MCP catalogue is unchanged.
+- No migration: messages already link to an obstacle and a helper.
 
 ## 10. Risks and Mitigation Strategies
 
