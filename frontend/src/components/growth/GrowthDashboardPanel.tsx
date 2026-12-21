@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -14,6 +12,9 @@ import type { GrowthDashboard, Measure } from '../../types/growth';
 import { CHAIN_LABELS } from '../../utils/chains';
 import { BAND_LABELS, LAUNCH_STAGE_LABELS } from '../../utils/growthContent';
 import { ProgressBar } from '../common/ProgressBar';
+
+/** V78 (FR-78-03, R2-006): sections divided by space and a thin line, not stacked cards. */
+const sectionSx = { pt: 2, borderTop: '1px solid var(--divider)' } as const;
 
 const MEASURE_LABELS: Record<string, string> = {
   daysComplete: 'Complete Daily Log days this week',
@@ -66,8 +67,7 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
 
   return (
     <Box component="section" aria-label={t('Growth')} sx={{ display: 'grid', gap: 2, mb: 2 }}>
-      <Card>
-        <CardContent>
+      <Box sx={sectionSx}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
             <Box sx={{ flex: 1 }}>
               <Typography variant="subtitle1" component="h2">
@@ -105,17 +105,15 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
               </Typography>
             </Box>
           </Stack>
-        </CardContent>
-      </Card>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' } }}>
+      </Box>
+      <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' } }}>
         {!hideWisdom && <MeasurePanel title={t('Wisdom-based management')} measures={data.wisdom} link="/daily-log" />}
         <MeasurePanel title={t('Super-achiever management')} measures={data.mentoring} link="/modules" />
         <MeasurePanel title={t('Dream conversion system')} measures={data.dreamConversion} link="/steps" />
       </Box>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? '1fr' : 'repeat(2, 1fr)' } }}>
+      <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? '1fr' : 'repeat(2, 1fr)' } }}>
         {!hideWisdom && (
-          <Card component="section" aria-label={t('Routine')}>
-            <CardContent>
+          <Box component="section" aria-label={t('Routine')}>
               <Typography variant="subtitle1" component="h2">{t('Routine')}</Typography>
               <Typography variant="body2" color="text.secondary">
                 {t('Streak: {days} days', { days: data.streak })} · {t('Longest streak: {days} days', { days: data.longestStreak ?? 0 })}
@@ -138,11 +136,9 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
                 </ResponsiveContainer>
               </Box>
               )}
-            </CardContent>
-          </Card>
+          </Box>
         )}
-        <Card component="section" aria-label={t('Progress')}>
-          <CardContent>
+        <Box component="section" aria-label={t('Progress')}>
             <Typography variant="subtitle1" component="h2">{t('Progress')}</Typography>
             {!hasProgress ? (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
@@ -171,18 +167,28 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
             </Box>
             </>
             )}
-          </CardContent>
-        </Card>
+        </Box>
       </Box>
     </Box>
   );
 }
 
+/**
+ * V78 (FR-78-04): a figure and its target in words, so "2 / 1" is not read as a fraction.
+ */
+export function measureText(measure: Measure, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  if (measure.value == null) {
+    return measure.target != null ? t('Not measured yet, target {target}', { target: measure.target }) : t('Not measured yet');
+  }
+  return measure.target != null
+    ? t('{value}, target {target}', { value: measure.value, target: measure.target })
+    : String(measure.value);
+}
+
 function MeasurePanel({ title, measures, link }: { title: string; measures: Measure[]; link: string }) {
   const { t } = useI18n();
   return (
-    <Card variant="outlined">
-      <CardContent>
+    <Box>
         <Typography variant="subtitle2" component="h3">
           <Link component={RouterLink} to={link}>{title}</Link>
         </Typography>
@@ -191,12 +197,11 @@ function MeasurePanel({ title, measures, link }: { title: string; measures: Meas
             <Stack key={measure.key} direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
               <Typography component="dt" variant="body2" color="text.secondary">{t(MEASURE_LABELS[measure.key] ?? measure.key)}</Typography>
               <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 600 }}>
-                {measure.value ?? '—'}{measure.target != null ? ` / ${measure.target}` : ''}
+                {measureText(measure, t)}
               </Typography>
             </Stack>
           ))}
         </Stack>
-      </CardContent>
-    </Card>
+    </Box>
   );
 }

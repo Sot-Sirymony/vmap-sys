@@ -6722,4 +6722,10 @@ export const km: Record<string, string> = {
   '{count} blocking': 'កំពុងរារាំង {count}',
   '{count} follow-ups due': 'ការតាមដានដល់កំណត់ {count}',
   'due': 'ដល់កំណត់',
+  // V78 dashboard (first drafts for the Khmer review)
+  'Start next task': 'ចាប់ផ្តើមកិច្ចការបន្ទាប់',
+  'Task started: {title}': 'បានចាប់ផ្តើមកិច្ចការ៖ {title}',
+  'Could not start the task.': 'មិនអាចចាប់ផ្តើមកិច្ចការបានទេ។',
+  '{value}, target {target}': '{value} គោលដៅ {target}',
+  'Not measured yet, target {target}': 'មិនទាន់វាស់ គោលដៅ {target}',
 };
