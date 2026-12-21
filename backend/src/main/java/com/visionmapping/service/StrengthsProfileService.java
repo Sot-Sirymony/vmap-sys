@@ -74,6 +74,7 @@ public class StrengthsProfileService {
                 items.stream().filter(item -> item.getRelevance() != Relevance.HIGH).map(mapper::toResponse).toList(),
                 isComplete(items),
                 (int) uncoveredGaps(items),
+                (int) missingExamples(items),
                 learnInUse,
                 SelfAssessmentService.LEARN_LIMIT,
                 latest.map(SelfAssessmentSnapshot::getTakenOn).orElse(null),
@@ -103,18 +104,29 @@ public class StrengthsProfileService {
     /** BR-63, for the Plan page checklist: the same rule the profile shows. */
     public ProfileState stateFor(Long userId, Long dreamId) {
         List<SelfAssessmentItem> items = itemRepository.findByUser_IdAndDream_IdAndArchivedFalse(userId, dreamId);
-        return new ProfileState(!items.isEmpty(), isComplete(items), uncoveredGaps(items));
+        return new ProfileState(!items.isEmpty(), isComplete(items), uncoveredGaps(items), missingExamples(items));
     }
 
     /** What the Plan page and PDF need to know. started means at least one item exists. */
-    public record ProfileState(boolean started, boolean complete, long uncoveredGaps) {
+    public record ProfileState(boolean started, boolean complete, long uncoveredGaps, long missingExamples) {
     }
 
-    /** BR-63: at least one strength and one weakness, and every high-relevance weakness covered. */
+    /**
+     * BR-63, changed by V79 (FR-79-04): at least one strength and one weakness, every high-relevance weakness
+     * covered, and every high-relevance item with a real example.
+     */
     static boolean isComplete(List<SelfAssessmentItem> items) {
         boolean anyStrength = items.stream().anyMatch(item -> item.getKind() == StrengthKind.STRENGTH);
         boolean anyWeakness = items.stream().anyMatch(item -> item.getKind() == StrengthKind.WEAKNESS);
-        return anyStrength && anyWeakness && uncoveredGaps(items) == 0;
+        return anyStrength && anyWeakness && uncoveredGaps(items) == 0 && missingExamples(items) == 0;
+    }
+
+    /** V79 (FR-79-03): items that matter a lot and have no real example yet. */
+    static long missingExamples(List<SelfAssessmentItem> items) {
+        return items.stream()
+                .filter(item -> item.getRelevance() == Relevance.HIGH)
+                .filter(item -> item.getEvidence() == null || item.getEvidence().isBlank())
+                .count();
     }
 
     private static long uncoveredGaps(List<SelfAssessmentItem> items) {

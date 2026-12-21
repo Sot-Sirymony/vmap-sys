@@ -47792,7 +47792,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "description", "dreamId", "evidence", "kind", "relevance" ]
+        "required" : [ "description", "dreamId", "kind" ]
       },
       "SelfAssessmentItemResponse" : {
         "type" : "object",
@@ -54050,6 +54050,10 @@
             "type" : "boolean"
           },
           "uncoveredGaps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missingExamples" : {
             "type" : "integer",
             "format" : "int32"
           },

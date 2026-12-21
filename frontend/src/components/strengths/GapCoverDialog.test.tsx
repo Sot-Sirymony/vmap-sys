@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { aGoal } from '../../test/builders';
 import { renderPage } from '../../test/render';
 import type { SelfAssessmentItem } from '../../types/vision';
+import { addDays } from '../../utils/growthContent';
+import { localDateIso } from '../../utils/localDate';
 import { GapCoverDialog } from './GapCoverDialog';
 
 const gap: SelfAssessmentItem = {
@@ -23,11 +25,22 @@ function open(overrides: Partial<Parameters<typeof GapCoverDialog>[0]> = {}) {
 }
 
 describe('GapCoverDialog (V8.1 FR-82)', () => {
-  it('adds a partner by name and support type, with an optional note', async () => {
+  it('adds a partner by name only (V79 FR-79-16)', async () => {
     const { dialog, onSubmit } = open();
     const save = dialog.getByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
-    await userEvent.type(dialog.getByRole('textbox', { name: /Partner name/ }), 'A bookkeeper');
+    expect(dialog.getByText('A person who has this. They are added to your Partners, ready to ask.')).toBeInTheDocument();
+    await userEvent.type(dialog.getByRole('textbox', { name: /Who can help/ }), 'A bookkeeper');
+    await userEvent.click(save);
+    expect(onSubmit).toHaveBeenCalledWith({ method: 'PARTNER', partnerName: 'A bookkeeper', partnerSupportType: 'OTHER', note: undefined });
+  });
+
+  it('adds a partner with a support type and note under More details', async () => {
+    const { dialog, onSubmit } = open();
+    const save = dialog.getByRole('button', { name: 'Save' });
+    await userEvent.type(dialog.getByRole('textbox', { name: /Who can help/ }), 'A bookkeeper');
+    expect(dialog.queryByRole('combobox', { name: 'Support type' })).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: /More details/ }));
     await userEvent.click(dialog.getByRole('combobox', { name: 'Support type' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Technical' }));
     await userEvent.type(dialog.getByRole('textbox', { name: /What will they help with/ }), 'Monthly books');
@@ -35,12 +48,14 @@ describe('GapCoverDialog (V8.1 FR-82)', () => {
     expect(onSubmit).toHaveBeenCalledWith({ method: 'PARTNER', partnerName: 'A bookkeeper', partnerSupportType: 'TECHNICAL', note: 'Monthly books' });
   });
 
-  it('learns it by a date under one of the dream’s goals', async () => {
+  it('learns it under the first goal, due in 30 days unless changed (V79 FR-79-17)', async () => {
     const { dialog, onSubmit } = open();
     await userEvent.click(dialog.getByRole('radio', { name: /Learn it myself/ }));
     const save = dialog.getByRole('button', { name: 'Save' });
-    expect(save).toBeDisabled();
-    fireEvent.change(screen.getByRole('dialog').querySelector('input[type="date"]') as HTMLInputElement, { target: { value: '2026-12-31' } });
+    expect(save).toBeEnabled();
+    const date = screen.getByRole('dialog').querySelector('input[type="date"]') as HTMLInputElement;
+    expect(date.value).toBe(addDays(localDateIso(), 30));
+    fireEvent.change(date, { target: { value: '2026-12-31' } });
     await userEvent.click(save);
     expect(onSubmit).toHaveBeenCalledWith({ method: 'LEARN', goalId: 30, targetDate: '2026-12-31', note: undefined });
   });
@@ -52,8 +67,8 @@ describe('GapCoverDialog (V8.1 FR-82)', () => {
   });
 
   it.each([
-    ['Delegate or automate', /Who or what will carry it/, 'DELEGATE'],
-    ['Resource', /Who or what could supply it/, 'RESOURCE'],
+    ['Hand it off or automate', /Who or what will carry it/, 'DELEGATE'],
+    ['Get a resource', /Who or what could supply it/, 'RESOURCE'],
   ])('%s needs a note before it can be saved', async (label, field, method) => {
     const { dialog, onSubmit } = open();
     await userEvent.click(dialog.getByRole('radio', { name: new RegExp(label) }));

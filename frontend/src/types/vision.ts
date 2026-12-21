@@ -2374,7 +2374,8 @@ export type SelfAssessmentItem = {
   dreamId: number;
   kind: StrengthKind;
   description: string;
-  evidence: string;
+  /** V79 (FR-79-01): null until a real example is written. */
+  evidence?: string | null;
   relevance: Relevance;
   source: SelfAssessmentSource;
   outsideBy?: string | null;
@@ -2395,8 +2396,9 @@ export type SelfAssessmentItemRequest = {
   dreamId: number;
   kind: StrengthKind;
   description: string;
-  evidence: string;
-  relevance: Relevance;
+  /** V79 (FR-79-01, FR-79-02): both optional; relevance is Matters a lot when left out. */
+  evidence?: string;
+  relevance?: Relevance;
   source?: SelfAssessmentSource;
   outsideBy?: string;
   outsideView?: string;
@@ -2435,6 +2437,8 @@ export type StrengthsProfile = {
   recordedOnly: SelfAssessmentItem[];
   complete: boolean;
   uncoveredGaps: number;
+  /** V79 (FR-79-03): items that matter a lot with no real example yet. */
+  missingExamples: number;
   learnInUse: number;
   learnLimit: number;
   lastSavedOn?: string | null;

@@ -55,7 +55,7 @@ public class SelfAssessmentItem extends BaseAuditableEntity {
     @Column(nullable = false, length = 300)
     private String description;
 
-    @Column(nullable = false, length = 2000)
+    @Column(length = 2000)
     private String evidence;
 
     @Enumerated(EnumType.STRING)

@@ -1,27 +1,28 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pencil, RotateCcw, X } from 'lucide-react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
 import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
 import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { getChainAssessments } from '../api/chainAssessmentApi';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
+import { listGoalGaps } from '../api/growthApi';
 import {
   archiveSelfAssessmentItem,
   createSelfAssessmentItem,
   getStrengthsProfile,
   listSelfAssessmentItems,
+  moveToInnerBlocker,
   removeGapCover,
   restoreSelfAssessmentItem,
   saveStrengthsProfile,
@@ -30,18 +31,22 @@ import {
 } from '../api/strengthsApi';
 import { getWorkStyleProfile } from '../api/workStyleProfileApi';
 import { Button } from '../components/common/Button';
+import { Disclosure } from '../components/common/Disclosure';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { PageProblemsPanel } from '../components/diagnostics/PageProblemsPanel';
+import { GapsByGoalPanel } from '../components/growth/GapsByGoalPanel';
+import { InnerBlockerForm } from '../components/inner-blockers/InnerBlockerForm';
+import { GapsRuleLine } from '../components/inner-blockers/GapsRuleLine';
+import { MY_INNER_BLOCKERS_PATH } from '../components/inner-blockers/MyInnerBlockersCard';
 import { GapCoverDialog } from '../components/strengths/GapCoverDialog';
 import { EMPTY_STRENGTH_FORM, StrengthFormValues, StrengthItemForm } from '../components/strengths/StrengthItemForm';
 import { useAuth } from '../context/AuthContext';
-import { GapsByGoalPanel } from '../components/growth/GapsByGoalPanel';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import { ICON_SIZE } from '../design/sizes';
 import { useClientErrorLog } from '../hooks/useClientErrorLog';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
@@ -53,25 +58,21 @@ import type {
   Goal,
   SelfAssessmentItem,
   SelfAssessmentItemRequest,
+  StrengthKind,
   StrengthsProfile,
   StrengthsProfileChange,
   WorkStyleProfile,
 } from '../types/vision';
 import { gapCoverMethodLabels, relevanceLabels, strengthKindLabels } from '../utils/enumLabels';
 import { StrengthSuggestion, chainForGapText, checkSuggestsInnerBlocker, strengthSuggestions } from '../utils/strengthSuggestions';
-import { moveToInnerBlocker } from '../api/strengthsApi';
-import { InnerBlockerForm } from '../components/inner-blockers/InnerBlockerForm';
-import { GapsRuleLine } from '../components/inner-blockers/GapsRuleLine';
-import { MY_INNER_BLOCKERS_PATH } from '../components/inner-blockers/MyInnerBlockersCard';
 import { PageSection } from './PageSection';
-import { ICON_SIZE } from '../design/sizes';
 
 /** What a cover created, named so the remove question is clear. */
 const LINKED_RECORD: Partial<Record<GapCoverMethod, string>> = {
   PARTNER: tr('the partner it added'),
   LEARN: tr('the learning step it added'),
-  DELEGATE: tr('the leverage map row it added'),
-  RESOURCE: tr('the resource gap row it added'),
+  DELEGATE: tr('the hand-off row it added'),
+  RESOURCE: tr('the resource row it added'),
 };
 
 /** The top dream first: lettered dreams by letter, then the rest in their usual order. */
@@ -85,15 +86,10 @@ function byRank(dreams: Dream[]) {
 }
 
 /** The API paths this page calls, so only its own failures are logged under it. */
-const PAGE_API_PATHS = ['/strengths-profiles', '/self-assessment-items', '/dreams', '/goals', '/work-style-profile', '/chain-assessments'] as const;
+const PAGE_API_PATHS = ['/strengths-profiles', '/self-assessment-items', '/dreams', '/goals', '/work-style-profile', '/chain-assessments', '/growth/goal-gaps'] as const;
 
 type PendingRemoval = { item: SelfAssessmentItem; action: 'archive' | 'uncover' };
 
-/**
- * V8.1 FR-79 to FR-84: an honest look at what you bring and what you lack for
- * one dream. Strengths come first and there is no score (NFR-11). Each gap
- * that matters a lot gets one way to cover it; the rest are recorded only.
- */
 /** V36 (D-36-4): text cut to a field's limit at a word boundary. */
 export function cutAtWord(text: string, max: number): string {
   const clean = text.trim().replace(/\s+/g, ' ');
@@ -110,16 +106,52 @@ function canMove(item: SelfAssessmentItem) {
   return item.kind === 'WEAKNESS' && item.source === 'SIX_CHAIN' && !item.archived;
 }
 
+function hasExample(item: SelfAssessmentItem) {
+  return Boolean(item.evidence?.trim());
+}
+
+/**
+ * V79 (FR-79-10): what is left, in words, or Complete. Strengths and gaps count every active item; the
+ * plan and example counts are the ones that keep the profile open.
+ */
+export function profileSummary(profile: StrengthsProfile, t: (text: string, values?: Record<string, string | number>) => string): string {
+  if (profile.complete) {
+    return t('Complete. Every gap that matters a lot has a plan, and every important item has an example.');
+  }
+  const all = [...profile.whatIBring, ...profile.whatILack, ...profile.recordedOnly];
+  const strengths = all.filter((item) => item.kind === 'STRENGTH').length;
+  const gaps = all.length - strengths;
+  const parts = [
+    t(strengths === 1 ? '1 strength' : '{count} strengths', { count: strengths }),
+    t(gaps === 1 ? '1 gap' : '{count} gaps', { count: gaps }),
+  ];
+  if (profile.uncoveredGaps > 0) {
+    parts.push(t(profile.uncoveredGaps === 1 ? '1 gap needs a plan' : '{count} gaps need a plan', { count: profile.uncoveredGaps }));
+  }
+  if (profile.missingExamples > 0) {
+    parts.push(t(profile.missingExamples === 1 ? '1 needs an example' : '{count} need an example', { count: profile.missingExamples }));
+  }
+  return parts.join(' · ');
+}
+
+const sectionSx = { pt: 2, borderTop: '1px solid var(--border-soft)', display: 'grid', gap: 1.5 } as const;
+
+/**
+ * V8.1 FR-79 to FR-84, simplified by V79 (FR-79-05 to FR-79-20): what you bring and what you lack for one dream.
+ * One line adds an item; the example, relevance and someone else's view are set later in Edit. Strengths come
+ * first and there is no score (NFR-11). Each gap that matters a lot gets one plan; the rest are recorded only.
+ * The goal-by-goal gaps sit below, folded (D-79-3).
+ */
 export function StrengthsPage() {
   const { t } = useI18n();
   const { token } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const byGoal = searchParams.get('view') === 'goals';
   const [dreams, setDreams] = useState<Dream[] | null>(null);
   const [profile, setProfile] = useState<StrengthsProfile | null>(null);
   const [archived, setArchived] = useState<SelfAssessmentItem[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [goalGapCount, setGoalGapCount] = useState(0);
   const [workStyle, setWorkStyle] = useState<WorkStyleProfile | null>(null);
   const [latestAssessment, setLatestAssessment] = useState<ChainAssessment | undefined>(undefined);
   // V36 (D-36-4, D-36-6): the weakness being moved to inner blockers, and the notice after a move.
@@ -129,12 +161,19 @@ export function StrengthsPage() {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const [formValues, setFormValues] = useState<StrengthFormValues>(EMPTY_STRENGTH_FORM);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  // FR-79-05: the quick-add row.
+  const [quickKind, setQuickKind] = useState<StrengthKind>('STRENGTH');
+  const [quickText, setQuickText] = useState('');
+  const quickInput = useRef<HTMLInputElement>(null);
+  // FR-79-07: the item open in the edit dialog.
+  const [editing, setEditing] = useState<SelfAssessmentItem | null>(null);
   const [covering, setCovering] = useState<SelfAssessmentItem | null>(null);
   const [coverError, setCoverError] = useState('');
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [recordedOpen, setRecordedOpen] = useState(false);
+  // D-79-3: an old link to the By goal view opens that section.
+  const [goalGapsOpen, setGoalGapsOpen] = useState(searchParams.get('view') === 'goals');
   const { failures } = useClientErrorLog(token, 'strengths', PAGE_API_PATHS);
 
   const ranked = useMemo(() => (dreams ? byRank(dreams) : null), [dreams]);
@@ -166,9 +205,15 @@ export function StrengthsPage() {
         listGoals(token),
         showArchived ? listSelfAssessmentItems(token, dreamId, true) : Promise.resolve([] as SelfAssessmentItem[]),
       ]);
+      const dreamGoals = nextGoals.filter((goal) => goal.dreamId === dreamId && !goal.archived);
       setProfile(nextProfile);
-      setGoals(nextGoals.filter((goal) => goal.dreamId === dreamId && !goal.archived));
+      setGoals(dreamGoals);
       setArchived(nextItems.filter((item) => item.archived));
+      // FR-79-11: the folded section shows how many goal gaps it holds; a failure only hides the number.
+      const goalIds = new Set(dreamGoals.map((goal) => goal.id));
+      listGoalGaps(token)
+        .then((gaps) => setGoalGapCount(gaps.filter((gap) => goalIds.has(gap.goalId) && !gap.closedAt).length))
+        .catch(() => setGoalGapCount(0));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t('Unable to load your strengths and gaps.'));
     }
@@ -183,31 +228,6 @@ export function StrengthsPage() {
     ? strengthSuggestions(workStyle, [...activeItems, ...archived].map((item) => item.description))
     : [];
 
-  function resetForm() {
-    setEditingId(null);
-    setFormValues({ ...EMPTY_STRENGTH_FORM });
-  }
-
-  function startEdit(item: SelfAssessmentItem) {
-    setEditingId(item.id);
-    setFormValues({
-      kind: item.kind,
-      description: item.description,
-      evidence: item.evidence,
-      relevance: item.relevance,
-      source: item.source,
-      outsideBy: item.outsideBy ?? '',
-      outsideView: item.outsideView ?? '',
-      outsideAgrees: item.outsideAgrees ?? null,
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function applySuggestion(suggestion: StrengthSuggestion) {
-    setEditingId(null);
-    setFormValues({ ...EMPTY_STRENGTH_FORM, kind: suggestion.kind, description: suggestion.description, source: suggestion.source });
-  }
-
   async function run(action: () => Promise<unknown>, failure: string) {
     setActionError('');
     setNotice('');
@@ -221,18 +241,45 @@ export function StrengthsPage() {
     }
   }
 
-  async function handleSubmit(request: SelfAssessmentItemRequest) {
-    if (!token) {
+  /** FR-79-05, FR-79-06: one line adds an item that matters a lot; the box clears and keeps focus. */
+  async function handleQuickAdd(event: FormEvent) {
+    event.preventDefault();
+    const description = quickText.trim();
+    if (!token || !dreamId || !description) {
       return;
     }
     setSaving(true);
-    const saved = await run(
-      () => (editingId === null ? createSelfAssessmentItem(token, request) : updateSelfAssessmentItem(token, editingId, request)),
+    const added = await run(() => createSelfAssessmentItem(token, { dreamId, kind: quickKind, description }), t('Unable to save this item.'));
+    setSaving(false);
+    if (added) {
+      setQuickText('');
+      quickInput.current?.focus();
+    }
+  }
+
+  /** FR-79-09: a Work Style suggestion is added in one click. */
+  async function addSuggestion(suggestion: StrengthSuggestion) {
+    if (!token || !dreamId) {
+      return;
+    }
+    const added = await run(
+      () => createSelfAssessmentItem(token, { dreamId, kind: suggestion.kind, description: suggestion.description, source: suggestion.source }),
       t('Unable to save this item.'),
     );
+    if (added) {
+      setNotice(t('Added. Add an example when you can.'));
+    }
+  }
+
+  async function handleEdit(request: SelfAssessmentItemRequest) {
+    if (!token || !editing) {
+      return;
+    }
+    setSaving(true);
+    const saved = await run(() => updateSelfAssessmentItem(token, editing.id, request), t('Unable to save this item.'));
     setSaving(false);
     if (saved) {
-      resetForm();
+      setEditing(null);
     }
   }
 
@@ -279,7 +326,7 @@ export function StrengthsPage() {
     }
   }
 
-  async function handleSaveProfile() {
+  async function handleSaveSnapshot() {
     if (!token || !dreamId) {
       return;
     }
@@ -288,75 +335,103 @@ export function StrengthsPage() {
     setSaving(false);
   }
 
+  function editValues(item: SelfAssessmentItem): StrengthFormValues {
+    return {
+      kind: item.kind,
+      description: item.description,
+      evidence: item.evidence ?? '',
+      relevance: item.relevance,
+      source: item.source,
+      outsideBy: item.outsideBy ?? '',
+      outsideView: item.outsideView ?? '',
+      outsideAgrees: item.outsideAgrees ?? null,
+    };
+  }
+
   function itemRow(item: SelfAssessmentItem, showCover: boolean) {
+    const example = hasExample(item);
     return (
-      <Box key={item.id} sx={{ display: 'grid', gap: 1 }}>
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{item.description}</Typography>
-          <Typography variant="body2" color="text.secondary">{t('Evidence: {text}', { text: item.evidence })}</Typography>
-          {item.outsideView && (
-            <Typography variant="body2" color="text.secondary">
-              {item.outsideBy
-                ? t('{name} said: {text}', { name: item.outsideBy, text: item.outsideView })
-                : t('Someone said: {text}', { text: item.outsideView })}
-            </Typography>
-          )}
-          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 0.5 }}>
-            {!showCover && <Chip size="small" label={t(strengthKindLabels[item.kind])} />}
-            {!showCover && <Chip size="small" variant="outlined" label={t(relevanceLabels[item.relevance])} />}
-            {item.outsideMismatch && <Chip size="small" color="warning" label={t('Outside view differs')} />}
-            {showCover && item.coverMethod && (
-              <Chip
-                size="small"
-                color="success"
-                label={item.coverNote
-                  ? t('{method}: {note}', { method: t(gapCoverMethodLabels[item.coverMethod]), note: item.coverNote })
-                  : t(gapCoverMethodLabels[item.coverMethod])}
-                onDelete={() => requestRemoval(item, 'uncover')}
-                deleteIcon={<X size={ICON_SIZE.inline} aria-label={t('Change how {name} is covered', { name: item.description })} />}
-              />
-            )}
-          </Box>
-          {(showCover && !item.coverMethod) || canMove(item) ? (
-            <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {showCover && !item.coverMethod && (
-                <Button variant="secondary" onClick={() => { setCoverError(''); setCovering(item); }}>{t('Choose how to cover it')}</Button>
-              )}
-              {canMove(item) && moving?.id !== item.id && (
-                // V36 (D-36-3): a mindset item from the check belongs with the inner blockers.
-                <Button variant="secondary" aria-label={t('Move {name} to inner blockers', { name: item.description })}
-                  onClick={() => { setMoved(false); setMoving(item); }}>
-                  {t('Move to inner blockers')}
+      <Box key={item.id} className="strength-row" sx={{ display: 'grid', gap: 1 }}>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>{item.description}</Typography>
+            {example ? (
+              <Typography variant="body2" color="text.secondary">{t('Example: {text}', { text: item.evidence ?? '' })}</Typography>
+            ) : (
+              // FR-79-08: said in words, with the way to fix it.
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Typography variant="body2" color="text.secondary">{t('No example yet')}</Typography>
+                <Button variant="text" aria-label={t('Add an example for {name}', { name: item.description })} onClick={() => setEditing(item)}>
+                  {t('Add an example')}
                 </Button>
+              </Box>
+            )}
+            {item.outsideView && (
+              <Typography variant="body2" color="text.secondary">
+                {item.outsideBy
+                  ? t('{name} said: {text}', { name: item.outsideBy, text: item.outsideView })
+                  : t('Someone said: {text}', { text: item.outsideView })}
+              </Typography>
+            )}
+            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 0.5, alignItems: 'center' }}>
+              {!showCover && item.relevance !== 'HIGH' && <Chip size="small" label={t(strengthKindLabels[item.kind])} />}
+              {!showCover && item.relevance !== 'HIGH' && <Chip size="small" variant="outlined" label={t(relevanceLabels[item.relevance])} />}
+              {item.outsideMismatch && <Chip size="small" color="warning" label={t('Outside view differs')} />}
+              {showCover && item.coverMethod && (
+                <Chip
+                  size="small"
+                  color="success"
+                  label={item.coverNote
+                    ? t('Covered: {method}: {note}', { method: t(gapCoverMethodLabels[item.coverMethod]), note: item.coverNote })
+                    : t('Covered: {method}', { method: t(gapCoverMethodLabels[item.coverMethod]) })}
+                  onDelete={() => requestRemoval(item, 'uncover')}
+                  deleteIcon={<X size={ICON_SIZE.inline} aria-label={t('Change how {name} is covered', { name: item.description })} />}
+                />
               )}
+              {showCover && !item.coverMethod && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('Needs a plan')}</Typography>}
             </Box>
-          ) : null}
+            {(showCover && !item.coverMethod) || canMove(item) ? (
+              <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {showCover && !item.coverMethod && (
+                  <Button variant="secondary" aria-label={t('Cover {name}', { name: item.description })}
+                    onClick={() => { setCoverError(''); setCovering(item); }}>
+                    {t('Cover it')}
+                  </Button>
+                )}
+                {canMove(item) && moving?.id !== item.id && (
+                  // V36 (D-36-3): a mindset item from the check belongs with the inner blockers.
+                  <Button variant="text" aria-label={t('Move {name} to inner blockers', { name: item.description })}
+                    onClick={() => { setMoved(false); setMoving(item); }}>
+                    {t('Move to inner blockers')}
+                  </Button>
+                )}
+              </Box>
+            ) : null}
+          </Box>
+          <IconButton size="small" aria-label={t('Edit {name}', { name: item.description })} onClick={() => setEditing(item)}>
+            <Pencil size={ICON_SIZE.inline} />
+          </IconButton>
+          <IconButton size="small" aria-label={t('Remove {name}', { name: item.description })} onClick={() => requestRemoval(item, 'archive')}>
+            <X size={ICON_SIZE.inline} />
+          </IconButton>
         </Box>
-        <IconButton size="small" aria-label={t('Edit {name}', { name: item.description })} onClick={() => startEdit(item)}>
-          <Pencil size={ICON_SIZE.inline} />
-        </IconButton>
-        <IconButton size="small" aria-label={t('Remove {name}', { name: item.description })} onClick={() => requestRemoval(item, 'archive')}>
-          <X size={ICON_SIZE.inline} />
-        </IconButton>
-      </Box>
-      {moving?.id === item.id && token && (
-        // V36 (D-36-4, D-36-5): the inner blocker form, filled in; the practice is the participant's to write.
-        <Box component="section" aria-label={t('Move to inner blockers')}
-          sx={{ p: 1.5, border: 1, borderColor: 'primary.main', borderRadius: 'var(--style-radius-control)', display: 'grid', gap: 1 }}>
-          <Typography variant="subtitle2">{t('Move this to My inner blockers?')}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {t('Write one short practice for it. This item is archived here, not deleted, and anything its cover created is kept.')}
-          </Typography>
-          <InnerBlockerForm token={token} fixedDreamId={item.dreamId}
-            initial={{ blocker: cutAtWord(item.description, 120), showsUp: cutAtWord(item.evidence ?? '', 500), practice: '',
-              chainKey: chainForGapText(item.description) || null, dreamId: item.dreamId }}
-            submitLabel={t('Move it')}
-            onSubmit={(request) => moveToInnerBlocker(token, item.id, request)}
-            onSaved={() => { setMoving(null); setMoved(true); void load(); }}
-            onCancel={() => setMoving(null)} />
-        </Box>
-      )}
+        {moving?.id === item.id && token && (
+          // V36 (D-36-4, D-36-5): the inner blocker form, filled in; the practice is the participant's to write.
+          <Box component="section" aria-label={t('Move to inner blockers')}
+            sx={{ p: 1.5, border: 1, borderColor: 'primary.main', borderRadius: 'var(--style-radius-control)', display: 'grid', gap: 1 }}>
+            <Typography variant="subtitle2">{t('Move this to My inner blockers?')}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {t('Write one short practice for it. This item is archived here, not deleted, and anything its cover created is kept.')}
+            </Typography>
+            <InnerBlockerForm token={token} fixedDreamId={item.dreamId}
+              initial={{ blocker: cutAtWord(item.description, 120), showsUp: cutAtWord(item.evidence ?? '', 500), practice: '',
+                chainKey: chainForGapText(item.description) || null, dreamId: item.dreamId }}
+              submitLabel={t('Move it')}
+              onSubmit={(request) => moveToInnerBlocker(token, item.id, request)}
+              onSaved={() => { setMoving(null); setMoved(true); void load(); }}
+              onCancel={() => setMoving(null)} />
+          </Box>
+        )}
       </Box>
     );
   }
@@ -376,10 +451,12 @@ export function StrengthsPage() {
     return t('Changed: {name} ({detail})', { name: change.description, detail: parts.join(', ') });
   }
 
+  const showInnerBlockerHint = checkSuggestsInnerBlocker(latestAssessment);
+
   return (
     <PageSection
       title={t('Strengths and Gaps')}
-      subtitle={t('An honest look at what you bring and what you lack for one dream')}
+      subtitle={t('What you bring and what you lack for one dream')}
       actions={dreamId ? <Button variant="secondary" onClick={() => navigate(`/plan?dreamId=${dreamId}`)}>{t('Back to the plan checklist')}</Button> : undefined}
     >
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
@@ -391,176 +468,172 @@ export function StrengthsPage() {
       )}
       {ranked && ranked.length > 0 && dreamId && (
         <Stack spacing={2}>
-          <Alert severity="info">
-            {t('You are not trying to fix every weakness. Give each item a real example, and act only on what matters a lot to this dream.')}
-          </Alert>
-          <label>
-            {t('Dream')}
-            <FormControl fullWidth size="small">
-              <Select
-                SelectDisplayProps={{ 'aria-label': t('Dream') }}
-                value={String(dreamId)}
-                onChange={(event) => { resetForm(); setSearchParams({ dreamId: event.target.value }); }}
-              >
-                {ranked.map((dream) => (
-                  <MenuItem value={String(dream.id)} key={dream.id}>{dream.letterRank ? `${dream.letterRank} · ${dream.title}` : dream.title}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </label>
-          {/* V66 (GS-FR-20): the same dream seen goal by goal. */}
-          <ToggleButtonGroup exclusive size="small" aria-label={t('View')} value={byGoal ? 'goals' : 'items'}
-            onChange={(_, next: string | null) => {
-              if (next) setSearchParams({ dreamId: String(dreamId), ...(next === 'goals' ? { view: 'goals' } : {}) });
-            }}>
-            <ToggleButton value="items">{t('Strengths and gaps')}</ToggleButton>
-            <ToggleButton value="goals">{t('By goal')}</ToggleButton>
-          </ToggleButtonGroup>
-          {byGoal && token && <GapsByGoalPanel token={token} dreamId={dreamId} />}
-          {!byGoal && (<>
-          {/* V36 (D-36-7): where each thing belongs, with the way to the other page. */}
-          <GapsRuleLine link={<Link component={RouterLink} to={MY_INNER_BLOCKERS_PATH}>{t('Open My inner blockers')}</Link>} />
-          {moved && (
-            <Alert severity="success" onClose={() => setMoved(false)}
-              action={<Button variant="secondary" onClick={() => navigate(MY_INNER_BLOCKERS_PATH)}>{t('View it')}</Button>}>
-              {t('Moved to My inner blockers. The old item is archived here.')}
-            </Alert>
+          {/* FR-79-12: the picker only when there is a choice to make. */}
+          {ranked.length > 1 && (
+            <label>
+              {t('Dream')}
+              <FormControl fullWidth size="small">
+                <Select
+                  SelectDisplayProps={{ 'aria-label': t('Dream') }}
+                  value={String(dreamId)}
+                  onChange={(event) => { setEditing(null); setSearchParams({ dreamId: event.target.value }); }}
+                >
+                  {ranked.map((dream) => (
+                    <MenuItem value={String(dream.id)} key={dream.id}>{dream.letterRank ? `${dream.letterRank} · ${dream.title}` : dream.title}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </label>
           )}
-          {actionError && <Alert severity="error">{t(actionError)}</Alert>}
-          {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
 
           {!profile && <Loading />}
           {profile && profile.dreamId === dreamId && (
             <>
-              {profile.retakeSuggested && (
-                <Alert severity="info">{t('It has been 12 weeks or more since you saved this profile. Look at it again and save a retake.')}</Alert>
-              )}
+              {/* FR-79-10: what is left, in words. */}
+              <Typography role="status" aria-label={t('Profile summary')} variant="body1" sx={{ fontWeight: 600 }}>
+                {profileSummary(profile, t)}
+              </Typography>
 
-              <Card>
-                <CardHeader
-                  title={t(editingId === null ? tr('Add a strength or gap') : tr('Edit this item'))}
-                  subheader={t('Strengths first. A gap is something to cover, not a failing.')}
-                />
-                <CardContent>
-                  <StrengthItemForm
-                    dreamId={dreamId}
-                    initial={formValues}
-                    editing={editingId !== null}
-                    saving={saving}
-                    onSubmit={(request) => void handleSubmit(request)}
-                    onCancel={resetForm}
+              {/* FR-79-05: one line adds an item; Add is the page's only solid button (NFR-79-01). */}
+              <Box component="form" className="strengths-quick-add" aria-label={t('Add a strength or gap')} onSubmit={(event: FormEvent) => void handleQuickAdd(event)}>
+                <ToggleButtonGroup exclusive size="small" aria-label={t('Type')} value={quickKind}
+                  onChange={(_event, kind: StrengthKind | null) => kind && setQuickKind(kind)}>
+                  <ToggleButton value="STRENGTH">{t('Strength')}</ToggleButton>
+                  <ToggleButton value="WEAKNESS">{t('Gap')}</ToggleButton>
+                </ToggleButtonGroup>
+                <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
+                  <Input
+                    inputRef={quickInput}
+                    aria-label={quickKind === 'STRENGTH' ? t('What do you bring?') : t('What do you lack?')}
+                    placeholder={quickKind === 'STRENGTH' ? t('What do you bring? For example: explaining ideas clearly') : t('What do you lack? For example: public speaking')}
+                    value={quickText}
+                    maxLength={300}
+                    onChange={(event) => setQuickText(event.target.value)}
                   />
-                </CardContent>
-              </Card>
+                </Box>
+                <Button type="submit" disabled={saving || !quickText.trim()}>{t('Add')}</Button>
+              </Box>
+              <Typography variant="caption" color="text.secondary" className="strengths-quick-add__note">
+                {t('Added items matter a lot. Add an example or change it with Edit.')}
+              </Typography>
 
-              {(suggestions.length > 0 || checkSuggestsInnerBlocker(latestAssessment)) && (
-                <Card>
-                  <CardHeader title={t('Suggestions')} subheader={t('From your Work Style. Nothing is saved until you add your own evidence.')} />
-                  <CardContent>
-                    <Stack spacing={1}>
-                      {checkSuggestsInnerBlocker(latestAssessment) && (
-                        // V36 (D-36-2): the check points to inner blockers, not to a gap.
-                        <Alert severity="info" action={<Button variant="secondary" onClick={() => navigate(MY_INNER_BLOCKERS_PATH)}>{t('Add as an inner blocker')}</Button>}>
-                          {t('Your check suggests something that holds you back inside. Add it as an inner blocker.')}
-                        </Alert>
-                      )}
-                      {suggestions.map((suggestion) => (
-                        <Box key={suggestion.description} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                          <Chip size="small" label={t(strengthKindLabels[suggestion.kind])} />
-                          <Typography variant="body2" sx={{ flex: 1 }}>{suggestion.description}</Typography>
-                          <Button variant="secondary" onClick={() => applySuggestion(suggestion)}>{t('Use this')}</Button>
-                        </Box>
-                      ))}
-                    </Stack>
-                  </CardContent>
-                </Card>
+              {moved && (
+                <Alert severity="success" onClose={() => setMoved(false)}
+                  action={<Button variant="secondary" onClick={() => navigate(MY_INNER_BLOCKERS_PATH)}>{t('View it')}</Button>}>
+                  {t('Moved to My inner blockers. The old item is archived here.')}
+                </Alert>
+              )}
+              {actionError && <Alert severity="error">{t(actionError)}</Alert>}
+              {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
+              {profile.retakeSuggested && (
+                <Alert severity="info">{t('Your last snapshot is 12 weeks old or more. Look at your list again and save a new snapshot.')}</Alert>
               )}
 
-              <Card>
-                <CardHeader
-                  title={t('Your profile')}
-                  subheader={profile.complete
-                    ? t('Complete. Every gap that matters a lot has a way to cover it.')
-                    : profile.uncoveredGaps > 0
-                      ? t('{count} gap(s) that matter a lot still need a way to cover them.', { count: profile.uncoveredGaps })
-                      : t('Add at least one strength and one gap.')}
-                  action={<ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
-                />
-                <CardContent>
-                  <Stack spacing={2.5}>
-                    <Box>
-                      <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('What I bring')}</Typography>
-                      <Stack spacing={1.5}>
-                        {profile.whatIBring.length === 0
-                          ? <EmptyState>{t('No strengths that matter a lot yet.')}</EmptyState>
-                          : profile.whatIBring.map((item) => itemRow(item, false))}
-                      </Stack>
-                    </Box>
-                    <Box>
-                      <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('What I lack, and how each gap is covered')}</Typography>
-                      <Stack spacing={1.5}>
-                        {profile.whatILack.length === 0
-                          ? <EmptyState>{t('No gaps that matter a lot yet.')}</EmptyState>
-                          : profile.whatILack.map((item) => itemRow(item, true))}
-                      </Stack>
-                      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-                        {t('Learning it yourself: {count} of {limit}', { count: profile.learnInUse, limit: profile.learnLimit })}
-                      </Typography>
-                    </Box>
-                    {profile.recordedOnly.length > 0 && (
-                      <Box>
-                        <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('Recorded only')}</Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t('These matter less to this dream, so they need no action.')}</Typography>
-                        <Stack spacing={1.5}>{profile.recordedOnly.map((item) => itemRow(item, false))}</Stack>
-                      </Box>
-                    )}
-                    {showArchived && archived.length > 0 && (
-                      <Box>
-                        <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('Removed')}</Typography>
-                        <Stack spacing={1}>
-                          {archived.map((item) => (
-                            <Box key={item.id} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                              <Typography variant="body2" sx={{ flex: 1 }}>{item.description}</Typography>
-                              <IconButton size="small" aria-label={t('Restore {name}', { name: item.description })}
-                                onClick={() => void run(() => restoreSelfAssessmentItem(token as string, item.id), t('Unable to restore this.'))}>
-                                <RotateCcw size={ICON_SIZE.inline} />
-                              </IconButton>
-                            </Box>
-                          ))}
-                        </Stack>
-                      </Box>
-                    )}
-                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <Button onClick={() => void handleSaveProfile()} disabled={saving || activeItems.length === 0}>
-                        {profile.lastSavedOn ? t('Save a retake') : t('Save this profile')}
+              {(suggestions.length > 0 || showInnerBlockerHint) && (
+                <Box component="section" aria-label={t('Suggestions')} sx={{ display: 'grid', gap: 1 }}>
+                  <Typography variant="subtitle2">{t('Suggestions from your Work Style')}</Typography>
+                  {showInnerBlockerHint && (
+                    // V36 (D-36-2): the check points to inner blockers, not to a gap.
+                    <Alert severity="info" action={<Button variant="secondary" onClick={() => navigate(MY_INNER_BLOCKERS_PATH)}>{t('Add as an inner blocker')}</Button>}>
+                      {t('Your check suggests something that holds you back inside. Add it as an inner blocker.')}
+                    </Alert>
+                  )}
+                  {suggestions.map((suggestion) => (
+                    <Box key={suggestion.description} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                      <Chip size="small" label={t(strengthKindLabels[suggestion.kind])} />
+                      <Typography variant="body2" sx={{ flex: 1 }}>{suggestion.description}</Typography>
+                      <Button variant="secondary" aria-label={t('Add {name}', { name: suggestion.description })} onClick={() => void addSuggestion(suggestion)}>
+                        {t('Add')}
                       </Button>
-                      {profile.lastSavedOn && (
-                        <Typography variant="caption" color="text.secondary">{t('Last saved {date}', { date: profile.lastSavedOn })}</Typography>
-                      )}
                     </Box>
-                  </Stack>
-                </CardContent>
-              </Card>
+                  ))}
+                </Box>
+              )}
+
+              <Box component="section" aria-label={t('What I bring')} sx={sectionSx}>
+                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>{t('What I bring')}</Typography>
+                {profile.whatIBring.length === 0
+                  ? <Typography variant="body2" color="text.secondary">{t('No strengths that matter a lot yet. Add one above.')}</Typography>
+                  : profile.whatIBring.map((item) => itemRow(item, false))}
+              </Box>
+
+              <Box component="section" aria-label={t('What I lack')} sx={sectionSx}>
+                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>{t('What I lack')}</Typography>
+                {/* FR-79-13: the one rule that tells a gap from an inner blocker. */}
+                <GapsRuleLine link={<Link component={RouterLink} to={MY_INNER_BLOCKERS_PATH}>{t('Open My inner blockers')}</Link>} />
+                {profile.whatILack.length === 0
+                  ? <Typography variant="body2" color="text.secondary">{t('No gaps that matter a lot yet. Switch to Gap above to add one.')}</Typography>
+                  : profile.whatILack.map((item) => itemRow(item, true))}
+                <Typography variant="caption" color="text.secondary">
+                  {t('Learning it yourself: {count} of {limit}', { count: profile.learnInUse, limit: profile.learnLimit })}
+                </Typography>
+              </Box>
+
+              {/* FR-79-11: folded, with its count. */}
+              {profile.recordedOnly.length > 0 && (
+                <Disclosure className="strengths-fold" label={t('Recorded only ({count})', { count: profile.recordedOnly.length })}
+                  hint={t('Matter less to this dream, so they need no action.')} open={recordedOpen} onToggle={setRecordedOpen}>
+                  <Stack spacing={1.5}>{profile.recordedOnly.map((item) => itemRow(item, false))}</Stack>
+                </Disclosure>
+              )}
+
+              {/* D-79-3: the goal-by-goal gaps on the same page, folded. */}
+              <Disclosure className="strengths-fold" label={t('Gaps by goal ({count})', { count: goalGapCount })}
+                hint={t('Skill and resource gaps for each goal, and where each will come from.')}
+                open={goalGapsOpen} onToggle={setGoalGapsOpen}>
+                {token && <GapsByGoalPanel token={token} dreamId={dreamId} />}
+              </Disclosure>
 
               {profile.comparedWith && (
-                <Card>
-                  <CardHeader title={t('What changed since {date}', { date: profile.comparedWith })} />
-                  <CardContent>
-                    {profile.changes.length === 0 ? (
-                      <EmptyState>{t('Nothing has changed.')}</EmptyState>
-                    ) : (
-                      <Stack spacing={0.5}>
-                        {profile.changes.map((change, index) => (
-                          <Typography variant="body2" key={`${change.type}-${change.description}-${index}`}>{changeText(change)}</Typography>
-                        ))}
-                      </Stack>
-                    )}
-                  </CardContent>
-                </Card>
+                <Box component="section" aria-label={t('What changed')} sx={sectionSx}>
+                  <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>
+                    {t('What changed since your snapshot of {date}', { date: profile.comparedWith })}
+                  </Typography>
+                  {profile.changes.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary">{t('Nothing has changed.')}</Typography>
+                  ) : (
+                    <Stack spacing={0.5}>
+                      {profile.changes.map((change, index) => (
+                        <Typography variant="body2" key={`${change.type}-${change.description}-${index}`}>{changeText(change)}</Typography>
+                      ))}
+                    </Stack>
+                  )}
+                </Box>
               )}
+
+              {/* FR-79-19, D-79-4: a snapshot, clearly not "save my work". */}
+              <Box component="section" aria-label={t('Snapshot')} sx={sectionSx}>
+                <Typography variant="body2" color="text.secondary">
+                  {t('Your items are saved as you add them. A snapshot keeps today\'s list so you can see what changed later.')}
+                </Typography>
+                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Button variant="secondary" onClick={() => void handleSaveSnapshot()} disabled={saving || activeItems.length === 0}>
+                    {t('Save a snapshot to compare later')}
+                  </Button>
+                  {profile.lastSavedOn && (
+                    <Typography variant="caption" color="text.secondary">{t('Last snapshot {date}', { date: profile.lastSavedOn })}</Typography>
+                  )}
+                  <Box sx={{ ml: 'auto' }}>
+                    <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
+                  </Box>
+                </Box>
+                {showArchived && archived.length > 0 && (
+                  <Stack spacing={1} aria-label={t('Removed')}>
+                    <Typography variant="subtitle2">{t('Removed')}</Typography>
+                    {archived.map((item) => (
+                      <Box key={item.id} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                        <Typography variant="body2" sx={{ flex: 1 }}>{item.description}</Typography>
+                        <IconButton size="small" aria-label={t('Restore {name}', { name: item.description })}
+                          onClick={() => void run(() => restoreSelfAssessmentItem(token as string, item.id), t('Unable to restore this.'))}>
+                          <RotateCcw size={ICON_SIZE.inline} />
+                        </IconButton>
+                      </Box>
+                    ))}
+                  </Stack>
+                )}
+              </Box>
             </>
           )}
-          </>)}
         </Stack>
       )}
 
@@ -568,6 +641,22 @@ export function StrengthsPage() {
         <Box sx={{ mt: 2 }}>
           <PageProblemsPanel failures={failures} />
         </Box>
+      )}
+
+      {editing && dreamId && (
+        // FR-79-07: edit in a dialog, so the list keeps its place.
+        <Modal title={t('Edit this item')} onClose={() => setEditing(null)}>
+          <Box sx={{ pt: 1 }}>
+            <StrengthItemForm
+              dreamId={editing.dreamId}
+              initial={editValues(editing)}
+              editing
+              saving={saving}
+              onSubmit={(request) => void handleEdit(request)}
+              onCancel={() => setEditing(null)}
+            />
+          </Box>
+        </Modal>
       )}
 
       {covering && profile && (
@@ -594,8 +683,8 @@ export function StrengthsPage() {
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
               <Button variant="danger" onClick={() => void finishRemoval(pendingRemoval, true)}>{t('Remove it too')}</Button>
-              <Button onClick={() => void finishRemoval(pendingRemoval, false)}>{t('Keep it')}</Button>
-              <Button variant="secondary" onClick={() => setPendingRemoval(null)}>{t('Cancel')}</Button>
+              <Button variant="secondary" onClick={() => void finishRemoval(pendingRemoval, false)}>{t('Keep it')}</Button>
+              <Button variant="text" onClick={() => setPendingRemoval(null)}>{t('Cancel')}</Button>
             </Box>
           </Stack>
         </Modal>
@@ -603,3 +692,6 @@ export function StrengthsPage() {
     </PageSection>
   );
 }
+
+// Kept so other code importing the empty form still works.
+export { EMPTY_STRENGTH_FORM };

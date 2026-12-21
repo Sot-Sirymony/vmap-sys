@@ -17,6 +17,28 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 79.0.0 — Strengths and gaps made easy (built; awaiting UAT and Khmer review)
+
+Implements [BRD 79.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v79.0.0.md), phases 2 and 3, on the
+answers to D-79-1 to D-79-4.
+
+- **Phase 2, rules and data:** migration `V160` makes `self_assessment_items.evidence` optional. A new item needs only
+  its kind and one line; the example is optional (a blank one is stored as none) and relevance is HIGH when not sent.
+  The profile returns `missingExamples` (items that matter a lot without an example); the profile is complete only
+  when every important gap has a plan and every important item has an example. The plan checklist's Strengths and
+  gaps row says "{n} important item(s) still without a real example." and its numbers include `missingExamples`.
+  The OpenAPI baseline records both changes; the MCP catalogue is unchanged.
+- **Phase 3, page:** one quick-add line (Strength or Gap, Enter adds, the box keeps focus) with Add as the only solid
+  button; a summary line ("3 strengths · 2 gaps · 1 gap needs a plan · 1 needs an example" or Complete); sections What
+  I bring, What I lack (gap rule under the heading, Cover it), Recorded only (folded, with its count) and Gaps by goal
+  (folded, with its count; `?view=goals` opens it). Rows say "No example yet" with Add an example; Edit opens a
+  dialog with one "Matters a lot to this dream" tick and someone else's view folded. Work Style suggestions add in one
+  click. The dream picker shows only with more than one dream; the info box is gone. "Save this profile" is now the
+  outlined "Save a snapshot to compare later" with a line on what it does. Covering a gap uses plain names (Ask
+  someone to help, Hand it off or automate, Get a resource, Learn it myself, Accept it); a partner needs only a name;
+  Learn starts on the first goal and 30 days ahead.
+- **Khmer:** 59 first drafts, for review in [km-review-v79.csv](km-review-v79.csv).
+
 ## 77.1.0 — Icons, logo and type sizes (built; awaiting UAT and Khmer review)
 
 Implements [BRD 77.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.1.0.md), phases 1 to 3, on the proposed

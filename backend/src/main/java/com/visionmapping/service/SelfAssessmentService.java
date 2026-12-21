@@ -199,8 +199,9 @@ public class SelfAssessmentService {
     private void apply(SelfAssessmentItem item, SelfAssessmentItemRequest request) {
         item.setKind(request.kind());
         item.setDescription(request.description().strip());
-        item.setEvidence(request.evidence().strip());
-        item.setRelevance(request.relevance());
+        // V79 (FR-79-01, FR-79-02): the example may come later; relevance defaults to Matters a lot.
+        item.setEvidence(isBlank(request.evidence()) ? null : request.evidence().strip());
+        item.setRelevance(request.relevance() == null ? Relevance.HIGH : request.relevance());
         boolean hasOutsideView = !isBlank(request.outsideView());
         item.setOutsideView(hasOutsideView ? request.outsideView().strip() : null);
         item.setOutsideBy(hasOutsideView && !isBlank(request.outsideBy()) ? request.outsideBy().strip() : null);

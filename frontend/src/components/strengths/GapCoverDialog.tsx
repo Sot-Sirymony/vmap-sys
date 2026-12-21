@@ -9,6 +9,7 @@ import RadioGroup from '@mui/material/RadioGroup';
 import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
 import { Button } from '../common/Button';
+import { Disclosure } from '../common/Disclosure';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
@@ -16,15 +17,20 @@ import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import type { GapCoverMethod, GapCoverRequest, Goal, PartnerSupportType, SelfAssessmentItem } from '../../types/vision';
 import { gapCoverMethodLabels, partnerSupportTypeLabels } from '../../utils/enumLabels';
+import { addDays } from '../../utils/growthContent';
+import { localDateIso } from '../../utils/localDate';
 
-// Where each way sends the gap, so the user knows what will be created.
+// V79 (FR-79-15): what each way creates, in everyday words, without course module names.
 const METHOD_HINTS: Record<GapCoverMethod, string> = {
-  PARTNER: tr('Adds someone to your Partners page, ready to contact.'),
-  DELEGATE: tr('Adds a row to your leverage map (the Multiply Your Effort module).'),
-  RESOURCE: tr('Adds a row to your resource gap list (the Close Your Resource Gaps module).'),
-  LEARN: tr('Adds a dated learning step to one of this dream\'s goals.'),
-  ACCEPT: tr('Nothing is added. Write why this gap does not matter enough.'),
+  PARTNER: tr('A person who has this. They are added to your Partners, ready to ask.'),
+  DELEGATE: tr('Someone or something else does it for you. Noted on your list of work to hand off.'),
+  RESOURCE: tr('Money, a tool, time or access you need. Noted on your list of resources to find.'),
+  LEARN: tr('You build it yourself. A dated learning step is added to one of this dream\'s goals.'),
+  ACCEPT: tr('It does not matter enough to act on. Nothing is added; write why.'),
 };
+
+/** V79 (FR-79-17): a learning step is due 30 days from today unless changed. */
+const LEARN_DAYS = 30;
 
 const METHODS: GapCoverMethod[] = ['PARTNER', 'DELEGATE', 'RESOURCE', 'LEARN', 'ACCEPT'];
 
@@ -51,8 +57,10 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
   const [note, setNote] = useState('');
   const [partnerName, setPartnerName] = useState('');
   const [supportType, setSupportType] = useState<PartnerSupportType>('OTHER');
-  const [goalId, setGoalId] = useState<number | ''>(goals.length === 1 ? goals[0].id : '');
-  const [targetDate, setTargetDate] = useState('');
+  // V79 (FR-79-17): the dream's first goal and a date 30 days ahead, both changeable.
+  const [goalId, setGoalId] = useState<number | ''>(goals.length > 0 ? goals[0].id : '');
+  const [targetDate, setTargetDate] = useState(() => addDays(localDateIso(), LEARN_DAYS));
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const ready = (() => {
     switch (method) {
@@ -110,7 +118,7 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
                   <Typography variant="body2">{t(gapCoverMethodLabels[value])}</Typography>
                   <Typography variant="caption" color="text.secondary">
                     {value === 'LEARN' && learnFull
-                      ? t('You are already learning {count} gaps. Cover this one another way.', { count: learnLimit })
+                      ? t('You are already learning {count} gaps yourself. Cover this one another way, so you are not trying to fix everything at once.', { count: learnLimit })
                       : t(METHOD_HINTS[value])}
                   </Typography>
                 </Box>
@@ -122,9 +130,11 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
         {method === 'PARTNER' && (
           <>
             <label>
-              {t('Partner name')}
+              {t('Who can help?')}
               <Input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} maxLength={180} required />
             </label>
+            {/* V79 (FR-79-16): only the name is needed; the support type stays Other unless chosen. */}
+            <Disclosure label={t('More details (optional)')} open={moreOpen} onToggle={setMoreOpen}>
             <label>
               {t('Support type')}
               <FormControl fullWidth size="small">
@@ -139,6 +149,7 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
                 </Select>
               </FormControl>
             </label>
+            </Disclosure>
           </>
         )}
 
