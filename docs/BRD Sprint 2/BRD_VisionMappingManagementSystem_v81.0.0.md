@@ -12,8 +12,8 @@
 > `components/growth/MonthlySummaryPanel.tsx`, `components/inner-blockers/WeeklyInnerBlockerCheckins.tsx`,
 > `components/layout/nav-items.ts`, `backend/.../service/ReviewService.java` and `ReviewRhythmService.java`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v81.0.0 · **Status:** Draft; decisions D-81-1 to D-81-6 wait
-> for the product owner · **Date:** 21 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v81.0.0 · **Status:** Decisions D-81-1 to D-81-6
+> answered (all option A, 21 Dec 2026); ready to build · **Date:** 21 Dec 2026
 
 ---
 
@@ -132,14 +132,14 @@ V81 continues the plain-language work of V78 (dashboard), V79 (strengths and gap
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Answer |
+| ID | Question | Options | Answer (21 Dec 2026) |
 |---|---|---|---|
-| D-81-1 | How is the weekly review filled in? | **A.** A guided path, one short section per screen, with a "1 of 5" count and Back; it can be saved and finished later. **B.** Keep one form, fold the optional parts and match the boxes to the questions. | Recommended: **A** |
-| D-81-2 | Completed and blocked work | **A.** Filled in from the plan for the review's week (tasks and steps done; tasks Blocked or with an open obstacle), as a list the user can untick or add a line to. **B.** Offered as a "Fill from my week" button; boxes stay free text. | Recommended: **A** |
-| D-81-3 | Next week's top three | **A.** Chosen from open tasks and steps (overdue and due next week first); saved as links on the review and shown on Today next week as "This week's top 3". **B.** Stay as free text. | Recommended: **A** |
-| D-81-4 | Monthly dream decisions | **A.** Each active dream shows Keep, Revise, Pause and a note; Pause and Revise act on the dream (Revise opens the dream's edit form after the review), and "Add a new dream" opens the dream quick add. **B.** Record the decision on the review only; the user changes the dream later. | Recommended: **A** |
-| D-81-5 | The optional parts (diligence, gratitude, verse, inner blocker check-ins) | **A.** One last section, "Go deeper (optional)", each folded with a one-line reason; Skip finishes the review. **B.** Keep them in place, folded. | Recommended: **A** |
-| D-81-6 | Where past reviews live | **A.** A "Past reviews" link on the page opens the full table (all types, filters, archive) at `/reviews/history`; the review page shows only the last 3 of its type. **B.** Keep the table under the summary. | Recommended: **A** |
+| D-81-1 | How is the weekly review filled in? | **A.** A guided path, one short section per screen, with a "1 of 5" count and Back; it can be saved and finished later. **B.** Keep one form, fold the optional parts and match the boxes to the questions. | **A** (recommended) |
+| D-81-2 | Completed and blocked work | **A.** Filled in from the plan for the review's week (tasks and steps done; tasks Blocked or with an open obstacle), as a list the user can untick or add a line to. **B.** Offered as a "Fill from my week" button; boxes stay free text. | **A** (recommended) |
+| D-81-3 | Next week's top three | **A.** Chosen from open tasks and steps (overdue and due next week first); saved as links on the review and shown on Today next week as "This week's top 3". **B.** Stay as free text. | **A** (recommended) |
+| D-81-4 | Monthly dream decisions | **A.** Each active dream shows Keep, Revise, Pause and a note; Pause and Revise act on the dream (Revise opens the dream's edit form after the review), and "Add a new dream" opens the dream quick add. **B.** Record the decision on the review only; the user changes the dream later. | **A** (recommended) |
+| D-81-5 | The optional parts (diligence, gratitude, verse, inner blocker check-ins) | **A.** One last section, "Go deeper (optional)", each folded with a one-line reason; Skip finishes the review. **B.** Keep them in place, folded. | **A** (recommended) |
+| D-81-6 | Where past reviews live | **A.** A "Past reviews" link on the page opens the full table (all types, filters, archive) at `/reviews/history`; the review page shows only the last 3 of its type. **B.** Keep the table under the summary. | **A** (recommended) |
 
 ## 6. Functional Requirements
 
@@ -220,7 +220,7 @@ V81 continues the plain-language work of V78 (dashboard), V79 (strengths and gap
 
 | Phase | Work | Result |
 |---|---|---|
-| 1 Decide | D-81-1 to D-81-6 | Product owner's answers |
+| 1 Decide | D-81-1 to D-81-6 | Answered 21 Dec 2026: all option A |
 | 2 Rules and data | WP1: FR-81-01 to FR-81-07 | Period endpoint, top-three links, dream decisions, drafts |
 | 3 Weekly | WP2: FR-81-08 to FR-81-16 | The guided weekly review |
 | 4 Monthly | WP3: FR-81-17 to FR-81-21 | The guided monthly review |
@@ -261,7 +261,7 @@ V81 continues the plain-language work of V78 (dashboard), V79 (strengths and gap
 
 ### Order with V80
 
-V80 (Get unstuck) is decided and ready to build; V81 is a draft. Either can be built first. V81 phase 2 does not
+V80 (Get unstuck) and V81 are both decided and ready to build. Either can be built first. V81 phase 2 does not
 depend on V80; FR-81-10 reuses V80's next step words when V80 is built and falls back to "Open the obstacle" until
 then.
 
@@ -271,5 +271,5 @@ then.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | | |
+| | Product owner | D-81-1 to D-81-6: option A | 21 Dec 2026 |
 | | Developer | | |
