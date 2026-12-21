@@ -282,6 +282,26 @@ describe('DashboardPage (BRD 25)', () => {
     expect(currentLocation()).toBe('/tasks?new=true');
   });
 
+  it('has one solid button: New Task when no task is waiting to start (FR-78-08)', async () => {
+    renderPage(<DashboardPage />);
+    await screen.findByText('Overdue Tasks');
+    expect(screen.queryByRole('button', { name: 'Start next task' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New Task' })).toHaveClass('MuiButton-contained');
+  });
+
+  it('starts the next task that has not been started, and makes New Task an outline button (D-78-2)', async () => {
+    const draft = aTask({ id: 3, title: 'Draft the questionnaire', dueDate: '2099-02-01', priority: 'MEDIUM', status: 'NOT_STARTED', progressPercent: 0 });
+    vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, nextUpTasks: [ethics, pubmed, draft] });
+    vi.mocked(taskApi.updateTaskStatus).mockResolvedValue({ ...draft, status: 'IN_PROGRESS' });
+    renderPage(<DashboardPage />);
+    const start = await screen.findByRole('button', { name: 'Start next task' });
+    expect(start).toHaveClass('MuiButton-contained');
+    expect(screen.getByRole('button', { name: 'New Task' })).toHaveClass('MuiButton-outlined');
+    await userEvent.click(start);
+    expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 3, 'IN_PROGRESS');
+    expect(await screen.findByText('Task started: Draft the questionnaire')).toBeInTheDocument();
+  });
+
   it('shows why the dashboard could not load, with a way to try again', async () => {
     vi.mocked(dashboardApi.getDashboardSummary).mockRejectedValueOnce(new Error('Server unavailable'));
     renderPage(<DashboardPage />);

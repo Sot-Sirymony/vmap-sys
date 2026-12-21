@@ -26,7 +26,8 @@ import { InsightTabs } from '../components/dashboard/InsightTabs';
 import { FollowUpsDueLink } from '../components/support/JourneyHeader';
 import { KpiCard } from '../components/dashboard/KpiCard';
 import { MobileCollapse } from '../components/dashboard/MobileCollapse';
-import { NextUpList, type NextUpTask } from '../components/dashboard/NextUpList';
+import { NextUpList, sortNextUp, type NextUpTask } from '../components/dashboard/NextUpList';
+import { localDateIso } from '../utils/localDate';
 import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
 import { sourceSentence } from '../components/follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../context/NextActionPromptContext';
@@ -104,6 +105,14 @@ function greeting(fullName: string | undefined, now: Date = new Date()): string 
     text = tr('Good afternoon');
   }
   return name ? `${text}, ${name}` : text;
+}
+
+/**
+ * V78 (FR-78-08, D-78-2): the one primary action on the dashboard starts the
+ * first task in Next up's order that has not been started and is not blocked.
+ */
+export function taskToStart(tasks: NextUpTask[], today: string = localDateIso()): NextUpTask | undefined {
+  return sortNextUp(tasks, today).find((task) => task.status === 'NOT_STARTED');
 }
 
 function toNextUp(task: TaskItem): NextUpTask {
@@ -222,12 +231,29 @@ export function DashboardPage() {
     }
   }
 
+  async function startTask(task: NextUpTask) {
+    if (!token) {
+      return;
+    }
+    try {
+      await updateTaskStatus(token, Number(task.id), 'IN_PROGRESS');
+      showToast(tr('Task started: {title}', { title: task.title }));
+      reloadSummary(false);
+    } catch (startError) {
+      showToast(startError instanceof Error ? startError.message : tr('Could not start the task.'));
+    }
+  }
+
   const hasArea = (summary?.totalVisionAreas ?? 0) > 0;
   const hasDream = (summary?.activeDreams ?? 0) > 0;
   const hasGoal = (summary?.activeGoals ?? 0) > 0;
   const isFirstRun = !loading && !error && summary !== null && !hasArea;
   const showOnboardingBanner = !loading && !error && summary !== null && hasArea && (!hasDream || !hasGoal);
   const cardState = loading && !summary ? 'loading' : 'ready';
+  const nextTask = taskToStart((summary?.nextUpTasks ?? summary?.priorityTasks ?? []).map(toNextUp));
+  // Exactly one solid button on the page (FR-78-08): Getting started has its own.
+  const gettingStartedShown = isFirstRun || showOnboardingBanner;
+  const newTaskPrimary = !nextTask && !gettingStartedShown;
 
   return (
     <PageSection
@@ -252,9 +278,14 @@ export function DashboardPage() {
               </Select>
             </FormControl>
           </label>
-          <MuiButton variant="contained" onClick={() => navigate('/tasks?new=true')} sx={{ whiteSpace: 'nowrap' }}>
+          <MuiButton variant={newTaskPrimary ? 'contained' : 'outlined'} onClick={() => navigate('/tasks?new=true')} sx={{ whiteSpace: 'nowrap' }}>
             {tr('New Task')}
           </MuiButton>
+          {nextTask && !gettingStartedShown && (
+            <MuiButton variant="contained" onClick={() => void startTask(nextTask)} sx={{ whiteSpace: 'nowrap' }}>
+              {tr('Start next task')}
+            </MuiButton>
+          )}
         </>
       }
     >
@@ -268,8 +299,6 @@ export function DashboardPage() {
         <Box role="status" sx={{ color: 'var(--text-secondary)', fontSize: 'var(--font-meta)' }}>{tr('Still loading…')}</Box>
       )}
       {!isFirstRun && !error && <FollowUpsDueLink token={token} />}
-      {/* V66 (GS-FR-32): launch stage, this week and the three framework panels. */}
-      {!isFirstRun && !error && token && <GrowthDashboardPanel token={token} />}
       {isFirstRun && <GettingStarted hasArea={hasArea} hasDream={hasDream} hasGoal={hasGoal} />}
       {!isFirstRun && !error && (
         <DashboardZones
@@ -299,6 +328,8 @@ export function DashboardPage() {
             </>
           }
           attention={<AttentionPanel attention={summary?.attention} visionAreaId={filterVisionAreaId} />}
+          // V66 (GS-FR-32) growth view; V78 (FR-78-02) moved it under Today, so Next up comes first.
+          growth={token ? <GrowthDashboardPanel token={token} /> : null}
         />
       )}
     </PageSection>
@@ -321,6 +352,7 @@ type ZonesProps = {
   before: ReactNode;
   attention: ReactNode;
   accountCards: ReactNode;
+  growth?: ReactNode;
 };
 
 /** The hero keeps the card's radius and padding, and takes the floating material. */
@@ -342,7 +374,7 @@ const span = (md: number | string, lg: number | string) => ({
   gridColumn: { xs: '1 / -1', md: typeof md === 'number' ? `span ${md}` : md, lg: typeof lg === 'number' ? `span ${lg}` : lg },
 });
 
-function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, scopeSuffix, scoped, onComplete, sourceOf, celebration, before, attention, accountCards }: ZonesProps) {
+function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, scopeSuffix, scoped, onComplete, sourceOf, celebration, before, attention, accountCards, growth }: ZonesProps) {
   const reduced = useReducedMotion();
   const loadingCards = cardState === 'loading';
   // Staggered entry per zone; nothing moves under reduced motion.
@@ -397,7 +429,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
       <Box component="section" aria-labelledby="zone-today" sx={{ display: 'grid', gap: 2, ...enter(0) }}>
         <ZoneHeader id="zone-today" label={tr('Today')} />
         <Box sx={grid}>
-          <Box sx={{ ...span(5, 8), order: { xs: 2, md: 0 } }}>
+          <Box sx={{ ...span(5, 8), order: { xs: 1, md: 0 } }}>
             <ChartCard title={tr('Next up')} caption={tr('Overdue first, then due today, then by priority')} state={cardState}>
               <NextUpList tasks={nextUp} onComplete={onComplete} sourceOf={sourceOf} emptyMessage={tr('Nothing open right now. Add a task to a goal to see it here.')} />
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 1.5, pt: 1.5, borderTop: '1px solid var(--divider)' }}>
@@ -414,7 +446,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
           {/* BRD 26 §4: the Today hero is the one glass card on the page (floating
               over the plain canvas, so the 0.74 floor applies). Solid in the other
               styles, and below 600px (the .glass-hero rule in global.css). */}
-          <Box component="section" className="glass-hero" aria-label={tr('Overall progress')} sx={{ ...span(3, 4), ...cardSurface, ...heroSurface, order: { xs: 1, md: 0 } }}>
+          <Box component="section" className="glass-hero" aria-label={tr('Overall progress')} sx={{ ...span(3, 4), ...cardSurface, ...heroSurface, order: { xs: 2, md: 0 } }}>
             <Box component="h3" sx={{ m: 0, mb: 2, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>{tr('Overall progress')}</Box>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: 'center', textAlign: { xs: 'left', sm: 'center' }, gap: { xs: 2, sm: 1.5 } }}>
               {loadingCards && <Skeleton variant="circular" width={120} height={120} aria-hidden="true" />}
@@ -478,6 +510,8 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
           </Box>
         </Box>
       </Box>
+
+      {growth}
 
       {/* ---------------- Plan health ---------------- */}
       <Box component="section" aria-labelledby="zone-health" sx={{ display: 'grid', gap: 2, ...enter(1) }}>

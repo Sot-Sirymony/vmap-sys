@@ -402,9 +402,9 @@ describe('GrowthDashboardPanel (GS-FR-32)', () => {
     expect(screen.getByText(/Profile: Pursuer · Focus chain:/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wisdom-based management' })).toHaveAttribute('href', '/daily-log');
     expect(screen.getByText('Complete Daily Log days this week')).toBeInTheDocument();
-    expect(screen.getByText('3 / 7')).toBeInTheDocument();
+    expect(screen.getByText('3, target 7')).toBeInTheDocument(); // V78 FR-78-04: in words, not "3 / 7"
     expect(screen.getByText('newKey')).toBeInTheDocument();
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByText('Not measured yet')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Task diligence and steps done, by week' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Complete Daily Log days per week, last 12 weeks' })).toBeInTheDocument();
     expect(screen.getByText('Streak: 5 days · Longest streak: 9 days')).toBeInTheDocument();

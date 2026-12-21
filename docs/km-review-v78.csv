@@ -1,0 +1,6 @@
+English,Khmer (draft),Reviewer note
+Start next task,ចាប់ផ្តើមកិច្ចការបន្ទាប់,
+Task started: {title},បានចាប់ផ្តើមកិច្ចការ៖ {title},
+Could not start the task.,មិនអាចចាប់ផ្តើមកិច្ចការបានទេ។,
+"{value}, target {target}",{value} គោលដៅ {target},
+"Not measured yet, target {target}",មិនទាន់វាស់ គោលដៅ {target},

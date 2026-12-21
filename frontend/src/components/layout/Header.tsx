@@ -134,27 +134,12 @@ function PartnerStack() {
  * two-link breadcrumb trail whose first link was never a destination.
  */
 function ModernTitle({ pathname }: { pathname: string }) {
+  // V78 (FR-78-01, D-78-1): the dashboard page already greets the user, so the
+  // header names the page there too, with no second greeting and no emoji.
   const { t } = useI18n();
-  const { user } = useAuth();
-  const isDashboard = pathname === '/';
-  const firstName = (user?.fullName ?? '').trim().split(/\s+/)[0];
-
-  if (!isDashboard) {
-    return (
-      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Typography variant="subtitle1" component="p" noWrap>{t(currentPageLabel(pathname))}</Typography>
-      </Box>
-    );
-  }
-
   return (
     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-      <Typography variant="subtitle1" component="p" noWrap>
-        {firstName ? tr('Welcome back, {name}', { name: firstName }) : tr('Welcome back')} <span aria-hidden>👋</span>
-      </Typography>
-      <Typography variant="caption" color="text.secondary" noWrap sx={{ display: { xs: 'none', sm: 'block' } }}>
-        {tr('Here is where your dreams stand today.')}
-      </Typography>
+      <Typography variant="subtitle1" component="p" noWrap>{t(currentPageLabel(pathname))}</Typography>
     </Box>
   );
 }

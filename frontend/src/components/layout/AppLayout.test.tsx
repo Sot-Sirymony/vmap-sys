@@ -251,13 +251,14 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     }
   });
 
-  it('names the page in the header, and greets the participant on the dashboard', async () => {
+  it('names the page in the header, on the dashboard too, with no second greeting (FR-78-01)', async () => {
     const { unmount } = renderLayout('/tasks');
     expect(within(screen.getByRole('banner')).getByText('Tasks')).toBeInTheDocument();
     unmount();
 
     renderLayout('/');
-    expect(await screen.findByText(/Welcome back, Test/)).toBeInTheDocument();
+    expect(await within(screen.getByRole('banner')).findByText('Dashboard')).toBeInTheDocument();
+    expect(screen.queryByText(/Welcome back/)).not.toBeInTheDocument();
   });
 
   it('logs out from the user menu', async () => {
