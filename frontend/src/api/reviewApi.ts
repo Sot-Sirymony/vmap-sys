@@ -1,5 +1,5 @@
 import { apiClient, fetchAllPages } from './apiClient';
-import type { DueReview, Review, ReviewRequest, ReviewRhythm, ReviewRhythmChoice } from '../types/vision';
+import type { DueReview, Review, ReviewPeriod, ReviewRequest, ReviewRhythm, ReviewRhythmChoice, ReviewType } from '../types/vision';
 
 export function listReviews(token: string, includeArchived = false) {
   return fetchAllPages<Review>(`/reviews?includeArchived=${includeArchived}`, token);
@@ -60,4 +60,11 @@ export function listDueReviews(token: string) {
 /** V52 (FR-52-18): one review, for Edit after the day is closed. */
 export function getReview(token: string, id: number) {
   return apiClient<Review>(`/reviews/${id}`, { token });
+}
+
+/** V81 (FR-81-02): the period of a weekly or monthly review holding `date` (today when left out). */
+export function getReviewPeriod(token: string, type: Extract<ReviewType, 'WEEKLY' | 'MONTHLY'>, date?: string) {
+  const query = new URLSearchParams({ type });
+  if (date) query.set('date', date);
+  return apiClient<ReviewPeriod>(`/reviews/period?${query.toString()}`, { token });
 }

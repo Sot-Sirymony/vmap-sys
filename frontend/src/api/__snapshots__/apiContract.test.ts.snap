@@ -382,6 +382,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "reviewApi.archiveReview(token, id) -> DELETE /reviews/11 [auth]",
   "reviewApi.createReview(token, request) -> POST /reviews [auth] {"sample":"value"}",
   "reviewApi.getReview(token, id) -> GET /reviews/11 [auth]",
+  "reviewApi.getReviewPeriod(token, type, date) -> GET /reviews/period?type=text&date=2026-11-07 [auth]",
   "reviewApi.getReviewRhythm(token, dreamId) -> GET /dreams/11/review-rhythm [auth]",
   "reviewApi.listDueReviews(token) -> GET /reviews/due [auth]",
   "reviewApi.listReviews(token, includeArchived) -> GET /reviews?includeArchived=true&page=0&size=200 [auth]",

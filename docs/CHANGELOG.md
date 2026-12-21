@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 81.0.0 — Weekly and monthly review made short (in progress: phase 2 built)
+## 81.0.0 — Weekly and monthly review made short (in progress: phases 2 and 3 built)
 
-Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phase 2, on the answers to
+Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 and 3, on the answers to
 D-81-1 to D-81-6 (all option A).
 
 - **Phase 2, rules and data:** migration `V161` adds `reviews.draft` and the `review_top_items` and
@@ -31,8 +31,19 @@ D-81-1 to D-81-6 (all option A).
   finished (FR-81-05). A weekly or monthly review can be saved as a draft, one per type and period; a draft does not
   clear a due review, reset the weekly review prompt or count in Growth metrics (FR-81-06). The diligence checkup
   stays all ten or none on every path (FR-81-07). Flow tests: `ReviewV81FlowTests`.
-- **Not yet:** the guided weekly and monthly review pages (phases 3 and 4), the top three on Today and the past
-  reviews page (phase 5), Khmer drafts and UAT.
+- **Phase 3, guided weekly review:** Write this week's review, a due weekly review or editing a weekly review opens
+  one dialog with the week's figures folded at the top (FR-81-08) and five short sections: What moved, the week's
+  completed work ticked plus "Anything else that moved?" (FR-81-09); What is stuck, blocked and overdue work and
+  requests waiting for a reply, each with its next step as a link (FR-81-10); What I learned (FR-81-11); Next week's
+  top 3, chosen from open tasks and steps, overdue and due soon first, with a search, and next week's focus on Sunday
+  (FR-81-12); and Go deeper (optional), with the diligence checkup, gratitude, the top verse on Sunday and inner
+  blockers folded, and Finish review as the only solid button (FR-81-13). Each section shows "2 of 5", Back and Next;
+  closing or Esc with unsaved answers asks first, and Save and finish later keeps one draft for the week, shown as
+  Unfinished in the list (FR-81-14). Draft with AI still fills the sections (FR-81-15), and the weekly guide
+  questions are now the section titles (FR-81-16). An error keeps every answer. New components in
+  `frontend/src/components/reviews/`; Khmer first drafts in `docs/km-review-v81.csv`.
+- **Not yet:** the guided monthly review (phase 4), the top three on Today and the past reviews page (phase 5), Khmer
+  review and UAT.
 
 ## 79.0.0 — Strengths and gaps made easy (built; awaiting UAT and Khmer review)
 

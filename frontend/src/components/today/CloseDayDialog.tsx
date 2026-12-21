@@ -44,7 +44,9 @@ type Sheet = { answers: Answers; reflection: Reflection; gratitude: string };
 
 /** A review sent back as a request: everything but what the server works out. */
 function requestFrom(review: Review): ReviewRequest {
-  const { id: _id, archived: _archived, diligenceScorePercent: _score, ...rest } = review as Review & { archived?: boolean };
+  // V81: the top three and dream decisions are left out, so saving a day keeps them as they are.
+  const { id: _id, archived: _archived, diligenceScorePercent: _score, topItems: _top, dreamDecisions: _decisions, ...rest } =
+    review as Review & { archived?: boolean };
   return rest;
 }
 

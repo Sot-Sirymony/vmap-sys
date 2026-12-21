@@ -38,6 +38,10 @@ import { currentLanguage, tr } from '../i18n/translate';
 import { formatDate } from '../i18n/formatDate';
 import { draftWeeklyReview } from '../api/aiDailyApi';
 import { Button } from '../components/common/Button';
+import { DILIGENCE_QUESTIONS, EMPTY_DILIGENCE, type DiligenceKey } from '../components/reviews/diligence';
+import { GuidedWeeklyReview } from '../components/reviews/GuidedWeeklyReview';
+import { SECTION_TITLES } from '../components/reviews/WeeklyReviewSections';
+import { draftOfWeek, localToday, mondayOf } from '../components/reviews/weeklyReviewModel';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
 import { letterRankFilterOptions } from '../utils/sortRank';
 import { saveInnerBlockerCheckins } from '../api/innerBlockerApi';
@@ -50,12 +54,8 @@ const REVIEW_GUIDES: Record<ReviewType, string[]> = {
     'What is delayed or blocked?',
     'What is the single next action for tomorrow?',
   ],
-  WEEKLY: [
-    'Which goals moved this week?',
-    'Which tasks are overdue or blocked?',
-    'Which partner needs a follow-up?',
-    'What are the top 3 priorities for next week?',
-  ],
+  // FR-81-16: the weekly questions are the guided review's section titles.
+  WEEKLY: [...SECTION_TITLES],
   MONTHLY: [
     'Which dreams still matter?',
     'Which dreams should be revised up, paused, or removed?',
@@ -70,24 +70,6 @@ const REVIEW_GUIDES: Record<ReviewType, string[]> = {
   ],
 };
 
-// FR-16.1 / FR-53: original wording; answered all-or-none (enforced here and
-// server-side). FR-53 widened the checklist from five checks to ten,
-// covering execution quality alongside the original planning-quality ones.
-const DILIGENCE_QUESTIONS = [
-  { key: 'diligenceClearVision', label: tr('My vision for this area is still clear and specific') },
-  { key: 'diligenceWorkedPlan', label: tr('I worked from a plan instead of just reacting') },
-  { key: 'diligenceUsedLeverage', label: tr('I used tools or partners where they beat solo effort') },
-  { key: 'diligencePriorityFirst', label: tr('The highest-priority work got my best hours') },
-  { key: 'diligenceSmarterRoute', label: tr('Nothing I am doing the hard way has an obvious smarter route') },
-  { key: 'diligenceRightlyPlanned', label: tr('I planned this properly before starting, with input where I needed it') },
-  { key: 'diligenceRightlyPerformed', label: tr('I did the work to a standard I would stand behind') },
-  { key: 'diligenceExpeditious', label: tr('I moved on this promptly rather than letting it sit') },
-  { key: 'diligenceEfficient', label: tr('I used my time and tools well, without waste') },
-  { key: 'diligenceQualityOutcome', label: 'The result is actually solid, not just finished' },
-] as const;
-
-type DiligenceKey = (typeof DILIGENCE_QUESTIONS)[number]['key'];
-
 // datetime-local input value format, seconds included: "YYYY-MM-DDTHH:mm:ss".
 // Built from local getters (not toISOString, which is UTC) so the picker
 // shows the user's own wall-clock time.
@@ -97,18 +79,6 @@ function nowForDateTimeInput(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
-const EMPTY_DILIGENCE: Record<DiligenceKey, boolean | null> = {
-  diligenceClearVision: null,
-  diligenceWorkedPlan: null,
-  diligenceUsedLeverage: null,
-  diligencePriorityFirst: null,
-  diligenceSmarterRoute: null,
-  diligenceRightlyPlanned: null,
-  diligenceRightlyPerformed: null,
-  diligenceExpeditious: null,
-  diligenceEfficient: null,
-  diligenceQualityOutcome: null,
-};
 
 /** Design review FINDING-001: "Nov 1, 2026", not the stored "2026-11-01T18:00:00". */
 function reviewDay(review: Review) {
@@ -143,6 +113,8 @@ export function ReviewsPage() {
   // V31 v1 step 3 (DC-FR-50): reviews a dream's rhythm makes due, and the create form opened from one of them.
   const [dueReviews, setDueReviews] = useState<DueReview[]>([]);
   const [creating, setCreating] = useState(false);
+  // V81 phase 3 (FR-81-08): the guided weekly review, for a week, continuing a saved review when there is one.
+  const [guided, setGuided] = useState<{ weekStart: string; existing: Review | null; dreamId?: number; areaId?: number } | null>(null);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [reviewType, setReviewType] = useState<ReviewType>('WEEKLY');
   // V66 (GS-FR-30, GS-FR-31, D-66-12): /reviews?type=WEEKLY|MONTHLY shows the generated summary first.
@@ -209,15 +181,10 @@ export function ReviewsPage() {
     setNextWeekFocus('');
   }
 
-  /** GS-FR-30: open the weekly review form for the summary's week. */
+  /** GS-FR-30, V81 FR-81-08: the guided weekly review of the summary's week; an unfinished one is continued. */
   function startWeeklyReview(week: WeeklySummary) {
     crud.cancelEdit();
-    setReviewType('WEEKLY');
-    setReviewDate(nowForDateTimeInput());
-    setWeekStart(week.weekStart);
-    setTopVerseId('');
-    setNextWeekFocus('');
-    setCreating(true);
+    setGuided({ weekStart: week.weekStart, existing: draftOfWeek(crud.items, week.weekStart) });
   }
 
   function startMonthlyReview() {
@@ -312,6 +279,11 @@ export function ReviewsPage() {
   }
 
   function startEdit(review: Review) {
+    if (review.reviewType === 'WEEKLY') {
+      // V81 (FR-81-25): a weekly review, old or new, opens in the guided review with its saved answers.
+      setGuided({ weekStart: review.weekStart ?? mondayOf(review.reviewDate), existing: review });
+      return;
+    }
     crud.startEdit(review.id);
     setReviewType(review.reviewType);
     setReviewDate(review.reviewDate);
@@ -374,6 +346,12 @@ export function ReviewsPage() {
 
   /** DC-FR-50: open the create form for a due review, with its type and dream filled in. */
   function startDueReview(review: DueReview) {
+    if (review.reviewType === 'WEEKLY') {
+      const dream = dreams.find((item) => item.id === review.dreamId);
+      const weekOf = mondayOf(localToday());
+      setGuided({ weekStart: weekOf, existing: draftOfWeek(crud.items, weekOf), dreamId: review.dreamId, areaId: dream?.visionAreaId });
+      return;
+    }
     setReviewType(review.reviewType);
     setReviewDate(nowForDateTimeInput());
     setRelatedDreamId(String(review.dreamId));
@@ -449,7 +427,9 @@ export function ReviewsPage() {
       key: 'status',
       label: tr('Status'),
       sortValue: (review) => review.archived,
-      render: (review) => <StatusBadge status={review.archived ? 'ARCHIVED' : 'ACTIVE'} />,
+      render: (review) => (review.draft && !review.archived
+        ? <span>{tr('Unfinished')}</span>
+        : <StatusBadge status={review.archived ? 'ARCHIVED' : 'ACTIVE'} />),
     },
     {
       key: 'actions',
@@ -675,6 +655,19 @@ export function ReviewsPage() {
             </ul>
           </CardContent>
         </Card>
+      )}
+      {token && guided && (
+        <GuidedWeeklyReview
+          token={token}
+          weekStart={guided.weekStart}
+          existing={guided.existing}
+          relatedDreamId={guided.dreamId}
+          relatedVisionAreaId={guided.areaId}
+          onClose={() => setGuided(null)}
+          onSaved={() => {
+            setGuided(null);
+            void crud.reload();
+          }} />
       )}
       <CrudModalForm
         creating={creating}

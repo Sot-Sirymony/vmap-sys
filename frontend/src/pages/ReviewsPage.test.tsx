@@ -5,6 +5,8 @@ import * as aiApi from '../api/aiApi';
 import * as aiDailyApi from '../api/aiDailyApi';
 import * as dreamApi from '../api/dreamApi';
 import * as reviewApi from '../api/reviewApi';
+import * as stepApi from '../api/stepApi';
+import * as taskApi from '../api/taskApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { answerEmptyLists } from '../test/apiMocks';
@@ -16,6 +18,8 @@ vi.mock('../api/aiApi');
 vi.mock('../api/aiDailyApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/reviewApi');
+vi.mock('../api/stepApi');
+vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 
 const allDiligence = {
@@ -53,7 +57,10 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    answerEmptyLists([dreamApi, reviewApi, visionAreaApi]);
+    answerEmptyLists([dreamApi, reviewApi, visionAreaApi, stepApi, taskApi]);
+    vi.mocked(reviewApi.getReviewPeriod).mockResolvedValue({
+      reviewType: 'WEEKLY', start: '2026-10-26', end: '2026-11-01', completed: [], stuck: [], overdue: [], waitingRequests: [],
+    });
     vi.mocked(reviewApi.listReviews).mockResolvedValue([weekly, daily, monthly]);
     vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 1, name: 'Career' }), aVisionArea({ id: 2, name: 'Health' })]);
     vi.mocked(dreamApi.listDreams).mockResolvedValue([
@@ -78,7 +85,7 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
 
   it.each([
     ['Daily', ['What moved forward today?', 'What is delayed or blocked?', 'What is the single next action for tomorrow?']],
-    ['Weekly', ['Which goals moved this week?', 'Which tasks are overdue or blocked?', 'Which partner needs a follow-up?', 'What are the top 3 priorities for next week?']],
+    ['Weekly', ['What moved', 'What is stuck', 'What I learned', 'Next week\'s top 3', 'Go deeper (optional)']],
     ['Monthly', ['Which dreams still matter?', 'Which dreams should be revised up, paused, or removed?', 'What new dreams, partners, or resources are missing?']],
     ['Quarterly', ['Are these still the right vision areas?', 'What worked and what failed this quarter?', 'What changes for next quarter?']],
   ])('shows the %s review questions', async (type, questions) => {
@@ -198,19 +205,27 @@ describe('ReviewsPage (CLAUDE.md page 10)', { timeout: 30000 }, () => {
     expect(within(dialog).queryByRole('button', { name: 'Draft with AI' })).not.toBeInTheDocument();
   });
 
-  it('edits a review with its saved checkup answers, and never carries the gratitude note over', async () => {
+  it('edits a weekly review in the guided review with its saved checkup answers, and never carries the gratitude note over', async () => {
     renderPage(<ReviewsPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(within(row('A steady week')).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Review' });
-    expect(field(dialog, /^Summary/)).toHaveValue('A steady week');
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-10-26' });
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Next' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    await userEvent.type(field(dialog, /What would you do differently/), 'Protect mornings');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Diligence checkup/ }));
     expect(within(within(dialog).getByRole('group', { name: DILIGENCE[0] })).getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Something you are grateful for/ }));
     expect(field(dialog, /grateful for/)).toHaveValue('');
-    await userEvent.type(field(dialog, /^Lessons Learned/), 'Protect mornings');
+    // A finished review is saved again, not kept as a draft.
+    expect(within(dialog).queryByRole('button', { name: 'Save and finish later' })).not.toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(reviewApi.updateReview).toHaveBeenCalledWith('token', 1, expect.objectContaining({
       reviewType: 'WEEKLY', lessonsLearned: 'Protect mornings', relatedDreamId: 1, diligenceSmarterRoute: false, diligenceExpeditious: false,
+      summary: 'A steady week', draft: false,
     })));
   });
 

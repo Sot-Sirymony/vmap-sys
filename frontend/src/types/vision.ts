@@ -575,12 +575,80 @@ export type Review = {
   diligenceScorePercent?: number | null;
   diligenceNote?: string;
   archived: boolean;
+  /** V81 (FR-81-06): saved unfinished; it does not clear a due review. */
+  draft?: boolean;
+  /** V81 (FR-81-03): next period's top three, in order. */
+  topItems?: ReviewTopItem[];
+  /** V81 (FR-81-05): a monthly review's decision on each dream. */
+  dreamDecisions?: ReviewDreamDecision[];
 };
 
-export type ReviewRequest = Omit<Review, 'id' | 'archived' | 'diligenceScorePercent'> & {
+/** V81 (FR-81-03): one of next period's top three. */
+export type ReviewTopItem = {
+  kind: ReviewItemKind;
+  id: number;
+  code?: string | null;
+  title: string;
+  status?: WorkStatus | null;
+  done: boolean;
+  archived: boolean;
+};
+
+export type ReviewItemKind = 'TASK' | 'STEP';
+export type DreamDecision = 'KEEP' | 'REVISE' | 'PAUSE';
+
+export type ReviewDreamDecision = {
+  dreamId: number;
+  dreamCode?: string | null;
+  dreamTitle: string;
+  decision: DreamDecision;
+  note?: string | null;
+};
+
+export type ReviewRequest = Omit<Review, 'id' | 'archived' | 'diligenceScorePercent' | 'reviewDate' | 'topItems' | 'dreamDecisions'> & {
   // FR-59.3: transient — spawns a GratitudeEntry when non-blank, never
   // stored on the Review itself, so it's never part of the `Review` type.
   gratitudeNote?: string;
+  /** V81 (FR-81-01): left out, the server uses now (create) or keeps the saved date (update). */
+  reviewDate?: string;
+  /** V81 (FR-81-03): left out keeps them; an empty list clears them. */
+  topItems?: { kind: ReviewItemKind; id: number }[];
+  /** V81 (FR-81-05): left out keeps them; an empty list clears them. */
+  dreamDecisions?: { dreamId: number; decision: DreamDecision; note?: string }[];
+};
+
+/** V81 (FR-81-02): what the plan says about a weekly or monthly review's period. */
+export type ReviewPeriodItem = {
+  kind: ReviewItemKind;
+  id: number;
+  code?: string | null;
+  title: string;
+  status?: WorkStatus | null;
+  dueDate?: string | null;
+  reason?: string | null;
+  obstacleId?: number | null;
+  /** The text saved in the review when the item is ticked, e.g. "T-004 Search PubMed". */
+  line: string;
+};
+
+export type ReviewWaitingRequest = {
+  id: number;
+  subject?: string | null;
+  partnerId?: number | null;
+  partnerName?: string | null;
+  status: string;
+  followUpDate?: string | null;
+  followUpDue: boolean;
+};
+
+export type ReviewPeriod = {
+  reviewType: ReviewType;
+  start: string;
+  end: string;
+  completed: ReviewPeriodItem[];
+  stuck: ReviewPeriodItem[];
+  overdue: ReviewPeriodItem[];
+  waitingRequests: ReviewWaitingRequest[];
 };
 
 export type Obstacle = {

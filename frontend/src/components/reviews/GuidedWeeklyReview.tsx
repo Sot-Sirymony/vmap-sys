@@ -1,0 +1,247 @@
+import { useEffect, useRef, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { draftWeeklyReview } from '../../api/aiDailyApi';
+import { getWeeklySummary } from '../../api/growthApi';
+import { saveInnerBlockerCheckins } from '../../api/innerBlockerApi';
+import { createReview, getReviewPeriod, updateReview } from '../../api/reviewApi';
+import { listSteps } from '../../api/stepApi';
+import { listTasks } from '../../api/taskApi';
+import { currentLanguage, tr } from '../../i18n/translate';
+import type { WeeklySummary } from '../../types/growth';
+import type { Review, ReviewPeriod } from '../../types/vision';
+import { WhenAiOn } from '../ai/WhenAiOn';
+import { Button } from '../common/Button';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Disclosure } from '../common/Disclosure';
+import { Loading } from '../common/Loading';
+import { Modal } from '../common/Modal';
+import type { CheckinAnswers } from '../inner-blockers/WeeklyInnerBlockerCheckins';
+import {
+  GoDeeperSection, SECTION_TITLES, TopThreeSection, WhatILearnedSection, WhatIsStuckSection, WhatMovedSection,
+} from './WeeklyReviewSections';
+import {
+  diligenceComplete, initialAnswers, isLive, localToday, requestFrom, SECTION_COUNT, topCandidates,
+  type TopCandidate, type WeeklyAnswers,
+} from './weeklyReviewModel';
+
+type Props = {
+  token: string;
+  /** The Monday of the reviewed week. */
+  weekStart: string;
+  /** A saved review (finished or a draft) to continue; null writes a new one. */
+  existing: Review | null;
+  /** The dream of a due review it was started from (V31). */
+  relatedDreamId?: number;
+  relatedVisionAreaId?: number;
+  onClose: () => void;
+  /** Called after each save; `finished` is false for Save and finish later. */
+  onSaved: (review: Review, finished: boolean) => void;
+};
+
+/**
+ * V81 phase 3 (FR-81-08 to FR-81-16, D-81-1 option A): the weekly review as a
+ * short guided path, one section per screen. It starts from what the plan says
+ * about the week, can be saved unfinished and continued, and keeps every review
+ * field as text so older readers of reviews are unchanged.
+ */
+export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId, relatedVisionAreaId, onClose, onSaved }: Props) {
+  const [section, setSection] = useState(0);
+  const [period, setPeriod] = useState<ReviewPeriod | null>(null);
+  const [week, setWeek] = useState<WeeklySummary | null>(null);
+  const [candidates, setCandidates] = useState<TopCandidate[] | null>(null);
+  const [answers, setAnswers] = useState<WeeklyAnswers | null>(null);
+  const [checkins, setCheckins] = useState<CheckinAnswers>({});
+  const [loadError, setLoadError] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [numbersOpen, setNumbersOpen] = useState(false);
+  const [aiDrafting, setAiDrafting] = useState(false);
+  const [reviewId, setReviewId] = useState<number | null>(existing?.id ?? null);
+  const [draft, setDraft] = useState<boolean>(existing ? Boolean(existing.draft) : true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const live = isLive(existing);
+
+  useEffect(() => {
+    let current = true;
+    getReviewPeriod(token, 'WEEKLY', weekStart)
+      .then((next) => {
+        if (!current) return;
+        setPeriod(next);
+        setAnswers(initialAnswers(existing, next));
+      })
+      .catch((failure: unknown) => current && setLoadError(failure instanceof Error ? tr(failure.message) : tr('Unable to load your week.')));
+    getWeeklySummary(token, weekStart).then((next) => current && setWeek(next)).catch(() => undefined);
+    Promise.all([listTasks(token), listSteps(token)])
+      .then(([tasks, steps]) => current && setCandidates(topCandidates(tasks, steps, localToday())))
+      .catch(() => current && setCandidates([]));
+    return () => {
+      current = false;
+    };
+    // The review being written does not change while the dialog is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, weekStart]);
+
+  // NFR-81-04: focus moves to the section title on Next and Back.
+  useEffect(() => {
+    heading.current?.focus();
+  }, [section, period]);
+
+  function update(patch: Partial<WeeklyAnswers>) {
+    setAnswers((current) => (current ? { ...current, ...patch } : current));
+    setDirty(true);
+    setError('');
+  }
+
+  function changeCheckins(next: CheckinAnswers) {
+    setCheckins(next);
+  }
+
+  async function save(finish: boolean) {
+    if (!answers) return;
+    if (!diligenceComplete(answers)) {
+      setSection(SECTION_COUNT - 1);
+      setError(tr('Answer every diligence question, or skip the whole checklist.'));
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const request = requestFrom(answers, period, {
+        draft: !finish, live, weekStart, sundayOpen: Boolean(week?.sundayOpen),
+        relatedDreamId: existing?.relatedDreamId ?? relatedDreamId,
+        relatedVisionAreaId: existing?.relatedVisionAreaId ?? relatedVisionAreaId,
+      });
+      const saved = reviewId === null ? await createReview(token, request) : await updateReview(token, reviewId, request);
+      setReviewId(saved.id);
+      setDraft(Boolean(saved.draft));
+      // Only answers the user gave are sent, so a section left closed never clears saved check-ins.
+      if (Object.keys(checkins).length > 0) {
+        await saveInnerBlockerCheckins(token, saved.id, Object.entries(checkins)
+          .map(([innerBlockerId, answer]) => ({ innerBlockerId: Number(innerBlockerId), answer })));
+      }
+      setDirty(false);
+      onSaved(saved, finish);
+    } catch (failure) {
+      // FR-81-23-style: the refusal is shown here and every answer stays as typed.
+      setError(failure instanceof Error ? tr(failure.message) : tr('The review could not be saved. Try again.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  /** FR-81-15: the AI draft fills sections 1 to 4 as before; the user checks each one. */
+  async function draftWithAi() {
+    setAiDrafting(true);
+    setError('');
+    try {
+      const ai = await draftWeeklyReview(token, currentLanguage());
+      update({
+        summary: ai.summary ?? '',
+        extraMoved: ai.completedTasks ?? '',
+        inTheWay: [ai.blockedTasks, ai.delayedTasks].filter(Boolean).join('\n'),
+        lessons: ai.lessonsLearned ?? '',
+        nextActions: ai.nextActions ?? '',
+      });
+    } catch (failure) {
+      setError(failure instanceof Error ? tr(failure.message) : tr('AI help is temporarily unavailable.'));
+    } finally {
+      setAiDrafting(false);
+    }
+  }
+
+  function requestClose() {
+    if (dirty) {
+      setConfirmClose(true);
+    } else {
+      onClose();
+    }
+  }
+
+  const last = section === SECTION_COUNT - 1;
+  const footer = answers && period ? (
+    <>
+      {section > 0 && <Button variant="text" onClick={() => setSection(section - 1)} disabled={saving}>{tr('Back')}</Button>}
+      {(draft || reviewId === null) && (
+        <Button variant="secondary" onClick={() => void save(false)} disabled={saving}>{tr('Save and finish later')}</Button>
+      )}
+      {last
+        ? (
+          <Button onClick={() => void save(true)} disabled={saving}>
+            {saving ? tr('Saving...') : draft || reviewId === null ? tr('Finish review') : tr('Save changes')}
+          </Button>
+        )
+        : <Button onClick={() => setSection(section + 1)} disabled={saving}>{tr('Next')}</Button>}
+    </>
+  ) : undefined;
+
+  const title = tr('Weekly review: week of {date}', { date: weekStart });
+
+  return (
+    <>
+      <Modal title={title} onClose={requestClose} footer={footer} fullScreenOnPhone>
+        {loadError && <Alert severity="error">{loadError}</Alert>}
+        {!loadError && (!answers || !period) && <Loading />}
+        {answers && period && (
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {section === 0 && week && (
+              <Disclosure label={tr('Your week in numbers')} open={numbersOpen} onToggle={setNumbersOpen}>
+                <ul>
+                  <li>{tr('Complete Daily Log days')}: {tr('{count} of 7', { count: week.daysComplete })}</li>
+                  <li>{tr('Tasks done %')}: {week.tasksDonePercent == null ? tr('No tasks planned') : `${week.tasksDonePercent}%`}</li>
+                  <li>{tr('Steps done %')}: {week.stepsDonePercent == null ? tr('No steps planned') : `${week.stepsDonePercent}%`}</li>
+                  <li>{tr('Requests sent')}: {week.requests}</li>
+                </ul>
+              </Disclosure>
+            )}
+            <div>
+              <Typography variant="body2" color="text.secondary">
+                {tr('{current} of {total}', { current: section + 1, total: SECTION_COUNT })}
+              </Typography>
+              <Typography variant="h6" component="h3" tabIndex={-1} ref={heading} sx={{ outline: 'none' }}>
+                {tr(SECTION_TITLES[section])}
+              </Typography>
+            </div>
+            {section === 0 && (
+              <WhenAiOn token={token}>
+                <div>
+                  <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void draftWithAi()}>
+                    {aiDrafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
+                  </Button>
+                  <span className="field-hint">{tr('Fills the review from your last seven days. Check each section before you finish.')}</span>
+                </div>
+              </WhenAiOn>
+            )}
+            {section === 0 && <WhatMovedSection period={period} answers={answers} update={update} />}
+            {section === 1 && <WhatIsStuckSection period={period} answers={answers} update={update} live={live} />}
+            {section === 2 && <WhatILearnedSection answers={answers} update={update} />}
+            {section === 3 && (
+              <TopThreeSection answers={answers} update={update} candidates={candidates} sundayOpen={Boolean(week?.sundayOpen)} />
+            )}
+            {section === 4 && (
+              <GoDeeperSection token={token} reviewId={reviewId} answers={answers} update={update} verses={week?.verses ?? []}
+                sundayOpen={Boolean(week?.sundayOpen)} checkins={checkins} onCheckins={changeCheckins} />
+            )}
+            {error && <Alert severity="error">{error}</Alert>}
+          </Stack>
+        )}
+      </Modal>
+      {confirmClose && (
+        <ConfirmDialog
+          title={tr('Close this review?')}
+          message={tr('Your latest answers are not saved. Save and finish later keeps them.')}
+          confirmLabel={tr('Close without saving')}
+          cancelLabel={tr('Keep writing')}
+          danger
+          onConfirm={() => {
+            setConfirmClose(false);
+            onClose();
+          }}
+          onClose={() => setConfirmClose(false)} />
+      )}
+    </>
+  );
+}
