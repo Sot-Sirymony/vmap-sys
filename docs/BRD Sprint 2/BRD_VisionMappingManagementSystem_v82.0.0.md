@@ -17,8 +17,8 @@
 > `StreamlineOrigin`, `StreamlineStart.tsx`, `StreamlineStages.tsx` (564 lines), `StreamlineReviewPage.tsx`
 > (659 lines), and the latest migration, `V161`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v82.0.0 · **Status:** Draft; decisions D-82-1 to D-82-8 are
-> waiting for the product owner · **Date:** 21 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v82.0.0 · **Status:** Decisions D-82-1 to D-82-8
+> answered (all option A, 21 Dec 2026); ready to build · **Date:** 21 Dec 2026
 
 ---
 
@@ -157,16 +157,16 @@ today. Big, new or stuck ones are advised to boil it down first. Inherited belie
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Answer |
+| ID | Question | Options | Answer (21 Dec 2026) |
 |---|---|---|---|
-| D-82-1 | Where does first principles thinking live? | **A.** A new stage, **Boil it down**, before stage 1 of the same Streamline review, shown as "Before you start", with the same Done, Skip with a reason, save and continue rules. **B.** A separate "First principles" worksheet on a goal or step, outside Streamline, that can start a review afterwards. | Open (A recommended) |
-| D-82-2 | Is the new stage required? | **A.** Advised, not forced. The size check recommends it for big, new or stuck problems; for a small one it is folded and "Small problem: go straight to Question" skips it with that reason filled in. **B.** Required for every new review (skip with a written reason). **C.** Optional, never recommended. | Open (A recommended) |
-| D-82-3 | How is a belief marked? | **A.** Three marks: **Checked fact**, **Inherited** (true because others do it, or because it has always been so), **Not sure**. A belief can also be marked as a **limit**, with where it comes from: Physics or nature, Law or safety rule, Someone's requirement (with a person's name), Supplier or market, Habit or "the usual way", Not sure. **B.** Two marks only (Checked, Inherited), and no separate limits. | Open (A recommended) |
-| D-82-4 | What it is made of, and the cost gap | **A.** An optional part: the usual cost (money or hours) and up to 12 parts with their own cost; VMS shows the parts' total, the gap and the share in words ("The parts are 13% of the usual cost."). **B.** Leave it out of V82. | Open (A recommended) |
-| D-82-5 | The new answer | **A.** At least one new option is needed to finish the stage (or skip it). Each option can become a **small test**: a new task on the anchored step (or a new step on the anchored goal) with a due date, marked as a trial. **B.** Options are free text only; nothing is added to the plan. | Open (A recommended) |
-| D-82-6 | AI help in the new stage | **A.** With AI on: "Suggest beliefs to check" (likely assumptions and limits for the goal's title and items) and "Suggest parts". Suggestions only, under the consent, limits and the no-names rule; Draft all covers the new stage. **B.** No AI in V82. | Open (A recommended) |
-| D-82-7 | How do inherited beliefs reach the five stages? | **A.** An inherited or not-sure belief can be linked to an item in scope; on entering stage 1, linked items with no answer start at **Not sure** with the belief as "why", so they are questioned first. Checked limits are shown as read-only notes in stages 2 to 5. **B.** No links; the new stage stands alone. | Open (A recommended) |
-| D-82-8 | The one-page view | **A.** The summary gains **On one page**: the real goal, beliefs (checked kept, inherited struck through), parts and the gap, the new answer and its test, then the five stages' counts. It can be copied as text and printed. **B.** No change to the summary. | Open (A recommended) |
+| D-82-1 | Where does first principles thinking live? | **A.** A new stage, **Boil it down**, before stage 1 of the same Streamline review, shown as "Before you start", with the same Done, Skip with a reason, save and continue rules. **B.** A separate "First principles" worksheet on a goal or step, outside Streamline, that can start a review afterwards. | **A** (recommended) |
+| D-82-2 | Is the new stage required? | **A.** Advised, not forced. The size check recommends it for big, new or stuck problems; for a small one it is folded and "Small problem: go straight to Question" skips it with that reason filled in. **B.** Required for every new review (skip with a written reason). **C.** Optional, never recommended. | **A** (recommended) |
+| D-82-3 | How is a belief marked? | **A.** Three marks: **Checked fact**, **Inherited** (true because others do it, or because it has always been so), **Not sure**. A belief can also be marked as a **limit**, with where it comes from: Physics or nature, Law or safety rule, Someone's requirement (with a person's name), Supplier or market, Habit or "the usual way", Not sure. **B.** Two marks only (Checked, Inherited), and no separate limits. | **A** (recommended) |
+| D-82-4 | What it is made of, and the cost gap | **A.** An optional part: the usual cost (money or hours) and up to 12 parts with their own cost; VMS shows the parts' total, the gap and the share in words ("The parts are 13% of the usual cost."). **B.** Leave it out of V82. | **A** (recommended) |
+| D-82-5 | The new answer | **A.** At least one new option is needed to finish the stage (or skip it). Each option can become a **small test**: a new task on the anchored step (or a new step on the anchored goal) with a due date, marked as a trial. **B.** Options are free text only; nothing is added to the plan. | **A** (recommended) |
+| D-82-6 | AI help in the new stage | **A.** With AI on: "Suggest beliefs to check" (likely assumptions and limits for the goal's title and items) and "Suggest parts". Suggestions only, under the consent, limits and the no-names rule; Draft all covers the new stage. **B.** No AI in V82. | **A** (recommended) |
+| D-82-7 | How do inherited beliefs reach the five stages? | **A.** An inherited or not-sure belief can be linked to an item in scope; on entering stage 1, linked items with no answer start at **Not sure** with the belief as "why", so they are questioned first. Checked limits are shown as read-only notes in stages 2 to 5. **B.** No links; the new stage stands alone. | **A** (recommended) |
+| D-82-8 | The one-page view | **A.** The summary gains **On one page**: the real goal, beliefs (checked kept, inherited struck through), parts and the gap, the new answer and its test, then the five stages' counts. It can be copied as text and printed. **B.** No change to the summary. | **A** (recommended) |
 
 ## 6. Functional Requirements
 
@@ -259,7 +259,7 @@ today. Big, new or stuck ones are advised to boil it down first. Inherited belie
 
 | Phase | Work | Result |
 |---|---|---|
-| 1 Decide | D-82-1 to D-82-8 | The product owner's answers recorded here |
+| 1 Decide | D-82-1 to D-82-8 | Answered 21 Dec 2026: all option A |
 | 2 Rules and data | WP1: FR-82-01 to FR-82-09 | Migration `V162`, the new stage's API, order lock, trial tasks |
 | 3 Size and stage | WP2 and WP3: FR-82-10 to FR-82-19 | The size check and the Boil it down stage |
 | 4 Links and readers | WP4: FR-82-20 to FR-82-27 | Stage 1 links, real limits, On one page, results, coach, export, report, connector |
