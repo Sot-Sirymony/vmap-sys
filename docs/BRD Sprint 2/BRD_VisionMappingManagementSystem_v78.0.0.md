@@ -11,7 +11,7 @@
 >
 > This version replaces an earlier V78 draft on release readiness and monitoring, which the product owner parked.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v78.0.0 · **Status:** Draft for product owner review ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v78.0.0 · **Status:** Decisions D-78-1 to D-78-4 answered (21 Dec 2026); ready to build ·
 > **Date:** 21 Dec 2026
 
 ---
@@ -35,7 +35,7 @@ What a review of `main` shows:
 V78 makes five changes: a task-first dashboard, one notice area per page, one primary button per page, three status
 colours with words, and a round of usability tests to measure the result. No new feature, API or AI cost.
 
-**The product owner should answer Section 5.3 (decisions D-78-1 to D-78-4) before phase 1 starts.**
+**The product owner answered decisions D-78-1 to D-78-4 on 21 Dec 2026, taking every proposed answer (Section 5.3).**
 
 ---
 
@@ -134,12 +134,14 @@ V78 changes how existing pages look and are ordered. It adds no page, API, migra
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Proposed answer |
+Answered by the product owner on 21 Dec 2026; every proposed answer was taken.
+
+| ID | Question | Decision |
 | --- | --- | --- |
-| D-78-1 | Which greeting stays on the dashboard, the header's or the page's? | The page's |
-| D-78-2 | What is the one primary action on Dashboard and on Obstacles? | Dashboard "Start next task"; Obstacles "Add obstacle" |
-| D-78-3 | Which status families merge into which states? | done → good; waiting, blocked → warning; declined → error; open, idle, held → neutral; moving keeps the primary blue |
-| D-78-4 | Does Tracker keep its 14 px body, or follow `DESIGN.md` at 16 px? | Keep 14 px (Tracker is the dense style) |
+| D-78-1 | Which greeting stays on the dashboard, the header's or the page's? | The page's "Good morning / evening"; the header's "Welcome back" and emoji go on the dashboard |
+| D-78-2 | What is the one primary action on Dashboard and on Obstacles? | Dashboard: "Start next task". Obstacles: "Add obstacle". New Task, Streamline review and Get help become outline buttons |
+| D-78-3 | Which status families merge into which states? | done → good (green); waiting, blocked → warning (amber); declined → error (red); open, idle, held → neutral (grey); moving keeps the primary blue |
+| D-78-4 | Does Tracker keep its 14 px body, or follow `DESIGN.md` at 16 px? | Tracker keeps 14 px; `DESIGN.md` records it as the one exception |
 
 ---
 
@@ -227,7 +229,7 @@ phase starts. The before-test in phase 1 gives the baseline for BO-78-6 and BO-7
 
 | Phase | Work packages | Deliverables | Gate to the next phase |
 | --- | --- | --- | --- |
-| 1. Decide | WP5 + decisions | D-78-1 to D-78-4 answered; before-test with 5 users; Khmer check at 390 px | Decisions made |
+| 1. Decide | WP5 + decisions | D-78-1 to D-78-4 answered (done 21 Dec 2026); before-test with 5 users; Khmer check at 390 px | Decisions made |
 | 2. Dashboard | WP1 | Next up first, one greeting, sections not cards, targets in words | Dashboard done in all 4 styles |
 | 3. Pages | WP2 + WP3 + WP4 | One notice area, one primary button, three status colours, Steps date column | All tests green |
 | 4. Verify | WP5 | After-test with 5 users, Khmer review, UAT and sign-off | — |
@@ -253,7 +255,7 @@ phase starts. The before-test in phase 1 gives the baseline for BO-78-6 and BO-7
 
 | Role | Responsibility in V78 |
 | --- | --- |
-| Product owner | Answers 5.3, confirms targets, signs off |
+| Product owner | Answered 5.3 (21 Dec 2026); confirms targets, signs off |
 | Development team | Builds WP1 to WP4 |
 | Usability test moderator | `[TBC]` — runs FR-78-13 |
 | Khmer reviewer | `[TBC]` — reviews `km-review-v78.csv` |
