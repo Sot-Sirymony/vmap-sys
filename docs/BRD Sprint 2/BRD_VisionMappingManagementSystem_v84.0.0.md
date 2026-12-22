@@ -28,8 +28,8 @@
 >   fixed `cases.json`, a set test that always runs, and a run test that calls Claude only when a key is set)
 > - the latest migration, `V165`
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v84.0.0 · **Status:** Draft; decisions D-84-1 to D-84-8 waiting
-> for the product owner · **Date:** 22 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v84.0.0 · **Status:** Decisions D-84-1 to D-84-8 answered (all
+> option A, 22 Dec 2026); ready to build · **Date:** 22 Dec 2026
 
 ---
 
@@ -147,16 +147,16 @@ Out of scope:
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Proposed |
+| ID | Question | Options | Answer (22 Dec 2026) |
 |---|---|---|---|
-| D-84-1 | How is the assistant measured? | **A.** About 50 fixed cases (40 English, 10 Khmer) covering lookups, single changes, preview, refusals, permissions and record text that tries to give orders. A free set test in CI; a paid run by hand before UAT and before any model change; each run stored and shown on an **Assistant accuracy** card; the admin switch warns when the last run is below 85% or older than the model in use. **B.** The cases and the run, no admin card. **C.** No test set. | **A** |
-| D-84-2 | What happens to a waiting card after a reload? | **A.** The server returns waiting cards with the conversation; they show again under their reply until answered or expired (30 minutes, as in V83). **B.** Keep V83: a reload drops them. | **A** |
-| D-84-3 | Several changes from one reply | **A.** Each card keeps Approve and Not this, and a line above them offers **Approve all (N)** for the cards of that reply; one continued reply after all are answered. **B.** One by one, as in V83. | **A** |
-| D-84-4 | The review with the assistant | **A.** Weekly Review only: **Review my week with the assistant**. It reads done, late and blocked work through the tools, asks the review questions one at a time, proposes follow-ups as cards (move a date, add a follow-up, set next week's top 3), and fills in the form for the person to check and save. **B.** Weekly and monthly. **C.** Keep the V9 one-shot draft only. | **A** |
-| D-84-5 | Which helpers move to the tools? | **A.** The page assistant on its seven pages and the plan assistant on the Plan page use the Assistant with the page as its focus. **Build my plan keeps its draft cards**, because it changes a draft, not the plan. **B.** Build my plan too, writing straight to the plan. **C.** None; only the chat has tools. | **A** |
-| D-84-6 | How does a page show the Assistant? | **A.** One **Assistant** launcher everywhere. On a page that had a page assistant, the Assistant opens with that page as its focus and the page's quick questions as its first suggestions; the old page panel shows only while tools are off. **B.** Keep the page panels and add tools inside them. | **A** |
-| D-84-7 | How does a review count toward the daily limit? | **A.** A review with the assistant counts as **one** request for up to 12 turns, then each further turn counts once. **B.** Each turn counts once, like the chat. | **A** |
-| D-84-8 | How are the tools rolled out? | **A.** The admin chooses **Everyone** or **These cohorts**; with cohorts, only their participants get tools. The accuracy, approval rate and undo rate are shown per choice. **B.** One switch for everyone, as in V83. | **A** |
+| D-84-1 | How is the assistant measured? | **A.** About 50 fixed cases (40 English, 10 Khmer) covering lookups, single changes, preview, refusals, permissions and record text that tries to give orders. A free set test in CI; a paid run by hand before UAT and before any model change; each run stored and shown on an **Assistant accuracy** card; the admin switch warns when the last run is below 85% or older than the model in use. **B.** The cases and the run, no admin card. **C.** No test set. | **A** (accepted) |
+| D-84-2 | What happens to a waiting card after a reload? | **A.** The server returns waiting cards with the conversation; they show again under their reply until answered or expired (30 minutes, as in V83). **B.** Keep V83: a reload drops them. | **A** (accepted) |
+| D-84-3 | Several changes from one reply | **A.** Each card keeps Approve and Not this, and a line above them offers **Approve all (N)** for the cards of that reply; one continued reply after all are answered. **B.** One by one, as in V83. | **A** (accepted) |
+| D-84-4 | The review with the assistant | **A.** Weekly Review only: **Review my week with the assistant**. It reads done, late and blocked work through the tools, asks the review questions one at a time, proposes follow-ups as cards (move a date, add a follow-up, set next week's top 3), and fills in the form for the person to check and save. **B.** Weekly and monthly. **C.** Keep the V9 one-shot draft only. | **A** (accepted) |
+| D-84-5 | Which helpers move to the tools? | **A.** The page assistant on its seven pages and the plan assistant on the Plan page use the Assistant with the page as its focus. **Build my plan keeps its draft cards**, because it changes a draft, not the plan. **B.** Build my plan too, writing straight to the plan. **C.** None; only the chat has tools. | **A** (accepted) |
+| D-84-6 | How does a page show the Assistant? | **A.** One **Assistant** launcher everywhere. On a page that had a page assistant, the Assistant opens with that page as its focus and the page's quick questions as its first suggestions; the old page panel shows only while tools are off. **B.** Keep the page panels and add tools inside them. | **A** (accepted) |
+| D-84-7 | How does a review count toward the daily limit? | **A.** A review with the assistant counts as **one** request for up to 12 turns, then each further turn counts once. **B.** Each turn counts once, like the chat. | **A** (accepted) |
+| D-84-8 | How are the tools rolled out? | **A.** The admin chooses **Everyone** or **These cohorts**; with cohorts, only their participants get tools. The accuracy, approval rate and undo rate are shown per choice. **B.** One switch for everyone, as in V83. | **A** (accepted) |
 
 ## 6. Functional Requirements
 
@@ -246,7 +246,7 @@ Out of scope:
 
 | Phase | Work | Result |
 |---|---|---|
-| 1 | This BRD; product owner answers D-84-1 to D-84-8 | Agreed scope |
+| 1 | This BRD; product owner answers D-84-1 to D-84-8 (all option A, 22 Dec 2026) | Agreed scope |
 | 2 | The test set, set test, run test and stored results; the accuracy card and switch warning | The assistant is measured |
 | 3 | Waiting cards on conversation load; Approve all | Safe and smooth cards |
 | 4 | Review my week with the assistant | The review uses the tools |
