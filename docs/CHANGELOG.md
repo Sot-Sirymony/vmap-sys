@@ -17,6 +17,76 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 83.0.0 — The assistant uses the MCP tools (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 83.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v83.0.0.md) on the answers to D-83-1 to D-83-8
+(all option A). Off until an admin turns on **Assistant tools**; with it off, the chat is the V82 chat.
+
+- **Phase 2, the tool loop (FR-83-01 to FR-83-07):** the Dream Coach chat can call the same tools as the MCP server
+  (`McpToolService`), inside VMS, as the signed-in person and within their permissions. Reads run at once; a tool
+  that changes something never runs on its own. At most 8 tool calls and 2 approval pauses per message, and at
+  most 3 single changes (more go through one preview table). Tool definitions are sent in a fixed order with
+  prompt caching; past 20 tools the rarely used ones load through tool search. Migration `V165` adds
+  `assistant_permissions`, `assistant_tool_calls`, `connector_changes.conversation_id` and `message_id`, and
+  `ai_settings.assistant_tools_on` and `assistant_tool_groups`.
+- **Phase 3, approval and undo (FR-83-08 to FR-83-14):** each change is a card with the item and each field's
+  old and new value; **Approve** makes it, **Not this** (with an optional reason) does not. More than 3 changes show
+  one table with **Apply all** and **Not now**. A card does nothing after 30 minutes. Changes are logged as
+  "VMS assistant" in Connected apps and can be undone for 7 days; a previewed batch undoes as one.
+- **Phase 4, the chat and the permissions (FR-83-15 to FR-83-24):** the launcher and title read "Assistant"; a
+  quiet status line while it looks something up ("Looking up late tasks…"), folded into "Looked up 3 things"
+  afterwards; item codes link to their pages; **Stop** ends a request; "It did the wrong thing" after a thumbs down.
+  Account → **What the assistant may do** has six boxes (See my plan and Add and change items ticked to start); a
+  refused tool says which box would allow it.
+- **Phase 5, admin (FR-83-25 to FR-83-29):** Admin → AI settings → **Assistant tools** (on/off and six tool groups)
+  and **Assistant use** (messages, messages with tools, lookups per message, approved, declined, expired, undone,
+  approval rate; a group used by fewer than 5 people is hidden). One message counts once toward the daily limit;
+  the continued reply after an approval does not count again. The tool log is kept 90 days.
+- **Phase 6:** Khmer drafts for every new string (`docs/km-review-v83.csv`, 104 rows), `AssistantToolsFlowTests`
+  (14, including every write tool waiting for approval and a record that says "archive everything"),
+  `ClaudeToolSessionTest` against a local stand-in for the Claude API, frontend tests for the cards, the
+  permissions and the admin cards, and the UAT script [UAT_V83.md](UAT_V83.md).
+- Coaches and admins get no tools (D-83-8). Outside MCP servers are not part of V83 (D-83-6).
+
+## 82.0.0 — First principles in the Streamline review (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 82.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v82.0.0.md) on the answers to D-82-1 to D-82-8
+(all option A).
+
+- **Phase 2, rules and data (FR-82-01 to FR-82-09):** migration `V162` adds the Boil it down stage to
+  `streamline_reviews` (`ground_state`, `ground_reason`, `real_goal`, `usual_cost`, `cost_unit`) and the
+  `streamline_beliefs`, `streamline_parts` and `streamline_options` tables. The stage comes before stage 1:
+  while it is pending, stage 1 and later are locked. It is done with a real goal, at least 3 beliefs (each
+  Checked, Inherited or Not sure) and at least one new answer; parts and the usual cost are optional and give
+  the total, the gap and the share. A new answer can be tested small: a task on the review's step, or on a
+  chosen step of the goal, or a new step on the goal. Answers are archived, never deleted (at most 30
+  beliefs, 12 parts, 5 new answers). Starting a review without `boilItDown: true` skips the stage with
+  "Small problem: went straight to Question.", so older clients work as before; a review started before V82
+  has `ground: null` and no Boil it down. A review with any Boil it down answer can no longer be cancelled.
+  New endpoints under `/api/v1/streamline-reviews/{id}`: `/ground`, `/ground/complete`, `/ground/not-needed`,
+  `/beliefs`, `/parts`, `/options`. Another user gets **404**, logged as a security event.
+- **Phase 3, the screens (FR-82-10 to FR-82-14):** a size check (`StreamlineSizeCheck`) marks a goal or step Big
+  (more than 10 open items or 40 open hours), New (started in the last 30 days, nothing finished) or Stuck (blocked,
+  more than 14 days late, or tasks taking twice as long), else Small, with the reasons in words. The start screen,
+  the rule cards and the AI picks show it; a Big, New or Stuck problem starts with Boil it down, a Small one can
+  still choose it. Boil it down is one panel in four parts: the real goal, your beliefs (one line each, Enter adds,
+  five question prompts, a mark per belief, limits with where they come from), what it is made of (the gap in
+  words) and new answers with Test it small. Drafts are kept in the browser until saved.
+- **Phase 4, what it feeds (FR-82-19 to FR-82-23):** migration `V163` adds `streamline_items.from_ground`. Finishing or
+  skipping Boil it down marks each item linked to an Inherited or Not sure belief as Not sure in stage 1, with the
+  belief as its reason, labelled "From Boil it down". The later stages show your real limits; the finished review
+  has an On one page summary to copy or print. Results count new answers tried and tests finished; the admin
+  report counts Boil it down use (hidden under 5 users). The Excel export gains two Streamline columns and a
+  Streamline Beliefs sheet.
+- **Phase 5, AI (FR-82-15 to FR-82-18):** migration `V164` lets suggestions use stage 0. AI suggests beliefs to check
+  (always added as Not sure) and parts (never a cost); names of people who set limits are replaced by "a person"
+  before anything goes to the model.
+- **Phase 6, checks:** Khmer first drafts for every new string (`khmerV82.test.ts`, `docs/km-review-v82.csv`), the
+  Streamline e2e walks Boil it down from start to the one-page summary, and the axe style matrix covers it. The
+  sidebar and bottom bar now give their due counts as hidden link text instead of an `aria-label`, so the visible
+  name matches what a screen reader hears (axe label-content-name-mismatch).
+- Backend 1551 tests (3 skipped); frontend 265 files, 2601 tests; Streamline e2e 14 tests pass.
+
 ## 81.0.0 — Weekly and monthly review made short (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 81.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v81.0.0.md), phases 2 to 6, on the answers to

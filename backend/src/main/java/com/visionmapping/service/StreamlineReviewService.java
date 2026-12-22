@@ -93,6 +93,8 @@ public class StreamlineReviewService {
     private final com.visionmapping.repository.StreamlineSuggestionSetRepository suggestionSets;
     private final com.visionmapping.repository.StreamlineCandidateDismissalRepository dismissals;
     private final com.visionmapping.repository.StreamlineReviewResultRepository results;
+    private final StreamlineGroundViews groundViews;
+    private final StreamlineSizeCheck sizeCheck;
     private SecurityEventService securityEvents;
 
     @Autowired(required = false)
@@ -145,6 +147,9 @@ public class StreamlineReviewService {
                 // V45 (FR-45-01): where it was started from; the rule only for a rule card.
                 .origin(request.origin() == null ? com.visionmapping.entity.enums.StreamlineOrigin.OTHER : request.origin())
                 .originRule(request.origin() == com.visionmapping.entity.enums.StreamlineOrigin.RULE ? request.originRule() : null)
+                // V82 (FR-82-08): Boil it down first when asked; otherwise skipped with a ready-made reason, as before V82.
+                .groundState(Boolean.TRUE.equals(request.boilItDown()) ? StreamlineStageState.PENDING : StreamlineStageState.NOT_NEEDED)
+                .groundReason(Boolean.TRUE.equals(request.boilItDown()) ? null : SMALL_PROBLEM)
                 .build());
         for (VisionStep scopeStep : steps) {
             items.save(StreamlineItem.builder().review(review).step(scopeStep).build());
@@ -155,6 +160,8 @@ public class StreamlineReviewService {
         return view(review);
     }
 
+    /** V82 (FR-82-08, FR-82-11): the reason kept when a review goes straight to Question. */
+    public static final String SMALL_PROBLEM = "Small problem: went straight to Question.";
     static final String ONE_ANCHOR = "Choose a goal or a step to streamline (one, not both).";
     static final String RESTORE_FIRST = "Restore it before streamlining it.";
     /** Q-46-2: seconds per item in stage 1, and minutes for each later stage. */
@@ -221,9 +228,10 @@ public class StreamlineReviewService {
         Scope scope = scope(goal, step, userId);
         int count = scope.steps().size() + scope.tasks().size();
         boolean empty = count == 0;
+        StreamlineSizeCheck.Size size = sizeCheck.size(goal, step, scope.steps(), scope.tasks());
         return new StreamlineResponses.Preview(type, anchorId, code, title, scope.steps().size(), scope.tasks().size(),
                 hours(scope.steps(), scope.tasks()), empty ? 0 : minutes(count), openId, !empty && openId == null,
-                empty ? nothingToReview(goal) : null);
+                empty ? nothingToReview(goal) : null, size.sizes(), size.reasons());
     }
 
     /**
@@ -272,6 +280,7 @@ public class StreamlineReviewService {
                 || request.ownerUnnamed() != null;
         if (question) {
             review.requireUnlocked(1);
+            item.setFromGround(false);
             applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
                     request.ownerUnnamed(), selfName(review));
             if (request.partnerId() != null) {
@@ -354,6 +363,7 @@ public class StreamlineReviewService {
             if (item == null) {
                 throw new ResourceNotFoundException("Item not found in this review: " + id);
             }
+            item.setFromGround(false);
             applyQuestion(item, request.requirementOwner(), request.requirementSource(), request.whyNeeded(), request.verdict(),
                     request.ownerUnnamed(), selfName(review));
         }
@@ -695,7 +705,7 @@ public class StreamlineReviewService {
         if (!review.isOpen()) {
             throw new BusinessRuleException("This review is already closed.");
         }
-        if (!cancellable(review, items.findByReview_IdOrderByIdAsc(review.getId()))) {
+        if (!cancellable(review, items.findByReview_IdOrderByIdAsc(review.getId())) || !groundViews.untouched(review)) {
             throw new BusinessRuleException("You have already answered or changed something, so this review can't be cancelled. "
                     + "Use Stop this review instead: what you changed stays changed.");
         }
@@ -706,7 +716,9 @@ public class StreamlineReviewService {
 
     /** FR-46-04: open, at stage 1 with nothing done, no target set, and no item touched. */
     static boolean cancellable(StreamlineReview review, List<StreamlineItem> all) {
-        if (!review.isOpen() || review.getCurrentStage() != 1 || review.getTargetCycleDays() != null) {
+        if (!review.isOpen() || review.getCurrentStage() != 1 || review.getTargetCycleDays() != null
+                // V82: an answer in Boil it down counts as a change.
+                || review.getRealGoal() != null || review.getUsualCost() != null || review.getGroundState() == StreamlineStageState.DONE) {
             return false;
         }
         for (int stage = 1; stage <= StreamlineReview.STAGES; stage++) {
@@ -844,7 +856,8 @@ public class StreamlineReviewService {
                 .filter(ranked -> !dismissed.contains(dismissalKey(ranked.candidate().anchorType(), ranked.candidate().anchorId(),
                         ranked.candidate().reason())))
                 .sorted(Comparator.comparingLong(Ranked::weight).reversed().thenComparing(ranked -> ranked.candidate().code()))
-                .limit(5).map(Ranked::candidate).toList();
+                .limit(5).map(Ranked::candidate)
+                .map(candidate -> candidate.withSize(sizeCheck.sizesOf(candidate.anchorType(), candidate.anchorId(), userId))).toList();
     }
 
     /** V32 D-32-10, BR-32-9: only tasks with a start and a completed time count; at least 3 in each window. */
@@ -1044,7 +1057,8 @@ public class StreamlineReviewService {
                 review.getGoal() != null ? review.getGoal().getCode() : review.getStep().getCode(), review.anchorTitle(),
                 review.getStatus(), review.getCurrentStage(), stages, review.getBaselineCycleDays(), review.getTargetCycleDays(),
                 cycleNow, waiting, blocked, review.getStartedAt(), review.getCompletedAt(), itemViews, summary(review, all, cycleNow),
-                review.getOrigin(), cancellable(review, all), reviews.countByUser_IdAndStatus(userId, StreamlineStatus.COMPLETED) > 0);
+                review.getOrigin(), cancellable(review, all) && groundViews.untouched(review), reviews.countByUser_IdAndStatus(userId, StreamlineStatus.COMPLETED) > 0,
+                groundViews.view(review));
     }
 
     private StreamlineResponses.Item itemView(StreamlineItem item, Map<Long, CycleTimeCalculator.Delays> delays, Set<String> repeated,
@@ -1065,7 +1079,7 @@ public class StreamlineReviewService {
                 item.getArchivedAt(), item.getRestoredAt(), task == null ? null : task.cycleTimeDays(),
                 delay == null ? null : delay.waitingDays(), delay == null ? null : delay.blockedDays(),
                 task != null && repeated.contains(normalise(task.getTitle())), task == null ? null : ruleBySource.get(task.getId()),
-                item.getRemindCadence(), item.getRemindDay(), item.isOwnerUnnamed());
+                item.getRemindCadence(), item.getRemindDay(), item.isOwnerUnnamed(), item.isFromGround());
     }
 
     private StreamlineResponses.Summary summary(StreamlineReview review, List<StreamlineItem> all, @Nullable BigDecimal cycleNow) {
@@ -1183,12 +1197,16 @@ public class StreamlineReviewService {
             if (review.getStatus() == StreamlineStatus.CANCELLED) {
                 continue;
             }
+            // V82 (FR-82-25): the real goal and the new answers of Boil it down, on every row of the review.
+            String options = groundViews.activeOptions(review).stream().map(com.visionmapping.entity.StreamlineOption::getText)
+                    .collect(Collectors.joining("; "));
             for (StreamlineItem item : items.findByReview_IdOrderByIdAsc(review.getId())) {
                 rows.add(List.of(review.getCode(), review.anchorTitle(), review.getStatus().name(), item.code(), item.title(),
                         value(item.getRequirementSource()), value(item.getVerdict()), value(item.getDecision()),
                         item.isSimplified() ? "Yes" : "", value(item.getSpeedLevers()), value(item.getAutomation()),
                         value(item.getArchivedAt()), value(item.getRestoredAt()), value(review.getOrigin()),
-                        item.isOwnerUnnamed() ? "Yes" : "", outcomes.getOrDefault(review.getId(), "")));
+                        item.isOwnerUnnamed() ? "Yes" : "", outcomes.getOrDefault(review.getId(), ""),
+                        value(review.getRealGoal()), options));
             }
         }
         return rows;

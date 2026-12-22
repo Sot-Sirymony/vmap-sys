@@ -57,9 +57,14 @@ export async function streamAiMessage(
   language: string,
   focus: AiFocus,
   onText: (text: string) => void,
+  // V83 (FR-83-22): "tool" as each lookup starts and "approval" for each change card.
+  onEvent?: (event: string, payload: unknown) => void,
+  // V83 (FR-83-04): Stop ends the request.
+  signal?: AbortSignal,
 ): Promise<AiChatTurn> {
   const response = await authorizedFetch('/ai/chat/stream', {
     method: 'POST',
+    signal,
     // JSON too: a problem found before streaming starts answers as a JSON error.
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' },
     body: JSON.stringify({ conversationId, message, language, ...focus }),
@@ -99,6 +104,8 @@ export async function streamAiMessage(
           return payload as unknown as AiChatTurn;
         } else if (event === 'error') {
           throw new Error(payload.message || 'AI help is temporarily unavailable.');
+        } else {
+          onEvent?.(event, payload);
         }
       }
       boundary = buffer.indexOf('\n\n');
@@ -107,8 +114,10 @@ export async function streamAiMessage(
   throw new Error('AI help is temporarily unavailable.');
 }
 
-export function rateAiMessage(token: string, id: number, rating: number) {
-  return apiClient<AiMessage>(`/ai/messages/${id}/rating`, { method: 'PUT', token, body: JSON.stringify({ rating }) });
+export function rateAiMessage(token: string, id: number, rating: number, comment?: string) {
+  return apiClient<AiMessage>(`/ai/messages/${id}/rating`, {
+    method: 'PUT', token, body: JSON.stringify(comment ? { rating, comment } : { rating }),
+  });
 }
 
 export function listAiSafetyAlerts(token: string) {

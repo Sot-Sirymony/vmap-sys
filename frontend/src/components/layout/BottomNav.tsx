@@ -44,13 +44,12 @@ export function BottomNav() {
             to={tab.to}
             className={`bottom-nav-item${active ? ' bottom-nav-item--active' : ''}`}
             aria-current={active ? 'page' : undefined}
-            aria-label={signal ? `${name}, ${signal.spoken}` : undefined}
           >
             <span className="bottom-nav-icon">
               <tab.icon size={ICON_SIZE.bar} aria-hidden />
               {signal && <span className="bottom-nav-signal" aria-hidden>{signal.text}</span>}
             </span>
-            <span>{name}</span>
+            <span>{name}{signal && <span className="sr-only">, {signal.spoken}</span>}</span>
           </NavLink>
         );
       })}

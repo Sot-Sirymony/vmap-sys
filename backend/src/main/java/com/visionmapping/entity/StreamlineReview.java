@@ -132,6 +132,43 @@ public class StreamlineReview extends BaseAuditableEntity {
     @Column(name = "refused_completions", nullable = false)
     private int refusedCompletions = 0;
 
+    /**
+     * V82 (FR-82-01): the Boil it down stage, before stage 1. Null for a review
+     * started before V82 ("Not part of this review").
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ground_state", length = 20)
+    private StreamlineStageState groundState;
+
+    @Column(name = "ground_reason", length = 500)
+    private String groundReason;
+
+    /** V82 (FR-82-02): the result wanted, not the tool. */
+    @Column(name = "real_goal", length = 300)
+    private String realGoal;
+
+    /** V82 (FR-82-04): what it usually costs, in {@link #costUnit}. */
+    @Column(name = "usual_cost", precision = 14, scale = 2)
+    private java.math.BigDecimal usualCost;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cost_unit", length = 10)
+    private com.visionmapping.entity.enums.CostUnit costUnit;
+
+    /** V82 (FR-82-08): Boil it down is part of this review and not finished yet, so stage 1 waits. */
+    public boolean isGroundPending() {
+        return groundState == StreamlineStageState.PENDING;
+    }
+
+    /** V82 (FR-82-08): stage 1 opens once Boil it down is done or skipped. */
+    private void requireGroundFinished(int stage) {
+        if (stage >= 1 && isGroundPending()) {
+            throw new BusinessRuleException(GROUND_FIRST);
+        }
+    }
+
+    public static final String GROUND_FIRST = "Finish Boil it down first, or skip it. The stages go in order.";
+
     public boolean isOpen() {
         return status == StreamlineStatus.OPEN;
     }
@@ -161,7 +198,7 @@ public class StreamlineReview extends BaseAuditableEntity {
 
     /** BR-27-3: a stage is reached once every earlier stage is done or not needed. */
     public boolean isUnlocked(int stage) {
-        return stage >= 1 && stage <= currentStage;
+        return stage >= 1 && stage <= currentStage && !isGroundPending();
     }
 
     /**
@@ -192,6 +229,7 @@ public class StreamlineReview extends BaseAuditableEntity {
         if (!isOpen()) {
             throw new BusinessRuleException("This review is closed.");
         }
+        requireGroundFinished(stage);
         if (stage != currentStage) {
             throw new BusinessRuleException("Finish stage " + currentStage + " first. The stages go in order.");
         }
@@ -201,6 +239,7 @@ public class StreamlineReview extends BaseAuditableEntity {
         if (!isOpen()) {
             throw new BusinessRuleException("This review is closed.");
         }
+        requireGroundFinished(stage);
         if (!isUnlocked(stage)) {
             throw new BusinessRuleException("Stage " + stage + " opens after stage " + (stage - 1) + " is done. The stages go in order.");
         }

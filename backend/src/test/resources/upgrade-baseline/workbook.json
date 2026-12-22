@@ -85,7 +85,13 @@
     "frozen" : true
   }, {
     "name" : "Streamline",
-    "firstRow" : [ "Review", "Goal or Step", "Review Status", "Code", "Title", "Asked For By", "Verdict", "Decision", "Simplified", "Speed-up", "Automation", "Cut At", "Brought Back At", "Started From", "Owner Unnamed", "Result at 90 Days" ],
+    "firstRow" : [ "Review", "Goal or Step", "Review Status", "Code", "Title", "Asked For By", "Verdict", "Decision", "Simplified", "Speed-up", "Automation", "Cut At", "Brought Back At", "Started From", "Owner Unnamed", "Result at 90 Days", "Real Goal", "New Options" ],
+    "dataValidations" : 0,
+    "conditionalFormats" : 0,
+    "frozen" : true
+  }, {
+    "name" : "Streamline Beliefs",
+    "firstRow" : [ "Review", "Belief", "Basis", "Limit Source", "Linked Item" ],
     "dataValidations" : 0,
     "conditionalFormats" : 0,
     "frozen" : true

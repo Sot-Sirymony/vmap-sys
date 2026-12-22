@@ -1559,6 +1559,9 @@ export type AiSettings = {
   streamlineModel?: string | null;
   // PB-NFR-03: AI requests one Build my plan session may use.
   planSessionLimit?: number;
+  // V83 (FR-83-25): the assistant may use tools, from these groups.
+  assistantToolsOn?: boolean;
+  assistantToolGroups?: import('./assistant').AssistantToolGroup[];
 };
 
 // V9 Phase 3: the Dream Coach.
@@ -1573,6 +1576,8 @@ export type AiStatus = {
   messagesLeftToday: number;
   // V15 (AH-FR-57): pages where an admin has turned the page assistant and helpers off for this person.
   pagesOff?: SwitchablePage[];
+  // V83 (FR-83-21): the chat is the Assistant, with tools.
+  assistantTools?: boolean;
 };
 
 export type AiMessage = {
@@ -1834,6 +1839,8 @@ export type AiChatTurn = {
   title: string;
   participantMessage: AiMessage;
   reply: AiMessage;
+  /** V83: what the assistant looked up and the changes it waits to have approved; absent without tools. */
+  assistant?: import('./assistant').AssistantTurn | null;
 };
 
 // AI-NFR-09: who may need a check-in, never what they wrote.

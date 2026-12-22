@@ -58,12 +58,15 @@ export function DreamCoachLauncher() {
     return null;
   }
 
+  // V83 (FR-83-21): with tools on, the Dream Coach is the Assistant.
+  const name = status.assistantTools ? tr('Assistant') : tr('Dream Coach');
+
   return (
     <>
       <Fab
         color="primary"
         className="dream-coach-fab"
-        aria-label={tr('Open the Dream Coach')}
+        aria-label={status.assistantTools ? tr('Open the assistant') : tr('Open the Dream Coach')}
         onClick={() => setOpen(true)}
         // Above dialogs, so the coach can be opened while a form is open: ask, copy a reply, paste it into the form.
         sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (theme) => theme.zIndex.modal + 1 }}
@@ -76,10 +79,10 @@ export function DreamCoachLauncher() {
         onClose={() => setOpen(false)}
         // Over any open form dialog; while open it takes the keyboard focus, and closing it returns to the form untouched.
         sx={{ zIndex: (theme) => theme.zIndex.modal + 2 }}
-        slotProps={{ paper: { sx: { width: { xs: '100%', sm: 420 }, p: 2 }, 'aria-label': tr('Dream Coach') } }}
+        slotProps={{ paper: { sx: { width: { xs: '100%', sm: 420 }, p: 2 }, 'aria-label': name } }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="h6" component="h2">{tr('Dream Coach')}</Typography>
+          <Typography variant="h6" component="h2">{name}</Typography>
           <IconButton aria-label={tr('Close')} onClick={() => setOpen(false)}><X size={ICON_SIZE.nav} /></IconButton>
         </Box>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>

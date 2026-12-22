@@ -14,6 +14,8 @@ import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
 import { Modal } from '../common/Modal';
+import { worthBoilingDown } from './groundLabels';
+import { StreamlineSizeWords } from './StreamlineSizeWords';
 import { hours } from './streamlineLabels';
 
 /** A goal or a step to streamline. */
@@ -61,11 +63,12 @@ export function StreamlinePreviewPanel({ token, anchor, origin, originRule, onOp
     };
   }, [token, goalId, stepId]);
 
-  async function start() {
+  /** V82 (FR-82-11): Start review opens Boil it down for a big, new or stuck problem, else stage 1. */
+  async function start(boilItDown: boolean) {
     setStarting(true);
     setError('');
     try {
-      const review = await startStreamlineReview(token, { goalId, stepId, origin, originRule: origin === 'RULE' ? originRule : undefined });
+      const review = await startStreamlineReview(token, { goalId, stepId, origin, originRule: origin === 'RULE' ? originRule : undefined, boilItDown });
       onOpen(review.id);
     } catch (startError) {
       // FR-46-03: never a dead end; the refusal names the open review.
@@ -82,6 +85,7 @@ export function StreamlinePreviewPanel({ token, anchor, origin, originRule, onOp
   if (error && !preview) return <ErrorMessage message={error} />;
   if (!preview) return <Loading />;
   const kind = preview.anchorType === 'GOAL' ? tr('Goal') : tr('Step');
+  const worth = worthBoilingDown(preview.size);
   const facts: [string, string][] = [
     [tr('Steps'), String(preview.steps)],
     [tr('Tasks'), String(preview.tasks)],
@@ -103,8 +107,17 @@ export function StreamlinePreviewPanel({ token, anchor, origin, originRule, onOp
           </Box>
         ))}
       </Box>
+      {/* V82 (FR-82-10, FR-82-11): the size in words, and what it means for the start. */}
+      <StreamlineSizeWords sizes={preview.size} reasons={preview.sizeReasons} />
+      {preview.size && preview.size.length > 0 && (
+        <Typography variant="body2" data-testid="streamline-size-advice">
+          {worth ? tr('Worth boiling it down first. Start with what you are sure is true.') : tr('A small problem: the usual five stages are enough.')}
+        </Typography>
+      )}
       <Typography variant="body2">
-        {tr('You will go through five stages in order: question, delete, simplify, speed up, then automate. Your answers are saved as you go, so you can stop and come back.')}
+        {worth
+          ? tr('You will first boil it down, then go through five stages in order: question, delete, simplify, speed up, then automate. Your answers are saved as you go, so you can stop and come back.')
+          : tr('You will go through five stages in order: question, delete, simplify, speed up, then automate. Your answers are saved as you go, so you can stop and come back.')}
       </Typography>
       <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>
         {tr('The time is a rough guide, not a promise.')}
@@ -122,8 +135,11 @@ export function StreamlinePreviewPanel({ token, anchor, origin, originRule, onOp
         <>
           {!preview.startable && preview.reason && <Alert severity="info">{tr(preview.reason)}</Alert>}
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            {preview.startable && <Button onClick={() => void start()} disabled={starting}>{starting ? tr('Starting…') : tr('Start review')}</Button>}
+            {preview.startable && <Button onClick={() => void start(worth)} disabled={starting}>{starting ? tr('Starting…') : tr('Start review')}</Button>}
             <Button variant="secondary" onClick={onNotNow}>{tr('Not now')}</Button>
+            {preview.startable && !worth && (
+              <Button variant="text" onClick={() => void start(true)} disabled={starting}>{tr('Boil it down first')}</Button>
+            )}
           </Box>
         </>
       )}

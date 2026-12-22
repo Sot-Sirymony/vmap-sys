@@ -26,10 +26,17 @@ public final class StreamlineRequests {
      * started from (OTHER when left out); originRule is the candidate's rule when the origin is RULE.
      */
     public record Start(Long goalId, Long stepId, com.visionmapping.entity.enums.StreamlineOrigin origin,
-                        @jakarta.validation.constraints.Pattern(regexp = "[A-Z_]{3,30}") String originRule) {
+                        @jakarta.validation.constraints.Pattern(regexp = "[A-Z_]{3,30}") String originRule,
+                        // V82 (FR-82-08): true starts with Boil it down; left out or false skips it, as before V82.
+                        Boolean boilItDown) {
         /** The pre-V45 shape, kept for callers that send only the anchor. */
         public Start(Long goalId, Long stepId) {
-            this(goalId, stepId, null, null);
+            this(goalId, stepId, null, null, null);
+        }
+
+        /** The pre-V82 shape. */
+        public Start(Long goalId, Long stepId, com.visionmapping.entity.enums.StreamlineOrigin origin, String originRule) {
+            this(goalId, stepId, origin, originRule, null);
         }
     }
 
@@ -146,5 +153,41 @@ public final class StreamlineRequests {
 
     /** Stage 5 and SR-FR-09: make a task repeat. */
     public record Repeat(@NotNull RepeatCadence cadence, LocalDate firstDue) {
+    }
+
+    // ---------- V82: Boil it down (FR-82-02 to FR-82-06) ----------
+
+    /** The real goal and the usual cost. Every field is replaced; null clears it. */
+    public record Ground(@Size(max = 300) String realGoal,
+                         @DecimalMin("0.00") @DecimalMax("999999999999.99") BigDecimal usualCost,
+                         com.visionmapping.entity.enums.CostUnit costUnit) {
+    }
+
+    /** One belief. Every field is replaced. A limit from a PERSON needs ownerName, or ownerUnnamed (as V45). */
+    public record Belief(@jakarta.validation.constraints.NotBlank @Size(max = 300) String text,
+                         com.visionmapping.entity.enums.BeliefBasis basis,
+                         boolean limit,
+                         com.visionmapping.entity.enums.LimitSource limitSource,
+                         @Size(max = 120) String ownerName,
+                         boolean ownerUnnamed,
+                         Long itemId) {
+    }
+
+    /** The beliefs' new order: every active belief's id, once. */
+    public record Order(@NotEmpty @Size(max = 30) List<@NotNull Long> ids) {
+        public Order {
+            ids = Copies.list(ids);
+        }
+    }
+
+    public record Part(@jakarta.validation.constraints.NotBlank @Size(max = 120) String name,
+                       @DecimalMin("0.00") @DecimalMax("999999999999.99") BigDecimal cost) {
+    }
+
+    public record Option(@jakarta.validation.constraints.NotBlank @Size(max = 300) String text, boolean nobodyUses) {
+    }
+
+    /** FR-82-06: test an option small. stepId picks a step of the anchored goal; left out on a goal, a new step is made. */
+    public record OptionTest(@NotNull LocalDate dueDate, Long stepId) {
     }
 }

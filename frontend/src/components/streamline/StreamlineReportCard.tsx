@@ -111,6 +111,20 @@ export function StreamlineReportCard({ token }: { token: string }) {
               </Typography>
             )}
           </Box>
+          {/* V82 (FR-82-26): Boil it down, hidden below 5 users like the other breakdowns. */}
+          <Box sx={{ ...surface('inset'), p: 1.25, display: 'grid', gap: 0.5 }} data-testid="report-ground">
+            <Typography variant="subtitle2" component="h3">{tr('Boil it down')}</Typography>
+            {report.groundHidden !== false ? (
+              <Typography variant="body2">{tr('Fewer than 5 users used Boil it down in this period.')}</Typography>
+            ) : (
+              <Typography variant="body2">
+                {tr('{reviews} reviews used Boil it down. {inherited} beliefs were marked inherited. {created} new answers were tested, {finished} of them finished.', {
+                  reviews: count(report.reviewsWithGround ?? null), inherited: count(report.beliefsInherited ?? null),
+                  created: count(report.testsCreated ?? null), finished: count(report.testsFinished ?? null),
+                })}
+              </Typography>
+            )}
+          </Box>
           <Box sx={{ ...surface('inset'), p: 1.25, display: 'grid', gap: 0.5 }}>
             <Typography variant="subtitle2" component="h3">{tr('Following the method')}</Typography>
             {report.methodHidden ? (

@@ -34,6 +34,9 @@ public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long> {
             """)
     List<Object[]> planMetricsSince(Instant from, Collection<String> features);
 
+    /** V83 (FR-83-28): messages of one feature since a time. */
+    long countByFeatureAndCreatedAtGreaterThanEqual(String feature, Instant from);
+
     long countByUser_IdAndCreatedAtGreaterThanEqualAndOutcomeInAndFeatureNotIn(Long userId, Instant from,
             Collection<AiOutcome> outcomes, Collection<String> excludedFeatures);
 

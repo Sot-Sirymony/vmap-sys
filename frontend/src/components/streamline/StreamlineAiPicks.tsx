@@ -11,6 +11,7 @@ import type { AiStatus } from '../../types/vision';
 import type { StreamlinePick } from '../../types/streamline';
 import { Button } from '../common/Button';
 import { aiUnavailableMessage } from './StreamlineSuggestionsPanel';
+import { StreamlineSizeWords } from './StreamlineSizeWords';
 
 /**
  * V30 (D-30-4, SA-FR-01): AI reads the user's open goals and steps and suggests
@@ -67,6 +68,7 @@ export function StreamlineAiPicks({ token, onStart }: { token: string; onStart: 
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{pick.code} · {pick.title}</Typography>
           </Box>
           {pick.reason && <Typography variant="body2">{pick.reason}</Typography>}
+          <StreamlineSizeWords sizes={pick.size} />
           <Box>
             <Button onClick={() => onStart(pick)}>{tr('Start review')}</Button>
           </Box>

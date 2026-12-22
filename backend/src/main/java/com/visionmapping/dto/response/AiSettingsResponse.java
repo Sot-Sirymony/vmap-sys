@@ -40,11 +40,15 @@ public record AiSettingsResponse(
         // V32 (D-32-3): null when Streamline uses the plan building or main model.
         String streamlineModel,
         // PB-NFR-03: AI requests one Build my plan session may use.
-        int planSessionLimit) {
+        int planSessionLimit,
+        // V83 (FR-83-25).
+        boolean assistantToolsOn,
+        List<String> assistantToolGroups) {
 
     public AiSettingsResponse {
         models = Copies.list(models);
         pagesOff = Copies.list(pagesOff);
+        assistantToolGroups = Copies.list(assistantToolGroups);
     }
 
 

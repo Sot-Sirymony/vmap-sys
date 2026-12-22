@@ -145,6 +145,7 @@ public class ExcelService {
     private final DreamService dreamService;
     private final VisionAreaService visionAreaService;
     private final com.visionmapping.service.StreamlineReviewService streamlineReviewService;
+    private final com.visionmapping.service.StreamlineGroundViews streamlineGroundViews;
     private final com.visionmapping.service.HelperService helperService;
     private final com.visionmapping.service.FollowUpService followUpService;
     private final com.visionmapping.service.GrowthExportService growthExportService;
@@ -267,8 +268,12 @@ public class ExcelService {
             writeRows(workbook, "Streamline", List.of("Review", "Goal or Step", "Review Status", CODE, TITLE, "Asked For By", "Verdict",
                             "Decision", "Simplified", "Speed-up", "Automation", "Cut At", "Brought Back At",
                             // V45 (FR-45-13): where the review started, an unnamed owner, and the 90-day outcome.
-                            "Started From", "Owner Unnamed", "Result at 90 Days"),
+                            "Started From", "Owner Unnamed", "Result at 90 Days",
+                            // V82 (FR-82-25): Boil it down.
+                            "Real Goal", "New Options"),
                     streamlineReviewService.exportRows(), headerStyle);
+            writeRows(workbook, "Streamline Beliefs", List.of("Review", "Belief", "Basis", "Limit Source", "Linked Item"),
+                    streamlineGroundViews.exportBeliefRows(), headerStyle);
 
             writeGrowthSheets(workbook, headerStyle);
 
@@ -283,6 +288,7 @@ public class ExcelService {
                     List.of(HELPERS, "The people and resources that help with obstacles. Category is the obstacle type the helper fits. Partner ID is filled by the export and ignored by import, because partners are not imported. Reference Code is optional: your own short code for the helper, such as U01."),
                     List.of(OBSTACLE_HELPERS, "One row per helper on an obstacle. Name the obstacle by its ID on the Obstacles sheet, and the helper by its ID or Code on the Helpers sheet. An obstacle can have at most 10 helpers."),
                     List.of("Streamline", "A read-only record of your Streamline reviews: what you questioned, cut, simplified, sped up and automated. Import ignores this sheet."),
+                    List.of("Streamline Beliefs", "What you believed in the Boil it down stage of each review: Checked, Inherited or Not sure, and where a limit comes from. Read only; import ignores this sheet."),
                     List.of(TimelineSheet.NAME, "A read-only picture of the plan by week. Shaded weeks follow the Start and End dates; the current week is marked. Import ignores this sheet."),
                     List.of("Personal growth", "Daily Log, Verses, Profile Assessments, Chain Checks, Chain Plans, Goal Gaps, Setbacks, Criticism Log, Character Log, Relationship Log and Passion Checks hold every record, archived ones included. They are for reading only; import ignores them.")
             ), headerStyle);

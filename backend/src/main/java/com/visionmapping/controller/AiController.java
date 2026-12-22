@@ -108,7 +108,7 @@ public class AiController {
     public ResponseEntity<StreamingResponseBody> chatStream(@Valid @RequestBody AiChatRequest request) {
         DreamCoachService.Prepared prepared = dreamCoachService.prepare(request);
         return streamingResponder.events(events -> events.send("done",
-                dreamCoachService.stream(prepared, text -> events.send("delta", Map.of("text", text)))));
+                dreamCoachService.stream(prepared, text -> events.send("delta", Map.of("text", text)), events::send)));
     }
 
     @Operation(summary = "Rate a Dream Coach reply")

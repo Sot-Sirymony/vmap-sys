@@ -1645,10 +1645,10 @@ signed-in user; another user's review answers **404**.
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/api/streamline-reviews` | `{ goalId }` or `{ stepId }`, plus `origin`, `originRule` (V45) | Starts a review; **400** if one is already open for it, or it has nothing open. V46 (FR-46-03): the refusal for an open review has `code: "STREAMLINE_REVIEW_OPEN"` and `openReviewId`. V45 (FR-45-01): `origin` is PLAN, RULE, AI_PICK, NUDGE, MONTHLY_REVIEW or OTHER (missing = OTHER); `originRule` (a candidate rule, e.g. MANY_STEPS) is kept only when `origin` is RULE |
-| GET | `/api/streamline-reviews/preview?goalId=` or `?stepId=` | | V46 (FR-46-02, FR-46-03): what a review would cover; creates nothing. `{ anchorType, anchorId, anchorCode, anchorTitle, steps, tasks, estimatedHours, minutes, openReviewId, startable, reason }`. `minutes` is about 20 s per item plus 2 min per later stage, rounded to 5 (Q-46-2). `openReviewId` is set when one is already open. **404** for another user's goal or step; **400** without exactly one anchor |
+| POST | `/api/streamline-reviews` | `{ goalId }` or `{ stepId }`, plus `origin`, `originRule` (V45), `boilItDown` (V82) | Starts a review; V82 (FR-82-08): `boilItDown: true` starts with the Boil it down stage, otherwise it is skipped as before; **400** if one is already open for it, or it has nothing open. V46 (FR-46-03): the refusal for an open review has `code: "STREAMLINE_REVIEW_OPEN"` and `openReviewId`. V45 (FR-45-01): `origin` is PLAN, RULE, AI_PICK, NUDGE, MONTHLY_REVIEW or OTHER (missing = OTHER); `originRule` (a candidate rule, e.g. MANY_STEPS) is kept only when `origin` is RULE |
+| GET | `/api/streamline-reviews/preview?goalId=` or `?stepId=` | | V46 (FR-46-02, FR-46-03): what a review would cover; creates nothing. `{ anchorType, anchorId, anchorCode, anchorTitle, steps, tasks, estimatedHours, minutes, openReviewId, startable, reason }`. `minutes` is about 20 s per item plus 2 min per later stage, rounded to 5 (Q-46-2). `openReviewId` is set when one is already open. **404** for another user's goal or step; **400** without exactly one anchor. V82 (FR-82-10): also `size` (BIG, NEW, STUCK or SMALL; several may apply) and `sizeReasons` in words, e.g. "18 open items" |
 | GET | `/api/streamline-reviews` | | Your reviews, newest first, with steps and tasks before and after. V46: cancelled reviews are left out; each item has `stageLeft`, the items still left in an open review's current stage |
-| GET | `/api/streamline-reviews/candidates` | | Goals and steps worth streamlining (at most 5) |
+| GET | `/api/streamline-reviews/candidates` | | Goals and steps worth streamlining (at most 5). V82 (FR-82-10): each carries `size`; the AI picks (`POST /ai-candidates`) carry it too |
 | GET | `/api/streamline-reviews/{id}` | | The review, its items, stages and summary |
 | GET | `/api/streamline-reviews/{id}/summary` | | The summary only |
 | PUT | `/api/streamline-reviews/{id}/items/{itemId}` | `{ requirementOwner, requirementSource, partnerId, whyNeeded, verdict, ownerUnnamed, keep, keepReason, speedLevers, automation, delegatePartnerId }` | Each group of fields opens with its stage (1, 2, 4, 5); null leaves a field as it is. V45 (FR-45-06): `ownerUnnamed` marks a role or organisation owner; typing an owner clears it unless the same request sets it; SELF and NOT_SURE always clear it |
@@ -1664,10 +1664,19 @@ signed-in user; another user's review answers **404**.
 | POST | `/api/streamline-reviews/{id}/abandon` | | "Stop this review" in the interface (V46). Decisions already applied stay |
 | POST | `/api/streamline-reviews/{id}/cancel` | | V46 (FR-46-04): only while nothing has been answered, decided or changed and no stage is done (**400** otherwise). Status becomes CANCELLED: kept, but left out of lists, counts and the export; the goal or step can be reviewed again at once. **404** for anyone else, coaches included |
 | POST | `/api/streamline-reviews/{id}/stages/{n}/suggestions?language=en` | | AI suggestions for an open stage. Subject to AI consent, the daily limit (**429**) and the monthly cap (**503**); changes nothing |
+| PUT | `/api/streamline-reviews/{id}/ground` | `{ realGoal, usualCost, costUnit }` | V82 (FR-82-02, FR-82-05): Boil it down's real goal and the usual cost. **400** for a cost without `costUnit` (MONEY or HOURS), or for a review started before V82 (`ground` is null there) |
+| POST | `/api/streamline-reviews/{id}/ground/complete` | | V82 (FR-82-07): finishes Boil it down. **400** with what is missing (the real goal, at least 3 beliefs, at least one new answer); a refusal is counted like the other stages |
+| POST | `/api/streamline-reviews/{id}/ground/not-needed` | `{ reason }` | V82 (FR-82-08): skips Boil it down, reason of at least 10 characters. A review started without `boilItDown: true` skips it at once |
+| POST, PUT, DELETE | `/api/streamline-reviews/{id}/beliefs`, `/beliefs/{beliefId}` | `{ text, basis, limit, limitSource, ownerName, ownerUnnamed, itemId }` | V82 (FR-82-03, FR-82-04): at most 30. `basis` is CHECKED, INHERITED or NOT_SURE; it may be left out while drafting, but finishing needs a mark on every belief. A PERSON limit needs `ownerName` or `ownerUnnamed`; `limit: false` clears the source and owner. `itemId` must be an item of this review. DELETE archives; `POST /beliefs/{beliefId}/restore` brings it back; `PUT /beliefs/order` with `{ ids }` lists every active belief once |
+| POST, PUT, DELETE | `/api/streamline-reviews/{id}/parts`, `/parts/{partId}` | `{ name, cost }` | V82 (FR-82-05): at most 12; the answer's `ground` carries `partsTotal`, `gap` and `sharePercent`. DELETE archives; `/restore` brings back |
+| POST, PUT, DELETE | `/api/streamline-reviews/{id}/options`, `/options/{optionId}` | `{ text, nobodyUses }` | V82 (FR-82-06): new answers, at most 5. DELETE archives; `/restore` brings back |
+| POST | `/api/streamline-reviews/{id}/options/{optionId}/test` | `{ dueDate, stepId }` | V82 (FR-82-06): "Test it small". A step's review gets a task on that step; a goal's review gets a task on `stepId` (a step of that goal) or, without it, a new step at the end of the goal. Once per answer |
+| POST, GET | `/api/streamline-reviews/{id}/stages/0/suggestions` (POST asks, GET reads the saved set), `POST /stages/0/suggestions/dismiss` | | V82 (FR-82-15 to FR-82-18): stage 0 is Boil it down, open only while it is pending (**400** "Boil it down is not open in this review." otherwise). AI suggests beliefs to check (`action: BELIEF`, added as Not sure, linked to an item of the review when it names one) and parts (`action: PART`, without a cost). Names typed as who set a limit are sent to the model as "a person". `draft-all` starts at stage 0 while it is pending. Same consent and AI switch as the other stages |
+| | Items | | V82 (FR-82-19): each item carries `fromGround`: true when finishing or skipping Boil it down marked it Not sure from a linked Inherited or Not sure belief. The Excel Streamline sheet gains Real Goal and New Options; a new sheet, Streamline Beliefs, lists each belief with its basis, limit source and linked item. The connector reads Boil it down but cannot change it |
 | GET | `/api/coach/participants/{id}/streamline-reviews` and `/{reviewId}` | | A coach's read-only view |
-| GET | `/api/v1/streamline-results` | | V45 (FR-45-03): `{ completed, withResult, pending, cut, broughtBack, netRemoved, hoursRemoved, faster, slower, same, noData }` for your completed reviews. A review 90 days past completion uses its fixed result; `pending` reviews use live figures and are never faster or slower |
+| GET | `/api/v1/streamline-results` | | V45 (FR-45-03): `{ completed, withResult, pending, cut, broughtBack, netRemoved, hoursRemoved, faster, slower, same, noData }` for your completed reviews. A review 90 days past completion uses its fixed result; `pending` reviews use live figures and are never faster or slower. V82 (FR-82-21): also `optionsTried` (new answers tested small) and `testsFinished` |
 | GET | `/api/v1/coach/participants/{id}/streamline-results` | | V45 (FR-45-04): the same for a participant; coach of the participant's active cohort only (**404** otherwise) |
-| GET | `/api/v1/admin/streamline-report?days=90` | `days` 30, 90 or 365 (anything else = 90) | V45 (FR-45-05): needs **View Streamline report** (**403** otherwise). Counts only: `{ days, users, started, completed, abandoned, origins: [{key, users, count, completed, hidden}], stages: [...], resultsHidden, reviewsWithResult, netRemoved, hoursRemoved, faster, slower, noData, methodHidden, itemsQuestioned, itemsNamed, reviewsWithHint }`. Any group of fewer than 5 users has `hidden: true` and null counts (D-23-3) |
+| GET | `/api/v1/admin/streamline-report?days=90` | `days` 30, 90 or 365 (anything else = 90) | V45 (FR-45-05): needs **View Streamline report** (**403** otherwise). Counts only: `{ days, users, started, completed, abandoned, origins: [{key, users, count, completed, hidden}], stages: [...], resultsHidden, reviewsWithResult, netRemoved, hoursRemoved, faster, slower, noData, methodHidden, itemsQuestioned, itemsNamed, reviewsWithHint }`. Any group of fewer than 5 users has `hidden: true` and null counts (D-23-3). V82 (FR-82-23): also `groundHidden`, `reviewsWithGround`, `beliefsInherited`, `testsCreated`, `testsFinished`, null and hidden under 5 users |
 
 V46: each stage in a review response gains `handled`, `total`, `required` (stages 1 and 2) and `left` (item ids still
 to handle), from the same rule that decides whether the stage can be finished (NFR-46-04). Reviews gain
@@ -1900,3 +1909,26 @@ Changes to existing resources:
   one).
 
 No migration.
+
+## The assistant with tools (V83)
+
+With **Assistant tools** on (admin) and for a participant, `POST /api/v1/ai/chat` and `/api/v1/ai/chat/stream` may
+add an `assistant` object to the reply: `{ toolCalls: [{ label, group, status, codes }], approvals: [{ callId, kind
+(CHANGE or PREVIEW), title, itemCode, itemTitle, fields: [{ name, before, after }], rows, expiresAt }], changes,
+stoppedAtLimit, needsPermission, links: { "T-014": "/tasks/14" } }`. With tools off it is null. The stream adds a
+`tool` event as each lookup starts and an `approval` event for each card.
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/v1/ai/conversations/{id}/approvals/{callId}/approve` | `{ language? }` | Makes the change. Answers `{ callId, status (APPROVED, EXPIRED, FAILED, or the earlier answer), message, change: { callId, changeId, text }, turn }`; `turn` is the continued reply once every card of that message is answered. `changeId` is undone with `POST /api/v1/connector/changes/{changeId}/undo`. A card older than 30 minutes answers EXPIRED and changes nothing |
+| POST | `/api/v1/ai/conversations/{id}/approvals/{callId}/decline` | `{ reason? (≤300), language? }` | Nothing changes; the reason goes to the assistant. Same answer as approve, with DECLINED |
+| GET | `/api/v1/ai/assistant-permissions` | | `{ seePlan, changeItems, archive, reflections, sharing, criticism, toolsOn }` |
+| PUT | `/api/v1/ai/assistant-permissions` | the six booleans | Saves them. A box turned off expires the cards still waiting for it |
+| GET | `/api/v1/admin/ai/assistant-metrics?days=30` | | `VIEW_AI_REPORTS`. `{ days, messages, toolMessages, callsByGroup, approved, declined, expired, undone, callsPerToolMessage, approvalRate }`; a group used by fewer than 5 people is left out |
+
+`PUT /api/v1/admin/ai-settings` gains `assistantToolsOn` and `assistantToolGroups` (any of `PLAN_READ`,
+`PLAN_CHANGES`, `TODAY`, `RECORDS`, `INSIGHTS`, `ARCHIVE`); left out keeps them. `GET /api/v1/ai/status` gains
+`assistantTools`. Another person's conversation or card answers 404.
+
+Migration `V165` adds `assistant_permissions`, `assistant_tool_calls`, `connector_changes.conversation_id` and
+`message_id`, and `ai_settings.assistant_tools_on` and `assistant_tool_groups`.

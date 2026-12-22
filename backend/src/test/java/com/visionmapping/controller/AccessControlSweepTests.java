@@ -167,6 +167,9 @@ class AccessControlSweepTests {
     private AiMessageRepository aiMessageRepository;
 
     @Autowired
+    private com.visionmapping.repository.AssistantToolCallRepository assistantToolCallRepository;
+
+    @Autowired
     private CoachCommentRepository coachCommentRepository;
 
     @Autowired
@@ -271,6 +274,11 @@ class AccessControlSweepTests {
         tools.jackson.databind.JsonNode reviewJson = objectMapper.readTree(review.getContentAsString());
         ownerIds.put("streamline-reviews", reviewJson.get("id").asLong());
         ownerIds.put("streamline-items", reviewJson.get("items").get(0).get("id").asLong());
+        // V82: a belief, a part and a new answer of Boil it down on that review.
+        String ground = "/api/streamline-reviews/" + ownerIds.get("streamline-reviews");
+        ownerIds.put("streamline-beliefs", groundAnswer(ownerToken, ground + "/beliefs", Map.of("text", "Owner's belief"), "beliefs"));
+        ownerIds.put("streamline-parts", groundAnswer(ownerToken, ground + "/parts", Map.of("name", "Owner's part"), "parts"));
+        ownerIds.put("streamline-options", groundAnswer(ownerToken, ground + "/options", Map.of("text", "Owner's answer"), "options"));
         // V32: an applied batch on that review, for its undo.
         MockHttpServletResponse batch = mockMvc.perform(post("/api/streamline-reviews/" + ownerIds.get("streamline-reviews") + "/apply-batch")
                         .header("Authorization", "Bearer " + ownerToken).contentType(MediaType.APPLICATION_JSON)
@@ -291,6 +299,11 @@ class AccessControlSweepTests {
                 .user(owner).targetType(CoachCommentTarget.GENERAL).body("Well done").build());
         ownerIds.put("ai/conversations", conversation.getId());
         ownerIds.put("ai/messages", message.getId());
+        // V83: a change the assistant waits to have approved, in the owner's conversation.
+        ownerIds.put("assistant-calls", assistantToolCallRepository.save(com.visionmapping.entity.AssistantToolCall.builder()
+                .userId(owner.getId()).conversationId(conversation.getId()).messageId(message.getId())
+                .tool("update_task").toolGroup("PLAN_CHANGES").status(com.visionmapping.entity.AssistantToolCall.Status.PENDING)
+                .pauseNumber(1).pendingInput("{}").startedAt(java.time.Instant.now()).build()).getId());
         ownerIds.put("coach-comments", comment.getId());
         // V11: a plan builder answer to rate and report outcomes on.
         AiUsageLog planAnswer = aiUsageLogRepository.save(AiUsageLog.builder().user(owner).feature("GOAL_BUILDER")
@@ -617,6 +630,16 @@ class AccessControlSweepTests {
         });
     }
 
+    /** V82: adds one Boil it down answer and gives its id, the last of that list in the review's ground. */
+    private long groundAnswer(String token, String path, Map<String, Object> body, String list) throws Exception {
+        MockHttpServletResponse response = mockMvc.perform(post(path).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(json(body)))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).as("add " + list + ": " + response.getContentAsString()).isEqualTo(200);
+        tools.jackson.databind.JsonNode answers = objectMapper.readTree(response.getContentAsString()).get("ground").get(list);
+        return answers.get(answers.size() - 1).get("id").asLong();
+    }
+
     private Long idFor(String pattern, String variable) {
         return switch (variable) {
             case "visionAreaId" -> ownerIds.get("vision-areas");
@@ -629,10 +652,14 @@ class AccessControlSweepTests {
             case "challengeId" -> ownerIds.get("step-up");
             case "itemId" -> ownerIds.get("streamline-items");
             case "batchId" -> ownerIds.get("streamline-batches");
+            case "beliefId" -> ownerIds.get("streamline-beliefs");
+            case "partId" -> ownerIds.get("streamline-parts");
+            case "optionId" -> ownerIds.get("streamline-options");
             case "reviewId" -> ownerIds.get("reviews");
             case "helperId" -> ownerIds.get("helpers");
             // V51 FR-51-04: a report series is named after its first report.
             case "seriesId" -> ownerIds.get("reports/saved");
+            case "callId" -> ownerIds.get("assistant-calls");
             case "id" -> ownerIds.get(pattern.substring("/api/".length(), pattern.indexOf("/{id}")));
             default -> null;
         };
@@ -755,6 +782,20 @@ class AccessControlSweepTests {
         // V27: Streamline review actions on another user's review.
         if (pattern.endsWith("/merge")) {
             return json(Map.of("targetItemId", ownerIds.get("streamline-items")));
+        }
+        // V82: Boil it down answers on another user's review.
+        if (pattern.endsWith("/options/{optionId}/test")) {
+            return json(Map.of("dueDate", LocalDate.now().plusDays(7).toString()));
+        }
+        if (pattern.endsWith("/beliefs/order")) {
+            return json(Map.of("ids", List.of(ownerIds.get("streamline-beliefs"))));
+        }
+        if (pattern.endsWith("/beliefs") || pattern.endsWith("/beliefs/{beliefId}")
+                || pattern.endsWith("/options") || pattern.endsWith("/options/{optionId}")) {
+            return json(Map.of("text", "Someone else's text"));
+        }
+        if (pattern.endsWith("/parts") || pattern.endsWith("/parts/{partId}")) {
+            return json(Map.of("name", "Someone else's part"));
         }
         if (pattern.endsWith("/not-needed")) {
             return json(Map.of("reason", "Someone else's reason"));

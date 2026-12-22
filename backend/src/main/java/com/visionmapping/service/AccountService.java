@@ -110,6 +110,9 @@ public class AccountService {
             "client_error_logs",
             "self_assessment_snapshots",
             "self_assessment_items",
+            // V83: the assistant's tool log points at conversations, so first; then its permissions.
+            "assistant_tool_calls",
+            "assistant_permissions",
             "ai_messages",
             "ai_conversations",
             "ai_consent_events",

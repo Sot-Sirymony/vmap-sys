@@ -447,7 +447,9 @@ class ControllerRulesTest {
     /** @Positive, or a @Min of 1 or more (the Streamline stage is @Min(1) @Max(5)). */
     private static boolean isPositive(Parameter parameter) {
         Min min = parameter.getAnnotation(Min.class);
-        return parameter.isAnnotationPresent(Positive.class) || (min != null && min.value() >= 1);
+        // A bounded number such as a Streamline stage (0 to 5, V82) is a range, not an id.
+        boolean range = min != null && min.value() >= 0 && parameter.isAnnotationPresent(jakarta.validation.constraints.Max.class);
+        return parameter.isAnnotationPresent(Positive.class) || (min != null && min.value() >= 1) || range;
     }
 
     private static boolean isWholeNumber(Class<?> type) {

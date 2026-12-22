@@ -38,6 +38,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AiSettingsService {
 
+    /** V83 (FR-83-25): the assistant's tool groups, in order. */
+    public static final List<String> ASSISTANT_TOOL_GROUPS = List.of("PLAN_READ", "PLAN_CHANGES", "TODAY", "RECORDS",
+            "INSIGHTS", "ARCHIVE");
+
     static final List<ModelOption> MODELS = List.of(
             new ModelOption("claude-opus-5-5", "Claude Opus 5.5 (recommended)"),
             new ModelOption("claude-sonnet-5-5", "Claude Sonnet 5.5"),
@@ -109,6 +113,14 @@ public class AiSettingsService {
         }
         if (request.pagesOff() != null) {
             settings.setPagesOff(PageSwitches.join(request.pagesOff()));
+        }
+        if (request.assistantToolsOn() != null) {
+            settings.setAssistantToolsOn(request.assistantToolsOn());
+        }
+        if (request.assistantToolGroups() != null) {
+            // V83 (FR-83-25): stored in the catalog's order, each once.
+            settings.setAssistantToolGroups(String.join(",", ASSISTANT_TOOL_GROUPS.stream()
+                    .filter(request.assistantToolGroups()::contains).toList()));
         }
         if (request.helpLines() != null) {
             if (request.helpLines().isBlank()) {
@@ -203,7 +215,8 @@ public class AiSettingsService {
                 usageLogRepository.totalCostSince(monthStart()), usageLogRepository.countByCreatedAtGreaterThanEqual(monthStart()),
                 settings.isAiReminders(), settings.getCoachingGuidelines(), settings.getPlanModel(),
                 PageSwitches.split(settings.getPagesOff()), settings.getOwnerRoles(),
-                settings.getStreamlineModel(), settings.getPlanSessionLimit());
+                settings.getStreamlineModel(), settings.getPlanSessionLimit(), settings.isAssistantToolsOn(),
+                java.util.Arrays.stream(settings.getAssistantToolGroups().split(",")).filter(group -> !group.isBlank()).toList());
     }
 
     private Instant monthStart() {

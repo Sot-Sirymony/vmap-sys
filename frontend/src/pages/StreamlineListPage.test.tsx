@@ -187,7 +187,7 @@ describe('StreamlineStartPage (SR-FR-01, V46 FR-46-02 and FR-46-03)', () => {
     expect(api.startStreamlineReview).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Start review' }));
     await vi.waitFor(() => expect(currentLocation()).toBe('/streamline/21'));
-    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: 3, stepId: undefined, origin: 'PLAN', originRule: undefined });
+    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: 3, stepId: undefined, origin: 'PLAN', originRule: undefined, boilItDown: false });
   });
 
   it('keeps the rule of a suggestion card, and records an unknown start as Other (V45 FR-45-01)', async () => {
@@ -196,11 +196,11 @@ describe('StreamlineStartPage (SR-FR-01, V46 FR-46-02 and FR-46-03)', () => {
     vi.mocked(api.startStreamlineReview).mockResolvedValue({ id: 22 } as never);
     const { unmount } = renderPage(<StreamlineStartPage />, { route: '/streamline/new?stepId=8&from=RULE&rule=MANY_TASKS', path: '/streamline/new' });
     await user.click(await screen.findByRole('button', { name: 'Start review' }));
-    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: undefined, stepId: 8, origin: 'RULE', originRule: 'MANY_TASKS' });
+    expect(api.startStreamlineReview).toHaveBeenCalledWith('token', { goalId: undefined, stepId: 8, origin: 'RULE', originRule: 'MANY_TASKS', boilItDown: false });
     unmount();
     renderPage(<StreamlineStartPage />, { route: '/streamline/new?stepId=8&from=SOMEWHERE', path: '/streamline/new' });
     await user.click(await screen.findByRole('button', { name: 'Start review' }));
-    expect(api.startStreamlineReview).toHaveBeenLastCalledWith('token', { goalId: undefined, stepId: 8, origin: 'OTHER', originRule: undefined });
+    expect(api.startStreamlineReview).toHaveBeenLastCalledWith('token', { goalId: undefined, stepId: 8, origin: 'OTHER', originRule: undefined, boilItDown: false });
   });
 
   it('offers Continue review when one is already open (AC-46-03)', async () => {

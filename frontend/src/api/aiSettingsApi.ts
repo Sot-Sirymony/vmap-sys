@@ -22,6 +22,9 @@ export type AiSettingsInput = {
   streamlineModel?: string;
   // PB-NFR-03: AI requests one Build my plan session may use (1 to 100).
   planSessionLimit?: number;
+  // V83: left out keeps them.
+  assistantToolsOn?: boolean;
+  assistantToolGroups?: import('../types/assistant').AssistantToolGroup[];
 };
 
 export function getAiSettings(token: string) {

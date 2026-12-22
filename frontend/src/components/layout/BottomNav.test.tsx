@@ -47,6 +47,6 @@ describe('BottomNav (V77 FR-77-27)', () => {
   it('shows what is due today on the Today tab, and in its name', async () => {
     vi.mocked(getNavAttention).mockResolvedValue({ today: 4, blockingObstacles: 0, followUpsDue: 0, weeklyReviewDue: false, monthlyReviewDue: false });
     renderNav();
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Today, 4 due' })).toHaveTextContent('4'));
+    await waitFor(() => expect(screen.getByRole('link', { name: /^Today ?, 4 due$/ })).toHaveTextContent('4'));
   });
 });

@@ -71,9 +71,16 @@ public final class StreamlineResponses {
             RepeatCadence remindCadence,
             Integer remindDay,
             // V45 (BR-45-03): the owner is a role or an organisation, not a named person.
-            boolean ownerUnnamed) {
+            boolean ownerUnnamed,
+            // V82 (FR-82-20): the answer was started from a Boil it down belief ("From Boil it down").
+            boolean fromGround) {
         public Item {
             speedLevers = Copies.list(speedLevers);
+        }
+
+        /** The pre-V82 shape: not from Boil it down. */
+        public Item(Long id, String kind, Long stepId, Long taskId, Long parentStepId, String code, String title, WorkStatus status, boolean archived, BigDecimal estimatedHours, String requirementOwner, RequirementSource requirementSource, Long partnerId, String whyNeeded, StreamlineVerdict verdict, StreamlineDecision decision, Long mergeIntoItemId, String keepReason, boolean simplified, String simplifyNote, List<SpeedLever> speedLevers, AutomationChoice automation, Long delegatePartnerId, boolean archivedWithParent, Instant archivedAt, Instant restoredAt, BigDecimal cycleTimeDays, BigDecimal waitingDays, BigDecimal blockedDays, boolean repeatCandidate, Long repeatRuleId, RepeatCadence remindCadence, Integer remindDay, boolean ownerUnnamed) {
+            this(id, kind, stepId, taskId, parentStepId, code, title, status, archived, estimatedHours, requirementOwner, requirementSource, partnerId, whyNeeded, verdict, decision, mergeIntoItemId, keepReason, simplified, simplifyNote, speedLevers, automation, delegatePartnerId, archivedWithParent, archivedAt, restoredAt, cycleTimeDays, waitingDays, blockedDays, repeatCandidate, repeatRuleId, remindCadence, remindDay, ownerUnnamed, false);
         }
     }
 
@@ -124,10 +131,24 @@ public final class StreamlineResponses {
             // V46 (FR-46-04): open and nothing answered, decided or changed yet, so it can be cancelled.
             boolean cancellable,
             // V46 (FR-46-11, FR-46-19): the owner has finished a review before; tips start closed.
-            boolean hasCompletedReview) {
+            boolean hasCompletedReview,
+            // V82 (FR-82-01): the Boil it down stage; null for a review started before V82.
+            Ground ground) {
         public Review {
             stages = Copies.list(stages);
             items = Copies.list(items);
+        }
+
+        /** The V46 shape, kept for callers that build a review without Boil it down. */
+        @SuppressWarnings("java:S107")
+        public Review(Long id, String code, String anchorType, Long goalId, Long stepId, String anchorCode, String anchorTitle,
+                      StreamlineStatus status, int currentStage, List<Stage> stages, BigDecimal baselineCycleDays,
+                      BigDecimal targetCycleDays, BigDecimal currentCycleDays, BigDecimal waitingDays, BigDecimal blockedDays,
+                      Instant startedAt, Instant completedAt, List<Item> items, Summary summary,
+                      com.visionmapping.entity.enums.StreamlineOrigin origin, boolean cancellable, boolean hasCompletedReview) {
+            this(id, code, anchorType, goalId, stepId, anchorCode, anchorTitle, status, currentStage, stages, baselineCycleDays,
+                    targetCycleDays, currentCycleDays, waitingDays, blockedDays, startedAt, completedAt, items, summary, origin,
+                    cancellable, hasCompletedReview, null);
         }
 
         /** The V45 shape, kept for callers that build a review without the V46 fields. */
@@ -160,7 +181,21 @@ public final class StreamlineResponses {
             int minutes,
             Long openReviewId,
             boolean startable,
-            String reason) {
+            String reason,
+            // V82 (FR-82-10): BIG, NEW, STUCK or SMALL (more than one may apply), with a reason for each but SMALL.
+            List<String> size,
+            List<String> sizeReasons) {
+        public Preview {
+            size = Copies.list(size);
+            sizeReasons = Copies.list(sizeReasons);
+        }
+
+        /** The pre-V82 shape. */
+        public Preview(String anchorType, Long anchorId, String anchorCode, String anchorTitle, int steps, int tasks,
+                       BigDecimal estimatedHours, int minutes, Long openReviewId, boolean startable, String reason) {
+            this(anchorType, anchorId, anchorCode, anchorTitle, steps, tasks, estimatedHours, minutes, openReviewId, startable, reason,
+                    List.of(), List.of());
+        }
     }
 
     public record ListItem(
@@ -186,7 +221,21 @@ public final class StreamlineResponses {
     }
 
     /** §6.2: a goal or step worth streamlining, and why. */
-    public record Candidate(String anchorType, Long anchorId, String code, String title, String reason, String detail) {
+    public record Candidate(String anchorType, Long anchorId, String code, String title, String reason, String detail,
+                            // V82 (FR-82-12): the size words of the card.
+                            List<String> size) {
+        public Candidate {
+            size = Copies.list(size);
+        }
+
+        /** The pre-V82 shape. */
+        public Candidate(String anchorType, Long anchorId, String code, String title, String reason, String detail) {
+            this(anchorType, anchorId, code, title, reason, detail, List.of());
+        }
+
+        public Candidate withSize(List<String> sizes) {
+            return new Candidate(anchorType, anchorId, code, title, reason, detail, sizes);
+        }
     }
 
     /** SR-FR-09: a repeating task rule. */
@@ -246,7 +295,15 @@ public final class StreamlineResponses {
             int faster,
             int slower,
             int same,
-            int noData) {
+            int noData,
+            // V82 (FR-82-23): new answers from Boil it down that were tested, and the tests finished.
+            long optionsTried,
+            long testsFinished) {
+        /** The pre-V82 shape. */
+        public Results(int completed, int withResult, int pending, long cut, long broughtBack, long netRemoved, BigDecimal hoursRemoved,
+                       int faster, int slower, int same, int noData) {
+            this(completed, withResult, pending, cut, broughtBack, netRemoved, hoursRemoved, faster, slower, same, noData, 0, 0);
+        }
     }
 
     /**
@@ -286,10 +343,57 @@ public final class StreamlineResponses {
             // V46 (FR-46-20): median days from start to finish, and refused "Done" per completed review;
             // null (hidden) when the completed reviews come from fewer than 5 users.
             BigDecimal medianDaysToFinish,
-            BigDecimal refusedPerCompleted) {
+            BigDecimal refusedPerCompleted,
+            // V82 (FR-82-26): Boil it down counts; null (hidden) when the reviews that used it come from fewer than 5 users.
+            boolean groundHidden,
+            Long reviewsWithGround,
+            Long beliefsInherited,
+            Long testsCreated,
+            Long testsFinished) {
         public Report {
             origins = Copies.list(origins);
             stages = Copies.list(stages);
         }
+    }
+
+    // ---------- V82: Boil it down (FR-82-01 to FR-82-07) ----------
+
+    /**
+     * The Boil it down stage of a review. partsTotal, gap and sharePercent are worked out from the
+     * active parts and the usual cost (FR-82-04); missing lists what Done still needs (FR-82-07).
+     */
+    public record Ground(
+            StreamlineStageState state,
+            String reason,
+            String realGoal,
+            BigDecimal usualCost,
+            com.visionmapping.entity.enums.CostUnit costUnit,
+            List<Belief> beliefs,
+            List<Part> parts,
+            List<Option> options,
+            BigDecimal partsTotal,
+            BigDecimal gap,
+            Integer sharePercent,
+            List<String> missing) {
+        // Removed answers are archived and left out; restoring one brings it back (CLAUDE.md: no permanent delete).
+        public Ground {
+            beliefs = Copies.list(beliefs);
+            parts = Copies.list(parts);
+            options = Copies.list(options);
+            missing = Copies.list(missing);
+        }
+    }
+
+    public record Belief(Long id, String text, com.visionmapping.entity.enums.BeliefBasis basis, boolean limit,
+                         com.visionmapping.entity.enums.LimitSource limitSource, String ownerName, boolean ownerUnnamed,
+                         Long itemId, String itemCode) {
+    }
+
+    public record Part(Long id, String name, BigDecimal cost) {
+    }
+
+    /** testTaskId or testStepId is the trial in the plan; testStatus is its status, for "On one page". */
+    public record Option(Long id, String text, boolean nobodyUses, Long testTaskId, Long testStepId, String testCode,
+                         WorkStatus testStatus, LocalDate testDueDate) {
     }
 }
