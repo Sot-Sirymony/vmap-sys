@@ -297,6 +297,26 @@ Out of scope:
 | GET, PUT | `/api/v1/ai/assistant-permissions` | `{ scopes: [...] }` (FR-83-15). |
 | GET, PUT | `/api/v1/admin/ai/settings` | Gains `assistantToolsOn`, `assistantToolGroups`. |
 
+**Build note (Phases 2 to 6, built on `mony070`):** built as proposed, with these differences.
+
+- **Replies** carry one `assistant` object, not top-level fields: `toolCalls` (label, group, status, codes),
+  `approvals` (one card per change, or one `PREVIEW` card with its rows), `changes`, `stoppedAtLimit`,
+  `needsPermission` (the scope whose box would allow a refused tool) and `links` (the app page of each item code the
+  person owns). With tools off, `assistant` is null and the reply is the V82 reply.
+- **The stream** adds `tool` and `approval` events. There is no `change` event: a change is made only by Approve,
+  whose answer carries it.
+- **Approve and decline** answer with JSON, not a stream: `{ callId, status, message, change, turn }`. When the
+  message asked for more than one change, each change has its own card (up to 3), and `turn` (the continued reply)
+  comes with the answer to the last open card. Undo uses the existing `POST /api/v1/connector/changes/{id}/undo`.
+- **Permissions** are sent as six booleans (`seePlan`, `changeItems`, `archive`, `reflections`, `sharing`,
+  `criticism`), the same boxes as the form, not a list of scopes. The answer adds `toolsOn` (the admin switch).
+- **Admin settings** stay at `/api/v1/admin/ai-settings`. The metrics are `GET /api/v1/admin/ai/assistant-metrics?days=`.
+- **A reload** does not show a waiting card again. It stays in the log and expires after 30 minutes, so nothing
+  changes after a reload (FR-83-11).
+- **Migration `V165`** also adds `root_message_id`, `pause_number`, `summary`, `preview`, `decline_reason` and
+  `change_id` to `assistant_tool_calls`; `ai_settings.assistant_tool_groups` defaults to all six groups while
+  `assistant_tools_on` defaults to off.
+
 ## 10. Risks and Mitigation Strategies
 
 ### Risk Mitigation Plan

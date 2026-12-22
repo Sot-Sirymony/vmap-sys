@@ -22,7 +22,7 @@ import { ASSISTANT_TOOL_GROUPS, type AssistantMetrics, type AssistantToolGroup }
 import type { AiSettings } from '../../../types/vision';
 import { Loading } from '../../common/Loading';
 
-/** FR-83-26: what each group lets the assistant do, in words. */
+/** FR-83-25: what each group lets the assistant do, in words. */
 export const GROUP_LABELS: Record<AssistantToolGroup, string> = {
   PLAN_READ: 'Look up the plan',
   PLAN_CHANGES: 'Change the plan',
@@ -35,7 +35,7 @@ export const GROUP_LABELS: Record<AssistantToolGroup, string> = {
 type SettingsProps = { settings: AiSettings; token: string; onChanged: (next: AiSettings) => void };
 
 /**
- * V83 (FR-83-25, FR-83-26): the admin switch that lets the Dream Coach become
+ * V83 (FR-83-25): the admin switch that lets the Dream Coach become
  * the Assistant, and the tool groups it may use. Saves on each change. Each
  * person still chooses what the assistant may do for them.
  */

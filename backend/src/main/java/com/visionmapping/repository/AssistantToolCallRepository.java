@@ -23,7 +23,7 @@ public interface AssistantToolCallRepository extends JpaRepository<AssistantTool
 
     List<AssistantToolCall> findByUserIdAndToolAndStartedAtAfterOrderByIdDesc(Long userId, String tool, Instant since);
 
-    /** FR-83-10: changes nobody answered within 30 minutes. */
+    /** FR-83-11: changes nobody answered within 30 minutes. */
     @Modifying
     @Query("update AssistantToolCall c set c.status = com.visionmapping.entity.AssistantToolCall.Status.EXPIRED, "
             + "c.pendingInput = null, c.finishedAt = :now "

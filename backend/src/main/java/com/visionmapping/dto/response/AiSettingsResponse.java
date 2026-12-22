@@ -41,7 +41,7 @@ public record AiSettingsResponse(
         String streamlineModel,
         // PB-NFR-03: AI requests one Build my plan session may use.
         int planSessionLimit,
-        // V83 (FR-83-25, FR-83-26).
+        // V83 (FR-83-25).
         boolean assistantToolsOn,
         List<String> assistantToolGroups) {
 

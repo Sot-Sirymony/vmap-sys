@@ -363,7 +363,7 @@ public class McpSupport {
         Long messageId = null;
         AssistantCallContext.Call assistant = AssistantCallContext.current();
         if (assistant != null) {
-            // V83 (FR-83-12): the in-app assistant, with the conversation and reply it came from.
+            // V83 (FR-83-13): the in-app assistant, with the conversation and reply it came from.
             appName = AssistantCallContext.APP_NAME;
             conversationId = assistant.conversationId();
             messageId = assistant.messageId();

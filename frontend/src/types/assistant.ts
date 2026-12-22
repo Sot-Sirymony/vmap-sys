@@ -12,10 +12,10 @@ export type AssistantToolGroup = 'PLAN_READ' | 'PLAN_CHANGES' | 'TODAY' | 'RECOR
 
 export const ASSISTANT_TOOL_GROUPS: AssistantToolGroup[] = ['PLAN_READ', 'PLAN_CHANGES', 'TODAY', 'RECORDS', 'INSIGHTS', 'ARCHIVE'];
 
-/** FR-83-09: one field of a change, before and after. */
+/** FR-83-08: one field of a change, before and after. */
 export type AssistantField = { name: string; before: string | null; after: string | null };
 
-/** FR-83-08: a change waiting for approval: one item (CHANGE) or a previewed table (PREVIEW). */
+/** FR-83-08, FR-83-10: a change waiting for approval: one item (CHANGE) or a previewed table (PREVIEW). */
 export type AssistantApproval = {
   callId: number;
   kind: 'CHANGE' | 'PREVIEW';
@@ -27,7 +27,7 @@ export type AssistantApproval = {
   expiresAt: string;
 };
 
-/** FR-83-11: a change made after approval; changeId is what Undo uses. */
+/** FR-83-12: a change made after approval; changeId is what Undo uses. */
 export type AssistantChangeDone = { callId: number; changeId: number | null; text: string };
 
 export type AssistantTurn = {

@@ -23,7 +23,7 @@ public final class AssistantResponses {
         }
     }
 
-    /** FR-83-09: one field of a change: its name and the value before and after. */
+    /** FR-83-08: one field of a change: its name and the value before and after. */
     public record Field(String name, @Nullable String before, @Nullable String after) {
     }
 
@@ -39,7 +39,7 @@ public final class AssistantResponses {
         }
     }
 
-    /** FR-83-11: a change the assistant made after approval, with the change log entry Undo uses. */
+    /** FR-83-12: a change the assistant made after approval, with the change log entry Undo uses. */
     public record ChangeDone(Long callId, @Nullable Long changeId, String text) {
     }
 
@@ -60,7 +60,7 @@ public final class AssistantResponses {
     }
 
     /**
-     * FR-83-11: the answer to Approve or Not this. status is APPROVED, DECLINED,
+     * FR-83-09: the answer to Approve or Not this. status is APPROVED, DECLINED,
      * EXPIRED or FAILED; message says why when nothing was done. turn is the
      * assistant's next reply once every change of its message is answered.
      */

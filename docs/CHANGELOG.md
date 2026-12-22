@@ -17,6 +17,37 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 83.0.0 — The assistant uses the MCP tools (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 83.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v83.0.0.md) on the answers to D-83-1 to D-83-8
+(all option A). Off until an admin turns on **Assistant tools**; with it off, the chat is the V82 chat.
+
+- **Phase 2, the tool loop (FR-83-01 to FR-83-07):** the Dream Coach chat can call the same tools as the MCP server
+  (`McpToolService`), inside VMS, as the signed-in person and within their permissions. Reads run at once; a tool
+  that changes something never runs on its own. At most 8 tool calls and 2 approval pauses per message, and at
+  most 3 single changes (more go through one preview table). Tool definitions are sent in a fixed order with
+  prompt caching; past 20 tools the rarely used ones load through tool search. Migration `V165` adds
+  `assistant_permissions`, `assistant_tool_calls`, `connector_changes.conversation_id` and `message_id`, and
+  `ai_settings.assistant_tools_on` and `assistant_tool_groups`.
+- **Phase 3, approval and undo (FR-83-08 to FR-83-14):** each change is a card with the item and each field's
+  old and new value; **Approve** makes it, **Not this** (with an optional reason) does not. More than 3 changes show
+  one table with **Apply all** and **Not now**. A card does nothing after 30 minutes. Changes are logged as
+  "VMS assistant" in Connected apps and can be undone for 7 days; a previewed batch undoes as one.
+- **Phase 4, the chat and the permissions (FR-83-15 to FR-83-24):** the launcher and title read "Assistant"; a
+  quiet status line while it looks something up ("Looking up late tasks…"), folded into "Looked up 3 things"
+  afterwards; item codes link to their pages; **Stop** ends a request; "It did the wrong thing" after a thumbs down.
+  Account → **What the assistant may do** has six boxes (See my plan and Add and change items ticked to start); a
+  refused tool says which box would allow it.
+- **Phase 5, admin (FR-83-25 to FR-83-29):** Admin → AI settings → **Assistant tools** (on/off and six tool groups)
+  and **Assistant use** (messages, messages with tools, lookups per message, approved, declined, expired, undone,
+  approval rate; a group used by fewer than 5 people is hidden). One message counts once toward the daily limit;
+  the continued reply after an approval does not count again. The tool log is kept 90 days.
+- **Phase 6:** Khmer drafts for every new string (`docs/km-review-v83.csv`, 104 rows), `AssistantToolsFlowTests`
+  (14, including every write tool waiting for approval and a record that says "archive everything"),
+  `ClaudeToolSessionTest` against a local stand-in for the Claude API, frontend tests for the cards, the
+  permissions and the admin cards, and the UAT script [UAT_V83.md](UAT_V83.md).
+- Coaches and admins get no tools (D-83-8). Outside MCP servers are not part of V83 (D-83-6).
+
 ## 82.0.0 — First principles in the Streamline review (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 82.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v82.0.0.md) on the answers to D-82-1 to D-82-8

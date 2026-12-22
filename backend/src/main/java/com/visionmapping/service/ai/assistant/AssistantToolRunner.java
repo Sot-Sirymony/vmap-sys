@@ -69,7 +69,7 @@ public class AssistantToolRunner {
         }
     }
 
-    /** FR-83-09: the item a change is about, as it is now, for the card's old values; null when it cannot be read. */
+    /** FR-83-08: the item a change is about, as it is now, for the card's old values; null when it cannot be read. */
     @Nullable
     public JsonNode read(String code, @Nullable Authentication person, Set<String> scopes) {
         McpTool getItem = tools.find(AssistantToolCatalog.GET_ITEM);
@@ -87,7 +87,7 @@ public class AssistantToolRunner {
         }
     }
 
-    /** FR-83-09: the old → new table of a preview this person made in the last 30 minutes. */
+    /** FR-83-10: the old → new table of a preview this person made in the last 30 minutes. */
     public List<Map<String, Object>> previewRows(Long userId, String previewId, Instant since) {
         return previewRows(calls.findByUserIdAndToolAndStartedAtAfterOrderByIdDesc(userId, AssistantToolCatalog.PREVIEW, since)
                 .stream().map(AssistantToolCall::getPreview).filter(java.util.Objects::nonNull).toList(), previewId);

@@ -66,6 +66,9 @@ class AssistantToolsFlowTests {
     @Autowired
     private AssistantCleanupJob cleanupJob;
 
+    @Autowired
+    private com.visionmapping.service.ai.assistant.AssistantToolCatalog catalog;
+
     @MockitoBean
     private ClaudeClient claudeClient;
 
@@ -184,9 +187,43 @@ class AssistantToolsFlowTests {
 
         send(post("/api/v1/connector/changes/" + changeId + "/undo"), user, null).andExpect(status().isOk());
         assertThat(due(plan.taskId())).isEqualTo(plan.due().toString());
-        // FR-83-12: Connected apps lists the assistant's change.
+        // FR-83-13: Connected apps lists the assistant's change.
         send(get("/api/v1/connector/status"), user, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.recentChanges[0].appName").value("VMS assistant"));
+    }
+
+    @Test
+    void everyToolThatChangesSomethingWaitsForApproval() throws Exception {
+        // NFR-83-01: every write and destructive tool, with every box ticked and every group on, only makes a card.
+        String user = consented(email("every-write"));
+        Plan plan = plan(user);
+        send(put("/api/v1/ai/assistant-permissions"), user, Map.of("seePlan", true, "changeItems", true, "archive", true,
+                "reflections", true, "sharing", true, "criticism", true)).andExpect(status().isOk());
+        List<com.visionmapping.service.connector.mcp.McpTool> writes = catalog.allowed(
+                List.of("PLAN_READ", "PLAN_CHANGES", "TODAY", "RECORDS", "INSIGHTS", "ARCHIVE")).stream()
+                .filter(tool -> !com.visionmapping.service.ai.assistant.AssistantToolCatalog.runsFreely(tool))
+                .toList();
+        assertThat(writes).isNotEmpty().allMatch(tool -> tool.write() || tool.destructive());
+        Integer changesBefore = jdbcTemplate.queryForObject("select count(*) from connector_changes", Integer.class);
+        String dueBefore = due(plan.taskId());
+
+        for (com.visionmapping.service.connector.mcp.McpTool tool : writes) {
+            when(session.next(any())).thenReturn(
+                    step("", use("w-" + tool.name(), tool.name(), Map.of("task", plan.taskCode(), "confirmed", true))),
+                    step("Waiting for you."));
+            JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Do " + tool.name(), "language", "en"))
+                    .andExpect(status().isOk()));
+            JsonNode lines = turn.get("assistant").get("toolCalls");
+            for (JsonNode line : lines) {
+                assertThat(line.get("status").asString()).as(tool.name()).isNotEqualTo("RAN");
+            }
+        }
+
+        assertThat(jdbcTemplate.queryForObject("select count(*) from connector_changes", Integer.class))
+                .isEqualTo(changesBefore);
+        assertThat(due(plan.taskId())).isEqualTo(dueBefore);
+        List<String> ran = jdbcTemplate.queryForList("select tool from assistant_tool_calls where status = 'RAN'", String.class);
+        assertThat(ran).noneMatch(name -> writes.stream().anyMatch(tool -> tool.name().equals(name)));
     }
 
     @Test
@@ -425,6 +462,7 @@ class AssistantToolsFlowTests {
         jdbcTemplate.update("update app_users set role = 'COACH' where email = ?", coachEmail);
         send(put("/api/ai/consent"), coach, Map.of("consent", true)).andExpect(status().isOk());
         send(get("/api/ai/status"), coach, null).andExpect(jsonPath("$.assistantTools").value(false));
+        send(get("/api/v1/ai/assistant-permissions"), coach, null).andExpect(jsonPath("$.toolsOn").value(false));
 
         send(get("/api/admin/ai-settings"), admin, null)
                 .andExpect(jsonPath("$.assistantToolsOn").value(true))
@@ -508,7 +546,8 @@ class AssistantToolsFlowTests {
     }
 
     private static String email(String prefix) {
-        return prefix + "-" + System.nanoTime() + "@example.com";
+        // "assistant-" first, so other test classes that count rows by their own email prefix never see these users.
+        return "assistant-" + prefix + "-" + System.nanoTime() + "@example.com";
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

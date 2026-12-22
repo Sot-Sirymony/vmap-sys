@@ -47,7 +47,8 @@ describe('Assistant settings (V83 Phases 4 and 5)', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /See my plan/ }));
     expect(saveAssistantPermissions).toHaveBeenLastCalledWith('token', expect.objectContaining({ seePlan: false, changeItems: false, archive: false }));
     await waitFor(() => expect(screen.getByRole('checkbox', { name: /Add and change items/ })).toBeDisabled());
-    expect(screen.getByRole('checkbox', { name: /Private reflections/ })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: /Private reflections/ })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: /See my plan/ })).toBeEnabled();
   });
 
   it('says why a save failed', async () => {

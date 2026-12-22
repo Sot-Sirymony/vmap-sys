@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * V83 (FR-83-26): the MCP tools the assistant may use, in the groups an admin
+ * V83 (FR-83-25): the MCP tools the assistant may use, in the groups an admin
  * switches on, with the plain words the chat shows for each (FR-83-19, FR-83-24:
  * tool names are never shown).
  */
@@ -133,7 +133,7 @@ public class AssistantToolCatalog {
     }
 
     /**
-     * FR-83-09: each field a change sets, with the value it has now (from the
+     * FR-83-08: each field a change sets, with the value it has now (from the
      * item read before) and the new one, such as due date 2 Jan → 9 Jan.
      */
     public static List<Field> fields(Map<String, Object> input, @Nullable JsonNode current) {

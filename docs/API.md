@@ -1909,3 +1909,26 @@ Changes to existing resources:
   one).
 
 No migration.
+
+## The assistant with tools (V83)
+
+With **Assistant tools** on (admin) and for a participant, `POST /api/v1/ai/chat` and `/api/v1/ai/chat/stream` may
+add an `assistant` object to the reply: `{ toolCalls: [{ label, group, status, codes }], approvals: [{ callId, kind
+(CHANGE or PREVIEW), title, itemCode, itemTitle, fields: [{ name, before, after }], rows, expiresAt }], changes,
+stoppedAtLimit, needsPermission, links: { "T-014": "/tasks/14" } }`. With tools off it is null. The stream adds a
+`tool` event as each lookup starts and an `approval` event for each card.
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/v1/ai/conversations/{id}/approvals/{callId}/approve` | `{ language? }` | Makes the change. Answers `{ callId, status (APPROVED, EXPIRED, FAILED, or the earlier answer), message, change: { callId, changeId, text }, turn }`; `turn` is the continued reply once every card of that message is answered. `changeId` is undone with `POST /api/v1/connector/changes/{changeId}/undo`. A card older than 30 minutes answers EXPIRED and changes nothing |
+| POST | `/api/v1/ai/conversations/{id}/approvals/{callId}/decline` | `{ reason? (≤300), language? }` | Nothing changes; the reason goes to the assistant. Same answer as approve, with DECLINED |
+| GET | `/api/v1/ai/assistant-permissions` | | `{ seePlan, changeItems, archive, reflections, sharing, criticism, toolsOn }` |
+| PUT | `/api/v1/ai/assistant-permissions` | the six booleans | Saves them. A box turned off expires the cards still waiting for it |
+| GET | `/api/v1/admin/ai/assistant-metrics?days=30` | | `VIEW_AI_REPORTS`. `{ days, messages, toolMessages, callsByGroup, approved, declined, expired, undone, callsPerToolMessage, approvalRate }`; a group used by fewer than 5 people is left out |
+
+`PUT /api/v1/admin/ai-settings` gains `assistantToolsOn` and `assistantToolGroups` (any of `PLAN_READ`,
+`PLAN_CHANGES`, `TODAY`, `RECORDS`, `INSIGHTS`, `ARCHIVE`); left out keeps them. `GET /api/v1/ai/status` gains
+`assistantTools`. Another person's conversation or card answers 404.
+
+Migration `V165` adds `assistant_permissions`, `assistant_tool_calls`, `connector_changes.conversation_id` and
+`message_id`, and `ai_settings.assistant_tools_on` and `assistant_tool_groups`.

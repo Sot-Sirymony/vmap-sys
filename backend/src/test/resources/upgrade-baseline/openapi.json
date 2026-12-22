@@ -11227,6 +11227,152 @@
         }
       }
     },
+    "/api/v1/ai/assistant-permissions" : {
+      "get" : {
+        "tags" : [ "AI and Dream Coach" ],
+        "summary" : "What the assistant may do",
+        "operationId" : "assistantPermissions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Permissions"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "AI and Dream Coach" ],
+        "summary" : "Change what the assistant may do",
+        "operationId" : "updateAssistantPermissions",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Permissions"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Permissions"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users/{id}/role" : {
       "put" : {
         "tags" : [ "Admin: users" ],
@@ -30477,6 +30623,202 @@
         }
       }
     },
+    "/api/v1/ai/conversations/{id}/approvals/{callId}/decline" : {
+      "post" : {
+        "tags" : [ "AI and Dream Coach" ],
+        "summary" : "Decline a change the assistant asked to make",
+        "operationId" : "decline",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "callId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Decline"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApprovalResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/conversations/{id}/approvals/{callId}/approve" : {
+      "post" : {
+        "tags" : [ "AI and Dream Coach" ],
+        "summary" : "Approve a change the assistant asked to make",
+        "operationId" : "approve_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "callId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Approve"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApprovalResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/communication/help" : {
       "post" : {
         "tags" : [ "AI communication help" ],
@@ -45792,6 +46134,85 @@
         }
       }
     },
+    "/api/v1/admin/ai/assistant-metrics" : {
+      "get" : {
+        "tags" : [ "Admin: AI" ],
+        "summary" : "Get assistant tool metrics",
+        "operationId" : "assistantMetrics",
+        "parameters" : [ {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Metrics"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/two-factor" : {
       "get" : {
         "tags" : [ "Two-step sign-in settings" ],
@@ -54982,6 +55403,32 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "assistantTools" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Permissions" : {
+        "type" : "object",
+        "properties" : {
+          "seePlan" : {
+            "type" : "boolean"
+          },
+          "changeItems" : {
+            "type" : "boolean"
+          },
+          "archive" : {
+            "type" : "boolean"
+          },
+          "reflections" : {
+            "type" : "boolean"
+          },
+          "sharing" : {
+            "type" : "boolean"
+          },
+          "criticism" : {
+            "type" : "boolean"
           }
         }
       },
@@ -55682,6 +56129,18 @@
             "format" : "int32",
             "maximum" : 100,
             "minimum" : 1
+          },
+          "assistantToolsOn" : {
+            "type" : "boolean"
+          },
+          "assistantToolGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "pattern" : "PLAN_READ|PLAN_CHANGES|TODAY|RECORDS|INSIGHTS|ARCHIVE"
+            },
+            "maxItems" : 6,
+            "minItems" : 0
           }
         },
         "required" : [ "model", "monthlyBudgetUsd" ]
@@ -55768,6 +56227,15 @@
           "planSessionLimit" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "assistantToolsOn" : {
+            "type" : "boolean"
+          },
+          "assistantToolGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -60642,6 +61110,180 @@
           }
         }
       },
+      "Decline" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "language" : {
+            "type" : "string",
+            "pattern" : "en|km"
+          }
+        }
+      },
+      "AiChatTurnResponse" : {
+        "type" : "object",
+        "properties" : {
+          "conversationId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "participantMessage" : {
+            "$ref" : "#/components/schemas/AiMessageResponse"
+          },
+          "reply" : {
+            "$ref" : "#/components/schemas/AiMessageResponse"
+          },
+          "assistant" : {
+            "$ref" : "#/components/schemas/AssistantTurn"
+          }
+        }
+      },
+      "Approval" : {
+        "type" : "object",
+        "properties" : {
+          "callId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemTitle" : {
+            "type" : "string"
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Field"
+            }
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "type" : "object",
+              "additionalProperties" : { }
+            }
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ApprovalResult" : {
+        "type" : "object",
+        "properties" : {
+          "callId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "change" : {
+            "$ref" : "#/components/schemas/ChangeDone"
+          },
+          "turn" : {
+            "$ref" : "#/components/schemas/AiChatTurnResponse"
+          }
+        }
+      },
+      "AssistantTurn" : {
+        "type" : "object",
+        "properties" : {
+          "toolCalls" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToolLine"
+            }
+          },
+          "approvals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Approval"
+            }
+          },
+          "changes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChangeDone"
+            }
+          },
+          "stoppedAtLimit" : {
+            "type" : "boolean"
+          },
+          "needsPermission" : {
+            "type" : "string"
+          },
+          "links" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ChangeDone" : {
+        "type" : "object",
+        "properties" : {
+          "callId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ToolLine" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "group" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "codes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "Approve" : {
+        "type" : "object",
+        "properties" : {
+          "language" : {
+            "type" : "string",
+            "pattern" : "en|km"
+          }
+        }
+      },
       "CommunicationHelpRequest" : {
         "type" : "object",
         "properties" : {
@@ -60883,24 +61525,6 @@
           }
         },
         "required" : [ "message" ]
-      },
-      "AiChatTurnResponse" : {
-        "type" : "object",
-        "properties" : {
-          "conversationId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "participantMessage" : {
-            "$ref" : "#/components/schemas/AiMessageResponse"
-          },
-          "reply" : {
-            "$ref" : "#/components/schemas/AiMessageResponse"
-          }
-        }
       },
       "StreamingResponseBody" : { },
       "WhatChanged" : {
@@ -65892,6 +66516,54 @@
             "format" : "int64"
           },
           "useRate" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "Metrics" : {
+        "type" : "object",
+        "properties" : {
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "toolMessages" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "callsByGroup" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "approved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "declined" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expired" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "undone" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "callsPerToolMessage" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "approvalRate" : {
             "type" : "number",
             "format" : "double"
           }

@@ -79,7 +79,7 @@ export function ToolSummary({ lines, links }: { lines: AssistantToolLine[]; link
   }
   const summary = lines.length === 1 ? tr('Looked up 1 thing') : tr('Looked up {count} things', { count: lines.length });
   return (
-    <Box component="details" sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>
+    <Box component="details" sx={{ typography: 'caption', color: 'text.secondary' }}>
       <Box component="summary" sx={{ cursor: 'pointer' }}>{summary}</Box>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {lines.map((line, index) => (
@@ -103,7 +103,7 @@ type CardProps = {
 };
 
 /**
- * FR-83-08 to FR-83-10: one change waiting for the person. A change names the
+ * FR-83-08 to FR-83-11: one change waiting for the person. A change names the
  * item and each field as before → after; a preview shows its table. Nothing
  * happens until Approve or Not this; after 30 minutes the card does nothing.
  */
@@ -246,7 +246,7 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-/** FR-83-11: a change made after approval, with Undo for 7 days. */
+/** FR-83-12: a change made after approval, with Undo for 7 days. */
 export function ChangeDoneNote({ change, onUndo }: { change: AssistantChangeDone; onUndo: (change: AssistantChangeDone) => Promise<void> }) {
   const [state, setState] = useState<'done' | 'busy' | 'undone'>('done');
   const [error, setError] = useState('');

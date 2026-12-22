@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AiSettingsService {
 
-    /** V83 (FR-83-26): the assistant's tool groups, in order. */
+    /** V83 (FR-83-25): the assistant's tool groups, in order. */
     public static final List<String> ASSISTANT_TOOL_GROUPS = List.of("PLAN_READ", "PLAN_CHANGES", "TODAY", "RECORDS",
             "INSIGHTS", "ARCHIVE");
 
@@ -118,7 +118,7 @@ public class AiSettingsService {
             settings.setAssistantToolsOn(request.assistantToolsOn());
         }
         if (request.assistantToolGroups() != null) {
-            // V83 (FR-83-26): stored in the catalog's order, each once.
+            // V83 (FR-83-25): stored in the catalog's order, each once.
             settings.setAssistantToolGroups(String.join(",", ASSISTANT_TOOL_GROUPS.stream()
                     .filter(request.assistantToolGroups()::contains).toList()));
         }

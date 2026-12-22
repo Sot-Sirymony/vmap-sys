@@ -308,7 +308,7 @@ public class DreamCoachService {
     }
 
     /**
-     * V83 (FR-83-11): the assistant's next reply once the person answered every
+     * V83 (FR-83-09): the assistant's next reply once the person answered every
      * change card of a reply. text ("Approved: ..." or "Not this: ...") is saved
      * as their message, and the reply does not count toward the daily limit.
      */

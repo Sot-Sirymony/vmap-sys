@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * V83: changes nobody approved within 30 minutes expire (FR-83-10), and the
+ * V83: changes nobody approved within 30 minutes expire (FR-83-11), and the
  * assistant's tool call log is kept 90 days (FR-83-29).
  */
 @Slf4j

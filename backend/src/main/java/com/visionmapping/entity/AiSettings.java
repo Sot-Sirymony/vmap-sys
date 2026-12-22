@@ -102,7 +102,7 @@ public class AiSettings extends BaseAuditableEntity {
     @Column(name = "assistant_tools_on", nullable = false)
     private boolean assistantToolsOn;
 
-    /** V83 (FR-83-26): the tool groups the assistant may use, comma-separated. */
+    /** V83 (FR-83-25): the tool groups the assistant may use, comma-separated. */
     @Column(name = "assistant_tool_groups", nullable = false, length = 200)
     private String assistantToolGroups = "PLAN_READ,PLAN_CHANGES,TODAY,RECORDS,INSIGHTS,ARCHIVE";
 }

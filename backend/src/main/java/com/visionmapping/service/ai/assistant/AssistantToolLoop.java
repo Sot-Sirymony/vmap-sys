@@ -59,7 +59,7 @@ public class AssistantToolLoop {
     static final String PAUSES_USED = "Refused: the person has already been asked to approve changes twice for this message. "
             + "Say what you would still change, and let them ask again.";
 
-    /** FR-83-06: adapted from the Claude connector's instructions, for the app's own chat. */
+    /** FR-83-05: adapted from the Claude connector's instructions, for the app's own chat. */
     static final String INSTRUCTIONS = """
             You can use tools to look things up in this person's Vision Mapping plan and, when they approve, change it. \
             Their plan is vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. \
@@ -262,7 +262,7 @@ public class AssistantToolLoop {
         return new Outcome(reply, made, stopped, needsPermission, pauseNumber, directChanges, links);
     }
 
-    /** The card for a change: what it is, the item, and each field's old and new value (FR-83-09). */
+    /** The card for a change: what it is, the item, and each field's old and new value (FR-83-08). */
     private void describe(Call call, McpTool tool, DreamCoachService.Prepared prepared, Set<String> scopes, List<Call> made) {
         call.title = tool.title();
         if (AssistantToolCatalog.APPLY.equals(tool.name())) {

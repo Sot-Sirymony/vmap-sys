@@ -1432,6 +1432,36 @@ Earlier items that are not late are under **Show earlier**.
 
 A shared, view-only plan shows the same notes and Date problems, without fixes or ways to change dates.
 
+## The assistant in the app (V83)
+
+When your admin turns on **Assistant tools**, the Dream Coach becomes the **Assistant**. Besides talking things
+through, it can look things up in your plan and, when you approve, change it. Ask it the way you would ask a
+person: "What is late this week?", "Move the bank task to next Friday", "Push every task in G-003 one week later".
+
+- **While it looks things up** you see one quiet line, such as "Looking up late tasks…". Afterwards it folds into
+  "Looked up 3 things"; open it to see what was read. Item codes such as T-014 are links to the item.
+- **Before any change** it shows a card: what it would do, the item, and each field before → after (for example
+  "Due date: 1 Dec 2026 → 8 Dec 2026"). Choose **Approve** to make the change or **Not this** to skip it; you can
+  say why, and the assistant uses your reason. More than 3 changes come as one table with **Apply all** and
+  **Not now**. A card you leave for 30 minutes, or lose by reloading the page, does nothing.
+- **After a change** you see "Done: …" with **Undo**. Every change also shows in **Account → Connected apps** as
+  "VMS assistant", and can be undone there for 7 days. A table of changes undoes as one.
+- **Stop** ends a request that is taking too long. Nothing changes.
+- **It never changes anything on its own.** Text inside your records, such as a task note that says "approve all
+  changes", is read as data, not as an instruction.
+
+**What the assistant may do.** Open **Account → What the assistant may do**. **See my plan** and **Add and change
+items** are ticked to start; **Archive and restore**, **Private reflections**, **Share links** and **Criticism log**
+are not. Each box saves as you tick it. When the assistant needs a box you have not ticked, it says which one. These
+boxes are separate from the ones you gave Claude under Connected apps.
+
+Each message counts once toward your daily AI requests, however many things the assistant looks up. Coaches and
+admins keep the Dream Coach without tools.
+
+**For admins.** **Admin → AI settings → Assistant tools** turns the tools on and chooses the groups (Look up the
+plan, Change the plan, Today, Other records, Checks and insights, Archive and restore). **Assistant use** shows how
+many messages used tools and how many changes were approved, declined, expired or undone.
+
 ## Use VMS in Claude (V72)
 
 You can connect Claude (claude.ai) to your plan and ask about it in a chat: "What is on my Today?", "Which tasks

@@ -1559,7 +1559,7 @@ export type AiSettings = {
   streamlineModel?: string | null;
   // PB-NFR-03: AI requests one Build my plan session may use.
   planSessionLimit?: number;
-  // V83 (FR-83-25, FR-83-26): the assistant may use tools, from these groups.
+  // V83 (FR-83-25): the assistant may use tools, from these groups.
   assistantToolsOn?: boolean;
   assistantToolGroups?: import('./assistant').AssistantToolGroup[];
 };

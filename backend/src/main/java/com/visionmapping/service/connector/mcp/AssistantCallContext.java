@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * V83 (FR-83-01, FR-83-12): while the in-app assistant runs a tool, this says
+ * V83 (FR-83-01, FR-83-13): while the in-app assistant runs a tool, this says
  * so. The tools then check the person's assistant permissions in place of a
  * connection's scopes, and the change log names "VMS assistant" with the
  * conversation and reply the change came from.

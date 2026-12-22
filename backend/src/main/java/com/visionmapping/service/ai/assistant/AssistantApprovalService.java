@@ -107,7 +107,7 @@ public class AssistantApprovalService {
             return new ApprovalResult(call.getId(), call.getStatus().name(), ANSWERED, null, null);
         }
         if (call.getStartedAt().plus(AssistantToolLoop.APPROVAL_LIFETIME).isBefore(clock.instant())) {
-            // FR-83-10: a card nobody answered within 30 minutes does nothing.
+            // FR-83-11: a card nobody answered within 30 minutes does nothing.
             call.setStatus(AssistantToolCall.Status.EXPIRED);
             finish(call);
             return new ApprovalResult(call.getId(), "EXPIRED", EXPIRED, null, null);
@@ -150,7 +150,7 @@ public class AssistantApprovalService {
         }
     }
 
-    /** FR-83-11: the person's answer to one card, as the words saved in the chat. */
+    /** FR-83-09: the person's answer to one card, as the words saved in the chat. */
     static String line(AssistantToolCall call) {
         String what = call.getSummary() == null ? call.getTool() : call.getSummary();
         return switch (call.getStatus()) {

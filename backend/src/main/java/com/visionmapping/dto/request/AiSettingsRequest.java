@@ -33,7 +33,7 @@ public record AiSettingsRequest(
         @Min(1) @Max(100) Integer planSessionLimit,
         // V83 (FR-83-25): the assistant may use tools. Left out keeps it.
         Boolean assistantToolsOn,
-        // V83 (FR-83-26): the tool groups it may use. Left out keeps them.
+        // V83 (FR-83-25): the tool groups it may use. Left out keeps them.
         @Size(max = 6) List<@Pattern(regexp = "PLAN_READ|PLAN_CHANGES|TODAY|RECORDS|INSIGHTS|ARCHIVE") String> assistantToolGroups) {
 
     public AiSettingsRequest {

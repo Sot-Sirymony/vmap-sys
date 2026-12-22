@@ -24,7 +24,7 @@ const BOXES: Box[] = [
 ];
 
 /**
- * V83 (FR-83-17, D-83-5): what the assistant may do for this person. Each box
+ * V83 (FR-83-15, FR-83-16, D-83-5): what the assistant may do for this person. Each box
  * saves when ticked. Turning a box off stops any change still waiting for it.
  * Hidden while the admin has the assistant's tools off.
  */
@@ -58,10 +58,9 @@ export function AssistantPermissionsCard({ token }: { token: string | null }) {
       return;
     }
     const next = { ...permissions, [key]: value };
-    // Without "See my plan" the assistant cannot change anything either.
+    // Without "See my plan" the assistant has no tools at all, so the other boxes go off too.
     if (key === 'seePlan' && !value) {
-      next.changeItems = false;
-      next.archive = false;
+      BOXES.forEach((box) => { next[box.key] = false; });
     }
     setBusy(true);
     setError('');
@@ -88,7 +87,7 @@ export function AssistantPermissionsCard({ token }: { token: string | null }) {
           {BOXES.map((box) => (
             <FormControlLabel
               key={box.key}
-              disabled={busy || (box.key !== 'seePlan' && box.key !== 'reflections' && box.key !== 'criticism' && !permissions.seePlan)}
+              disabled={busy || (box.key !== 'seePlan' && !permissions.seePlan)}
               control={<Checkbox checked={permissions[box.key]} onChange={(event) => void handleChange(box.key, event.target.checked)} />}
               label={(
                 <>

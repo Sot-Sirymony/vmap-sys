@@ -18,7 +18,7 @@ import lombok.Setter;
 /**
  * V83 (FR-83-29): one tool the assistant used, or wanted to use, for a person.
  * A change waits as PENDING with its tool input until the person approves or
- * declines it, or it expires after 30 minutes (FR-83-10). Tool results are
+ * declines it, or it expires after 30 minutes (FR-83-11). Tool results are
  * never kept. Rows are deleted after 90 days.
  */
 @Getter

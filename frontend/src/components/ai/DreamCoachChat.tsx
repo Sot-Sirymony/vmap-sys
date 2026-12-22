@@ -142,7 +142,7 @@ export function DreamCoachChat({
     }
   }
 
-  /** FR-83-12: after an answer, the card goes, the change shows, and the reply carries on once every card is answered. */
+  /** FR-83-09: after an answer, the card goes, the change shows, and the reply carries on once every card is answered. */
   function applyResult(replyId: number, result: AssistantApprovalResult) {
     setExtras((current) => {
       const turn = current[replyId];
@@ -199,7 +199,8 @@ export function DreamCoachChat({
 
   async function handleRate(message: AiMessage, rating: number, comment?: string) {
     try {
-      const saved = await rateAiMessage(token, message.id, message.rating === rating && !comment ? 0 : rating, comment);
+      const next = message.rating === rating && !comment ? 0 : rating;
+      const saved = comment ? await rateAiMessage(token, message.id, next, comment) : await rateAiMessage(token, message.id, next);
       setMessages((current) => current.map((item) => (item.id === saved.id ? saved : item)));
     } catch (rateError) {
       setError(rateError instanceof Error ? tr(rateError.message) : tr('Unable to save this.'));

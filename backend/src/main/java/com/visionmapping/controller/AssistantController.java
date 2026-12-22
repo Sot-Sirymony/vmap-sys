@@ -35,7 +35,7 @@ public class AssistantController {
     private final AssistantApprovalService approvals;
     private final AssistantPermissionService assistantPermissions;
 
-    /** V83 (FR-83-08, FR-83-11): makes one change the assistant asked for, then lets it go on. */
+    /** V83 (FR-83-09): makes one change the assistant asked for, then lets it go on. */
     @Operation(summary = "Approve a change the assistant asked to make")
     @PostMapping(value = "/conversations/{id}/approvals/{callId}/approve", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<AssistantResponses.ApprovalResult> approve(@PathVariable @Positive Long id,
