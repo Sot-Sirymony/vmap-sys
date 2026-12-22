@@ -148,7 +148,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
                   {t("To use a new address, we'll email a code to you and one to that address.")}
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  <Button type="submit" disabled={busy || !unsavedEmail}>{t('Save email')}</Button>
+                  <Button type="submit" variant="secondary" disabled={busy || !unsavedEmail}>{t('Save email')}</Button>
                   <Button type="button" variant="secondary" disabled={busy || unsavedEmail || !reminders.emailConfigured} onClick={() => void handleTest()}>
                     {t('Send test email')}
                   </Button>

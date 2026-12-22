@@ -11,7 +11,7 @@
 >
 > This version replaces an earlier V78 draft on release readiness and monitoring, which the product owner parked.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v78.0.0 · **Status:** Decisions D-78-1 to D-78-4 answered (21 Dec 2026); ready to build ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v78.0.0 · **Status:** Decisions D-78-1 to D-78-4 answered (21 Dec 2026); FR-78-01 to FR-78-12 built (22 Dec 2026); FR-78-13 and FR-78-14 wait for participants ·
 > **Date:** 21 Dec 2026
 
 ---

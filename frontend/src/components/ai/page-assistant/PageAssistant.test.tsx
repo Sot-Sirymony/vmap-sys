@@ -73,7 +73,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     render(<ObstacleForm />);
     await userEvent.type(screen.getByLabelText('Root cause'), 'Too many sources');
-    await userEvent.click(screen.getByRole('button', { name: 'Help with I keep putting off the search' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Help with this: I keep putting off the search' }));
 
     const panel = await screen.findByRole('dialog');
     expect(within(panel).getByText('Helping with: this obstacle: I keep putting off the search')).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     });
     const onSave = vi.fn();
     render(<ObstacleForm onSave={onSave} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Help with I keep putting off the search' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Help with this: I keep putting off the search' }));
     const panel = await screen.findByRole('dialog');
     await userEvent.click(await within(panel).findByRole('button', { name: 'Suggest changes' }));
 
@@ -139,7 +139,7 @@ describe('Page assistant (V15 Phase 1)', () => {
   it('without AI the help and checks still work, with no AI controls (AH-FR-10)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
     render(<ObstacleForm />);
-    await userEvent.click(screen.getByRole('button', { name: 'Help with I keep putting off the search' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Help with this: I keep putting off the search' }));
     const panel = await screen.findByRole('dialog');
     expect(await within(panel).findByText(/No root cause yet\./)).toBeInTheDocument();
     expect(within(panel).getByText('What exactly is in the way?')).toBeInTheDocument();
@@ -152,7 +152,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     vi.mocked(checkPageArea).mockResolvedValue({ page: 'ASSESSMENT', area: 'statement:fearScore', canPropose: false, issues: [] });
     render(<SimplePage page="ASSESSMENT" area="statement:fearScore" title="Fear of failure" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Help with Fear of failure' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Help with this: Fear of failure' }));
     const panel = await screen.findByRole('dialog');
     expect(within(panel).getByText('Pick the number that fits how you usually act, from 1 (rarely true) to 5 (almost always true).'))
       .toBeInTheDocument();
@@ -163,7 +163,7 @@ describe('Page assistant (V15 Phase 1)', () => {
   it('closing returns focus to the button that opened it (AH-NFR-09)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
     render(<SimplePage page="WORK_STYLE" area="question:3" title="Question 3" />);
-    const opener = screen.getByRole('button', { name: 'Help with Question 3' });
+    const opener = screen.getByRole('button', { name: 'Help with this: Question 3' });
     await userEvent.click(opener);
     const panel = await screen.findByRole('dialog');
     expect(within(panel).getByRole('heading', { name: 'Page assistant' })).toHaveFocus();
@@ -175,7 +175,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
     vi.mocked(checkPageArea).mockResolvedValue({ page: 'COMMUNICATION', area: 'field:request', canPropose: true, issues: [] });
     render(<SimplePage page="COMMUNICATION" area="field:request" title="Request" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Help with Request' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Help with this: Request' }));
     const panel = await screen.findByRole('dialog');
     expect(within(panel).getByText('Exactly what you are asking for: what, when and how long.')).toBeInTheDocument();
     expect(within(panel).getByText(/^Example: Could you review my two-page method section/)).toBeInTheDocument();
@@ -201,7 +201,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     expect(seen?.form.current?.read()).toEqual({ title: 'I keep putting off the search', rootCause: '' });
     expect(screen.queryByRole('button', { name: 'Open the page assistant' })).not.toBeInTheDocument();
     const before = opens;
-    await userEvent.click(screen.getByRole('button', { name: 'Help with I keep putting off the search' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Help with this: I keep putting off the search' }));
     expect(opens).toBe(before + 1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

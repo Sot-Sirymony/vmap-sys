@@ -182,6 +182,8 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     renderPage();
 
     expect(await screen.findByText('Picked up where you left off.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText('Picked up where you left off.')).not.toBeInTheDocument();
     expect(screen.getByDisplayValue('Save a deposit')).toBeInTheDocument();
     // PB-FR-03: the existing goal is shown, not editable, folded away.
     expect(screen.queryByText('Check my credit')).not.toBeInTheDocument();

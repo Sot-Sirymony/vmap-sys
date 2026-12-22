@@ -97,7 +97,8 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
                 aria-label={tr('What are you grateful for?')}
               />
             </Box>
-            <Button type="submit" disabled={saving || !description.trim()}>
+            {/* V78 (FR-78-08): the dashboard's one solid button is Start next task. */}
+            <Button type="submit" variant="secondary" disabled={saving || !description.trim()}>
               {saving ? tr('Logging…') : tr('Log it')}
             </Button>
           </Box>

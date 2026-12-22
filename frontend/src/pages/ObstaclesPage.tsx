@@ -42,7 +42,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
-import { JourneyHeader } from '../components/support/JourneyHeader';
+import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { useAuth } from '../context/AuthContext';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
@@ -423,10 +423,26 @@ export function ObstaclesPage() {
     <PageSection
       title={tr('Obstacles')}
       subtitle={tr('Track blockers and the support needed to resolve them.')}
+      // V78 (FR-78-05): the counts, Get help and Follow-ups due sit in the heading, so the list starts high on the page.
+      summary={(
+        <SummaryStrip
+          chips={[
+            { key: 'total', label: crud.items.length === 1 ? 'obstacle' : 'obstacles', count: crud.items.length },
+            { key: 'open', label: 'open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => setFilterStatus(filterStatus === 'OPEN' ? '' : 'OPEN') },
+            { key: 'critical', label: 'critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => setFilterSeverity(filterSeverity === 'CRITICAL' ? '' : 'CRITICAL') },
+            { key: 'unplaced', label: 'not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => setFilterPlacement(filterPlacement === 'unplaced' ? '' : 'unplaced') },
+            { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => setFilterStatus(filterStatus === 'RESOLVED' ? '' : 'RESOLVED') },
+          ]}
+        />
+      )}
       // V80 (FR-80-06, NFR-80-01): the quick add's Add is the one solid button; the full form is secondary.
-      actions={<Button type="button" variant="secondary" onClick={() => { setOfferHelp(null); setCreateOpen(true); }}>{tr('Add with details')}</Button>}
+      actions={(
+        <>
+          <JourneyActions token={token} onGetHelp={() => setGetHelp({ obstacle: null })} reloadKey={crud.items} />
+          <Button type="button" variant="secondary" onClick={() => { setOfferHelp(null); setCreateOpen(true); }}>{tr('Add with details')}</Button>
+        </>
+      )}
     >
-      <JourneyHeader page="obstacles" token={token} onGetHelp={() => setGetHelp({ obstacle: null })} reloadKey={crud.items} />
       <ObstacleQuickAdd steps={steps} saving={quickSaving} onAdd={quickAdd} />
       {quickAdded && (
         // FR-80-07: the guess in words, with Change and the next step.
@@ -488,15 +504,6 @@ export function ObstaclesPage() {
       )}
       {crud.loading && <Loading variant="table" />}
       {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
-      <SummaryStrip
-        chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'obstacle' : 'obstacles', count: crud.items.length },
-          { key: 'open', label: 'open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => setFilterStatus(filterStatus === 'OPEN' ? '' : 'OPEN') },
-          { key: 'critical', label: 'critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => setFilterSeverity(filterSeverity === 'CRITICAL' ? '' : 'CRITICAL') },
-          { key: 'unplaced', label: 'not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => setFilterPlacement(filterPlacement === 'unplaced' ? '' : 'unplaced') },
-          { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => setFilterStatus(filterStatus === 'RESOLVED' ? '' : 'RESOLVED') },
-        ]}
-      />
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
         <ObstacleNotices token={token} reloadKey={crud.items.length} unplacedCount={unplacedCount}
@@ -505,7 +512,14 @@ export function ObstaclesPage() {
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
       <FilterPanel activeCount={[filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length + (crud.showArchived ? 1 : 0)}
-        lead={<SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />}>
+        lead={<SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />}
+        tail={(
+          <div className="view-toggle-row">
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Obstacle view')} />
+            {viewMode === 'list' && <ColumnsChooser options={OPTIONAL_OBSTACLE_COLUMNS} shown={shownColumns} onChange={setShownColumns} />}
+            <HelpWithThis area="list" label={tr('your obstacles')} />
+          </div>
+        )}>
         <FilterSelect label={tr('Kind')} value={filterObstacleType} onChange={setFilterObstacleType} options={optionsFromLabels(obstacleTypeLabels)} />
         <FilterSelect label={tr('Severity')} value={filterSeverity} onChange={setFilterSeverity} options={optionsFromLabels(severityLabels)} />
         {letterRankOptions.length > 0 && (
@@ -518,11 +532,6 @@ export function ObstaclesPage() {
           options={[{ value: 'none', label: tr('No next action') }]} />
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Obstacle view')} />
-        {viewMode === 'list' && <ColumnsChooser options={OPTIONAL_OBSTACLE_COLUMNS} shown={shownColumns} onChange={setShownColumns} />}
-        <HelpWithThis area="list" label={tr('your obstacles')} />
-      </div>
       {viewMode === 'board' && (
         <StatusBoard
           items={filteredObstacles}
@@ -545,7 +554,7 @@ export function ObstaclesPage() {
       )}
       {viewMode === 'list' && (
       <Card>
-        <CardContent>
+        <CardContent sx={{ pt: 0 }}>
         <DataTable
           rows={filteredObstacles}
           columns={columns}
