@@ -1455,8 +1455,9 @@ items** are ticked to start; **Archive and restore**, **Private reflections**, *
 are not. Each box saves as you tick it. When the assistant needs a box you have not ticked, it says which one. These
 boxes are separate from the ones you gave Claude under Connected apps.
 
-Each message counts once toward your daily AI requests, however many things the assistant looks up. Coaches and
-admins keep the Dream Coach without tools.
+Each message counts once toward your daily AI requests, however many things the assistant looks up. Coaches keep the
+Dream Coach without tools. Admins get the tools on their own plan, whoever is chosen under **Who gets them**, so
+they can try the Assistant; the tools never reach anyone else's plan.
 
 **For admins.** **Admin → AI settings → Assistant tools** turns the tools on and chooses the groups (Look up the
 plan, Change the plan, Today, Other records, Checks and insights, Archive and restore). **Assistant use** shows how

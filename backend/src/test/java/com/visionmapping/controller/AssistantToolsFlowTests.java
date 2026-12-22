@@ -456,13 +456,17 @@ class AssistantToolsFlowTests {
     }
 
     @Test
-    void coachesGetNoToolsAndAdminsSeeTheMetrics() throws Exception {
+    void coachesGetNoToolsAdminsGetThemAndSeeTheMetrics() throws Exception {
         String coachEmail = email("tools-coach");
         String coach = register(coachEmail);
         jdbcTemplate.update("update app_users set role = 'COACH' where email = ?", coachEmail);
         send(put("/api/ai/consent"), coach, Map.of("consent", true)).andExpect(status().isOk());
         send(get("/api/ai/status"), coach, null).andExpect(jsonPath("$.assistantTools").value(false));
         send(get("/api/v1/ai/assistant-permissions"), coach, null).andExpect(jsonPath("$.toolsOn").value(false));
+        // Admins get the tools on their own plan, like participants.
+        send(put("/api/ai/consent"), admin, Map.of("consent", true)).andExpect(status().isOk());
+        send(get("/api/ai/status"), admin, null).andExpect(jsonPath("$.assistantTools").value(true));
+        send(get("/api/v1/ai/assistant-permissions"), admin, null).andExpect(jsonPath("$.toolsOn").value(true));
 
         send(get("/api/admin/ai-settings"), admin, null)
                 .andExpect(jsonPath("$.assistantToolsOn").value(true))

@@ -7121,7 +7121,7 @@ export const km: Record<string, string> = {
   'Counts only. A group used by fewer than 5 people is not shown.': 'តែចំនួនប៉ុណ្ណោះ។ ក្រុមដែលប្រើដោយមនុស្សតិចជាង 5 នាក់មិនត្រូវបានបង្ហាញទេ។',
   'Done: {change}': 'រួចរាល់៖ {change}',
   'Draft a message to a partner': 'ព្រាងសារទៅដៃគូ',
-  'Each participant also chooses what the assistant may do for them under Account → AI. Coaches and admins never get tools.': 'អ្នកចូលរួមម្នាក់ៗក៏ជ្រើសរើសអ្វីដែលជំនួយការអាចធ្វើសម្រាប់ពួកគេ នៅក្រោម គណនី → AI ដែរ។ គ្រូបង្វឹក និងអ្នកគ្រប់គ្រងមិនដែលទទួលបានឧបករណ៍ទេ។',
+  'Each participant also chooses what the assistant may do for them under Account → AI. Admins get the tools on their own plan; coaches never get them.': 'អ្នកចូលរួមម្នាក់ៗក៏ជ្រើសរើសអ្វីដែលជំនួយការអាចធ្វើសម្រាប់ពួកគេ នៅក្រោម គណនី → AI ដែរ។ អ្នកគ្រប់គ្រងទទួលបានឧបករណ៍លើផែនការផ្ទាល់ខ្លួន ចំណែកគ្រូបង្វឹកមិនដែលទទួលបានទេ។',
   'Here are the changes I would make. Apply all, or choose Not now.': 'នេះជាការផ្លាស់ប្តូរដែលខ្ញុំនឹងធ្វើ។ អនុវត្តទាំងអស់ ឬជ្រើស មិនមែនឥឡូវទេ។',
   'Here is the change I would make. Approve it, or choose Not this.': 'នេះជាការផ្លាស់ប្តូរដែលខ្ញុំនឹងធ្វើ។ យល់ព្រម ឬជ្រើស មិនមែនមួយនេះទេ។',
   'I stopped after 8 lookups.': 'ខ្ញុំបានឈប់បន្ទាប់ពីស្វែងរក 8 ដង។',

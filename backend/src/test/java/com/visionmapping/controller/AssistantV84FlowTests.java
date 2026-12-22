@@ -316,6 +316,8 @@ class AssistantV84FlowTests {
         send(get("/api/ai/status"), inside, null).andExpect(jsonPath("$.assistantTools").value(true));
         send(get("/api/ai/status"), outside, null).andExpect(jsonPath("$.assistantTools").value(false));
         send(get("/api/ai/status"), none, null).andExpect(jsonPath("$.assistantTools").value(false));
+        // An admin has no cohort, and still gets the tools on their own plan.
+        send(get("/api/ai/status"), admin, null).andExpect(jsonPath("$.assistantTools").value(true));
         send(get("/api/v1/ai/assistant-permissions"), outside, null).andExpect(jsonPath("$.toolsOn").value(false));
         // Outside the cohorts the Dream Coach answers as before, with no tools.
         when(claudeClient.send(anyString(), anyString(), anyString(), anyList()))

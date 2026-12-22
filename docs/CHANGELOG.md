@@ -50,6 +50,8 @@ Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0
   person. Off, the message goes to the coach without tools (`useTools: false` on the chat request), and a request
   for a change gets one line pointing to the switch. The choice is kept on the device; the weekly review has no
   switch. No database change.
+- **Admins get the Assistant tools:** on their own plan, whenever the tools are on, even when only some cohorts
+  get them. Coaches still keep the Dream Coach without tools.
 
 ## 83.0.0 — The assistant uses the MCP tools (built and verified; awaiting UAT and Khmer review)
 

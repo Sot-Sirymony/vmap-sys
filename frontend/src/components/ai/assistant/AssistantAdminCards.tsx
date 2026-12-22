@@ -112,7 +112,7 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
           </Alert>
         )}
         <Typography variant="body2" color="text.secondary">
-          {tr('Each participant also chooses what the assistant may do for them under Account → AI. Coaches and admins never get tools.')}
+          {tr('Each participant also chooses what the assistant may do for them under Account → AI. Admins get the tools on their own plan; coaches never get them.')}
         </Typography>
         <Typography variant="subtitle2" component="h3">{tr('Who gets them')}</Typography>
         <RadioGroup
