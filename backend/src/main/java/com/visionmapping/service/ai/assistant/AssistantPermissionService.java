@@ -94,7 +94,7 @@ public class AssistantPermissionService {
         return new Permissions(scopes.contains(ConnectorScopes.PLAN_READ), scopes.contains(ConnectorScopes.PLAN_WRITE),
                 scopes.contains(ConnectorScopes.PLAN_ARCHIVE), scopes.contains(ConnectorScopes.REFLECTIONS),
                 scopes.contains(ConnectorScopes.SHARING), scopes.contains(ConnectorScopes.CRITICISM),
-                // D-83-8: coaches and admins never get tools, so they are not offered the boxes.
+                // D-83-8: coaches never get tools, so they are not offered the boxes; admins get them on their own plan.
                 AssistantAudience.on(lookup.currentUser(), aiSettingsService.current()));
     }
 }

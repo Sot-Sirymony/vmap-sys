@@ -103,10 +103,17 @@ public class AiAccessService {
         }
     }
 
-    /** V83 (D-83-8): coaches and admins get no assistant tools; they work for many people. */
+    /**
+     * V83 (D-83-8): coaches get no assistant tools; they work for many people. Admins
+     * get them on their own plan, like participants; the tools never reach anyone else's.
+     */
     public static boolean assistantRole(AppUser user) {
-        return !com.visionmapping.entity.enums.UserRole.COACH.name().equals(user.getRole())
-                && !com.visionmapping.entity.enums.UserRole.ADMIN.name().equals(user.getRole());
+        return !com.visionmapping.entity.enums.UserRole.COACH.name().equals(user.getRole());
+    }
+
+    /** An admin, who has the assistant tools whenever they are on, whatever cohorts the admin chose. */
+    public static boolean admin(AppUser user) {
+        return com.visionmapping.entity.enums.UserRole.ADMIN.name().equals(user.getRole());
     }
 
     /**

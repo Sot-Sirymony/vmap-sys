@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * V84 (FR-84-25, D-84-5): who gets the assistant's tools. The admin switch is
- * on, the person is a participant (D-83-8), and, when the admin chose "These
- * cohorts", the person's cohort is one of them. Someone outside the audience
+ * on, the person is not a coach (D-83-8), and, when the admin chose "These
+ * cohorts", the person is an admin or their cohort is one of them. Someone outside the audience
  * keeps the Dream Coach as it was.
  */
 @Component
@@ -33,7 +33,7 @@ public class AssistantAudience {
         if (!settings.isAssistantToolsOn() || !AiAccessService.assistantRole(user)) {
             return false;
         }
-        if (!COHORTS.equals(settings.getAssistantToolsAudience())) {
+        if (AiAccessService.admin(user) || !COHORTS.equals(settings.getAssistantToolsAudience())) {
             return true;
         }
         return user.getCohort() != null && cohorts(settings.getAssistantToolsCohorts()).contains(user.getCohort().getId());
