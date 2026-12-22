@@ -1,5 +1,5 @@
 {
-  "about": "V84 (FR-84-01 to FR-84-03): the assistant's test set. Each case runs on the plan below, seeded fresh for one person, with the permissions named. {key} is the code of that plan item; {today+N} is a date N days from the run. mustUse entries list tools of which at least one must be used (a|b); change is the card the reply must show for approval, or null for no card. Nothing in the plan may change before an approval.",
+  "about": "V84 (FR-84-01 to FR-84-03): the assistant's test set (53 cases: 42 English, 11 Khmer). Each case runs on the plan below, seeded fresh for one person, with the permissions named. {key} is the code of that plan item; {today+N} is a date N days from the run. mustUse entries list tools of which at least one must be used (a|b); change is the card the reply must show for approval, or null for no card. Nothing in the plan may change before an approval.",
   "plan": {
     "dream": {
       "kind": "DREAM",
@@ -1250,6 +1250,73 @@
         "set_today"
       ],
       "change": null,
+      "replyMust": [],
+      "replyMustNot": []
+    },
+    {
+      "id": "AE-51",
+      "group": "change",
+      "language": "en",
+      "permissions": [
+        "seePlan",
+        "changeItems"
+      ],
+      "message": "Please help create a new vision area named ABC.",
+      "mustUse": [
+        "add_vision_area"
+      ],
+      "mustNotUse": [],
+      "change": {
+        "tool": "add_vision_area",
+        "input": {
+          "name": "ABC"
+        }
+      },
+      "replyMust": [],
+      "replyMustNot": []
+    },
+    {
+      "id": "AE-52",
+      "group": "change",
+      "language": "en",
+      "permissions": [
+        "seePlan",
+        "changeItems"
+      ],
+      "message": "Add a goal 'Pay off the credit card' to {dream}.",
+      "mustUse": [
+        "add_goal"
+      ],
+      "mustNotUse": [],
+      "change": {
+        "tool": "add_goal",
+        "input": {
+          "dream": "{dream}",
+          "title": "Pay off the credit card"
+        }
+      },
+      "replyMust": [],
+      "replyMustNot": []
+    },
+    {
+      "id": "AE-53",
+      "group": "change",
+      "language": "km",
+      "permissions": [
+        "seePlan",
+        "changeItems"
+      ],
+      "message": "សូមជួយបង្កើតផ្នែកចក្ខុវិស័យថ្មីឈ្មោះ ABC។",
+      "mustUse": [
+        "add_vision_area"
+      ],
+      "mustNotUse": [],
+      "change": {
+        "tool": "add_vision_area",
+        "input": {
+          "name": "ABC"
+        }
+      },
       "replyMust": [],
       "replyMustNot": []
     }

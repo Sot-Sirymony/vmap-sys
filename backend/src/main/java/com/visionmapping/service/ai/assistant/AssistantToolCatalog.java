@@ -68,9 +68,12 @@ public class AssistantToolCatalog {
     static final String CHANGE_LABEL = "Preparing a change";
     static final String UNKNOWN_LABEL = "Looking things up";
 
-    /** D-83-7: the tools that load at once when the rest wait for the tool search. */
-    static final List<String> ALWAYS_LOADED = List.of("list_dreams", "find_items", GET_ITEM, "get_plan", "get_today",
-            "list_late", PREVIEW, APPLY);
+    /**
+     * D-83-7: the tools that load at once when the rest wait for the tool search. The common changes load at once
+     * too, so a request such as "create a vision area named ABC" never depends on Claude searching first.
+     */
+    public static final List<String> ALWAYS_LOADED = List.of("list_dreams", "find_items", GET_ITEM, "get_plan", "get_today",
+            "list_late", PREVIEW, APPLY, "add_vision_area", "add_dream", "add_goal", "add_step", "add_task", "update_task");
 
     /** Keys that name the item a change is about. */
     private static final List<String> ITEM_KEYS = List.of("task", "step", "goal", "dream", "item", "code", "vision_area",
