@@ -236,4 +236,14 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     await next(dialog);
     expect(within(dialog).getByRole('textbox', { name: 'What is in the way?' })).toHaveValue('Data access\nEthics form');
   });
+
+  it('offers the review with the assistant instead of the one-shot draft while its tools are on (FR-84-12, FR-84-18)', async () => {
+    vi.mocked(aiApi.getAiStatus).mockResolvedValue({ reason: 'OK', available: true, assistantTools: true } as never);
+    vi.mocked(aiApi.listAiConversations).mockResolvedValue([]);
+    const dialog = await open();
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Review my week with the assistant' }));
+    expect(within(dialog).queryByRole('button', { name: 'Draft with AI' })).not.toBeInTheDocument();
+    expect(await within(dialog).findByRole('region', { name: 'Review my week with the assistant' })).toBeInTheDocument();
+    expect(aiApi.listAiConversations).toHaveBeenCalledWith('token', { pageSection: 'REVIEW:WEEKLY:2026-12-14' });
+  });
 });

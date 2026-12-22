@@ -1,5 +1,7 @@
 import { apiClient } from './apiClient';
-import type { AssistantApprovalResult, AssistantMetrics, AssistantPermissions } from '../types/assistant';
+import type {
+  AssistantApprovalResult, AssistantApproveAllResult, AssistantEvalStatus, AssistantMetrics, AssistantPermissions,
+} from '../types/assistant';
 
 /** V83 (FR-83-08): Approve one change the assistant asked to make. */
 export function approveAssistantChange(token: string, conversationId: number, callId: number, language: string) {
@@ -27,4 +29,16 @@ export function saveAssistantPermissions(token: string, permissions: Omit<Assist
 /** V83 (FR-83-28): how the assistant's tools are used. */
 export function getAssistantMetrics(token: string, days = 30) {
   return apiClient<AssistantMetrics>(`/admin/ai/assistant-metrics?days=${days}`, { token });
+}
+
+/** V84 (FR-84-05, FR-84-06): the last run of the assistant's test set, and the warnings before turning tools on. */
+export function getAssistantEvalStatus(token: string) {
+  return apiClient<AssistantEvalStatus>('/admin/ai/assistant-eval-runs/latest', { token });
+}
+
+/** V84 (FR-84-10): approve two or three waiting changes of one reply, in order. */
+export function approveAllAssistantChanges(token: string, conversationId: number, callIds: number[], language: string) {
+  return apiClient<AssistantApproveAllResult>(`/ai/conversations/${conversationId}/approvals/approve-all`, {
+    method: 'POST', token, body: JSON.stringify({ callIds, language }),
+  });
 }

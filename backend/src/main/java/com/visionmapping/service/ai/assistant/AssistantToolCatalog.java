@@ -93,6 +93,14 @@ public class AssistantToolCatalog {
         return LABELS.getOrDefault(tool.name(), runsFreely(tool) ? UNKNOWN_LABEL : CHANGE_LABEL);
     }
 
+    /** V84 (FR-84-07): the line of a stored call, by its tool's name. */
+    public static String label(String toolName) {
+        if (AssistantToolLoop.FILL_FORM.equals(toolName)) {
+            return AssistantToolLoop.FORM_LABEL;
+        }
+        return LABELS.getOrDefault(toolName, UNKNOWN_LABEL);
+    }
+
     /** The tools in the groups an admin allows, in a stable order so the cached prompt stays the same. */
     public List<McpTool> allowed(Collection<String> groups) {
         Set<String> on = Set.copyOf(groups);

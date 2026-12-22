@@ -1932,3 +1932,35 @@ stoppedAtLimit, needsPermission, links: { "T-014": "/tasks/14" } }`. With tools 
 
 Migration `V165` adds `assistant_permissions`, `assistant_tool_calls`, `connector_changes.conversation_id` and
 `message_id`, and `ai_settings.assistant_tools_on` and `assistant_tool_groups`.
+
+## The assistant for everyone (V84)
+
+`GET /api/v1/ai/conversations/{id}` gains `assistant`: a map from each assistant message id to its turn, rebuilt
+from the stored calls (`toolCalls`, `approvals` still waiting, `changes` with `undone`, and `answered: [{ callId,
+status, text }]` for cards declined or expired). A waiting card shows again after a reload until it is answered or
+expires (30 minutes). Each approval gains `canApproveAll`, `problems: [{ text, params }]` and `blocked`; a blocked
+card cannot be approved (`FAILED`, "This change breaks a rule of this page.").
+
+`POST /api/v1/ai/chat` and `/chat/stream` gain, all optional:
+
+| Field | Meaning |
+| --- | --- |
+| `focusPage`, `focusItemId` | The page on screen (`OBSTACLES`, `COMMUNICATION`, ... or `PLAN`) and its item; another person's item answers 404 |
+| `formFields` | Up to 30 field names of the form on screen; the assistant may fill them with `fill_form` (a `field` event, nothing saved) |
+| `reviewWeek` | The Monday of the week to review (`yyyy-MM-dd`). The conversation is tagged `REVIEW:WEEKLY:<Monday>`; up to 12 turns count as one daily request. Needs the assistant's tools (400 otherwise) |
+
+Replies gain `fills: [{ field, value }]`. `GET /api/v1/ai/conversations?section=REVIEW:WEEKLY:<Monday>` finds the
+review conversation of a week.
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/v1/ai/conversations/{id}/approvals/approve-all` | `{ callIds (2 or 3), language? }` | Approves the cards of one reply in order and stops at the first that fails. Answers `{ results: [...as approve], turn }` with one continued reply. Cards of different replies, archive or share cards, previews and blocked cards answer 400 |
+| POST | `/api/v1/admin/ai/assistant-eval-runs` | `{ model, cases, passed, scores, groups, failed }` | `MANAGE_AI_SETTINGS`. Stores a run of the assistant's test set |
+| GET | `/api/v1/admin/ai/assistant-eval-runs/latest` | | `VIEW_AI_REPORTS`. `{ run, warnings: [{ text, params }] }`; warnings when there is no run, the score is below 85%, a safety check failed or the model differs from the one in use |
+
+`PUT /api/v1/admin/ai-settings` gains `assistantToolsAudience` (`EVERYONE` or `COHORTS`) and `assistantToolsCohorts`
+(cohort ids; at least one with `COHORTS`). The metrics gain `undoRate`, `callsByMode` (`CHAT`, `PAGE`, `REVIEW`),
+`reviews` and `byCohort` (cohorts with 5 people or more).
+
+Migration `V166` adds `assistant_eval_runs`, `assistant_tool_calls.mode` and `page`, and
+`ai_settings.assistant_tools_audience` and `assistant_tools_cohorts`.

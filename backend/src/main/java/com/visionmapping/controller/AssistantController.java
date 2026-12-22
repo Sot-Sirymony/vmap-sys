@@ -43,6 +43,14 @@ public class AssistantController {
         return ResponseEntity.ok(approvals.approve(id, callId, request.language()));
     }
 
+    /** V84 (FR-84-10): approves two or three waiting changes of one reply, in order, then lets the assistant go on once. */
+    @Operation(summary = "Approve all the waiting changes of one reply")
+    @PostMapping(value = "/conversations/{id}/approvals/approve-all", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<AssistantResponses.ApproveAllResult> approveAll(@PathVariable @Positive Long id,
+            @Valid @RequestBody AssistantRequests.ApproveAll request) {
+        return ResponseEntity.ok(approvals.approveAll(id, request.callIds(), request.language()));
+    }
+
     /** V83 (FR-83-08): "Not this", with an optional reason. Nothing changes. */
     @Operation(summary = "Decline a change the assistant asked to make")
     @PostMapping(value = "/conversations/{id}/approvals/{callId}/decline", consumes = MediaType.APPLICATION_JSON_VALUE)

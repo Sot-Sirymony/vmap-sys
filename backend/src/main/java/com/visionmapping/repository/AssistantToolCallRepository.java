@@ -13,6 +13,9 @@ public interface AssistantToolCallRepository extends JpaRepository<AssistantTool
 
     Optional<AssistantToolCall> findByIdAndUserId(Long id, Long userId);
 
+    /** V84 (FR-84-07): a conversation's calls, to show its cards again after a reload. */
+    List<AssistantToolCall> findByConversationIdOrderByIdAsc(Long conversationId);
+
     List<AssistantToolCall> findByMessageIdOrderByIdAsc(Long messageId);
 
     List<AssistantToolCall> findByRootMessageIdOrderByIdAsc(Long rootMessageId);

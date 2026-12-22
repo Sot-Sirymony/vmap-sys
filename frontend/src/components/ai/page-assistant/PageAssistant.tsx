@@ -27,6 +27,7 @@ import { DreamCoachChat } from '../DreamCoachChat';
 import { SuggestionRating } from '../SuggestionRating';
 import { aiOnFor, basedOn } from '../aiFocus';
 import { PageChangeCard } from './PageChangeCard';
+import { openAssistant, registerAssistantFocus } from '../assistant/assistantBridge';
 import { MESSAGE_FIELD_LABELS, OBSTACLE_FIELD_LABELS, PAGE_LABELS, helpFor } from './pageHelp';
 import { ICON_SIZE } from '../../../design/sizes';
 
@@ -88,6 +89,28 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
   formRef.current = form;
   const keepTopicRef = useRef(keepTopic);
   keepTopicRef.current = keepTopic;
+  // V84 (D-84-6, FR-84-19): while the assistant's tools are on for the person, the one Assistant takes this page.
+  const [handedOver, setHandedOver] = useState(false);
+  const handedOverRef = useRef(handedOver);
+  handedOverRef.current = handedOver;
+
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    let live = true;
+    getAiStatus(token).then((status) => live && setHandedOver(status.assistantTools === true)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!handedOver) {
+      return undefined;
+    }
+    return registerAssistantFocus({ page, itemId: current?.itemId ?? itemId, form: formRef });
+  }, [handedOver, page, itemId, current?.itemId]);
 
   // AH-FR-03: follow the participant to another item unless they keep the earlier topic.
   useEffect(() => {
@@ -97,6 +120,10 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
   }, [current?.area, current?.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openFor = useCallback((next: PageTopic) => {
+    if (handedOverRef.current) {
+      openAssistant();
+      return;
+    }
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setTopic(next);
     setKeepTopic(false);
@@ -114,7 +141,7 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
   return (
     <PageAssistantContext.Provider value={value}>
       {children}
-      {token && (
+      {token && !handedOver && (
         <>
           <Drawer
             anchor="right"

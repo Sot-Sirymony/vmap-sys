@@ -43,12 +43,16 @@ public record AiSettingsResponse(
         int planSessionLimit,
         // V83 (FR-83-25).
         boolean assistantToolsOn,
-        List<String> assistantToolGroups) {
+        List<String> assistantToolGroups,
+        // V84 (FR-84-25).
+        String assistantToolsAudience,
+        List<Long> assistantToolsCohorts) {
 
     public AiSettingsResponse {
         models = Copies.list(models);
         pagesOff = Copies.list(pagesOff);
         assistantToolGroups = Copies.list(assistantToolGroups);
+        assistantToolsCohorts = Copies.list(assistantToolsCohorts);
     }
 
 

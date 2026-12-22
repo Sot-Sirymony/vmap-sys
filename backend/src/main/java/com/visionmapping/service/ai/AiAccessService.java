@@ -48,8 +48,11 @@ public class AiAccessService {
             "ADMIN_MODULE_DRAFT", "ADMIN_TRANSLATE");
     /** V83 (D-83-7): the assistant's reply after an approval belongs to a message already counted. */
     public static final String ASSISTANT_RESUME_FEATURE = "ASSISTANT_TOOLS_RESUME";
+    /** V84 (D-84-7): the later turns of one weekly review with the assistant count as its first message. */
+    public static final String ASSISTANT_REVIEW_TURN_FEATURE = "ASSISTANT_REVIEW_TURN";
     private static final Set<String> UNCOUNTED_FEATURES = java.util.stream.Stream.concat(STAFF_FEATURES.stream(),
-            java.util.stream.Stream.of(ASSISTANT_RESUME_FEATURE)).collect(java.util.stream.Collectors.toUnmodifiableSet());
+            java.util.stream.Stream.of(ASSISTANT_RESUME_FEATURE, ASSISTANT_REVIEW_TURN_FEATURE))
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     private final EntityLookup lookup;
     private final AiSettingsService aiSettingsService;
@@ -66,8 +69,9 @@ public class AiAccessService {
         return new AiStatusResponse(reason(user, settings) == null, statusReason(user, settings),
                 user.getAiConsentAt() != null, user.getAiConsentAt(), settings.getDailyMessageLimit(), left,
                 List.copyOf(pagesOff(user, settings)),
-                // V83 (FR-83-21): the chat is "Assistant" with tools for participants when the admin switch is on.
-                settings.isAssistantToolsOn() && assistantRole(user));
+                // V83 (FR-83-21): the chat is "Assistant" with tools for participants when the admin switch is on;
+                // V84 (FR-84-25): only in the chosen cohorts when the admin chose some.
+                com.visionmapping.service.ai.assistant.AssistantAudience.on(user, settings));
     }
 
     public AiStatusResponse setConsent(boolean consent) {
@@ -131,6 +135,12 @@ public class AiAccessService {
             throw new BusinessRuleException("AI help is switched off on this page. The program's own help still works.");
         }
         return requireAvailable(user);
+    }
+
+    /** V84 (FR-84-20): whether AI help is switched off on this page, for everyone or for the person's cohort. */
+    @Transactional(readOnly = true)
+    public boolean pageOff(AppUser user, String page) {
+        return pagesOff(user, aiSettingsService.current()).contains(page);
     }
 
     private java.util.Set<String> pagesOff(AppUser user, AiSettings settings) {

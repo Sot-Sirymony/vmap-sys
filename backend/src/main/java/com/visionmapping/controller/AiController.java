@@ -66,7 +66,7 @@ public class AiController {
     @GetMapping("/conversations")
     public ResponseEntity<List<AiConversationResponse>> conversations(
             @RequestParam(required = false) @Positive Long dreamId,
-            @RequestParam(required = false) @Pattern(regexp = PlanAssistantRequest.SECTIONS + "|PAGE:[A-Z_]{1,20}(:\\d{1,12})?") String section) {
+            @RequestParam(required = false) @Pattern(regexp = PlanAssistantRequest.SECTIONS + "|PAGE:[A-Z_]{1,20}(:\\d{1,12})?|REVIEW:WEEKLY:\\d{4}-\\d{2}-\\d{2}") String section) {
         return ResponseEntity.ok(dreamCoachService.listConversations(dreamId, section));
     }
 

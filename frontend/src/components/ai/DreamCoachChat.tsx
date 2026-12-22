@@ -8,9 +8,11 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { getAiConversation, getAiStatus, rateAiMessage, streamAiMessage } from '../../api/aiApi';
-import { approveAssistantChange, declineAssistantChange } from '../../api/assistantApi';
+import { approveAllAssistantChanges, approveAssistantChange, declineAssistantChange } from '../../api/assistantApi';
 import { undoConnectorChange } from '../../api/connectorApi';
-import type { AssistantApproval, AssistantApprovalResult, AssistantChangeDone, AssistantToolLine, AssistantTurn } from '../../types/assistant';
+import type {
+  AssistantApproval, AssistantApprovalResult, AssistantChangeDone, AssistantFill, AssistantToolLine, AssistantTurn,
+} from '../../types/assistant';
 import { AssistantExtras, AssistantIntro, LinkedText, LiveToolLine } from './assistant/AssistantParts';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
@@ -36,7 +38,19 @@ type Props = {
   quickActions: string[];
   /** Starts a fresh conversation; offered when this one gets long. */
   onNewConversation?: () => void;
+  /** V84 (FR-84-14, FR-84-21): the assistant filled in a field of the form on screen. */
+  onFill?: (fill: AssistantFill) => void;
 };
+
+/** V84 (FR-84-07): the assistant's part of each reply, by reply id, as the conversation came back from the server. */
+export function extrasFrom(assistant: Record<string, AssistantTurn> | null | undefined): Record<number, AssistantTurn> {
+  const extras: Record<number, AssistantTurn> = {};
+  Object.entries(assistant ?? {}).forEach(([id, turn]) => {
+    // Fills were made when the reply came; a reload does not fill the form again.
+    extras[Number(id)] = { ...turn, fills: [] };
+  });
+  return extras;
+}
 
 /**
  * V9 (AI-FR-01 to AI-FR-06, AI-NFR-01): one Dream Coach conversation. The
@@ -45,7 +59,7 @@ type Props = {
  * copied, and can be rated.
  */
 export function DreamCoachChat({
-  token, status, onStatusChange, conversationId, onConversationChange, onSent, focus, quickActions, onNewConversation,
+  token, status, onStatusChange, conversationId, onConversationChange, onSent, focus, quickActions, onNewConversation, onFill,
 }: Props) {
   const { language } = useI18n();
   const [messages, setMessages] = useState<AiMessage[]>([]);
@@ -72,7 +86,10 @@ export function DreamCoachChat({
       return;
     }
     getAiConversation(token, conversationId)
-      .then((conversation) => setMessages(conversation.messages ?? []))
+      .then((conversation) => {
+        setMessages(conversation.messages ?? []);
+        setExtras(extrasFrom(conversation.assistant));
+      })
       .catch((loadError: unknown) => setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to open this conversation.')));
   }, [token, conversationId]);
 
@@ -104,6 +121,8 @@ export function DreamCoachChat({
       }, (event, payload) => {
         if (event === 'tool') {
           setLiveLine(payload as AssistantToolLine);
+        } else if (event === 'field') {
+          onFill?.(payload as AssistantFill);
         } else if (event === 'approval') {
           streamed.approvals.push(payload as AssistantApproval);
           setExtras((current) => ({ ...current, [STREAMING_ID]: { ...streamed } }));
@@ -151,18 +170,35 @@ export function DreamCoachChat({
       }
       const changes = result.change ? [...turn.changes, result.change] : turn.changes;
       const next = { ...current, [replyId]: { ...turn, approvals: turn.approvals.filter((item) => item.callId !== result.callId), changes } };
-      if (result.turn?.assistant) {
-        next[result.turn.reply.id] = result.turn.assistant;
-      }
       return next;
     });
-    if (result.turn) {
-      const reply = result.turn.reply;
-      setMessages((current) => [...current, reply]);
-    }
+    showTurn(result.turn);
     if (result.message && result.status !== 'APPROVED' && result.status !== 'DECLINED') {
       setError(tr(result.message));
     }
+  }
+
+  /** The assistant's next reply after the cards were answered; its fills go to the form (FR-84-14). */
+  function showTurn(turn: AiChatTurn | null) {
+    if (!turn) {
+      return;
+    }
+    const { reply, assistant: replyTurn } = turn;
+    if (replyTurn) {
+      setExtras((current) => ({ ...current, [reply.id]: replyTurn }));
+      (replyTurn.fills ?? []).forEach((fill) => onFill?.(fill));
+    }
+    setMessages((current) => [...current, reply]);
+  }
+
+  /** V84 (FR-84-10): approves the cards in order; the server stops at the first that fails. */
+  async function handleApproveAll(replyId: number, approvals: AssistantApproval[]) {
+    if (conversationId === null) {
+      return;
+    }
+    const answer = await approveAllAssistantChanges(token, conversationId, approvals.map((approval) => approval.callId), language);
+    answer.results.forEach((result) => applyResult(replyId, { ...result, turn: null }));
+    showTurn(answer.turn);
   }
 
   async function handleApprove(replyId: number, approval: AssistantApproval) {
@@ -240,6 +276,7 @@ export function DreamCoachChat({
                     onApprove={(approval) => handleApprove(message.id, approval)}
                     onDecline={(approval, reason) => handleDecline(message.id, approval, reason)}
                     onUndo={handleUndo}
+                    onApproveAll={(approvals) => handleApproveAll(message.id, approvals)}
                   />
                 </Box>
               )}

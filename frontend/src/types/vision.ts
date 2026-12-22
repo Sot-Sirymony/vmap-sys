@@ -1562,6 +1562,9 @@ export type AiSettings = {
   // V83 (FR-83-25): the assistant may use tools, from these groups.
   assistantToolsOn?: boolean;
   assistantToolGroups?: import('./assistant').AssistantToolGroup[];
+  // V84 (FR-84-25): who gets the tools: everyone, or the cohorts listed.
+  assistantToolsAudience?: 'EVERYONE' | 'COHORTS';
+  assistantToolsCohorts?: number[];
 };
 
 // V9 Phase 3: the Dream Coach.
@@ -1605,6 +1608,12 @@ export type AiFocus = {
   area?: string | null;
   itemId?: number | null;
   form?: Record<string, string> | null;
+  // V84 (FR-84-20, FR-84-21): the one Assistant opened on a page, with the form on screen it may fill in.
+  focusPage?: AssistantPage | 'PLAN' | null;
+  focusItemId?: number | null;
+  formFields?: string[] | null;
+  // V84 (FR-84-13): the Monday of the week under review with the assistant.
+  reviewWeek?: string | null;
 };
 
 // V15 (AH-FR-01): the pages that have the page assistant.
@@ -1832,6 +1841,8 @@ export type AiConversation = {
   // V11 (PB-FR-50): set for a plan assistant conversation.
   dreamId?: number | null;
   section?: AssistantSection | null;
+  // V84 (FR-84-07): the assistant's part of each reply, by reply id, when one conversation is opened.
+  assistant?: Record<string, import('./assistant').AssistantTurn> | null;
 };
 
 export type AiChatTurn = {

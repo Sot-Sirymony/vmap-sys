@@ -17,6 +17,7 @@ import { Button } from '../common/Button';
 import { AiStatusNotice } from './AiStatusNotice';
 import { DreamCoachChat } from './DreamCoachChat';
 import { assistantPageFor, focusFor, quickActionsFor } from './aiFocus';
+import { focusFields, useAssistantFocus, useAssistantOpenRequests } from './assistant/assistantBridge';
 import { ICON_SIZE } from '../../design/sizes';
 
 /**
@@ -32,6 +33,15 @@ export function DreamCoachLauncher() {
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [open, setOpen] = useState(false);
   const [conversationId, setConversationId] = useState<number | null>(null);
+  // V84 (FR-84-19 to FR-84-23): a page with its own assistant hands it to this one while tools are on.
+  const pageFocus = useAssistantFocus();
+  const openRequests = useAssistantOpenRequests();
+
+  useEffect(() => {
+    if (openRequests > 0) {
+      setOpen(true);
+    }
+  }, [openRequests]);
 
   useEffect(() => {
     if (!token) {
@@ -53,8 +63,10 @@ export function DreamCoachLauncher() {
 
   // V11 Phase 7 (PB-FR-50): the Plan page and Build my plan have the plan assistant instead, so only one assistant is on screen.
   // V15 (AH-FR-11): the same on the five pages that have the page assistant.
+  // V84 (D-84-6): with tools on, those pages hand over to this one Assistant; Build my plan keeps its own (FR-84-19).
   const planAssistantPage = pathname === '/plan' || /^\/dreams\/\d+\/build/.test(pathname) || assistantPageFor(pathname) !== null;
-  if (!token || !status || status.reason === 'OFF' || pathname.startsWith('/dream-coach') || planAssistantPage) {
+  const handedOver = status?.assistantTools === true && pageFocus !== null;
+  if (!token || !status || status.reason === 'OFF' || pathname.startsWith('/dream-coach') || (planAssistantPage && !handedOver)) {
     return null;
   }
 
@@ -101,9 +113,10 @@ export function DreamCoachLauncher() {
             onStatusChange={setStatus}
             conversationId={conversationId}
             onConversationChange={setConversationId}
-            focus={focusFor(pathname)}
+            focus={handedOver ? () => ({ ...focusFor(pathname), ...focusFields(pageFocus) }) : focusFor(pathname)}
             quickActions={quickActionsFor(pathname)}
             onNewConversation={() => setConversationId(null)}
+            onFill={handedOver ? (fill) => pageFocus?.form.current?.apply(fill.field, fill.value) : undefined}
           />
         </Box>
       </Drawer>

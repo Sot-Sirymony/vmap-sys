@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../../api/aiApi';
 import type { AiStatus } from '../../types/vision';
 import { DreamCoachLauncher } from './DreamCoachLauncher';
+import { registerAssistantFocus } from './assistant/assistantBridge';
+import { streamAiMessage } from '../../api/aiApi';
 
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ token: 'token' }) }));
 vi.mock('../../api/aiApi', () => ({
@@ -63,5 +65,25 @@ describe('DreamCoachLauncher on plan pages (V11, PB-FR-50)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     at('/dreams/4');
     expect(await screen.findByRole('button', { name: 'Open the Dream Coach' })).toBeInTheDocument();
+  });
+
+  it('on a page that hands over, shows the one Assistant with the page and its form (FR-84-19 to FR-84-21)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, assistantTools: true });
+    vi.mocked(streamAiMessage).mockRejectedValue(new Error('AI help is temporarily unavailable.'));
+    at('/obstacles');
+    await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Open the assistant' })).not.toBeInTheDocument();
+    const unregister = registerAssistantFocus({ page: 'OBSTACLES', itemId: 3, form: { current: { read: () => ({ title: 'Time' }), apply: vi.fn() } } });
+    try {
+      await userEvent.click(await screen.findByRole('button', { name: 'Open the assistant' }));
+      await userEvent.type(screen.getByLabelText('Your message'), 'Help');
+      await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+      await vi.waitFor(() => expect(streamAiMessage).toHaveBeenCalled());
+      expect(vi.mocked(streamAiMessage).mock.calls[0][4]).toEqual(expect.objectContaining({
+        page: '/obstacles', focusPage: 'OBSTACLES', focusItemId: 3, form: { title: 'Time' }, formFields: ['title'],
+      }));
+    } finally {
+      unregister();
+    }
   });
 });

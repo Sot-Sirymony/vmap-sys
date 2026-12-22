@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus, listAiConversations } from '../../../api/aiApi';
+import { useAssistantFocus, useAssistantOpenRequests } from '../assistant/assistantBridge';
 import { checkPageArea, proposePageChanges, recordPageOutcome } from '../../../api/aiPageApi';
 import type { AiStatus, AssistantPage, PageCheck } from '../../../types/vision';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton, pageSection } from './PageAssistant';
@@ -183,5 +184,25 @@ describe('Page assistant (V15 Phase 1)', () => {
   it('tags conversations by page and item', () => {
     expect(pageSection('OBSTACLES', 12)).toBe('PAGE:OBSTACLES:12');
     expect(pageSection('MODULES')).toBe('PAGE:MODULES');
+  });
+
+  it('with the assistant\'s tools on, hands the page and its form to the one Assistant (FR-84-19, D-84-6)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, assistantTools: true });
+    let seen = null as ReturnType<typeof useAssistantFocus>;
+    let opens = 0;
+    function Watcher() {
+      seen = useAssistantFocus();
+      opens = useAssistantOpenRequests();
+      return null;
+    }
+    render(<><ObstacleForm /><Watcher /></>);
+    await vi.waitFor(() => expect(seen?.page).toBe('OBSTACLES'));
+    expect(seen?.itemId).toBe(7);
+    expect(seen?.form.current?.read()).toEqual({ title: 'I keep putting off the search', rootCause: '' });
+    expect(screen.queryByRole('button', { name: 'Open the page assistant' })).not.toBeInTheDocument();
+    const before = opens;
+    await userEvent.click(screen.getByRole('button', { name: 'Help with I keep putting off the search' }));
+    expect(opens).toBe(before + 1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

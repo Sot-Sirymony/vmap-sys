@@ -17,6 +17,28 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 84.0.0 — The assistant for everyone (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0.0.md) on the answers to D-84-1 to D-84-8
+(all option A); the differences are in the BRD's build note. With **Assistant tools** off, every page is as in V83.
+
+- **Phase 2, measuring the assistant (FR-84-01 to FR-84-06):** a test set of 50 fixed cases (40 English, 10 Khmer)
+  in `backend/src/test/resources/assistant-eval/`. `AssistantEvalSetTests` checks it in every build; the paid run
+  `AssistantEvalRunTests` runs only with `ASSISTANT_EVAL_ANTHROPIC_KEY` and scores lookups, the change, the approval,
+  record text and the reply. Runs are stored (`assistant_eval_runs`) and shown on the **Assistant accuracy** card,
+  with warnings on the tools switch.
+- **Phase 3, cards that last (FR-84-07 to FR-84-11):** waiting, done and answered cards come back with the
+  conversation; **Approve all (N)** for 2 or 3 related changes of one reply, with one continued reply.
+- **Phase 4, Review my week with the assistant (FR-84-12 to FR-84-18):** on the Weekly Review, the assistant looks
+  up the week, asks each question and fills in the form with the new `fill_form` tool; follow-ups come as cards; a
+  review counts as one request for up to 12 turns. The V9 draft shows only while the tools are off.
+- **Phase 5, one Assistant and the roll-out (FR-84-19 to FR-84-28):** the page assistant's pages and the Plan page
+  hand their page, item and form to the one Assistant; Get help's rules check the cards on Obstacles and
+  Communication. Admins give the tools to everyone or to chosen cohorts; the metrics add the undo rate and use by
+  mode and by cohort. Migration `V166`.
+- **Phase 6:** Khmer drafts for every new string (`docs/km-review-v84.csv`), end-to-end tests with axe, API.md, the
+  user guide and `docs/UAT_V84.md`.
+
 ## 83.0.0 — The assistant uses the MCP tools (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 83.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v83.0.0.md) on the answers to D-83-1 to D-83-8

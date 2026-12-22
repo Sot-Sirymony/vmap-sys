@@ -23,6 +23,7 @@ import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import type { AiSettings, SwitchablePage } from '../types/vision';
 import { ApprovedResourcesCard } from '../components/ai/ApprovedResourcesCard';
+import { AssistantAccuracyCard } from '../components/ai/assistant/AssistantAccuracyCard';
 import { AssistantMetricsCard, AssistantToolsCard } from '../components/ai/assistant/AssistantAdminCards';
 import { PageMetricsCard } from '../components/ai/PageMetricsCard';
 import { PageSwitchesField } from '../components/ai/page-assistant/PageSwitchesField';
@@ -80,6 +81,7 @@ export function AiSettingsPage() {
           <GetHelpAccuracyCard token={token} />
           <PageMetricsCard token={token} />
           <AssistantToolsCard settings={settings} token={token} onChanged={setSettings} />
+          <AssistantAccuracyCard token={token} />
           <AssistantMetricsCard token={token} />
           <OptionsCard key={`${settings.model}-${settings.planModel ?? ''}-${settings.streamlineModel ?? ''}-${settings.enabled}-${settings.monthlyBudgetUsd}-${settings.dailyMessageLimit}-${settings.planSessionLimit ?? 15}-${settings.helpLines}-${settings.aiReminders}-${settings.coachingGuidelines ?? ''}-${settings.ownerRoles ?? ''}`} settings={settings} token={token} onChanged={setSettings} />
         </Stack>

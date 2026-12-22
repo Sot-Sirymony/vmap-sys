@@ -2,10 +2,12 @@ package com.visionmapping.service.ai.assistant;
 
 import com.visionmapping.dto.response.AiChatTurnResponse;
 import com.visionmapping.dto.response.AssistantResponses.ApprovalResult;
+import com.visionmapping.dto.response.AssistantResponses.ApproveAllResult;
 import com.visionmapping.dto.response.AssistantResponses.ChangeDone;
 import com.visionmapping.entity.AssistantToolCall;
 import com.visionmapping.entity.ConnectorChange;
 import com.visionmapping.exception.AiUnavailableException;
+import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.AssistantToolCallRepository;
 import com.visionmapping.repository.ConnectorChangeRepository;
@@ -17,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +38,7 @@ public class AssistantApprovalService {
 
     static final String EXPIRED = "Not done: this request expired";
     static final String ANSWERED = "This change was already answered.";
+    static final String BLOCKED = "This change breaks a rule of this page. Ask the assistant for another version.";
 
     private final AssistantToolCallRepository calls;
     private final AssistantToolCatalog catalog;
@@ -47,6 +51,56 @@ public class AssistantApprovalService {
 
     public ApprovalResult approve(Long conversationId, Long callId, @Nullable String language) {
         AssistantToolCall call = pending(conversationId, callId);
+        ApprovalResult result = approveOne(call, conversationId);
+        if (result.turn() != null || !Set.of("APPROVED", "FAILED").contains(result.status())) {
+            return result;
+        }
+        return withTurn(result, resumeIfAnswered(call, language));
+    }
+
+    /**
+     * V84 (FR-84-10, D-84-3): approves two or three single-change cards of one
+     * reply in order, as Approve on each would. It stops at the first that fails;
+     * the rest wait. The assistant goes on once, when every card is answered.
+     */
+    public ApproveAllResult approveAll(Long conversationId, List<Long> callIds, @Nullable String language) {
+        List<AssistantToolCall> cards = callIds.stream().distinct().map(id -> pending(conversationId, id)).toList();
+        Long messageId = cards.get(0).getMessageId();
+        for (AssistantToolCall card : cards) {
+            if (!messageId.equals(card.getMessageId())) {
+                throw new BusinessRuleException("Approve all takes the changes of one reply.");
+            }
+            if (!approvableTogether(card)) {
+                throw new BusinessRuleException("Approve each of these changes on its own.");
+            }
+        }
+        List<ApprovalResult> results = new ArrayList<>();
+        for (AssistantToolCall card : cards) {
+            ApprovalResult result = approveOne(card, conversationId);
+            results.add(result);
+            if (!"APPROVED".equals(result.status())) {
+                break;
+            }
+        }
+        return new ApproveAllResult(results, resumeIfAnswered(cards.get(0), language));
+    }
+
+    /** FR-84-11: a waiting single change that is not an archive, a restore or a table, and keeps the page's rules. */
+    private boolean approvableTogether(AssistantToolCall card) {
+        if (card.getStatus() != AssistantToolCall.Status.PENDING) {
+            return true;
+        }
+        Map<String, Object> shown = card.getPreview() == null ? Map.of() : runner.map(card.getPreview());
+        return AssistantToolLoop.canApproveAll(String.valueOf(shown.getOrDefault("kind", "CHANGE")), card.getToolGroup(),
+                Boolean.TRUE.equals(shown.get("blocked")));
+    }
+
+    private static ApprovalResult withTurn(ApprovalResult result, @Nullable AiChatTurnResponse turn) {
+        return new ApprovalResult(result.callId(), result.status(), result.message(), result.change(), turn);
+    }
+
+    /** Makes one change the person approved; the assistant does not go on yet. */
+    private ApprovalResult approveOne(AssistantToolCall call, Long conversationId) {
         ApprovalResult early = closedOrExpired(call);
         if (early != null) {
             return early;
@@ -55,7 +109,12 @@ public class AssistantApprovalService {
         Set<String> scopes = permissions.scopes(call.getUserId());
         ChangeDone done = null;
         String message = null;
-        if (tool == null || !tool.allowedBy(scopes::contains)) {
+        Map<String, Object> shown = call.getPreview() == null ? Map.of() : runner.map(call.getPreview());
+        if (Boolean.TRUE.equals(shown.get("blocked"))) {
+            // V84 (FR-84-22): a change that breaks a Must rule of the page it was asked on.
+            call.setStatus(AssistantToolCall.Status.REFUSED);
+            message = BLOCKED;
+        } else if (tool == null || !tool.allowedBy(scopes::contains)) {
             // FR-83-16: a box turned off since the card was shown.
             call.setStatus(AssistantToolCall.Status.REFUSED);
             message = tool == null ? "This change is no longer available."
@@ -72,12 +131,11 @@ public class AssistantApprovalService {
                 Long changeId = changes.findFirstByUserIdOrderByIdDesc(call.getUserId()).map(ConnectorChange::getId)
                         .filter(id -> id > newestBefore).orElse(null);
                 call.setChangeId(changeId);
-                done = new ChangeDone(call.getId(), changeId, call.getSummary() == null ? call.getTool() : call.getSummary());
+                done = new ChangeDone(call.getId(), changeId, call.getSummary() == null ? call.getTool() : call.getSummary(), false);
             }
         }
         finish(call);
-        return new ApprovalResult(call.getId(), done == null ? "FAILED" : "APPROVED", message, done,
-                resumeIfAnswered(call, language));
+        return new ApprovalResult(call.getId(), done == null ? "FAILED" : "APPROVED", message, done, null);
     }
 
     public ApprovalResult decline(Long conversationId, Long callId, @Nullable String reason, @Nullable String language) {
