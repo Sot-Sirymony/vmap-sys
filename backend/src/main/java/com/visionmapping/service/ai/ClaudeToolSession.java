@@ -107,7 +107,7 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
         BetaMessageAccumulator accumulator = BetaMessageAccumulator.create();
         StringBuilder seen = new StringBuilder(allText);
         boolean[] leaked = {false};
-        MessageCreateParams params = base.build().toBuilder().messages(messages).build();
+        MessageCreateParams params = base.messages(List.copyOf(messages)).build();
         try (StreamResponse<BetaRawMessageStreamEvent> response = client.beta().messages().createStreaming(params)) {
             response.stream().forEach(event -> {
                 accumulator.accumulate(event);

@@ -40,9 +40,11 @@ public class AssistantToolRunner {
     /** FR-83-05: longer tool answers are shortened before they go to Claude. */
     static final int RESULT_LIMIT = 20_000;
     static final String SHORTENED = "\n[Shortened: the answer was longer than 20,000 characters. Ask for less.]";
+    static final int MAX_LINKS = 12;
     static final String FAILED = "Something went wrong in Vision Mapping. Try again in a moment.";
 
     private final McpToolService tools;
+    private final com.visionmapping.service.connector.mcp.McpRecords records;
     private final AssistantToolCallRepository calls;
     private final ObjectMapper objectMapper;
 
@@ -117,6 +119,20 @@ public class AssistantToolRunner {
             }
         }
         return List.of();
+    }
+
+    /** FR-83-20: the app page of each item code the person owns; codes that are not theirs are left out. */
+    public Map<String, String> links(java.util.Collection<String> codes, @Nullable Authentication person) {
+        Map<String, String> links = new LinkedHashMap<>();
+        codes.stream().distinct().limit(MAX_LINKS).forEach(code -> {
+            try {
+                com.visionmapping.service.connector.mcp.McpRecords.Found found = as(person, () -> records.findByCode(code));
+                links.put(code, found.kind().path(records.id(found.record())));
+            } catch (RuntimeException notFound) {
+                // Not one of the person's codes, or not a code at all.
+            }
+        });
+        return links;
     }
 
     public String json(Object value) {

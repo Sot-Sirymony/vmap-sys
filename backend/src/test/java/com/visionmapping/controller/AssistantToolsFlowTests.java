@@ -122,6 +122,8 @@ class AssistantToolsFlowTests {
         assertThat(line.get("label").asString()).isEqualTo("Searching your plan");
         assertThat(line.get("status").asString()).isEqualTo("RAN");
         assertThat(turn.get("assistant").get("approvals")).isEmpty();
+        // FR-83-20: the code in the reply links to the task's page.
+        assertThat(turn.get("assistant").get("links").get(plan.taskCode()).asString()).isEqualTo("/tasks/" + plan.taskId());
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<ClaudeClient.ToolAnswer>> answers = ArgumentCaptor.forClass(List.class);
         verify(session).answer(answers.capture());

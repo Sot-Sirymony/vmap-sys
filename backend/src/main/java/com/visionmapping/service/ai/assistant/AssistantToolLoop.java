@@ -50,6 +50,7 @@ public class AssistantToolLoop {
     static final int MAX_PAUSES = 2;
     static final int MAX_DIRECT_CHANGES = 3;
     static final Duration APPROVAL_LIFETIME = Duration.ofMinutes(30);
+    static final java.util.regex.Pattern CODE_IN_TEXT = java.util.regex.Pattern.compile("\\b(?:VA|D|G|S|T|P)-\\d{1,6}\\b");
     public static final String STOPPED = "I stopped after 8 lookups.";
     static final String PAUSED = "Here is the change I would make. Approve it, or choose Not this.";
     static final String PAUSED_PREVIEW = "Here are the changes I would make. Apply all, or choose Not now.";
@@ -116,9 +117,10 @@ public class AssistantToolLoop {
 
     /** The reply, and what the assistant did on the way. */
     public record Outcome(ClaudeClient.Reply reply, List<Call> calls, boolean stoppedAtLimit,
-                          @Nullable String needsPermission, int pauseNumber, int directChanges) {
+                          @Nullable String needsPermission, int pauseNumber, int directChanges, Map<String, String> links) {
         public Outcome {
             calls = com.visionmapping.util.Copies.list(calls);
+            links = com.visionmapping.util.Copies.map(links);
         }
     }
 
@@ -245,7 +247,19 @@ public class AssistantToolLoop {
         }
         ClaudeClient.Reply reply = new ClaudeClient.Reply(text.toString().trim(), model, inputTokens, outputTokens,
                 refused, cutShort);
-        return new Outcome(reply, made, stopped, needsPermission, pauseNumber, directChanges);
+        java.util.LinkedHashSet<String> codes = new java.util.LinkedHashSet<>();
+        java.util.regex.Matcher inReply = CODE_IN_TEXT.matcher(reply.text());
+        while (inReply.find()) {
+            codes.add(inReply.group());
+        }
+        made.forEach(call -> {
+            codes.addAll(call.codes);
+            if (call.itemCode != null) {
+                codes.add(call.itemCode);
+            }
+        });
+        Map<String, String> links = codes.isEmpty() ? Map.of() : runner.links(codes, prepared.authentication());
+        return new Outcome(reply, made, stopped, needsPermission, pauseNumber, directChanges, links);
     }
 
     /** The card for a change: what it is, the item, and each field's old and new value (FR-83-09). */
@@ -316,7 +330,8 @@ public class AssistantToolLoop {
                 lines.add(new ToolLine(call.label, call.group, call.status.name(), call.codes));
             }
         }
-        return new AssistantTurn(lines, approvals, List.of(), outcome.stoppedAtLimit(), outcome.needsPermission());
+        return new AssistantTurn(lines, approvals, List.of(), outcome.stoppedAtLimit(), outcome.needsPermission(),
+                outcome.links());
     }
 
     static Map<String, Object> card(Call call) {

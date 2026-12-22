@@ -48,11 +48,14 @@ public final class AssistantResponses {
      * names the Account → AI box the person would have to tick, or is null.
      */
     public record AssistantTurn(List<ToolLine> toolCalls, List<Approval> approvals, List<ChangeDone> changes,
-                                boolean stoppedAtLimit, @Nullable String needsPermission) {
+                                boolean stoppedAtLimit, @Nullable String needsPermission,
+                                // FR-83-20: the app page of each item code in the reply, the lines and the cards.
+                                Map<String, String> links) {
         public AssistantTurn {
             toolCalls = Copies.list(toolCalls);
             approvals = Copies.list(approvals);
             changes = Copies.list(changes);
+            links = Copies.map(links);
         }
     }
 
