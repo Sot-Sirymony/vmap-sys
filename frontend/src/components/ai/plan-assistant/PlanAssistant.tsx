@@ -156,7 +156,7 @@ export function PlanAssistantProvider({
         </Drawer>
       )}
       {!open && !handedOver && (
-        <Fab color="primary" aria-label={tr('Open the plan assistant')} onClick={() => openFor(current)}
+        <Fab className="dream-coach-fab" color="primary" aria-label={tr('Open the plan assistant')} onClick={() => openFor(current)}
           sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
           <CoachIcon size={ICON_SIZE.bar} />
         </Fab>

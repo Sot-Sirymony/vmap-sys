@@ -221,6 +221,26 @@ answers to D-79-1 to D-79-4.
   Learn starts on the first goal and 30 days ahead.
 - **Khmer:** 59 first drafts, for review in [km-review-v79.csv](km-review-v79.csv).
 
+## 78.0.0 — Calmer pages: today's work first, one action, fewer colours (built; awaiting the usability tests, UAT and Khmer review)
+
+Implements [BRD 78.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v78.0.0.md), FR-78-01 to FR-78-12. Most of it
+was built alongside V79 and V80; the last parts were finished on 22 Dec 2026. FR-78-13 and FR-78-14 need
+real participants and are not done.
+
+- **Dashboard:** one greeting, Next up first, sections instead of stacked cards, targets in words.
+- **Obstacles:** the intro strip is gone; the counts, Get help and Follow-ups due sit in the heading, and search,
+  filters and view share one row. The list starts under 300 px down (it was about 545 px).
+- **One notice area (`PageNotices`)** on Strengths and Gaps, Assessment and Build my plan, as on Obstacles. Errors
+  stay next to the action that caused them.
+- **One solid button per page:** Export in the top bar, Sign commitment, Take the full check, Log it and Save email
+  are outline buttons now.
+- **Status:** three state colours plus neutral and blue; Steps has a Target column that says "overdue" in words; no
+  row is coloured.
+- **Coach button:** the page and plan assistants' buttons now keep room at the page foot too.
+- **Accessibility fixes:** the "Add a backup path" chip's contrast, the spoken name of "Help with this", an invalid
+  `aria-controls` on the dream page, and 10 px of sideways scroll there on phones.
+- **Checks:** `e2e/primaryActionV78.e2e.ts` covers AC-78-01 to 03, 05 and 06.
+
 ## 77.1.0 — Icons, logo and type sizes (built; awaiting UAT and Khmer review)
 
 Implements [BRD 77.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.1.0.md), phases 1 to 3, on the proposed

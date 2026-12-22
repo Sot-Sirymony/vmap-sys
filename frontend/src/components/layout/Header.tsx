@@ -239,7 +239,8 @@ export function Header() {
           <Button
             onClick={() => navigate('/import-export')}
             size="small"
-            variant="contained"
+            // V78 (FR-78-08): the page's own action is the one solid button.
+            variant="outlined"
             startIcon={<Upload size={ICON_SIZE.control} />}
             sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}
           >

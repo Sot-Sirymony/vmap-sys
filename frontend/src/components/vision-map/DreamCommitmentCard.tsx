@@ -85,7 +85,8 @@ export function DreamCommitmentCard({ dream, token, defaultName, onChanged }: {
             </label>
             {error && <Alert severity="error">{error}</Alert>}
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button type="submit" disabled={saving}>{saving ? t('Saving…') : t('Sign commitment')}</Button>
+              {/* V78 (FR-78-08): Build my plan is the dream page's one solid button. */}
+              <Button type="submit" variant="secondary" disabled={saving}>{saving ? t('Saving…') : t('Sign commitment')}</Button>
               {editing && <Button variant="secondary" onClick={() => setEditing(false)}>{t('Cancel')}</Button>}
             </Box>
           </Box>

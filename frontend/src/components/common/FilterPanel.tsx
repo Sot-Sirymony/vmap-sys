@@ -17,6 +17,8 @@ type FilterPanelProps = {
    * With it, the other filters sit behind the "Filters" button on desktop too.
    */
   lead?: ReactNode;
+  /** V78 (FR-78-05): view controls that share the search row, so the list starts higher. */
+  tail?: ReactNode;
 };
 
 /**
@@ -26,7 +28,7 @@ type FilterPanelProps = {
  * is what a phone shows above the fold. The toggle is display:none on
  * desktop, which is also what keeps the open/closed state harmless there.
  */
-export function FilterPanel({ children, activeCount = 0, lead }: FilterPanelProps) {
+export function FilterPanel({ children, activeCount = 0, lead, tail }: FilterPanelProps) {
   // FR-70-06: a compact panel starts open when a filter is already narrowing the list.
   const [open, setOpen] = useState(Boolean(lead) && activeCount > 0);
   const contentId = useId();
@@ -50,7 +52,7 @@ export function FilterPanel({ children, activeCount = 0, lead }: FilterPanelProp
   );
   return (
     <Card className={lead ? 'filter-panel filter-panel--compact' : 'filter-panel'}>
-      {lead ? <div className="filter-panel-head">{lead}{toggle}</div> : toggle}
+      {lead ? <div className="filter-panel-head">{lead}{toggle}{tail}</div> : toggle}
       <div id={contentId} className={`filter-bar flex-row${open ? '' : ' filter-bar--collapsed'}`}>
         {children}
       </div>

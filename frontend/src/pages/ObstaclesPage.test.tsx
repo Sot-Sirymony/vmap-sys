@@ -549,11 +549,12 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       expect(within(await screen.findByRole('dialog', { name: 'Get help' })).getByText('For: No time on weekdays')).toBeInTheDocument();
     });
 
-    it('shows the journey header with the follow-ups due', async () => {
+    it('shows Get help and the follow-ups due beside the title, with no intro strip (V78 FR-78-05)', async () => {
       vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([{ type: 'MESSAGE', recordId: 3 }]);
       renderPage(<ObstaclesPage />);
       expect(await screen.findByRole('link', { name: 'Follow-ups due (1)' })).toBeInTheDocument();
-      expect(screen.getByText('Obstacles: what is in your way. Start from Get help when you are stuck.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Get help' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Getting unstuck' })).not.toBeInTheDocument();
     });
 
     it('shows each obstacle as a card on a phone (FR-48-18)', async () => {

@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PageNotices } from '../components/common/PageNotices';
 import { Pencil, RotateCcw, X } from 'lucide-react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
@@ -517,17 +518,21 @@ export function StrengthsPage() {
                 {t('Added items matter a lot. Add an example or change it with Edit.')}
               </Typography>
 
-              {moved && (
-                <Alert severity="success" onClose={() => setMoved(false)}
-                  action={<Button variant="secondary" onClick={() => navigate(MY_INNER_BLOCKERS_PATH)}>{t('View it')}</Button>}>
-                  {t('Moved to My inner blockers. The old item is archived here.')}
-                </Alert>
-              )}
+              {/* V78 (FR-78-06): the standing notices share one area; the error stays an alert. */}
+              <PageNotices notices={[
+                moved && {
+                  key: 'moved',
+                  text: t('Moved to My inner blockers. The old item is archived here.'),
+                  action: <Button variant="text" onClick={() => navigate(MY_INNER_BLOCKERS_PATH)}>{t('View it')}</Button>,
+                  onClose: () => setMoved(false),
+                },
+                Boolean(notice) && { key: 'notice', text: notice, onClose: () => setNotice('') },
+                profile.retakeSuggested && {
+                  key: 'retake',
+                  text: t('Your last snapshot is 12 weeks old or more. Look at your list again and save a new snapshot.'),
+                },
+              ]} />
               {actionError && <Alert severity="error">{t(actionError)}</Alert>}
-              {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
-              {profile.retakeSuggested && (
-                <Alert severity="info">{t('Your last snapshot is 12 weeks old or more. Look at your list again and save a new snapshot.')}</Alert>
-              )}
 
               {(suggestions.length > 0 || showInnerBlockerHint) && (
                 <Box component="section" aria-label={t('Suggestions')} sx={{ display: 'grid', gap: 1 }}>

@@ -186,3 +186,5 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-20 | Sidebar uses the V77 mock's icon set, its blue-disc mark and Nunito Sans whatever font the pages use | Product owner asked to follow the mock; the brand mark stays on sign-in, shared pages and the favicon. |
 | 2026-12-20 | V77.1: one logo (brand VM mark) everywhere; the V77 sidebar blue disc is retired | BRD V77.1.0 D-77.1-1; one mark from sign-in to home-screen icon. |
 | 2026-12-20 | V77.1: concept icons app-wide, four icon sizes, seven type tokens, Nunito Sans default, 12px minimum (13px Khmer) | D-77.1-3 to D-77.1-8; enforced in no-hardcoded-style.test.ts. |
+| 2026-12-22 | V78: one solid button per page, the top bar included; Export is an outline button | BRD V78.0.0 FR-78-08; `e2e/primaryActionV78.e2e.ts` checks every main page. |
+| 2026-12-22 | V78: standing notices share one `PageNotices` area above the content; errors stay by their cause | FR-78-05, FR-78-06. |

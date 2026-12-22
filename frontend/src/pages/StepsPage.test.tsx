@@ -67,6 +67,12 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     expect(within(row('Search literature')).getByText(/overdue/i)).toBeInTheDocument();
   });
 
+  it('opens the backup path from the chip on a step without one (GS-FR-07)', async () => {
+    renderPage(<StepsPage />);
+    await userEvent.click((await screen.findAllByText('Add a backup path'))[0]);
+    expect(await screen.findByRole('dialog', { name: /^Backup path for/ })).toBeInTheDocument();
+  });
+
   it('creates a step under a goal with owner, order, target date and the complex flag, then continues the order', async () => {
     renderPage(<StepsPage />, { auth: { user: { id: 1, fullName: 'Sok Dara', email: 'dara@example.com', role: 'USER' } } });
     await screen.findByText('Search literature', { selector: 'td *, td' });

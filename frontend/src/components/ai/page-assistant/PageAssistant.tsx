@@ -158,7 +158,7 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
             )}
           </Drawer>
           {!open && (
-            <Fab color="primary" aria-label={tr('Open the page assistant')} onClick={() => openFor(current ?? PAGE_TOPIC)}
+            <Fab className="dream-coach-fab" color="primary" aria-label={tr('Open the page assistant')} onClick={() => openFor(current ?? PAGE_TOPIC)}
               sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
               <CoachIcon size={ICON_SIZE.bar} />
             </Fab>
@@ -189,7 +189,9 @@ export function HelpWithThis({ area, itemId, title, label, compact = false }: Re
   if (!context) {
     return null;
   }
-  const ariaLabel = tr('Help with {topic}', { topic: label ?? title ?? tr('this') });
+  const topic = label ?? title;
+  // WCAG 2.5.3: the spoken name starts with the words on the button, so "Help with this" can be said to press it.
+  const ariaLabel = topic ? `${tr('Help with this')}: ${topic}` : tr('Help with this');
   const handleClick = (event: { preventDefault: () => void; stopPropagation: () => void }) => {
     // A Help button inside a clickable row or label must not also trigger it.
     event.preventDefault();
