@@ -270,12 +270,20 @@ public class DreamCoachService {
         turns.add(new ClaudeClient.Turn(true, text));
         String system = CoachingGuidelines.system(language, firstName(user.getFullName()), settings.getCoachingGuidelines())
                 + "\n\n" + contextText;
+        if (scope.toolsOff() && assistantLoop.active(user, FEATURE)) {
+            system = system + "\n\n" + TOOLS_OFF;
+        }
         // V15 (AH-NFR-02): page assistant answers use the simple-task model where the admin has set one.
         String model = pageRequest != null && settings.getPlanModel() != null ? settings.getPlanModel() : settings.getModel();
         return new Prepared(user, apiKey, model, settings.getMonthlyBudgetUsd(), settings.getHelpLines(),
                 conversationId, text, language, system, List.copyOf(turns), sources, false, feature, dreamId, section,
                 PlanSessionContext.current(), authentication, scope);
     }
+
+    /** The person turned "Work with my plan" off: they get the coach, who points them to the switch for a change. */
+    static final String TOOLS_OFF = "The person has turned off \"Work with my plan\" for this message, so you cannot look up "
+            + "or change their plan now. If they ask you to add, change, archive or restore something, say in one line that "
+            + "they can turn on \"Work with my plan\" to make this change, and never say it is done.";
 
     /** V84: a weekly review conversation's tag: REVIEW:WEEKLY: and the Monday of the week. */
     public static final String REVIEW_PREFIX = "REVIEW:WEEKLY:";
@@ -303,6 +311,9 @@ public class DreamCoachService {
             }
             return AssistantScope.review(week);
         }
+        if (Boolean.FALSE.equals(request.useTools())) {
+            return AssistantScope.COACH;
+        }
         if (request.focusPage() == null) {
             return AssistantScope.CHAT;
         }
@@ -319,7 +330,7 @@ public class DreamCoachService {
         if (prepared.crisis()) {
             return crisisTurn(prepared);
         }
-        if (assistantLoop.active(prepared.user(), prepared.feature())) {
+        if (usesTools(prepared)) {
             return withTools(prepared, null, text -> { }, (name, data) -> { });
         }
         return complete(prepared, call(prepared,
@@ -339,7 +350,7 @@ public class DreamCoachService {
         if (prepared.crisis()) {
             return crisisTurn(prepared);
         }
-        if (assistantLoop.active(prepared.user(), prepared.feature())) {
+        if (usesTools(prepared)) {
             MarkerFilter filter = new MarkerFilter(onText);
             AiChatTurnResponse turn = withTools(prepared, null, filter, onEvent);
             filter.finish();
@@ -351,6 +362,11 @@ public class DreamCoachService {
                 () -> claudeClient.stream(prepared.apiKey(), prepared.model(), prepared.system(), prepared.turns(), filter));
         filter.finish();
         return complete(prepared, reply);
+    }
+
+    /** The tools are on for the person and they did not turn "Work with my plan" off for this message. */
+    private boolean usesTools(Prepared prepared) {
+        return !prepared.scope().toolsOff() && assistantLoop.active(prepared.user(), prepared.feature());
     }
 
     /**

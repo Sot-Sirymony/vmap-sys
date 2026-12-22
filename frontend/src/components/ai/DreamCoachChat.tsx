@@ -14,6 +14,8 @@ import type {
   AssistantApproval, AssistantApprovalResult, AssistantChangeDone, AssistantFill, AssistantToolLine, AssistantTurn,
 } from '../../types/assistant';
 import { AssistantExtras, AssistantIntro, LinkedText, LiveToolLine } from './assistant/AssistantParts';
+import { WorkWithPlanSwitch } from './assistant/WorkWithPlanSwitch';
+import { useWorkWithPlan } from './assistant/workWithPlan';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import type { AiChatTurn, AiFocus, AiMessage, AiStatus } from '../../types/vision';
@@ -35,6 +37,8 @@ type Props = {
   onSent?: (turn: AiChatTurn) => void;
   /** What is on screen. V15: a function is read when a message is sent, so the page assistant sends the form as it is then. */
   focus: AiFocus | (() => AiFocus);
+  // Off for the weekly review, which always works with the plan.
+  toolsSwitch?: boolean;
   quickActions: string[];
   /** Starts a fresh conversation; offered when this one gets long. */
   onNewConversation?: () => void;
@@ -60,6 +64,7 @@ export function extrasFrom(assistant: Record<string, AssistantTurn> | null | und
  */
 export function DreamCoachChat({
   token, status, onStatusChange, conversationId, onConversationChange, onSent, focus, quickActions, onNewConversation, onFill,
+  toolsSwitch = true,
 }: Props) {
   const { language } = useI18n();
   const [messages, setMessages] = useState<AiMessage[]>([]);
@@ -71,7 +76,10 @@ export function DreamCoachChat({
   const [extras, setExtras] = useState<Record<number, AssistantTurn>>({});
   const [liveLine, setLiveLine] = useState<AssistantToolLine | null>(null);
   const stopRef = useRef<AbortController | null>(null);
-  const assistant = status.assistantTools === true;
+  const workWithPlan = useWorkWithPlan();
+  const hasTools = status.assistantTools === true;
+  // The person's "Work with my plan" switch: off, this message goes to the coach without tools.
+  const assistant = hasTools && (!toolsSwitch || workWithPlan);
   // The conversation this component just created; no need to reload it.
   const createdHere = useRef<number | null>(null);
 
@@ -115,7 +123,7 @@ export function DreamCoachChat({
     stopRef.current = stop;
     const streamed: AssistantTurn = { toolCalls: [], approvals: [], changes: [], stoppedAtLimit: false, needsPermission: null, links: {} };
     try {
-      const turn = await streamAiMessage(token, conversationId, message, language, typeof focus === 'function' ? focus() : focus, (piece) => {
+      const turn = await streamAiMessage(token, conversationId, message, language, withSwitch(typeof focus === 'function' ? focus() : focus), (piece) => {
         setLiveLine(null);
         setMessages((current) => current.map((item) => (item.id === STREAMING_ID ? { ...item, content: item.content + piece } : item)));
       }, (event, payload) => {
@@ -245,8 +253,14 @@ export function DreamCoachChat({
 
   const canSend = status.available;
 
+  /** The switch is sent only where it shows, so the server keeps its own choice everywhere else. */
+  function withSwitch(base: AiFocus): AiFocus {
+    return hasTools && toolsSwitch ? { ...base, useTools: workWithPlan } : base;
+  }
+
   return (
     <Stack spacing={1.5}>
+      {hasTools && toolsSwitch && <WorkWithPlanSwitch disabled={sending} />}
       {assistant && <AssistantIntro />}
       <Box aria-live="polite" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {messages.length === 0 && (

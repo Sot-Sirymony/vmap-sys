@@ -21,6 +21,7 @@ import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import type { AiConversation, AiStatus } from '../types/vision';
 import { AiStatusNotice } from '../components/ai/AiStatusNotice';
+import { useWorkWithPlan } from '../components/ai/assistant/workWithPlan';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -30,6 +31,7 @@ import { ICON_SIZE } from '../design/sizes';
  */
 export function DreamCoachPage() {
   const { token } = useAuth();
+  const workWithPlan = useWorkWithPlan();
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [conversations, setConversations] = useState<AiConversation[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -83,7 +85,7 @@ export function DreamCoachPage() {
   }
 
   return (
-    <PageSection title={status?.assistantTools ? tr('Assistant') : tr('Dream Coach')} subtitle={tr('An AI assistant for your dreams, goals and next steps')}>
+    <PageSection title={status?.assistantTools && workWithPlan ? tr('Assistant') : tr('Dream Coach')} subtitle={tr('An AI assistant for your dreams, goals and next steps')}>
       {!status && !error && <Loading />}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {status && token && (

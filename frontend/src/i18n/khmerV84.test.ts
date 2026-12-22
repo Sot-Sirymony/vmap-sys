@@ -15,6 +15,7 @@ const CHANGED = [
   'components/ai/assistant/AssistantAccuracyCard.tsx',
   'components/reviews/GuidedWeeklyReview.tsx',
   'components/reviews/ReviewWithAssistant.tsx',
+  'components/ai/assistant/WorkWithPlanSwitch.tsx',
 ];
 
 /** The metric rows and mode lines passed to tr() by name (FR-84-28). */

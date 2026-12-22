@@ -109,4 +109,40 @@ for (const language of ['en', 'km'] as const) {
     await expect(dialog.getByRole('textbox', { name: en ? 'What would you do differently?' : 'តើអ្នកនឹងធ្វើអ្វីខុសពីមុន?' })).toHaveValue('Book bank calls early');
     await expectNoAccessibilityViolations(page);
   });
+
+  test(`Work with my plan switches the tools off and on, by keyboard (${language})`, async ({ page }) => {
+    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await standInForClaude(page);
+    const bodies: { useTools?: boolean }[] = [];
+    await page.route('**/ai/chat/stream', (route) => {
+      bodies.push(route.request().postDataJSON() as { useTools?: boolean });
+      return route.fallback();
+    });
+    await signIn(page, seed.email);
+    await page.goto('/dream-coach');
+    await settle(page);
+
+    const toggle = page.getByRole('switch', { name: en ? 'Work with my plan (MCP)' : 'ធ្វើការជាមួយផែនការរបស់ខ្ញុំ (MCP)' });
+    await expect(toggle).toBeChecked();
+    await expect(page.getByRole('heading', { name: en ? 'Assistant' : 'ជំនួយការ', exact: true })).toBeVisible();
+    await expectNoAccessibilityViolations(page);
+
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    await expect(toggle).not.toBeChecked();
+    await expect(page.getByText(en ? 'Off: just talking; your plan is not used.' : 'បិទ៖ គ្រាន់តែជជែក មិនប្រើផែនការរបស់អ្នកទេ។')).toBeVisible();
+    await expect(page.getByRole('heading', { name: en ? 'Dream Coach' : 'គ្រូបង្វឹកក្តីស្រមៃ', exact: true })).toBeVisible();
+    await expectNoAccessibilityViolations(page);
+
+    const box = page.getByRole('textbox').last();
+    await box.focus();
+    await page.keyboard.type('Create a vision area named ABC');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => bodies.length).toBe(1);
+    expect(bodies[0].useTools).toBe(false);
+
+    await page.reload();
+    await settle(page);
+    await expect(page.getByRole('switch', { name: en ? 'Work with my plan (MCP)' : 'ធ្វើការជាមួយផែនការរបស់ខ្ញុំ (MCP)' })).not.toBeChecked();
+  });
 }

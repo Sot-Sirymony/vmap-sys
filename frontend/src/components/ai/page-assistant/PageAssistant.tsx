@@ -431,6 +431,7 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
             )}
           </Box>
           <DreamCoachChat
+            toolsSwitch={false}
             token={token}
             status={status}
             onStatusChange={setStatus}
