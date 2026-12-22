@@ -8,6 +8,10 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { getAiConversation, getAiStatus, rateAiMessage, streamAiMessage } from '../../api/aiApi';
+import { approveAssistantChange, declineAssistantChange } from '../../api/assistantApi';
+import { undoConnectorChange } from '../../api/connectorApi';
+import type { AssistantApproval, AssistantApprovalResult, AssistantChangeDone, AssistantToolLine, AssistantTurn } from '../../types/assistant';
+import { AssistantExtras, AssistantIntro, LinkedText, LiveToolLine } from './assistant/AssistantParts';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import type { AiChatTurn, AiFocus, AiMessage, AiStatus } from '../../types/vision';
@@ -49,6 +53,11 @@ export function DreamCoachChat({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+  // V83: what the assistant did under each reply, by reply id; and the line shown while it looks something up.
+  const [extras, setExtras] = useState<Record<number, AssistantTurn>>({});
+  const [liveLine, setLiveLine] = useState<AssistantToolLine | null>(null);
+  const stopRef = useRef<AbortController | null>(null);
+  const assistant = status.assistantTools === true;
   // The conversation this component just created; no need to reload it.
   const createdHere = useRef<number | null>(null);
 
@@ -56,6 +65,7 @@ export function DreamCoachChat({
     setError('');
     if (conversationId === null) {
       setMessages([]);
+      setExtras({});
       return;
     }
     if (conversationId === createdHere.current) {
@@ -84,11 +94,27 @@ export function DreamCoachChat({
       { id: PENDING_ID, role: 'USER', content: message, createdAt: now },
       { id: STREAMING_ID, role: 'ASSISTANT', content: '', createdAt: now },
     ]);
+    const stop = new AbortController();
+    stopRef.current = stop;
+    const streamed: AssistantTurn = { toolCalls: [], approvals: [], changes: [], stoppedAtLimit: false, needsPermission: null, links: {} };
     try {
       const turn = await streamAiMessage(token, conversationId, message, language, typeof focus === 'function' ? focus() : focus, (piece) => {
+        setLiveLine(null);
         setMessages((current) => current.map((item) => (item.id === STREAMING_ID ? { ...item, content: item.content + piece } : item)));
-      });
+      }, (event, payload) => {
+        if (event === 'tool') {
+          setLiveLine(payload as AssistantToolLine);
+        } else if (event === 'approval') {
+          streamed.approvals.push(payload as AssistantApproval);
+          setExtras((current) => ({ ...current, [STREAMING_ID]: { ...streamed } }));
+        }
+      }, stop.signal);
       setMessages((current) => [...current.filter((item) => item.id >= 0), turn.participantMessage, turn.reply]);
+      setExtras((current) => {
+        const next = { ...current };
+        delete next[STREAMING_ID];
+        return turn.assistant ? { ...next, [turn.reply.id]: turn.assistant } : next;
+      });
       if (turn.conversationId !== conversationId) {
         createdHere.current = turn.conversationId;
         onConversationChange(turn.conversationId);
@@ -97,11 +123,65 @@ export function DreamCoachChat({
       onStatusChange({ ...status, messagesLeftToday: Math.max(0, status.messagesLeftToday - 1) });
     } catch (sendError) {
       setMessages((current) => current.filter((item) => item.id >= 0));
+      setExtras((current) => {
+        const next = { ...current };
+        delete next[STREAMING_ID];
+        return next;
+      });
       setDraft(message);
-      setError(sendError instanceof Error ? tr(sendError.message) : tr('AI help is temporarily unavailable.'));
-      getAiStatus(token).then(onStatusChange).catch(() => undefined);
+      if (stop.signal.aborted) {
+        setError(tr('Stopped. Nothing was changed.'));
+      } else {
+        setError(sendError instanceof Error ? tr(sendError.message) : tr('AI help is temporarily unavailable.'));
+        getAiStatus(token).then(onStatusChange).catch(() => undefined);
+      }
     } finally {
+      stopRef.current = null;
+      setLiveLine(null);
       setSending(false);
+    }
+  }
+
+  /** FR-83-12: after an answer, the card goes, the change shows, and the reply carries on once every card is answered. */
+  function applyResult(replyId: number, result: AssistantApprovalResult) {
+    setExtras((current) => {
+      const turn = current[replyId];
+      if (!turn) {
+        return current;
+      }
+      const changes = result.change ? [...turn.changes, result.change] : turn.changes;
+      const next = { ...current, [replyId]: { ...turn, approvals: turn.approvals.filter((item) => item.callId !== result.callId), changes } };
+      if (result.turn?.assistant) {
+        next[result.turn.reply.id] = result.turn.assistant;
+      }
+      return next;
+    });
+    if (result.turn) {
+      const reply = result.turn.reply;
+      setMessages((current) => [...current, reply]);
+    }
+    if (result.message && result.status !== 'APPROVED' && result.status !== 'DECLINED') {
+      setError(tr(result.message));
+    }
+  }
+
+  async function handleApprove(replyId: number, approval: AssistantApproval) {
+    if (conversationId === null) {
+      return;
+    }
+    applyResult(replyId, await approveAssistantChange(token, conversationId, approval.callId, language));
+  }
+
+  async function handleDecline(replyId: number, approval: AssistantApproval, reason: string) {
+    if (conversationId === null) {
+      return;
+    }
+    applyResult(replyId, await declineAssistantChange(token, conversationId, approval.callId, reason, language));
+  }
+
+  async function handleUndo(change: AssistantChangeDone) {
+    if (change.changeId !== null) {
+      await undoConnectorChange(token, change.changeId);
     }
   }
 
@@ -117,9 +197,9 @@ export function DreamCoachChat({
     }
   }
 
-  async function handleRate(message: AiMessage, rating: number) {
+  async function handleRate(message: AiMessage, rating: number, comment?: string) {
     try {
-      const saved = await rateAiMessage(token, message.id, message.rating === rating ? 0 : rating);
+      const saved = await rateAiMessage(token, message.id, message.rating === rating && !comment ? 0 : rating, comment);
       setMessages((current) => current.map((item) => (item.id === saved.id ? saved : item)));
     } catch (rateError) {
       setError(rateError instanceof Error ? tr(rateError.message) : tr('Unable to save this.'));
@@ -130,6 +210,7 @@ export function DreamCoachChat({
 
   return (
     <Stack spacing={1.5}>
+      {assistant && <AssistantIntro />}
       <Box aria-live="polite" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {messages.length === 0 && (
           <Box>
@@ -141,9 +222,30 @@ export function DreamCoachChat({
             </Box>
           </Box>
         )}
-        {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} onRate={(rating) => void handleRate(message, rating)} />
-        ))}
+        {messages.map((message) => {
+          const turn = extras[message.id];
+          return (
+            <Box key={message.id} sx={{ display: 'flex', flexDirection: 'column' }}>
+              <MessageBubble
+                message={message}
+                links={turn?.links ?? {}}
+                usedTools={(turn?.toolCalls.length ?? 0) > 0 || (turn?.changes.length ?? 0) > 0}
+                onRate={(rating, comment) => void handleRate(message, rating, comment)}
+              />
+              {turn && (
+                <Box sx={{ alignSelf: 'flex-start', maxWidth: '88%', width: '100%' }}>
+                  <AssistantExtras
+                    turn={turn}
+                    onApprove={(approval) => handleApprove(message.id, approval)}
+                    onDecline={(approval, reason) => handleDecline(message.id, approval, reason)}
+                    onUndo={handleUndo}
+                  />
+                </Box>
+              )}
+            </Box>
+          );
+        })}
+        {sending && assistant && <LiveToolLine line={liveLine} />}
         <div ref={endRef} />
       </Box>
       {error && <Alert severity="error">{error}</Alert>}
@@ -170,7 +272,7 @@ export function DreamCoachChat({
           size="small"
           value={draft}
           disabled={!canSend}
-          placeholder={canSend ? tr('Ask the Dream Coach…') : ''}
+          placeholder={canSend ? (assistant ? tr('Ask the assistant…') : tr('Ask the Dream Coach…')) : ''}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
           slotProps={{ htmlInput: { 'aria-label': tr('Your message'), maxLength: 4000 } }}
@@ -179,17 +281,32 @@ export function DreamCoachChat({
           <Typography variant="caption" color="text.secondary">
             {canSend ? tr('{count} AI requests left today', { count: status.messagesLeftToday }) : ''}
           </Typography>
-          <Button type="submit" disabled={!canSend || sending || !draft.trim()}>{sending ? tr('The Dream Coach is thinking…') : tr('Send')}</Button>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+            {sending && assistant && (
+              <Button variant="text" onClick={() => stopRef.current?.abort()}>{tr('Stop')}</Button>
+            )}
+            <Button type="submit" disabled={!canSend || sending || !draft.trim()}>{sending ? tr('The Dream Coach is thinking…') : tr('Send')}</Button>
+          </Box>
         </Box>
       </Box>
       <Typography variant="caption" color="text.secondary">
-        {tr('The Dream Coach can make mistakes. Check important details, and talk to your coach about big decisions. Nothing is saved to your plan unless you do it yourself.')}
+        {assistant
+          ? tr('The assistant can make mistakes. Check important details. It changes your plan only after you approve, and every change can be undone for 7 days.')
+          : tr('The Dream Coach can make mistakes. Check important details, and talk to your coach about big decisions. Nothing is saved to your plan unless you do it yourself.')}
       </Typography>
     </Stack>
   );
 }
 
-function MessageBubble({ message, onRate }: { message: AiMessage; onRate: (rating: number) => void }) {
+type BubbleProps = {
+  message: AiMessage;
+  links: Record<string, string>;
+  /** V83: the reply looked things up or changed something, so "It did the wrong thing" is offered after a thumbs down. */
+  usedTools: boolean;
+  onRate: (rating: number, comment?: string) => void;
+};
+
+function MessageBubble({ message, links, usedTools, onRate }: BubbleProps) {
   const [copied, setCopied] = useState(false);
   const mine = message.role === 'USER';
   if (!mine && message.safetyFlag === 'CRISIS') {
@@ -225,7 +342,9 @@ function MessageBubble({ message, onRate }: { message: AiMessage; onRate: (ratin
           overflowWrap: 'anywhere',
         }}
       >
-        <Typography variant="body2">{message.content || (streaming ? tr('The Dream Coach is thinking…') : '')}</Typography>
+        <Typography variant="body2">
+          {message.content ? <LinkedText text={message.content} links={links} /> : (streaming ? tr('The Dream Coach is thinking…') : '')}
+        </Typography>
       </Box>
       {!mine && message.id > 0 && (
         <Box sx={{ display: 'flex', gap: 0.5, mt: 0.25, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -239,6 +358,9 @@ function MessageBubble({ message, onRate }: { message: AiMessage; onRate: (ratin
             <Copy size={ICON_SIZE.inline} />
           </IconButton>
           {reason && <Typography variant="caption" color="text.secondary">{reason}</Typography>}
+          {usedTools && message.rating === -1 && (
+            <Button variant="text" onClick={() => onRate(-1, 'It did the wrong thing')}>{tr('It did the wrong thing')}</Button>
+          )}
         </Box>
       )}
     </Box>

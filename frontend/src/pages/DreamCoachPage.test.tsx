@@ -58,7 +58,7 @@ describe('DreamCoachPage (V9 Phases 3 and 4)', () => {
     await userEvent.type(await screen.findByLabelText('Your message'), 'Open a bakery');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('What would')).toBeInTheDocument();
-    expect(streamAiMessage).toHaveBeenCalledWith('token', null, 'Open a bakery', 'en', { page: '/dream-coach' }, expect.any(Function));
+    expect(streamAiMessage).toHaveBeenCalledWith('token', null, 'Open a bakery', 'en', { page: '/dream-coach' }, expect.any(Function), expect.any(Function), expect.any(AbortSignal));
 
     finish(turn);
     expect(await screen.findByText('What would success look like?')).toBeInTheDocument();

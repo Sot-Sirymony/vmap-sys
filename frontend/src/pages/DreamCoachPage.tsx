@@ -83,7 +83,7 @@ export function DreamCoachPage() {
   }
 
   return (
-    <PageSection title={tr('Dream Coach')} subtitle={tr('An AI assistant for your dreams, goals and next steps')}>
+    <PageSection title={status?.assistantTools ? tr('Assistant') : tr('Dream Coach')} subtitle={tr('An AI assistant for your dreams, goals and next steps')}>
       {!status && !error && <Loading />}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {status && token && (
