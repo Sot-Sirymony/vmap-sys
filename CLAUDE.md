@@ -103,6 +103,35 @@ Always follow these rules:
 
 ---
 
+## Working Alongside Other Agents
+
+Two or more agents develop this project at the same time, each on its own branch, and each reaches `main` only
+through a pull request. Current branches: `mony070` and `mony69`. Never commit or push to `main` directly.
+
+1. **Start fresh.** Before starting a new piece of work, run `git fetch origin && git merge origin/main` on your
+   branch. Do it again just before opening a pull request, and fix any conflict on your branch, never on `main`.
+2. **Merge small and often.** Open a pull request as soon as a phase or feature passes its checks; do not let a branch
+   run for weeks.
+3. **Check before merging.** Run `git merge-tree --write-tree origin/main HEAD`; any `CONFLICT` line means merge
+   `origin/main` into your branch first and run the tests again.
+4. **Stay in your area.** Work on the pages and modules of your own task. If you must change a file another agent is
+   likely changing, keep the change small and say so in the pull request.
+5. **Shared files: add, do not rewrite.**
+   - `frontend/src/i18n/km.ts`: add your strings as one block at the end, under its own `// V<number> ...` comment.
+     Never reorder or reformat other entries.
+   - `docs/CHANGELOG.md`, `docs/API.md`, `docs/USER_GUIDE.md`: add your own section; do not edit another agent's.
+   - `nav-items.ts` and `App.tsx`: add your lines; do not move other entries.
+6. **Migration numbers.** Flyway numbers must be unique. Just before merging, check the highest
+   `backend/src/main/resources/db/migration/V*.sql` on `origin/main`; if another branch took your number, rename yours
+   to the next free one.
+7. **Generated files are regenerated, not hand-merged.** After merging `main`, rebuild the upgrade baselines
+   (`openapi.json`, `mcp.json`; see `UpgradeBaselineFlowTests`) and the API contract snapshot
+   (`npx vitest run src/api/apiContract.test.ts -u`).
+8. **Merge only when green.** Merge a pull request only when every CI check passes, Sonar included, on a branch that
+   already contains the latest `main`. Use squash merge.
+
+---
+
 ## First Action
 
 Start by inspecting the current project folder.
