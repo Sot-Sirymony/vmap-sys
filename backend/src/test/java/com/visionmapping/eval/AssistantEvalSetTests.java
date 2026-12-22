@@ -117,4 +117,18 @@ class AssistantEvalSetTests {
             }
         }
     }
+
+    @Test
+    void theCommonChangesLoadAtOnceSoTheyNeverWaitForTheToolSearch() throws Exception {
+        // A request such as "create a vision area named ABC" must reach its tool without a search (D-83-7).
+        List<String> common = List.of("add_vision_area", "add_dream", "add_goal", "add_step", "add_task", "update_task");
+        assertThat(AssistantToolCatalog.ALWAYS_LOADED).containsAll(common);
+        AssistantToolCatalog.ALWAYS_LOADED.forEach(name -> assertThat(catalog.find(name)).as(name).isNotNull());
+        for (AssistantEvalSet.Case sample : AssistantEvalSet.load().cases()) {
+            if (sample.change() != null && common.contains(sample.change().tool())) {
+                assertThat(AssistantToolCatalog.ALWAYS_LOADED).as(sample.id() + " loads its tool at once")
+                        .contains(sample.change().tool().split("\\|"));
+            }
+        }
+    }
 }
