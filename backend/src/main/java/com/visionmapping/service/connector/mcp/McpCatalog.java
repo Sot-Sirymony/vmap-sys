@@ -102,21 +102,22 @@ public class McpCatalog {
      * connector call (Undo in the app) the person acts for themselves.
      */
     public void requireAccess(McpCatalogKind kind, boolean write) {
-        if (!(currentAuthentication() instanceof ConnectorAuthentication)) {
+        boolean assistant = AssistantCallContext.current() != null;
+        if (!assistant && !(currentAuthentication() instanceof ConnectorAuthentication)) {
             return;
         }
         if (kind.reflection()) {
             if (!hasScope(ConnectorScopes.REFLECTIONS)) {
-                throw new McpToolException(NEEDS_REFLECTIONS);
+                throw new McpToolException(assistant ? AssistantNotices.needs(ConnectorScopes.REFLECTIONS) : NEEDS_REFLECTIONS);
             }
             if (kind.extraScope() != null && !hasScope(kind.extraScope())) {
-                throw new McpToolException(NEEDS_CRITICISM);
+                throw new McpToolException(assistant ? AssistantNotices.needs(kind.extraScope()) : NEEDS_CRITICISM);
             }
             if (lookup.currentUser().getAiConsentAt() == null) {
                 throw new McpToolException(NEEDS_CONSENT);
             }
         } else if (write && !hasScope(ConnectorScopes.PLAN_WRITE)) {
-            throw new McpToolException(NEEDS_WRITE);
+            throw new McpToolException(assistant ? AssistantNotices.needs(ConnectorScopes.PLAN_WRITE) : NEEDS_WRITE);
         }
     }
 
@@ -126,6 +127,11 @@ public class McpCatalog {
 
     /** Whether the calling connection holds a scope; outside a connector call the person acts for themselves. */
     static boolean scopeAllowed(String scope) {
+        AssistantCallContext.Call assistant = AssistantCallContext.current();
+        if (assistant != null) {
+            // V83 (FR-83-15): the person's assistant permissions, not a connection's scopes.
+            return assistant.scopes().contains(scope);
+        }
         Authentication authentication = currentAuthentication();
         return !(authentication instanceof ConnectorAuthentication connector) || connector.hasScope(scope);
     }

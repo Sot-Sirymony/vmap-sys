@@ -167,6 +167,9 @@ class AccessControlSweepTests {
     private AiMessageRepository aiMessageRepository;
 
     @Autowired
+    private com.visionmapping.repository.AssistantToolCallRepository assistantToolCallRepository;
+
+    @Autowired
     private CoachCommentRepository coachCommentRepository;
 
     @Autowired
@@ -296,6 +299,11 @@ class AccessControlSweepTests {
                 .user(owner).targetType(CoachCommentTarget.GENERAL).body("Well done").build());
         ownerIds.put("ai/conversations", conversation.getId());
         ownerIds.put("ai/messages", message.getId());
+        // V83: a change the assistant waits to have approved, in the owner's conversation.
+        ownerIds.put("assistant-calls", assistantToolCallRepository.save(com.visionmapping.entity.AssistantToolCall.builder()
+                .userId(owner.getId()).conversationId(conversation.getId()).messageId(message.getId())
+                .tool("update_task").toolGroup("PLAN_CHANGES").status(com.visionmapping.entity.AssistantToolCall.Status.PENDING)
+                .pauseNumber(1).pendingInput("{}").startedAt(java.time.Instant.now()).build()).getId());
         ownerIds.put("coach-comments", comment.getId());
         // V11: a plan builder answer to rate and report outcomes on.
         AiUsageLog planAnswer = aiUsageLogRepository.save(AiUsageLog.builder().user(owner).feature("GOAL_BUILDER")
@@ -651,6 +659,7 @@ class AccessControlSweepTests {
             case "helperId" -> ownerIds.get("helpers");
             // V51 FR-51-04: a report series is named after its first report.
             case "seriesId" -> ownerIds.get("reports/saved");
+            case "callId" -> ownerIds.get("assistant-calls");
             case "id" -> ownerIds.get(pattern.substring("/api/".length(), pattern.indexOf("/{id}")));
             default -> null;
         };

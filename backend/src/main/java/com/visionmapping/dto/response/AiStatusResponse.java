@@ -15,7 +15,9 @@ public record AiStatusResponse(
         int dailyLimit,
         int messagesLeftToday,
         // V15 (AH-FR-57): pages where an admin has turned the page assistant and helpers off for this person.
-        List<String> pagesOff) {
+        List<String> pagesOff,
+        // V83 (FR-83-21): the Dream Coach chat is the Assistant, with tools.
+        boolean assistantTools) {
 
     public AiStatusResponse {
         pagesOff = com.visionmapping.util.Copies.list(pagesOff);

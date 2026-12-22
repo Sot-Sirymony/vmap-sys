@@ -20,12 +20,14 @@ import com.visionmapping.repository.AiConversationRepository;
 import com.visionmapping.repository.AiMessageRepository;
 import com.visionmapping.repository.AiUsageLogRepository;
 import com.visionmapping.service.AiSettingsService;
+import com.visionmapping.service.ai.assistant.AssistantToolLoop;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Copies;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +49,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 public class DreamCoachService {
 
-    static final String FEATURE = "DREAM_COACH_CHAT";
+    public static final String FEATURE = "DREAM_COACH_CHAT";
     /** Earlier messages sent with each request; older ones stay in the history only. */
     static final int HISTORY_TURNS = 20;
     private static final BigDecimal ALERT_SHARE = new BigDecimal("0.80");
@@ -66,6 +68,7 @@ public class DreamCoachService {
     private final PlanSessionGuard sessionGuard;
     private final Clock clock;
     private final TransactionTemplate transactions;
+    private final AssistantToolLoop assistantLoop;
 
     @Transactional(readOnly = true)
     /**
@@ -156,17 +159,31 @@ public class DreamCoachService {
     public record Prepared(AppUser user, String apiKey, String model, BigDecimal budget, String helpLines,
                            Long conversationId, String text, String language, String system,
                            List<ClaudeClient.Turn> turns, List<String> sources, boolean crisis,
-                           String feature, Long dreamId, String section, String planSessionKey) {
+                           String feature, Long dreamId, String section, String planSessionKey,
+                           // V83: the person's sign-in, so the assistant's tools run as them on the stream's thread.
+                           org.springframework.security.core.@Nullable Authentication authentication) {
         public Prepared {
             turns = Copies.list(turns);
             sources = Copies.list(sources);
         }
-    
+
+        /** V83 (D-83-7): the same message, logged under another feature. */
+        public Prepared withFeature(String other) {
+            return new Prepared(user, apiKey, model, budget, helpLines, conversationId, text, language, system, turns,
+                    sources, crisis, other, dreamId, section, planSessionKey, authentication);
+        }
+
     }
 
     @Transactional(readOnly = true)
     public Prepared prepare(AiChatRequest request) {
+        return prepare(request, false);
+    }
+
+    private Prepared prepare(AiChatRequest request, boolean resuming) {
         AppUser user = lookup.currentUser();
+        org.springframework.security.core.Authentication authentication =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         // V11 Phase 7: a plan assistant message is about one section of one of the participant's dreams.
         boolean assistant = request.section() != null;
         // V15 Phase 1: a page assistant message is about one area of one of the five pages.
@@ -186,14 +203,16 @@ public class DreamCoachService {
         Long dreamId = assistant ? request.dreamId() : null;
         String section = assistant ? request.section() : pageRequest != null ? pageSection(pageRequest) : null;
         // V15 (AH-FR-57): a page assistant message also needs its page switched on.
-        String apiKey = pageRequest != null ? accessService.requireAvailable(user, pageRequest.page()) : accessService.requireAvailable(user);
+        String apiKey = pageRequest != null ? accessService.requireAvailable(user, pageRequest.page())
+                : resuming ? accessService.requireAvailableToResume(user) : accessService.requireAvailable(user);
         String language = request.language() == null ? "en" : request.language();
         String text = request.message().trim();
         AiSettings settings = aiSettingsService.current();
         Long conversationId = request.conversationId() == null ? null : owned(request.conversationId()).getId();
         if (AiSafety.looksLikeCrisis(text)) {
             return new Prepared(user, apiKey, settings.getModel(), settings.getMonthlyBudgetUsd(), settings.getHelpLines(),
-                    conversationId, text, language, null, List.of(), List.of(), true, feature, dreamId, section, null);
+                    conversationId, text, language, null, List.of(), List.of(), true, feature, dreamId, section, null,
+                    authentication);
         }
         String contextText;
         List<String> sources;
@@ -226,7 +245,7 @@ public class DreamCoachService {
         String model = pageRequest != null && settings.getPlanModel() != null ? settings.getPlanModel() : settings.getModel();
         return new Prepared(user, apiKey, model, settings.getMonthlyBudgetUsd(), settings.getHelpLines(),
                 conversationId, text, language, system, List.copyOf(turns), sources, false, feature, dreamId, section,
-                PlanSessionContext.current());
+                PlanSessionContext.current(), authentication);
     }
 
     public AiChatTurnResponse send(AiChatRequest request) {
@@ -234,14 +253,31 @@ public class DreamCoachService {
         if (prepared.crisis()) {
             return crisisTurn(prepared);
         }
+        if (assistantLoop.active(prepared.user(), prepared.feature())) {
+            return withTools(prepared, null, text -> { }, (name, data) -> { });
+        }
         return complete(prepared, call(prepared,
                 () -> claudeClient.send(prepared.apiKey(), prepared.model(), prepared.system(), prepared.turns())));
     }
 
     /** AI-NFR-01: like send, but passes each piece of the reply to onText as it arrives. */
     public AiChatTurnResponse stream(Prepared prepared, Consumer<String> onText) {
+        return stream(prepared, onText, (name, data) -> { });
+    }
+
+    /**
+     * V83 (FR-83-22): with the assistant's tools, onEvent also gets a "tool"
+     * event as each lookup starts and an "approval" event for each change card.
+     */
+    public AiChatTurnResponse stream(Prepared prepared, Consumer<String> onText, BiConsumer<String, Object> onEvent) {
         if (prepared.crisis()) {
             return crisisTurn(prepared);
+        }
+        if (assistantLoop.active(prepared.user(), prepared.feature())) {
+            MarkerFilter filter = new MarkerFilter(onText);
+            AiChatTurnResponse turn = withTools(prepared, null, filter, onEvent);
+            filter.finish();
+            return turn;
         }
         // Holds back the start of the reply until it is clear it is not the crisis marker.
         MarkerFilter filter = new MarkerFilter(onText);
@@ -249,6 +285,46 @@ public class DreamCoachService {
                 () -> claudeClient.stream(prepared.apiKey(), prepared.model(), prepared.system(), prepared.turns(), filter));
         filter.finish();
         return complete(prepared, reply);
+    }
+
+    /**
+     * V83 (FR-83-01): the reply with tools. The person's message is logged once
+     * under ASSISTANT_TOOLS with the tokens of every request in the loop (D-83-7).
+     */
+    private AiChatTurnResponse withTools(Prepared prepared, AssistantToolLoop.@Nullable Resume resume,
+                                         Consumer<String> onText, BiConsumer<String, Object> onEvent) {
+        Prepared tooled = resume == null ? prepared.withFeature(AssistantToolLoop.FEATURE) : prepared;
+        AssistantToolLoop.Outcome outcome;
+        try {
+            outcome = assistantLoop.run(tooled, resume, onText, onEvent);
+        } catch (AiUnavailableException exception) {
+            usageLogRepository.save(log(tooled, tooled.model(), 0, 0, AiOutcome.ERROR));
+            throw exception;
+        }
+        AiChatTurnResponse turn = complete(tooled, outcome.reply());
+        var assistant = assistantLoop.record(prepared.user().getId(), outcome, turn, resume);
+        assistant.approvals().forEach(approval -> onEvent.accept("approval", approval));
+        return turn.withAssistant(assistant);
+    }
+
+    /**
+     * V83 (FR-83-11): the assistant's next reply once the person answered every
+     * change card of a reply. text ("Approved: ..." or "Not this: ...") is saved
+     * as their message, and the reply does not count toward the daily limit.
+     */
+    public AiChatTurnResponse resume(Long conversationId, String text, String language, AssistantToolLoop.Resume resume) {
+        AiChatRequest request = new AiChatRequest(conversationId, text, language, null, null, null, null, null, null,
+                null, null, null, null);
+        Prepared prepared = java.util.Objects.requireNonNull(transactions.execute(status -> prepare(request, true)))
+                .withFeature(AiAccessService.ASSISTANT_RESUME_FEATURE);
+        if (prepared.crisis()) {
+            return crisisTurn(prepared);
+        }
+        if (!assistantLoop.active(prepared.user(), prepared.feature())) {
+            return complete(prepared, call(prepared,
+                    () -> claudeClient.send(prepared.apiKey(), prepared.model(), prepared.system(), prepared.turns())));
+        }
+        return withTools(prepared, resume, ignored -> { }, (name, data) -> { });
     }
 
     /** Runs one request to Claude, logging it as an error when Claude is unavailable. */

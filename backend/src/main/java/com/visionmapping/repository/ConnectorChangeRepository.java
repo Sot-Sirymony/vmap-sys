@@ -19,6 +19,12 @@ public interface ConnectorChangeRepository extends JpaRepository<ConnectorChange
 
     Optional<ConnectorChange> findByIdAndUserId(Long id, Long userId);
 
+    /** V83 (FR-83-11): the newest change, to find the one an approved assistant change made. */
+    Optional<ConnectorChange> findFirstByUserIdOrderByIdDesc(Long userId);
+
+    /** V83 (FR-83-28): assistant changes since a time, for the admin metrics. */
+    List<ConnectorChange> findByAppNameAndChangedAtAfter(String appName, Instant since);
+
     /** NFR-72.1-04: archives through Claude in the last hour. */
     long countByUserIdAndActionAndChangedAtAfter(Long userId, String action, Instant since);
 

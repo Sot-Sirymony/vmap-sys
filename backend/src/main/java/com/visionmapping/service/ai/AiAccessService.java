@@ -46,6 +46,10 @@ public class AiAccessService {
     /** Coach and admin requests are work for many people, so they do not use the person's own daily limit. */
     public static final Set<String> STAFF_FEATURES = Set.of("COACH_SUMMARY", "COACH_FEEDBACK", "COACH_COHORT",
             "ADMIN_MODULE_DRAFT", "ADMIN_TRANSLATE");
+    /** V83 (D-83-7): the assistant's reply after an approval belongs to a message already counted. */
+    public static final String ASSISTANT_RESUME_FEATURE = "ASSISTANT_TOOLS_RESUME";
+    private static final Set<String> UNCOUNTED_FEATURES = java.util.stream.Stream.concat(STAFF_FEATURES.stream(),
+            java.util.stream.Stream.of(ASSISTANT_RESUME_FEATURE)).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     private final EntityLookup lookup;
     private final AiSettingsService aiSettingsService;
@@ -61,7 +65,9 @@ public class AiAccessService {
         int left = Math.max(0, settings.getDailyMessageLimit() - (int) sentToday(user));
         return new AiStatusResponse(reason(user, settings) == null, statusReason(user, settings),
                 user.getAiConsentAt() != null, user.getAiConsentAt(), settings.getDailyMessageLimit(), left,
-                List.copyOf(pagesOff(user, settings)));
+                List.copyOf(pagesOff(user, settings)),
+                // V83 (FR-83-21): the chat is "Assistant" with tools for participants when the admin switch is on.
+                settings.isAssistantToolsOn() && assistantRole(user));
     }
 
     public AiStatusResponse setConsent(boolean consent) {
@@ -91,6 +97,28 @@ public class AiAccessService {
                     secondsUntilTomorrow());
             default -> throw new AiUnavailableException();
         }
+    }
+
+    /** V83 (D-83-8): coaches and admins get no assistant tools; they work for many people. */
+    public static boolean assistantRole(AppUser user) {
+        return !com.visionmapping.entity.enums.UserRole.COACH.name().equals(user.getRole())
+                && !com.visionmapping.entity.enums.UserRole.ADMIN.name().equals(user.getRole());
+    }
+
+    /**
+     * V83 (D-83-7): the checks for the assistant's reply after an approval. The
+     * person's message was already counted, so the daily limit does not stop it.
+     */
+    @Transactional(readOnly = true)
+    public String requireAvailableToResume(AppUser user) {
+        String reason = reason(user, aiSettingsService.current());
+        if (reason == null || DAILY_LIMIT.equals(reason)) {
+            return aiSettingsService.activeApiKey();
+        }
+        if (NO_CONSENT.equals(reason)) {
+            throw new BusinessRuleException("Turn on AI consent in Account settings to use the Dream Coach.");
+        }
+        throw new AiUnavailableException();
     }
 
     /**
@@ -156,7 +184,7 @@ public class AiAccessService {
     private long sentToday(AppUser user) {
         Instant dayStart = LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
         return usageLogRepository.countByUser_IdAndCreatedAtGreaterThanEqualAndOutcomeInAndFeatureNotIn(
-                user.getId(), dayStart, COUNTED, STAFF_FEATURES);
+                user.getId(), dayStart, COUNTED, UNCOUNTED_FEATURES);
     }
 
     /**

@@ -359,7 +359,15 @@ public class McpSupport {
         Long grantId = null;
         String appName = "Claude";
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof ConnectorAuthentication connector) {
+        Long conversationId = null;
+        Long messageId = null;
+        AssistantCallContext.Call assistant = AssistantCallContext.current();
+        if (assistant != null) {
+            // V83 (FR-83-12): the in-app assistant, with the conversation and reply it came from.
+            appName = AssistantCallContext.APP_NAME;
+            conversationId = assistant.conversationId();
+            messageId = assistant.messageId();
+        } else if (authentication instanceof ConnectorAuthentication connector) {
             grantId = connector.access().grant().getId();
             appName = connector.access().grant().getClient().getName();
         }
@@ -377,6 +385,8 @@ public class McpSupport {
                 .beforeValues(diff == null ? null : merge.write(diff.before()))
                 .afterValues(diff == null ? null : merge.write(diff.after()))
                 .batchId(batchId)
+                .conversationId(conversationId)
+                .messageId(messageId)
                 .build());
     }
 

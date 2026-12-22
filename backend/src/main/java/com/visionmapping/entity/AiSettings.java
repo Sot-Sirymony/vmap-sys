@@ -97,4 +97,12 @@ public class AiSettings extends BaseAuditableEntity {
     // V31 v2 (DC-FR-66): extra owner roles the R-07 owner check accepts; one per line or comma-separated.
     @Column(name = "owner_roles", length = 2000)
     private String ownerRoles;
+
+    /** V83 (FR-83-25): the assistant may use tools in the Dream Coach chat. Off by default. */
+    @Column(name = "assistant_tools_on", nullable = false)
+    private boolean assistantToolsOn;
+
+    /** V83 (FR-83-26): the tool groups the assistant may use, comma-separated. */
+    @Column(name = "assistant_tool_groups", nullable = false, length = 200)
+    private String assistantToolGroups = "PLAN_READ,PLAN_CHANGES,TODAY,RECORDS,INSIGHTS,ARCHIVE";
 }

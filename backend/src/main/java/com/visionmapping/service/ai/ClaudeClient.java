@@ -46,13 +46,46 @@ public class ClaudeClient {
     static final long MAX_TOKENS = 4096;
     /** Room for a full set of goals or steps plus the thinking behind them. */
     static final long STRUCTURED_MAX_TOKENS = 16000;
-    private static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";
-    private static final Set<String> MODELS_WITH_FALLBACK = Set.of("claude-opus-5-5", "claude-sonnet-5-5");
+    static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";
+    static final Set<String> MODELS_WITH_FALLBACK = Set.of("claude-opus-5-5", "claude-sonnet-5-5");
 
     public record Turn(boolean fromParticipant, String text) {
     }
 
     public record Reply(String text, String model, long inputTokens, long outputTokens, boolean refused, boolean cutShort) {
+    }
+
+    /** V83: a tool the assistant may use, with its JSON input schema. */
+    public record ToolDef(String name, String description, java.util.Map<String, Object> inputSchema) {
+        public ToolDef {
+            inputSchema = com.visionmapping.util.Copies.map(inputSchema);
+        }
+    }
+
+    /** V83: a tool Claude asked to use, with its input. */
+    public record ToolUse(String id, String name, java.util.Map<String, Object> input) {
+        public ToolUse {
+            input = com.visionmapping.util.Copies.map(input);
+        }
+    }
+
+    /** V83: what a tool answered, sent back to Claude. */
+    public record ToolAnswer(String toolUseId, String content, boolean error) {
+    }
+
+    /** V83: one reply in the tool loop: text, and the tools Claude wants to use next (none when it is done). */
+    public record ToolStep(String text, List<ToolUse> uses, String model, long inputTokens, long outputTokens,
+                           boolean refused, boolean cutShort) {
+        public ToolStep {
+            uses = com.visionmapping.util.Copies.list(uses);
+        }
+    }
+
+    /** V83 (FR-83-01): one message to the assistant with tools; see {@link ClaudeToolSession}. */
+    public interface ToolSession {
+        ToolStep next(Consumer<String> onText);
+
+        void answer(List<ToolAnswer> answers);
     }
 
     /**
@@ -167,6 +200,15 @@ public class ClaudeClient {
             log.error("Could not read the Claude stream for model {}", model, exception);
             throw new AiUnavailableException();
         }
+    }
+
+    /**
+     * V83 (FR-83-01): starts a tool loop for one message. alwaysLoaded names the
+     * tools that load at once when the rest wait for the tool search.
+     */
+    public ToolSession toolSession(String apiKey, String model, String system, List<Turn> turns, List<ToolDef> tools,
+                                   List<String> alwaysLoaded) {
+        return new ClaudeToolSession(client(apiKey), model, system, turns, tools, alwaysLoaded, checkValues.get());
     }
 
     public record Structured<T>(T value, String model, long inputTokens, long outputTokens, boolean refused) {
