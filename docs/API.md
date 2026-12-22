@@ -1986,4 +1986,19 @@ person or organisation becomes a partner To contact and its Helper; any other ki
 of another user answers 404 and nothing is saved. The result gains `helperIds`, which `POST /api/ai/plan/undo` takes
 with `partnerIds` and `obstacleIds` and archives.
 
+Phase 2 (tasks), also optional and without a migration:
+
+| Where | Field | Meaning |
+| --- | --- | --- |
+| step | `coverAnswer` | `YES`, `NOT_YET` or empty: is the step done when its tasks are |
+| step | `makeComplex` | For a step with `existingId`: mark it complex on add, only when it gets new tasks. No other field of a saved step is changed |
+| step | `tasks[]` | Now up to 40 |
+| task | `reason` | Why the AI suggested the task; never saved to the plan |
+| task | `gap` | What keeps the task from starting, in the same shape as a step's gap |
+| task | `confirmOwner`, `oneTask` | The user's answers still open, or given, about the task |
+
+Add makes a task with a `gap` (or one an older draft has as `BLOCKED` with a reason) `BLOCKED`, with `blockerReason` set to
+the gap's note and an Open obstacle on the task. The result gains `complexStepIds`; undo takes it and makes those steps
+simple again. `sortOrder` of a new task is one more than the highest in its step, archived tasks included.
+
 Draft check: new kinds `GAP_NO_NOTE` (R-05, Must) and `WAITS_IN_LOOP` (R-04, Must); `GAP_NO_HELPER` is now advice (R-06, Info).

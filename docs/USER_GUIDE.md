@@ -1782,3 +1782,19 @@ or organisation is added to your partners as **To contact**; anything else new i
 Plan added screen archives what was made and leaves the partners and helpers you already had.
 
 A draft you started earlier opens with its risks and resources as gaps on the steps. A risk that had no step asks for one.
+
+### Tasks (V76)
+
+1. **Tasks** shows one step at a time. Steps that need tasks come first. A simple step says **Break into tasks**; you can
+   do this for a step already in your plan too. It becomes a complex step when you add the plan.
+2. Type under **One task per line** and press Enter, or paste a list of up to 20 lines. A step can have 40 new tasks.
+3. Below each task choose its owner, date, hours and priority. **Confirm owner** means the AI thinks someone else does this
+   task; choose who. If a date is after the step's date, the task says so and offers the step's date.
+4. The **⋮** menu holds the rest: **Can't start yet**, move, merge, notes and **Remove**. Remove can be undone for 10 seconds.
+5. **Can't start yet** asks what is missing, as for a step. When you add the plan, the task is Blocked for that reason and
+   shows in Today's Stuck group.
+6. "This might be two tasks" is only a hint. **Split** makes two; **It's one task** hides it.
+7. With AI on, **Suggest tasks for {n} steps without tasks** works through the steps one by one. You can cancel at any time.
+8. Say whether the step is done when its tasks are. **Next step without tasks** goes to the next one.
+
+Tasks keep this order on the vision map, in the step's record, and on the **Tasks** page when it shows one step.

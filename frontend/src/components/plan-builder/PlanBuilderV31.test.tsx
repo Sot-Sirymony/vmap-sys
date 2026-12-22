@@ -100,19 +100,24 @@ describe('Build my plan, V31 accuracy check', () => {
     expect(screen.getByRole('textbox', { name: "How you'll know it's done" })).toBeInTheDocument();
   });
 
-  it('asks for a reason when a task is set to Blocked (DC-FR-38)', async () => {
+  it("asks what is missing when a task can't start yet (DC-FR-38, FR-76-25)", async () => {
     const initial = addTask(updateGoal(draft(), 'g1', {}), 'g1', 's1', { ...emptyTask(), key: 't1', title: 'Search PubMed' });
     const complex = { ...initial, goals: initial.goals.map((goal) => ({ ...goal, steps: goal.steps.map((step) => ({ ...step, complex: true })) })) };
     render(<Harness initial={complex} stage="tasks" />);
     expect(current().goals[0].steps[0].tasks[0].status).toBe('NOT_STARTED');
-    expect(screen.queryByRole('textbox', { name: 'What is in the way?' })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Status' }));
-    await userEvent.click(screen.getByRole('option', { name: 'Blocked' }));
-    expect(current().goals[0].steps[0].tasks[0].status).toBe('BLOCKED');
-    expect(screen.getByText('A blocked task needs a reason.')).toBeInTheDocument();
-    await userEvent.type(screen.getByRole('textbox', { name: 'What is in the way?' }), 'No library card');
-    expect(current().goals[0].steps[0].tasks[0].blockerReason).toBe('No library card');
+    // V76 (FR-76-20, FR-76-25): no status field; a task that can't start yet says what is missing.
+    expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More for Search PubMed' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: "Can't start yet" }));
+    const sheet = await screen.findByRole('dialog', { name: 'What keeps "Search PubMed" from starting?' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save gap' }));
+    expect(within(sheet).getByText('Say what exactly is missing.')).toBeInTheDocument();
+    await userEvent.type(within(sheet).getByRole('textbox', { name: 'What exactly?' }), 'No library card');
+    await userEvent.click(within(sheet).getByRole('combobox', { name: 'What kind of thing is missing?' }));
+    await userEvent.click(screen.getAllByRole('option')[0]);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save gap' }));
+    expect(current().goals[0].steps[0].tasks[0].gap).toMatchObject({ note: 'No library card' });
   });
 
   it('blocks adding on a Must fix and needs each Worth a look item accepted (DC-FR-52, DC-FR-53, FR-53-16)', async () => {

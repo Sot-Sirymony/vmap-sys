@@ -36,7 +36,7 @@ import { StepsStage } from '../components/plan-builder/StepsStage';
 import { TasksStage } from '../components/plan-builder/TasksStage';
 import { WhenStage } from '../components/plan-builder/WhenStage';
 import { FocusContext, type FocusRequest, useFocusField } from '../components/plan-builder/focus';
-import { type Problem, planProblems, stageMarks, visibleProblems } from '../components/plan-builder/problems';
+import { type FixTarget, type Problem, planProblems, stageMarks, visibleProblems } from '../components/plan-builder/problems';
 import { useLeaveGuard } from '../components/plan-builder/useLeaveGuard';
 import { useRuleCheck } from '../components/plan-builder/useRuleCheck';
 import {
@@ -283,18 +283,23 @@ export function PlanBuilderPage() {
   }
 
   /** V53 (FR-53-05): opens the stage and goal of a problem, then focuses its field. */
-  function showMe(problem: Problem) {
+  function showTarget(target: FixTarget) {
     setFixesOpen(false);
-    goTo(problem.target.stage);
-    if (problem.target.goalKey) {
-      setActiveGoal(problem.target.goalKey);
+    goTo(target.stage);
+    if (target.goalKey) {
+      setActiveGoal(target.goalKey);
     }
-    setFocus((current) => ({ target: problem.target, seq: (current?.seq ?? 0) + 1 }));
+    setFocus((current) => ({ target, seq: (current?.seq ?? 0) + 1 }));
   }
+  const showMe = (problem: Problem) => showTarget(problem.target);
   useFocusField(focus);
 
   /** V76 (FR-76-10): a row of the gaps summary opens its goal, step and gap. */
-  function openGap(goalKey: string, gapKey: string) {
+  function openGap(goalKey: string, gapKey: string, taskKey?: string) {
+    if (taskKey) {
+      showTarget({ stage: 'TASKS', goalKey, itemKey: taskKey, field: 'gap' });
+      return;
+    }
     setActiveGoal(goalKey);
     setFocus((current) => ({ target: { stage: 'STEPS', goalKey, itemKey: gapKey, field: 'gap' }, seq: (current?.seq ?? 0) + 1 }));
   }

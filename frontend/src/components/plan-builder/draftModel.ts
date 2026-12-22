@@ -5,6 +5,7 @@
 export * from './draftCore';
 export * from './draftHelpers';
 export * from './draftGaps';
+export * from './draftTasks';
 export * from './draftFixes';
 export * from './draftSchedule';
 export * from './draftArrange';

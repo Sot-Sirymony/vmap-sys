@@ -157,7 +157,95 @@ class PlanBuilderGapFlowTests {
         assertThat(archived("helpers", theirHelper)).isFalse();
     }
 
+    /** AC-76-08, FR-76-25: a task that can't start yet is added as Blocked with an Open obstacle on it; Undo archives both. */
+    @Test
+    void aTaskThatCannotStartYetIsBlockedWithAnObstacleOnTheTask() throws Exception {
+        String user = register(email("task-gap"));
+        long dreamId = dream(user);
+        long mary = partner(user, "Aunt Mary", "Aunt", "FINANCIAL", "ACTIVE");
+        Map<String, Object> waiting = task("Book the room", 1);
+        waiting.put("gap", gap("the key from the office", "PARTNER", true, List.of(Map.of("partnerId", mary, "name", "Aunt Mary"))));
+        waiting.put("reason", "A room is needed first");
+        // A draft saved before V76 has only a status and a reason.
+        Map<String, Object> old = task("Print the posters", 2);
+        old.put("status", "BLOCKED");
+        old.put("blockerReason", "p".repeat(300));
+        Map<String, Object> complex = step("s1", "Show it", null);
+        complex.put("complex", true);
+        complex.put("coverAnswer", "NOT_YET");
+        complex.put("tasks", List.of(waiting, task("Invite people", 3), old));
+        saveDraft(user, dreamId, List.of(complex)).andExpect(status().isOk());
+
+        JsonNode added = add(user, dreamId);
+        assertThat(added.get("obstacleIds")).hasSize(2);
+        long taskId = added.get("taskIds").get(0).asLong();
+        mockMvc.perform(get("/api/tasks/" + taskId).header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$.status").value("BLOCKED")).andExpect(jsonPath("$.sortOrder").value(0))
+                .andExpect(jsonPath("$.blockerReason").value("the key from the office"));
+        mockMvc.perform(get("/api/obstacles/" + added.get("obstacleIds").get(0).asLong()).header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.relatedTaskId").value(taskId))
+                .andExpect(jsonPath("$.obstacleType").value("PARTNER")).andExpect(jsonPath("$.helpers.length()").value(1));
+        mockMvc.perform(get("/api/tasks/" + added.get("taskIds").get(1).asLong()).header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$.status").value("NOT_STARTED")).andExpect(jsonPath("$.sortOrder").value(1));
+        mockMvc.perform(get("/api/obstacles/" + added.get("obstacleIds").get(1).asLong()).header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$.title").value("p".repeat(220))).andExpect(jsonPath("$.obstacleType").value("OTHER"));
+
+        send(post("/api/ai/plan/undo"), user, undoOf(added)).andExpect(status().isNoContent());
+        added.get("taskIds").forEach(id -> assertThat(archived("task_items", id.asLong())).isTrue());
+        added.get("obstacleIds").forEach(id -> assertThat(archived("obstacles", id.asLong())).isTrue());
+    }
+
+    /** AC-76-05 (D-76-5): tasks on a saved simple step make it complex on Add plan and nothing else; Undo makes it simple again. */
+    @Test
+    void tasksOnASavedStepMakeItComplexAndFollowTheTasksThatAreThere() throws Exception {
+        String user = register(email("complex"));
+        long dreamId = dream(user);
+        saveDraft(user, dreamId, List.of(step("s1", "Edit the film", null), step("s2", "Show it", null))).andExpect(status().isOk());
+        JsonNode first = add(user, dreamId);
+        long goalId = first.get("goalIds").get(0).asLong();
+        long stepId = first.get("stepIds").get(0).asLong();
+        long untouched = first.get("stepIds").get(1).asLong();
+        // One saved task is archived: its place is not given out again (FR-76-28).
+        for (String title : List.of("First cut", "Old idea")) {
+            send(post("/api/tasks"), user, Map.of("stepId", stepId, "title", title, "owner", "Me", "priority", "LOW", "status", "NOT_STARTED",
+                    "dueDate", TODAY.plusDays(3).toString(), "progressPercent", 0)).andExpect(status().isCreated());
+        }
+        jdbcTemplate.update("update task_items set archived = true where step_id = ? and title = 'First cut'", stepId);
+
+        saveSavedSteps(user, dreamId, goalId, List.of(savedStep("s1", stepId, List.of(task("Pick the music", 1))), savedStep("s2", untouched, List.of())));
+        JsonNode added = add(user, dreamId);
+        assertThat(added.get("complexStepIds")).hasSize(1);
+        assertThat(isComplex(stepId)).isTrue();
+        assertThat(isComplex(untouched)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("select sort_order from task_items where id = ?", Integer.class, added.get("taskIds").get(0).asLong()))
+                .isEqualTo(2);
+
+        send(post("/api/ai/plan/undo"), user, undoOf(added)).andExpect(status().isNoContent());
+        assertThat(isComplex(stepId)).isFalse();
+        // Another user's step can't be changed through Undo.
+        send(post("/api/ai/plan/undo"), register(email("complex-other")), Map.of("complexStepIds", List.of(stepId))).andExpect(status().isNotFound());
+    }
+
     // ---------- helpers ----------
+
+    private boolean isComplex(long stepId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("select is_complex from vision_steps where id = ?", Boolean.class, stepId));
+    }
+
+    private static Map<String, Object> task(String title, int days) {
+        return new HashMap<>(Map.of("key", "t-" + title, "title", title, "owner", "Me", "priority", "MEDIUM",
+                "dueDate", TODAY.plusDays(days).toString()));
+    }
+
+    private static Map<String, Object> savedStep(String key, long id, List<Map<String, Object>> tasks) {
+        return Map.of("key", key, "existingId", id, "title", "A saved step", "priority", "HIGH", "makeComplex", true, "tasks", tasks);
+    }
+
+    private void saveSavedSteps(String user, long dreamId, long goalId, List<Map<String, Object>> steps) throws Exception {
+        Map<String, Object> goal = Map.of("key", "g1", "existingId", goalId, "title", "Make a film", "priority", "HIGH", "steps", steps);
+        send(put("/api/ai/plan/drafts/" + dreamId), user, Map.of("stage", "TASKS", "content", Map.of("goals", List.of(goal))))
+                .andExpect(status().isOk());
+    }
 
     private boolean archived(String table, long id) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject("select archived from " + table + " where id = ?", Boolean.class, id));
@@ -165,7 +253,7 @@ class PlanBuilderGapFlowTests {
 
     private static Map<String, Object> undoOf(JsonNode added) {
         Map<String, Object> body = new HashMap<>();
-        for (String field : List.of("goalIds", "stepIds", "taskIds", "partnerIds", "obstacleIds", "helperIds")) {
+        for (String field : List.of("goalIds", "stepIds", "taskIds", "partnerIds", "obstacleIds", "helperIds", "complexStepIds")) {
             List<Long> ids = new ArrayList<>();
             added.get(field).forEach(id -> ids.add(id.asLong()));
             body.put(field, ids);

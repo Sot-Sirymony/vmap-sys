@@ -55441,7 +55441,7 @@
             "items" : {
               "$ref" : "#/components/schemas/DraftTask"
             },
-            "maxItems" : 15,
+            "maxItems" : 40,
             "minItems" : 0
           },
           "estimatedHours" : {
@@ -55477,6 +55477,13 @@
             },
             "maxItems" : 15,
             "minItems" : 0
+          },
+          "coverAnswer" : {
+            "type" : "string",
+            "pattern" : "^(|YES|NOT_YET)$"
+          },
+          "makeComplex" : {
+            "type" : "boolean"
           }
         }
       },
@@ -55531,6 +55538,20 @@
             "minLength" : 0
           },
           "approved" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "gap" : {
+            "$ref" : "#/components/schemas/DraftGap"
+          },
+          "confirmOwner" : {
+            "type" : "boolean"
+          },
+          "oneTask" : {
             "type" : "boolean"
           }
         }
@@ -59359,6 +59380,15 @@
             },
             "maxItems" : 1200,
             "minItems" : 0
+          },
+          "complexStepIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "maxItems" : 400,
+            "minItems" : 0
           }
         }
       },
@@ -60570,6 +60600,13 @@
             }
           },
           "helperIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "complexStepIds" : {
             "type" : "array",
             "items" : {
               "type" : "integer",

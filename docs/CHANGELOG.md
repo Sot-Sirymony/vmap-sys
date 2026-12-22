@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (Phase 1 of 5 built; awaiting UAT and Khmer review)
+## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (Phases 1 and 2 of 5 built; awaiting UAT and Khmer review)
 
-Implements Phase 1 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-15).
+Implements Phases 1 and 2 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-28).
 
 - **Gaps on steps:** each step asks "Does this step have everything it needs?" A gap has a kind, a note, whether it
   could stop the step, and up to 10 helpers: own partners, Helper library entries, or new ones. A dialog, or a bottom
@@ -30,7 +30,16 @@ Implements Phase 1 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementS
   the goal.
 - **AI:** Suggest helpers on a gap and Find gaps in these steps; each suggested gap waits for approval.
 - **One map** from the kind of gap to who helps, in the browser and on the server; "No helper yet" is advice, not a warning.
-- Older drafts open with their risks and resources as gaps. No migration. `draftModel.ts` is split by subject.
+- **Tasks (Phase 2):** one step at a time, the ones that need tasks first; any step can be broken into tasks, a saved one
+  too (it becomes complex on Add plan and simple again on Undo). One task per line, or a pasted list. Owner, date, hours
+  and priority are chips with small pickers; there is no status field.
+- **Can't start yet:** says what keeps a task from starting. On Add plan the task is Blocked with that reason and an Open
+  obstacle with its helpers.
+- **Task hints:** hours against the step's estimate, "This might be two tasks", a date after the step's date, why the AI
+  suggested a task, and whether the tasks finish the step.
+- **Task order:** a new task always goes after the last one in its step. The record drawer and the Tasks board, when it
+  shows one step, use the step's own order, and dragging there changes that order.
+- Older drafts open with their risks and resources as gaps, and Blocked tasks as Can't start yet. No migration. `draftModel.ts` is split by subject.
 
 ## 84.0.0 — The assistant for everyone (built and verified; awaiting UAT and Khmer review)
 

@@ -1,5 +1,5 @@
 import type { DraftGoal, DraftStep, DraftTask, Priority, PlanDraftContent } from '../../types/vision';
-import { SAVED_STEP, acceptedGaps, emptyGoal, emptyStep, emptyTask, mapStep } from './draftCore';
+import { MAX_STEP_TASKS, SAVED_STEP, acceptedGaps, emptyGoal, emptyStep, emptyTask, mapStep } from './draftCore';
 
 /** Moving, merging and splitting items in the draft (split from draftModel, V76). */
 
@@ -113,7 +113,7 @@ export function mergeWithNext(content: PlanDraftContent, path: ItemPath): PlanDr
     const [first, second] = [step.tasks[index], step.tasks[other]];
     const merged: DraftTask = { ...first, title: joinTitle(first.title, second.title), dueDate: later(first.dueDate, second.dueDate),
       priority: higher(first.priority, second.priority), estimatedHours: addHours(first.estimatedHours, second.estimatedHours),
-      edited: true, locked: false };
+      gap: first.gap ?? second.gap ?? null, edited: true, locked: false };
     return mapStep(content, path.goalKey, path.stepKey, (item) => ({
       ...item, tasks: item.tasks.filter((task) => task.key !== second.key).map((task) => (task.key === first.key ? merged : task)),
     }));
@@ -131,7 +131,7 @@ export function mergeWithNext(content: PlanDraftContent, path: ItemPath): PlanDr
       resources: joinText(first.resources, second.resources)?.slice(0, 1000) ?? null,
       gaps: [...(first.gaps ?? []), ...(second.gaps ?? [])],
       needsAnswer: acceptedGaps(first).length + acceptedGaps(second).length > 0 ? 'MISSING' : first.needsAnswer ?? null,
-      estimatedHours: addHours(first.estimatedHours, second.estimatedHours), tasks: [...first.tasks, ...second.tasks].slice(0, 15),
+      estimatedHours: addHours(first.estimatedHours, second.estimatedHours), tasks: [...first.tasks, ...second.tasks].slice(0, MAX_STEP_TASKS),
       edited: true, locked: false };
     // Steps that waited for the second one now wait for the joined one, before the order is checked.
     const joined = withSteps(content, path.goalKey, (steps) => steps
@@ -163,7 +163,7 @@ export function splitItem(content: PlanDraftContent, path: ItemPath): PlanDraftC
     const taskKey = path.taskKey;
     return mapStep(content, path.goalKey, path.stepKey, (step) => {
       const index = step.tasks.findIndex((task) => task.key === taskKey);
-      if (index < 0 || step.tasks.length >= 15) {
+      if (index < 0 || step.tasks.length >= MAX_STEP_TASKS) {
         return step;
       }
       const source = step.tasks[index];

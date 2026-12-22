@@ -143,7 +143,7 @@ public class AiPlanFeedbackService {
                     + tasks.stream().filter(AiPlanAddRequest.TaskItem::edited).count());
             addOutcome(usage, goals.size() + steps.size() + tasks.size() - edited, edited);
         }
-        return new PlanAddResult(goalIds, stepIds, taskIds, List.of(), List.of(), List.of(), List.of());
+        return new PlanAddResult(goalIds, stepIds, taskIds, List.of(), List.of(), List.of(), List.of(), List.of());
     }
 
     /** One answer suggests one kind of item, so items said to come from it must all be that kind. */
@@ -188,6 +188,8 @@ public class AiPlanFeedbackService {
                 partnerService.archivePartner(partner.getId());
             }
         }
+        // V76 (D-76-5): saved steps the add marked complex are simple again.
+        Optional.ofNullable(request.complexStepIds()).orElse(List.of()).forEach(stepId -> stepService.setComplex(stepId, false));
         List<VisionStep> stepsToArchive = stepIds.stream().map(lookup::step).toList();
         List<Goal> goalsToArchive = goalIds.stream().map(lookup::goal).toList();
         for (TaskItem task : tasksToArchive) {

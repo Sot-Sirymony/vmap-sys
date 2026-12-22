@@ -94,3 +94,55 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     expect(list(await find()).some((item) => item.title === 'a laptop for editing')).toBe(false);
   });
 }
+
+/** V76 Phase 2 (AC-76-05, AC-76-06, AC-76-08, AC-76-16, AC-76-17): the Tasks step without AI, on a saved step. */
+for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a desktop', { width: 1280, height: 800 }]] as const) {
+  test(`a saved step is broken into tasks on ${name}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signIn(page, seed.email);
+    await page.goto(`/dreams/${seed.dreamId}/build?stage=STEPS&goalId=${seed.goalId}`);
+    await settle(page);
+    await page.getByRole('button', { name: 'Add a step' }).click();
+    await page.getByRole('textbox', { name: 'Step', exact: true }).fill('Show the film');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Tasks$/ })).toBeVisible();
+    if (size.width < 600) {
+      await page.getByRole('combobox', { name: 'Step', exact: true }).click();
+      await page.getByRole('option', { name: 'Show the film · Simple · Break into tasks' }).click();
+    } else {
+      await page.getByRole('button', { name: 'Show the film · Simple · Break into tasks' }).click();
+    }
+    await expect(page.getByText('"Show the film" now has its own tasks.')).toBeVisible();
+    const box = page.getByRole('textbox', { name: 'One task per line' });
+    await box.fill('Book a room');
+    await box.press('Enter');
+    await expect(box).toBeFocused();
+    await box.fill('Call the school and print the posters');
+    await box.press('Enter');
+    await expect(page.getByTestId('task-row')).toHaveCount(2);
+    await expect(page.getByText('This might be two tasks.')).toBeVisible();
+    await page.getByRole('button', { name: 'Split Call the school and print the posters' }).click();
+    await expect(page.getByTestId('task-row')).toHaveCount(3);
+
+    await page.getByRole('button', { name: 'Owner: Me' }).first().click();
+    await page.getByRole('menuitem', { name: 'Aunt Mary' }).click();
+    await expect(page.getByRole('button', { name: 'Owner: Aunt Mary' })).toBeVisible();
+    await page.getByRole('button', { name: 'Estimated hours: No estimate' }).first().click();
+    await page.getByRole('button', { name: '30 min' }).click();
+    await page.getByRole('button', { name: 'More for Book a room' }).click();
+    await page.getByRole('menuitem', { name: "Can't start yet" }).click();
+    const sheet = page.getByRole('dialog', { name: 'What keeps "Book a room" from starting?' });
+    await sheet.getByRole('combobox', { name: /What kind of thing is missing/ }).click();
+    await page.getByRole('option', { name: /^Money/ }).click();
+    await sheet.getByRole('textbox', { name: /What exactly/ }).fill('the room fee');
+    await sheet.getByRole('button', { name: 'Save gap' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText(/^Can't start yet · Missing: Money/)).toBeVisible();
+    await page.waitForTimeout(400);
+    await expectNoSidewaysScroll(page);
+    await expectNoAccessibilityViolations(page);
+    if (process.env.E2E_SHOTS) {
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/tasks-${size.width}.png`, fullPage: true });
+    }
+  });
+}

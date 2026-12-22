@@ -10,21 +10,21 @@ import Typography from '@mui/material/Typography';
 import { suggestDraftGoalSteps, suggestHelpersAndRisks, suggestSteps } from '../../api/aiPlanApi';
 import { tr } from '../../i18n/translate';
 import type { DraftGap, DraftGoal, DraftStep, Dream, Goal, PlanAsk, PlanDraftContent, Priority, RefineAction, VisionStep } from '../../types/vision';
-import { obstacleTypeLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { SuggestionRating } from '../ai/SuggestionRating';
 import {
   type DraftUpdate, acceptedGaps, addClarification, addSteps, addSuggestedGaps, answerNeeds, approveGap, approveItems, awaitsApproval,
-  emptyStep, ensureStepContainer, gapsFromAnswer, ideasFromAnswer, isReplaceable, onStep, removeGap, removeStep, replaceSteps, saveGap,
+  emptyStep, ensureStepContainer, gapsFromAnswer, isReplaceable, onStep, removeGap, removeStep, replaceSteps, saveGap,
   savedStepKey, stepsFromSuggestions, updateGoal, updateStep, waitingInALoop,
 } from './draftModel';
 import { arrangeFor } from './arrange';
 import { AnswerQuestion, ApproveAll, DateField, Disclosure, ItemCard, Prompts, RefineBar, ReviewableItem, twoColumns } from './parts';
 import { GoalSwitcher, type SwitcherGoal, nextGoalKey } from './GoalSwitcher';
+import { suggestForGap } from './gapIdeas';
 import { useHelpChoices } from './helpChoices';
 import { type NeedsActions, StepNeeds } from './StepNeeds';
-import { StepsCoverage } from './StepsCoverage';
+import { CoverQuestion } from './StepsCoverage';
 import { DETAIL_FIELDS, type Problem, fieldId, goalProblemCount } from './problems';
 import { useOpenOnFocus } from './focus';
 import { useAiAction } from './useAiAction';
@@ -149,13 +149,7 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
   const answers = { answers: content.clarifications ?? [] };
 
   /** FR-76-09: ideas for one gap. The gap goes along as what the step is missing. */
-  async function helpersForGap(title: string, gap: DraftGap) {
-    const what = `${gap.kind ? obstacleTypeLabels[gap.kind] : ''}: ${gap.note.trim()}`;
-    const answer = await suggestHelpersAndRisks(token, dream.id, language, {
-      items: [goalItem, { ...stepItem(gap.key, title), resources: what }], useFears: false, ask: answers,
-    });
-    return { ideas: ideasFromAnswer(answer), requestId: answer.requestId };
-  }
+  const helpersForGap = (title: string, gap: DraftGap) => suggestForGap({ token, dreamId: dream.id, language, goal, title, gap, ask: answers });
 
   /** FR-76-09: likely gaps in this goal's steps; each waits for approval on its step. */
   function findGaps() {
@@ -269,7 +263,9 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
           </Box>
         )}
         {saved.length + fresh.length > 0 && (
-          <StepsCoverage goal={goal} measure={measure} aiReady={aiReady} busy={ai.busy !== null} onAddStep={addStep}
+          <CoverQuestion question={tr("When these steps are done, will '{measure}' be met?", { measure })} answer={goal.coverAnswer}
+            addLabel={tr('Add a step')} suggestLabel={tr('Suggest a step for this')} testId="steps-coverage"
+            aiReady={aiReady} busy={ai.busy !== null} onAdd={addStep}
             onAnswer={(answer) => onChange((current) => updateGoal(current, goal.key, { coverAnswer: answer }))}
             onSuggest={() => void suggest(goal, {}, [...(content.clarifications ?? []).filter((item) => item.question !== MISSING_STEP),
               { question: MISSING_STEP, answer: measure }].slice(-6))} />

@@ -176,6 +176,7 @@ public class PlanBuilderDraftService {
         List<Long> goalIds = new ArrayList<>();
         List<Long> stepIds = new ArrayList<>();
         List<Long> taskIds = new ArrayList<>();
+        List<Long> complexStepIds = new ArrayList<>();
         Map<Long, int[]> outcomes = new LinkedHashMap<>();
         PlanGapService.Added added = new PlanGapService.Added(dream.getId(), outcomes);
         // PB-FR-23 to PB-FR-25: where each draft goal and step ended up, for helpers and risks.
@@ -214,6 +215,11 @@ public class PlanBuilderDraftService {
                         throw new BusinessRuleException("A step in your draft is no longer under its goal. Remove it and try again.");
                     }
                     stepId = existing.getId();
+                    // V76 (D-76-5): the one change to a saved step, and only when it gets tasks.
+                    if (draftStep.makeComplex() && !existing.isComplex() && !Optional.ofNullable(draftStep.tasks()).orElse(List.of()).isEmpty()) {
+                        stepService.setComplex(stepId, true);
+                        complexStepIds.add(stepId);
+                    }
                 } else {
                     sequence++;
                     List<DraftGap> gaps = draftStep.acceptedGaps();
@@ -244,9 +250,11 @@ public class PlanBuilderDraftService {
                     TaskItemRequest request = new TaskItemRequest(stepId, trim(draftTask.title()), null, trim(draftTask.owner()),
                             priority(draftTask.priority()), null, null, draftTask.dueDate(), taskStatus,
                             taskStatus == WorkStatus.COMPLETED ? BigDecimal.valueOf(100) : BigDecimal.ZERO,
-                            draftTask.estimatedHours(), null, trim(draftTask.blockerReason()), null, null);
+                            draftTask.estimatedHours(), null, trim(draftTask.reasonIfBlocked()), null, null);
                     check(request, "Task", draftTask.title());
-                    taskIds.add(taskService.createTask(request).id());
+                    Long taskId = taskService.createTask(request).id();
+                    taskIds.add(taskId);
+                    gapService.add(added, draftTask, goalId, stepId, taskId);
                     count(outcomes, draftTask.requestId(), draftTask.edited());
                 }
             }
@@ -312,7 +320,7 @@ public class PlanBuilderDraftService {
         recordFinishedPlan(draft);
         repository.delete(draft);
         return new PlanAddResult(goalIds, stepIds, taskIds, partnerIds, obstacleIds, linkedPartnerIds,
-                added.helperIds());
+                added.helperIds(), complexStepIds);
     }
 
     /**

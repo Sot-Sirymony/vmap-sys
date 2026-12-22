@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V11 Phase 2 (PB-FR-01 to PB-FR-03, PB-FR-30): a Build my plan draft for one
@@ -155,7 +156,8 @@ public record PlanDraftContent(
             Long requestId,
             boolean edited,
             boolean locked,
-            @Size(max = 15) List<@NotNull @Valid DraftTask> tasks,
+            // V76 (FR-76-19): room for two pasted lists of 20 lines.
+            @Size(max = MAX_STORED_TASKS) List<@NotNull @Valid DraftTask> tasks,
             // V11 Phase 4 (PB-FR-12): effort, and the key of the step in this goal it starts after.
             @DecimalMin("0.00") @DecimalMax("999.99") BigDecimal estimatedHours,
             @Size(max = 40) String startsAfterKey,
@@ -168,10 +170,24 @@ public record PlanDraftContent(
             // V76 (FR-76-05): the answer to "Does this step have everything it needs?"; empty when not answered.
             @Pattern(regexp = "^(|YES|MISSING)$") String needsAnswer,
             // V76 (FR-76-06): what the step needs and does not have yet. The screen offers three; older drafts may hold more.
-            @Size(max = MAX_STORED_GAPS) List<@NotNull @Valid DraftGap> gaps) {
+            @Size(max = MAX_STORED_GAPS) List<@NotNull @Valid DraftGap> gaps,
+            // V76 (FR-76-27): the participant's own answer to "When these tasks are done, is the step done?", never a gate.
+            @Pattern(regexp = "^(|YES|NOT_YET)$") String coverAnswer,
+            // V76 (FR-76-17, D-76-5): a step already in the plan that becomes complex when the plan is added; its only change.
+            boolean makeComplex) {
         public DraftStep {
             tasks = Copies.list(tasks);
             gaps = Copies.list(gaps);
+        }
+
+        /** V76 Phase 1: no answer on whether the tasks finish the step, and no change to a saved step. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftStep(String key, Long existingId, String title, String description, String owner, LocalDate targetDate,
+                         Priority priority, boolean complex, String resources, Long requestId, boolean edited, boolean locked,
+                         List<DraftTask> tasks, BigDecimal estimatedHours, String startsAfterKey, String gapKind, boolean approved,
+                         String reason, String needsAnswer, List<DraftGap> gaps) {
+            this(key, existingId, title, description, owner, targetDate, priority, complex, resources, requestId, edited, locked,
+                    tasks, estimatedHours, startsAfterKey, gapKind, approved, reason, needsAnswer, gaps, null, false);
         }
 
         /** Before V76: no reason, no answer and no gaps. */
@@ -201,6 +217,9 @@ public record PlanDraftContent(
 
     /** Ten risks and one resources text from a draft saved before V76, with room to spare. */
     static final int MAX_STORED_GAPS = 15;
+    static final int MAX_STORED_TASKS = 40;
+    /** An obstacle's title. */
+    static final int MAX_NOTE = 220;
 
     /**
      * V76 (FR-76-06): something a step needs and does not have yet. When the
@@ -210,7 +229,7 @@ public record PlanDraftContent(
     public record DraftGap(
             @Size(max = 40) String key,
             ObstacleType kind,
-            @Size(max = 220) String note,
+            @Size(max = MAX_NOTE) String note,
             boolean couldStop,
             @Size(max = 10) List<@NotNull @Valid DraftGapHelper> helpers,
             // FR-76-09: helper ideas from the AI, kept until used or removed.
@@ -270,7 +289,23 @@ public record PlanDraftContent(
             WorkStatus status,
             @Size(max = 2000) String blockerReason,
             // V53 (FR-53-08): the participant approved this suggested task as it is (R-07).
-            boolean approved) {
+            boolean approved,
+            // V76 (FR-76-26): the AI's reason for suggesting this task, shown read-only; never saved to the plan.
+            @Size(max = 1000) String reason,
+            // V76 (FR-76-25): Can't start yet: what is missing. The task is added as Blocked, with this as its obstacle.
+            @Valid DraftGap gap,
+            // V76 (FR-76-21): the AI named a person, so the participant still says whose task it is.
+            boolean confirmOwner,
+            // V76 (FR-76-24): the participant answered the "two tasks" hint with "It's one task".
+            boolean oneTask) {
+
+        /** Before V76: no reason, no gap and no answers. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftTask(String key, String title, String owner, LocalDate dueDate, Priority priority, BigDecimal estimatedHours,
+                         Long requestId, boolean edited, boolean locked, WorkStatus status, String blockerReason, boolean approved) {
+            this(key, title, owner, dueDate, priority, estimatedHours, requestId, edited, locked, status, blockerReason, approved,
+                    null, null, false, false);
+        }
 
         /** The task as saved before V53, not yet approved. */
         @SuppressWarnings("java:S107") // one argument per draft field, as the record has
@@ -281,7 +316,30 @@ public record PlanDraftContent(
 
         /** Empty means Not started, the status a new task is saved with. */
         public WorkStatus statusOrDefault() {
+            if (gap != null) {
+                return WorkStatus.BLOCKED;
+            }
             return status == null ? WorkStatus.NOT_STARTED : status;
+        }
+
+        /** V76 (FR-76-25): why it is blocked: what is missing, or the reason of a draft saved before V76. */
+        public String reasonIfBlocked() {
+            return gap == null ? blockerReason : gap.note();
+        }
+
+        /**
+         * V76 (BR-76-03): what keeps the task from starting, for its obstacle. A Blocked task of an older draft has
+         * only a reason, which becomes a gap of kind Other. Null when the task can start.
+         */
+        @Nullable
+        public DraftGap blockingGap() {
+            if (gap != null || status != WorkStatus.BLOCKED || blockerReason == null || blockerReason.isBlank()) {
+                return gap;
+            }
+            String text = blockerReason.trim();
+            boolean longText = text.length() > MAX_NOTE;
+            return new DraftGap(key, ObstacleType.OTHER, longText ? text.substring(0, MAX_NOTE) : text, true, null, null,
+                    longText ? text : null, null, false, null, false, true);
         }
     }
 }

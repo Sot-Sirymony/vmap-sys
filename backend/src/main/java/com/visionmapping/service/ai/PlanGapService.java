@@ -7,6 +7,7 @@ import com.visionmapping.dto.request.PartnerRequest;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGap;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGapHelper;
 import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
+import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
 import com.visionmapping.entity.Helper;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.enums.HelpStatus;
@@ -93,21 +94,33 @@ class PlanGapService {
 
     void add(Added added, DraftStep step, Long goalId, Long stepId) {
         for (DraftGap gap : step.acceptedGaps()) {
-            if (blank(gap.note())) {
-                throw new BusinessRuleException("Say what exactly is missing on \"" + Optional.ofNullable(step.title()).orElse("a step").trim() + "\".");
-            }
-            ObstacleType kind = gap.kind() == null ? ObstacleType.OTHER : gap.kind();
-            Set<Long> helperIds = new LinkedHashSet<>();
-            for (DraftGapHelper helper : Optional.ofNullable(gap.helpers()).orElse(List.of())) {
-                helperIds.add(helperId(added, helper, kind, goalId, stepId));
-            }
-            ObstacleRequest request = new ObstacleRequest(null, null, stepId, null, gap.note().trim(), blankToNull(gap.description()),
-                    kind, gap.couldStop() ? Severity.HIGH : Severity.MEDIUM, null, blankToNull(gap.solution()), null, null, null,
-                    null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                    helperIds.stream().map(PlanGapService::toAsk).toList(), ObstacleStatus.OPEN);
-            added.obstacleIds().add(obstacleService.createObstacle(request).id());
-            PlanBuilderDraftService.count(added.outcomes(), gap.requestId(), gap.edited());
+            add(added, gap, step.title(), goalId, stepId, null);
         }
+    }
+
+    /** FR-76-25: what keeps a task from starting becomes an Open obstacle on the task. */
+    void add(Added added, DraftTask task, Long goalId, Long stepId, Long taskId) {
+        DraftGap gap = task.blockingGap();
+        if (gap != null) {
+            add(added, gap, task.title(), goalId, stepId, taskId);
+        }
+    }
+
+    private void add(Added added, DraftGap gap, @Nullable String title, Long goalId, Long stepId, @Nullable Long taskId) {
+        if (blank(gap.note())) {
+            throw new BusinessRuleException("Say what exactly is missing on \"" + Optional.ofNullable(title).orElse("a step").trim() + "\".");
+        }
+        ObstacleType kind = gap.kind() == null ? ObstacleType.OTHER : gap.kind();
+        Set<Long> helperIds = new LinkedHashSet<>();
+        for (DraftGapHelper helper : Optional.ofNullable(gap.helpers()).orElse(List.of())) {
+            helperIds.add(helperId(added, helper, kind, goalId, stepId));
+        }
+        ObstacleRequest request = new ObstacleRequest(null, null, stepId, taskId, gap.note().trim(), blankToNull(gap.description()),
+                kind, gap.couldStop() ? Severity.HIGH : Severity.MEDIUM, null, blankToNull(gap.solution()), null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                helperIds.stream().map(PlanGapService::toAsk).toList(), ObstacleStatus.OPEN);
+        added.obstacleIds().add(obstacleService.createObstacle(request).id());
+        PlanBuilderDraftService.count(added.outcomes(), gap.requestId(), gap.edited());
     }
 
     /** V38 (D-38-2, D-38-3): a partner as an obstacle's one helper (To ask), or no helpers. */

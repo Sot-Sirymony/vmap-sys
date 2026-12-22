@@ -1,5 +1,5 @@
 import type {
-  DraftGap, DraftGapHelper, DraftHelper, DraftRisk, DraftStep, HelperKind, HelpersAndRisks, HelperSuggestion, ObstacleType, PlanDraftContent,
+  DraftGap, DraftGapHelper, DraftHelper, DraftRisk, DraftStep, DraftTask, HelperKind, HelpersAndRisks, HelperSuggestion, ObstacleType, PlanDraftContent,
   ResourceIdea, VisionStep,
 } from '../../types/vision';
 import { tr } from '../../i18n/translate';
@@ -222,6 +222,16 @@ function resourcesGap(step: DraftStep): DraftGap | null {
   return { ...emptyGap(), kind: step.gapKind ?? null, note: text.slice(0, MAX_NOTE), description: text.length > MAX_NOTE ? text : null };
 }
 
+function blockedToGap(task: DraftTask): DraftTask {
+  if (task.status !== 'BLOCKED') {
+    return task;
+  }
+  const reason = (task.blockerReason ?? '').trim();
+  const gap: DraftGap = { ...emptyGap(), kind: 'OTHER', note: reason.slice(0, MAX_NOTE), couldStop: true,
+    description: reason.length > MAX_NOTE ? reason : null };
+  return { ...task, status: 'NOT_STARTED', blockerReason: null, gap: task.gap ?? gap };
+}
+
 /**
  * Opens a draft saved before V76 without losing anything: a step's resources
  * and kind of gap become one gap; each risk becomes a gap on its step ("a new
@@ -236,6 +246,10 @@ export function openOldDraft(content: PlanDraftContent): PlanDraftContent {
   const goalKeys = new Set(content.goals.map((goal) => goal.key));
   const newStepGoal = (risk: DraftRisk) => (risk.linkKey?.startsWith('newstep:') ? risk.linkKey.slice('newstep:'.length) : null);
   const placed = risks.filter((risk) => (risk.linkKey && stepKeys.has(risk.linkKey)) || goalKeys.has(newStepGoal(risk) ?? ''));
+  // FR-76-20: a task an older draft had as Blocked opens as Can't start yet.
+  if (content.goals.some((goal) => goal.steps.some((step) => step.tasks.some((task) => task.status === 'BLOCKED')))) {
+    return openOldDraft(mapSteps(content, (step) => ({ ...step, tasks: step.tasks.map(blockedToGap) })));
+  }
   const old = content.goals.some((goal) => goal.steps.some((step) => resourcesGap(step)));
   if (!old && placed.length === 0) {
     return content;
@@ -268,9 +282,12 @@ export function openOldDraft(content: PlanDraftContent): PlanDraftContent {
   };
 }
 
-/** FR-76-10: every gap of the dream with its goal and step. */
+/** FR-76-10: every gap of the dream with its goal and step, and the task when the gap keeps a task from starting. */
 export function allGaps(content: PlanDraftContent) {
-  return content.goals.flatMap((goal) => goal.steps.flatMap((step) => acceptedGaps(step).map((gap) => ({ goal, step, gap }))));
+  return content.goals.flatMap((goal) => goal.steps.flatMap((step) => [
+    ...acceptedGaps(step).map((gap) => ({ goal, step, gap, task: undefined as DraftTask | undefined })),
+    ...step.tasks.flatMap((task) => (task.gap ? [{ goal, step, gap: task.gap, task }] : [])),
+  ]));
 }
 
 /** FR-76-07: the kind of partner that fits a gap, from the one map (D-31-8); none for a partner, system or other gap. */

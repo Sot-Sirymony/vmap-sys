@@ -2035,6 +2035,8 @@ export type PlanAddResult = {
   linkedPartnerIds?: number[];
   // V76 (NFR-76-03): Helpers the add created, archived by Undo.
   helperIds?: number[];
+  // V76 (D-76-5): saved steps the add marked complex; Undo makes them simple again.
+  complexStepIds?: number[];
 };
 
 // V11 Phase 6 (PB-FR-16, PB-FR-28, PB-FR-29): the draft check, its fixes and weekly capacity.
@@ -2160,6 +2162,14 @@ export type DraftTask = {
   blockerReason?: string | null;
   // V53 (FR-53-08): a suggested task approved as it is (R-07).
   approved?: boolean;
+  // V76 (FR-76-26): why the AI suggested this task; shown read-only, never saved to the plan.
+  reason?: string | null;
+  // V76 (FR-76-25): Can't start yet: what is missing. The task is added as Blocked with this as its obstacle.
+  gap?: DraftGap | null;
+  // V76 (FR-76-21): the AI named a person, so the owner is still to be confirmed.
+  confirmOwner?: boolean;
+  // V76 (FR-76-24): the user said a task that looks like two is one.
+  oneTask?: boolean;
 };
 
 export type DraftStep = {
@@ -2189,6 +2199,10 @@ export type DraftStep = {
   needsAnswer?: '' | 'YES' | 'MISSING' | null;
   // V76 (FR-76-06): what the step needs and does not have yet; each becomes an obstacle when the plan is added.
   gaps?: DraftGap[] | null;
+  // V76 (FR-76-27): the answer to "When these tasks are done, is the step done?".
+  coverAnswer?: '' | 'YES' | 'NOT_YET' | null;
+  // V76 (FR-76-17, D-76-5): a step already in the plan that becomes complex on Add plan.
+  makeComplex?: boolean;
 };
 
 /** V76 (FR-76-06): a gap on a draft step. One suggested by AI counts only once approved or edited. */

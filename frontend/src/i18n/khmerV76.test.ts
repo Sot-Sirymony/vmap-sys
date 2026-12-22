@@ -13,9 +13,15 @@ const CHANGED = [
   'components/plan-builder/GapsSummary.tsx',
   'components/plan-builder/HelpersStage.tsx',
   'components/plan-builder/ReviewStage.tsx',
+  'components/plan-builder/QuickAdd.tsx',
   'components/plan-builder/StepNeeds.tsx',
+  'components/plan-builder/StepSwitcher.tsx',
+  'components/plan-builder/StepTasks.tsx',
   'components/plan-builder/StepsCoverage.tsx',
   'components/plan-builder/StepsStage.tsx',
+  'components/plan-builder/TaskChips.tsx',
+  'components/plan-builder/TaskRow.tsx',
+  'components/plan-builder/TasksStage.tsx',
   'components/plan-builder/draftGaps.ts',
 ];
 
@@ -24,6 +30,9 @@ const LISTED = [
   'A gap on this step does not say what is missing.', 'Say what exactly is missing.', 'These steps wait for each other.',
   'Let one of them start any time.', 'This step is missing something and has no helper yet.',
   'Say if the step has everything it needs, or what is missing.',
+  // Phase 2: tasks.
+  "This task is due after its step's date ({date}).", "This task can't start yet but does not say why.",
+  "This task can't start yet and has no helper.", 'Add a helper, or a step to find one.', '15 min', '30 min', '1 h', '2 h', 'Half day (4 h)',
 ];
 
 /** FR-76-07: the line for each kind of gap, as usualHelp() writes it. */

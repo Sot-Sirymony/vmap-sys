@@ -22,6 +22,17 @@ Each phase adds its rows when it is built.
 | AC-76-16 | At 360 px, walk through Steps, a gap and the summary | No sideways scroll; the gap is a bottom sheet with **Save gap** in view | ☐ |
 | AC-76-17 | Turn AI off and repeat AC-76-01 | Everything works by hand; no AI buttons | ☐ |
 
+## Phase 2: tasks
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-76-06 | In **Tasks**, choose **Break into tasks** on a simple step and paste five lines into **One task per line** | Five tasks owned by Me, no status field; **Undo** shows for 10 seconds until the first task | ☐ |
+| AC-76-07 | Give a task a date after its step's date | "After this step's date" at once; **Things to fix** lists it; **Use {date}** fixes it | ☐ |
+| AC-76-08 | **⋮ → Can't start yet** → Skill, a note, **Save gap**; then **Add plan** | The task is Blocked with that reason; its obstacle is in Today's Stuck group with **Get help** | ☐ |
+| AC-76-09 | Move tasks up and down, add the plan | The same order on the vision map tree, the step's record and the Tasks page opened from the step | ☐ |
+| D-76-5 | Break a step already in your plan into tasks and add; then **Undo** | The saved step becomes complex, and simple again after Undo; nothing else on it changes | ☐ |
+| FR-76-26 | With AI: **Suggest tasks for {n} steps without tasks**, then **Cancel** | "2 of 3 steps" while it works; what already arrived stays | ☐ |
+
 ## Also check
 
 - Make two steps wait for each other in **Starts after**: both say so, and **Check and add** lists it under Must fix.

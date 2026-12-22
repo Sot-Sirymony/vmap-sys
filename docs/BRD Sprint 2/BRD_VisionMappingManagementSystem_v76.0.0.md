@@ -13,7 +13,7 @@
 > facts are marked `[TBC]`.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v76.0.0 · **Status:** Decisions accepted
-> (22 Dec 2026), Phase 1 built (22 Dec 2026), Phases 2 to 5 not started · **Date:** 20 Dec 2026
+> (22 Dec 2026), Phases 1 and 2 built (22 Dec 2026), Phases 3 to 5 not started · **Date:** 20 Dec 2026
 
 ---
 
@@ -237,6 +237,12 @@ first proposal.
 | FR-76-26 | **Why this task**: task suggestions keep the AI's `reason`, shown read-only. **Suggest tasks for {n} steps without tasks** on the goal runs one request per step in turn, shows "2 of 3 steps", can be cancelled, and stops with a message at the AI session limit. | Must |
 | FR-76-27 | **Tasks finish the step**: "When these tasks are done, is '{step}' done?" **Yes** / **Not yet**, with **Add a task** and, when AI is on, **Suggest a task for this**. Never blocks. | Must |
 | FR-76-28 | **Task order (D-76-4)**: tasks are numbered in the draft; add-plan writes the existing `sort_order` after the step's existing tasks, as today; the vision map tree, the record drawer and the Tasks board's per-step view sort by it, then by creation. Tasks created elsewhere get the next number in their step. | Should |
+
+> **Build note, Phase 2 (22 Dec 2026).** Built as written, with these choices: (1) when the AI gives a task to another
+> person, the owner stays empty and the chip says **Confirm owner**, so the AI never names people; (2) the rule for a
+> task after its step (R-04) stays on **When**, and the task's row shows it at once with its fix; (3) Merge, Keep when
+> refining and Another option stay, inside the task's menu; (4) a saved step's own estimate is not changed, only a new
+> step's; (5) at most 40 new tasks in a step.
 
 ### 6.3 Phase 3 – When (Dates, then Your weeks and reviews)
 

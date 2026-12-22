@@ -163,6 +163,33 @@ class PlanRuleServiceTest {
         assertThat(PlanRuleService.savedStepId(null)).isEmpty();
     }
 
+    /** V76 (FR-76-25): a task that can't start yet needs a note, and a missing helper is advice. */
+    @Test
+    void aTaskThatCannotStartYetIsReadAsBlocked() {
+        PlanDraftContent.DraftGapHelper aunt = new PlanDraftContent.DraftGapHelper("h1", 4L, null, null, "Aunt Mary", null, null, null, false);
+        List<DraftTask> tasks = List.of(waiting("t1", gap("a key", ObstacleType.PARTNER, List.of(aunt), null, false)),
+                waiting("t2", gap("a key", ObstacleType.PARTNER, List.of(), null, false)),
+                waiting("t3", gap(" ", ObstacleType.PARTNER, List.of(aunt), null, false)));
+        DraftStep step = new DraftStep("s1", null, "Book", null, "Me", TODAY.plusDays(10), Priority.MEDIUM, true, null, null, false, false,
+                tasks, null, null, null, false);
+        DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
+                null, false, false, List.of(step), true);
+        PlanRuleService.Report report = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null, false, null), TODAY);
+        assertThat(report.issues()).filteredOn(issue -> "GAP_NO_HELPER".equals(issue.kind()))
+                .singleElement().satisfies(issue -> {
+                    assertThat(issue.itemKey()).isEqualTo("t2");
+                    assertThat(issue.level()).isEqualTo("INFO");
+                });
+        assertThat(report.issues()).filteredOn(issue -> "BLOCKED_NO_REASON".equals(issue.kind()))
+                .extracting(DraftIssue::itemKey).containsExactly("t3");
+    }
+
+    private static DraftTask waiting(String key, PlanDraftContent.DraftGap gap) {
+        return new DraftTask(key, "Book " + key, "Me", TODAY.plusDays(5), Priority.MEDIUM, null, null, false, false, null, null, false,
+                null, gap, false, false);
+    }
+
     /** V76 (FR-76-15): R-06 reads the gaps; no helper yet is advice; a suggested gap counts only once approved. */
     @Test
     void gapsAreCheckedAndNeverFailForAMissingHelper() {

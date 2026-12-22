@@ -380,9 +380,13 @@ public class PlanRuleService {
                 }
             }
         }
-        if (task.statusOrDefault() == WorkStatus.BLOCKED && blank(task.blockerReason())) {
+        if (task.statusOrDefault() == WorkStatus.BLOCKED && blank(task.reasonIfBlocked())) {
             run.add("R-05", MUST, "BLOCKED_NO_REASON", "TASK", task.key(), step.key(), title,
                     "This task is blocked but does not say why.", "Write what is in the way.", "GO_TO_TASKS", null);
+        } else if (task.gap() != null && !task.gap().hasHelper()) {
+            // V76 (FR-76-15, FR-76-25): advice, never a fail.
+            run.add("R-06", INFO, "GAP_NO_HELPER", "TASK", task.key(), step.key(), title,
+                    "This task can't start yet and has no helper.", "Add a helper, or a step to find one.", "GO_TO_TASKS", null);
         }
     }
 

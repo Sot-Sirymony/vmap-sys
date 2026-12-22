@@ -85,6 +85,9 @@ export function currentStage(stage: PlanStage): BuilderStage {
 /** V76 (FR-76-03): the start of a "starts after" key that names a step already in the plan, as "saved:{id}". */
 export const SAVED_STEP = 'saved:';
 
+/** The most new tasks a step can hold in a draft; the server keeps the same limit. */
+export const MAX_STEP_TASKS = 40;
+
 let counter = 0;
 export function newKey(prefix: string) {
   counter += 1;
@@ -177,6 +180,9 @@ export function taskFromSuggestion(suggestion: TaskSuggestion, requestId?: numbe
     title: suggestion.title,
     // V31 R-07: empty when Claude named a person; V53 (FR-53-09): otherwise "Me", and Medium priority.
     owner: suggestion.owner ?? '',
+    // V76 (FR-76-21): one tap says whose task it is.
+    confirmOwner: !suggestion.owner,
+    reason: suggestion.reason ?? null,
     dueDate: suggestion.dueDate ?? null,
     priority: suggestion.priority,
     estimatedHours: suggestion.estimatedHours ?? null,
@@ -268,7 +274,7 @@ export function ensureStepContainer(content: PlanDraftContent, goalKey: string, 
   }
   const container: DraftStep = {
     key: newKey('s'), existingId: step.id, title: step.title, owner: step.owner, targetDate: step.targetDate ?? null,
-    priority: step.priority, complex: true, edited: false, tasks: [],
+    priority: step.priority, complex: step.complex, edited: false, tasks: [],
   };
   return [addSteps(content, goalKey, [container]), container.key];
 }
@@ -371,8 +377,8 @@ export function countNew(content: PlanDraftContent) {
       tasks += step.tasks.length;
     }
   }
-  // V76: accepted gaps, on new steps and on steps already in the plan.
-  const gaps = content.goals.flatMap((goal) => goal.steps.flatMap(acceptedGaps)).length;
+  // V76: accepted gaps, on new steps, on steps already in the plan and on tasks that can't start yet.
+  const gaps = content.goals.flatMap((goal) => goal.steps.flatMap((step) => [...acceptedGaps(step), ...step.tasks.filter((task) => task.gap)])).length;
   const helpers = content.helpers?.length ?? 0;
   const risks = content.risks?.length ?? 0;
   return { goals, steps, tasks, gaps, helpers, risks, total: goals + steps + tasks + gaps + helpers + risks };
@@ -434,6 +440,6 @@ export function awaitsApproval(item: { requestId?: number | null; approved?: boo
 export function markEdited<T extends { requestId?: number | null; edited?: boolean }>(item: T, patch: Partial<T>): T {
   // Locking keeps an item as it is, and approving it (V31 R-07) confirms it as it is; neither is an edit.
   // V76: saying what a step needs, or whether the steps cover the goal, does not change the suggestion either.
-  const changesContent = Object.keys(patch).some((field) => !['locked', 'approved', 'needsAnswer', 'gaps', 'coverAnswer'].includes(field));
+  const changesContent = Object.keys(patch).some((field) => !['locked', 'approved', 'needsAnswer', 'gaps', 'gap', 'oneTask', 'coverAnswer'].includes(field));
   return { ...item, ...patch, edited: item.requestId && changesContent ? true : item.edited };
 }

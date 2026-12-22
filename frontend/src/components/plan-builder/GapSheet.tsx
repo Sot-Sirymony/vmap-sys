@@ -30,6 +30,8 @@ export const GAP_TYPES: ObstacleType[] = HELPER_CATEGORIES.map((category) => cat
 
 type Props = {
   stepTitle: string;
+  /** FR-76-25: the sheet's own title, for a task that can't start yet. */
+  heading?: string;
   gap: DraftGap;
   choices: HelpChoices;
   token: string;
@@ -45,7 +47,7 @@ type Props = {
  * it stop the step, and who or what can help. A dialog, or a bottom sheet on a
  * phone. Suggest helpers saves the gap first, so an answer is never lost.
  */
-export function GapSheet({ stepTitle, gap: initial, choices, token, onSave, onClose, onSuggest }: Readonly<Props>) {
+export function GapSheet({ stepTitle, heading, gap: initial, choices, token, onSave, onClose, onSuggest }: Readonly<Props>) {
   const [gap, setGap] = useState(initial);
   const [tried, setTried] = useState(false);
   const ai = useAiAction();
@@ -84,7 +86,7 @@ export function GapSheet({ stepTitle, gap: initial, choices, token, onSave, onCl
     </Box>
   );
   return (
-    <Sheet title={stepTitle ? tr('What is missing for "{step}"?', { step: stepTitle }) : tr('What is missing?')} onClose={onClose}>
+    <Sheet title={heading ?? (stepTitle ? tr('What is missing for "{step}"?', { step: stepTitle }) : tr('What is missing?'))} onClose={onClose}>
       <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
         <TextField select size="small" required label={tr('What kind of thing is missing?')} value={gap.kind ?? ''}
           error={tried && !gap.kind}

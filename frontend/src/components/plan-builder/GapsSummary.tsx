@@ -24,7 +24,7 @@ import { gapLine } from './StepNeeds';
 export function GapsSummary({ content, onChange, onOpenGap }: Readonly<{
   content: PlanDraftContent;
   onChange: (update: DraftUpdate) => void;
-  onOpenGap: (goalKey: string, gapKey: string) => void;
+  onOpenGap: (goalKey: string, gapKey: string, taskKey?: string) => void;
 }>) {
   const [open, setOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -69,11 +69,11 @@ export function GapsSummary({ content, onChange, onOpenGap }: Readonly<{
             label={tr('No helper yet ({count})', { count: without.length })} />
           {shown.length === 0 && <Typography variant="body2" color="text.secondary">{tr('Every gap has a helper.')}</Typography>}
           <Box component="ul" aria-label={tr('Gaps')} sx={{ m: 0, p: 0, listStyle: 'none' }}>
-            {shown.map(({ goal, step, gap }) => (
+            {shown.map(({ goal, step, gap, task }) => (
               <Box component="li" key={gap.key} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                <MuiButton fullWidth color="inherit" onClick={() => onOpenGap(goal.key, gap.key)}
+                <MuiButton fullWidth color="inherit" onClick={() => onOpenGap(goal.key, gap.key, task?.key)}
                   sx={{ display: 'grid', justifyContent: 'start', justifyItems: 'start', textAlign: 'left', px: 0.5, overflowWrap: 'anywhere' }}>
-                  <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>{step.title || tr('Untitled step')}</Typography>
+                  <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>{task?.title || step.title || tr('Untitled step')}</Typography>
                   <Typography component="span" variant="body2">{[gapLine(gap), gap.note].filter(Boolean).join(' · ')}</Typography>
                   {(gap.helpers ?? []).length > 0 && (
                     <Typography component="span" variant="body2" color="text.secondary">
