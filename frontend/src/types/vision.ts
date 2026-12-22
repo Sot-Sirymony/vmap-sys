@@ -2044,7 +2044,9 @@ export type DraftFixAction = 'SET_OWNER_ME' | 'SET_DATE' | 'GO_TO_STEPS' | 'GO_T
   // V31: one-click fixes and links for the BRD 31 rules.
   | 'SET_PRIORITY' | 'APPROVE' | 'GO_TO_CLARIFY' | 'GO_TO_GOALS' | 'GO_TO_HELPERS'
   // V31 v1 step 2: the inner blockers stage, and the second fix for a date conflict.
-  | 'GO_TO_INNER' | 'MOVE_PARENT_DATE' | 'MOVE_DREAM_DATE';
+  | 'GO_TO_INNER' | 'MOVE_PARENT_DATE' | 'MOVE_DREAM_DATE'
+  // V76 (FR-76-38): weeks with too much work.
+  | 'GO_TO_WHEN';
 
 /** V31: the BRD 31 rules. A MUST fail blocks Save my plan, a SHOULD fail needs "I understand", INFO is advice. */
 export type PlanRule = 'R-01' | 'R-02' | 'R-03' | 'R-04' | 'R-05' | 'R-06' | 'R-07' | 'R-08';
@@ -2084,7 +2086,24 @@ export type DraftFix = {
 
 export type WeekLoad = { weekStart: string; hours: number };
 
-export type PlanCapacity = { hoursPerWeek?: number | null; planned: WeekLoad[] };
+/** V76 (FR-76-34): workDays are the days the user works on their plans, Monday to Friday until they choose. */
+export type PlanCapacity = { hoursPerWeek?: number | null; planned: WeekLoad[]; workDays?: Weekday[] };
+
+// V76 Phase 3 (FR-76-32 to FR-76-38): proposed dates and the weekly load. Nothing here is saved.
+export type FillDatesMode = 'FILL' | 'FIX' | 'SPREAD' | 'MORE_TIME';
+export type DateChange = {
+  itemType: 'GOAL' | 'STEP' | 'TASK';
+  itemKey: string;
+  goalKey: string;
+  stepKey?: string | null;
+  title?: string | null;
+  from?: string | null;
+  to: string;
+};
+export type DateNotFixed = { itemType: string; itemKey?: string | null; title?: string | null; reason: string };
+export type DateProposal = { changes: DateChange[]; notFixed: DateNotFixed[]; dreamDate?: string | null };
+export type LoadWeek = { weekStart: string; saved: number; draft: number; full: boolean };
+export type PlanLoad = { hoursPerWeek?: number | null; weeks: LoadWeek[]; later: number; noHours: number; noDate: number };
 
 // V11 Phase 5 (PB-FR-23 to PB-FR-26, PB-FR-40): helpers, risks and resources for the plan being built.
 export type PartnerMatch = { partnerId: number; name: string; role?: string | null; supportType?: string | null; status: string };
@@ -2271,6 +2290,8 @@ export type PlanDraftContent = {
   innerBlockers?: 'READY' | 'SKIPPED' | null;
   // V31 v1 step 3 (DC-FR-48): the review rhythm chosen on the Schedule stage, saved with the plan.
   reviewRhythm?: ReviewRhythmChoice | null;
+  // V76 (FR-76-38): "It's fine as it is" for weeks with too much work.
+  keepFullWeeks?: boolean;
   // V56 (FR-56-13, Q-56-2): the user chose Plan anyway on Your dream; its stage mark reads Done (planned anyway).
   dreamPlannedAnyway?: boolean;
   // V57 (FR-57-14): the day the user last chose Continue on the Inner blockers step (YYYY-MM-DD), for the fast path.

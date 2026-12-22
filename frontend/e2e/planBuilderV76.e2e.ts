@@ -67,6 +67,7 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     await page.goto(`/dreams/${seed.dreamId}/build?stage=WHEN`);
     await settle(page);
     await page.getByRole('button', { name: 'Suggest dates' }).click();
+    await page.getByRole('dialog', { name: 'Check these dates' }).getByRole('button', { name: 'Apply' }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     const add = page.getByRole('button', { name: 'Add plan' });
     await expect(page.getByText(/^Ready to add: .*1 gap\(s\)/)).toBeVisible();
@@ -144,5 +145,60 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     if (process.env.E2E_SHOTS) {
       await page.screenshot({ path: `${process.env.E2E_SHOTS}/tasks-${size.width}.png`, fullPage: true });
     }
+  });
+}
+
+/** V76 Phase 3 (AC-76-10, AC-76-16): dates, the weekly chart and the review rhythm on When. */
+for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a desktop', { width: 1280, height: 800 }]] as const) {
+  test(`dates and weeks are put right on ${name}`, async ({ page }) => {
+    const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
+    const step = (key: string, title: string, patch: object) => ({ key, title, owner: 'Me', priority: 'MEDIUM', complex: false, edited: false, tasks: [], ...patch });
+    await api(seed.token, '/ai/plan/capacity', 'PUT', { hoursPerWeek: 6 });
+    await api(seed.token, `/ai/plan/drafts/${seed.dreamId}`, 'PUT', { stage: 'WHEN', content: { goals: [
+      { key: 'g1', title: 'Show the film in three schools', successCriteria: 'Three showings', targetDate: day(70), priority: 'HIGH', moonshot: false,
+        edited: true, steps: [
+          step('s1', 'Edit the video', { estimatedHours: 12, targetDate: day(10) }),
+          step('s2', 'Ask the schools', { estimatedHours: 4, startsAfterKey: 's1', complex: true, targetDate: day(20), tasks: [
+            { key: 't1', title: 'Call the first school', owner: 'Me', priority: 'MEDIUM', edited: true, estimatedHours: 1, dueDate: day(25) },
+            { key: 't2', title: 'Print the posters', owner: 'Me', priority: 'MEDIUM', edited: true },
+          ] }),
+          step('s3', 'Hold the showings', { estimatedHours: 20 }),
+        ] }] } });
+    await page.setViewportSize(size);
+    await signIn(page, seed.email);
+    await page.goto(`/dreams/${seed.dreamId}/build?stage=DATES`);
+    await settle(page);
+    await expect(page.getByText(/^3 of 6 new items dated · 3 problems$|^4 of 6 new items dated · 3 problems$/)).toBeVisible();
+    await expect(page.getByText(/^After this step's date/)).toBeVisible();
+    await expect(page.getByText('Too full').first()).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(800);
+    await expectNoSidewaysScroll(page);
+    await expectNoAccessibilityViolations(page);
+    if (process.env.E2E_SHOTS) {
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/when-${size.width}.png`, fullPage: true });
+    }
+
+    await page.getByRole('button', { name: 'Fix all (3)' }).click();
+    const preview = page.getByRole('dialog', { name: 'Check these dates' });
+    await expect(preview.getByRole('listitem')).toHaveCount(3);
+    await expect(preview.getByRole('button', { name: 'Apply' })).toBeInViewport();
+    await page.waitForTimeout(400);
+    await expectNoAccessibilityViolations(page);
+    if (process.env.E2E_SHOTS) {
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/when-preview-${size.width}.png` });
+    }
+    await preview.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByText('6 of 6 new items dated · 0 problems')).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText(/3 problems$/)).toBeVisible();
+
+    await page.getByRole('button', { name: "It's fine as it is" }).click();
+    await expect(page.getByText(/You chose to keep it as it is\.$/)).toBeVisible();
+    await page.getByRole('combobox', { name: 'Monthly review' }).click();
+    await page.getByRole('option', { name: 'Last day' }).click();
+    await page.getByRole('button', { name: 'Add hours' }).click();
+    await expect(page.getByRole('list', { name: 'Items without hours' }).getByRole('listitem')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Back to When' }).click();
+    await expect(page.getByRole('combobox', { name: 'Monthly review' })).toHaveText('Last day');
   });
 }

@@ -7,6 +7,7 @@ import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.DreamReviewRhythm;
 import com.visionmapping.entity.enums.ReviewType;
+import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.DreamReviewRhythmRepository;
 import com.visionmapping.repository.ReviewRepository;
 import com.visionmapping.service.support.EntityLookup;
@@ -35,6 +36,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ReviewRhythmService {
 
+    /** V76 (FR-76-39): how the last day of the month is kept. */
+    static final int LAST_DAY = 31;
+    private static final int LAST_PLAIN_DAY = 28;
+
     private static final Map<String, DayOfWeek> DAYS = Map.of("MON", DayOfWeek.MONDAY, "TUE", DayOfWeek.TUESDAY,
             "WED", DayOfWeek.WEDNESDAY, "THU", DayOfWeek.THURSDAY, "FRI", DayOfWeek.FRIDAY, "SAT", DayOfWeek.SATURDAY,
             "SUN", DayOfWeek.SUNDAY);
@@ -58,7 +63,11 @@ public class ReviewRhythmService {
         AppUser user = lookup.currentUser();
         DreamReviewRhythm rhythm = rhythms.findByDream_IdAndUser_Id(dream.getId(), user.getId())
                 .orElseGet(() -> DreamReviewRhythm.builder().user(user).dream(dream).build());
-        rhythm.change(request.daily(), blankToNull(request.weeklyDay()), request.monthlyDay(), request.quarterly());
+        Integer monthly = request.monthlyDay();
+        if (monthly != null && monthly > LAST_PLAIN_DAY && monthly != LAST_DAY) {
+            throw new BusinessRuleException("Choose a day from 1 to 28, or the last day of the month.");
+        }
+        rhythm.change(request.daily(), blankToNull(request.weeklyDay()), monthly, request.quarterly());
         return toResponse(rhythms.save(rhythm));
     }
 
@@ -82,8 +91,9 @@ public class ReviewRhythmService {
                 addIfDue(due, userId, dream, ReviewType.WEEKLY, today.with(TemporalAdjusters.previousOrSame(weekday)));
             }
             if (rhythm.getMonthlyDay() != null) {
-                LocalDate thisMonth = today.withDayOfMonth(rhythm.getMonthlyDay());
-                addIfDue(due, userId, dream, ReviewType.MONTHLY, thisMonth.isAfter(today) ? thisMonth.minusMonths(1) : thisMonth);
+                LocalDate thisMonth = monthlyDate(today, rhythm.getMonthlyDay());
+                addIfDue(due, userId, dream, ReviewType.MONTHLY,
+                        thisMonth.isAfter(today) ? monthlyDate(today.minusMonths(1), rhythm.getMonthlyDay()) : thisMonth);
             }
             if (rhythm.isQuarterly()) {
                 int firstMonth = (today.getMonthValue() - 1) / 3 * 3 + 1;
@@ -91,6 +101,10 @@ public class ReviewRhythmService {
             }
         }
         return due;
+    }
+
+    private static LocalDate monthlyDate(LocalDate month, int day) {
+        return month.withDayOfMonth(Math.min(day, month.lengthOfMonth()));
     }
 
     private void addIfDue(List<DueReview> due, Long userId, Dream dream, ReviewType type, LocalDate since) {

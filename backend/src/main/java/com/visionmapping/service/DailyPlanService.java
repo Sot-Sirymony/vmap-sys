@@ -15,6 +15,7 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.AttitudeCheckInRepository;
+import com.visionmapping.repository.DreamReviewRhythmRepository;
 import com.visionmapping.repository.ReviewRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
@@ -62,6 +63,8 @@ public class DailyPlanService {
     private final StreamlineReminders streamlineReminders;
     private final TodayInMotion inMotion;
     private final ActivityService activityService;
+    private final ReviewRhythmService reviewRhythms;
+    private final DreamReviewRhythmRepository rhythmRepository;
     private final Clock clock;
 
     public DailyPlanResponse planFor(LocalDate date) {
@@ -84,7 +87,7 @@ public class DailyPlanService {
         // V55 (FR-55-03): Late and Due today leave out what is in Focus, Stuck or Waiting.
         TodayInMotion.Day day = inMotion.build(lookup.currentUser(), date, zone);
         return new DailyPlanResponse(date, items, attitude, habitService.listHabits(date, ArchiveFilter.ACTIVE_ONLY),
-                weeklyReviewDue(lastWeeklyReview, date), lastWeeklyReview,
+                weeklyReviewDueFor(userId, date), lastWeeklyReview,
                 visionStepRepository.countByUser_IdAndArchivedFalseAndTargetDateIsNull(userId),
                 streamlineReminders.dueFor(userId, date),
                 day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
@@ -193,8 +196,20 @@ public class DailyPlanService {
                 .toList();
     }
 
+    /**
+     * V76 (FR-76-41, D-76-7): with a weekly review day on any active dream, due from that day until the review is
+     * written; without one, seven days after the last. A weekly review that names no dream looks back at every dream.
+     */
     public boolean weeklyReviewDueFor(Long userId, LocalDate date) {
-        return weeklyReviewDue(lastWeeklyReview(userId), date);
+        boolean chosen = rhythmRepository.findByUser_IdAndDream_ArchivedFalse(userId).stream().anyMatch(rhythm -> rhythm.getWeeklyDay() != null);
+        if (!chosen) {
+            return weeklyReviewDue(lastWeeklyReview(userId), date);
+        }
+        return reviewRhythms.dueFor(userId, date).stream()
+                .filter(due -> ReviewType.WEEKLY.name().equals(due.reviewType()))
+                .anyMatch(due -> !reviewRepository
+                        .existsByUser_IdAndRelatedDreamIsNullAndReviewTypeAndArchivedFalseAndDraftFalseAndReviewDateGreaterThanEqual(
+                                userId, ReviewType.WEEKLY, due.dueSince().atStartOfDay()));
     }
 
     private LocalDate lastWeeklyReview(Long userId) {

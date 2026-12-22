@@ -14,8 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
+import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -111,6 +113,46 @@ class ReviewRhythmFlowTests {
         // An archived dream's rhythm makes nothing due.
         jdbcTemplate.update("update dreams set archived = true where id = ?", dreamId);
         assertThat(read(mockMvc.perform(get("/api/reviews/due").header("Authorization", "Bearer " + user)))).isEmpty();
+    }
+
+    /** V76 (FR-76-39): the last day of the month, whatever its length. */
+    @Test
+    void aMonthlyReviewCanBeOnTheLastDay() throws Exception {
+        String user = register(email("last-day"));
+        long dreamId = dream(user);
+        send(put("/api/dreams/" + dreamId + "/review-rhythm"), user, Map.of("monthlyDay", 31))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.monthlyDay").value(31));
+        LocalDate last = TODAY.with(TemporalAdjusters.lastDayOfMonth());
+        LocalDate since = last.equals(TODAY) ? last : TODAY.minusMonths(1).with(TemporalAdjusters.lastDayOfMonth());
+        mockMvc.perform(get("/api/reviews/due").header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$[0].reviewType").value("MONTHLY"))
+                .andExpect(jsonPath("$[0].dueSince").value(since.toString()));
+    }
+
+    /** AC-76-12 (FR-76-41): with a weekly day, Today's notice comes on that day and ends with the review, not seven days later. */
+    @Test
+    void todaysWeeklyNoticeFollowsTheChosenDay() throws Exception {
+        String user = register(email("weekly-day"));
+        long dreamId = dream(user);
+        LocalDate wednesday = TODAY.with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY));
+        send(put("/api/dreams/" + dreamId + "/review-rhythm"), user, Map.of("weeklyDay", "WED")).andExpect(status().isOk());
+        LocalDate saturday = wednesday.minusDays(4);
+        send(post("/api/reviews"), user, Map.of("reviewType", "WEEKLY", "reviewDate", saturday.atTime(9, 0).toString(), "summary", "Fine"))
+                .andExpect(status().isCreated());
+        weeklyNotice(user, saturday, false);
+        weeklyNotice(user, wednesday.minusDays(1), false);
+        weeklyNotice(user, wednesday, true);
+        weeklyNotice(user, wednesday.plusDays(3), true);
+        // A weekly review without a dream looks back at every dream; one of the dream itself counts too.
+        send(post("/api/reviews"), user, Map.of("reviewType", "WEEKLY", "reviewDate", wednesday.atTime(18, 0).toString(), "summary", "Good"))
+                .andExpect(status().isCreated());
+        weeklyNotice(user, wednesday.plusDays(3), false);
+        weeklyNotice(user, wednesday.plusDays(7), true);
+    }
+
+    private void weeklyNotice(String user, LocalDate date, boolean due) throws Exception {
+        mockMvc.perform(get("/api/daily-plan").param("date", date.toString()).header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$.weeklyReviewDue").value(due));
     }
 
     @Test

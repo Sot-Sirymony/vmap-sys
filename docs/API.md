@@ -1997,6 +1997,18 @@ Phase 2 (tasks), also optional and without a migration:
 | task | `gap` | What keeps the task from starting, in the same shape as a step's gap |
 | task | `confirmOwner`, `oneTask` | The user's answers still open, or given, about the task |
 
+Phase 3 (dates and weeks). Migration V167 adds `app_users.plan_work_days`. Every endpoint is the caller's own; another
+user's dream answers 404.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/ai/plan/dreams/{dreamId}/fill-dates` | Body `{"mode": "FILL"}`: proposes dates for the stored draft by rules only, never AI, and saves nothing. `FILL` fills empty dates, `FIX` also moves dates that break a rule, `SPREAD` moves new work out of weeks over the hours a week, `MORE_TIME` looks for a later dream date. Answers `changes[]` (`itemType`, `itemKey`, `goalKey`, `stepKey`, `title`, `from`, `to`), `notFixed[]` (`title`, `reason`) and `dreamDate` |
+| `GET /api/ai/plan/dreams/{dreamId}/load` | `hoursPerWeek`, up to 26 `weeks[]` (`weekStart`, `saved`, `draft`, `full`), `later` (hours after them), and `noHours` and `noDate` (new items left out) |
+| `GET`, `PUT /api/ai/plan/capacity` | Now also `workDays[]` (`MON` to `SUN`; left out of a `PUT`, the days stay). `planned[]` spreads each item's hours over the working days from its start to its due date |
+
+The draft takes `keepFullWeeks`. The draft check adds the advice `WEEKS_TOO_FULL` (R-04, `INFO`). In the review rhythm,
+`monthlyDay` 31 means the last day of the month; 29 and 30 answer 400.
+
 Add makes a task with a `gap` (or one an older draft has as `BLOCKED` with a reason) `BLOCKED`, with `blockerReason` set to
 the gap's note and an Open obstacle on the task. The result gains `complexStepIds`; undo takes it and makes those steps
 simple again. `sortOrder` of a new task is one more than the highest in its step, archived tasks included.

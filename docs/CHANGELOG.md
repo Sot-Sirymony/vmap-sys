@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (Phases 1 and 2 of 5 built; awaiting UAT and Khmer review)
+## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (Phases 1 to 3 of 5 built; awaiting UAT and Khmer review)
 
-Implements Phases 1 and 2 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-28).
+Implements Phases 1 to 3 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-41).
 
 - **Gaps on steps:** each step asks "Does this step have everything it needs?" A gap has a kind, a note, whether it
   could stop the step, and up to 10 helpers: own partners, Helper library entries, or new ones. A dialog, or a bottom
@@ -39,7 +39,13 @@ Implements Phases 1 and 2 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingMana
   suggested a task, and whether the tasks finish the step.
 - **Task order:** a new task always goes after the last one in its step. The record drawer and the Tasks board, when it
   shows one step, use the step's own order, and dragging there changes that order.
-- Older drafts open with their risks and resources as gaps, and Blocked tasks as Can't start yet. No migration. `draftModel.ts` is split by subject.
+- **When (Phase 3):** one dated list of the dream, goals, steps and tasks, each problem on its row with its fix. Suggest
+  dates and Fix all come from the server's rules, show every change first and can be undone.
+- **Your weeks:** hours a week and working days, one setting for the account (also in Account settings and on Today). A weekly
+  chart with a table; hours are spread from start to due date. Spread the work, Give me more time, or keep it as it is.
+- **Reviews:** where each shows, its next date, Last day of the month, and whether reminder emails are on.
+- **Today** shows the weekly review on the day the user chose; the 7-day rule stays for users without a weekly rhythm.
+- Older drafts open with their risks and resources as gaps, and Blocked tasks as Can't start yet. Migration V167 (working days). `draftModel.ts` is split by subject.
 
 ## 84.0.0 — The assistant for everyone (built and verified; awaiting UAT and Khmer review)
 

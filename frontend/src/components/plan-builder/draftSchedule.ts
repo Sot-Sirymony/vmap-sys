@@ -1,194 +1,180 @@
-import type { DraftStep, PlanDraftContent, WeekLoad } from '../../types/vision';
-import { updateStep, updateTask } from './draftCore';
-
-/** Weeks, capacity and suggested dates in the draft (split from draftModel, V76). */
-
-/** The Monday of a YYYY-MM-DD date's week, as YYYY-MM-DD. */
-export function weekStart(date: string) {
-  const [year, month, day] = date.split('-').map(Number);
-  const value = new Date(Date.UTC(year, month - 1, day));
-  value.setUTCDate(value.getUTCDate() - ((value.getUTCDay() + 6) % 7));
-  return value.toISOString().slice(0, 10);
-}
-
-function addDays(date: string, days: number) {
-  const [year, month, day] = date.split('-').map(Number);
-  const value = new Date(Date.UTC(year, month - 1, day + days));
-  return value.toISOString().slice(0, 10);
-}
-
-/** New work in the draft with hours and a date: tasks, and new steps that have no tasks. */
-function draftWork(content: PlanDraftContent) {
-  const work: { goalKey: string; stepKey: string; taskKey?: string; date: string; hours: number; latest?: string | null }[] = [];
-  for (const goal of content.goals) {
-    for (const step of goal.steps) {
-      for (const task of step.tasks) {
-        if (task.dueDate && task.estimatedHours) {
-          work.push({ goalKey: goal.key, stepKey: step.key, taskKey: task.key, date: task.dueDate, hours: task.estimatedHours,
-            latest: step.targetDate });
-        }
-      }
-      if (step.existingId == null && step.tasks.length === 0 && step.targetDate && step.estimatedHours) {
-        work.push({ goalKey: goal.key, stepKey: step.key, date: step.targetDate, hours: step.estimatedHours, latest: goal.targetDate });
-      }
-    }
-  }
-  return work;
-}
-
-/** PB-FR-16: hours per week, saved plan plus draft, for weeks over the participant's hours. */
-export function overloadedWeeks(content: PlanDraftContent, planned: WeekLoad[], hoursPerWeek?: number | null) {
-  if (!hoursPerWeek) {
-    return [];
-  }
-  const totals = new Map<string, { saved: number; draft: number }>();
-  for (const week of planned) {
-    totals.set(week.weekStart, { saved: Number(week.hours), draft: 0 });
-  }
-  for (const item of draftWork(content)) {
-    const key = weekStart(item.date);
-    const entry = totals.get(key) ?? { saved: 0, draft: 0 };
-    entry.draft += item.hours;
-    totals.set(key, entry);
-  }
-  return [...totals.entries()]
-    .filter(([, value]) => value.draft > 0 && value.saved + value.draft > hoursPerWeek)
-    .map(([week, value]) => ({ weekStart: week, saved: value.saved, draft: value.draft, total: value.saved + value.draft }))
-    .sort((left, right) => left.weekStart.localeCompare(right.weekStart));
-}
-
-/** Total hours per week, saved plan plus draft. */
-function weekLoads(content: PlanDraftContent, planned: WeekLoad[]) {
-  const load = new Map<string, number>();
-  for (const week of planned) {
-    load.set(week.weekStart, Number(week.hours));
-  }
-  for (const item of draftWork(content)) {
-    const key = weekStart(item.date);
-    load.set(key, (load.get(key) ?? 0) + item.hours);
-  }
-  return load;
-}
+import type { DateChange, DraftGoal, DraftStep, DraftTask, Dream, PlanDraftContent, ReviewRhythmChoice, TaskItem, VisionStep, Weekday } from '../../types/vision';
+import { byStepOrder } from '../../utils/taskOrder';
+import { SAVED_STEP, updateGoal, updateStep, updateTask } from './draftCore';
 
 /**
- * PB-FR-16: move new work out of weeks that are over the participant's hours,
- * a week at a time, latest-due first, never past its step's or goal's date.
- * Saved work is never moved. Returns the new draft and how many items moved.
+ * V76 Phase 3 (FR-76-30 to FR-76-33): the dates of the draft as rows, what is
+ * wrong with each, and proposed dates put in and taken out again. The dates
+ * themselves are proposed by the server.
  */
-export function spreadDates(content: PlanDraftContent, planned: WeekLoad[], hoursPerWeek: number) {
-  let next = content;
-  let moved = 0;
-  for (let round = 0; round < 200; round++) {
-    // Only into a week that still has room for it, so nothing is pushed on and on.
-    const load = weekLoads(next, planned);
-    let candidate: (ReturnType<typeof draftWork>[number] & { later: string }) | undefined;
-    for (const week of overloadedWeeks(next, planned, hoursPerWeek)) {
-      candidate = draftWork(next)
-        .filter((item) => weekStart(item.date) === week.weekStart)
-        .map((item) => ({ ...item, later: addDays(item.date, 7) }))
-        .filter((item) => !item.latest || item.later <= item.latest)
-        .filter((item) => (load.get(weekStart(item.later)) ?? 0) + item.hours <= hoursPerWeek)
-        .sort((left, right) => right.date.localeCompare(left.date))[0];
-      if (candidate) {
-        break;
-      }
-    }
-    if (!candidate) {
-      break;
-    }
-    next = candidate.taskKey
-      ? updateTask(next, candidate.goalKey, candidate.stepKey, candidate.taskKey, { dueDate: candidate.later })
-      : updateStep(next, candidate.goalKey, candidate.stepKey, { targetDate: candidate.later });
-    moved++;
-  }
-  return { content: next, moved };
-}
 
-/**
- * V53 (FR-53-14, AC-53-10): fills the dates new steps and tasks still lack,
- * spread evenly from today to their goal's date (or the dream's, or three
- * months on), never before the step they wait for, and tasks inside their
- * step's date. Only empty dates are filled; nothing is saved until Add plan.
- */
-export function suggestDates(content: PlanDraftContent, dreamDate: string | null | undefined, today: string): { content: PlanDraftContent; filled: number } {
-  let filled = 0;
-  const latestOf = (date: string, other: string) => (date.localeCompare(other) < 0 ? other : date);
-  const spread = (start: string, end: string, index: number, count: number) => {
-    const from = new Date(`${start}T00:00:00Z`).getTime();
-    const to = new Date(`${end}T00:00:00Z`).getTime();
-    const day = Math.max(0, Math.round(((to - from) / 86_400_000) * ((index + 1) / (count + 1))));
-    return addDays(start, Math.max(1, day));
-  };
-  const fallback = addDays(today, 90);
-  const goals = content.goals.map((goal) => {
-    const end = latestOf(goal.targetDate ?? dreamDate ?? fallback, addDays(today, 1));
-    const fresh = goal.steps.filter((step) => step.existingId == null);
-    const dated = new Map<string, string>();
-    goal.steps.forEach((step) => step.targetDate && dated.set(step.key, step.targetDate));
-    // V76 (FR-76-03): the step waited for may come later in the list, so it gets its date first.
-    const fill = new Map<string, DraftStep>();
-    const place = (step: DraftStep, waiting: string[]): DraftStep => {
-      if (step.existingId != null || step.targetDate) {
-        return step;
-      }
-      const done = fill.get(step.key);
-      if (done) {
-        return done;
-      }
-      const before = goal.steps.find((item) => item.key === step.startsAfterKey);
-      if (before && !waiting.includes(before.key)) {
-        place(before, [...waiting, step.key]);
-      }
-      let date = spread(today, end, fresh.indexOf(step), fresh.length);
-      const waitFor = step.startsAfterKey ? dated.get(step.startsAfterKey) : undefined;
-      if (waitFor && date.localeCompare(waitFor) < 0) {
-        date = waitFor.localeCompare(end) < 0 ? waitFor : end;
-      }
-      dated.set(step.key, date);
-      filled += 1;
-      const placed = { ...step, targetDate: date };
-      fill.set(step.key, placed);
-      return placed;
-    };
-    const steps = goal.steps.map((step) => place(step, []));
-    return {
-      ...goal,
-      steps: steps.map((step) => {
-        const stepEnd = latestOf(step.targetDate ?? end, addDays(today, 1));
-        const undated = step.tasks.filter((task) => !task.dueDate);
-        if (undated.length === 0) {
-          return step;
-        }
-        return {
-          ...step,
-          tasks: step.tasks.map((task) => {
-            if (task.dueDate) {
-              return task;
-            }
-            filled += 1;
-            return { ...task, dueDate: spread(today, stepEnd, undated.indexOf(task), undated.length) };
-          }),
-        };
-      }),
-    };
+/** What is wrong with a date, checked as the user types. The server checks the same rules again (R-02 to R-04). */
+export type DateTrouble =
+  | { kind: 'NONE'; use?: string }
+  | { kind: 'PAST'; canBeToday: boolean }
+  | { kind: 'AFTER_PARENT'; latest: string; parent: 'DREAM' | 'GOAL' | 'STEP'; canMoveParent: boolean }
+  | { kind: 'BEFORE_WAITED'; earliest: string };
+
+export type DateRow = {
+  key: string;
+  kind: 'GOAL' | 'STEP' | 'TASK';
+  title: string;
+  date?: string | null;
+  /** New in this draft: its date can change here. */
+  fresh: boolean;
+  goalKey: string;
+  stepKey?: string;
+  /** The title of the step this one waits for. */
+  after?: string;
+  trouble?: DateTrouble;
+};
+
+type Parent = { kind: 'DREAM' | 'GOAL' | 'STEP'; date?: string | null; movable: boolean };
+
+/** Every goal, step and task in plan order. Saved tasks show only under a step that gets new ones. */
+export function dateRows(content: PlanDraftContent, dream: Pick<Dream, 'targetDate' | 'scheduleMode'>, planSteps: VisionStep[], planTasks: TaskItem[],
+  today: string): DateRow[] {
+  const top: Parent = { kind: 'DREAM', date: dream.targetDate, movable: dream.scheduleMode !== 'TOP_DOWN_FIXED' };
+  return content.goals.flatMap((goal) => {
+    const fresh = goal.existingId == null;
+    const row: DateRow = { key: goal.key, kind: 'GOAL', title: goal.title, date: goal.targetDate, fresh, goalKey: goal.key };
+    const parent: Parent = { kind: 'GOAL', date: goal.targetDate, movable: fresh };
+    return [
+      fresh ? { ...row, trouble: troubleWith(goal.targetDate, top, today) } : row,
+      ...stepsInOrder(goal, planSteps).flatMap((step) => stepAndTasks(step, goal, parent, planSteps, planTasks, today)),
+    ];
   });
-  return { content: { ...content, goals }, filled };
 }
 
-/** V53 (FR-53-14): new steps and tasks that still have no date, in plan order. */
-export function undatedItems(content: PlanDraftContent) {
-  const items: { key: string; goalKey: string; stepKey: string; kind: 'STEP' | 'TASK'; title: string }[] = [];
-  for (const goal of content.goals) {
-    for (const step of goal.steps) {
-      if (step.existingId == null && !step.targetDate) {
-        items.push({ key: step.key, goalKey: goal.key, stepKey: step.key, kind: 'STEP', title: step.title });
-      }
-      for (const task of step.tasks) {
-        if (!task.dueDate) {
-          items.push({ key: task.key, goalKey: goal.key, stepKey: step.key, kind: 'TASK', title: task.title });
-        }
-      }
-    }
+type AnyStep = { saved?: VisionStep; draft?: DraftStep };
+
+function stepsInOrder(goal: DraftGoal, planSteps: VisionStep[]): AnyStep[] {
+  const saved = goal.existingId == null ? [] : planSteps.filter((step) => step.goalId === goal.existingId && !step.archived)
+    .sort((left, right) => left.sequenceNumber - right.sequenceNumber || left.id - right.id);
+  return [
+    ...saved.map((step) => ({ saved: step, draft: goal.steps.find((item) => item.existingId === step.id) })),
+    ...goal.steps.filter((step) => step.existingId == null).map((draft) => ({ draft })),
+  ];
+}
+
+function stepAndTasks({ saved, draft }: AnyStep, goal: DraftGoal, parent: Parent, planSteps: VisionStep[], planTasks: TaskItem[], today: string): DateRow[] {
+  const key = draft?.key ?? `saved:${saved?.id}`;
+  const date = saved ? saved.targetDate : draft?.targetDate;
+  const waited = saved ? undefined : waitedStep(goal, draft?.startsAfterKey, planSteps);
+  const tasks = draft?.tasks ?? [];
+  const under = { goalKey: goal.key, stepKey: key };
+  const own: Parent = { kind: 'STEP', date, movable: !saved };
+  return [
+    { key, kind: 'STEP', title: saved?.title ?? draft?.title ?? '', date, fresh: !saved, goalKey: goal.key, after: waited?.title,
+      trouble: saved ? undefined : troubleWith(date, parent, today, waited?.date) },
+    ...(tasks.length > 0 && saved ? planTasks.filter((task) => task.stepId === saved.id && !task.archived).sort(byStepOrder) : [])
+      .map((task): DateRow => ({ key: `saved:t${task.id}`, kind: 'TASK', title: task.title, date: task.dueDate, fresh: false, ...under })),
+    ...tasks.map((task): DateRow => ({ key: task.key, kind: 'TASK', title: task.title, date: task.dueDate, fresh: true, ...under,
+      trouble: troubleWith(task.dueDate, own, today) })),
+  ];
+}
+
+function waitedStep(goal: DraftGoal, key: string | null | undefined, planSteps: VisionStep[]) {
+  if (!key) {
+    return undefined;
   }
-  return items;
+  if (key.startsWith(SAVED_STEP)) {
+    const step = planSteps.find((item) => item.id === Number(key.slice(SAVED_STEP.length)));
+    return step && { title: step.title, date: step.targetDate };
+  }
+  const step = goal.steps.find((item) => item.key === key);
+  return step && { title: step.title, date: step.targetDate };
+}
+
+/** The first thing to put right about a date, or nothing. Dates are YYYY-MM-DD, so they compare as text. */
+function troubleWith(date: string | null | undefined, parent: Parent, today: string, waited?: string | null): DateTrouble | undefined {
+  const latest = parent.date ?? undefined;
+  if (!date) {
+    return { kind: 'NONE', use: latest && latest >= today ? latest : undefined };
+  }
+  if (date < today) {
+    return { kind: 'PAST', canBeToday: !latest || latest >= today };
+  }
+  if (latest && date > latest) {
+    return { kind: 'AFTER_PARENT', latest, parent: parent.kind, canMoveParent: parent.movable };
+  }
+  return waited && date < waited ? { kind: 'BEFORE_WAITED', earliest: waited } : undefined;
+}
+
+/** A date the user chose for one row. */
+export function setRowDate(content: PlanDraftContent, row: DateRow, date: string | null): PlanDraftContent {
+  if (row.kind === 'GOAL') {
+    return updateGoal(content, row.goalKey, { targetDate: date });
+  }
+  return row.kind === 'STEP'
+    ? updateStep(content, row.goalKey, row.key, { targetDate: date })
+    : updateTask(content, row.goalKey, row.stepKey ?? '', row.key, { dueDate: date });
+}
+
+/** The later date a row's new goal or step needs, on that goal or step. */
+export function moveRowParent(content: PlanDraftContent, row: DateRow, date: string): PlanDraftContent {
+  return row.kind === 'TASK'
+    ? updateStep(content, row.goalKey, row.stepKey ?? '', { targetDate: date })
+    : updateGoal(content, row.goalKey, { targetDate: date });
+}
+
+/**
+ * Puts proposed dates in the draft, or takes them out again. Only a date that
+ * is still what the proposal says is changed, so later edits stay. The items
+ * do not count as edited: a suggested step still waits for approval.
+ */
+export function applyDateChanges(content: PlanDraftContent, changes: DateChange[], back = false): PlanDraftContent {
+  const byKey = new Map(changes.map((change) => [change.itemKey, change]));
+  const next = (key: string, date?: string | null) => {
+    const change = byKey.get(key);
+    const from = (back ? change?.to : change?.from) ?? null;
+    return change && (date ?? null) === from ? (back ? change.from : change.to) ?? null : date;
+  };
+  return {
+    ...content,
+    goals: content.goals.map((goal) => ({
+      ...goal,
+      targetDate: goal.existingId == null ? next(goal.key, goal.targetDate) : goal.targetDate,
+      steps: goal.steps.map((step) => ({
+        ...step,
+        targetDate: step.existingId == null ? next(step.key, step.targetDate) : step.targetDate,
+        tasks: step.tasks.map((task) => ({ ...task, dueDate: next(task.key, task.dueDate) })),
+      })),
+    })),
+  };
+}
+
+export type HourItem = { key: string; goalKey: string; stepKey: string; kind: 'STEP' | 'TASK'; title: string; item: DraftStep | DraftTask };
+
+/** FR-76-37: new tasks, and new steps without tasks, that have no estimate. */
+export function itemsWithoutHours(content: PlanDraftContent): HourItem[] {
+  return content.goals.flatMap((goal) => goal.steps.flatMap((step): HourItem[] => {
+    const place = { goalKey: goal.key, stepKey: step.key };
+    const own: HourItem[] = step.existingId == null && step.tasks.length === 0
+      ? [{ key: step.key, kind: 'STEP', title: step.title, item: step, ...place }] : [];
+    return [...own, ...step.tasks.map((task): HourItem => ({ key: task.key, kind: 'TASK', title: task.title, item: task, ...place }))]
+      .filter(({ item }) => !item.estimatedHours);
+  }));
+}
+
+/** FR-76-39: 31 stands for the last day of the month. */
+export const LAST_DAY = 31;
+const WEEKDAY_ORDER: Weekday[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+/** The next day of each chosen review, from today on. */
+export function nextReviews(rhythm: ReviewRhythmChoice, today: Date): { daily?: Date; weekly?: Date; monthly?: Date; quarterly?: Date } {
+  const [year, month, date] = [today.getFullYear(), today.getMonth(), today.getDate()];
+  const monthly = (ahead: number) => {
+    const last = new Date(year, month + ahead + 1, 0).getDate();
+    return new Date(year, month + ahead, Math.min(rhythm.monthlyDay ?? 1, last));
+  };
+  const quarter = new Date(year, Math.floor(month / 3) * 3, 1);
+  const start = new Date(year, month, date);
+  return {
+    daily: rhythm.daily ? start : undefined,
+    weekly: rhythm.weeklyDay
+      ? new Date(year, month, date + ((WEEKDAY_ORDER.indexOf(rhythm.weeklyDay) - today.getDay() + 7) % 7)) : undefined,
+    monthly: rhythm.monthlyDay ? (monthly(0) >= start ? monthly(0) : monthly(1)) : undefined,
+    quarterly: rhythm.quarterly ? (quarter >= start ? quarter : new Date(year, quarter.getMonth() + 3, 1)) : undefined,
+  };
 }

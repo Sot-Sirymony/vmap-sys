@@ -12,7 +12,7 @@ import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { addDaysIso, itemKey, lowestPriorityFirst, nextMondayIso } from './todayModel';
 
-/** Q-55-3: the daily share is hours a week ÷ five working days. */
+/** Q-55-3, V76 (FR-76-34): the daily share is hours a week ÷ the days the user works, five until they choose. */
 const WORKING_DAYS = 5;
 
 type Props = {
@@ -45,15 +45,15 @@ export function DayLoad({ token, today, plannedHours, unestimated, dailyHours, m
 
   const saveHours = () => {
     const value = Number(hours);
-    if (!Number.isFinite(value) || value <= 0 || value > 168) {
-      setError(tr('Enter hours between 1 and 168.'));
+    if (!Number.isFinite(value) || value < 0.5 || value > 100) {
+      setError(tr('Enter hours between 0.5 and 100.'));
       return;
     }
     setError('');
     savePlanCapacity(token, value)
-      .then(() => {
+      .then((saved) => {
         setSettingHours(false);
-        onHoursSaved(Math.round((value / WORKING_DAYS) * 10) / 10);
+        onHoursSaved(Math.round((value / (saved?.workDays?.length || WORKING_DAYS)) * 10) / 10);
       })
       .catch((saveError: unknown) => setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save this.')));
   };
@@ -91,7 +91,7 @@ export function DayLoad({ token, today, plannedHours, unestimated, dailyHours, m
         <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', mt: 1, flexWrap: 'wrap' }}>
           <TextField size="small" type="number" label={tr('Hours a week')} value={hours} autoFocus
             onChange={(event) => setHours(event.target.value)} sx={{ width: 140 }}
-            slotProps={{ htmlInput: { min: 1, max: 168 } }} error={Boolean(error)} helperText={error || ' '} />
+            slotProps={{ htmlInput: { min: 0.5, max: 100, step: 0.5 } }} error={Boolean(error)} helperText={error || ' '} />
           <Button onClick={saveHours}>{tr('Save')}</Button>
           <Button variant="text" onClick={() => setSettingHours(false)}>{tr('Cancel')}</Button>
         </Stack>

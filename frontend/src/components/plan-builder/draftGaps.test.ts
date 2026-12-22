@@ -3,7 +3,7 @@ import type { DraftGap, DraftGapHelper, HelpersAndRisks, PlanDraftContent, Visio
 import {
   MAX_GAP_HELPERS, acceptedGaps, addSteps, addSuggestedGaps, allGaps, answerNeeds, approveGap, emptyGap, emptyGoal, emptyStep, fits,
   gapsFromAnswer, ideasFromAnswer, mergeWithNext, onStep, openOldDraft, planItems, putHelper, removeGap, sameHelper, saveGap, stepsFromSuggestions,
-  suggestDates, waitingInALoop,
+  waitingInALoop,
 } from './draftModel';
 
 const draft = (steps: object[] = [{}, {}], rest: Partial<PlanDraftContent> = {}): PlanDraftContent => addSteps(
@@ -66,13 +66,6 @@ describe('V76 gaps on a draft step', () => {
     const steps = stepsOf(draft([{ startsAfterKey: 's2' }, { startsAfterKey: 's1' }, { startsAfterKey: 's1' }]));
     expect([...waitingInALoop(steps)]).toEqual(['s1', 's2']);
     expect(waitingInALoop(stepsOf(draft([{ startsAfterKey: 'saved:4' }]))).size).toBe(0);
-  });
-
-  it('dates a step after a later one it waits for, and ends when steps wait for each other', () => {
-    const content = suggestDates(draft([{ startsAfterKey: 's2' }, {}]), null, '2027-01-01').content;
-    const [first, second] = stepsOf(content);
-    expect(first.targetDate! >= second.targetDate!).toBe(true);
-    expect(suggestDates(draft([{ startsAfterKey: 's2' }, { startsAfterKey: 's1' }]), null, '2027-01-01').filled).toBe(2);
   });
 
   it('keeps the gaps of both steps when they are merged', () => {

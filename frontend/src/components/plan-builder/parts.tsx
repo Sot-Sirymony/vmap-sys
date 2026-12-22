@@ -144,16 +144,19 @@ export function PrioritySelect({ value, onChange, id }: { value: Priority; onCha
   );
 }
 
-export function DateField({ label, value, onChange, id, helperText }: {
+export function DateField({ label, value, onChange, id, helperText, name }: {
   label: string;
   value?: string | null;
   onChange: (value: string | null) => void;
   id?: string;
   helperText?: string;
+  /** What the date is of, said to screen readers when many dates share one list. */
+  name?: string;
 }) {
   return (
     <TextField size="small" type="date" label={tr(label)} value={value ?? ''} onChange={(event) => onChange(event.target.value || null)}
-      id={id} helperText={helperText} slotProps={{ inputLabel: { shrink: true } }} />
+      id={id} helperText={helperText}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: name ? { 'aria-label': `${tr(label)}: ${name}` } : undefined }} />
   );
 }
 

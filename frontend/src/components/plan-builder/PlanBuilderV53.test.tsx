@@ -9,7 +9,7 @@ import { GoalSwitcher, nextGoalKey } from './GoalSwitcher';
 import { StepsStage, stepDetailsLine } from './StepsStage';
 import {
   type DraftUpdate, addSteps, addTask, approveItems, awaitsApproval, currentStage, emptyGoal, emptyStep, emptyTask, stepFromSuggestion,
-  suggestDates, undatedItems,
+
 } from './draftModel';
 import { fieldId, issueStage, locateKey, planProblems, stageMarks, visibleProblems } from './problems';
 import { useLeaveGuard } from './useLeaveGuard';
@@ -101,20 +101,6 @@ describe('Build my plan, V53 model', () => {
     // FR-53-09: a suggestion without an owner gets Me from the server; a named person stays for the user to choose.
     expect(stepFromSuggestion({ title: 'Ask', owner: null }).owner).toBe('');
     expect(stepFromSuggestion({ title: 'Ask' }).priority).toBe('MEDIUM');
-  });
-
-  it('suggests the missing dates inside each goal, after the step waited for, tasks inside their step (FR-53-14)', () => {
-    const content = draft();
-    expect(undatedItems(content).map((item) => item.key)).toEqual(['s1', 't1', 's2']);
-    const { content: dated, filled } = suggestDates(content, dream.targetDate, '2027-01-01');
-    expect(filled).toBe(3);
-    const [first, second] = dated.goals[0].steps;
-    expect(first.targetDate! <= '2027-03-31').toBe(true);
-    expect(second.targetDate! >= first.targetDate!).toBe(true);
-    expect(first.tasks[0].dueDate! <= first.targetDate!).toBe(true);
-    expect(undatedItems(dated)).toEqual([]);
-    // Dates already chosen are kept.
-    expect(suggestDates(dated, null, '2027-01-01').filled).toBe(0);
   });
 
   it('sums up More details in one line (FR-53-11)', () => {

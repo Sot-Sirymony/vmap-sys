@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../api/aiApi';
-import { addPlanDraft, checkPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoPlan } from '../api/aiPlanApi';
+import { addPlanDraft, checkPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoPlan, proposePlanDates } from '../api/aiPlanApi';
 import { archiveDream, listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listPartners } from '../api/partnerApi';
@@ -18,8 +18,11 @@ vi.mock('../api/aiPlanApi', () => ({
   getPlanDraft: vi.fn(), savePlanDraft: vi.fn(), discardPlanDraft: vi.fn(), addPlanDraft: vi.fn(), undoPlan: vi.fn(),
   suggestGoals: vi.fn(), suggestSteps: vi.fn(), suggestDraftGoalSteps: vi.fn(), ratePlanAnswer: vi.fn(),
   getPlanCapacity: vi.fn().mockResolvedValue({ hoursPerWeek: null, planned: [] }), savePlanCapacity: vi.fn(),
-  checkPlanDraft: vi.fn(), fixPlanDraft: vi.fn(),
+  checkPlanDraft: vi.fn(), fixPlanDraft: vi.fn(), proposePlanDates: vi.fn(),
+  getPlanLoad: vi.fn().mockResolvedValue({ hoursPerWeek: null, weeks: [], later: 0, noHours: 1, noDate: 1 }),
 }));
+vi.mock('../api/accountApi', () => ({ getReminderSettings: vi.fn().mockResolvedValue({ enabled: true }) }));
+vi.mock('../api/reviewApi', () => ({ getReviewRhythm: vi.fn(() => new Promise(() => undefined)) }));
 vi.mock('../api/dreamApi', () => ({ listDreams: vi.fn(), archiveDream: vi.fn() }));
 vi.mock('../api/goalApi', () => ({ listGoals: vi.fn() }));
 vi.mock('../api/dreamClarityApi', () => ({ getDreamClarity: vi.fn().mockResolvedValue(null) }));
@@ -263,10 +266,39 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /^6\. When/ }));
     expect(screen.getByRole('button', { name: '1 to fix' })).toBeInTheDocument();
-    expect(screen.getByText('Without a date (1)')).toBeInTheDocument();
+    // V76 (FR-76-30, FR-76-32): the goal has no date either; the server proposes both, and Apply puts them in.
+    expect(screen.getByText('0 of 2 new items dated · 2 problems')).toBeInTheDocument();
+    vi.mocked(proposePlanDates).mockResolvedValue({ notFixed: [], dreamDate: null, changes: [
+      { itemType: 'GOAL', itemKey: 'g1', goalKey: 'g1', title: 'Save', from: null, to: '2099-03-31' },
+      { itemType: 'STEP', itemKey: 's1', goalKey: 'g1', title: 'Visit banks', from: null, to: '2099-03-01' },
+    ] });
     await userEvent.click(screen.getByRole('button', { name: 'Suggest dates' }));
-    expect(screen.getByText('Every new step and task has a date.')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+    expect(screen.getByText('2 of 2 new items dated · 0 problems')).toBeInTheDocument();
     expect(screen.getByText('Nothing to fix')).toBeInTheDocument();
+  });
+
+  it('opens Tasks with only the items that have no hours, and comes back (V76 FR-76-37)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
+    vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
+    vi.mocked(getPlanDraft).mockResolvedValue({
+      dreamId: 5, stage: 'WHEN', updatedAt: '', expiresAt: '',
+      content: { goals: [{ key: 'g1', title: 'Save', priority: 'HIGH', moonshot: false, edited: false, steps: [
+        { key: 's1', title: 'Visit banks', owner: 'Me', priority: 'MEDIUM', complex: false, edited: false, tasks: [] },
+        { key: 's2', title: 'Compare rates', owner: 'Me', priority: 'MEDIUM', complex: false, edited: false, estimatedHours: 3, tasks: [] },
+      ] }] },
+    });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add hours' }, { timeout: 3000 }));
+    const list = screen.getByRole('list', { name: 'Items without hours' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    await userEvent.click(within(list).getByRole('button', { name: 'Estimated hours: No estimate' }));
+    await userEvent.click(screen.getByRole('button', { name: '2 h' }));
+    expect(screen.getByText('Every item here has hours now.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to When' }));
+    expect(screen.getByRole('heading', { name: '6. When' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^5\. Tasks/ }));
+    expect(screen.queryByRole('list', { name: 'Items without hours' })).not.toBeInTheDocument();
   });
 
   it('says when a save fails, saves on Try again, and names what Discard loses (FR-53-17, FR-53-18, AC-53-14, AC-53-16)', async () => {

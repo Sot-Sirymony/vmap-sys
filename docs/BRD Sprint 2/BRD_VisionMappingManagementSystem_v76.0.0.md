@@ -13,7 +13,7 @@
 > facts are marked `[TBC]`.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v76.0.0 · **Status:** Decisions accepted
-> (22 Dec 2026), Phases 1 and 2 built (22 Dec 2026), Phases 3 to 5 not started · **Date:** 20 Dec 2026
+> (22 Dec 2026), Phases 1 to 3 built (22 Dec 2026), Phases 4 and 5 not started · **Date:** 20 Dec 2026
 
 ---
 
@@ -262,6 +262,13 @@ first proposal.
 | FR-76-40 | **Reminder state**: "Reminder emails: on" or "Reminder emails: off · Turn on in Settings" (opens Settings in a new tab). Nothing is turned on here (D-31-9). With every review off: "No reviews chosen. Looking back once a week helps most plans stay on track." with **Use the suggested rhythm**. Never blocks. | Must |
 | FR-76-41 | **Today follows the rhythm (D-76-7)**: `DailyPlanService.weeklyReviewDueFor` (Today's notice, the reminder email and Streamline nudges) uses `ReviewRhythmService.dueFor` when the user has a weekly rhythm on any active dream; the 7-day rule stays only when there is none. | Must |
 | FR-76-42 | **Moved to a later BRD (Q-76-4, 22 Dec 2026); not in V76.** **Review all my dreams together**: a folded line lists the user's other dreams' rhythms; **Use one rhythm for all my dreams** sets a shared, user-level rhythm (dreams using it show "Shared"); one Daily and one Weekly review then clear the due review of every dream on it. A dream can leave the shared rhythm. | Later |
+
+> **Build note, Phase 3 (22 Dec 2026).** Built as written, with these choices: (1) an item with a start date spreads its
+> hours from that date, so the part that falls in past weeks is not on the chart; (2) "Not counted" counts the new items
+> only; (3) a week is "Too full" only when it holds new work; (4) the last day of the month is stored as 31, and 29 and
+> 30 are refused; (5) monthly and quarterly reviews say "On Reviews", because Today shows only the weekly one; (6) a
+> weekly review written without a dream also ends the weekly notice; (7) a saved step's tasks already in the plan show
+> only when the step gets new ones; (8) migration V167 adds the working days to the user.
 
 ### 6.4 Phase 4 – Check and add
 

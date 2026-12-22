@@ -117,7 +117,10 @@ export function DateChip({ task, onChange, stepDate, late }: ChipProps & Readonl
 }
 
 /** FR-76-23: the usual lengths in one tap, or any number of hours. */
-export function HoursChip({ task, onChange }: ChipProps) {
+export function HoursChip({ task, onChange }: Readonly<{
+  task: Pick<DraftTask, 'key' | 'estimatedHours'>;
+  onChange: (patch: Pick<DraftTask, 'estimatedHours'>) => void;
+}>) {
   const [other, setOther] = useState(false);
   const hours = task.estimatedHours ?? null;
   return (

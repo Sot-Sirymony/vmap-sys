@@ -46,6 +46,12 @@ export function planEnd(content: PlanDraftContent, dreamDate?: string | null): s
   return dates.filter((date): date is string => !!date).sort((left, right) => left.localeCompare(right)).at(-1) ?? null;
 }
 
+/** How long the plan is, in months; a year when nothing has a date yet. */
+export function planMonths(content: PlanDraftContent, dreamDate: string | null | undefined, today: Date) {
+  const end = planEnd(content, dreamDate);
+  return end ? (new Date(`${end}T00:00:00`).getTime() - today.getTime()) / (30.44 * 86_400_000) : 12;
+}
+
 /**
  * V31 v1 step 3 (DC-FR-49): the suggested review rhythm for a plan's length:
  * up to 3 months, daily and weekly; up to 12 months, daily, weekly and monthly;
@@ -53,8 +59,7 @@ export function planEnd(content: PlanDraftContent, dreamDate?: string | null): s
  * monthly one on the 1st until the participant chooses.
  */
 export function defaultRhythm(content: PlanDraftContent, dreamDate: string | null | undefined, today: Date): ReviewRhythmChoice {
-  const end = planEnd(content, dreamDate);
-  const months = end ? (new Date(`${end}T00:00:00`).getTime() - today.getTime()) / (30.44 * 86_400_000) : 12;
+  const months = planMonths(content, dreamDate, today);
   if (months <= 3) {
     return { daily: true, weeklyDay: 'SUN', monthlyDay: null, quarterly: false };
   }

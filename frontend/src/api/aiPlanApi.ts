@@ -2,7 +2,7 @@ import { apiClient } from './apiClient';
 import type {
   AssistantApplied, AssistantChange, BlockerAnalysis, AssistantProposals, AssistantSection, AssistantSurface, SectionCheck,
   ClarifyField, ClarifyQuestion, Dream, DreamRestatement, DreamSuggestions, GoalRequest, PlanAsk, PlanClarification, GoalSuggestions, PlanAddResult, PlanCheck, PlanDraft, PlanDraftContent, PlanMetrics, PlanAccuracyMetrics, PlanRule, DreamIntake, DreamIntakeAnswer, VisionStatementDraft,
-  PlanStage, SlippingStep, StepRescue, DraftCheck, DraftFix, HelpersAndRisks, PlanCapacity, StepSuggestions, TaskItemRequest, TaskSuggestions, VisionAreaSuggestions, VisionStepRequest,
+  PlanStage, SlippingStep, StepRescue, DateProposal, DraftCheck, DraftFix, FillDatesMode, HelpersAndRisks, PlanCapacity, PlanLoad, Weekday, StepSuggestions, TaskItemRequest, TaskSuggestions, VisionAreaSuggestions, VisionStepRequest,
 } from '../types/vision';
 
 // V9 Phase 5: the AI vision area, dream, goal and plan builders. They only suggest; adding goes through the normal APIs.
@@ -223,8 +223,19 @@ export function getPlanCapacity(token: string) {
   return apiClient<PlanCapacity>('/ai/plan/capacity', { token });
 }
 
-export function savePlanCapacity(token: string, hoursPerWeek: number | null) {
-  return apiClient<PlanCapacity>('/ai/plan/capacity', { method: 'PUT', token, body: JSON.stringify({ hoursPerWeek }) });
+/** V76 (FR-76-34): workDays left out keeps the days as they are. */
+export function savePlanCapacity(token: string, hoursPerWeek: number | null, workDays?: Weekday[]) {
+  return apiClient<PlanCapacity>('/ai/plan/capacity', { method: 'PUT', token, body: JSON.stringify({ hoursPerWeek, workDays }) });
+}
+
+/** V76 (FR-76-32, FR-76-33, FR-76-38): proposed dates for the saved draft, by rules only; nothing is saved. Save the draft first. */
+export function proposePlanDates(token: string, dreamId: number, mode: FillDatesMode) {
+  return apiClient<DateProposal>(`/ai/plan/dreams/${dreamId}/fill-dates`, { method: 'POST', token, body: JSON.stringify({ mode }) });
+}
+
+/** V76 (FR-76-36): the hours of each week, saved plan and saved draft. Save the draft first. */
+export function getPlanLoad(token: string, dreamId: number) {
+  return apiClient<PlanLoad>(`/ai/plan/dreams/${dreamId}/load`, { token });
 }
 
 // V11 Phase 7: the plan assistant (PB-FR-41 to PB-FR-50). Its chat goes through streamAiMessage with a section.

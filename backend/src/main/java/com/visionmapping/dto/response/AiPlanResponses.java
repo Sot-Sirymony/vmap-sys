@@ -155,9 +155,10 @@ public final class AiPlanResponses {
     public record WeekLoad(LocalDate weekStart, java.math.BigDecimal hours) {
     }
 
-    public record PlanCapacity(java.math.BigDecimal hoursPerWeek, List<WeekLoad> planned) {
+    public record PlanCapacity(java.math.BigDecimal hoursPerWeek, List<WeekLoad> planned, List<String> workDays) {
         public PlanCapacity {
             planned = Copies.list(planned);
+            workDays = Copies.list(workDays);
         }
     
     }

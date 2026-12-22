@@ -237,8 +237,8 @@ Instead of the pages above, you can build the plan for one dream in a single gui
    Each step ends with **Does this step have everything it needs?** Choose **Something is missing** to add a gap:
    what kind, what exactly, could it stop the step, and who or what can help. See "Gaps and helpers in Build my plan
    (V76)" at the end of this guide.
-8. **When** lists everything without a date. **Suggest dates** spreads them inside each goal's date without moving
-   dates you set. Date conflicts and the week load are shown there too.
+8. **When** puts a date on every item, checks the plan against your weeks, and sets when you look back. See "When (V76)"
+   at the end of this guide.
 9. Problems show only once you reach their stage. **{count} to fix** opens **Things to fix**. Choose **Show me** to go
    straight to the field.
 10. Your draft saves as you work: the line says "Saving…", "Saved 10:42" or "Not saved." with **Try again**. If a save is
@@ -1798,3 +1798,28 @@ A draft you started earlier opens with its risks and resources as gaps on the st
 8. Say whether the step is done when its tasks are. **Next step without tasks** goes to the next one.
 
 Tasks keep this order on the vision map, in the step's record, and on the **Tasks** page when it shows one step.
+
+### When (V76)
+
+**Dates** lists your dream, goals, steps and tasks in order. A date already in your plan is locked here; change it on the
+Timeline after adding.
+
+1. A row with a problem says what is wrong and offers a fix, such as **Use {date}**, **Move to {date}** or **Pick a date**.
+   Turn on **Problems only** to see just those rows.
+2. **Suggest dates** fills only the empty dates. **Fix all** also moves dates that do not fit. Both show every change first;
+   nothing changes until **Apply**, and **Undo** stays for 10 seconds.
+3. A later date for the dream itself always asks first, because it changes the dream at once.
+
+**Your weeks and reviews** checks the plan against your time.
+
+1. Set **Hours a week** and **Days you work on your plans**. They are saved to your account, used on Today too, and also
+   found in Account settings under **Time for your plans**.
+2. The chart shows the hours of each week: what is already in your plan and what is new. The dashed line is your hours.
+   **Show as a table** gives the same numbers. An item's hours are spread from its start to its due date.
+3. Items without hours or a date are not in the chart. **Add hours** lists them on Tasks; **Add dates** shows them above.
+4. When a week is too full: **Spread the work**, **Give me more time** (a later dream date), **I have more hours**, or
+   **It's fine as it is**.
+5. Choose your reviews: daily, weekly, monthly (a day from 1 to 28, or the last day) and quarterly. Each says where it shows
+   and when it is next. Reminder emails are turned on in Settings, not here.
+
+Today's weekly review notice now comes on the day you chose. Without a chosen day it still comes after 7 days.

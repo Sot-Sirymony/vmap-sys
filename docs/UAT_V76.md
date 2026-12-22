@@ -5,7 +5,7 @@ Each phase adds its rows when it is built.
 
 ## Before you start
 
-1. Deploy the backend and the frontend from the V76 commit (no migration).
+1. Deploy the backend and the frontend from the V76 commit (migration V167 runs by itself).
 2. A participant with a dream, one goal with a measure, a partner "Aunt Mary" (Financial) and a Helper "Youth grant" (Funding, Money).
 3. For the AI rows: AI consent and a working Claude API key.
 4. For AC-76-05: a draft saved **before** the deploy with a risk on a step.
@@ -32,6 +32,19 @@ Each phase adds its rows when it is built.
 | AC-76-09 | Move tasks up and down, add the plan | The same order on the vision map tree, the step's record and the Tasks page opened from the step | ☐ |
 | D-76-5 | Break a step already in your plan into tasks and add; then **Undo** | The saved step becomes complex, and simple again after Undo; nothing else on it changes | ☐ |
 | FR-76-26 | With AI: **Suggest tasks for {n} steps without tasks**, then **Cancel** | "2 of 3 steps" while it works; what already arrived stays | ☐ |
+
+## Phase 3: dates, weeks and reviews
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-76-10 | With about 20 items without dates, open **When** and choose **Suggest dates** | A list of old and new dates; **Apply** sets them, none before today or after its parent, longer steps get longer windows; **Undo** takes them out | ☐ |
+| FR-76-33 | Make a few dates wrong and choose **Fix all** | The list shows each change and what it could not fix, with why | ☐ |
+| FR-76-31 | Date a new goal after the dream and choose **Move the dream to {date}** | It asks first; the dream's page shows the new date; **Undo** moves it back | ☐ |
+| AC-76-11 | A 12-hour step due Friday with a start date three weeks earlier | About 4 hours in each week, not 12 in one; items without hours are named under the chart | ☐ |
+| FR-76-38 | Set 2 hours a week, then try each choice under **Make it fit** | Each shows its changes first; **It's fine as it is** leaves one line under Advice on Check and add | ☐ |
+| FR-76-34 | Change the hours and days on When | The same values in Account settings; Today's hours a day follow | ☐ |
+| AC-76-12 | Choose a weekly review on Wednesday and add the plan | Today shows the weekly notice on Wednesday, not on the Saturday after; a user without a rhythm still gets it after 7 days | ☐ |
+| AC-76-16 | At 360 px, walk through **When** | No sideways scroll of the page; the chart scrolls in its own box; **Next** stays in view | ☐ |
 
 ## Also check
 

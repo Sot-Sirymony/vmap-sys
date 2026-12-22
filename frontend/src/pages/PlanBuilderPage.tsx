@@ -34,6 +34,7 @@ import { PlanAdded } from '../components/plan-builder/PlanAdded';
 import { ReviewStage } from '../components/plan-builder/ReviewStage';
 import { StepsStage } from '../components/plan-builder/StepsStage';
 import { TasksStage } from '../components/plan-builder/TasksStage';
+import { MissingHours } from '../components/plan-builder/MissingHours';
 import { WhenStage } from '../components/plan-builder/WhenStage';
 import { FocusContext, type FocusRequest, useFocusField } from '../components/plan-builder/focus';
 import { type FixTarget, type Problem, planProblems, stageMarks, visibleProblems } from '../components/plan-builder/problems';
@@ -97,6 +98,8 @@ export function PlanBuilderPage() {
   const [furthest, setFurthest] = useState(0);
   // V53 (FR-53-10): the goal shown in Steps and Tasks.
   const [activeGoal, setActiveGoal] = useState<string | null>(null);
+  // V76 (FR-76-37): Tasks shows only the items without hours, opened from When.
+  const [addingHours, setAddingHours] = useState(false);
   const [fixesOpen, setFixesOpen] = useState(false);
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -278,6 +281,7 @@ export function PlanBuilderPage() {
     dirty.current = true;
     const target = currentStage(next);
     setStage(target);
+    setAddingHours(false);
     setFurthest((current) => Math.max(current, STAGES.findIndex((item) => item.id === target)));
     stageTop.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }
@@ -417,14 +421,13 @@ export function PlanBuilderPage() {
   const currentTopic = { section: assistantSection };
   /** V31 v1 step 2 (DC-FR-42): a later target date on the dream itself, when its goals need it. */
   const moveDreamDate = async (date: string) => {
-    if (!token) {
-      return;
-    }
     try {
       // When re-runs the rules when the dream's date changes.
-      setDream(await updateDream(token, dream.id, { ...dreamRequest(dream), targetDate: date }));
+      setDream(await updateDream(token ?? '', dream.id, { ...dreamRequest(dream), targetDate: date }));
+      return true;
     } catch (moveError) {
       setActionError(moveError instanceof Error ? tr(moveError.message) : tr('Unable to save your dream.'));
+      return false;
     }
   };
   // PB-NFR-03: past the session's limit the guide carries on as a form.
@@ -529,10 +532,16 @@ export function PlanBuilderPage() {
                     <GapsSummary content={content} onChange={change} onOpenGap={openGap} />
                   </Stack>
                 )}
-                {stage === 'TASKS' && <TasksStage {...stageArgs} {...goalArgs} existingSteps={steps} existingTasks={tasks} />}
+                {stage === 'TASKS' && (addingHours ? (
+                  <MissingHours content={content} onChange={change} onBack={() => goTo('WHEN')} onAll={() => setAddingHours(false)} />
+                ) : <TasksStage {...stageArgs} {...goalArgs} existingSteps={steps} existingTasks={tasks} />)}
                 {stage === 'WHEN' && (
-                  <WhenStage content={content} onChange={change} dreamId={dream.id} dreamDate={dream.targetDate} token={token ?? ''}
-                    check={check} onMoveDreamDate={moveDreamDate} capacity={capacity} onCapacityChange={setCapacity} />
+                  <WhenStage dream={dream} content={content} onChange={change} existingSteps={steps} existingTasks={tasks} token={token ?? ''}
+                    saveDraft={saveNow} onMoveDreamDate={moveDreamDate} onEditDream={() => goTo('DREAM')}
+                    onAddHours={() => {
+                      goTo('TASKS');
+                      setAddingHours(true);
+                    }} capacity={capacity} onCapacityChange={setCapacity} />
                 )}
                 {stage === 'REVIEW' && (
                   <ReviewStage content={content} onChange={change} existingSteps={steps} busy={busy} onShowMe={showMe}

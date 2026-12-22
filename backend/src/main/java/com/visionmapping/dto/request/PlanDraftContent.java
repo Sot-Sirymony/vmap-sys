@@ -49,7 +49,18 @@ public record PlanDraftContent(
         // V58 (FR-58-12): the participant's own answer to "If all goals are done, will the dream be true?", never a gate.
         @Pattern(regexp = "^(|YES|NOT_YET)$") String goalsCover,
         // V58 (FR-58-12): what is still missing, kept for later goal suggestions.
-        @Size(max = 300) String coverageNote) {
+        @Size(max = 300) String coverageNote,
+        // V76 (FR-76-38): "It's fine as it is": the participant keeps weeks that are too full.
+        boolean keepFullWeeks) {
+
+    /** Before V76 Phase 3: no answer about full weeks. */
+    @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+    public PlanDraftContent(List<DraftGoal> goals, List<PlanClarification> clarifications, List<DraftHelper> helpers,
+                            List<DraftRisk> risks, boolean coachCreated, String innerBlockers, ReviewRhythmRequest reviewRhythm,
+                            boolean dreamPlannedAnyway, String innerLookedOn, String goalsCover, String coverageNote) {
+        this(goals, clarifications, helpers, risks, coachCreated, innerBlockers, reviewRhythm, dreamPlannedAnyway, innerLookedOn,
+                goalsCover, coverageNote, false);
+    }
 
     /** Before V58: no coverage answer. */
     @SuppressWarnings("java:S107") // one argument per draft field, as the record has

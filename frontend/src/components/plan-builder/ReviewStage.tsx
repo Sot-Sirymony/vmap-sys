@@ -16,7 +16,7 @@ import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { SuggestionRating } from '../ai/SuggestionRating';
 import { InnerBlockersNote } from '../inner-blockers/InnerBlockersNote';
-import { type DraftUpdate, STAGES, acceptedGaps, applyAiFix, applyIssueFix, countNew } from './draftModel';
+import { type DraftUpdate, LAST_DAY, STAGES, acceptedGaps, applyAiFix, applyIssueFix, countNew } from './draftModel';
 import { Disclosure } from './parts';
 import type { Problem } from './problems';
 import { gapLine } from './StepNeeds';
@@ -256,7 +256,7 @@ export function rhythmWords(rhythm: ReviewRhythmChoice | null | undefined) {
   const parts = [
     rhythm.daily ? tr('daily check-in') : null,
     rhythm.weeklyDay ? tr('weekly on {day}', { day: tr(WEEKDAY_NAMES[rhythm.weeklyDay]) }) : null,
-    rhythm.monthlyDay ? tr('monthly on day {day}', { day: rhythm.monthlyDay }) : null,
+    rhythm.monthlyDay === LAST_DAY ? tr('monthly on the last day') : rhythm.monthlyDay ? tr('monthly on day {day}', { day: rhythm.monthlyDay }) : null,
     rhythm.quarterly ? tr('quarterly') : null,
   ].filter((part): part is string => part !== null);
   return parts.length ? tr('Reviews: {list}.', { list: parts.join(', ') }) : tr('No reviews chosen.');

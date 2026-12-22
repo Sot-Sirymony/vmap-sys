@@ -10,10 +10,12 @@ import com.visionmapping.dto.request.DraftGoalStepsRequest;
 import com.visionmapping.dto.request.DraftFixRequest;
 import com.visionmapping.dto.request.DraftStepTasksRequest;
 import com.visionmapping.dto.request.PlanCapacityRequest;
+import com.visionmapping.dto.request.PlanFillDatesRequest;
 import com.visionmapping.dto.response.AiPlanResponses.DraftCheck;
 import com.visionmapping.dto.response.AiPlanResponses.DraftFix;
 import com.visionmapping.dto.response.AiPlanResponses.PlanCapacity;
 import com.visionmapping.service.ai.PlanDraftCheckService;
+import com.visionmapping.service.ai.PlanScheduleService;
 import com.visionmapping.dto.request.PlanHelpersRequest;
 import com.visionmapping.dto.response.AiPlanResponses.HelpersAndRisks;
 import com.visionmapping.service.ai.AiHelpersService;
@@ -46,6 +48,8 @@ import com.visionmapping.service.ai.AiPlanFeedbackService;
 import com.visionmapping.service.ai.AiPlanService;
 import com.visionmapping.service.ai.BlockerAnalysisService;
 import com.visionmapping.dto.response.AiPlanResponses.BlockerAnalysis;
+import com.visionmapping.dto.response.PlanScheduleResponses.DateProposal;
+import com.visionmapping.dto.response.PlanScheduleResponses.PlanLoad;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
@@ -83,6 +87,7 @@ public class AiPlanController {
     private final DreamService dreamService;
     private final AiHelpersService helpers;
     private final PlanDraftCheckService draftCheck;
+    private final PlanScheduleService schedule;
     private final BlockerAnalysisService blockers;
     private final DreamCoachIntakeService intake;
 
@@ -168,17 +173,31 @@ public class AiPlanController {
         return ResponseEntity.ok(draftCheck.fix(dreamId, request, language));
     }
 
+    /** V76 (FR-76-32, FR-76-33, FR-76-38): proposed dates for the saved draft, by rules only; nothing is saved. */
+    @Operation(summary = "Propose dates for a draft plan")
+    @PostMapping(value = "/dreams/{dreamId}/fill-dates", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<DateProposal> fillDates(@PathVariable @Positive Long dreamId, @Valid @RequestBody PlanFillDatesRequest request) {
+        return ResponseEntity.ok(schedule.propose(dreamId, request.modeOrDefault()));
+    }
+
+    /** V76 (FR-76-35 to FR-76-37): the hours each week asks for, the saved plan's and the draft's. */
+    @Operation(summary = "Get a draft plan's weekly load")
+    @GetMapping("/dreams/{dreamId}/load")
+    public ResponseEntity<PlanLoad> load(@PathVariable @Positive Long dreamId) {
+        return ResponseEntity.ok(schedule.load(dreamId));
+    }
+
     /** V11 (PB-FR-16): hours a week for plan work, and the hours the saved plan already asks of each week. */
     @Operation(summary = "Get my weekly planning capacity")
     @GetMapping("/capacity")
     public ResponseEntity<PlanCapacity> capacity() {
-        return ResponseEntity.ok(draftCheck.capacity());
+        return ResponseEntity.ok(schedule.capacity());
     }
 
     @Operation(summary = "Save my weekly planning capacity")
     @PutMapping(value = "/capacity", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PlanCapacity> saveCapacity(@Valid @RequestBody PlanCapacityRequest request) {
-        return ResponseEntity.ok(draftCheck.saveCapacity(request));
+        return ResponseEntity.ok(schedule.saveCapacity(request));
     }
 
     /** V11 (PB-FR-08): the next clarifying question about the dream, one at a time, at most three. */
