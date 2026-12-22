@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
 import * as chainAssessmentApi from '../api/chainAssessmentApi';
-import { renderPage } from '../test/render';
+import { currentLocation, renderPage } from '../test/render';
 import type { ChainAssessment, ChainAssessmentSummary } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
 import { AssessmentPage } from './AssessmentPage';
@@ -74,7 +74,8 @@ describe('AssessmentPage (FR-71)', () => {
     expect(screen.queryByRole('button', { name: 'Back to your plan' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save assessment' }));
     expect(await screen.findByText('Your check is saved. Your plan shows the new result.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back to your plan' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to your plan' }));
+    expect(currentLocation()).toMatch(/^\/dreams\/5\/build/);
   });
 
   it('asks for a baseline, and saves only when all six barriers are scored', async () => {
@@ -134,6 +135,8 @@ describe('AssessmentPage (FR-71)', () => {
     renderPage(<AssessmentPage />);
     expect(await screen.findByText('Baseline taken 2026-08-01, averaging 2 of 5')).toBeInTheDocument();
     expect(screen.getByText(/12 weeks or more since your last assessment/)).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('region', { name: 'Needs your attention' })).getByRole('button', { name: 'Strengths and Gaps' }));
+    expect(currentLocation()).toBe('/strengths');
   });
 
   it('shows a drop without a plus sign', async () => {

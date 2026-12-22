@@ -498,7 +498,9 @@ export function StepsPage() {
           <StreamlineChip review={latestStreamline.byStep.get(step.id)} />
           {/* V66 (GS-FR-07, BR-07): an open step with no backup path saves, and says so. */}
           {!step.archived && step.status !== 'COMPLETED' && !step.backupPath?.trim() && (
-            <Chip size="small" variant="outlined" color="warning" label={tr('Add a backup path')} onClick={() => setPathStep(step)} sx={{ ml: 1 }} />
+            // V78 (NFR-78-01): the words keep the normal text colour; the border alone carries the warning.
+            <Chip size="small" variant="outlined" color="warning" label={tr('Add a backup path')} onClick={() => setPathStep(step)}
+              sx={{ ml: 1, color: 'text.primary' }} />
           )}
           {step.activePath === 'BACKUP' && <Chip size="small" color="info" label={tr('On the backup path')} sx={{ ml: 1 }} />}
           <Breadcrumbs crumbs={stepCrumbs(step)} />

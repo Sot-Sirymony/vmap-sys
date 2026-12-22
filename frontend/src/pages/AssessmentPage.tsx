@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { PageNotices } from '../components/common/PageNotices';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -123,33 +124,28 @@ export function AssessmentPage() {
         </Box>
       )}
     >
-      {savedForBuild && buildDreamId !== null && (
-        <Alert severity="success" sx={{ mb: 2 }}
-          action={<Button onClick={() => navigate(`/dreams/${buildDreamId}/build?stage=INNER`)}>{t('Back to your plan')}</Button>}>
-          {t('Your check is saved. Your plan shows the new result.')}
-        </Alert>
-      )}
+      {/* V78 (FR-78-06): the saved note and the retake notes share one notice area. */}
+      <PageNotices notices={[
+        savedForBuild && buildDreamId !== null && {
+          key: 'saved',
+          text: t('Your check is saved. Your plan shows the new result.'),
+          action: <Button variant="secondary" onClick={() => navigate(`/dreams/${buildDreamId}/build?stage=INNER`)}>{t('Back to your plan')}</Button>,
+        },
+        summary?.retakeAfterModule && !summary.retakeSuggested && {
+          // V15 (AH-FR-28): a rule, no AI.
+          key: 'retake-module',
+          text: t('It has been 4 weeks or more since your last assessment, and you have finished a module since. Take it again to see what has changed.'),
+        },
+        summary?.retakeSuggested && {
+          key: 'retake',
+          text: `${t('It has been 12 weeks or more since your last assessment. Take it again to see what has changed.')} ${t('Look again at your strengths and gaps too.')}`,
+          action: <Button variant="text" onClick={() => navigate('/strengths')}>{t('Strengths and Gaps')}</Button>,
+        },
+      ]} />
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!summary && !loadError && <Loading />}
       {summary && (
         <Stack spacing={2}>
-          {summary.retakeAfterModule && !summary.retakeSuggested && (
-            // V15 (AH-FR-28): a rule, no AI.
-            <Alert severity="info">
-              {t('It has been 4 weeks or more since your last assessment, and you have finished a module since. Take it again to see what has changed.')}
-            </Alert>
-          )}
-
-          {summary.retakeSuggested && (
-            <Alert
-              severity="info"
-              action={<Button variant="secondary" onClick={() => navigate('/strengths')}>{t('Strengths and Gaps')}</Button>}
-            >
-              {t('It has been 12 weeks or more since your last assessment. Take it again to see what has changed.')}
-              {' '}{t('Look again at your strengths and gaps too.')}
-            </Alert>
-          )}
-
           {baseline && (
             <Card>
               <CardHeader

@@ -1697,6 +1697,19 @@ button:focus-visible,
   margin: 8px 0 0;
 }
 
+/* V78 (FR-78-05): the subtitle and the count chips share one line. */
+.page-heading-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+.page-heading-summary p {
+  margin: 0;
+}
+
 .metric-card,
 .empty-state {
   background: var(--card);
@@ -6808,7 +6821,6 @@ body:has(.dream-coach-fab) .page-shell {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
 }
 .obstacle-quick-add > :first-child {
   flex: 2 1 280px;

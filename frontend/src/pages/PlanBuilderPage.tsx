@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PageNotices } from '../components/common/PageNotices';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -449,15 +450,15 @@ export function PlanBuilderPage() {
         onDreamSaved={setDream}>
       <FocusContext.Provider value={focus}>
       <Stack spacing={2}>
-        {resumed && !notice && !added && <Alert severity="info" onClose={() => setResumed(false)}>{tr('Picked up where you left off.')}</Alert>}
-        {aiAvailable && sessionUsedUp && (
-          <Alert severity="info">
-            {tr('This plan session has used its {limit} AI requests. Keep building with the questions at each stage, or add your plan to start a new session.', { limit: session.limit })}
-          </Alert>
-        )}
-        {!aiAvailable && (
-          <Alert severity="info">{tr('AI suggestions are off. You can still build your plan step by step with the questions at each stage.')}</Alert>
-        )}
+        {/* V78 (FR-78-06): the standing notices share one area above the steps. */}
+        <PageNotices notices={[
+          resumed && !notice && !added && { key: 'resumed', text: tr('Picked up where you left off.'), onClose: () => setResumed(false) },
+          aiAvailable && sessionUsedUp && {
+            key: 'session',
+            text: tr('This plan session has used its {limit} AI requests. Keep building with the questions at each stage, or add your plan to start a new session.', { limit: session.limit }),
+          },
+          !aiAvailable && { key: 'ai-off', text: tr('AI suggestions are off. You can still build your plan step by step with the questions at each stage.') },
+        ]} />
         <Box ref={stageTop} sx={{ scrollMarginTop: 80, display: 'grid', gap: 1 }}>
           <BuilderStepper stage={stage} marks={marks} onChoose={goTo} />
           <ProgressLine stage={stage} fixCount={fixCount} onOpenFixes={() => setFixesOpen(true)} saveState={saveState} savedAt={savedAt}

@@ -623,7 +623,7 @@ export function DreamDetailPage() {
             <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
           )}
           {!selectedDream.archived && token && (
-            <Button variant="secondary" aria-pressed={assistantOn} aria-controls="map-plan-assistant"
+            <Button variant="secondary" aria-pressed={assistantOn} aria-controls={assistantOn ? 'map-plan-assistant' : undefined}
               onClick={() => {
                 setAssistantOn(!assistantOn);
                 // Turning the assistant on also opens a closed dream panel, so the assistant can be seen.

@@ -33,18 +33,27 @@ export function useFollowUpsDueCount(token: string | null | undefined, reloadKey
  * Partners and Communication: how the page fits the journey, Get help and
  * Follow-ups due ({n}).
  */
-export function JourneyHeader({ page, token, onGetHelp, reloadKey }: Readonly<{
-  page: JourneyPage;
+export function JourneyHeader({ page, ...actions }: Readonly<{ page: JourneyPage } & JourneyActionsProps>) {
+  return (
+    <div className="journey-header" role="region" aria-label={tr('Getting unstuck')}>
+      <p className="journey-header__purpose">{tr(PURPOSE[page])}</p>
+      <JourneyActions {...actions} />
+    </div>
+  );
+}
+
+type JourneyActionsProps = {
   token: string | null | undefined;
   /** The Obstacles page opens Get help itself; the others go there. */
   onGetHelp?: () => void;
   reloadKey?: unknown;
-}>) {
+};
+
+/** Get help and Follow-ups due. V78 (FR-78-05): Obstacles shows them beside its title, without the strip. */
+export function JourneyActions({ token, onGetHelp, reloadKey }: Readonly<JourneyActionsProps>) {
   const navigate = useNavigate();
   const count = useFollowUpsDueCount(token, reloadKey);
   return (
-    <div className="journey-header" role="region" aria-label={tr('Getting unstuck')}>
-      <p className="journey-header__purpose">{tr(PURPOSE[page])}</p>
       <div className="journey-header__actions">
         {/* V78 (FR-78-08, D-78-2): the page's own add button is the one solid button; Get help is an outline button. */}
         <Button variant="secondary" startIcon={<HelpersIcon size={ICON_SIZE.control} aria-hidden />} onClick={() => (onGetHelp ? onGetHelp() : navigate('/obstacles?getHelp=new'))}>
@@ -54,7 +63,6 @@ export function JourneyHeader({ page, token, onGetHelp, reloadKey }: Readonly<{
           {count === null ? tr('Follow-ups due') : tr('Follow-ups due ({count})', { count })}
         </Link>
       </div>
-    </div>
   );
 }
 

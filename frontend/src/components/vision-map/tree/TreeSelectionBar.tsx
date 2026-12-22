@@ -12,7 +12,7 @@ import { everySelected, topLevelSelection } from '../selectionArchive';
 
 /** Visible to screen readers only. */
 export const SCREEN_READER_ONLY = {
-  position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0,
+  position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0,
 } as const;
 
 type Props = {
