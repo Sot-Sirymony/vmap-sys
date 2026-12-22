@@ -2009,6 +2009,17 @@ user's dream answers 404.
 The draft takes `keepFullWeeks`. The draft check adds the advice `WEEKS_TOO_FULL` (R-04, `INFO`). In the review rhythm,
 `monthlyDay` 31 means the last day of the month; 29 and 30 answer 400.
 
+Phase 4 (check and add). Migration V168 adds `added_items` and `undone_at` to `plan_builder_finished_plans`.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/ai/plan/dreams/{dreamId}/draft-check` | Now also `preview`: `creates` (the names of `goals`, `steps`, `tasks`, `obstacles`, `helpers`, `contacts`, `links`) and `changes[]` (`kind` is `STEP_COMPLEX` with the step's `itemKey` and `title`, or `REVIEWS`) |
+| `POST /api/ai/plan/drafts/{dreamId}/add` | Takes `acceptedItems[]` (`rule`, `kind`, `itemKey`). Every `SHOULD` item of the check must be in it, or the answer is 400 naming the first one. `acceptedShould[]` (rule codes) still works for one release and means every item of that rule |
+| `GET /api/ai/plan/dreams/{dreamId}/last-add` | The last plan added in 7 days that can be undone: `addedAt`, `undoUntil`, `goals`, `steps`, `tasks`, `coachDream`; 204 when there is none |
+| `POST /api/ai/plan/dreams/{dreamId}/undo-last-add` | Optional body `{"includeDream": true}`, only for a dream the Dream Coach made for the plan. Archives what the add made and puts back what it changed; 400 when any of it has changed since, 404 when there is nothing to undo |
+
+New rule items, both `MUST`: `HELPER_NO_NAME` (R-06) and `RISK_NO_TITLE` (R-03). `GAP_NO_NOTE` is now under R-03.
+
 Add makes a task with a `gap` (or one an older draft has as `BLOCKED` with a reason) `BLOCKED`, with `blockerReason` set to
 the gap's note and an Open obstacle on the task. The result gains `complexStepIds`; undo takes it and makes those steps
 simple again. `sortOrder` of a new task is one more than the highest in its step, archived tasks included.

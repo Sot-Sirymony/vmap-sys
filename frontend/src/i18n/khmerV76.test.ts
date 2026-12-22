@@ -33,6 +33,19 @@ const CHANGED = [
   'components/plan-builder/WhenStage.tsx',
   'components/plan-builder/draftGaps.ts',
   'components/plan-builder/usePlanLoad.ts',
+  'components/plan-builder/PlanAdded.tsx',
+  'pages/PlanBuilderPage.tsx',
+  'components/plan-builder/AddPlanBar.tsx',
+  'components/plan-builder/AddSummary.tsx',
+  'components/plan-builder/BuilderNav.tsx',
+  'components/plan-builder/PlanTree.tsx',
+  'components/plan-builder/ReviewIssues.tsx',
+  'components/plan-builder/UndoLastAdd.tsx',
+  'components/plan-builder/reviewList.ts',
+  'components/plan-builder/rhythmWords.ts',
+  'components/plan-builder/useAiReview.ts',
+  'components/plan-builder/useBeforeAdding.ts',
+  'components/plan-builder/useRuleCheck.ts',
 ];
 
 /** The rule messages the server sends, and the texts passed to tr() by name. */
@@ -55,6 +68,13 @@ const LISTED = [
   'No later date makes every week fit. Try more hours a week, or less work.', "Your dream's date is a fixed deadline, so it can't move.",
   'Your dream has no target date from today on yet. Choose one first.', 'Say how many hours a week you have first.',
   'Choose a day from 1 to 28, or the last day of the month.',
+  // Phase 4: check and add. The counts pass through a helper, and the server sends the rest.
+  '1 goal', '{count} goals', '1 step', '{count} steps', '1 task', '{count} tasks', '1 obstacle', '{count} obstacles', '1 helper on them',
+  '{count} helpers on them', '1 new contact (To contact)', '{count} new contacts (To contact)', '1 link to someone already in Partners',
+  '{count} links to people already in Partners', 'Every item is in the right place', 'The dream and goals are clear and measurable',
+  'Steps and tasks are complete', 'Dates fit together', 'Blockers are in the right place', 'Gaps point to the right kind of helper',
+  'Every suggested detail is confirmed by you', 'The check is up to date', 'A new helper needs a name or a role.', 'A risk needs a title.',
+  'Some of this plan has changed since. Archive items one by one on the vision map.', 'Ask AI to look',
 ];
 
 /** FR-76-07: the line for each kind of gap, as usualHelp() writes it. */

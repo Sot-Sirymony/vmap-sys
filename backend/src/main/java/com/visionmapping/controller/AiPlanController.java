@@ -11,11 +11,13 @@ import com.visionmapping.dto.request.DraftFixRequest;
 import com.visionmapping.dto.request.DraftStepTasksRequest;
 import com.visionmapping.dto.request.PlanCapacityRequest;
 import com.visionmapping.dto.request.PlanFillDatesRequest;
+import com.visionmapping.dto.request.PlanUndoLastRequest;
 import com.visionmapping.dto.response.AiPlanResponses.DraftCheck;
 import com.visionmapping.dto.response.AiPlanResponses.DraftFix;
 import com.visionmapping.dto.response.AiPlanResponses.PlanCapacity;
 import com.visionmapping.service.ai.PlanDraftCheckService;
 import com.visionmapping.service.ai.PlanScheduleService;
+import com.visionmapping.service.ai.PlanUndoService;
 import com.visionmapping.dto.request.PlanHelpersRequest;
 import com.visionmapping.dto.response.AiPlanResponses.HelpersAndRisks;
 import com.visionmapping.service.ai.AiHelpersService;
@@ -28,6 +30,7 @@ import com.visionmapping.dto.response.AiPlanResponses.DreamRestatement;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.dto.request.PlanDraftRequest;
+import com.visionmapping.dto.response.PlanAddResponses.LastAdd;
 import com.visionmapping.dto.response.PlanDraftResponse;
 import com.visionmapping.service.ai.PlanBuilderDraftService;
 import com.visionmapping.service.ai.SuggestionScope;
@@ -88,6 +91,7 @@ public class AiPlanController {
     private final AiHelpersService helpers;
     private final PlanDraftCheckService draftCheck;
     private final PlanScheduleService schedule;
+    private final PlanUndoService undoLast;
     private final BlockerAnalysisService blockers;
     private final DreamCoachIntakeService intake;
 
@@ -300,8 +304,23 @@ public class AiPlanController {
     @PostMapping(value = "/drafts/{dreamId}/add", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PlanAddResult> addDraft(@PathVariable @Positive Long dreamId,
                                   @Valid @RequestBody(required = false) com.visionmapping.dto.request.PlanSaveRequest request) {
-        // V31 DC-FR-56: the server re-runs the rules and refuses any MUST fail.
-        return ResponseEntity.status(HttpStatus.CREATED).body(drafts.add(dreamId, com.visionmapping.dto.request.PlanSaveRequest.acceptedShouldOf(request)));
+        // V31 DC-FR-56: the server re-runs the rules and refuses any MUST fail, and any SHOULD item not kept (V76, FR-76-50).
+        return ResponseEntity.status(HttpStatus.CREATED).body(drafts.add(dreamId, com.visionmapping.dto.request.PlanSaveRequest.consentOf(request)));
+    }
+
+    /** V76 (FR-76-52): the last plan added to this dream, while it can be undone; 204 when there is none. */
+    @Operation(summary = "Get the last plan added to a dream (204 when none can be undone)")
+    @GetMapping("/dreams/{dreamId}/last-add")
+    public ResponseEntity<LastAdd> lastAdd(@PathVariable @Positive Long dreamId) {
+        return undoLast.last(dreamId).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    /** V76 (FR-76-52, FR-76-53): takes the last added plan out again, when nothing in it has changed since. */
+    @Operation(summary = "Undo the last plan added to a dream")
+    @PostMapping(value = "/dreams/{dreamId}/undo-last-add", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> undoLastAdd(@PathVariable @Positive Long dreamId, @Valid @RequestBody(required = false) PlanUndoLastRequest request) {
+        undoLast.undoLast(dreamId, PlanUndoLastRequest.includesDream(request));
+        return ResponseEntity.noContent().build();
     }
 
     /** V11 (PB-FR-34): thumbs up or down on one plan builder answer. */

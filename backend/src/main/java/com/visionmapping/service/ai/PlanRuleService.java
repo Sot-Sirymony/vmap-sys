@@ -6,6 +6,7 @@ import com.visionmapping.dto.request.PlanDraftContent.DraftHelper;
 import com.visionmapping.dto.request.PlanDraftContent.DraftRisk;
 import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
 import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
+import com.visionmapping.dto.request.PlanSaveRequest;
 import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.response.AiPlanResponses.DraftIssue;
 import com.visionmapping.entity.AppUser;
@@ -59,6 +60,8 @@ public class PlanRuleService {
             "MONEY", "This step is missing money and has no helper yet.");
     /** V76: the same advice for the other kinds of gap. */
     private static final String ANY_GAP_NO_HELPER = "This step is missing something and has no helper yet.";
+    private static final String HELPER_NO_NAME = "HELPER_NO_NAME";
+    private static final String NEW_HELPER_NO_NAME = "A new helper needs a name or a role.";
     /** V76 (FR-76-03): a "starts after" key that names a step already in the plan. */
     private static final String SAVED_STEP = "saved:";
     private static final String NEW_STEP_FOR_RISK = PlanBuilderDraftService.NEW_STEP_FOR_RISK;
@@ -85,6 +88,12 @@ public class PlanRuleService {
         public Set<String> shouldRules() {
             return issues.stream().filter(issue -> SHOULD.equals(issue.level())).map(DraftIssue::rule)
                     .collect(Collectors.toCollection(TreeSet::new));
+        }
+
+        /** V76 (FR-76-50): the SHOULD items the participant has not chosen to keep. */
+        public List<DraftIssue> notAccepted(PlanSaveRequest.Consent consent) {
+            return issues.stream().filter(issue -> SHOULD.equals(issue.level())
+                    && !consent.covers(issue.rule(), issue.kind(), issue.itemKey())).toList();
         }
 
         @Nullable
@@ -168,6 +177,7 @@ public class PlanRuleService {
                     "Merge or remove goals, or split the dream.", "GO_TO_GOALS", null);
         }
         checkRisks(run, content, stepKeys, goalKeys);
+        checkHelpers(run, content);
         checkInnerBlockers(run, content);
         checkAiUnchanged(run);
         return run.report();
@@ -286,8 +296,12 @@ public class PlanRuleService {
         gaps.forEach(gap -> run.newItem(gap.key(), gap.requestId(), true));
         if (!gaps.isEmpty()) {
             if (gaps.stream().anyMatch(gap -> blank(gap.note()))) {
-                run.add("R-05", MUST, "GAP_NO_NOTE", "STEP", step.key(), goal.key(), title, "A gap on this step does not say what is missing.",
+                run.add("R-03", MUST, "GAP_NO_NOTE", "STEP", step.key(), goal.key(), title, "A gap on this step does not say what is missing.",
                         "Say what exactly is missing.", "GO_TO_STEPS", null);
+            }
+            if (gaps.stream().anyMatch(PlanRuleService::hasUnnamedHelper)) {
+                run.add("R-06", MUST, HELPER_NO_NAME, "STEP", step.key(), goal.key(), title, NEW_HELPER_NO_NAME,
+                        "Write a name or a role, or remove the helper.", "GO_TO_STEPS", null);
             }
             if (gaps.stream().anyMatch(gap -> gap.kind() == null)) {
                 run.add("R-06", SHOULD, "GAP_NO_KIND", "STEP", step.key(), goal.key(), title,
@@ -383,6 +397,9 @@ public class PlanRuleService {
         if (task.statusOrDefault() == WorkStatus.BLOCKED && blank(task.reasonIfBlocked())) {
             run.add("R-05", MUST, "BLOCKED_NO_REASON", "TASK", task.key(), step.key(), title,
                     "This task is blocked but does not say why.", "Write what is in the way.", "GO_TO_TASKS", null);
+        } else if (task.gap() != null && hasUnnamedHelper(task.gap())) {
+            run.add("R-06", MUST, HELPER_NO_NAME, "TASK", task.key(), step.key(), title, NEW_HELPER_NO_NAME,
+                    "Write a name or a role, or remove the helper.", "GO_TO_TASKS", null);
         } else if (task.gap() != null && !task.gap().hasHelper()) {
             // V76 (FR-76-15, FR-76-25): advice, never a fail.
             run.add("R-06", INFO, "GAP_NO_HELPER", "TASK", task.key(), step.key(), title,
@@ -394,6 +411,10 @@ public class PlanRuleService {
     private static void checkRisks(Run run, PlanDraftContent content, Map<String, String> stepKeys, Set<String> goalKeys) {
         for (DraftRisk risk : Optional.ofNullable(content.risks()).orElse(List.of())) {
             run.newItem(risk.key(), risk.requestId(), risk.edited());
+            if (blank(risk.title())) {
+                run.add("R-03", MUST, "RISK_NO_TITLE", "RISK", risk.key(), null, null, "A risk needs a title.",
+                        "Say what could go wrong.", "GO_TO_STEPS", null);
+            }
             String key = risk.linkKey();
             boolean onStep = key != null && stepKeys.containsKey(key);
             boolean onNewStep = key != null && key.startsWith(NEW_STEP_FOR_RISK)
@@ -403,6 +424,21 @@ public class PlanRuleService {
                         "This risk is not on a step.", "Choose the step this risk holds up.", "GO_TO_STEPS", null);
             }
         }
+    }
+
+    /** V76 (FR-76-51, D-76-9): R-06, a helper for the whole dream needs a name or a role before it can be a contact. */
+    private static void checkHelpers(Run run, PlanDraftContent content) {
+        for (DraftHelper helper : Optional.ofNullable(content.helpers()).orElse(List.of())) {
+            if (helper.partnerId() == null && blank(helper.name()) && blank(helper.role())) {
+                run.add("R-06", MUST, HELPER_NO_NAME, "HELPER", helper.key(), null, null, NEW_HELPER_NO_NAME,
+                        "Write a name or a role, or remove the helper.", "GO_TO_STEPS", null);
+            }
+        }
+    }
+
+    private static boolean hasUnnamedHelper(DraftGap gap) {
+        return Optional.ofNullable(gap.helpers()).orElse(List.of()).stream().anyMatch(helper -> helper.partnerId() == null
+                && helper.helperId() == null && blank(helper.name()) && blank(helper.role()));
     }
 
     /**

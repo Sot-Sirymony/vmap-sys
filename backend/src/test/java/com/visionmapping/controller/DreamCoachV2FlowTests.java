@@ -123,7 +123,8 @@ class DreamCoachV2FlowTests {
                 "targetDate", TODAY.plusMonths(2).toString(), "successCriteria", "Deposit saved", "steps", List.of(step)));
         send(put("/api/ai/plan/drafts/" + guided), participant, Map.of("stage", "REVIEW", "content", Map.of("goals", List.of(goal))))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/ai/plan/drafts/" + guided + "/add").header("Authorization", "Bearer " + participant))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + guided + "/add").header("Authorization", "Bearer " + participant)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated());
 
         JsonNode detail = read(mockMvc.perform(get("/api/coach/participants/" + participantId).header("Authorization", "Bearer " + coach))

@@ -28,7 +28,7 @@ const FEATURE_LABELS: Record<string, string> = {
   CLARIFY: 'Clarify',
   TASK_BUILDER: 'Tasks',
   HELPERS_RISKS: 'Helpers and risks',
-  DRAFT_CHECK: 'Check my draft',
+  DRAFT_CHECK: 'Ask AI to look',
   PLAN_FIX: 'Fix with AI',
   PLAN_ASSISTANT: 'Plan assistant',
   PLAN_ASSISTANT_CHAT: 'Plan assistant chat',

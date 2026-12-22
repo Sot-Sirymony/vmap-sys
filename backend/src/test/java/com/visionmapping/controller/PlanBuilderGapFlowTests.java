@@ -152,7 +152,7 @@ class PlanBuilderGapFlowTests {
                 List.of(Map.of("kind", "TOOL", "name", "Site", "url", "javascript:alert(1)")))))).andExpect(status().isBadRequest());
         saveDraft(user, dreamId, List.of(step("s1", "Edit", null, gap("a laptop", "MONEY", true, List.of(Map.of("kind", "TOOL"))))))
                 .andExpect(status().isOk());
-        addRequest(user, dreamId).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("A new helper needs a name."));
+        addRequest(user, dreamId).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Fix this before saving: \"Edit\": A new helper needs a name or a role."));
         send(post("/api/ai/plan/undo"), user, Map.of("helperIds", List.of(theirHelper))).andExpect(status().isNotFound());
         assertThat(archived("helpers", theirHelper)).isFalse();
     }
@@ -281,7 +281,8 @@ class PlanBuilderGapFlowTests {
     }
 
     private ResultActions addRequest(String user, long dreamId) throws Exception {
-        return mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user));
+        return mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"));
     }
 
     private JsonNode add(String user, long dreamId) throws Exception {

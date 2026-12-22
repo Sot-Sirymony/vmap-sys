@@ -10,6 +10,7 @@ import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.response.AiPlanResponses.DraftCheck;
 import com.visionmapping.dto.response.AiPlanResponses.DraftFix;
 import com.visionmapping.dto.response.AiPlanResponses.DraftIssue;
+import com.visionmapping.dto.response.PlanAddResponses.AddPreview;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.exception.AiUnavailableException;
@@ -55,6 +56,7 @@ public class PlanDraftCheckService {
     private final AiPlanService planService;
     private final PlanBuilderDraftService drafts;
     private final PlanScheduleService schedule;
+    private final PlanAddPreview addPreview;
     private final PlanRuleService ruleService;
     private final PlanAccuracyService accuracy;
     private final TransactionTemplate transactions;
@@ -79,12 +81,13 @@ public class PlanDraftCheckService {
             issues.add(new DraftIssue("WEEKS_TOO_FULL", null, null, null, null, "Some weeks have more work than your hours.",
                     "Spread the work, give it more time, or keep it as it is.", "GO_TO_WHEN", null, false, "R-04", PlanRuleService.INFO));
         }
+        AddPreview preview = transactions.execute(status -> addPreview.of(dreamId, content));
         String records = rules.records();
 
         Optional<String> apiKey = rulesOnly ? Optional.empty() : accessService.availableKey(user);
         // PB-NFR-03: past the session's limit the rule checks still run.
         if (apiKey.isEmpty() || titles.isEmpty() || !sessionGuard.tryUse(user.getId(), dreamId)) {
-            return new DraftCheck(issues, false, null);
+            return new DraftCheck(issues, false, null, preview);
         }
         String prompt = "Review this draft plan like a careful coach before it is saved. Report up to " + MAX_AI_ISSUES
                 + " real problems of three kinds only, about new items or gaps: VAGUE_STEP (a step too vague to act on), "
@@ -95,7 +98,7 @@ public class PlanDraftCheckService {
         try {
             answer = requests.askTracked(user, apiKey.get(), "DRAFT_CHECK", language, records, prompt, AiDrafts.DraftReview.class);
         } catch (AiUnavailableException exception) {
-            return new DraftCheck(issues, false, null);
+            return new DraftCheck(issues, false, null, preview);
         }
         int added = 0;
         for (AiDrafts.DraftIssueDraft draft : Optional.ofNullable(answer.value().issues()).orElse(List.of())) {
@@ -109,7 +112,7 @@ public class PlanDraftCheckService {
                     limit(draft.fix(), 300), "FIX_WITH_AI", null, true, AI_RULES.get(kind), PlanRuleService.INFO));
             added++;
         }
-        return new DraftCheck(issues, true, answer.usage().getId());
+        return new DraftCheck(issues, true, answer.usage().getId(), preview);
     }
 
     /** The draft described for Claude, its titles and types by key, and the V31 rule report. */

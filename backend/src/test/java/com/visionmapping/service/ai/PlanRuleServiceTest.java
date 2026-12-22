@@ -210,6 +210,23 @@ class PlanRuleServiceTest {
                         "s6 GAP_NO_HELPER INFO");
     }
 
+    /** V76 (FR-76-51, D-76-9): a new helper or a risk without a name is a MUST on the server too; a gap's note is under R-03. */
+    @Test
+    void helpersAndRisksWithoutANameAreMustFails() {
+        PlanDraftContent.DraftGapHelper unnamed = new PlanDraftContent.DraftGapHelper("h1", null, null, null, " ", null, null, null, false);
+        DraftStep step = withGaps("s1", "MISSING", gap("a laptop", ObstacleType.MONEY, List.of(unnamed), null, false),
+                gap(" ", ObstacleType.MONEY, List.of(unnamed), null, false));
+        DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
+                null, false, false, List.of(step), true);
+        PlanDraftContent.DraftRisk risk = new PlanDraftContent.DraftRisk("r1", "", null, null, null, null, "s1", null, false, null, false);
+        PlanDraftContent.DraftHelper helper = new PlanDraftContent.DraftHelper("w1", "", null, " ", null, null, null, null, false);
+        PlanRuleService.Report report = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(goal), null, List.of(helper), List.of(risk), false, "READY", null, false, null), TODAY);
+        assertThat(report.issues()).filteredOn(issue -> "MUST".equals(issue.level()))
+                .extracting(issue -> issue.rule() + " " + issue.kind() + " " + issue.itemKey())
+                .containsExactly("R-03 GAP_NO_NOTE s1", "R-06 HELPER_NO_NAME s1", "R-03 RISK_NO_TITLE r1", "R-06 HELPER_NO_NAME w1");
+    }
+
     private static PlanDraftContent.DraftGap gap(String note, ObstacleType kind, List<PlanDraftContent.DraftGapHelper> helpers,
                                                  Long requestId, boolean approved) {
         return new PlanDraftContent.DraftGap("p-" + note, kind, note, false, helpers, null, null, null, false, requestId, false, approved);

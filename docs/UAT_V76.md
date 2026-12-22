@@ -5,7 +5,7 @@ Each phase adds its rows when it is built.
 
 ## Before you start
 
-1. Deploy the backend and the frontend from the V76 commit (migration V167 runs by itself).
+1. Deploy the backend and the frontend from the V76 commit (migrations V167 and V168 run by themselves).
 2. A participant with a dream, one goal with a measure, a partner "Aunt Mary" (Financial) and a Helper "Youth grant" (Funding, Money).
 3. For the AI rows: AI consent and a working Claude API key.
 4. For AC-76-05: a draft saved **before** the deploy with a risk on a step.
@@ -46,8 +46,23 @@ Each phase adds its rows when it is built.
 | AC-76-12 | Choose a weekly review on Wednesday and add the plan | Today shows the weekly notice on Wednesday, not on the Saturday after; a user without a rhythm still gets it after 7 days | ☐ |
 | AC-76-16 | At 360 px, walk through **When** | No sideways scroll of the page; the chart scrolls in its own box; **Next** stays in view | ☐ |
 
+## Phase 4: check and add
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| FR-76-43 | Open **Check and add** on a draft with gaps and helpers; choose each count | The names match the draft; the reviews are in words | ☐ |
+| FR-76-44 | Break a saved step into tasks first | **What this changes** says the step becomes complex | ☐ |
+| FR-76-45 | Leave a step without an owner and a gap without a kind | One list by place: the owner under **Needs fixing**, the gap under **Your call**; the rule is under **Details** | ☐ |
+| FR-76-47 | Choose **Show me** on an item | Its step opens at the item, marked; **Back to Check and add** returns | ☐ |
+| FR-76-49 | Look beside **Add plan** while something is open | "1 item needs fixing"; choosing it goes there. On a phone both stay at the bottom | ☐ |
+| FR-76-50 | Keep a **Your call** item, then change it | It asks again | ☐ |
+| FR-76-45 | With AI: **Ask AI to look** | Items marked **AI suggestion** under Ideas; **Add plan** can still be pressed. Nothing runs before the tap | ☐ |
+| FR-76-52 | Add a plan, leave, and come back the next day | The dream's page and Build my plan show "Plan added" with **Undo**; it archives everything added | ☐ |
+| FR-76-52 | Add a plan, finish one of its tasks, then **Undo** | "Some of this plan has changed since. Archive items one by one on the vision map." | ☐ |
+| FR-76-53 | Make a dream with the Dream Coach, add its plan, then **Undo** | It asks: **Undo all** or **Undo plan only** | ☐ |
+
 ## Also check
 
-- Make two steps wait for each other in **Starts after**: both say so, and **Check and add** lists it under Must fix.
+- Make two steps wait for each other in **Starts after**: both say so, and **Check and add** lists it under **Needs fixing**.
 - **Find gaps in these steps** with and without the fear journal box; a suggested gap you do not approve is not added.
 - Repeat AC-76-01 in Khmer and with the keyboard only (Escape closes the gap; focus returns to the button).

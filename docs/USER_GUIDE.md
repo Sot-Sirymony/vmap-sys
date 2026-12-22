@@ -244,11 +244,10 @@ Instead of the pages above, you can build the plan for one dream in a single gui
 10. Your draft saves as you work: the line says "Saving…", "Saved 10:42" or "Not saved." with **Try again**. If a save is
    still pending, leaving the page asks first. Leave and come back on any device within 14 days and it is still there.
    **⋯ → Discard draft** says exactly what will be removed and never touches your saved plan.
-11. **Check and add** sums up what will be added. It shows **Must fix** (with **Show me** and one-click fixes),
-   **Worth a look** (with **Accept** or **Accept all**) and **Advice**. **Add plan** stays off until Must fix is clear.
-   Everything is added together, or nothing is.
-12. **Plan added** shows what was added, **Undo**, and next steps: see it on the vision map, open the plan checklist,
-   write to new contacts, or **Build more**, which starts an empty draft at Goals.
+11. **Check and add** says what will be created and changed, and lists what to look at before you add. See "Check and add
+   (V76)" at the end of this guide. Everything is added together, or nothing is.
+12. **Plan added** shows what was added, **Undo** (for 7 days), and next steps: see it on the vision map, open the plan
+   checklist, write to new contacts, or **Build more**, which starts an empty draft at Goals.
 13. One plan session can use up to 15 AI requests (an admin can change this). The number left is in the tooltip on the
    progress line. After that the guide carries on with the questions at each stage.
 
@@ -1823,3 +1822,20 @@ Timeline after adding.
    and when it is next. Reminder emails are turned on in Settings, not here.
 
 Today's weekly review notice now comes on the day you chose. Without a chosen day it still comes after 7 days.
+
+### Check and add (V76)
+
+1. **What this will create** counts the goals, steps, tasks, obstacles, helpers and new contacts. Choose a count to see the
+   names. **What this changes** shows only when something already in your plan will change.
+2. **Before you add** is one list, in the order of your plan:
+   - **Needs fixing** has to be fixed first. Use the fix on the item, or **Show me** to open it.
+   - **Your call** is yours to decide: fix it, or choose **Keep as is**. If you change a kept item later, it asks again.
+   - **Ideas** never hold you back. **Add a helper** and **Make it fit** take you to the right place.
+3. When you open an item from here, **Back to Check and add** brings you back.
+4. With AI on, **Ask AI to look** gives more ideas, marked **AI suggestion**. It runs only when you choose it.
+5. If **Add plan** can't be pressed, the reason is beside it. Choose the reason to go to those items.
+
+**Undo for 7 days.** After adding, **Undo** is on the Plan added screen, and for 7 days on the dream's page and in Build my
+plan. It archives what was added and puts back what was changed. Once something in that plan has changed, Undo is refused, and
+you can archive items one by one on the vision map. If the Dream Coach made the dream for this plan, choose **Undo all** to
+archive the dream too, or **Undo plan only** to keep it.

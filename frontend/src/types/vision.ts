@@ -2054,7 +2054,7 @@ export type RuleLevel = 'MUST' | 'SHOULD' | 'INFO';
 
 export type DraftIssue = {
   kind: string;
-  itemType?: 'GOAL' | 'STEP' | 'TASK' | 'DREAM' | 'RISK' | null;
+  itemType?: 'GOAL' | 'STEP' | 'TASK' | 'DREAM' | 'RISK' | 'HELPER' | null;
   itemKey: string;
   parentKey?: string | null;
   itemTitle?: string | null;
@@ -2070,7 +2070,17 @@ export type DraftIssue = {
   altFixValue?: string | null;
 };
 
-export type DraftCheck = { issues: DraftIssue[]; aiChecked: boolean; requestId?: number | null };
+export type DraftCheck = { issues: DraftIssue[]; aiChecked: boolean; requestId?: number | null; preview?: AddPreview | null };
+
+/** V76 (FR-76-43, FR-76-44): the names of what an add will create, and the saved items it changes. */
+export type AddPreview = {
+  creates: Record<'goals' | 'steps' | 'tasks' | 'obstacles' | 'helpers' | 'contacts' | 'links', string[]>;
+  changes: { kind: 'STEP_COMPLEX' | 'REVIEWS'; itemKey?: string | null; title?: string | null }[];
+};
+/** V76 (FR-76-50): one Your call item the user keeps as it is. */
+export type AcceptedItem = { rule: PlanRule; kind: string; itemKey: string | null };
+/** V76 (FR-76-52): the last plan added to a dream, while it can be undone. */
+export type LastPlanAdd = { addedAt: string; undoUntil: string; goals: number; steps: number; tasks: number; coachDream: boolean };
 
 export type DraftFix = {
   itemKey: string;

@@ -70,12 +70,34 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     await page.getByRole('dialog', { name: 'Check these dates' }).getByRole('button', { name: 'Apply' }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     const add = page.getByRole('button', { name: 'Add plan' });
-    await expect(page.getByText(/^Ready to add: .*1 gap\(s\)/)).toBeVisible();
-    // The rule check answers after a moment; accept each Worth a look item it lists.
+    // V76 Phase 4 (AC-76-13, AC-76-14): what will be created, one list, and Add plan with its reason.
+    await expect(page.getByRole('button', { name: '1 obstacle' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: '1 obstacle' }).click();
+    await expect(page.getByText('a laptop for editing').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Before you add' })).toBeVisible();
+    await page.waitForTimeout(400);
+    if (size.width < 600) {
+      await expect(add).toBeInViewport({ ratio: 1 });
+      // Above the bottom navigation and clear of the assistant's round button (AC-76-16).
+      const box = await add.boundingBox();
+      const nav = await page.getByRole('navigation', { name: 'Primary' }).last().boundingBox();
+      const fab = await page.locator('.dream-coach-fab').first().boundingBox();
+      expect(box && nav && box.y + box.height <= nav.y).toBe(true);
+      expect(!fab || (box !== null && fab.y + fab.height <= box.y)).toBe(true);
+    }
+    if (process.env.E2E_SHOTS) {
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/check-view-${size.width}.png` });
+    }
+    await expectNoSidewaysScroll(page);
+    await expectNoAccessibilityViolations(page);
+    if (process.env.E2E_SHOTS) {
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/check-${size.width}.png`, fullPage: true });
+    }
+    // The rule check answers after a moment; keep each Your call item it lists.
     await expect(async () => {
-      const accept = page.getByRole('button', { name: 'Accept', exact: true });
-      while (await accept.count() > 0) {
-        await accept.first().click();
+      const keep = page.getByRole('button', { name: /^Keep as is/ });
+      while (await keep.count() > 0) {
+        await keep.first().click();
       }
       await expect(add).toBeEnabled({ timeout: 500 });
     }).toPass({ timeout: 15_000 });
@@ -90,8 +112,16 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     expect(added?.relatedStepId).toBeTruthy();
     expect(added?.helpers).toHaveLength(2);
 
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(page.getByText('Undone. What was just added is archived.')).toBeVisible();
+    // AC-76-15: Undo is still there after leaving, on the dream's own page.
+    await page.goto(`/dreams/${seed.dreamId}`);
+    await settle(page);
+    await expect(page.getByText(/^Plan added /)).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    if (process.env.E2E_SHOTS) {
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/dream-undo-${size.width}.png` });
+    }
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.getByText(/^Plan added /)).toBeHidden();
     expect(list(await find()).some((item) => item.title === 'a laptop for editing')).toBe(false);
   });
 }
@@ -115,6 +145,16 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     }
     await expect(page.getByText('"Show the film" now has its own tasks.')).toBeVisible();
     const box = page.getByRole('textbox', { name: 'One task per line' });
+    if (size.width < 600) {
+      // Phase 5 (FR-76-54): with the keyboard open the page is about half as tall; the box and what is typed stay in reach.
+      await page.setViewportSize({ width: size.width, height: 400 });
+      await box.focus();
+      await box.scrollIntoViewIfNeeded();
+      const typed = await box.boundingBox();
+      const nav = await page.getByRole('navigation', { name: 'Primary' }).last().boundingBox();
+      expect(typed && nav && typed.y >= 0 && typed.y + typed.height <= nav.y).toBe(true);
+      await page.setViewportSize(size);
+    }
     await box.fill('Book a room');
     await box.press('Enter');
     await expect(box).toBeFocused();

@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../api/aiApi';
-import { addPlanDraft, checkPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoPlan, proposePlanDates } from '../api/aiPlanApi';
-import { archiveDream, listDreams } from '../api/dreamApi';
+import { addPlanDraft, checkPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoLastPlanAdd, proposePlanDates } from '../api/aiPlanApi';
+import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
@@ -15,7 +15,7 @@ import { PlanBuilderPage } from './PlanBuilderPage';
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { fullName: 'Ana' } }) }));
 vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../api/aiPlanApi', () => ({
-  getPlanDraft: vi.fn(), savePlanDraft: vi.fn(), discardPlanDraft: vi.fn(), addPlanDraft: vi.fn(), undoPlan: vi.fn(),
+  getPlanDraft: vi.fn(), savePlanDraft: vi.fn(), discardPlanDraft: vi.fn(), addPlanDraft: vi.fn(), undoLastPlanAdd: vi.fn(), getLastPlanAdd: vi.fn(),
   suggestGoals: vi.fn(), suggestSteps: vi.fn(), suggestDraftGoalSteps: vi.fn(), ratePlanAnswer: vi.fn(),
   getPlanCapacity: vi.fn().mockResolvedValue({ hoursPerWeek: null, planned: [] }), savePlanCapacity: vi.fn(),
   checkPlanDraft: vi.fn(), fixPlanDraft: vi.fn(), proposePlanDates: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock('../api/aiPlanApi', () => ({
 }));
 vi.mock('../api/accountApi', () => ({ getReminderSettings: vi.fn().mockResolvedValue({ enabled: true }) }));
 vi.mock('../api/reviewApi', () => ({ getReviewRhythm: vi.fn(() => new Promise(() => undefined)) }));
-vi.mock('../api/dreamApi', () => ({ listDreams: vi.fn(), archiveDream: vi.fn() }));
+vi.mock('../api/dreamApi', () => ({ listDreams: vi.fn() }));
 vi.mock('../api/goalApi', () => ({ listGoals: vi.fn() }));
 vi.mock('../api/dreamClarityApi', () => ({ getDreamClarity: vi.fn().mockResolvedValue(null) }));
 vi.mock('../api/visionAreaApi', () => ({ listVisionAreas: vi.fn().mockResolvedValue([]) }));
@@ -63,7 +63,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
     vi.mocked(getPlanDraft).mockResolvedValue(null);
     vi.mocked(addPlanDraft).mockResolvedValue({ goalIds: [11], stepIds: [21], taskIds: [] });
-    vi.mocked(undoPlan).mockResolvedValue(undefined);
+    vi.mocked(undoLastPlanAdd).mockResolvedValue(undefined);
     // V31: the server's rules find nothing to fix.
     vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
     renderPage();
@@ -90,7 +90,6 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.type(screen.getByLabelText('Date (optional here)'), '2027-01-15');
 
     await userEvent.click(screen.getByRole('button', { name: /^7\. Check and add/ }));
-    expect(screen.getByText('Ready to add: 1 goal(s), 1 step(s), 0 task(s)')).toBeInTheDocument();
     // V31 DC-FR-04: Add plan waits for the rules to run on the latest draft, without AI.
     const addButton = screen.getByRole('button', { name: 'Add plan' });
     expect(addButton).toBeDisabled();
@@ -113,7 +112,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(screen.getByRole('link', { name: 'See it on the vision map' })).toHaveAttribute('href', '/dreams/5');
     expect(screen.queryByRole('button', { name: /Write to new contacts/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(undoPlan).toHaveBeenCalledWith('token', { goalIds: [11], stepIds: [21], taskIds: [] });
+    expect(undoLastPlanAdd).toHaveBeenCalledWith('token', 5, false);
   }, 30_000); // a long page test; slower when the whole suite runs at once
 
   it('shows seven stages and where the user is (FR-53-01, FR-53-04, AC-53-01)', async () => {
@@ -217,7 +216,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(screen.getByRole('button', { name: 'Helpful' })).toBeInTheDocument();
   });
 
-  it('blocks adding while a rule has a Must fix, and Show me goes to the field (V31 DC-FR-56, FR-53-05, AC-53-03)', async () => {
+  it('blocks adding while an item needs fixing, and Show me goes to the field (V31 DC-FR-56, FR-53-05, AC-53-03)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     vi.mocked(checkPlanDraft).mockResolvedValue({ aiChecked: false, issues: [
       { kind: 'MISSING_OWNER', itemType: 'STEP', itemKey: 's1', itemTitle: 'Visit banks', problem: 'This step has no owner.',
@@ -236,7 +235,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     });
     renderPage();
 
-    expect(await screen.findByText('Must fix (1)')).toBeInTheDocument();
+    expect(await screen.findByText('Needs fixing (1)')).toBeInTheDocument();
     expect(screen.getByText('This step has no owner.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add plan' })).toBeDisabled();
     // The stepper shows where the problem is.
@@ -249,6 +248,10 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     // Steps opens on the second goal, with focus on the owner field of that step.
     expect(await screen.findByText('Goal 2 of 2 · 1 step(s)')).toBeInTheDocument();
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Owner' })));
+    // V76 (FR-76-47): the way back to the list.
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Check and add' }));
+    expect(await screen.findByRole('heading', { name: '7. Check and add' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back to Check and add' })).not.toBeInTheDocument();
   });
 
   it('shows no date problem before When (FR-53-06, AC-53-10)', async () => {
@@ -336,7 +339,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
     const result = { goalIds: [11], stepIds: [21], taskIds: [], partnerIds: [41], obstacleIds: [51], helperIds: [61] };
     vi.mocked(addPlanDraft).mockResolvedValue(result);
-    vi.mocked(undoPlan).mockResolvedValue(undefined);
+    vi.mocked(undoLastPlanAdd).mockResolvedValue(undefined);
     renderPage();
 
     expect(await screen.findByText('Missing: Money · could stop it · no helper yet')).toBeInTheDocument();
@@ -355,7 +358,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.click(screen.getByRole('button', { name: /new contact/i }));
     expect(screen.getByText(/Loan officer/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(undoPlan).toHaveBeenCalledWith('token', result);
+    expect(undoLastPlanAdd).toHaveBeenCalledWith('token', 5, false);
   });
 
   it('opens at the goals after the Dream Coach, and Undo also archives the dream it saved (V31 v1)', async () => {
@@ -363,8 +366,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     vi.mocked(getPlanDraft).mockResolvedValue(null);
     vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
     vi.mocked(addPlanDraft).mockResolvedValue({ goalIds: [11], stepIds: [21], taskIds: [] });
-    vi.mocked(undoPlan).mockResolvedValue(undefined);
-    vi.mocked(archiveDream).mockResolvedValue(undefined as never);
+    vi.mocked(undoLastPlanAdd).mockResolvedValue(undefined);
     renderPage(true);
 
     // The coach has already clarified the dream, so the guide starts at the goals.
@@ -385,8 +387,10 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
 
     await screen.findByRole('heading', { name: 'Plan added' });
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(undoPlan).toHaveBeenCalled();
-    expect(archiveDream).toHaveBeenCalledWith('token', 5, 'Undone in the Dream Coach');
+    // V76 (FR-76-53): it asks first, because the dream was made for this plan.
+    expect(undoLastPlanAdd).not.toHaveBeenCalled();
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Undo this plan?' })).getByRole('button', { name: 'Undo all' }));
+    expect(undoLastPlanAdd).toHaveBeenCalledWith('token', 5, true);
     expect(await screen.findByText('Dreams list')).toBeInTheDocument();
   }, 30_000);
 

@@ -6,9 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkPlanDraft } from '../../api/aiPlanApi';
 import { getReviewRhythm } from '../../api/reviewApi';
 import type { Dream, PlanDraftContent } from '../../types/vision';
-import { planProblems } from './problems';
-import { useRuleCheck } from './useRuleCheck';
-import { ReviewStage, rhythmWords } from './ReviewStage';
+import { TestReview } from '../../test/planReview';
+import { rhythmWords } from './rhythmWords';
 import { ScheduleStage } from './ScheduleStage';
 import { type DraftUpdate, addSteps, addTask, defaultRhythm, emptyGoal, emptyStep, emptyTask, planEnd } from './draftModel';
 
@@ -35,21 +34,6 @@ function Harness({ initial, children }: { initial: PlanDraftContent; children: (
       {children(content, change)}
       <output data-testid="draft">{JSON.stringify(content)}</output>
     </MemoryRouter>
-  );
-}
-
-/** Check and add as the page runs it: one rule check, and the problems from it. */
-function Review({ content, change, saveDraft, dream }: {
-  content: PlanDraftContent;
-  change: (update: DraftUpdate) => void;
-  saveDraft: () => Promise<void>;
-  dream?: Dream;
-}) {
-  const check = useRuleCheck({ content, dreamId: 5, token: 't', language: 'en', saveDraft });
-  return (
-    <ReviewStage content={content} onChange={change} existingSteps={[]} busy={false} onShowMe={vi.fn()} onAdd={vi.fn()}
-      dreamId={5} token="t" language="en" aiReady={false} saveDraft={saveDraft} check={check} problems={planProblems(content, check.issues)}
-      dream={dream} existingGoals={[]} />
   );
 }
 
@@ -99,7 +83,7 @@ describe('Build my plan, V31 v1 step 3', () => {
     const dream = { id: 5, title: 'Become a researcher', targetDate: '2027-06-30' } as Dream;
     render(<Harness initial={{ ...draft(), reviewRhythm: { daily: false, weeklyDay: 'SUN', monthlyDay: null, quarterly: false } }}>
       {(content, change) => (
-        <Review content={content} change={change} saveDraft={() => Promise.resolve()} dream={dream} />
+        <TestReview content={content} change={change} saveDraft={() => Promise.resolve()} dream={dream} />
       )}
     </Harness>);
     // V53 (FR-53-16): the tree is folded under See the whole plan.

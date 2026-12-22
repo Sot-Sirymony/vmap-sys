@@ -27956,6 +27956,87 @@
         }
       }
     },
+    "/api/v1/ai/plan/dreams/{dreamId}/undo-last-add" : {
+      "post" : {
+        "tags" : [ "AI plan building" ],
+        "summary" : "Undo the last plan added to a dream",
+        "operationId" : "undoLastAdd",
+        "parameters" : [ {
+          "name" : "dreamId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanUndoLastRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/plan/dreams/{dreamId}/restate" : {
       "post" : {
         "tags" : [ "AI plan building" ],
@@ -45114,6 +45195,85 @@
         }
       }
     },
+    "/api/v1/ai/plan/dreams/{dreamId}/last-add" : {
+      "get" : {
+        "tags" : [ "AI plan building" ],
+        "summary" : "Get the last plan added to a dream (204 when none can be undone)",
+        "operationId" : "lastAdd",
+        "parameters" : [ {
+          "name" : "dreamId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LastAdd"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/pages/metrics" : {
       "get" : {
         "tags" : [ "AI page assistant" ],
@@ -59766,6 +59926,14 @@
           }
         }
       },
+      "PlanUndoLastRequest" : {
+        "type" : "object",
+        "properties" : {
+          "includeDream" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "PlanClarifyRequest" : {
         "type" : "object",
         "properties" : {
@@ -60183,6 +60351,67 @@
           }
         }
       },
+      "AddPreview" : {
+        "type" : "object",
+        "properties" : {
+          "creates" : {
+            "$ref" : "#/components/schemas/Creates"
+          },
+          "changes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Change"
+            }
+          }
+        }
+      },
+      "Creates" : {
+        "type" : "object",
+        "properties" : {
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "obstacles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "helpers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "contacts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "links" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "DraftCheck" : {
         "type" : "object",
         "properties" : {
@@ -60198,6 +60427,9 @@
           "requestId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "preview" : {
+            "$ref" : "#/components/schemas/AddPreview"
           }
         }
       },
@@ -60801,6 +61033,26 @@
           }
         }
       },
+      "AcceptedItem" : {
+        "type" : "object",
+        "properties" : {
+          "rule" : {
+            "type" : "string",
+            "pattern" : "^R-0[1-8]$"
+          },
+          "kind" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "itemKey" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "kind", "rule" ]
+      },
       "PlanSaveRequest" : {
         "type" : "object",
         "properties" : {
@@ -60811,6 +61063,14 @@
               "pattern" : "^R-0[1-8]$"
             },
             "maxItems" : 8,
+            "minItems" : 0
+          },
+          "acceptedItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AcceptedItem"
+            },
+            "maxItems" : 1000,
             "minItems" : 0
           }
         }
@@ -66769,6 +67029,34 @@
           "noDate" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "LastAdd" : {
+        "type" : "object",
+        "properties" : {
+          "addedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "undoUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "goals" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "steps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tasks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "coachDream" : {
+            "type" : "boolean"
           }
         }
       },

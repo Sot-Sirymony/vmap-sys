@@ -47,8 +47,8 @@ export function fieldId(itemKey: string | undefined, field: FixField | undefined
   return `pb-${itemKey ?? 'stage'}-${field ?? 'top'}`;
 }
 
-/** Field checks made on the device, so the list updates as the user types. The server checks the same again. */
-const LOCAL_KINDS = new Set(['MISSING_TITLE', 'MISSING_OWNER', 'MISSING_DATE', 'BLOCKED_NO_REASON', 'GAP_NO_NOTE', 'TASK_AFTER_STEP']);
+/** Field checks made on the device, so the list updates as the user types. The server checks the same again. V76 (FR-76-51): gaps, helpers and risks are the server's alone. */
+const LOCAL_KINDS = new Set(['MISSING_TITLE', 'MISSING_OWNER', 'MISSING_DATE', 'BLOCKED_NO_REASON', 'TASK_AFTER_STEP']);
 
 /** Where a key sits in the draft: the goal, and what kind of item it is. */
 export function locateKey(content: PlanDraftContent, key: string | null | undefined):
@@ -123,12 +123,6 @@ export function localProblems(content: PlanDraftContent): Problem[] {
           add('WHEN', 'This step has no date.', stepTitle, { goalKey: goal.key, itemKey: step.key, field: 'date' });
         }
       }
-      // V76 (FR-76-06): a gap says what exactly is missing; it becomes the obstacle's title.
-      for (const gap of acceptedGaps(step)) {
-        if (!gap.note.trim()) {
-          add('STEPS', 'A gap on this step does not say what is missing.', stepTitle, { goalKey: goal.key, itemKey: gap.key, field: 'gap' });
-        }
-      }
       for (const task of step.tasks) {
         const taskTitle = task.title.trim() || null;
         if (!task.title.trim()) {
@@ -151,16 +145,6 @@ export function localProblems(content: PlanDraftContent): Problem[] {
       }
     }
   }
-  for (const helper of content.helpers ?? []) {
-    if (helper.partnerId == null && !(helper.name ?? '').trim() && !helper.role.trim()) {
-      add('STEPS', 'A new helper needs a name or a role.', null, { ...linkedGoal(content, helper.linkKey), itemKey: helper.key, field: 'role' });
-    }
-  }
-  for (const risk of content.risks ?? []) {
-    if (!risk.title.trim()) {
-      add('STEPS', 'A risk needs a title.', null, { ...linkedGoal(content, risk.linkKey), itemKey: risk.key, field: 'title' });
-    }
-  }
   return out;
 }
 
@@ -168,7 +152,7 @@ const KIND_FIELD: Record<string, FixField> = {
   MISSING_TITLE: 'title', MISSING_OWNER: 'owner', GOAL_NO_MEASURE: 'success', GOAL_NO_DATE: 'date', GOAL_NOT_APPROVED: 'approve',
   NO_STEPS: 'add', COMPLEX_NO_TASKS: 'add', TASK_NO_PRIORITY: 'priority', BLOCKED_NO_REASON: 'gap', GAP_NO_KIND: 'gap',
   GAP_NO_HELPER: 'gap', MISSING_RESOURCE: 'resources', WAITS_IN_LOOP: 'after', RISK_NOT_ON_STEP: 'link', AI_UNCHANGED: 'approve',
-  INNER_SKIPPED: 'inner',
+  INNER_SKIPPED: 'inner', GAP_NO_NOTE: 'gap', HELPER_NO_NAME: 'role', RISK_NO_TITLE: 'title',
 };
 
 /** The stage that holds the field a server rule issue is about. */
@@ -214,10 +198,20 @@ const DREAM_KIND_FIELD: Record<string, FixField> = {
   DREAM_NO_PRIORITY: 'priority',
 };
 
+const GAP_KINDS = new Set(['GAP_NO_KIND', 'GAP_NO_HELPER', 'GAP_NO_NOTE', 'HELPER_NO_NAME']);
+
 /** V76: the first gap of the step a gap issue is about. */
 function gapFor(content: PlanDraftContent, issue: DraftIssue) {
   const step = content.goals.flatMap((goal) => goal.steps).find((item) => item.key === issue.itemKey);
-  return step && acceptedGaps(step).find((gap) => (issue.kind === 'GAP_NO_KIND' ? !gap.kind : !(gap.helpers ?? []).length));
+  return step && acceptedGaps(step).find((gap) => {
+    switch (issue.kind) {
+      case 'GAP_NO_KIND': return !gap.kind;
+      case 'GAP_NO_NOTE': return !gap.note.trim();
+      // The new helper without a name sits in one of the step's gaps.
+      case 'HELPER_NO_NAME': return (gap.helpers ?? []).length > 0;
+      default: return !(gap.helpers ?? []).length;
+    }
+  });
 }
 
 /** V53 (FR-53-05): a server rule issue as a problem with a place to go. */
@@ -233,10 +227,12 @@ export function problemFromIssue(content: PlanDraftContent, issue: DraftIssue): 
     field = 'conflict';
   }
   // V76: an issue about a gap opens that gap.
-  if (issue.itemType !== 'TASK' && (issue.kind === 'GAP_NO_KIND' || issue.kind === 'GAP_NO_HELPER')) {
+  if (issue.itemType !== 'TASK' && GAP_KINDS.has(issue.kind)) {
     const gap = gapFor(content, issue);
-    itemKey = gap?.key ?? itemKey;
-    field = gap ? 'gap' : 'resources';
+    if (gap || !issue.kind.startsWith('HELPER')) {
+      itemKey = gap?.key ?? itemKey;
+      field = gap ? 'gap' : 'resources';
+    }
   }
   const level = issue.level === 'MUST' ? 'error' : issue.level === 'SHOULD' ? 'warning' : 'info';
   return {

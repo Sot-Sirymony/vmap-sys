@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (Phases 1 to 3 of 5 built; awaiting UAT and Khmer review)
+## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (all five phases built; awaiting UAT and Khmer review)
 
-Implements Phases 1 to 3 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-41).
+Implements [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-55, without FR-76-42).
 
 - **Gaps on steps:** each step asks "Does this step have everything it needs?" A gap has a kind, a note, whether it
   could stop the step, and up to 10 helpers: own partners, Helper library entries, or new ones. A dialog, or a bottom
@@ -45,7 +45,16 @@ Implements Phases 1 to 3 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManag
   chart with a table; hours are spread from start to due date. Spread the work, Give me more time, or keep it as it is.
 - **Reviews:** where each shows, its next date, Last day of the month, and whether reminder emails are on.
 - **Today** shows the weekly review on the day the user chose; the 7-day rule stays for users without a weekly rhythm.
-- Older drafts open with their risks and resources as gaps, and Blocked tasks as Can't start yet. Migration V167 (working days). `draftModel.ts` is split by subject.
+- **Check and add (Phase 4):** what will be created and what changes, from the server. One Before you add list: Needs
+  fixing, Your call, Ideas, by place in the plan. It replaces Must fix, Worth a look and the Check my draft panel. The AI
+  review runs only when asked and never blocks.
+- **Your call per item:** the server now refuses an add with an item the user has not kept or fixed. The older list of rule
+  codes is read for one more release.
+- **Undo for 7 days**, on the Plan added screen, the dream's page and Build my plan, while nothing added has changed. A
+  dream made by the Dream Coach can go with its plan or stay.
+- **Phone (Phase 5):** Back, Next and Add plan stay above the bottom navigation, also when its Khmer labels need two lines.
+  The changed steps were checked at 360 px in every style, light and dark, English and Khmer.
+- Older drafts open with their risks and resources as gaps, and Blocked tasks as Can't start yet. Migrations V167 (working days) and V168 (undo record). `draftModel.ts` is split by subject.
 
 ## 84.0.0 — The assistant for everyone (built and verified; awaiting UAT and Khmer review)
 

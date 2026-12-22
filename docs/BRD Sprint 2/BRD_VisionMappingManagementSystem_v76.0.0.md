@@ -13,7 +13,7 @@
 > facts are marked `[TBC]`.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v76.0.0 · **Status:** Decisions accepted
-> (22 Dec 2026), Phases 1 to 3 built (22 Dec 2026), Phases 4 and 5 not started · **Date:** 20 Dec 2026
+> (22 Dec 2026), all five phases built (22 Dec 2026); UAT, usability round and Khmer review not run yet · **Date:** 20 Dec 2026
 
 ---
 
@@ -286,6 +286,15 @@ first proposal.
 | FR-76-52 | **Undo for 7 days (D-76-10)**: the add stores the created and changed ids with a time. Plan added shows **Undo**; for 7 days the dream's page and Build my plan for that dream show "Plan added {time} · **Undo**". `POST /api/v1/ai/plan/dreams/{dreamId}/undo-last-add` archives the created items and restores changed fields if none has changed since; otherwise "Some of this plan has changed since. Archive items one by one on the vision map." The existing `/undo` stays. | Must |
 | FR-76-53 | **Coach-made dream**: when the Dream Coach made the dream for this plan, Undo first says "This also archives the dream '{title}', made for this plan." with **Undo all** / **Undo plan only**. | Must |
 
+> **Build note, Phase 4 (22 Dec 2026).** Built as written, with these choices: (1) AI review items sit under Ideas, which
+> opens after the review, so they never look like something to settle first; (2) the undo record is kept with each
+> finished plan (migration V168), not in the Claude connector's change log, which people read as "changed through
+> Claude" and which needs an app and a tool for each row; (3) an item counts as changed when it, or something new
+> under it, was saved after the add; a change to the dream itself does not stop Undo; (4) Undo also puts back the
+> review rhythm and the partner links the add set; (5) a dream date moved on When is not listed under What this
+> changes, because it was already saved there; (6) the server refuses an add with a Your call item that was not
+> kept, also when no list is sent.
+
 ### 6.5 All phases
 
 | ID | Requirement | Priority |
@@ -319,6 +328,13 @@ first proposal.
 | BR-76-05 | The gap-to-help map has one source (D-31-8); AI never chooses it. |
 | BR-76-06 | AI items at Check and add never block Add plan. |
 | BR-76-07 | Rule levels R-01 to R-08 do not change; the page and the server show the same level for every item. |
+
+> **Build note, Phase 5 (22 Dec 2026).** The four changed steps were checked in a real browser at 360 px in all four styles,
+> light and dark, English and Khmer (`e2e/planBuilderV76CloseOut.e2e.ts`). This found and fixed: the bottom bar of Build
+> my plan sat behind the phone's navigation bar, the goal switcher's words were too faint, and two Khmer button names
+> did not match the words on them. A plan of 100 items with 30 gaps and 60 helpers, on a local test database: Add plan and Undo about
+> 1.4 s each, fill dates and weekly load about 10 ms. The UAT, the usability round and the Khmer review are for people
+> and are still open.
 
 ---
 

@@ -19,6 +19,13 @@ function TopPart({ x = 0, y = 0, width = 0, height = 0, fill }: BarShape) {
   );
 }
 
+type LabelShape = { x?: number | string; y?: number | string; width?: number | string; value?: string };
+
+/** The words over a week that is too full, on one line however narrow the bar is. */
+function FullWords({ x = 0, y = 0, width = 0, value, style }: LabelShape & { style: object }) {
+  return value ? <text x={Number(x) + Number(width) / 2} y={Number(y) - 6} textAnchor="middle" {...style}>{value}</text> : null;
+}
+
 /**
  * V76 (FR-76-36): the hours of each week, what is already in the plan under
  * what is new, against the user's hours a week. Saved work is grey: it is the
@@ -32,18 +39,18 @@ export default function WeekChart({ weeks, hoursPerWeek }: Readonly<{ weeks: Loa
     full: week.full ? tr('Too full') : '',
   }));
   const most = Math.max(hoursPerWeek ?? 0, ...data.map((week) => week.saved + week.draft));
-  const words = { fill: theme.labelColor, fontSize: 11, fontWeight: 600 };
+  const words = { fill: theme.labelColor, fontSize: theme.axis.tick.fontSize, fontWeight: 600 };
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 20, left: 0, right: 8, bottom: 0 }}>
         <CartesianGrid {...theme.grid} />
-        <XAxis dataKey="label" {...theme.axis} interval={0} tick={{ ...theme.axis.tick, fontSize: 11 }} />
+        <XAxis dataKey="label" {...theme.axis} interval={0} />
         <YAxis {...theme.axis} width={36} domain={[0, Math.max(1, Math.ceil(most))]} allowDecimals={false} />
         <Tooltip content={<ChartTooltipContent />} cursor={theme.tooltipCursor} />
         <Bar dataKey="saved" name={tr('Already in your plan')} stackId="week" fill={theme.other} maxBarSize={BAR} {...theme.animation} />
         <Bar dataKey="draft" name={tr('New in this draft')} stackId="week" fill={theme.categorical[0]} maxBarSize={BAR}
           shape={(props: BarShape) => <TopPart {...props} />} {...theme.animation}>
-          <LabelList dataKey="full" position="top" style={words} />
+          <LabelList dataKey="full" content={(props) => <FullWords {...(props as LabelShape)} style={words} />} />
         </Bar>
         {hoursPerWeek ? <ReferenceLine y={Number(hoursPerWeek)} stroke={theme.labelColor} strokeWidth={1.5} strokeDasharray="6 4" /> : null}
       </BarChart>

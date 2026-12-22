@@ -93,7 +93,8 @@ class PlanBuilderDraftFlowTests {
         mockMvc.perform(get("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + other)).andExpect(status().isNotFound());
         send(put("/api/ai/plan/drafts/" + dreamId), other, draft("GOALS", List.of())).andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + other)).andExpect(status().isNotFound());
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + other))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + other)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(delete("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + user)).andExpect(status().isNoContent());
@@ -140,7 +141,8 @@ class PlanBuilderDraftFlowTests {
                 List.of(newTask("Ask for the report", "Me", TODAY.plusDays(3))))));
         send(put("/api/ai/plan/drafts/" + dreamId), user, draft("REVIEW", List.of(container, fresh))).andExpect(status().isOk());
 
-        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated()));
         assertThat(added.get("goalIds")).hasSize(1);
         assertThat(added.get("stepIds")).hasSize(2);
@@ -186,7 +188,8 @@ class PlanBuilderDraftFlowTests {
                 .andExpect(jsonPath("$.content.goalsCover").value("NOT_YET"))
                 .andExpect(jsonPath("$.content.coverageNote").value("Nothing about the move itself"));
 
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated());
         assertThat(jdbcTemplate.queryForList("select title from goals where dream_id = ? and archived = false order by sort_order",
                 String.class, dreamId)).containsExactly("Save a deposit", "Pick an area", "Fix my credit");
@@ -207,7 +210,8 @@ class PlanBuilderDraftFlowTests {
         send(put("/api/ai/plan/drafts/" + dreamId), user, draft("REVIEW", List.of(newGoal("Good goal",
                 List.of(newStep("No owner yet", " ", TODAY.plusWeeks(1), false, List.of())))))).andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Fix this before saving: \"No owner yet\": This step has no owner."));
         assertThat(jdbcTemplate.queryForObject("select count(*) from goals where dream_id = ?", Integer.class, dreamId)).isZero();
@@ -215,7 +219,8 @@ class PlanBuilderDraftFlowTests {
 
         // Nothing new at all.
         send(put("/api/ai/plan/drafts/" + dreamId), user, draft("REVIEW", List.of())).andExpect(status().isOk());
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -230,7 +235,8 @@ class PlanBuilderDraftFlowTests {
         send(put("/api/ai/plan/drafts/" + dreamId), user, draft("REVIEW", List.of(newGoal("Mine", List.of()), container)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isNotFound());
         assertThat(jdbcTemplate.queryForObject("select count(*) from goals where dream_id = ?", Integer.class, dreamId)).isZero();
         assertThat(jdbcTemplate.queryForObject("select count(*) from vision_steps where goal_id = ?", Integer.class, otherGoal)).isZero();
@@ -253,7 +259,8 @@ class PlanBuilderDraftFlowTests {
         changed.put("edited", true);
         send(put("/api/ai/plan/drafts/" + dreamId), user, draft("REVIEW", List.of(kept, changed, newGoal("My own", List.of(oneStep())))))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated());
 
         assertThat(jdbcTemplate.queryForObject("select added_items from ai_usage_logs where id = ?", Integer.class, requestId)).isEqualTo(1);

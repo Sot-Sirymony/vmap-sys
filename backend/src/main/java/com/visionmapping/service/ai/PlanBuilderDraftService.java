@@ -11,9 +11,11 @@ import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
 import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
 import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.request.PlanDraftRequest;
+import com.visionmapping.dto.request.PlanSaveRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.AiPlanResponses.PlanAddResult;
+import com.visionmapping.dto.response.AiPlanResponses.ReviewRhythm;
 import com.visionmapping.dto.response.PlanDraftResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
@@ -97,6 +99,7 @@ public class PlanBuilderDraftService {
     private final PlanAccuracyService accuracy;
     private final com.visionmapping.service.ReviewRhythmService rhythms;
     private final PlanSessionGuard sessionGuard;
+    private final PlanUndoService undoLast;
 
     @Transactional(readOnly = true)
     public Optional<PlanDraftResponse> get(Long dreamId) {
@@ -150,17 +153,11 @@ public class PlanBuilderDraftService {
      * saved and the draft stays. On success the draft is removed.
      *
      * V31 (DC-FR-56, D-31-3): the rules R-01 to R-08 run again here, on the
-     * server, and any MUST fail stops the save. accepted names the rules whose
-     * SHOULD fails the participant accepted with "I understand"; they are
-     * counted, not required (D-31-4: Should fails warn).
+     * server, and any MUST fail stops the save. V76 (FR-76-50, D-76-8): so
+     * does a SHOULD item the participant has not chosen to keep.
      */
     @Transactional
-    public PlanAddResult add(Long dreamId) {
-        return add(dreamId, Set.of());
-    }
-
-    @Transactional
-    public PlanAddResult add(Long dreamId, Set<String> accepted) {
+    public PlanAddResult add(Long dreamId, PlanSaveRequest.Consent consent) {
         Dream dream = openDream(dreamId);
         PlanBuilderDraft draft = repository.findByUser_IdAndDream_Id(lookup.userId(), dream.getId())
                 .filter(found -> found.getExpiresAt().isAfter(clock.instant()))
@@ -172,6 +169,7 @@ public class PlanBuilderDraftService {
         }
         PlanRuleService.Report report = ruleService.evaluate(lookup.currentUser(), dream, content, java.time.LocalDate.now(clock));
         requireNoMustFails(report);
+        requireConsent(report, consent);
 
         List<Long> goalIds = new ArrayList<>();
         List<Long> stepIds = new ArrayList<>();
@@ -270,6 +268,7 @@ public class PlanBuilderDraftService {
         // PB-FR-23: helpers become links to the participant's partners, or new To Contact partners.
         List<Long> partnerIds = added.partnerIds();
         List<Long> linkedPartnerIds = new ArrayList<>();
+        List<PlanUndoService.PartnerLink> partnerLinks = new ArrayList<>();
         Map<String, Long> partnerByHelperKey = new java.util.HashMap<>();
         for (DraftHelper helper : Optional.ofNullable(content.helpers()).orElse(List.of())) {
             Long goalId = goalFor(helper.linkKey(), goalByKey, stepByKey);
@@ -277,6 +276,7 @@ public class PlanBuilderDraftService {
             Long partnerId;
             if (helper.partnerId() != null) {
                 partnerId = helper.partnerId();
+                partnerLinks.add(undoLast.freeLinks(partnerId, goalId, stepId));
                 if (partnerService.linkToPlanIfFree(partnerId, goalId, stepId)) {
                     linkedPartnerIds.add(partnerId);
                 }
@@ -312,15 +312,18 @@ public class PlanBuilderDraftService {
             count(outcomes, risk.requestId(), risk.edited());
         }
         // V31 v1 step 3 (DC-FR-48, DC-FR-57): the review rhythm chosen on the Schedule stage is saved with the plan.
+        ReviewRhythm rhythmBefore = rhythms.get(dream.getId()).orElse(null);
         if (content.reviewRhythm() != null) {
             rhythms.save(dream.getId(), content.reviewRhythm());
         }
         feedback.recordDraftOutcomes(outcomes);
-        accuracy.recordSave(lookup.userId(), dream.getId(), draft.getSessionKey(), report, accepted);
-        recordFinishedPlan(draft);
-        repository.delete(draft);
-        return new PlanAddResult(goalIds, stepIds, taskIds, partnerIds, obstacleIds, linkedPartnerIds,
+        accuracy.recordSave(lookup.userId(), dream.getId(), draft.getSessionKey(), report, report.shouldRules());
+        PlanAddResult result = new PlanAddResult(goalIds, stepIds, taskIds, partnerIds, obstacleIds, linkedPartnerIds,
                 added.helperIds(), complexStepIds);
+        PlanBuilderFinishedPlan finished = recordFinishedPlan(draft);
+        repository.delete(draft);
+        undoLast.remember(finished, result, partnerLinks, content.reviewRhythm() != null, rhythmBefore, content.coachCreated());
+        return result;
     }
 
     /**
@@ -328,10 +331,10 @@ public class PlanBuilderDraftService {
      * the usage-log rows that carry its key. The key stays on the finished
      * plan, so the admin metrics can split them by feature.
      */
-    private void recordFinishedPlan(PlanBuilderDraft draft) {
+    private PlanBuilderFinishedPlan recordFinishedPlan(PlanBuilderDraft draft) {
         String key = draft.getSessionKey();
         Object[] totals = key == null ? new Object[] {0L, BigDecimal.ZERO} : usageLogRepository.sessionTotals(key).get(0);
-        finishedPlans.save(PlanBuilderFinishedPlan.builder()
+        return finishedPlans.save(PlanBuilderFinishedPlan.builder()
                 .userId(draft.getUser().getId())
                 .dreamId(draft.getDream().getId())
                 .sessionKey(key)
@@ -364,6 +367,18 @@ public class PlanBuilderDraftService {
         String item = first.itemTitle() == null ? "" : "\"" + first.itemTitle() + "\": ";
         String more = count > 1 ? " (and " + (count - 1) + " more)" : "";
         throw new BusinessRuleException("Fix this before saving: " + item + first.problem() + more);
+    }
+
+    /** V76 (FR-76-50): each SHOULD item needs the participant's own choice to keep it; the message names the first. */
+    private static void requireConsent(PlanRuleService.Report report, PlanSaveRequest.Consent consent) {
+        var open = report.notAccepted(consent);
+        if (open.isEmpty()) {
+            return;
+        }
+        var first = open.get(0);
+        String item = first.itemTitle() == null ? "" : "\"" + first.itemTitle() + "\": ";
+        String more = open.size() > 1 ? " (and " + (open.size() - 1) + " more)" : "";
+        throw new BusinessRuleException("Fix or keep this before adding: " + item + first.problem() + more);
     }
 
     /**

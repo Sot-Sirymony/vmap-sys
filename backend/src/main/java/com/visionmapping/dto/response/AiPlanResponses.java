@@ -135,7 +135,8 @@ public final class AiPlanResponses {
         }
     }
 
-    public record DraftCheck(List<DraftIssue> issues, boolean aiChecked, Long requestId) {
+    /** preview (V76, FR-76-43): what Add plan will create and change. */
+    public record DraftCheck(List<DraftIssue> issues, boolean aiChecked, Long requestId, PlanAddResponses.AddPreview preview) {
         public DraftCheck {
             issues = Copies.list(issues);
         }

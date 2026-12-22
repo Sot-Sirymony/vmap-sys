@@ -169,7 +169,7 @@ export function ThingsToFix({ open, problems, onClose, onShowMe }: {
                     {problem.title ? <strong>{`${problem.title}: `}</strong> : null}{tr(problem.message, problem.values)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {problem.level === 'error' ? tr('Must fix') : tr('Worth a look')}
+                    {problem.level === 'error' ? tr('Needs fixing') : tr('Your call')}
                   </Typography>
                   {problem.stage !== 'REVIEW' && (
                     <Box><Button variant="secondary" onClick={() => onShowMe(problem)}>{tr('Show me')}</Button></Box>

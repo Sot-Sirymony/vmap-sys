@@ -166,7 +166,8 @@ class ReviewRhythmFlowTests {
         send(put("/api/ai/plan/drafts/" + dreamId), user, Map.of("stage", "REVIEW", "content", Map.of("goals", List.of(goal),
                 "innerBlockers", "READY", "reviewRhythm", Map.of("daily", false, "weeklyDay", "SUN", "monthlyDay", 15, "quarterly", false))))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated());
         mockMvc.perform(get("/api/dreams/" + dreamId + "/review-rhythm").header("Authorization", "Bearer " + user))
                 .andExpect(jsonPath("$.weeklyDay").value("SUN"))

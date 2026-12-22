@@ -4,10 +4,8 @@ import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkPlanDraft, fixPlanDraft } from '../../api/aiPlanApi';
-import type { DraftStep, Dream, PlanDraftContent } from '../../types/vision';
-import { planProblems } from './problems';
-import { useRuleCheck } from './useRuleCheck';
-import { ReviewStage } from './ReviewStage';
+import type { DraftStep, PlanDraftContent } from '../../types/vision';
+import { TestReview } from '../../test/planReview';
 import {
   type DraftUpdate, addSteps, applyAiFix, applyIssueFix, emptyGoal, emptyStep, emptyTask,
 } from './draftModel';
@@ -31,24 +29,9 @@ function Harness({ initial, saveDraft = vi.fn().mockResolvedValue(undefined) }: 
   const change = (update: DraftUpdate) => setContent((current) => (typeof update === 'function' ? update(current) : update));
   return (
     <MemoryRouter>
-      <Review content={content} change={change} saveDraft={saveDraft} />
+      <TestReview content={content} change={change} saveDraft={saveDraft} aiReady />
       <output data-testid="draft">{JSON.stringify(content)}</output>
     </MemoryRouter>
-  );
-}
-
-/** Check and add as the page runs it: one rule check, and the problems from it. */
-function Review({ content, change, saveDraft, dream }: {
-  content: PlanDraftContent;
-  change: (update: DraftUpdate) => void;
-  saveDraft: () => Promise<void>;
-  dream?: Dream;
-}) {
-  const check = useRuleCheck({ content, dreamId: 5, token: 't', language: 'en', saveDraft });
-  return (
-    <ReviewStage content={content} onChange={change} existingSteps={[]} busy={false} onShowMe={vi.fn()} onAdd={vi.fn()}
-      dreamId={5} token="t" language="en" aiReady saveDraft={saveDraft} check={check} problems={planProblems(content, check.issues)}
-      dream={dream} existingGoals={[]} />
   );
 }
 
@@ -91,16 +74,19 @@ describe('Build my plan, phase 6', () => {
       saveDraft={saveDraft} />);
 
     // V31: the rules run by themselves (without AI) and show in the plan check list.
-    await userEvent.click(await screen.findByRole('button', { name: 'Make it mine' }, { timeout: 3000 }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Make it mine/ }, { timeout: 3000 }));
     expect(saveDraft).toHaveBeenCalled();
     expect(checkPlanDraft).toHaveBeenCalledWith('t', 5, 'en', true);
     expect(draft().goals[0].steps[0].owner).toBe('Me');
 
-    // Check my draft adds the AI review; rule issues are not repeated there.
-    await userEvent.click(screen.getByRole('button', { name: 'Check my draft' }));
+    // V76 (D-76-8): the AI review runs only on a tap, and its items sit with the ideas.
+    expect(checkPlanDraft).not.toHaveBeenCalledWith('t', 5, 'en');
+    await userEvent.click(screen.getByRole('button', { name: 'Ask AI to look' }));
     expect(checkPlanDraft).toHaveBeenCalledWith('t', 5, 'en');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Fix with AI' }));
+    expect(await screen.findByText('AI suggestion')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ask AI to look again' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Fix with AI/ }));
     expect(fixPlanDraft).toHaveBeenCalledWith('t', 5, 'en', { itemKey: 's1', kind: 'VAGUE_STEP', problem: 'Too vague to act on' });
     expect(await screen.findByText('Rename to "Open a savings account"')).toBeInTheDocument();
     expect(draft().goals[0].steps[0].title).toBe('Do finance stuff');

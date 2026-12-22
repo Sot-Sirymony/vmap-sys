@@ -3,6 +3,7 @@ package com.visionmapping.repository;
 import com.visionmapping.entity.PlanBuilderFinishedPlan;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -17,4 +18,8 @@ public interface PlanBuilderFinishedPlanRepository extends JpaRepository<PlanBui
 
     /** V31 v2 (DC-FR-67): one participant's finished plans, newest first, for their coach. */
     List<PlanBuilderFinishedPlan> findByUserIdOrderByFinishedAtDesc(Long userId);
+
+    /** V76 (FR-76-52): the caller's latest plan added to a dream since a time that can still be undone. */
+    Optional<PlanBuilderFinishedPlan> findFirstByUserIdAndDreamIdAndUndoneAtIsNullAndAddedItemsIsNotNullAndFinishedAtAfterOrderByFinishedAtDescIdDesc(
+            Long userId, Long dreamId, Instant after);
 }

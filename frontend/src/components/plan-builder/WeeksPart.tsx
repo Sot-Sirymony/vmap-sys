@@ -47,7 +47,8 @@ export function WeeksPart({ token, capacity, onCapacityChange, load, error, flow
       {load && load.noHours + load.noDate > 0 && (
         <Box sx={{ display: 'flex', columnGap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
           <Typography variant="body2">
-            {tr('{n} items have no hours and {m} have no date, so they are not in the chart.', { n: load.noHours, m: load.noDate })}
+            {load.noHours === 1 ? tr('1 item has no hours and {m} have no date, so they are not in the chart.', { m: load.noDate })
+              : tr('{n} items have no hours and {m} have no date, so they are not in the chart.', { n: load.noHours, m: load.noDate })}
           </Typography>
           {load.noHours > 0 && <Button variant="text" onClick={onAddHours}>{tr('Add hours')}</Button>}
           {load.noDate > 0 && <Button variant="text" onClick={onAddDates}>{tr('Add dates')}</Button>}
