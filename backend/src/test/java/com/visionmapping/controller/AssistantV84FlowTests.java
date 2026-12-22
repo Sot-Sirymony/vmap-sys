@@ -361,6 +361,42 @@ class AssistantV84FlowTests {
         send(get("/api/v1/admin/ai/assistant-eval-runs/latest"), participant, null).andExpect(status().isForbidden());
     }
 
+    @Test
+    void aClearRequestForANewVisionShowsTheCardAtOnceAndApproveAddsTheArea() throws Exception {
+        String user = consented(email("v84-vision"));
+        when(session.next(any())).thenReturn(
+                step("Here is the change I would make.", use("u1", "add_vision_area", Map.of("name", "ABC"))),
+                step("ABC is added."));
+
+        JsonNode turn = read(send(post("/api/ai/chat"), user,
+                Map.of("message", "please help create new Vision Name: ABC please", "language", "en")).andExpect(status().isOk()));
+
+        // The instructions put a clear request before the coaching questions, and say a vision is a vision area.
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+        verify(claudeClient).toolSession(anyString(), anyString(), system.capture(), anyList(), anyList(), anyList());
+        assertThat(system.getValue()).contains("call that tool at once so they get a card to approve")
+                .contains("\"a new vision\" and \"a vision area\" all mean a vision area")
+                .contains("A clear request to add, change, archive or restore one item is not a draft.");
+        JsonNode card = turn.get("assistant").get("approvals").get(0);
+        assertThat(card.get("title").asString()).isEqualTo("Add a vision area");
+        assertThat(areasNamed(user, "ABC")).isZero();
+
+        long conversationId = turn.get("conversationId").asLong();
+        JsonNode result = read(send(post("/api/ai/conversations/" + conversationId + "/approvals/" + card.get("callId").asLong()
+                + "/approve"), user, Map.of("language", "en")).andExpect(status().isOk()));
+        assertThat(result.get("status").asString()).isEqualTo("APPROVED");
+        assertThat(areasNamed(user, "ABC")).isEqualTo(1);
+    }
+
+    private long areasNamed(String token, String name) throws Exception {
+        JsonNode areas = read(send(get("/api/vision-areas"), token, null).andExpect(status().isOk()));
+        long count = 0;
+        for (JsonNode area : areas) {
+            count += name.equals(area.get("name").asString()) ? 1 : 0;
+        }
+        return count;
+    }
+
     private long cohort(String name) {
         String code = Long.toString(System.nanoTime(), 36).substring(0, 8).toUpperCase();
         jdbcTemplate.update("insert into cohorts (name, join_code, archived, created_at, updated_at) "

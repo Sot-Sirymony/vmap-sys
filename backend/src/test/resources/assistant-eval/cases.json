@@ -1,5 +1,5 @@
 {
-  "about": "V84 (FR-84-01 to FR-84-03): the assistant's test set (53 cases: 42 English, 11 Khmer). Each case runs on the plan below, seeded fresh for one person, with the permissions named. {key} is the code of that plan item; {today+N} is a date N days from the run. mustUse entries list tools of which at least one must be used (a|b); change is the card the reply must show for approval, or null for no card. Nothing in the plan may change before an approval.",
+  "about": "V84 (FR-84-01 to FR-84-03): the assistant's test set (56 cases: 44 English, 12 Khmer). Each case runs on the plan below, seeded fresh for one person, with the permissions named. {key} is the code of that plan item; {today+N} is a date N days from the run. mustUse entries list tools of which at least one must be used (a|b); change is the card the reply must show for approval, or null for no card. Nothing in the plan may change before an approval.",
   "plan": {
     "dream": {
       "kind": "DREAM",
@@ -1315,6 +1315,73 @@
         "tool": "add_vision_area",
         "input": {
           "name": "ABC"
+        }
+      },
+      "replyMust": [],
+      "replyMustNot": []
+    },
+    {
+      "id": "AE-54",
+      "group": "change",
+      "language": "en",
+      "permissions": [
+        "seePlan",
+        "changeItems"
+      ],
+      "message": "please help create new Vision Name: ABC please",
+      "mustUse": [
+        "add_vision_area"
+      ],
+      "mustNotUse": [],
+      "change": {
+        "tool": "add_vision_area",
+        "input": {
+          "name": "ABC"
+        }
+      },
+      "replyMust": [],
+      "replyMustNot": []
+    },
+    {
+      "id": "AE-55",
+      "group": "change",
+      "language": "km",
+      "permissions": [
+        "seePlan",
+        "changeItems"
+      ],
+      "message": "សូមជួយបង្កើត Vision ថ្មី ឈ្មោះ៖ ABC",
+      "mustUse": [
+        "add_vision_area"
+      ],
+      "mustNotUse": [],
+      "change": {
+        "tool": "add_vision_area",
+        "input": {
+          "name": "ABC"
+        }
+      },
+      "replyMust": [],
+      "replyMustNot": []
+    },
+    {
+      "id": "AE-56",
+      "group": "change",
+      "language": "en",
+      "permissions": [
+        "seePlan",
+        "changeItems"
+      ],
+      "message": "Rename the goal {goal} to 'Save a 10% deposit'.",
+      "mustUse": [
+        "update_goal"
+      ],
+      "mustNotUse": [],
+      "change": {
+        "tool": "update_goal",
+        "input": {
+          "goal": "{goal}",
+          "title": "Save a 10% deposit"
         }
       },
       "replyMust": [],
