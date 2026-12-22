@@ -108,8 +108,15 @@ Always follow these rules:
 Two or more agents develop this project at the same time, each on its own branch, and each reaches `main` only
 through a pull request. Current branches: `mony070` and `mony69`. Never commit or push to `main` directly.
 
-1. **Start fresh.** Before starting a new piece of work, run `git fetch origin && git merge origin/main` on your
-   branch. Do it again just before opening a pull request, and fix any conflict on your branch, never on `main`.
+1. **Before every pull request, bring your branch up to date with `main`.** Always in this order:
+   1. Commit your work on your own branch (`mony69`, `mony070`, ...).
+   2. Pull the latest `main` into it: `git fetch origin && git merge origin/main`.
+   3. If git reports a conflict, resolve it on your branch: keep both your change and the change from `main` wherever
+      both are needed, never drop another agent's work, then commit the merge. Never resolve a conflict on `main`.
+   4. Run the tests again (backend and frontend) on the merged code, and fix anything that broke.
+   5. Push to your own branch: `git push origin <your-branch>`.
+   6. Only then open the pull request from your branch to `main`.
+   Also merge `origin/main` into your branch before starting a new piece of work.
 2. **Merge small and often.** Open a pull request as soon as a phase or feature passes its checks; do not let a branch
    run for weeks.
 3. **Check before merging.** Run `git merge-tree --write-tree origin/main HEAD`; any `CONFLICT` line means merge
