@@ -34,7 +34,7 @@ Built on the answers to D-84-1 to D-84-8 (all option A); the differences are in 
 - A review counts as one AI request for up to 12 messages; a second review the same week continues the same conversation.
 - **Assistant use** shows the undo rate, weekly reviews, use by chat, page and review, and by cohort (5 people or more).
 - **Build my plan** keeps its own draft cards with the tools on.
-- Ask "Please help create a new vision area named ABC": a card **Add a vision area** (Name: ABC) shows; Approve adds it to **Vision areas**.
+- Ask "please help create new Vision Name: ABC please", and also "Please help create a new vision area named ABC": a card **Add a vision area** (Name: ABC) shows; Approve adds it to **Vision areas**.
 
 ## Running the test set
 

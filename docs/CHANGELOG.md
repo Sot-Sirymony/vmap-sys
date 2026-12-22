@@ -22,7 +22,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0.0.md) on the answers to D-84-1 to D-84-8
 (all option A); the differences are in the BRD's build note. With **Assistant tools** off, every page is as in V83.
 
-- **Phase 2, measuring the assistant (FR-84-01 to FR-84-06):** a test set of 53 fixed cases (42 English, 11 Khmer)
+- **Phase 2, measuring the assistant (FR-84-01 to FR-84-06):** a test set of 56 fixed cases (44 English, 12 Khmer)
   in `backend/src/test/resources/assistant-eval/`. `AssistantEvalSetTests` checks it in every build; the paid run
   `AssistantEvalRunTests` runs only with `ASSISTANT_EVAL_ANTHROPIC_KEY` and scores lookups, the change, the approval,
   record text and the reply. Runs are stored (`assistant_eval_runs`) and shown on the **Assistant accuracy** card,
@@ -42,6 +42,10 @@ Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0
   `add_vision_area` and the other add tools waited behind the tool search, and nothing told Claude to search. The
   common changes (`add_vision_area`, `add_dream`, `add_goal`, `add_step`, `add_task`, `update_task`) now load at once,
   the instructions say to search before saying no, and the test set has 3 more cases (53 in all).
+- **Second fix:** "please help create new Vision Name: ABC please" still got coaching questions. The coaching rule "ask
+  one clarifying question before you draft anything big" came first, and "vision" read as a dream. The Assistant's
+  instructions now say a clear request to add, change, archive or restore gets its card at once, and that "a vision"
+  means a vision area; the coaching rule says such a request is not a draft. The test set has 56 cases.
 
 ## 83.0.0 — The assistant uses the MCP tools (built and verified; awaiting UAT and Khmer review)
 

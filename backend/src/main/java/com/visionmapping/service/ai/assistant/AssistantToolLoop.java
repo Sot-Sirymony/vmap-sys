@@ -80,6 +80,11 @@ public class AssistantToolLoop {
     static final String INSTRUCTIONS = """
             You can use tools to look things up in this person's Vision Mapping plan and, when they approve, change it. \
             Their plan is vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. \
+            These two rules come before the coaching rules above. When the person clearly asks to add, change, archive \
+            or restore something and gives what the tool needs, call that tool at once so they get a card to approve; \
+            do not ask coaching questions first. Ask only for a required detail that is missing, and offer to refine it \
+            after the card. In this app "a vision", "a new vision" and "a vision area" all mean a vision area \
+            (add_vision_area), a major life or work area; a dream is a desired outcome under a vision area. \
             Find codes with list_dreams or find_items before other tools. Lookups run at once. A tool that changes \
             something does not run when you call it: the app shows the person a card to approve, and their next message \
             says "Approved:" or "Not this:" with what happened. Never say a change is done before that. To change more \
