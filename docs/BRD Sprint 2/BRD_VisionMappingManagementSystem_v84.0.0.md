@@ -29,7 +29,7 @@
 > - the latest migration, `V165`
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v84.0.0 · **Status:** Decisions D-84-1 to D-84-8 answered (all
-> option A, 22 Dec 2026); ready to build · **Date:** 22 Dec 2026
+> option A, 22 Dec 2026); built on `mony070` (see the build note in section 9), awaiting UAT · **Date:** 22 Dec 2026
 
 ---
 
@@ -272,6 +272,30 @@ Out of scope:
 | POST | `/api/v1/admin/ai/assistant-eval-runs` | Stores a run's results; used by the run test (FR-84-05). |
 | GET | `/api/v1/admin/ai/assistant-eval-runs/latest` | The last run, for the accuracy card and the switch warning. |
 | PUT | `/api/v1/admin/ai-settings` | Gains `assistantToolsAudience` and `assistantToolsCohorts`. |
+
+**Build note (Phases 2 to 6, built on `mony070`):** built as proposed, with these differences.
+
+- **The review conversation is tied to the week, not to a review row.** A Weekly Review row exists only once it is
+  saved ("Save and finish later" or "Finish review"), so the conversation is tagged `REVIEW:WEEKLY:<Monday>` in the
+  existing `ai_conversations.section_key` column. There is no `review_id` column and no
+  `POST /api/v1/reviews/{id}/assistant`: the review goes through the chat (`POST /api/v1/ai/chat` and
+  `/chat/stream`) with `reviewWeek`, and the stream's `field` events fill the form. Coming back the same week finds
+  the conversation with `GET /api/v1/ai/conversations?section=REVIEW:WEEKLY:<Monday>` (FR-84-17).
+- **Filling a form is the tool `fill_form`.** On a page that shows a form, and in the review, the assistant gets one
+  more tool, `fill_form { field, value }`, with only the form's fields. It runs at once, saves nothing, sends a
+  `field` event and is logged as "Filling in the form". A reload does not fill the form again.
+- **The page rules (FR-84-22) are Get help's GA-R rules on Obstacles and Communication:** a task or step date from
+  today on (GA-R-03), and for a message its tone, its length, one request, and no email address or phone number
+  (GA-R-06, GA-R-08, GA-R-09). The partner's name is checked on the page, not on the card. The Streamline rules are
+  not applied to cards yet: the Assistant has no tool that writes a Streamline review.
+- **On the Plan page** the Assistant reads the dream on screen with the Dream Coach's own context, plus its tools;
+  the plan assistant's section context is not added.
+- **The test run (FR-84-05)** stores its result in the test's own database and writes `target/assistant-eval.md`
+  with the request body that stores the same run in a running app (`POST /api/v1/admin/ai/assistant-eval-runs` as an
+  admin). The "older than the model" warning compares the run's model with the model in use.
+- **Per-choice figures (D-84-8):** the metrics show the approval rate, undo rate, people and messages with tools per
+  cohort (5 people or more), and calls by mode (chat, page, review). The accuracy stays one figure per test run.
+- The review's save button is the existing **Finish review** (V81), not "Save review".
 
 ## 10. Risks and Mitigation Strategies
 

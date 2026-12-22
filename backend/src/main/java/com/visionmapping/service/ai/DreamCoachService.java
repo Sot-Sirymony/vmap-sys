@@ -20,6 +20,7 @@ import com.visionmapping.repository.AiConversationRepository;
 import com.visionmapping.repository.AiMessageRepository;
 import com.visionmapping.repository.AiUsageLogRepository;
 import com.visionmapping.service.AiSettingsService;
+import com.visionmapping.service.ai.assistant.AssistantScope;
 import com.visionmapping.service.ai.assistant.AssistantToolLoop;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Copies;
@@ -69,15 +70,18 @@ public class DreamCoachService {
     private final Clock clock;
     private final TransactionTemplate transactions;
     private final AssistantToolLoop assistantLoop;
+    private final com.visionmapping.service.ai.assistant.AssistantHistoryService assistantHistory;
 
     @Transactional(readOnly = true)
     /**
      * V33 (D-33-11): which conversations the list shows. A page tag with no dream
-     * gives the page assistant's (AH-FR-11); a dream and a section give the plan
+     * gives the page assistant's (AH-FR-11), a review tag a week's review with the
+     * assistant (V84, FR-84-17); a dream and a section give the plan
      * assistant's (PB-FR-50); otherwise the Dream Coach's own.
      */
     public List<AiConversationResponse> listConversations(@Nullable Long dreamId, @Nullable String section) {
-        if (dreamId == null && section != null && section.startsWith(PageAssistantService.SECTION_PREFIX)) {
+        if (dreamId == null && section != null
+                && (section.startsWith(PageAssistantService.SECTION_PREFIX) || section.startsWith(REVIEW_PREFIX))) {
             return pageConversations(section);
         }
         return dreamId != null && section != null ? conversations(dreamId, section) : conversations();
@@ -116,12 +120,19 @@ public class DreamCoachService {
     public AiConversationResponse conversation(Long id) {
         AiConversation conversation = owned(id);
         return toResponse(conversation,
-                messageRepository.findByConversation_IdOrderByIdAsc(id).stream().map(DreamCoachService::toResponse).toList());
+                messageRepository.findByConversation_IdOrderByIdAsc(id).stream().map(DreamCoachService::toResponse).toList(),
+                // V84 (FR-84-07): the assistant's lines and cards of each reply, so a reload shows them again.
+                assistantHistory.turns(id));
     }
 
     private static AiConversationResponse toResponse(AiConversation conversation, List<AiMessageResponse> messages) {
+        return toResponse(conversation, messages, java.util.Map.of());
+    }
+
+    private static AiConversationResponse toResponse(AiConversation conversation, List<AiMessageResponse> messages,
+                                                     java.util.Map<Long, com.visionmapping.dto.response.AssistantResponses.AssistantTurn> assistant) {
         return new AiConversationResponse(conversation.getId(), conversation.getTitle(), conversation.getUpdatedAt(), messages,
-                conversation.getDreamId(), conversation.getSectionKey());
+                conversation.getDreamId(), conversation.getSectionKey(), assistant);
     }
 
     /** AI-FR-25: a participant may delete a conversation; the usage log keeps no text, so it stays. */
@@ -161,7 +172,9 @@ public class DreamCoachService {
                            List<ClaudeClient.Turn> turns, List<String> sources, boolean crisis,
                            String feature, Long dreamId, String section, String planSessionKey,
                            // V83: the person's sign-in, so the assistant's tools run as them on the stream's thread.
-                           org.springframework.security.core.@Nullable Authentication authentication) {
+                           org.springframework.security.core.@Nullable Authentication authentication,
+                           // V84: the page, form or weekly review the message was sent from.
+                           AssistantScope scope) {
         public Prepared {
             turns = Copies.list(turns);
             sources = Copies.list(sources);
@@ -170,7 +183,7 @@ public class DreamCoachService {
         /** V83 (D-83-7): the same message, logged under another feature. */
         public Prepared withFeature(String other) {
             return new Prepared(user, apiKey, model, budget, helpLines, conversationId, text, language, system, turns,
-                    sources, crisis, other, dreamId, section, planSessionKey, authentication);
+                    sources, crisis, other, dreamId, section, planSessionKey, authentication, scope);
         }
 
     }
@@ -199,20 +212,29 @@ public class DreamCoachService {
             // V10 (SEC-01-02): ownership first, so another user's dream answers 404 whether or not AI is available.
             lookup.dream(request.dreamId());
         }
+        AiConversation existing = request.conversationId() == null ? null : owned(request.conversationId());
+        Long conversationId = existing == null ? null : existing.getId();
+        AssistantScope scope = assistant || pageRequest != null ? AssistantScope.CHAT : scope(user, request, existing);
         String feature = assistant ? PlanAssistantService.CHAT_FEATURE : pageRequest != null ? PageAssistantService.CHAT_FEATURE : FEATURE;
+        // V84 (D-84-7): one weekly review with the assistant counts as one message, up to REVIEW_TURNS of the person's turns.
+        boolean reviewTurn = !resuming && scope.reviewWeek() != null && existing != null
+                && messageRepository.countByConversation_IdAndRole(existing.getId(), AiMessageRole.USER) < REVIEW_TURNS;
+        if (reviewTurn) {
+            feature = AiAccessService.ASSISTANT_REVIEW_TURN_FEATURE;
+        }
         Long dreamId = assistant ? request.dreamId() : null;
-        String section = assistant ? request.section() : pageRequest != null ? pageSection(pageRequest) : null;
+        String section = assistant ? request.section() : pageRequest != null ? pageSection(pageRequest)
+                : scope.reviewWeek() != null ? REVIEW_PREFIX + scope.reviewWeek() : null;
         // V15 (AH-FR-57): a page assistant message also needs its page switched on.
         String apiKey = pageRequest != null ? accessService.requireAvailable(user, pageRequest.page())
-                : resuming ? accessService.requireAvailableToResume(user) : accessService.requireAvailable(user);
+                : resuming || reviewTurn ? accessService.requireAvailableToResume(user) : accessService.requireAvailable(user);
         String language = request.language() == null ? "en" : request.language();
         String text = request.message().trim();
         AiSettings settings = aiSettingsService.current();
-        Long conversationId = request.conversationId() == null ? null : owned(request.conversationId()).getId();
         if (AiSafety.looksLikeCrisis(text)) {
             return new Prepared(user, apiKey, settings.getModel(), settings.getMonthlyBudgetUsd(), settings.getHelpLines(),
                     conversationId, text, language, null, List.of(), List.of(), true, feature, dreamId, section, null,
-                    authentication);
+                    authentication, scope);
         }
         String contextText;
         List<String> sources;
@@ -236,6 +258,13 @@ public class DreamCoachService {
                     new AiContextBuilder.Focus(request.page(), request.dreamId(), request.moduleNumber()), language);
             contextText = context.text();
             sources = context.sources();
+            com.visionmapping.dto.request.PageAssistantRequest focus = request.focusRequest();
+            // V84 (FR-84-20): the one Assistant also reads the page it was opened on, with the page's own guard rules.
+            if (focus != null && AssistantToolLoop.MODE_PAGE.equals(scope.mode()) && !accessService.pageOff(user, focus.page())) {
+                PageAssistantService.ChatContext page = pageAssistant.chatContext(user, focus);
+                contextText = contextText + "\n\nThe page on screen:\n" + page.text();
+                sources = java.util.stream.Stream.concat(sources.stream(), page.sources().stream()).distinct().toList();
+            }
         }
         List<ClaudeClient.Turn> turns = new ArrayList<>(conversationId == null ? List.of() : history(conversationId));
         turns.add(new ClaudeClient.Turn(true, text));
@@ -245,7 +274,44 @@ public class DreamCoachService {
         String model = pageRequest != null && settings.getPlanModel() != null ? settings.getPlanModel() : settings.getModel();
         return new Prepared(user, apiKey, model, settings.getMonthlyBudgetUsd(), settings.getHelpLines(),
                 conversationId, text, language, system, List.copyOf(turns), sources, false, feature, dreamId, section,
-                PlanSessionContext.current(), authentication);
+                PlanSessionContext.current(), authentication, scope);
+    }
+
+    /** V84: a weekly review conversation's tag: REVIEW:WEEKLY: and the Monday of the week. */
+    public static final String REVIEW_PREFIX = "REVIEW:WEEKLY:";
+    /** V84 (D-84-7): the person's turns one weekly review counts as one message for. */
+    static final int REVIEW_TURNS = 12;
+
+    /**
+     * V84: where the message was sent from. A weekly review conversation stays a
+     * review, also for the reply after an approval; a review needs the
+     * assistant's tools (FR-84-12); a page focus is checked for ownership first.
+     */
+    private AssistantScope scope(AppUser user, AiChatRequest request, @Nullable AiConversation existing) {
+        String week = request.reviewWeek();
+        if (existing != null && existing.getSectionKey() != null && existing.getSectionKey().startsWith(REVIEW_PREFIX)) {
+            week = existing.getSectionKey().substring(REVIEW_PREFIX.length());
+        }
+        if (week != null) {
+            try {
+                java.time.LocalDate.parse(week);
+            } catch (java.time.format.DateTimeParseException invalid) {
+                throw new BusinessRuleException("Choose the week to review.");
+            }
+            if (!assistantLoop.active(user, FEATURE)) {
+                throw new BusinessRuleException("Review my week needs the Assistant. Ask your admin to turn its tools on.");
+            }
+            return AssistantScope.review(week);
+        }
+        if (request.focusPage() == null) {
+            return AssistantScope.CHAT;
+        }
+        com.visionmapping.dto.request.PageAssistantRequest focus = request.focusRequest();
+        if (focus != null) {
+            // AH-NFR-07: another person's obstacle or message answers 404, as on the page assistant.
+            pageAssistant.checkOwnership(focus);
+        }
+        return AssistantScope.page(request.focusPage(), request.formFields());
     }
 
     public AiChatTurnResponse send(AiChatRequest request) {
@@ -293,7 +359,9 @@ public class DreamCoachService {
      */
     private AiChatTurnResponse withTools(Prepared prepared, AssistantToolLoop.@Nullable Resume resume,
                                          Consumer<String> onText, BiConsumer<String, Object> onEvent) {
-        Prepared tooled = resume == null ? prepared.withFeature(AssistantToolLoop.FEATURE) : prepared;
+        // V84 (D-84-7): a later turn of a weekly review keeps its own uncounted feature.
+        Prepared tooled = resume == null && !AiAccessService.ASSISTANT_REVIEW_TURN_FEATURE.equals(prepared.feature())
+                ? prepared.withFeature(AssistantToolLoop.FEATURE) : prepared;
         AssistantToolLoop.Outcome outcome;
         try {
             outcome = assistantLoop.run(tooled, resume, onText, onEvent);

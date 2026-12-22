@@ -6,6 +6,7 @@ import { getAiStatus, listAiConversations } from '../../../api/aiApi';
 import { applyAssistantChange, checkAssistantSection, proposeAssistantChanges, recordPlanOutcome } from '../../../api/aiPlanApi';
 import type { AiStatus, AssistantSection, SectionCheck } from '../../../types/vision';
 import { type AssistantTopic, HelpWithSectionButton, PlanAssistantProvider } from './PlanAssistant';
+import { useAssistantFocus } from '../assistant/assistantBridge';
 
 vi.mock('../../../api/aiApi', () => ({
   getAiStatus: vi.fn(),
@@ -149,5 +150,22 @@ describe('Plan assistant (V11 Phase 7)', () => {
     expect(applyAssistantChange).toHaveBeenCalledWith('token', 5, expect.objectContaining({ itemRef: 'step:3', value: 'Me' }), 9, false);
     expect(onPlanChanged).toHaveBeenCalled();
     expect(await screen.findByText('Saved to your plan.')).toBeInTheDocument();
+  });
+
+  it('hands the Plan page to the one Assistant while its tools are on, but never Build my plan (FR-84-19)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, assistantTools: true });
+    let seen = null as ReturnType<typeof useAssistantFocus>;
+    function Watcher() {
+      seen = useAssistantFocus();
+      return null;
+    }
+    const { unmount } = render(<><Page current={{ section: 'STEPS' }} surface="PLAN" /><Watcher /></>);
+    await vi.waitFor(() => expect(seen?.page).toBe('PLAN'));
+    expect(seen?.itemId).toBe(5);
+    expect(screen.queryByRole('button', { name: 'Open the plan assistant' })).not.toBeInTheDocument();
+    unmount();
+    render(<><Page current={{ section: 'STEPS' }} surface="BUILDER" /><Watcher /></>);
+    expect(await screen.findByRole('button', { name: 'Open the plan assistant' })).toBeInTheDocument();
+    expect(seen).toBeNull();
   });
 });

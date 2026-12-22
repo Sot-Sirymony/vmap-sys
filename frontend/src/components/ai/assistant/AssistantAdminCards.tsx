@@ -7,19 +7,26 @@ import CardHeader from '@mui/material/CardHeader';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Switch from '@mui/material/Switch';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { updateAiSettings } from '../../../api/aiSettingsApi';
-import { getAssistantMetrics } from '../../../api/assistantApi';
+import { listCohorts } from '../../../api/cohortApi';
+import { getAssistantEvalStatus, getAssistantMetrics } from '../../../api/assistantApi';
 import { tr } from '../../../i18n/translate';
-import { ASSISTANT_TOOL_GROUPS, type AssistantMetrics, type AssistantToolGroup } from '../../../types/assistant';
-import type { AiSettings } from '../../../types/vision';
+import {
+  ASSISTANT_TOOL_GROUPS, type AssistantMetrics, type AssistantToolGroup, type AssistantWarning,
+} from '../../../types/assistant';
+import { warningText } from './AssistantAccuracyCard';
+import type { AiSettings, Cohort } from '../../../types/vision';
 import { Loading } from '../../common/Loading';
 
 /** FR-83-25: what each group lets the assistant do, in words. */
@@ -44,8 +51,31 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
   const [error, setError] = useState('');
   const on = settings.assistantToolsOn === true;
   const groups = settings.assistantToolGroups ?? ASSISTANT_TOOL_GROUPS;
+  // V84 (FR-84-06): why a new test run may be wanted first. It never stops the admin.
+  const [warnings, setWarnings] = useState<AssistantWarning[]>([]);
 
-  async function save(change: { assistantToolsOn?: boolean; assistantToolGroups?: AssistantToolGroup[] }) {
+  useEffect(() => {
+    getAssistantEvalStatus(token).then((status) => setWarnings(status.warnings)).catch(() => setWarnings([]));
+  }, [token, settings.model]);
+
+  // V84 (FR-84-25): who gets the tools; the cohorts are offered only for "These cohorts".
+  const audience = settings.assistantToolsAudience ?? 'EVERYONE';
+  const chosen = settings.assistantToolsCohorts ?? [];
+  const [cohorts, setCohorts] = useState<Cohort[]>([]);
+
+  useEffect(() => {
+    listCohorts(token).then((all) => setCohorts(all.filter((cohort) => !cohort.archived))).catch(() => setCohorts([]));
+  }, [token]);
+
+  function toggleCohort(id: number, checked: boolean) {
+    const next = checked ? [...chosen, id] : chosen.filter((item) => item !== id);
+    void save({ assistantToolsAudience: 'COHORTS', assistantToolsCohorts: next });
+  }
+
+  async function save(change: {
+    assistantToolsOn?: boolean; assistantToolGroups?: AssistantToolGroup[];
+    assistantToolsAudience?: 'EVERYONE' | 'COHORTS'; assistantToolsCohorts?: number[];
+  }) {
     setBusy(true);
     setError('');
     try {
@@ -75,9 +105,49 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
           control={<Switch checked={on} disabled={busy} onChange={(event) => void save({ assistantToolsOn: event.target.checked })} />}
           label={on ? tr('Assistant tools are on') : tr('Assistant tools are off')}
         />
+        {warnings.length > 0 && (
+          <Alert severity="warning">
+            {warnings.map((warning) => <div key={warning.text}>{warningText(warning)}</div>)}
+            <div>{tr('You can still turn the tools on.')}</div>
+          </Alert>
+        )}
         <Typography variant="body2" color="text.secondary">
           {tr('Each participant also chooses what the assistant may do for them under Account → AI. Coaches and admins never get tools.')}
         </Typography>
+        <Typography variant="subtitle2" component="h3">{tr('Who gets them')}</Typography>
+        <RadioGroup
+          aria-label={tr('Who gets them')}
+          value={audience}
+          onChange={(event) => {
+            const next = event.target.value as 'EVERYONE' | 'COHORTS';
+            if (next === 'COHORTS' && chosen.length === 0) {
+              // Nothing is saved until one cohort is ticked: "These cohorts" with none would turn the tools off for all.
+              onChanged({ ...settings, assistantToolsAudience: 'COHORTS' });
+              return;
+            }
+            void save({ assistantToolsAudience: next });
+          }}
+        >
+          <FormControlLabel value="EVERYONE" disabled={busy || !on} control={<Radio />} label={tr('Every participant')} />
+          <FormControlLabel value="COHORTS" disabled={busy || !on} control={<Radio />} label={tr('These cohorts')} />
+        </RadioGroup>
+        {audience === 'COHORTS' && (
+          <FormGroup aria-label={tr('Cohorts that get the tools')} sx={{ pl: 3 }}>
+            {cohorts.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No active cohorts yet.')}</Typography>}
+            {cohorts.map((cohort) => (
+              <FormControlLabel
+                key={cohort.id}
+                disabled={busy || !on}
+                control={<Checkbox checked={chosen.includes(cohort.id)} onChange={(event) => toggleCohort(cohort.id, event.target.checked)} />}
+                label={cohort.name}
+              />
+            ))}
+            {chosen.length === 0 && (
+              <Typography variant="body2" color="text.secondary">{tr('Tick at least one cohort. Until then, the choice is not saved.')}</Typography>
+            )}
+          </FormGroup>
+        )}
+        <Typography variant="subtitle2" component="h3">{tr('Tool groups')}</Typography>
         <FormGroup aria-label={tr('Tool groups')}>
           {ASSISTANT_TOOL_GROUPS.map((group) => (
             <FormControlLabel
@@ -95,6 +165,9 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
 }
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+/** FR-84-28: where the assistant was used. */
+const MODE_LABELS = { CHAT: 'Lookups and changes in the chat', PAGE: 'Lookups and changes on a page', REVIEW: 'Lookups and changes in a review' };
 
 /** FR-83-28: how the assistant's tools are used. Counts only; groups used by fewer than 5 people are hidden. */
 export function AssistantMetricsCard({ token }: Readonly<{ token: string }>) {
@@ -119,6 +192,11 @@ export function AssistantMetricsCard({ token }: Readonly<{ token: string }>) {
     ['Changes expired', metrics.expired],
     ['Changes undone', metrics.undone],
     ['Approval rate', percent(metrics.approvalRate)],
+    // V84 (FR-84-28).
+    ['Undo rate', percent(metrics.undoRate ?? 0)],
+    ['Weekly reviews with the assistant', metrics.reviews ?? 0],
+    ...(['CHAT', 'PAGE', 'REVIEW'] as const).filter((mode) => metrics.callsByMode?.[mode] !== undefined)
+      .map((mode): [string, number] => [MODE_LABELS[mode], metrics.callsByMode?.[mode] ?? 0]),
     ...ASSISTANT_TOOL_GROUPS.filter((group) => metrics.callsByGroup[group] !== undefined)
       .map((group): [string, number] => [GROUP_LABELS[group], metrics.callsByGroup[group] ?? 0]),
   ] : [];
@@ -148,6 +226,32 @@ export function AssistantMetricsCard({ token }: Readonly<{ token: string }>) {
                   <TableRow key={label}>
                     <TableCell component="th" scope="row">{tr(label)}</TableCell>
                     <TableCell align="right">{value}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
+        )}
+        {metrics && (metrics.byCohort ?? []).length > 0 && (
+          <Box sx={{ overflowX: 'auto', mt: 2 }}>
+            <Table size="small" aria-label={tr('Assistant use by cohort')}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>{tr('Cohort')}</TableCell>
+                  <TableCell align="right">{tr('People')}</TableCell>
+                  <TableCell align="right">{tr('Messages that used tools')}</TableCell>
+                  <TableCell align="right">{tr('Approval rate')}</TableCell>
+                  <TableCell align="right">{tr('Undo rate')}</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {(metrics.byCohort ?? []).map((row) => (
+                  <TableRow key={row.cohort}>
+                    <TableCell component="th" scope="row">{row.cohort}</TableCell>
+                    <TableCell align="right">{row.people}</TableCell>
+                    <TableCell align="right">{row.toolMessages}</TableCell>
+                    <TableCell align="right">{percent(row.approvalRate)}</TableCell>
+                    <TableCell align="right">{percent(row.undoRate)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

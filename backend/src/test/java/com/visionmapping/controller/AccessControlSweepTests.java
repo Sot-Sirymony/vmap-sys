@@ -698,6 +698,10 @@ class AccessControlSweepTests {
                 default -> "IN_PROGRESS";
             }));
         }
+        // V84 (FR-84-10): Approve all on another user's conversation, with two of that user's cards.
+        if (pattern.endsWith("/approvals/approve-all")) {
+            return json(Map.of("callIds", List.of(ownerIds.get("assistant-calls"), ownerIds.get("assistant-calls") + 1)));
+        }
         // V55 (NFR-55-05): a Focus that names another user's task.
         if (pattern.endsWith("/focus")) {
             return json(Map.of("items", List.of(Map.of("kind", "TASK", "id", ownerIds.get("tasks")))));

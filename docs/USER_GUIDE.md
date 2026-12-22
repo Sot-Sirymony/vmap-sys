@@ -1462,6 +1462,30 @@ admins keep the Dream Coach without tools.
 plan, Change the plan, Today, Other records, Checks and insights, Archive and restore). **Assistant use** shows how
 many messages used tools and how many changes were approved, declined, expired or undone.
 
+## The assistant for everyone (V84)
+
+- **Cards stay after a reload.** A change the assistant asked about shows again under its reply when you come back,
+  until you answer it or it expires after 30 minutes. Answered cards read "Done", "You chose not to make this
+  change." or "Not done: this request expired."
+- **Approve all.** When one reply asks for 2 or 3 related changes, **Approve all (N)** above the cards makes them in
+  order, then the assistant goes on once. Each change keeps its own **Undo**. Archive and share-link changes are
+  always approved one by one.
+- **Review my week with the assistant.** On **Reviews → Weekly Review**, choose **Review my week with the
+  assistant**. It looks up what you did, what is late and what is blocked, asks each question in turn and fills in
+  the review as you answer ("Filled in: What moved"). You can ask it to move a task or add a follow-up; that comes
+  as a card. Nothing is saved until you choose **Finish review**. A review counts as one AI request for up to 12
+  messages. Coming back the same week continues the same conversation.
+- **One Assistant on every page.** On the pages that had a page assistant (Obstacles, Communication and others) and
+  on the Plan page, **Help with this** now opens the Assistant with that page in view. It can read the form you are
+  filling in and fill it for you; nothing is saved until you save. On Obstacles and Communication a change that
+  breaks a rule of the page, such as a date in the past or a phone number in a message, shows the rule and cannot be
+  approved. **Build my plan** keeps its own draft cards.
+
+**For admins.** **Admin → AI settings → Assistant tools → Who gets them** gives the tools to **Every participant**
+or only to **These cohorts**. **Assistant accuracy** shows the last run of the assistant's test set and warns when
+it is missing, below 85%, failed a safety check or used another model; you can still turn the tools on.
+**Assistant use** adds the undo rate, weekly reviews, use by chat, page and review, and use by cohort.
+
 ## Use VMS in Claude (V72)
 
 You can connect Claude (claude.ai) to your plan and ask about it in a chat: "What is on my Today?", "Which tasks

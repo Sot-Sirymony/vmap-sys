@@ -11,7 +11,9 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { tr } from '../../../i18n/translate';
-import type { AssistantApproval, AssistantChangeDone, AssistantToolLine, AssistantTurn } from '../../../types/assistant';
+import type {
+  AssistantAnswered, AssistantApproval, AssistantChangeDone, AssistantToolLine, AssistantTurn,
+} from '../../../types/assistant';
 import { Button } from '../../common/Button';
 
 /** Where the person chooses what the assistant may do (D-83-5). */
@@ -157,11 +159,22 @@ export function ApprovalCard({ approval, links, now = new Date(), onApprove, onD
         </Box>
       )}
       {preview && <PreviewTable rows={approval.rows} links={links} />}
+      {(approval.problems ?? []).length > 0 && (
+        // V84 (FR-84-22): the page's own rules, in words; a broken Must rule keeps Approve off.
+        <Alert severity={approval.blocked ? 'error' : 'warning'}>
+          {approval.blocked && <div>{tr('This change breaks a rule of this page. Ask the assistant for another version.')}</div>}
+          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+            {(approval.problems ?? []).map((problem) => <li key={problem.text}>{tr(problem.text, problem.params)}</li>)}
+          </Box>
+        </Alert>
+      )}
       {expired && <Typography variant="body2" color="text.secondary">{tr('Not done: this request expired')}</Typography>}
       {error && <Alert severity="error">{error}</Alert>}
       {!expired && !declining && (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Button disabled={busy} onClick={() => void run(() => onApprove(approval))}>{preview ? tr('Apply all') : tr('Approve')}</Button>
+          <Button disabled={busy || approval.blocked === true} onClick={() => void run(() => onApprove(approval))}>
+            {preview ? tr('Apply all') : tr('Approve')}
+          </Button>
           <Button variant="text" disabled={busy} onClick={() => setDeclining(true)}>{preview ? tr('Not now') : tr('Not this')}</Button>
         </Box>
       )}
@@ -248,7 +261,8 @@ function capitalize(value: string) {
 
 /** FR-83-12: a change made after approval, with Undo for 7 days. */
 export function ChangeDoneNote({ change, onUndo }: { change: AssistantChangeDone; onUndo: (change: AssistantChangeDone) => Promise<void> }) {
-  const [state, setState] = useState<'done' | 'busy' | 'undone'>('done');
+  // V84 (FR-84-08): after a reload, a change undone since shows as undone.
+  const [state, setState] = useState<'done' | 'busy' | 'undone'>(change.undone ? 'undone' : 'done');
   const [error, setError] = useState('');
 
   async function handleUndo() {
@@ -288,22 +302,70 @@ export function PermissionNotice({ scope }: { scope: string }) {
   );
 }
 
+/** V84 (FR-84-08): a card answered without a change, as it shows after a reload. */
+export function AnsweredNote({ answered }: { answered: AssistantAnswered }) {
+  return <Typography variant="body2" color="text.secondary">{tr(answered.text)}</Typography>;
+}
+
+/** V84 (FR-84-10, FR-84-11): the single changes Approve all may take: two or three, none expired. */
+export function approvableTogether(approvals: AssistantApproval[], now = new Date()): AssistantApproval[] {
+  const together = approvals.filter((approval) => approval.canApproveAll === true
+    && new Date(approval.expiresAt).getTime() >= now.getTime());
+  return together.length >= 2 && together.length <= 3 ? together : [];
+}
+
 type ExtrasProps = {
   turn: AssistantTurn;
   onApprove: CardProps['onApprove'];
   onDecline: CardProps['onDecline'];
   onUndo: (change: AssistantChangeDone) => Promise<void>;
+  /** V84 (FR-84-10): approves these cards in order. */
+  onApproveAll?: (approvals: AssistantApproval[]) => Promise<void>;
 };
 
 /** Everything the assistant adds under one reply: what it looked up, its cards and its changes. */
-export function AssistantExtras({ turn, onApprove, onDecline, onUndo }: ExtrasProps) {
+export function AssistantExtras({ turn, onApprove, onDecline, onUndo, onApproveAll }: ExtrasProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const together = onApproveAll ? approvableTogether(turn.approvals) : [];
+  const fills = turn.fills ?? [];
+
+  async function handleApproveAll() {
+    if (!onApproveAll) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await onApproveAll(together);
+    } catch (approveError) {
+      setError(approveError instanceof Error ? tr(approveError.message) : tr('Unable to save this.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Box sx={{ display: 'grid', gap: 1, mt: 0.5 }}>
       <ToolSummary lines={turn.toolCalls} links={turn.links} />
+      {fills.length > 0 && (
+        <Typography variant="caption" color="text.secondary">
+          {tr('Filled in on the form: {fields}. Nothing is saved until you save.', { fields: fills.map((fill) => fill.field).join(', ') })}
+        </Typography>
+      )}
       {turn.approvals.map((approval) => (
         <ApprovalCard key={approval.callId} approval={approval} links={turn.links} onApprove={onApprove} onDecline={onDecline} />
       ))}
+      {together.length > 0 && (
+        <Box>
+          <Button variant="text" disabled={busy} onClick={() => void handleApproveAll()}>
+            {tr('Approve all ({count})', { count: together.length })}
+          </Button>
+        </Box>
+      )}
+      {error && <Alert severity="error">{error}</Alert>}
       {turn.changes.map((change) => <ChangeDoneNote key={change.callId} change={change} onUndo={onUndo} />)}
+      {(turn.answered ?? []).map((answered) => <AnsweredNote key={answered.callId} answered={answered} />)}
       {turn.needsPermission && <PermissionNotice scope={turn.needsPermission} />}
     </Box>
   );

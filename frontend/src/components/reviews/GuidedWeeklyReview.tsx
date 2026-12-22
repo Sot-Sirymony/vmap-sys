@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { getAiStatus } from '../../api/aiApi';
 import { draftWeeklyReview } from '../../api/aiDailyApi';
 import { getWeeklySummary } from '../../api/growthApi';
 import { saveInnerBlockerCheckins } from '../../api/innerBlockerApi';
@@ -10,13 +11,14 @@ import { listSteps } from '../../api/stepApi';
 import { listTasks } from '../../api/taskApi';
 import { currentLanguage, tr } from '../../i18n/translate';
 import type { WeeklySummary } from '../../types/growth';
-import type { Review, ReviewPeriod } from '../../types/vision';
+import type { AiStatus, Review, ReviewPeriod } from '../../types/vision';
 import { WhenAiOn } from '../ai/WhenAiOn';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Disclosure } from '../common/Disclosure';
 import { Loading } from '../common/Loading';
 import { Modal } from '../common/Modal';
+import { ReviewWithAssistant } from './ReviewWithAssistant';
 import type { CheckinAnswers } from '../inner-blockers/WeeklyInnerBlockerCheckins';
 import {
   GoDeeperSection, SECTION_TITLES, TopThreeSection, WhatILearnedSection, WhatIsStuckSection, WhatMovedSection,
@@ -62,6 +64,14 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
   const [aiDrafting, setAiDrafting] = useState(false);
   const [reviewId, setReviewId] = useState<number | null>(existing?.id ?? null);
   const [draft, setDraft] = useState<boolean>(existing ? Boolean(existing.draft) : true);
+  // V84 (FR-84-12, FR-84-18): with the assistant's tools on, the review can be done with it; otherwise the V9 draft.
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [withAssistant, setWithAssistant] = useState(false);
+
+  useEffect(() => {
+    getAiStatus(token).then(setAiStatus).catch(() => setAiStatus(null));
+  }, [token]);
+  const assistantOn = aiStatus?.assistantTools === true && aiStatus.reason !== 'OFF';
   const heading = useRef<HTMLHeadingElement>(null);
   const live = isLive(existing);
 
@@ -205,7 +215,16 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
                 {tr(SECTION_TITLES[section])}
               </Typography>
             </div>
-            {section === 0 && (
+            {assistantOn && aiStatus && !withAssistant && (
+              <div>
+                <Button type="button" variant="text" onClick={() => setWithAssistant(true)}>{tr('Review my week with the assistant')}</Button>
+              </div>
+            )}
+            {assistantOn && aiStatus && withAssistant && (
+              <ReviewWithAssistant token={token} status={aiStatus} onStatusChange={setAiStatus} weekStart={weekStart}
+                candidates={candidates} update={update} onSection={setSection} />
+            )}
+            {section === 0 && !assistantOn && (
               <WhenAiOn token={token}>
                 <div>
                   <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void draftWithAi()}>

@@ -12,8 +12,10 @@ vi.mock('../../../api/assistantApi', () => ({
   getAssistantPermissions: vi.fn(),
   saveAssistantPermissions: vi.fn(),
   getAssistantMetrics: vi.fn(),
+  getAssistantEvalStatus: vi.fn().mockResolvedValue({ run: null, modelInUse: 'claude-opus-5-6', warnings: [] }),
 }));
 vi.mock('../../../api/aiSettingsApi', () => ({ updateAiSettings: vi.fn() }));
+vi.mock('../../../api/cohortApi', () => ({ listCohorts: vi.fn().mockResolvedValue([]) }));
 
 const permissions: AssistantPermissions = {
   seePlan: true, changeItems: true, archive: false, reflections: false, sharing: false, criticism: false, toolsOn: true,

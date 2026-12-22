@@ -34,10 +34,15 @@ public record AiSettingsRequest(
         // V83 (FR-83-25): the assistant may use tools. Left out keeps it.
         Boolean assistantToolsOn,
         // V83 (FR-83-25): the tool groups it may use. Left out keeps them.
-        @Size(max = 6) List<@Pattern(regexp = "PLAN_READ|PLAN_CHANGES|TODAY|RECORDS|INSIGHTS|ARCHIVE") String> assistantToolGroups) {
+        @Size(max = 6) List<@Pattern(regexp = "PLAN_READ|PLAN_CHANGES|TODAY|RECORDS|INSIGHTS|ARCHIVE") String> assistantToolGroups,
+        // V84 (FR-84-25): who gets the tools, EVERYONE or COHORTS. Left out keeps it.
+        @Pattern(regexp = "EVERYONE|COHORTS") String assistantToolsAudience,
+        // V84 (FR-84-25): the cohorts that get them when the audience is COHORTS. Left out keeps them.
+        @Size(max = 50) List<@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Positive Long> assistantToolsCohorts) {
 
     public AiSettingsRequest {
         pagesOff = com.visionmapping.util.Copies.list(pagesOff);
         assistantToolGroups = assistantToolGroups == null ? null : com.visionmapping.util.Copies.list(assistantToolGroups);
+        assistantToolsCohorts = assistantToolsCohorts == null ? null : com.visionmapping.util.Copies.list(assistantToolsCohorts);
     }
 }

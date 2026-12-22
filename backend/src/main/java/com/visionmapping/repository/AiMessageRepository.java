@@ -13,4 +13,7 @@ public interface AiMessageRepository extends JpaRepository<AiMessage, Long> {
     List<AiMessage> findByUser_IdOrderByIdAsc(Long userId);
 
     long countByUser_IdAndRoleAndCreatedAtGreaterThanEqual(Long userId, AiMessageRole role, Instant from);
+
+    /** V84 (D-84-7): the person's turns in one conversation. */
+    long countByConversation_IdAndRole(Long conversationId, AiMessageRole role);
 }

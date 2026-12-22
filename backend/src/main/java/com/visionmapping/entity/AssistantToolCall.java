@@ -88,4 +88,13 @@ public class AssistantToolCall extends BaseAuditableEntity {
 
     @Column(name = "finished_at")
     private Instant finishedAt;
+
+    /** V84 (FR-84-28): CHAT, PAGE (the Assistant opened on a page) or REVIEW (a weekly review). */
+    @Builder.Default
+    @Column(nullable = false, length = 10)
+    private String mode = "CHAT";
+
+    /** V84 (FR-84-28): the page the Assistant was opened on, in PAGE mode. */
+    @Column(length = 30)
+    private String page;
 }

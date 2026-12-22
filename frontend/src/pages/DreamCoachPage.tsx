@@ -101,7 +101,7 @@ export function DreamCoachPage() {
                 )}
                 <List dense aria-label={tr('Conversations')}>
                   {conversations.map((conversation) => (
-                    <Box key={conversation.id} sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Box component="li" key={conversation.id} sx={{ display: 'flex', alignItems: 'center' }}>
                       <ListItemButton selected={conversation.id === activeId} onClick={() => setActiveId(conversation.id)}>
                         <ListItemText
                           primary={conversation.title}

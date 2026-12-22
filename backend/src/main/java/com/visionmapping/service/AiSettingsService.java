@@ -55,6 +55,7 @@ public class AiSettingsService {
     private final AiUsageLogRepository usageLogRepository;
     private final Clock clock;
     private final PermissionService permissions;
+    private final com.visionmapping.repository.CohortRepository cohortRepository;
 
     @Value("${app.ai.api-key:}")
     @Nullable
@@ -121,6 +122,21 @@ public class AiSettingsService {
             // V83 (FR-83-25): stored in the catalog's order, each once.
             settings.setAssistantToolGroups(String.join(",", ASSISTANT_TOOL_GROUPS.stream()
                     .filter(request.assistantToolGroups()::contains).toList()));
+        }
+        if (request.assistantToolsCohorts() != null) {
+            List<Long> ids = request.assistantToolsCohorts().stream().distinct().sorted().toList();
+            if (cohortRepository.findAllById(ids).size() != ids.size()) {
+                throw new BusinessRuleException("One of these cohorts was not found.");
+            }
+            settings.setAssistantToolsCohorts(String.join(",", ids.stream().map(String::valueOf).toList()));
+        }
+        if (request.assistantToolsAudience() != null) {
+            settings.setAssistantToolsAudience(request.assistantToolsAudience());
+        }
+        if (com.visionmapping.service.ai.assistant.AssistantAudience.COHORTS.equals(settings.getAssistantToolsAudience())
+                && settings.getAssistantToolsCohorts().isBlank()) {
+            // FR-84-25: "These cohorts" with none would quietly turn the tools off for everyone.
+            throw new BusinessRuleException("Choose at least one cohort, or give the tools to everyone.");
         }
         if (request.helpLines() != null) {
             if (request.helpLines().isBlank()) {
@@ -216,7 +232,10 @@ public class AiSettingsService {
                 settings.isAiReminders(), settings.getCoachingGuidelines(), settings.getPlanModel(),
                 PageSwitches.split(settings.getPagesOff()), settings.getOwnerRoles(),
                 settings.getStreamlineModel(), settings.getPlanSessionLimit(), settings.isAssistantToolsOn(),
-                java.util.Arrays.stream(settings.getAssistantToolGroups().split(",")).filter(group -> !group.isBlank()).toList());
+                java.util.Arrays.stream(settings.getAssistantToolGroups().split(",")).filter(group -> !group.isBlank()).toList(),
+                settings.getAssistantToolsAudience(),
+                com.visionmapping.service.ai.assistant.AssistantAudience.cohorts(settings.getAssistantToolsCohorts()).stream()
+                        .sorted().toList());
     }
 
     private Instant monthStart() {

@@ -73,5 +73,5 @@ export function gapSentence(total: number | null, usual: number | null, share: n
 }
 
 function plain(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
 }

@@ -31,6 +31,7 @@ import { AiStatusNotice } from '../AiStatusNotice';
 import { DreamCoachChat } from '../DreamCoachChat';
 import { SuggestionRating } from '../SuggestionRating';
 import { ChangeCard } from './ChangeCard';
+import { openAssistant, registerAssistantFocus } from '../assistant/assistantBridge';
 import { SECTION_HELP } from './sectionHelp';
 import { ICON_SIZE } from '../../../design/sizes';
 
@@ -79,6 +80,29 @@ export function PlanAssistantProvider({
   const returnFocus = useRef<HTMLElement | null>(null);
   const keepTopicRef = useRef(keepTopic);
   keepTopicRef.current = keepTopic;
+  // V84 (FR-84-19, D-84-6): on the Plan page, with tools on, the one Assistant takes over; Build my plan keeps this one.
+  const [handedOver, setHandedOver] = useState(false);
+  const handedOverRef = useRef(handedOver);
+  handedOverRef.current = handedOver;
+  const noForm = useRef(null);
+
+  useEffect(() => {
+    if (surface !== 'PLAN') {
+      return undefined;
+    }
+    let live = true;
+    getAiStatus(token).then((status) => live && setHandedOver(status.assistantTools === true)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [token, surface]);
+
+  useEffect(() => {
+    if (!handedOver) {
+      return undefined;
+    }
+    return registerAssistantFocus({ page: 'PLAN', itemId: dreamId, form: noForm });
+  }, [handedOver, dreamId]);
 
   // PB-FR-43: follow the page's section unless the participant keeps the earlier topic.
   useEffect(() => {
@@ -88,6 +112,10 @@ export function PlanAssistantProvider({
   }, [current.section, current.itemRef]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openFor = useCallback((next: AssistantTopic) => {
+    if (handedOverRef.current) {
+      openAssistant();
+      return;
+    }
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setTopic(next);
     setKeepTopic(false);
@@ -114,20 +142,20 @@ export function PlanAssistantProvider({
     <PlanAssistantContext.Provider value={value}>
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
-        {open && wide && (
+        {open && wide && !handedOver && (
           <Box component="aside" aria-label={tr('Plan assistant')}
             sx={{ width: 400, flexShrink: 0, position: 'sticky', top: 80, maxHeight: 'calc(100vh - 96px)', overflowY: 'auto' }}>
             <Card><CardContent>{panel}</CardContent></Card>
           </Box>
         )}
       </Box>
-      {!wide && (
+      {!wide && !handedOver && (
         <Drawer anchor="right" open={open} onClose={close}
           slotProps={{ paper: { sx: { width: '100%', maxWidth: 560, p: 2 }, 'aria-label': tr('Plan assistant') } }}>
           {panel}
         </Drawer>
       )}
-      {!open && (
+      {!open && !handedOver && (
         <Fab color="primary" aria-label={tr('Open the plan assistant')} onClick={() => openFor(current)}
           sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
           <CoachIcon size={ICON_SIZE.bar} />

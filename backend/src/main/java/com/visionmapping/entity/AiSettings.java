@@ -105,4 +105,12 @@ public class AiSettings extends BaseAuditableEntity {
     /** V83 (FR-83-25): the tool groups the assistant may use, comma-separated. */
     @Column(name = "assistant_tool_groups", nullable = false, length = 200)
     private String assistantToolGroups = "PLAN_READ,PLAN_CHANGES,TODAY,RECORDS,INSIGHTS,ARCHIVE";
+
+    /** V84 (FR-84-25, D-84-8): EVERYONE, or COHORTS for the participants of assistantToolsCohorts only. */
+    @Column(name = "assistant_tools_audience", nullable = false, length = 10)
+    private String assistantToolsAudience = "EVERYONE";
+
+    /** V84 (FR-84-25): the cohort ids, comma-separated, when the audience is COHORTS. */
+    @Column(name = "assistant_tools_cohorts", nullable = false, length = 500)
+    private String assistantToolsCohorts = "";
 }

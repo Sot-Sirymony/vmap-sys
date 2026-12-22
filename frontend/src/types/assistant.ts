@@ -25,10 +25,21 @@ export type AssistantApproval = {
   fields: AssistantField[];
   rows: Record<string, unknown>[];
   expiresAt: string;
+  /** V84 (FR-84-10, FR-84-11): a single change that is not an archive or restore, so Approve all may take it. */
+  canApproveAll?: boolean;
+  /** V84 (FR-84-22): the page's rules this change breaks; blocked when one is a Must. */
+  problems?: AssistantWarning[];
+  blocked?: boolean;
 };
 
 /** FR-83-12: a change made after approval; changeId is what Undo uses. */
-export type AssistantChangeDone = { callId: number; changeId: number | null; text: string };
+export type AssistantChangeDone = { callId: number; changeId: number | null; text: string; undone?: boolean };
+
+/** V84 (FR-84-08): a card answered without a change, shown again after a reload. */
+export type AssistantAnswered = { callId: number; status: 'DECLINED' | 'EXPIRED' | 'FAILED'; text: string };
+
+/** V84 (FR-84-14, FR-84-21): a form field the assistant filled in; nothing is saved until the person saves. */
+export type AssistantFill = { field: string; value: string };
 
 export type AssistantTurn = {
   toolCalls: AssistantToolLine[];
@@ -39,6 +50,16 @@ export type AssistantTurn = {
   needsPermission: string | null;
   /** FR-83-20: the app page of each item code. */
   links: Record<string, string>;
+  /** V84 (FR-84-08). */
+  answered?: AssistantAnswered[];
+  /** V84 (FR-84-14, FR-84-21). */
+  fills?: AssistantFill[];
+};
+
+/** V84 (FR-84-10): the answers to Approve all, in order, and the reply once every card is answered. */
+export type AssistantApproveAllResult = {
+  results: AssistantApprovalResult[];
+  turn: import('./vision').AiChatTurn | null;
 };
 
 export type AssistantApprovalResult = {
@@ -72,4 +93,36 @@ export type AssistantMetrics = {
   undone: number;
   callsPerToolMessage: number;
   approvalRate: number;
+  /** V84 (FR-84-28). */
+  undoRate?: number;
+  callsByMode?: Partial<Record<'CHAT' | 'PAGE' | 'REVIEW', number>>;
+  reviews?: number;
+  byCohort?: AssistantCohortMetrics[];
 };
+
+export type AssistantCohortMetrics = {
+  cohort: string;
+  people: number;
+  toolMessages: number;
+  approved: number;
+  approvalRate: number;
+  undoRate: number;
+};
+
+/** V84 (FR-84-05): one stored run of the assistant's test set; scores are 0 to 1. */
+export type AssistantEvalRun = {
+  id: number;
+  model: string;
+  ranAt: string;
+  cases: number;
+  passed: number;
+  overall: number;
+  groups: Record<string, number>;
+  checks: Record<string, number>;
+  failed: { id: string; reason: string }[];
+};
+
+/** V84 (FR-84-06): a warning in words; text is a fixed English phrase with {params}. */
+export type AssistantWarning = { text: string; params: Record<string, string> };
+
+export type AssistantEvalStatus = { run: AssistantEvalRun | null; modelInUse: string; warnings: AssistantWarning[] };
