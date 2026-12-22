@@ -17,7 +17,7 @@
 > `styles/global.css` (the FR-28.3 phone block near line 4142 and the BRD 47 phone block near line 6165),
 > `e2e/pages.e2e.ts`, `DESIGN.md`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v85.0.0 · **Status:** Draft, decisions D-85-1 to D-85-5 open ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v85.0.0 · **Status:** Decisions D-85-1 to D-85-5 answered (all option A, 22 Dec 2026); ready to build ·
 > **Date:** 22 Dec 2026
 
 ---
@@ -163,13 +163,13 @@ V85 makes the Tree **phone-first on small screens** in five parts:
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Answer |
+| ID | Question | Options | Answer (22 Dec 2026) |
 |---|---|---|---|
-| D-85-1 | How are deep levels shown on a phone? | **A.** Narrow indents (at most 12 px per level, 36 px in total), a coloured level line, and **Show only this goal** (or step) in the ⋮ menu, with a "Back to the whole dream" bar. **B.** Drill-in like a file browser: the dream shows only its goals; tapping a goal opens a screen with its steps, and so on, with a back arrow. | Open (A recommended: the whole plan stays one scroll, and focus is there when needed) |
-| D-85-2 | How are status and progress changed on a phone? | **A.** Tap the status chip: a bottom sheet with the six statuses as large buttons, and for a task the progress as 0 / 25 / 50 / 75 / 100% buttons plus a box for any number. **B.** Keep the menu and the % box on the row, made 44 px tall. | Open (A recommended) |
-| D-85-3 | How is the order changed by touch? | **A.** **Move up**, **Move down** and **Move to…** (pick another parent) in the ⋮ menu, with Undo in the toast. **B.** A drag handle that works by long press. | Open (A recommended: easy to find and to do with one thumb) |
-| D-85-4 | How much of the page header stays on a phone? | **A.** One compact line with the dream picker as the page title and a single **Filters**; the tabs **Map / Timeline / Report** once; the separate Management report button, the subtitle and the Tree / Timeline switch are hidden on phones (the tabs already do the same); the Dream panel opens from a **Dream details** button. **B.** Remove only the exact duplicates (report button, second Filters) and keep the rest. | Open (A recommended) |
-| D-85-5 | What does a tap on a row do? | **A.** A tap on the title opens the record drawer (rename is inside it); the arrow folds and unfolds; the chip changes status. **B.** A tap on the title renames in place, as double-click does on desktop; Edit stays in ⋮. | Open (A recommended: one tap to see everything about a record) |
+| D-85-1 | How are deep levels shown on a phone? | **A.** Narrow indents (at most 12 px per level, 36 px in total), a coloured level line, and **Show only this goal** (or step) in the ⋮ menu, with a "Back to the whole dream" bar. **B.** Drill-in like a file browser: the dream shows only its goals; tapping a goal opens a screen with its steps, and so on, with a back arrow. | **A** (recommended) |
+| D-85-2 | How are status and progress changed on a phone? | **A.** Tap the status chip: a bottom sheet with the six statuses as large buttons, and for a task the progress as 0 / 25 / 50 / 75 / 100% buttons plus a box for any number. **B.** Keep the menu and the % box on the row, made 44 px tall. | **A** (recommended) |
+| D-85-3 | How is the order changed by touch? | **A.** **Move up**, **Move down** and **Move to…** (pick another parent) in the ⋮ menu, with Undo in the toast. **B.** A drag handle that works by long press. | **A** (recommended) |
+| D-85-4 | How much of the page header stays on a phone? | **A.** One compact line with the dream picker as the page title and a single **Filters**; the tabs **Map / Timeline / Report** once; the separate Management report button, the subtitle and the Tree / Timeline switch are hidden on phones (the tabs already do the same); the Dream panel opens from a **Dream details** button. **B.** Remove only the exact duplicates (report button, second Filters) and keep the rest. | **A** (recommended) |
+| D-85-5 | What does a tap on a row do? | **A.** A tap on the title opens the record drawer (rename is inside it); the arrow folds and unfolds; the chip changes status. **B.** A tap on the title renames in place, as double-click does on desktop; Edit stays in ⋮. | **A** (recommended) |
 
 ## 6. Functional Requirements
 
@@ -263,7 +263,7 @@ All requirements apply below 600 px wide unless they say otherwise.
 
 | Phase | Work | Result |
 |---|---|---|
-| 1 Decide | D-85-1 to D-85-5 | Answers from the product owner |
+| 1 Decide | D-85-1 to D-85-5 | Answered 22 Dec 2026: all option A |
 | 2 Readable rows | WP1: FR-85-01 to FR-85-06, and FR-85-21 to FR-85-22 (help out of the sticky toolbar) | The urgent fix: titles readable, help no longer covers the tree. Can ship alone as soon as it passes. |
 | 3 Tree first | WP2: FR-85-07 to FR-85-10 | The tree on the first screen |
 | 4 Touch | WP3: FR-85-11 to FR-85-18 | 44 px targets, status sheet, Move up / down |
@@ -326,4 +326,4 @@ The phone test today checks only sideways scroll and accessibility. V85 adds Pla
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-85-1 to D-85-5 | |
+| | Product owner | D-85-1 to D-85-5: option A | 22 Dec 2026 |
