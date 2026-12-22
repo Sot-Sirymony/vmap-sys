@@ -172,6 +172,7 @@ public class PlanDraftCheckService {
                             .append(step.complex() ? " | complex" : "")
                             .append(step.startsAfterKey() == null ? "" : " | after [" + clip(step.startsAfterKey()) + "]").append('\n');
                 }
+                out.append(PlanAssistantService.describeGaps(step));
                 for (DraftTask task : Optional.ofNullable(step.tasks()).orElse(List.of())) {
                     out.append("    Task: ").append(clip(task.title())).append(" | due: ")
                             .append(task.dueDate() == null ? "none" : task.dueDate())

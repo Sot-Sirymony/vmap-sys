@@ -6,6 +6,7 @@ import { getAiStatus } from '../api/aiApi';
 import { addPlanDraft, checkPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoPlan } from '../api/aiPlanApi';
 import { archiveDream, listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
+import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import type { AiStatus, Dream, Goal } from '../types/vision';
@@ -25,6 +26,8 @@ vi.mock('../api/dreamClarityApi', () => ({ getDreamClarity: vi.fn().mockResolved
 vi.mock('../api/visionAreaApi', () => ({ listVisionAreas: vi.fn().mockResolvedValue([]) }));
 vi.mock('../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn().mockResolvedValue({ assessments: [], retakeSuggested: false }) }));
 vi.mock('../api/innerBlockerApi', () => ({ listInnerBlockers: vi.fn().mockResolvedValue([]) }));
+vi.mock('../api/partnerApi', () => ({ listPartners: vi.fn() }));
+vi.mock('../api/helperApi', () => ({ listHelpers: vi.fn().mockResolvedValue({ content: [] }) }));
 vi.mock('../api/stepApi', () => ({ listSteps: vi.fn() }));
 vi.mock('../api/taskApi', () => ({ listTasks: vi.fn() }));
 
@@ -48,6 +51,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     vi.mocked(listDreams).mockResolvedValue([dream]);
     vi.mocked(listGoals).mockResolvedValue([]);
     vi.mocked(listSteps).mockResolvedValue([]);
+    vi.mocked(listPartners).mockResolvedValue({ content: [] } as never);
     vi.mocked(listTasks).mockResolvedValue([]);
     vi.mocked(savePlanDraft).mockResolvedValue({} as never);
   });
@@ -287,6 +291,39 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Discard draft' }));
     expect(screen.getByText('1 goal(s), 2 step(s) and 0 task(s) you have not added will be deleted. Your saved plan is not changed.'))
       .toBeInTheDocument();
+  });
+
+  it('opens an old draft with its risks as gaps, names the new contacts, and undoes helpers too (V76 FR-76-14, NFR-76-03)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: true });
+    const today = '2027-01-10';
+    vi.mocked(getPlanDraft).mockResolvedValue({ stage: 'STEPS', content: {
+      goals: [{ key: 'g1', title: 'Save', successCriteria: 'Saved', targetDate: today, priority: 'HIGH', moonshot: false, edited: false, steps: [
+        { key: 's1', title: 'Compare loans', owner: 'Me', targetDate: today, priority: 'MEDIUM', complex: false, edited: false, tasks: [] }] }],
+      risks: [{ key: 'r1', title: 'Rates go up', obstacleType: 'MONEY', severity: 'HIGH', linkKey: 's1' }],
+    } } as never);
+    vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
+    const result = { goalIds: [11], stepIds: [21], taskIds: [], partnerIds: [41], obstacleIds: [51], helperIds: [61] };
+    vi.mocked(addPlanDraft).mockResolvedValue(result);
+    vi.mocked(undoPlan).mockResolvedValue(undefined);
+    renderPage();
+
+    expect(await screen.findByText('Missing: Money · could stop it · no helper yet')).toBeInTheDocument();
+    // A row of the summary opens its gap.
+    await userEvent.click(screen.getByRole('button', { name: 'Gaps and help for this dream (1)' }));
+    await userEvent.click(within(screen.getByRole('list', { name: 'Gaps' })).getByRole('button'));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
+    await userEvent.click(screen.getByRole('button', { name: /Check and add/ }));
+    vi.mocked(listPartners).mockResolvedValue({ content: [{ id: 41, name: 'Loan officer', role: 'Banker' }] } as never);
+    const add = await screen.findByRole('button', { name: 'Add plan' });
+    await vi.waitFor(() => expect(add).toBeEnabled(), { timeout: 3000 });
+    await userEvent.click(add);
+    expect(await screen.findByRole('heading', { name: 'Plan added' })).toBeInTheDocument();
+    expect(vi.mocked(savePlanDraft).mock.lastCall?.[3]).toMatchObject({ risks: [], goals: [{ steps: [{ gaps: [{ note: 'Rates go up' }] }] }] });
+    await userEvent.click(screen.getByRole('button', { name: /new contact/i }));
+    expect(screen.getByText(/Loan officer/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undoPlan).toHaveBeenCalledWith('token', result);
   });
 
   it('opens at the goals after the Dream Coach, and Undo also archives the dream it saved (V31 v1)', async () => {

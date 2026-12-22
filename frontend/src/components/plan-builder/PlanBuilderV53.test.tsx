@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -15,6 +15,9 @@ import { fieldId, issueStage, locateKey, planProblems, stageMarks, visibleProble
 import { useLeaveGuard } from './useLeaveGuard';
 
 vi.mock('../../api/aiPlanApi', () => ({ suggestSteps: vi.fn(), suggestDraftGoalSteps: vi.fn(), ratePlanAnswer: vi.fn() }));
+
+vi.mock('../../api/partnerApi', () => ({ listPartners: vi.fn().mockResolvedValue({ content: [] }) }));
+vi.mock('../../api/helperApi', () => ({ listHelpers: vi.fn().mockResolvedValue({ content: [] }) }));
 
 const dream = { id: 5, title: 'Become a researcher', whyImportant: 'Impact', successDefinition: 'Published', targetDate: '2027-12-31' } as Dream;
 
@@ -49,6 +52,8 @@ describe('Build my plan, V53 model', () => {
     expect(issueStage(content, issue({ kind: 'AI_UNCHANGED', itemType: null, itemKey: 't1' }))).toBe('TASKS');
     expect(issueStage(content, issue({ kind: 'TOO_MANY_GOALS', itemType: 'GOAL', itemKey: '' }))).toBe('GOALS');
 
+    // V76: an issue about a gap opens that gap.
+    content.goals[0].steps[1].gaps = [{ key: 'p1', kind: null, note: 'A laptop', couldStop: false }];
     const problems = planProblems(content, [
       issue({ kind: 'MISSING_DATE', itemType: 'STEP', itemKey: 's2', rule: 'R-04', level: 'MUST' }),
       issue({ kind: 'GAP_NO_KIND', itemType: 'STEP', itemKey: 's2', rule: 'R-06', level: 'SHOULD' }),
@@ -56,7 +61,7 @@ describe('Build my plan, V53 model', () => {
     ]);
     // Errors first; the server's missing date is the device's own check, so it shows once, with its rule.
     expect(problems.map((problem) => `${problem.level} ${problem.stage} ${problem.target.itemKey}:${problem.target.field}`)).toEqual([
-      'error WHEN s1:date', 'error WHEN t1:date', 'error WHEN s2:date', 'warning STEPS s2:gap',
+      'error WHEN s1:date', 'error WHEN t1:date', 'error WHEN s2:date', 'warning STEPS p1:gap',
     ]);
     expect(problems[2].issue?.rule).toBe('R-04');
     expect(problems[3].target.goalKey).toBe('g1');
@@ -114,8 +119,8 @@ describe('Build my plan, V53 model', () => {
 
   it('sums up More details in one line (FR-53-11)', () => {
     const [first, second] = draft().goals[0].steps;
-    expect(stepDetailsLine({ ...second, priority: 'HIGH', estimatedHours: 4, resources: 'Library card\nLaptop' }, [first]))
-      .toBe('High · 4 h · after Search literature · needs: Library card');
+    expect(stepDetailsLine({ ...second, priority: 'HIGH', estimatedHours: 4 }, [first]))
+      .toBe('High · 4 h · after Search literature');
     expect(stepDetailsLine(first, [])).toBe('');
     expect(nextGoalKey([], 'g1')).toBeNull();
   });
@@ -137,7 +142,7 @@ function StepsHarness({ initial }: { initial: PlanDraftContent }) {
 const current = () => JSON.parse(screen.getByTestId('draft').textContent ?? '{}') as PlanDraftContent;
 
 describe('Build my plan, V53 screens', () => {
-  it('shows one goal at a time with a short step form, and helpers under the step (FR-53-10 to FR-53-12)', async () => {
+  it('shows one goal at a time with a short step form, and what each step needs at its end (FR-53-10, FR-53-11, FR-76-05)', async () => {
     render(<StepsHarness initial={draft()} />);
     expect(screen.getByText('Goal 1 of 2 · 2 step(s)')).toBeInTheDocument();
     expect(screen.getAllByRole('textbox', { name: 'Step' })).toHaveLength(2);
@@ -147,9 +152,11 @@ describe('Build my plan, V53 screens', () => {
     const [, details] = screen.getAllByRole('button', { name: 'More details' });
     await userEvent.click(details);
     expect(details).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Add a helper' }));
-    expect(current().helpers?.[0].linkKey).toBe('s2');
-    expect(screen.getByRole('textbox', { name: 'Role' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Priority' })).toBeInTheDocument();
+    const questions = screen.getAllByRole('radiogroup', { name: 'Does this step have everything it needs?' });
+    expect(questions).toHaveLength(2);
+    await userEvent.click(within(questions[1]).getByRole('radio', { name: 'Yes' }));
+    expect(current().goals[0].steps[1].needsAnswer).toBe('YES');
 
     await userEvent.click(screen.getByRole('button', { name: /^2\. Learn the tools/ }));
     expect(screen.getByText('Goal 2 of 2 · 0 step(s)')).toBeInTheDocument();

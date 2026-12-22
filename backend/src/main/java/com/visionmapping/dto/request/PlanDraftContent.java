@@ -1,5 +1,6 @@
 package com.visionmapping.dto.request;
 
+import com.visionmapping.entity.enums.HelperKind;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.entity.enums.Priority;
@@ -114,9 +115,20 @@ public record PlanDraftContent(
             // V31 R-07 (DC-FR-26): an AI-suggested goal counts only once the participant approves it.
             boolean approved,
             // V58 (FR-58-06): the AI's reason for suggesting this goal, shown read-only; never saved to the plan.
-            @Size(max = 1000) String reason) {
+            @Size(max = 1000) String reason,
+            // V76 (FR-76-04): the participant's own answer to "When these steps are done, will the goal be met?", never a gate.
+            @Pattern(regexp = "^(|YES|NOT_YET)$") String coverAnswer) {
         public DraftGoal {
             steps = Copies.list(steps);
+        }
+
+        /** Before V76: no answer on whether the steps cover the goal. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftGoal(String key, Long existingId, String title, String description, String successCriteria, LocalDate targetDate,
+                         Priority priority, boolean moonshot, Long requestId, boolean edited, boolean locked, List<DraftStep> steps,
+                         boolean approved, String reason) {
+            this(key, existingId, title, description, successCriteria, targetDate, priority, moonshot, requestId, edited, locked, steps,
+                    approved, reason, null);
         }
 
         /** Before V58: no reason. */
@@ -150,9 +162,30 @@ public record PlanDraftContent(
             // V31 R-06 (DC-FR-31, BL-FR-18): the kind of gap the resources text describes.
             @Pattern(regexp = VisionStepRequest.GAP_KIND_PATTERN) String gapKind,
             // V53 (FR-53-08): the participant approved this suggested step as it is (R-07, confirmed by you).
-            boolean approved) {
+            boolean approved,
+            // V76 (FR-76-02): the AI's reason for suggesting this step, shown read-only; never saved to the plan.
+            @Size(max = 1000) String reason,
+            // V76 (FR-76-05): the answer to "Does this step have everything it needs?"; empty when not answered.
+            @Pattern(regexp = "^(|YES|MISSING)$") String needsAnswer,
+            // V76 (FR-76-06): what the step needs and does not have yet. The screen offers three; older drafts may hold more.
+            @Size(max = MAX_STORED_GAPS) List<@NotNull @Valid DraftGap> gaps) {
         public DraftStep {
             tasks = Copies.list(tasks);
+            gaps = Copies.list(gaps);
+        }
+
+        /** Before V76: no reason, no answer and no gaps. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftStep(String key, Long existingId, String title, String description, String owner, LocalDate targetDate,
+                         Priority priority, boolean complex, String resources, Long requestId, boolean edited, boolean locked,
+                         List<DraftTask> tasks, BigDecimal estimatedHours, String startsAfterKey, String gapKind, boolean approved) {
+            this(key, existingId, title, description, owner, targetDate, priority, complex, resources, requestId, edited, locked,
+                    tasks, estimatedHours, startsAfterKey, gapKind, approved, null, null, null);
+        }
+
+        /** The gaps that count: those the participant wrote, changed or approved. */
+        public List<DraftGap> acceptedGaps() {
+            return gaps == null ? List.of() : gaps.stream().filter(DraftGap::accepted).toList();
         }
 
         /** The step as saved before V53, not yet approved. */
@@ -164,6 +197,62 @@ public record PlanDraftContent(
                     tasks, estimatedHours, startsAfterKey, gapKind, false);
         }
     
+    }
+
+    /** Ten risks and one resources text from a draft saved before V76, with room to spare. */
+    static final int MAX_STORED_GAPS = 15;
+
+    /**
+     * V76 (FR-76-06): something a step needs and does not have yet. When the
+     * plan is added it becomes an Open obstacle on its step. An AI suggestion
+     * the participant has not approved is kept in the draft but never added.
+     */
+    public record DraftGap(
+            @Size(max = 40) String key,
+            ObstacleType kind,
+            @Size(max = 220) String note,
+            boolean couldStop,
+            @Size(max = 10) List<@NotNull @Valid DraftGapHelper> helpers,
+            // FR-76-09: helper ideas from the AI, kept until used or removed.
+            @Size(max = 12) List<@NotNull @Valid DraftGapHelper> ideas,
+            // FR-76-14: the longer text and first way to handle it, from a risk or an AI suggestion.
+            @Size(max = 3000) String description,
+            @Size(max = 3000) String solution,
+            boolean fromFears,
+            Long requestId,
+            boolean edited,
+            boolean approved) {
+        public DraftGap {
+            helpers = Copies.list(helpers);
+            ideas = Copies.list(ideas);
+        }
+
+        public boolean accepted() {
+            return requestId == null || edited || approved;
+        }
+
+        public boolean hasHelper() {
+            return helpers != null && !helpers.isEmpty();
+        }
+    }
+
+    /**
+     * V76 (FR-76-07, FR-76-08): who or what can fill a gap: one of the
+     * participant's partners (partnerId), an entry in their Helper library
+     * (helperId), or a new one, made only when the plan is added. name is
+     * shown in the guide; for a partner or library helper the id decides.
+     */
+    public record DraftGapHelper(
+            @Size(max = 40) String key,
+            Long partnerId,
+            Long helperId,
+            HelperKind kind,
+            @Size(max = 180) String name,
+            @Size(max = 120) String role,
+            @Size(max = 500) @Pattern(regexp = "^$|^https?://\\S+$", message = "Use a web link that starts with http:// or https://.")
+            String url,
+            @Size(max = 300) String why,
+            boolean checkBeforeUse) {
     }
 
     public record DraftTask(

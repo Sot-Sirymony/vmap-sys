@@ -2033,6 +2033,8 @@ export type PlanAddResult = {
   partnerIds?: number[];
   obstacleIds?: number[];
   linkedPartnerIds?: number[];
+  // V76 (NFR-76-03): Helpers the add created, archived by Undo.
+  helperIds?: number[];
 };
 
 // V11 Phase 6 (PB-FR-16, PB-FR-28, PB-FR-29): the draft check, its fixes and weekly capacity.
@@ -2181,6 +2183,43 @@ export type DraftStep = {
   gapKind?: ObstacleType | null;
   // V53 (FR-53-08): a suggested step approved as it is (R-07).
   approved?: boolean;
+  // V76 (FR-76-02): why the AI suggested this step; shown read-only, never saved to the plan.
+  reason?: string | null;
+  // V76 (FR-76-05): the answer to "Does this step have everything it needs?".
+  needsAnswer?: '' | 'YES' | 'MISSING' | null;
+  // V76 (FR-76-06): what the step needs and does not have yet; each becomes an obstacle when the plan is added.
+  gaps?: DraftGap[] | null;
+};
+
+/** V76 (FR-76-06): a gap on a draft step. One suggested by AI counts only once approved or edited. */
+export type DraftGap = {
+  key: string;
+  kind?: ObstacleType | null;
+  note: string;
+  couldStop: boolean;
+  helpers?: DraftGapHelper[] | null;
+  // FR-76-09: helper ideas from the AI, kept until used or removed.
+  ideas?: DraftGapHelper[] | null;
+  // FR-76-14: the longer text and first way to handle it, from a risk or an AI suggestion.
+  description?: string | null;
+  solution?: string | null;
+  fromFears?: boolean;
+  requestId?: number | null;
+  edited?: boolean;
+  approved?: boolean;
+};
+
+/** V76 (FR-76-07, FR-76-08): a partner (partnerId), a Helper library entry (helperId), or a new one made on Add plan. */
+export type DraftGapHelper = {
+  key: string;
+  partnerId?: number | null;
+  helperId?: number | null;
+  kind?: HelperKind | null;
+  name?: string | null;
+  role?: string | null;
+  url?: string | null;
+  why?: string | null;
+  checkBeforeUse?: boolean;
 };
 
 export type DraftGoal = {
@@ -2200,6 +2239,8 @@ export type DraftGoal = {
   approved?: boolean;
   // V58 (FR-58-06): why the AI suggested this goal; shown read-only, never saved to the plan.
   reason?: string | null;
+  // V76 (FR-76-04): the answer to "When these steps are done, will the goal be met?".
+  coverAnswer?: '' | 'YES' | 'NOT_YET' | null;
 };
 
 // V11 Phase 3 (PB-FR-08, PB-FR-09): clarifying answers given in this session; sent with later suggestions.

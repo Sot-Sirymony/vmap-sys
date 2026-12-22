@@ -69,6 +69,7 @@ public class AiPlanFeedbackService {
     private final TaskItemService taskService;
     private final com.visionmapping.service.PartnerService partnerService;
     private final com.visionmapping.service.ObstacleService obstacleService;
+    private final com.visionmapping.service.HelperService helperService;
     private final Clock clock;
     private final PermissionService permissions;
 
@@ -142,7 +143,7 @@ public class AiPlanFeedbackService {
                     + tasks.stream().filter(AiPlanAddRequest.TaskItem::edited).count());
             addOutcome(usage, goals.size() + steps.size() + tasks.size() - edited, edited);
         }
-        return new PlanAddResult(goalIds, stepIds, taskIds, List.of(), List.of(), List.of());
+        return new PlanAddResult(goalIds, stepIds, taskIds, List.of(), List.of(), List.of(), List.of());
     }
 
     /** One answer suggests one kind of item, so items said to come from it must all be that kind. */
@@ -169,11 +170,14 @@ public class AiPlanFeedbackService {
         List<Long> taskIds = Optional.ofNullable(request.taskIds()).orElse(List.of());
         List<Long> partnerIds = Optional.ofNullable(request.partnerIds()).orElse(List.of());
         List<Long> obstacleIds = Optional.ofNullable(request.obstacleIds()).orElse(List.of());
+        List<Long> helperIds = Optional.ofNullable(request.helperIds()).orElse(List.of());
         AiUsageLog usage = request.requestId() == null ? null : ownPlanRequest(request.requestId());
         // Look every id up first, so one wrong id changes nothing.
         List<TaskItem> tasksToArchive = taskIds.stream().map(lookup::task).toList();
         List<com.visionmapping.entity.Partner> partnersToArchive = partnerIds.stream().map(lookup::partner).toList();
         List<com.visionmapping.entity.Obstacle> obstaclesToArchive = obstacleIds.stream().map(lookup::obstacle).toList();
+        List<com.visionmapping.entity.Helper> helpersToArchive = helperIds.stream().map(helperService::helper).toList();
+        helpersToArchive.forEach(helper -> helperService.archiveHelper(helper.getId()));
         for (com.visionmapping.entity.Obstacle obstacle : obstaclesToArchive) {
             if (!obstacle.isArchived()) {
                 obstacleService.archiveObstacle(obstacle.getId());

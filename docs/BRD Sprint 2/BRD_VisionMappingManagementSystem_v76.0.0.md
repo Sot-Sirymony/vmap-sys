@@ -13,7 +13,7 @@
 > facts are marked `[TBC]`.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v76.0.0 · **Status:** Decisions accepted
-> (22 Dec 2026), ready to build; no phase built yet · **Date:** 20 Dec 2026
+> (22 Dec 2026), Phase 1 built (22 Dec 2026), Phases 2 to 5 not started · **Date:** 20 Dec 2026
 
 ---
 
@@ -193,6 +193,14 @@ first proposal.
 ## 6. Functional Requirements
 
 ### 6.1 Phase 1 – Steps, gaps and helpers (Steps step)
+
+> **Build note (22 Dec 2026).** Built as written, with these choices: (1) FR-76-55: the answer about the goal
+> (`coverAnswer`) sits on the draft **goal**, because it is asked once per goal; the answer about a step's needs is
+> `needsAnswer` on the draft **step**. (2) A gap the AI suggested also needs Approve or Edit; one still waiting stays
+> in the draft and is not added. (3) A loop in Starts after is a Must fix (`WAITS_IN_LOOP`, R-04), because the plan
+> could never start. (4) Steps already in the plan can take gaps too, under "Already in your plan". (5) No new AI
+> endpoint: both buttons use the existing helpers-and-risks request, so they count in the 15 requests of a session.
+> (6) A gap that came from a risk shows its "First way to handle it" read-only and keeps it on the obstacle.
 
 | ID | Requirement | Priority |
 |---|---|---|

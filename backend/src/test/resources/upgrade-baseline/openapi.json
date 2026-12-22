@@ -55108,6 +55108,113 @@
         },
         "required" : [ "field", "value" ]
       },
+      "DraftGap" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 220,
+            "minLength" : 0
+          },
+          "couldStop" : {
+            "type" : "boolean"
+          },
+          "helpers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DraftGapHelper"
+            },
+            "maxItems" : 10,
+            "minItems" : 0
+          },
+          "ideas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DraftGapHelper"
+            },
+            "maxItems" : 12,
+            "minItems" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 3000,
+            "minLength" : 0
+          },
+          "solution" : {
+            "type" : "string",
+            "maxLength" : 3000,
+            "minLength" : 0
+          },
+          "fromFears" : {
+            "type" : "boolean"
+          },
+          "requestId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "edited" : {
+            "type" : "boolean"
+          },
+          "approved" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "DraftGapHelper" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "helperId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 180,
+            "minLength" : 0
+          },
+          "role" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "url" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "^$|^https?://\\S+$"
+          },
+          "why" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "checkBeforeUse" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "DraftGoal" : {
         "type" : "object",
         "properties" : {
@@ -55171,6 +55278,10 @@
             "type" : "string",
             "maxLength" : 1000,
             "minLength" : 0
+          },
+          "coverAnswer" : {
+            "type" : "string",
+            "pattern" : "^(|YES|NOT_YET)$"
           }
         }
       },
@@ -55349,6 +55460,23 @@
           },
           "approved" : {
             "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "needsAnswer" : {
+            "type" : "string",
+            "pattern" : "^(|YES|MISSING)$"
+          },
+          "gaps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DraftGap"
+            },
+            "maxItems" : 15,
+            "minItems" : 0
           }
         }
       },
@@ -59211,7 +59339,7 @@
               "type" : "integer",
               "format" : "int64"
             },
-            "maxItems" : 10,
+            "maxItems" : 500,
             "minItems" : 0
           },
           "obstacleIds" : {
@@ -59220,7 +59348,16 @@
               "type" : "integer",
               "format" : "int64"
             },
-            "maxItems" : 10,
+            "maxItems" : 1200,
+            "minItems" : 0
+          },
+          "helperIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "maxItems" : 1200,
             "minItems" : 0
           }
         }
@@ -60426,6 +60563,13 @@
             }
           },
           "linkedPartnerIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "helperIds" : {
             "type" : "array",
             "items" : {
               "type" : "integer",

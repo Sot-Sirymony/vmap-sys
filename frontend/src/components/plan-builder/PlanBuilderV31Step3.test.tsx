@@ -19,7 +19,8 @@ const TODAY = new Date('2027-01-10T00:00:00');
 
 function draft(goalDate = '2027-03-31'): PlanDraftContent {
   const goal = { ...emptyGoal(), key: 'g1', title: 'Prepare a concept note', successCriteria: 'Accepted', targetDate: goalDate };
-  const step = { ...emptyStep(), key: 's1', title: 'Search literature', targetDate: '2027-02-20', gapKind: 'KNOWLEDGE' as const };
+  const step = { ...emptyStep(), key: 's1', title: 'Search literature', targetDate: '2027-02-20', 
+    gaps: [{ key: 'p1', kind: 'KNOWLEDGE' as const, note: 'How to search', couldStop: false }] };
   const content = addTask(addSteps({ goals: [goal] }, 'g1', [step]), 'g1', 's1',
     { ...emptyTask(), key: 't1', title: 'Search PubMed', dueDate: '2027-02-10', status: 'BLOCKED', blockerReason: 'No card' });
   return { ...content, helpers: [{ key: 'h1', role: 'Mentor', supportType: 'MENTOR', linkKey: 's1' }] };
@@ -108,7 +109,7 @@ describe('Build my plan, V31 v1 step 3', () => {
     expect(tree).toHaveTextContent('Dream: Become a researcher');
     expect(tree).toHaveTextContent('Prepare a concept note');
     expect(tree).toHaveTextContent('Search literature');
-    expect(tree).toHaveTextContent('Gap: Knowledge');
+    expect(tree).toHaveTextContent('Missing: Knowledge · slows it · no helper yet · How to search');
     expect(tree).toHaveTextContent('Helper: Mentor');
     expect(tree).toHaveTextContent('Search PubMed');
     expect(tree).toHaveTextContent('Blocked');

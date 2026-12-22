@@ -1965,3 +1965,25 @@ review conversation of a week.
 
 Migration `V166` adds `assistant_eval_runs`, `assistant_tool_calls.mode` and `page`, and
 `ai_settings.assistant_tools_audience` and `assistant_tools_cohorts`.
+
+## V76 Phase 1: gaps in the Build my plan draft
+
+No new endpoints and no migration. `PUT /api/ai/plan/drafts/{dreamId}` takes these new fields, all optional; a draft
+saved before V76 still loads and can still be added.
+
+| Where | Field | Meaning |
+| --- | --- | --- |
+| goal | `coverAnswer` | `YES`, `NOT_YET` or empty: will the goal be met when its steps are done |
+| step | `reason` | Why the AI suggested the step; never saved to the plan |
+| step | `needsAnswer` | `YES`, `MISSING` or empty |
+| step | `startsAfterKey` | Any other new step's key, or `saved:{stepId}` for a step already in the plan |
+| step | `gaps[]` | Up to 15: `key`, `kind` (an obstacle type), `note` (required to add), `couldStop`, `helpers[]` (up to 10), `ideas[]` (up to 12, not added), `description`, `solution`, `fromFears`, `requestId`, `edited`, `approved` |
+| gap helper | | `partnerId`, or `helperId`, or a new one: `kind`, `name`, `role`, `url` (http or https), `why`, `checkBeforeUse` |
+
+`POST /api/ai/plan/drafts/{dreamId}/add` makes each accepted gap (one the user wrote, edited or approved) an Open
+obstacle on its step: severity `HIGH` when it could stop the step, else `MEDIUM`; its helpers are linked To ask. A new
+person or organisation becomes a partner To contact and its Helper; any other kind becomes a Helper. A partner or helper
+of another user answers 404 and nothing is saved. The result gains `helperIds`, which `POST /api/ai/plan/undo` takes
+with `partnerIds` and `obstacleIds` and archives.
+
+Draft check: new kinds `GAP_NO_NOTE` (R-05, Must) and `WAITS_IN_LOOP` (R-04, Must); `GAP_NO_HELPER` is now advice (R-06, Info).

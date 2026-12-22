@@ -184,7 +184,8 @@ class PlanRuleFlowTests {
         assertThat(issue(check, "TOO_MANY_GOALS").get("level").asString()).isEqualTo("SHOULD");
         assertThat(issue(check, "GAP_NO_KIND").get("rule").asString()).isEqualTo("R-06");
         JsonNode helper = issue(check, "GAP_NO_HELPER");
-        assertThat(helper.get("level").asString()).isEqualTo("SHOULD");
+        // V76 (FR-76-15): no helper yet is advice, never a fail.
+        assertThat(helper.get("level").asString()).isEqualTo("INFO");
         assertThat(helper.get("itemKey").asString()).isEqualTo("s2");
         assertThat(issue(check, "MISSING_RESOURCE").get("level").asString()).isEqualTo("INFO");
 

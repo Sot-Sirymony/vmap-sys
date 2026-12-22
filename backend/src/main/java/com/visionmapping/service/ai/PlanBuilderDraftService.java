@@ -3,6 +3,7 @@ package com.visionmapping.service.ai;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.request.PartnerRequest;
+import com.visionmapping.dto.request.PlanDraftContent.DraftGap;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGoal;
 import com.visionmapping.dto.request.PlanDraftContent.DraftHelper;
 import com.visionmapping.dto.request.PlanDraftContent.DraftRisk;
@@ -83,7 +84,7 @@ public class PlanBuilderDraftService {
     private final AiPlanFeedbackService feedback;
     private final PartnerService partnerService;
     private final ObstacleService obstacleService;
-    private final com.visionmapping.service.HelperService helperService;
+    private final PlanGapService gapService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
     private final Clock clock;
@@ -176,6 +177,7 @@ public class PlanBuilderDraftService {
         List<Long> stepIds = new ArrayList<>();
         List<Long> taskIds = new ArrayList<>();
         Map<Long, int[]> outcomes = new LinkedHashMap<>();
+        PlanGapService.Added added = new PlanGapService.Added(dream.getId(), outcomes);
         // PB-FR-23 to PB-FR-25: where each draft goal and step ended up, for helpers and risks.
         Map<String, Long> goalByKey = new java.util.HashMap<>();
         Map<String, Long[]> stepByKey = new java.util.HashMap<>();
@@ -200,8 +202,10 @@ public class PlanBuilderDraftService {
                 goalByKey.put(draftGoal.key(), goalId);
             }
             int sequence = stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goalId, lookup.userId()).size();
-            // PB-FR-12: draft keys of this goal's steps already handled, to resolve "starts after".
+            // PB-FR-12: draft keys of this goal's steps, to resolve "starts after".
             Map<String, Long> savedByKey = new java.util.HashMap<>();
+            // V76 (FR-76-03): any other step of the goal can be waited for, so the links are made after all steps are saved.
+            Map<Long, String> waits = new LinkedHashMap<>();
             for (DraftStep draftStep : Optional.ofNullable(draftGoal.steps()).orElse(List.of())) {
                 Long stepId;
                 if (draftStep.existingId() != null) {
@@ -212,17 +216,24 @@ public class PlanBuilderDraftService {
                     stepId = existing.getId();
                 } else {
                     sequence++;
-                    // Only an earlier step of the same goal can be waited for; anything else is ignored.
-                    Long after = draftStep.startsAfterKey() == null ? null : savedByKey.get(draftStep.startsAfterKey());
+                    List<DraftGap> gaps = draftStep.acceptedGaps();
+                    // V76 (FR-76-12): the first gap is the step's own gap, so existing step views keep working.
+                    String needs = gaps.isEmpty() ? trim(draftStep.resources()) : trim(gaps.get(0).note());
+                    String gapKind = gaps.isEmpty() ? blankToNull(draftStep.gapKind())
+                            : Optional.ofNullable(gaps.get(0).kind()).map(Enum::name).orElse(null);
                     VisionStepRequest request = new VisionStepRequest(goalId, trim(draftStep.title()), trim(draftStep.description()),
                             trim(draftStep.owner()), sequence, draftStep.complex(), priority(draftStep.priority()),
-                            draftStep.targetDate(), WorkStatus.NOT_STARTED, trim(draftStep.resources()),
-                            draftStep.estimatedHours(), after, blankToNull(draftStep.gapKind()));
+                            draftStep.targetDate(), WorkStatus.NOT_STARTED, needs,
+                            draftStep.estimatedHours(), null, gapKind);
                     check(request, "Step", draftStep.title());
                     stepId = stepService.createStep(request).id();
                     stepIds.add(stepId);
                     count(outcomes, draftStep.requestId(), draftStep.edited());
+                    if (blankToNull(draftStep.startsAfterKey()) != null) {
+                        waits.put(stepId, draftStep.startsAfterKey());
+                    }
                 }
+                gapService.add(added, draftStep, goalId, stepId);
                 if (draftStep.key() != null) {
                     savedByKey.put(draftStep.key(), stepId);
                     stepByKey.put(draftStep.key(), new Long[] {goalId, stepId});
@@ -239,11 +250,17 @@ public class PlanBuilderDraftService {
                     count(outcomes, draftTask.requestId(), draftTask.edited());
                 }
             }
+            waits.forEach((stepId, key) -> {
+                Long after = PlanRuleService.savedStepId(key).orElseGet(() -> savedByKey.get(key));
+                if (after != null) {
+                    stepService.setStartsAfter(stepId, after);
+                }
+            });
         }
         // V58 (FR-58-11): the goal order chosen in the draft is kept in the plan.
         goalService.placeNewGoalsLast(dream.getId(), goalIds);
         // PB-FR-23: helpers become links to the participant's partners, or new To Contact partners.
-        List<Long> partnerIds = new ArrayList<>();
+        List<Long> partnerIds = added.partnerIds();
         List<Long> linkedPartnerIds = new ArrayList<>();
         Map<String, Long> partnerByHelperKey = new java.util.HashMap<>();
         for (DraftHelper helper : Optional.ofNullable(content.helpers()).orElse(List.of())) {
@@ -270,7 +287,7 @@ public class PlanBuilderDraftService {
             }
         }
         // PB-FR-24, PB-FR-25: risks become Open obstacles, with the helper who could fix them.
-        List<Long> obstacleIds = new ArrayList<>();
+        List<Long> obstacleIds = added.obstacleIds();
         for (DraftRisk risk : Optional.ofNullable(content.risks()).orElse(List.of())) {
             // V17 BL-FR-37: a risk sits on a step of the plan, or on a new step made for it.
             Long riskStepId = risk.linkKey() != null && risk.linkKey().startsWith(NEW_STEP_FOR_RISK)
@@ -281,7 +298,7 @@ public class PlanBuilderDraftService {
                     risk.obstacleType() == null ? ObstacleType.OTHER : risk.obstacleType(),
                     risk.severity() == null ? Severity.MEDIUM : risk.severity(), null, trim(risk.solution()), null, null, null,
                     null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                    helperLinks(partnerByHelperKey.get(risk.helperKey()), risk.obstacleType()), ObstacleStatus.OPEN);
+                    gapService.linksForPartner(added, partnerByHelperKey.get(risk.helperKey()), risk.obstacleType()), ObstacleStatus.OPEN);
             check(request, "Risk", risk.title());
             obstacleIds.add(obstacleService.createObstacle(request).id());
             count(outcomes, risk.requestId(), risk.edited());
@@ -294,7 +311,8 @@ public class PlanBuilderDraftService {
         accuracy.recordSave(lookup.userId(), dream.getId(), draft.getSessionKey(), report, accepted);
         recordFinishedPlan(draft);
         repository.delete(draft);
-        return new PlanAddResult(goalIds, stepIds, taskIds, partnerIds, obstacleIds, linkedPartnerIds);
+        return new PlanAddResult(goalIds, stepIds, taskIds, partnerIds, obstacleIds, linkedPartnerIds,
+                added.helperIds());
     }
 
     /**
@@ -381,7 +399,7 @@ public class PlanBuilderDraftService {
                 + Optional.ofNullable(content.risks()).map(List::size).orElse(0);
     }
 
-    /** New goals, steps and tasks in a draft. */
+    /** New goals, steps, tasks and gaps in a draft. */
     static int countNew(List<DraftGoal> goals) {
         int count = 0;
         for (DraftGoal goal : goals) {
@@ -389,6 +407,8 @@ public class PlanBuilderDraftService {
             for (DraftStep step : Optional.ofNullable(goal.steps()).orElse(List.of())) {
                 count += step.existingId() == null ? 1 : 0;
                 count += Optional.ofNullable(step.tasks()).map(List::size).orElse(0);
+                // V76: a gap can also be recorded on a step already in the plan.
+                count += step.acceptedGaps().size();
             }
         }
         return count;
@@ -424,7 +444,7 @@ public class PlanBuilderDraftService {
         };
     }
 
-    private static void count(Map<Long, int[]> outcomes, Long requestId, boolean edited) {
+    static void count(Map<Long, int[]> outcomes, Long requestId, boolean edited) {
         if (requestId != null) {
             outcomes.computeIfAbsent(requestId, id -> new int[2])[edited ? 1 : 0]++;
         }
@@ -464,21 +484,5 @@ public class PlanBuilderDraftService {
     @Nullable
     private static String blankToNull(@Nullable String value) {
         return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    /**
-     * V38 (D-38-2, D-38-3): the risk's helper partner, as the obstacle's one
-     * helper (To ask), or no helpers. The helper standing for that partner is
-     * reused, or made in the risk's category.
-     */
-    private List<com.visionmapping.dto.request.ObstacleHelperLinkRequest> helperLinks(@org.jspecify.annotations.Nullable Long partnerId,
-                                                                                      @org.jspecify.annotations.Nullable ObstacleType type) {
-        if (partnerId == null) {
-            return List.of();
-        }
-        com.visionmapping.entity.Helper helper = helperService.helperForPartner(lookup.partner(partnerId),
-                type == null ? ObstacleType.OTHER : type);
-        return List.of(new com.visionmapping.dto.request.ObstacleHelperLinkRequest(helper.getId(),
-                com.visionmapping.entity.enums.HelpStatus.TO_ASK, null));
     }
 }

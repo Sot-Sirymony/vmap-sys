@@ -11,14 +11,15 @@ import { tr } from '../../i18n/translate';
 import type {
   DraftCheck, DraftFix, DraftIssue, Dream, Goal, PlanDraftContent, PlanRule, ReviewRhythmChoice, VisionStep, Weekday,
 } from '../../types/vision';
-import { obstacleTypeLabels, workStatusLabels } from '../../utils/enumLabels';
+import { workStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { SuggestionRating } from '../ai/SuggestionRating';
 import { InnerBlockersNote } from '../inner-blockers/InnerBlockersNote';
-import { type DraftUpdate, STAGES, applyAiFix, applyIssueFix, countNew } from './draftModel';
+import { type DraftUpdate, STAGES, acceptedGaps, applyAiFix, applyIssueFix, countNew } from './draftModel';
 import { Disclosure } from './parts';
 import type { Problem } from './problems';
+import { gapLine } from './StepNeeds';
 
 type Props = {
   content: PlanDraftContent;
@@ -52,6 +53,7 @@ export function summary(counts: ReturnType<typeof countNew>) {
     tr('{count} goal(s)', { count: counts.goals }),
     tr('{count} step(s)', { count: counts.steps }),
     tr('{count} task(s)', { count: counts.tasks }),
+    counts.gaps ? tr('{count} gap(s)', { count: counts.gaps }) : null,
     counts.helpers ? tr('{count} helper(s)', { count: counts.helpers }) : null,
     counts.risks ? tr('{count} risk(s)', { count: counts.risks }) : null,
   ].filter((part): part is string => part !== null);
@@ -271,7 +273,6 @@ function PlanTree({ content, dream, existingGoals, existingSteps }: {
   existingSteps: VisionStep[];
 }) {
   const helpersFor = (key: string) => (content.helpers ?? []).filter((helper) => helper.linkKey === key);
-  const risksFor = (key: string) => (content.risks ?? []).filter((risk) => risk.linkKey === key);
   const saved = <Chip size="small" variant="outlined" label={tr('Already in your plan')} sx={{ ml: 0.5 }} />;
   const date = (value?: string | null) => (value ? ` · ${day(value)}` : '');
   return (
@@ -292,9 +293,12 @@ function PlanTree({ content, dream, existingGoals, existingSteps }: {
                     <Typography component="li" variant="body2" key={step.key}>
                       {step.title || savedStep?.title || tr('Untitled')}{date(step.targetDate ?? savedStep?.targetDate)}
                       {step.existingId != null && saved}
-                      {step.gapKind && ` · ${tr('Gap')}: ${obstacleTypeLabels[step.gapKind]}`}
+                      {acceptedGaps(step).map((gap) => (
+                        <Typography variant="body2" color="text.secondary" component="span" sx={{ display: 'block' }} key={gap.key}>
+                          {[gapLine(gap), gap.note].filter(Boolean).join(' · ')}
+                        </Typography>
+                      ))}
                       {helpersFor(step.key).map((helper) => ` · ${tr('Helper')}: ${helper.partnerName || helper.name || helper.role}`).join('')}
-                      {risksFor(step.key).map((risk) => ` · ${tr('Risk')}: ${risk.title}`).join('')}
                       {step.tasks.length > 0 && (
                         <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                           {step.tasks.map((task) => (

@@ -233,8 +233,10 @@ Instead of the pages above, you can build the plan for one dream in a single gui
 6. Steps and Tasks show one goal at a time. The switcher at the top says "Goal 1 of 4" and marks the goals with
    something to fix. **Next goal** moves on.
 7. A step asks only for its title, owner, an optional date and **Needs several tasks**. **More details** holds
-   priority, hours, **Starts after**, resources, the kind of gap and **Who or what helps**. Helpers and risks for one
-   step are added there. The ones for the whole dream are under **Helpers and risks for this dream**.
+   priority, hours and **Starts after** (any other step of the goal; steps that wait for each other are marked).
+   Each step ends with **Does this step have everything it needs?** Choose **Something is missing** to add a gap:
+   what kind, what exactly, could it stop the step, and who or what can help. See "Gaps and helpers in Build my plan
+   (V76)" at the end of this guide.
 8. **When** lists everything without a date. **Suggest dates** spreads them inside each goal's date without moving
    dates you set. Date conflicts and the week load are shown there too.
 9. Problems show only once you reach their stage. **{count} to fix** opens **Things to fix**. Choose **Show me** to go
@@ -1755,3 +1757,28 @@ last 8 weeks.
 In **Account**, you can turn on a morning, an evening and a Sunday review reminder (all off at first). Under **Export
 your data**, **Download my data** also comes **As CSV files (zip)** or **As a PDF**, and the Excel export includes the
 new sheets.
+
+## Gaps and helpers in Build my plan (V76)
+
+A **step** is an action. A **gap** is something a step needs that you don't have yet. A **helper** is a person or
+thing that can fill a gap.
+
+1. In **Steps**, at the end of a step, answer **Does this step have everything it needs?** You can leave it unanswered.
+2. **Something is missing** opens the gap (a sheet from the bottom on a phone). Choose the kind, write **What
+   exactly?**, and say whether it could stop the step. A step can have up to three gaps.
+3. **Who or what can help?** says who usually helps with that kind of gap, then lists your own partners and helpers
+   that fit. Search for others, or add a new person, organisation, book, course, tool or other. If the name is already
+   in your lists, **Use it** picks the one you have. A gap can have up to 10 helpers.
+4. The step then shows one line, such as "Missing: Money · could stop it · 2 helpers".
+5. With AI on, **Suggest helpers** gives ideas for one gap, and **Find gaps in these steps** looks at all the steps of
+   the goal. Approve, edit or remove each suggested gap; one you have not approved is not added to your plan. Your fear
+   journal is used only when you tick the box, for that request only.
+6. Under the steps, say whether the goal will be met when they are done. **Not yet** offers to add or suggest a step.
+7. **Gaps and help for this dream** lists every gap. Tick **No helper yet** to see what still needs one, and choose a
+   row to open it. **More** holds helpers for the whole dream.
+
+When you add the plan, each gap becomes an open obstacle on its step, with its helpers marked **To ask**. A new person
+or organisation is added to your partners as **To contact**; anything else new is added to your helpers. **Undo** on the
+Plan added screen archives what was made and leaves the partners and helpers you already had.
+
+A draft you started earlier opens with its risks and resources as gaps on the steps. A risk that had no step asks for one.

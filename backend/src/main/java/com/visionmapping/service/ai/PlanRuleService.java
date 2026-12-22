@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import com.visionmapping.dto.request.PlanDraftContent.DraftGap;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGoal;
 import com.visionmapping.dto.request.PlanDraftContent.DraftHelper;
 import com.visionmapping.dto.request.PlanDraftContent.DraftRisk;
@@ -51,11 +52,15 @@ public class PlanRuleService {
     public static final List<String> RULES = List.of("R-01", "R-02", "R-03", "R-04", "R-05", "R-06", "R-07", "R-08");
 
     static final int MAX_NEW_GOALS = 5;
-    /** R-06: the gaps that need a helper, and what the warning says for each (fixed text, so it can be translated). */
+    /** R-06: what the advice says for a gap without a helper (fixed text, so it can be translated). */
     private static final Map<String, String> GAP_NO_HELPER = Map.of(
             "KNOWLEDGE", "This step is missing knowledge and has no helper yet.",
             "SKILL", "This step is missing a skill and has no helper yet.",
             "MONEY", "This step is missing money and has no helper yet.");
+    /** V76: the same advice for the other kinds of gap. */
+    private static final String ANY_GAP_NO_HELPER = "This step is missing something and has no helper yet.";
+    /** V76 (FR-76-03): a "starts after" key that names a step already in the plan. */
+    private static final String SAVED_STEP = "saved:";
     private static final String NEW_STEP_FOR_RISK = PlanBuilderDraftService.NEW_STEP_FOR_RISK;
 
     private final EntityLookup lookup;
@@ -128,6 +133,7 @@ public class PlanRuleService {
             }
             Map<String, DraftStep> byKey = steps.stream().filter(step -> step.key() != null)
                     .collect(Collectors.toMap(DraftStep::key, step -> step, (first, second) -> first));
+            Set<String> looped = waitingInALoop(byKey);
             for (DraftStep step : steps) {
                 if (step.key() != null) {
                     stepKeys.put(step.key(), goal.key());
@@ -143,8 +149,13 @@ public class PlanRuleService {
                     }
                 } else {
                     run.newItem(step.key(), step.requestId(), step.edited() || step.approved());
-                    checkNewStep(run, goal, goalDate, step, byKey.get(step.startsAfterKey()), helpedSteps);
+                    checkNewStep(run, goal, goalDate, step, waitedDate(step.startsAfterKey(), byKey));
+                    if (step.key() != null && looped.contains(step.key())) {
+                        run.add("R-04", MUST, "WAITS_IN_LOOP", "STEP", step.key(), goal.key(), step.title(),
+                                "These steps wait for each other.", "Let one of them start any time.", "GO_TO_STEPS", null);
+                    }
                 }
+                checkGaps(run, goal, step, helpedSteps);
                 for (DraftTask task : Optional.ofNullable(step.tasks()).orElse(List.of())) {
                     run.newItem(task.key(), task.requestId(), task.edited() || task.approved());
                     checkTask(run, step, stepDate, task);
@@ -225,7 +236,7 @@ public class PlanRuleService {
     }
 
     private static void checkNewStep(Run run, DraftGoal goal, @Nullable LocalDate goalDate, DraftStep step,
-                                     @Nullable DraftStep waitsFor, Set<String> helpedSteps) {
+                                     @Nullable LocalDate waitedDate) {
         String title = step.title();
         if (blank(title)) {
             run.add("R-03", MUST, "MISSING_TITLE", "STEP", step.key(), goal.key(), null, "This step has no title.",
@@ -252,28 +263,90 @@ public class PlanRuleService {
                     run.alternative("MOVE_PARENT_DATE", step.targetDate().toString());
                 }
             }
-            if (waitsFor != null && waitsFor.targetDate() != null && step.targetDate().isBefore(waitsFor.targetDate())) {
+            if (waitedDate != null && step.targetDate().isBefore(waitedDate)) {
                 run.add("R-04", MUST, "BEFORE_WAITED_STEP", "STEP", step.key(), goal.key(), title,
                         "This step is due before the step it waits for.", "Move it to that step's date.", "SET_DATE",
-                        waitsFor.targetDate().toString());
+                        waitedDate.toString());
             }
         }
         if (step.complex() && Optional.ofNullable(step.tasks()).map(List::isEmpty).orElse(true)) {
             run.add("R-03", MUST, "COMPLEX_NO_TASKS", "STEP", step.key(), goal.key(), title, "This complex step has no tasks yet.",
                     "Break it into tasks.", "GO_TO_TASKS", null);
         }
+    }
+
+    /**
+     * R-06. V76 (FR-76-15): reads the step's gaps. No helper yet is advice, never a fail. A step from a draft saved
+     * before V76 may still hold a resources text and one kind of gap instead.
+     */
+    private static void checkGaps(Run run, DraftGoal goal, DraftStep step, Set<String> helpedSteps) {
+        String title = step.title();
+        // A suggested gap the participant has not approved is never added, so it is not checked either.
+        List<DraftGap> gaps = step.acceptedGaps();
+        gaps.forEach(gap -> run.newItem(gap.key(), gap.requestId(), true));
+        if (!gaps.isEmpty()) {
+            if (gaps.stream().anyMatch(gap -> blank(gap.note()))) {
+                run.add("R-05", MUST, "GAP_NO_NOTE", "STEP", step.key(), goal.key(), title, "A gap on this step does not say what is missing.",
+                        "Say what exactly is missing.", "GO_TO_STEPS", null);
+            }
+            if (gaps.stream().anyMatch(gap -> gap.kind() == null)) {
+                run.add("R-06", SHOULD, "GAP_NO_KIND", "STEP", step.key(), goal.key(), title,
+                        "This step says what it needs but not what kind of gap it is.",
+                        "Choose the kind of gap, so the right kind of helper can be suggested.", "GO_TO_STEPS", null);
+            }
+            gaps.stream().filter(gap -> gap.kind() != null && !gap.hasHelper()).findFirst()
+                    .ifPresent(gap -> run.add("R-06", INFO, "GAP_NO_HELPER", "STEP", step.key(), goal.key(), title,
+                            GAP_NO_HELPER.getOrDefault(gap.kind().name(), ANY_GAP_NO_HELPER),
+                            "Add a helper, or a step to find one.", "GO_TO_STEPS", null));
+            return;
+        }
+        if (step.existingId() != null || "YES".equals(step.needsAnswer())) {
+            return;
+        }
         if (blank(step.resources())) {
             run.add("R-06", INFO, "MISSING_RESOURCE", "STEP", step.key(), goal.key(), title, "This step does not say what it needs.",
-                    "Write the resources and people it needs: money, tools, skills or a helper.", null, null);
+                    "Say if the step has everything it needs, or what is missing.", null, null);
         } else if (blank(step.gapKind())) {
             run.add("R-06", SHOULD, "GAP_NO_KIND", "STEP", step.key(), goal.key(), title,
                     "This step says what it needs but not what kind of gap it is.",
                     "Choose the kind of gap, so the right kind of helper can be suggested.", "GO_TO_STEPS", null);
         } else if (GAP_NO_HELPER.containsKey(step.gapKind()) && !helpedSteps.contains(step.key())) {
-            run.add("R-06", SHOULD, "GAP_NO_HELPER", "STEP", step.key(), goal.key(), title,
+            run.add("R-06", INFO, "GAP_NO_HELPER", "STEP", step.key(), goal.key(), title,
                     GAP_NO_HELPER.get(step.gapKind()),
                     "Add a helper, or a step to find one.", "GO_TO_STEPS", null);
         }
+    }
+
+    /** V76 (FR-76-03): the id in a "starts after" key that names a step already in the plan. */
+    static Optional<Long> savedStepId(@Nullable String key) {
+        if (key == null || !key.matches(SAVED_STEP + "\\d{1,18}")) {
+            return Optional.empty();
+        }
+        return Optional.of(Long.valueOf(key.substring(SAVED_STEP.length())));
+    }
+
+    /** The date of the step waited for: another step of the draft, or one of the caller's saved steps. */
+    @Nullable
+    private LocalDate waitedDate(@Nullable String key, Map<String, DraftStep> byKey) {
+        DraftStep waited = byKey.get(key);
+        Optional<Long> savedId = waited == null ? savedStepId(key) : Optional.ofNullable(waited.existingId());
+        return savedId.map(id -> lookup.step(id).getTargetDate()).orElse(waited == null ? null : waited.targetDate());
+    }
+
+    /** V76 (FR-76-03): the keys of the steps that wait for each other, so none of them could start. */
+    private static Set<String> waitingInALoop(Map<String, DraftStep> byKey) {
+        Set<String> looped = new HashSet<>();
+        for (String start : byKey.keySet()) {
+            String key = byKey.get(start).startsAfterKey();
+            for (int hop = 0; hop < byKey.size() && key != null && byKey.containsKey(key); hop++) {
+                if (key.equals(start)) {
+                    looped.add(start);
+                    break;
+                }
+                key = byKey.get(key).startsAfterKey();
+            }
+        }
+        return looped;
     }
 
     private static void checkTask(Run run, DraftStep step, @Nullable LocalDate stepDate, DraftTask task) {

@@ -17,6 +17,21 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (Phase 1 of 5 built; awaiting UAT and Khmer review)
+
+Implements Phase 1 of [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-15).
+
+- **Gaps on steps:** each step asks "Does this step have everything it needs?" A gap has a kind, a note, whether it
+  could stop the step, and up to 10 helpers: own partners, Helper library entries, or new ones. A dialog, or a bottom
+  sheet on a phone. A folded summary lists every gap; it replaces "Helpers and risks for this dream".
+- **Add plan:** each gap becomes an obstacle on its step with its helpers To ask; new books, courses and tools become
+  Helpers, new people become partners To contact. Undo archives them.
+- **Steps:** why each step was suggested, Starts after any step (a loop is a Must fix), and a check that the steps reach
+  the goal.
+- **AI:** Suggest helpers on a gap and Find gaps in these steps; each suggested gap waits for approval.
+- **One map** from the kind of gap to who helps, in the browser and on the server; "No helper yet" is advice, not a warning.
+- Older drafts open with their risks and resources as gaps. No migration. `draftModel.ts` is split by subject.
+
 ## 84.0.0 — The assistant for everyone (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0.0.md) on the answers to D-84-1 to D-84-8

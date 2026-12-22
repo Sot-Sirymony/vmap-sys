@@ -74,7 +74,8 @@ export function addPlan(token: string, body: {
 }
 
 /** PB-FR-32: archives what one add saved. */
-export function undoPlan(token: string, body: { requestId?: number | null; goalIds?: number[]; stepIds?: number[]; taskIds?: number[] }) {
+export function undoPlan(token: string, body: { requestId?: number | null; goalIds?: number[]; stepIds?: number[]; taskIds?: number[];
+  partnerIds?: number[]; obstacleIds?: number[]; helperIds?: number[] }) {
   return apiClient<void>('/ai/plan/undo', { method: 'POST', token, body: JSON.stringify(body) });
 }
 

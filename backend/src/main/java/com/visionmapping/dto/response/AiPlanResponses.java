@@ -199,10 +199,11 @@ public final class AiPlanResponses {
     /**
      * V11 (PB-FR-31): partnerIds and obstacleIds were created and are archived
      * by Undo; linkedPartnerIds are existing partners given a link to a goal or
-     * step that had none, which Undo leaves as they are.
+     * step that had none, which Undo leaves as they are. V76: helperIds are the
+     * Helpers it created, archived by Undo too.
      */
     public record PlanAddResult(List<Long> goalIds, List<Long> stepIds, List<Long> taskIds, List<Long> partnerIds,
-                                List<Long> obstacleIds, List<Long> linkedPartnerIds) {
+                                List<Long> obstacleIds, List<Long> linkedPartnerIds, List<Long> helperIds) {
 
         public PlanAddResult {
             goalIds = Copies.list(goalIds);
@@ -211,11 +212,12 @@ public final class AiPlanResponses {
             partnerIds = Copies.list(partnerIds);
             obstacleIds = Copies.list(obstacleIds);
             linkedPartnerIds = Copies.list(linkedPartnerIds);
+            helperIds = Copies.list(helperIds);
         }
 
 
         public PlanAddResult(List<Long> goalIds, List<Long> stepIds) {
-            this(goalIds, stepIds, List.of(), List.of(), List.of(), List.of());
+            this(goalIds, stepIds, List.of(), List.of(), List.of(), List.of(), List.of());
         }
     }
 

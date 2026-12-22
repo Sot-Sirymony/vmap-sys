@@ -16,6 +16,7 @@ import { addPlanDraft, discardPlanDraft, getPlanCapacity, getPlanDraft, savePlan
 import { archiveDream, listDreams, updateDream } from '../api/dreamApi';
 import { getDreamClarity } from '../api/dreamClarityApi';
 import { listGoals } from '../api/goalApi';
+import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
@@ -27,20 +28,19 @@ import { BuilderStepper, ProgressLine, type SaveState, ThingsToFix } from '../co
 import { ClarifyStage } from '../components/plan-builder/ClarifyStage';
 import { InnerStage } from '../components/plan-builder/InnerStage';
 import { GoalsStage } from '../components/plan-builder/GoalsStage';
-import { HelpersStage } from '../components/plan-builder/HelpersStage';
+import { GapsSummary } from '../components/plan-builder/GapsSummary';
 import type { NewContact } from '../components/plan-builder/NewContactsOutreach';
 import { PlanAdded } from '../components/plan-builder/PlanAdded';
 import { ReviewStage } from '../components/plan-builder/ReviewStage';
 import { StepsStage } from '../components/plan-builder/StepsStage';
 import { TasksStage } from '../components/plan-builder/TasksStage';
 import { WhenStage } from '../components/plan-builder/WhenStage';
-import { Disclosure } from '../components/plan-builder/parts';
 import { FocusContext, type FocusRequest, useFocusField } from '../components/plan-builder/focus';
 import { type Problem, planProblems, stageMarks, visibleProblems } from '../components/plan-builder/problems';
 import { useLeaveGuard } from '../components/plan-builder/useLeaveGuard';
 import { useRuleCheck } from '../components/plan-builder/useRuleCheck';
 import {
-  type BuilderStage, type DraftUpdate, STAGES, applyAssistantChange, countNew, currentStage, syncWithPlan,
+  type BuilderStage, type DraftUpdate, STAGES, applyAssistantChange, countNew, currentStage, openOldDraft, syncWithPlan,
 } from '../components/plan-builder/draftModel';
 import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/plan-assistant/PlanAssistant';
 import { useAuth } from '../context/AuthContext';
@@ -156,7 +156,8 @@ export function PlanBuilderPage() {
         if (cancelled || !plan) {
           return;
         }
-        const startContent = syncWithPlan(draft?.content ?? { goals: [] }, id, plan.goalData);
+        // V76 (FR-76-14): a draft saved before V76 opens with its risks and resources as gaps on the steps.
+        const startContent = openOldDraft(syncWithPlan(draft?.content ?? { goals: [] }, id, plan.goalData));
         if (fromCoach && !startContent.coachCreated) {
           dirty.current = true;
         }
@@ -292,6 +293,12 @@ export function PlanBuilderPage() {
   }
   useFocusField(focus);
 
+  /** V76 (FR-76-10): a row of the gaps summary opens its goal, step and gap. */
+  function openGap(goalKey: string, gapKey: string) {
+    setActiveGoal(goalKey);
+    setFocus((current) => ({ target: { stage: 'STEPS', goalKey, itemKey: gapKey, field: 'gap' }, seq: (current?.seq ?? 0) + 1 }));
+  }
+
   // V53 (FR-53-17): flush a pending save when leaving the page inside the app.
   useEffect(() => () => {
     if (dirty.current && token) {
@@ -313,13 +320,13 @@ export function PlanBuilderPage() {
       const result = await addPlanDraft(token, id, acceptedShould);
       setAddedGoals(latest.current.content.goals.filter((goal) => goal.existingId == null).map((goal) => goal.title.trim()).filter(Boolean));
       setCoachDreamOnUndo(latest.current.content.coachCreated === true);
-      // New partners are created in the order of the draft's helpers that link no partner.
-      const fresh = (latest.current.content.helpers ?? []).filter((helper) => helper.partnerId == null);
-      setNewContacts((result.partnerIds ?? []).map((partnerId, index) => ({
-        partnerId,
-        name: fresh[index]?.name?.trim() || fresh[index]?.role || tr('New contact'),
-        role: fresh[index]?.role ?? '',
-      })));
+      // V76: new partners come from gaps and from the whole dream, so their names are read back by id.
+      const made = result.partnerIds?.length
+        ? await listPartners(token, 0, 500, false, 'updatedAt,desc').then((page) => page.content).catch(() => []) : [];
+      setNewContacts((result.partnerIds ?? []).map((partnerId) => {
+        const partner = made.find((item) => item.id === partnerId);
+        return { partnerId, name: partner?.name || tr('New contact'), role: partner?.role ?? '' };
+      }));
       const plan = await loadPlan();
       setContent(syncWithPlan({ goals: [], clarifications: latest.current.content.clarifications }, id, plan?.goalData ?? []));
       setAdded(result);
@@ -512,12 +519,9 @@ export function PlanBuilderPage() {
                 )}
                 {stage === 'STEPS' && (
                   <Stack spacing={3}>
-                    <StepsStage {...stageArgs} {...goalArgs} existingSteps={steps} />
-                    {/* V53 (FR-53-12): every helper and risk for the dream, folded at the end. */}
-                    <Disclosure label={tr('Helpers and risks for this dream ({count})', { count: counts.helpers + counts.risks })}
-                      id="pb-dream-helpers">
-                      <HelpersStage {...stageArgs} />
-                    </Disclosure>
+                    <StepsStage {...stageArgs} {...goalArgs} existingSteps={steps} planGoals={goals} />
+                    {/* V76 (FR-76-10): every gap of the dream with its helpers, folded at the end. */}
+                    <GapsSummary content={content} onChange={change} onOpenGap={openGap} />
                   </Stack>
                 )}
                 {stage === 'TASKS' && <TasksStage {...stageArgs} {...goalArgs} existingSteps={steps} existingTasks={tasks} />}

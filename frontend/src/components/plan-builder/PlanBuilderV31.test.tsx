@@ -115,19 +115,6 @@ describe('Build my plan, V31 accuracy check', () => {
     expect(current().goals[0].steps[0].tasks[0].blockerReason).toBe('No library card');
   });
 
-  it('shows the kind of gap and the helper the fixed map suggests (DC-FR-31, D-31-8)', async () => {
-    render(<Harness initial={draft()} stage="steps" />);
-    // V53 (FR-53-11): resources and the kind of gap are under More details.
-    expect(screen.queryByRole('textbox', { name: 'Resources and people' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'More details' }));
-    expect(screen.queryByRole('combobox', { name: 'Kind of gap' })).not.toBeInTheDocument();
-    await userEvent.type(screen.getByRole('textbox', { name: 'Resources and people' }), 'How to write a methodology');
-    await userEvent.click(screen.getByRole('combobox', { name: 'Kind of gap' }));
-    await userEvent.click(screen.getByRole('option', { name: 'Knowledge' }));
-    expect(current().goals[0].steps[0].gapKind).toBe('KNOWLEDGE');
-    expect(screen.getByText('Who usually helps: Mentor / Expert / Book / Course')).toBeInTheDocument();
-  });
-
   it('blocks adding on a Must fix and needs each Worth a look item accepted (DC-FR-52, DC-FR-53, FR-53-16)', async () => {
     vi.mocked(checkPlanDraft).mockResolvedValue({ aiChecked: false, issues: [
       issue({ kind: 'GAP_NO_HELPER', itemTitle: 'Search literature', problem: 'This step is missing knowledge and has no helper yet.',
