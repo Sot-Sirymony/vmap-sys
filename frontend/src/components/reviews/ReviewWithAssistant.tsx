@@ -119,6 +119,7 @@ export function ReviewWithAssistant({ token, status, onStatusChange, weekStart, 
           focus={{ page: '/reviews', reviewWeek: weekStart }}
           quickActions={[tr('Start my weekly review')]}
           onFill={handleFill}
+          toolsSwitch={false}
         />
       )}
     </Box>

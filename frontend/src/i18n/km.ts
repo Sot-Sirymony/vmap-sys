@@ -7247,4 +7247,8 @@ export const km: Record<string, string> = {
   'You can still turn the tools on.': 'អ្នកនៅតែអាចបើកឧបករណ៍បាន។',
   'You chose not to make this change.': 'អ្នកបានជ្រើសមិនធ្វើការផ្លាស់ប្តូរនេះទេ។',
   '{passed} of {cases} cases passed ({score}) with {model} on {date}.': '{passed} ក្នុងចំណោម {cases} ករណីបានជាប់ ({score}) ជាមួយ {model} នៅ {date}។',
+  // The Work with my plan (MCP) switch.
+  'Work with my plan (MCP)': 'ធ្វើការជាមួយផែនការរបស់ខ្ញុំ (MCP)',
+  'On: the Assistant can look things up and propose changes.': 'បើក៖ ជំនួយការអាចស្វែងរកព័ត៌មាន និងស្នើការផ្លាស់ប្តូរបាន។',
+  'Off: just talking; your plan is not used.': 'បិទ៖ គ្រាន់តែជជែក មិនប្រើផែនការរបស់អ្នកទេ។',
 };

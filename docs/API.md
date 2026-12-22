@@ -1948,6 +1948,7 @@ card cannot be approved (`FAILED`, "This change breaks a rule of this page.").
 | `focusPage`, `focusItemId` | The page on screen (`OBSTACLES`, `COMMUNICATION`, ... or `PLAN`) and its item; another person's item answers 404 |
 | `formFields` | Up to 30 field names of the form on screen; the assistant may fill them with `fill_form` (a `field` event, nothing saved) |
 | `reviewWeek` | The Monday of the week to review (`yyyy-MM-dd`). The conversation is tagged `REVIEW:WEEKLY:<Monday>`; up to 12 turns count as one daily request. Needs the assistant's tools (400 otherwise) |
+| `useTools` | `false` sends the message to the coach without tools, even when the tools are on for the person (the "Work with my plan" switch). Left out, the tools are used whenever they are on |
 
 Replies gain `fills: [{ field, value }]`. `GET /api/v1/ai/conversations?section=REVIEW:WEEKLY:<Monday>` finds the
 review conversation of a week.

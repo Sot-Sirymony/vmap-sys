@@ -27,6 +27,10 @@ import org.jspecify.annotations.Nullable;
  * that page (FR-84-20); focusItemId is the open item and formFields the fields
  * of the form on screen it may fill in (FR-84-21). With reviewWeek, the Monday
  * of a week, it is the weekly review with the assistant (FR-84-13).
+ *
+ * useTools false is the person's "Work with my plan" switch turned off: the
+ * message goes to the coach without tools, even when the tools are on for them.
+ * Left out, the tools are used whenever they are on.
  */
 public record AiChatRequest(
         Long conversationId,
@@ -45,7 +49,8 @@ public record AiChatRequest(
         @Pattern(regexp = FOCUS_PAGES) String focusPage,
         Long focusItemId,
         @Size(max = 30) List<@NotNull @Pattern(regexp = "[a-zA-Z][a-zA-Z0-9_]{0,39}") String> formFields,
-        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String reviewWeek) {
+        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String reviewWeek,
+        Boolean useTools) {
 
     /** V84 (FR-84-19): the pages the one Assistant may read, beyond the Dream Coach's own context. */
     public static final String FOCUS_PAGES = PageAssistantRequest.PAGES + "|PLAN";
@@ -60,7 +65,7 @@ public record AiChatRequest(
                          String surface, String section, String itemRef, String assistantPage, String area, Long itemId,
                          Map<String, String> form) {
         this(conversationId, message, language, page, dreamId, moduleNumber, surface, section, itemRef, assistantPage, area,
-                itemId, form, null, null, null, null);
+                itemId, form, null, null, null, null, null);
     }
 
     /** The page the one Assistant reads with the message, as a page assistant request; null for none or the Plan page. */

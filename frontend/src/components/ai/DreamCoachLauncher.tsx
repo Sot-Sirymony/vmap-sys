@@ -15,6 +15,7 @@ import type { AiStatus } from '../../types/vision';
 import { AiConsentCard } from '../common/AiConsentCard';
 import { Button } from '../common/Button';
 import { AiStatusNotice } from './AiStatusNotice';
+import { useWorkWithPlan } from './assistant/workWithPlan';
 import { DreamCoachChat } from './DreamCoachChat';
 import { assistantPageFor, focusFor, quickActionsFor } from './aiFocus';
 import { focusFields, useAssistantFocus, useAssistantOpenRequests } from './assistant/assistantBridge';
@@ -64,6 +65,7 @@ export function DreamCoachLauncher() {
   // V11 Phase 7 (PB-FR-50): the Plan page and Build my plan have the plan assistant instead, so only one assistant is on screen.
   // V15 (AH-FR-11): the same on the five pages that have the page assistant.
   // V84 (D-84-6): with tools on, those pages hand over to this one Assistant; Build my plan keeps its own (FR-84-19).
+  const workWithPlan = useWorkWithPlan();
   const planAssistantPage = pathname === '/plan' || /^\/dreams\/\d+\/build/.test(pathname) || assistantPageFor(pathname) !== null;
   const handedOver = status?.assistantTools === true && pageFocus !== null;
   if (!token || !status || status.reason === 'OFF' || pathname.startsWith('/dream-coach') || (planAssistantPage && !handedOver)) {
@@ -71,14 +73,15 @@ export function DreamCoachLauncher() {
   }
 
   // V83 (FR-83-21): with tools on, the Dream Coach is the Assistant.
-  const name = status.assistantTools ? tr('Assistant') : tr('Dream Coach');
+  const withPlan = status.assistantTools === true && workWithPlan;
+  const name = withPlan ? tr('Assistant') : tr('Dream Coach');
 
   return (
     <>
       <Fab
         color="primary"
         className="dream-coach-fab"
-        aria-label={status.assistantTools ? tr('Open the assistant') : tr('Open the Dream Coach')}
+        aria-label={withPlan ? tr('Open the assistant') : tr('Open the Dream Coach')}
         onClick={() => setOpen(true)}
         // Above dialogs, so the coach can be opened while a form is open: ask, copy a reply, paste it into the form.
         sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (theme) => theme.zIndex.modal + 1 }}

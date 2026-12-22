@@ -46,6 +46,10 @@ Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0
   one clarifying question before you draft anything big" came first, and "vision" read as a dream. The Assistant's
   instructions now say a clear request to add, change, archive or restore gets its card at once, and that "a vision"
   means a vision area; the coaching rule says such a request is not a draft. The test set has 56 cases.
+- **Work with my plan (MCP) switch:** at the top of the chat, a switch turns the Assistant's tools on or off for the
+  person. Off, the message goes to the coach without tools (`useTools: false` on the chat request), and a request
+  for a change gets one line pointing to the switch. The choice is kept on the device; the weekly review has no
+  switch. No database change.
 
 ## 83.0.0 — The assistant uses the MCP tools (built and verified; awaiting UAT and Khmer review)
 

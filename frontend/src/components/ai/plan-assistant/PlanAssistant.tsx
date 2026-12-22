@@ -382,6 +382,7 @@ function AssistantPanel({
             )}
           </Box>
           <DreamCoachChat
+            toolsSwitch={false}
             token={token}
             status={status}
             onStatusChange={setStatus}

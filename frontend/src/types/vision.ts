@@ -1614,6 +1614,8 @@ export type AiFocus = {
   formFields?: string[] | null;
   // V84 (FR-84-13): the Monday of the week under review with the assistant.
   reviewWeek?: string | null;
+  // Off: the person's "Work with my plan" switch sends this message to the coach without tools.
+  useTools?: boolean;
 };
 
 // V15 (AH-FR-01): the pages that have the page assistant.

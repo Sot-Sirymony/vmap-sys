@@ -1481,6 +1481,12 @@ many messages used tools and how many changes were approved, declined, expired o
   breaks a rule of the page, such as a date in the past or a phone number in a message, shows the rule and cannot be
   approved. **Build my plan** keeps its own draft cards.
 
+- **Work with my plan (MCP).** A switch at the top of the chat chooses how the Assistant works. **On**: it can look
+  things up in your plan and propose changes for you to approve. **Off**: it is the Dream Coach, just talking; it
+  does not read or change your plan, and if you ask for a change it tells you to turn the switch on. The words beside
+  the switch say which is on, and the title reads **Assistant** or **Dream Coach** to match. The app remembers your
+  choice on this device. The weekly review always works with your plan, so it has no switch.
+
 **For admins.** **Admin → AI settings → Assistant tools → Who gets them** gives the tools to **Every participant**
 or only to **These cohorts**. **Assistant accuracy** shows the last run of the assistant's test set and warns when
 it is missing, below 85%, failed a safety check or used another model; you can still turn the tools on.

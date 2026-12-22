@@ -388,6 +388,44 @@ class AssistantV84FlowTests {
         assertThat(areasNamed(user, "ABC")).isEqualTo(1);
     }
 
+    @Test
+    void withWorkWithMyPlanOffTheMessageGoesToTheCoachWithoutTools() throws Exception {
+        String user = consented(email("v84-switch"));
+        when(claudeClient.send(anyString(), anyString(), anyString(), anyList()))
+                .thenReturn(new ClaudeClient.Reply("Turn on Work with my plan to make this change.", "claude-opus-5-5", 10, 5,
+                        false, false));
+
+        JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Create a vision area named ABC",
+                "language", "en", "useTools", false)).andExpect(status().isOk()));
+
+        verify(claudeClient, never()).toolSession(anyString(), anyString(), anyString(), anyList(), anyList(), anyList());
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+        verify(claudeClient).send(anyString(), anyString(), system.capture(), anyList());
+        assertThat(system.getValue()).contains("turned off \"Work with my plan\"").contains("never say it is done");
+        assertThat(turn.path("assistant").isNull() || turn.path("assistant").isMissingNode()).as("no tool part").isTrue();
+        assertThat(areasNamed(user, "ABC")).isZero();
+
+        // The same conversation with the switch on again uses the tools.
+        when(session.next(any())).thenReturn(step("Here is the change.", use("u1", "add_vision_area", Map.of("name", "ABC"))));
+        JsonNode next = read(send(post("/api/ai/chat"), user, Map.of("conversationId", turn.get("conversationId").asLong(),
+                "message", "Create a vision area named ABC", "language", "en", "useTools", true)).andExpect(status().isOk()));
+        assertThat(next.get("assistant").get("approvals").get(0).get("title").asString()).isEqualTo("Add a vision area");
+    }
+
+    @Test
+    void withoutTheToolsTheSwitchChangesNothing() throws Exception {
+        settings(false, null);
+        String user = consented(email("v84-switch-none"));
+        when(claudeClient.send(anyString(), anyString(), anyString(), anyList()))
+                .thenReturn(new ClaudeClient.Reply("Hello.", "claude-opus-5-5", 10, 5, false, false));
+
+        send(post("/api/ai/chat"), user, Map.of("message", "Hello", "language", "en", "useTools", false)).andExpect(status().isOk());
+
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+        verify(claudeClient).send(anyString(), anyString(), system.capture(), anyList());
+        assertThat(system.getValue()).doesNotContain("Work with my plan");
+    }
+
     private long areasNamed(String token, String name) throws Exception {
         JsonNode areas = read(send(get("/api/vision-areas"), token, null).andExpect(status().isOk()));
         long count = 0;
