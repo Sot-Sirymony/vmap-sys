@@ -112,7 +112,8 @@ class AiDailyFlowTests {
 
     @Test
     void theWeeklyReviewDraftUsesThisWeeksRecordsAndSavesNothing() throws Exception {
-        String user = consented(email("review"));
+        String reviewEmail = email("review");
+        String user = consented(reviewEmail);
         long stepId = step(user, goal(user, dream(user)), "Open savings account", TODAY.plusDays(2));
         long taskId = task(user, stepId, "Bring passport");
         send(patch("/api/tasks/" + taskId + "/status"), user, Map.of("status", "COMPLETED", "manualOverride", false)).andExpect(status().isOk());
@@ -126,8 +127,8 @@ class AiDailyFlowTests {
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), system.capture(), anyString(), eq(AiDrafts.WeeklyReviewDraft.class));
         assertThat(system.getValue()).contains("Tasks finished:").contains("Bring passport");
-        assertThat(jdbcTemplate.queryForObject("select count(*) from reviews r join app_users u on u.id = r.user_id where u.email like 'review-%'",
-                Integer.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from reviews r join app_users u on u.id = r.user_id where u.email = ?",
+                Integer.class, reviewEmail)).isZero();
     }
 
     @Test

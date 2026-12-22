@@ -217,7 +217,8 @@ class ClaudeConnectorEditFlowTests {
         assertThat(table.at("/changes/6/energy").asString()).isEqualTo("DRAIN");
         // Nothing is saved by a preview.
         assertThat(api(user, "/api/dreams/" + plan.dreamId()).get("targetDate").isNull()).isTrue();
-        assertThat(jdbcTemplate.queryForObject("select count(*) from goals where title = 'Learn Docker and Kubernetes'", Long.class))
+        assertThat(jdbcTemplate.queryForObject("select count(*) from goals g join app_users u on u.id = g.user_id "
+                + "where g.title = 'Learn Docker and Kubernetes' and u.email = ?", Long.class, user.email()))
                 .isZero();
 
         JsonNode applied = tool(token, "apply_plan_changes", Map.of("preview_id", table.get("preview_id").asString()));
@@ -227,10 +228,11 @@ class ClaudeConnectorEditFlowTests {
         assertThat(api(user, "/api/dreams/" + secondDream).get("startDate").asString()).isEqualTo(d(181));
         assertThat(api(user, "/api/tasks/" + plan.taskId()).get("dueDate").asString()).isEqualTo(d(5));
         assertThat(api(user, "/api/tasks/" + plan.taskId()).get("energyDemand").asString()).isEqualTo("CHARGE");
-        assertThat(jdbcTemplate.queryForObject("select energy_demand from task_items where title = 'Save 15 articles'", String.class))
+        assertThat(jdbcTemplate.queryForObject("select t.energy_demand from task_items t join app_users u on u.id = t.user_id "
+                + "where t.title = 'Save 15 articles' and u.email = ?", String.class, user.email()))
                 .isEqualTo("DRAIN");
-        assertThat(jdbcTemplate.queryForObject("select start_date from goals where title = 'Learn Docker and Kubernetes'",
-                LocalDate.class)).isEqualTo(START.plusDays(181));
+        assertThat(jdbcTemplate.queryForObject("select g.start_date from goals g join app_users u on u.id = g.user_id "
+                + "where g.title = 'Learn Docker and Kubernetes' and u.email = ?", LocalDate.class, user.email())).isEqualTo(START.plusDays(181));
         assertThat(jdbcTemplate.queryForObject("select count(distinct batch_id) from connector_changes c join app_users u "
                 + "on u.id = c.user_id where u.email = ? and batch_id is not null", Long.class, user.email())).isEqualTo(1);
         assertError(tool(token, "apply_plan_changes", Map.of("preview_id", table.get("preview_id").asString())), "already saved");
