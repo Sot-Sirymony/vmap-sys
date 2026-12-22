@@ -29,8 +29,8 @@
 >
 > The Claude API facts in section 2 were checked against the Claude API reference on 22 Dec 2026.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v83.0.0 · **Status:** Draft, waiting for the product owner's
-> answers to D-83-1 to D-83-8 · **Date:** 22 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v83.0.0 · **Status:** Decisions D-83-1 to D-83-8 answered (all
+> option A, 22 Dec 2026); ready to build · **Date:** 22 Dec 2026
 
 ---
 
@@ -170,16 +170,16 @@ Out of scope:
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Answer |
+| ID | Question | Options | Answer (22 Dec 2026) |
 |---|---|---|---|
-| D-83-1 | What may the assistant do with the tools? | **A.** Read freely within its permissions; change the plan only after the user approves each change in the chat. **B.** Read only in V83; changes stay as change cards. **C.** Change without asking. | **A** (recommended) |
-| D-83-2 | How does the assistant reach the tools? | **A.** A tool loop inside VMS over the same `McpToolService` catalogue, so no network hop, a pause for approval, and one set of rules. **B.** The Claude API's MCP connector pointed at VMS's public `/mcp`, with a token per user. | **A** (recommended) |
-| D-83-3 | Which assistant gets the tools? | **A.** The Dream Coach chat becomes "Assistant" with tools, on every page through the existing launcher; the plan and page assistants keep their change cards. **B.** All three assistants get tools. | **A** (recommended) |
-| D-83-4 | How are changes approved? | **A.** Each change is a card in the chat ("Add task 'Call the bank' to S-004, due 8 Jan") with **Approve** and **Not this**. More than 3 changes show one preview table with **Apply all** and **Not now**. **B.** One "Allow changes in this chat" switch, then no more asking. | **A** (recommended) |
-| D-83-5 | Where are the assistant's permissions set? | **A.** Account → AI → "What the assistant may do", with the same boxes as Connected apps: read the plan (on), add and change items (on), archive and restore (off), private reflections (off), share links (off), criticism log (off). **B.** Reuse the boxes of a connected outside app. | **A** (recommended) |
-| D-83-6 | Outside MCP servers (Calendar, Gmail, Slack and so on) | **A.** Not in V83. Write a separate BRD later for an admin allowlist of outside servers through the MCP connector, with per-user sign-in. **B.** Include in V83. | **A** (recommended) |
-| D-83-7 | Limits and cost | **A.** At most 8 tool calls and 2 approval pauses per user message. One user message counts once toward the daily limit whatever the number of calls; tokens are logged and count toward the budget. Tool definitions are cached, and rarely used tools are loaded only when searched for. **B.** Each tool call counts as a message. | **A** (recommended) |
-| D-83-8 | Coaches and admins | **A.** No tools for coaches and admins in V83; their AI features are unchanged. **B.** A coach's assistant can read participants' plans through tools. | **A** (recommended) |
+| D-83-1 | What may the assistant do with the tools? | **A.** Read freely within its permissions; change the plan only after the user approves each change in the chat. **B.** Read only in V83; changes stay as change cards. **C.** Change without asking. | **A** (accepted) |
+| D-83-2 | How does the assistant reach the tools? | **A.** A tool loop inside VMS over the same `McpToolService` catalogue, so no network hop, a pause for approval, and one set of rules. **B.** The Claude API's MCP connector pointed at VMS's public `/mcp`, with a token per user. | **A** (accepted) |
+| D-83-3 | Which assistant gets the tools? | **A.** The Dream Coach chat becomes "Assistant" with tools, on every page through the existing launcher; the plan and page assistants keep their change cards. **B.** All three assistants get tools. | **A** (accepted) |
+| D-83-4 | How are changes approved? | **A.** Each change is a card in the chat ("Add task 'Call the bank' to S-004, due 8 Jan") with **Approve** and **Not this**. More than 3 changes show one preview table with **Apply all** and **Not now**. **B.** One "Allow changes in this chat" switch, then no more asking. | **A** (accepted) |
+| D-83-5 | Where are the assistant's permissions set? | **A.** Account → AI → "What the assistant may do", with the same boxes as Connected apps: read the plan (on), add and change items (on), archive and restore (off), private reflections (off), share links (off), criticism log (off). **B.** Reuse the boxes of a connected outside app. | **A** (accepted) |
+| D-83-6 | Outside MCP servers (Calendar, Gmail, Slack and so on) | **A.** Not in V83. Write a separate BRD later for an admin allowlist of outside servers through the MCP connector, with per-user sign-in. **B.** Include in V83. | **A** (accepted) |
+| D-83-7 | Limits and cost | **A.** At most 8 tool calls and 2 approval pauses per user message. One user message counts once toward the daily limit whatever the number of calls; tokens are logged and count toward the budget. Tool definitions are cached, and rarely used tools are loaded only when searched for. **B.** Each tool call counts as a message. | **A** (accepted) |
+| D-83-8 | Coaches and admins | **A.** No tools for coaches and admins in V83; their AI features are unchanged. **B.** A coach's assistant can read participants' plans through tools. | **A** (accepted) |
 
 ## 6. Functional Requirements
 
