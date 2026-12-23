@@ -49,7 +49,7 @@ public class AiReminderService {
         if (apiKey.isEmpty() || dream.isEmpty()) {
             return Optional.empty();
         }
-        String system = CoachingGuidelines.system("en", AiStructuredRequests.firstName(user.getFullName()), settings.getCoachingGuidelines())
+        String system = CoachingGuidelines.system("km".equals(user.getLanguage()) ? "km" : "en", AiStructuredRequests.firstName(user.getFullName()), settings.getCoachingGuidelines())
                 + "\n\n" + AiContextBuilder.asParticipantData("Dream: " + clip(dream.get().getTitle())
                         + "\nIn their own words, why it matters: " + clip(dream.get().getWhyImportant()), "the participant's dream.");
         String prompt = "Write at most two short sentences of encouragement for today's reminder email. Quote the participant's "

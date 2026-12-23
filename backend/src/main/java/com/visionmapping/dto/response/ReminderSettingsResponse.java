@@ -1,5 +1,7 @@
 package com.visionmapping.dto.response;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * emailConfigured lets the page say plainly when turning this on would send nothing.
  * reminderEmail is the chosen address or null; sendsTo is where mail actually goes.
@@ -27,5 +29,14 @@ public record ReminderSettingsResponse(
         int defaultMorningHour,
         int defaultEveningHour,
         // V68 (GM-FR-12): the Monday "Plan your week" reminder, off by default.
-        boolean planWeek) {
+        boolean planWeek,
+        // V87 (FR-87-20, FR-87-21): EMAIL, DEVICE or BOTH, and whether a notification may show the first title.
+        String place,
+        boolean showTitles,
+        // V87 (FR-87-24): how the test just sent went; null in every other answer.
+        @Nullable TestResult test) {
+
+    /** Each is SENT, FAILED, ON_ITS_WAY, NOT_SET_UP or NO_DEVICE; null when reminders do not go there. */
+    public record TestResult(@Nullable String email, @Nullable String device) {
+    }
 }

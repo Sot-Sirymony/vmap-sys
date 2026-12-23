@@ -5,14 +5,20 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ApiError } from '../api/apiClient';
 import { getGrowthMetrics } from '../api/growthApi';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
+import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
-import type { GrowthMetric, GrowthMetricsReport } from '../types/growth';
+import type { GrowthMetric, GrowthMetricsReport, ReminderWeek } from '../types/growth';
 import { PageSection } from './PageSection';
 
 /** What each figure means, in one line (GW-FR-14). */
@@ -105,8 +111,56 @@ export function GrowthMetricsPage() {
             </CardContent>
           </Card>
         ))}
+        {report?.reminders && <ReminderWeeks weeks={report.reminders} />}
       </Stack>
     </PageSection>
+  );
+}
+
+/** V87 (FR-87-32): what reminders did, by week and by channel. Below 10 people a figure is words, not a number. */
+function ReminderWeeks({ weeks }: { weeks: ReminderWeek[] }) {
+  const figure = (value: number | null | undefined) => value ?? tr('Too few users');
+  return (
+    <Card component="section" aria-label={tr('Reminders')}>
+      <CardContent>
+        <Typography variant="subtitle1" component="h2" sx={{ mb: 1 }}>{tr('Reminders')}</Typography>
+        {weeks.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">{tr('No reminders were sent in the weeks of this month. Counts are kept for 90 days.')}</Typography>
+        ) : (
+          <>
+            <Box sx={{ overflowX: 'auto' }} tabIndex={0} role="group" aria-label={tr('Reminders by week')}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>{tr('Week from')}</TableCell>
+                    <TableCell>{tr('Sent by')}</TableCell>
+                    <TableCell align="right">{tr('Messages sent')}</TableCell>
+                    <TableCell align="right">{tr('Actions used')}</TableCell>
+                    <TableCell align="right">{tr('Came back within 24 hours')}</TableCell>
+                    <TableCell align="right">{tr('Turned reminders off')}</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {weeks.map((row) => (
+                    <TableRow key={`${row.week}-${row.channel}`}>
+                      <TableCell component="th" scope="row">{formatDate(new Date(`${row.week}T00:00:00`), { year: true })}</TableCell>
+                      <TableCell>{row.channel === 'EMAIL' ? tr('Email') : tr('Device')}</TableCell>
+                      <TableCell align="right">{figure(row.sent)}</TableCell>
+                      <TableCell align="right">{figure(row.used)}</TableCell>
+                      <TableCell align="right">{figure(row.cameBack)}</TableCell>
+                      <TableCell align="right">{figure(row.turnedOff)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+            <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+              {tr('A figure needs at least 10 people. Counts are kept for 90 days, without titles or text.')}
+            </Typography>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

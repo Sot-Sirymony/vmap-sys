@@ -458,7 +458,7 @@ speed up, and only then automate.*
 - **"Taking twice as long as before".** The Streamline page also suggests a step whose tasks now take at least twice
   as long, from In progress to Completed, as they did in the three months before.
 - **A weekly suggestion.** While your weekly review is due, the Dashboard and your reminder email suggest one goal or
-  step to streamline, never the same one twice in 30 days. Switch it off under Account settings → Daily reminder.
+  step to streamline, never the same one twice in 30 days. Switch it off under Account settings → Reminders.
 - **Not now holds everywhere.** A suggestion you dismiss stays hidden for 90 days on all your devices.
 
 For admins: AI settings has **Model for Streamline suggestions**. A faster model such as Haiku answers sooner and
@@ -1793,7 +1793,8 @@ last 8 weeks.
 
 ### Reminders and downloads
 
-In **Account**, you can turn on a morning, an evening and a Sunday review reminder (all off at first). Under **Export
+In **Account**, you can turn on a morning, an evening and a Sunday review reminder (all off at first); see
+[Reminders (V87)](#reminders-v87). Under **Export
 your data**, **Download my data** also comes **As CSV files (zip)** or **As a PDF**, and the Excel export includes the
 new sheets.
 
@@ -1879,3 +1880,30 @@ Today's weekly review notice now comes on the day you chose. Without a chosen da
 plan. It archives what was added and puts back what was changed. Once something in that plan has changed, Undo is refused, and
 you can archive items one by one on the vision map. If the Dream Coach made the dream for this plan, choose **Undo all** to
 archive the dream too, or **Undo plan only** to keep it.
+
+## Reminders (V87)
+
+The **Reminders** card is in **Account**. It has three parts.
+
+- **What:** the morning reminder (due work, your focus and reviews), the evening one, plan your week, the weekly review and
+  the report reminder.
+- **When:** the morning and evening time and your time zone. You get at most one message in the morning and one in the
+  evening, and none on a day with nothing to say.
+- **Where:** your email, your devices, or both.
+
+Messages are in the language you use in the app. **See an example** shows tomorrow's morning message without sending it.
+**Send a test** sends one now and says for each place if it was sent.
+
+**From the message.** Each item has **Done**, **Move to tomorrow** (when it is due or late) and **Open**. Done and Move open a
+small page; press the button there to make the change, without signing in. **Undo** is there for 10 minutes. A link works
+once, for 48 hours. Someone you forward the email to can use its links, so take care who you send it to.
+
+**On your phone.** On the card, choose **Turn on notifications** and allow them in the browser. On an iPhone or iPad, add
+Vision Map to your Home Screen first; the card shows the steps. A notification shows only numbers, for example "2 tasks
+are due today", so nobody can read your plan on a locked screen. Turn on **Show task names** if you want the names. **Your
+devices** lists where reminders show and lets you remove one. Signing out or changing your password also stops them.
+
+**When you are away.** After 3 days without a visit or a change, the daily reminders rest. You get a short message on days 3, 7
+and 14, then nothing. Come back and your reminders start again the next day.
+
+**Stop them.** Every email has **Turn off these reminders** at the bottom: one press, no sign-in.

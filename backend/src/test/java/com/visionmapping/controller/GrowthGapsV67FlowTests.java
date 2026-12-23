@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -14,7 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
+import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.mail.ReminderMailer;
 import com.visionmapping.support.PlanFixture.Branch;
 import com.visionmapping.support.PlanFixture;
@@ -64,7 +66,7 @@ class GrowthGapsV67FlowTests {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @MockitoBean
     private ReminderMailer reminderMailer;
@@ -257,27 +259,33 @@ class GrowthGapsV67FlowTests {
                 .andExpect(status().isBadRequest());
         LocalDate day = today().plusDays(3);
         clearInvocations(reminderMailer);
+        // Here the day before, or the reminders would rest (V87, FR-87-25).
+        jdbc.update("update app_users set last_today_visit_at = ? where email = ?",
+                java.sql.Timestamp.from(day.minusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC)), email);
         // AC-67-28: sent at 06:05, not again at 07:05.
-        reminderService.remindIfDue(userId(email), day.atTime(5, 55).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer, never()).send(anyString(), anyString());
-        reminderService.remindIfDue(userId(email), day.atTime(6, 5).toInstant(ZoneOffset.UTC));
-        reminderService.remindIfDue(userId(email), day.atTime(7, 5).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer, times(1)).send(eq(email), anyString());
+        reminderRunner.remindIfDue(userId(email), day.atTime(5, 55).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer, never()).send(anyString(), any(), any());
+        reminderRunner.remindIfDue(userId(email), day.atTime(6, 5).toInstant(ZoneOffset.UTC));
+        reminderRunner.remindIfDue(userId(email), day.atTime(7, 5).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer, times(1)).send(eq(email), any(), any());
         // AC-67-29: moving the hour later after today's reminder went sends no second one.
         send(put("/api/account/reminders"), token, Map.of("enabled", false, "timeZone", "UTC", "morningHour", 10))
                 .andExpect(status().isOk());
-        reminderService.remindIfDue(userId(email), day.atTime(10, 5).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer, times(1)).send(eq(email), anyString());
+        reminderRunner.remindIfDue(userId(email), day.atTime(10, 5).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer, times(1)).send(eq(email), any(), any());
 
         // AC-67-34: with the wisdom tools hidden, the morning reminder points to Today.
         send(put("/api/growth/settings"), token, Map.of("hideWisdom", true))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hideWisdom").value(true));
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(userId(email), day.plusDays(1).atTime(10, 5).toInstant(ZoneOffset.UTC));
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer).send(eq(email), body.capture());
-        assertThat(body.getValue()).contains("Today: choose your top 3").doesNotContain("Daily Log");
+        // Here the day before, or the reminders would rest (V87, FR-87-25).
+        jdbc.update("update app_users set last_today_visit_at = ? where email = ?",
+                java.sql.Timestamp.from(day.minusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC)), email);
+        reminderRunner.remindIfDue(userId(email), day.plusDays(1).atTime(10, 5).toInstant(ZoneOffset.UTC));
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer).send(eq(email), body.capture(), any());
+        assertThat(body.getValue().text()).contains("Today: choose your top 3").doesNotContain("Daily Log");
         // AC-67-35: turning it off changes nothing else.
         send(put("/api/growth/settings"), token, Map.of()).andExpect(jsonPath("$.hideWisdom").value(true));
         send(put("/api/growth/settings"), token, Map.of("hideWisdom", false)).andExpect(jsonPath("$.hideWisdom").value(false));

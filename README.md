@@ -93,7 +93,16 @@ Each run builds the frontend, then creates and deletes its own temporary account
 Today, Journal, Assessment, Modules, Plan, milestones, plan PDF, data export, account
 deletion, optional daily reminders, and a Khmer language option under Account. See
 [the consolidated BRD](docs/BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md).
-Daily reminder emails need `MAIL_HOST`, described above.
+Reminder emails need `MAIL_HOST`, described above, and `FRONTEND_URL` for their links.
+
+V87 phone notifications are off until the server has a key pair. Make it once with
+`node scripts/make-notification-keys.mjs` and set it only in the server's settings, never in the repository:
+
+```bash
+export VAPID_PUBLIC_KEY='...'
+export VAPID_PRIVATE_KEY='...'
+export VAPID_CONTACT='https://your-site'   # optional; defaults to FRONTEND_URL
+```
 
 ## Run Backend
 

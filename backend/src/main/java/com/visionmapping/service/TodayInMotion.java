@@ -158,6 +158,18 @@ class TodayInMotion {
                 !focusRows.isEmpty(), yesterdayFocus(userId, date, zone));
     }
 
+    /** V87 (FR-87-04): the Focus of a day without what is done or paused. */
+    List<Item> openFocus(Long userId, LocalDate date, ZoneId zone) {
+        List<DailyFocus> rows = dailyFocusRepository.findByUser_IdAndFocusDateOrderByPosition(userId, date);
+        Map<String, Entry> entries = focusEntries(userId, rows, date, zone);
+        return rows.stream()
+                .map(row -> entries.get(row.getItemKind() + "-" + row.getItemId()))
+                .filter(Objects::nonNull)
+                .map(Entry::item)
+                .filter(item -> item.status() != WorkStatus.COMPLETED && item.status() != WorkStatus.PAUSED)
+                .toList();
+    }
+
     /** V55 (FR-55-07): replaces the day's Focus. Each item must be the user's own (NFR-55-05), checked by the caller. */
     void saveFocus(AppUser user, LocalDate date, List<ItemRef> items) {
         // V66 (GS-FR-15): an item that stays in the Focus keeps its scores.

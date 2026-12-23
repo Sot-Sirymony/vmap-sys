@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import com.visionmapping.service.DailyPlanService;
+import com.visionmapping.service.reminder.ReminderQuiet;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -31,11 +32,14 @@ import org.springframework.validation.annotation.Validated;
 public class DailyPlanController {
 
     private final DailyPlanService service;
+    private final ReminderQuiet visits;
 
     @Operation(summary = "Get the plan for a day")
     @GetMapping
     public ResponseEntity<DailyPlanResponse> get(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                                  @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 60) String tz) {
+        // V87 (FR-87-25): opening Today counts as being here, so reminders do not rest.
+        visits.seen();
         // V52 (FR-52-22): tz is the browser's time zone, so "Done today" is the user's own day.
         return ResponseEntity.ok(service.planFor(date, tz));
     }

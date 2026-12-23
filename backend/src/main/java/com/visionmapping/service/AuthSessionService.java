@@ -67,6 +67,7 @@ public class AuthSessionService {
     private final com.visionmapping.repository.AppUserRepository users;
     private final SecurityEventService securityEvents;
     private final com.visionmapping.service.connector.ConnectorAccessService connectors;
+    private final com.visionmapping.repository.PushDeviceRepository pushDevices;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
     private final Duration rememberedLifetime;
@@ -81,6 +82,7 @@ public class AuthSessionService {
             com.visionmapping.repository.AppUserRepository users,
             SecurityEventService securityEvents,
             @org.springframework.context.annotation.Lazy com.visionmapping.service.connector.ConnectorAccessService connectors,
+            com.visionmapping.repository.PushDeviceRepository pushDevices,
             Clock clock,
             @Value("${app.security.session.remember-me-days:30}") long rememberMeDays,
             @Value("${app.security.session.session-hours:12}") long sessionHours,
@@ -92,6 +94,7 @@ public class AuthSessionService {
         this.users = users;
         this.securityEvents = securityEvents;
         this.connectors = connectors;
+        this.pushDevices = pushDevices;
         this.clock = clock;
         this.rememberedLifetime = Duration.ofDays(rememberMeDays);
         this.sessionLifetime = Duration.ofHours(sessionHours);
@@ -198,6 +201,8 @@ public class AuthSessionService {
         repository.closeVerifiedWindows(userId);
         // V72 (FR-72-08): connected apps end too; the user connects them again.
         connectors.revokeAllForUser(userId, REASON_PASSWORD_CHANGED);
+        // V87 (FR-87-19): a device somebody else turned on stops showing reminders.
+        pushDevices.deleteAllOf(userId);
         return repository.revokeAllForUser(userId, keepSessionId, REASON_PASSWORD_CHANGED, clock.instant());
     }
 
@@ -212,6 +217,7 @@ public class AuthSessionService {
         repository.closeVerifiedWindows(userId);
         // V72 (FR-72-08): a reset, a block or a two-step reset ends connected apps too.
         connectors.revokeAllForUser(userId, reason);
+        pushDevices.deleteAllOf(userId);
         return repository.revokeAllForUser(userId, null, reason, clock.instant());
     }
 

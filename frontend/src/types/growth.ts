@@ -359,6 +359,17 @@ export type GrowthMetricsReport = {
   sections: { key: string; metrics: GrowthMetric[] }[];
   /** V68 BO-3: users who signed up before this date are left out of Partner agreed. */
   stageHistorySince?: string | null;
+  /** V87 (FR-87-32): one row for each week and channel; null means too few users. */
+  reminders?: ReminderWeek[];
+};
+
+export type ReminderWeek = {
+  week: string;
+  channel: 'EMAIL' | 'PUSH';
+  sent?: number | null;
+  used?: number | null;
+  cameBack?: number | null;
+  turnedOff?: number | null;
 };
 
 export type SetupItem = { key: string; done: boolean; link: string };

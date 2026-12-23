@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher } from '../api/apiClient';
 import { logoutSession, refreshSession } from '../api/authApi';
+import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
 import { clearAllDrafts } from '../utils/sessionDrafts';
@@ -274,6 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRestoring(false);
       setAppearance(response.appearance ?? null);
       const user = userOf(response);
+      forgetOtherPersonsDevice(user.id);
       if (response.refreshToken) {
         const stored: StoredSession = { refreshToken: response.refreshToken, user };
         (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(stored));
@@ -284,7 +286,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { session } = readStored();
       if (session) {
         // Ends the session on the server too; signing out here does not wait for it.
-        void logoutSession(session.refreshToken).catch(() => undefined);
+        // V87 (FR-87-19): notifications on this device end first, while the session can still say so.
+        const forgotten = forgetThisDevice(tokenRef.current);
+        const end = () => logoutSession(session.refreshToken).catch(() => undefined);
+        void (forgotten ? forgotten.then(end) : end());
       }
       clearSession(false);
     },

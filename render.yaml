@@ -122,6 +122,13 @@ services:
         value: https://vision-mapping-backend.onrender.com/api/auth/oauth/google/callback
       - key: FRONTEND_URL
         value: https://vision-mapping-frontend.onrender.com
+      # V87 (NFR-87-05): phone notifications. Off until both are set in the Render
+      # dashboard. Make the pair once with scripts/make-notification-keys.mjs; a
+      # new pair ends every device already turned on. Never commit the private key.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
       # V72: the Claude connector. The public address of this backend; Claude
       # connects to {CONNECTOR_ISSUER}/mcp and signs in at {CONNECTOR_ISSUER}/oauth.
       - key: CONNECTOR_ISSUER

@@ -6,6 +6,7 @@ import com.visionmapping.entity.enums.FontFamily;
 import com.visionmapping.entity.enums.InterfaceStyle;
 import com.visionmapping.entity.enums.InterfaceStyleSource;
 import com.visionmapping.entity.enums.FontSize;
+import com.visionmapping.entity.enums.ReminderPlace;
 import com.visionmapping.entity.enums.ThemeMode;
 import com.visionmapping.entity.enums.ThemePreset;
 import com.visionmapping.entity.enums.UiDensity;
@@ -122,6 +123,34 @@ public class AppUser extends BaseAuditableEntity {
     /** V66 (BR-01): the user's own time zone, which decides "today" for the Daily Log. */
     @Column(name = "time_zone", length = 60)
     private String timeZone;
+
+    /** V87 (FR-87-01): the language the person last chose in the app, en or km; null reads as English. */
+    @Column(name = "language", length = 2)
+    private String language;
+
+    /** V87 (FR-87-25): when the person last opened Today. */
+    @Column(name = "last_today_visit_at")
+    private Instant lastTodayVisitAt;
+
+    /** V87 (FR-87-25): the daily and evening reminders rest while this is on. */
+    @Column(name = "reminder_quiet", nullable = false)
+    @Builder.Default
+    private boolean reminderQuiet = false;
+
+    /** V87 (FR-87-28): the first day of reminders after a quiet spell. */
+    @Column(name = "reminder_restart_on")
+    private LocalDate reminderRestartOn;
+
+    /** V87 (FR-87-20): where reminders go. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reminder_channel", nullable = false, length = 10)
+    @Builder.Default
+    private ReminderPlace reminderPlace = ReminderPlace.EMAIL;
+
+    /** V87 (FR-87-21, D-87-4): off, so a notification shows counts only. */
+    @Column(name = "reminder_show_titles", nullable = false)
+    @Builder.Default
+    private boolean reminderShowTitles = false;
 
     /** V66 (GS-FR-34): separate reminders, each off by default. */
     @Column(name = "reminder_morning", nullable = false)
@@ -341,5 +370,16 @@ public class AppUser extends BaseAuditableEntity {
             this.role = roleKey;
             return this;
         }
+    }
+
+    /** V87 (FR-87-23): true while at least one reminder is on. */
+    public boolean isAnyReminderOn() {
+        return remindersEnabled || reminderMorning || reminderEvening || reminderWeeklyReview || reminderPlanWeek
+                || reportReminder != com.visionmapping.entity.enums.ReportReminder.NONE;
+    }
+
+    /** Where this person's reminder emails go: the address they chose, or their login email. */
+    public String remindersGoTo() {
+        return reminderEmail != null ? reminderEmail : email;
     }
 }

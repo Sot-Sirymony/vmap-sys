@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
@@ -11,7 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
+import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.mail.ReminderMailer;
 import com.visionmapping.support.PlanFixture.Branch;
 import com.visionmapping.support.PlanFixture;
@@ -59,7 +61,7 @@ class GrowthGapsV69FlowTests {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @MockitoBean
     private ReminderMailer reminderMailer;
@@ -229,10 +231,10 @@ class GrowthGapsV69FlowTests {
         send(put("/api/account/reminders"), token, Map.of("enabled", false, "timeZone", "UTC", "morning", true))
                 .andExpect(status().isOk());
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(userId(email), today.atTime(9, 0).toInstant(ZoneOffset.UTC));
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer).send(eq(email), body.capture());
-        assertThat(body.getValue()).contains("Next dream step: ").contains("Fixture step");
+        reminderRunner.remindIfDue(userId(email), today.atTime(9, 0).toInstant(ZoneOffset.UTC));
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer).send(eq(email), body.capture(), any());
+        assertThat(body.getValue().text()).contains("Next dream step: ").contains("Fixture step");
 
         // Every step done: no step, and the reminder line is left out.
         jdbc.update("update vision_steps set status = 'COMPLETED' where goal_id = ?", branch.goalId());
@@ -241,9 +243,9 @@ class GrowthGapsV69FlowTests {
                 .andExpect(jsonPath("$.step").doesNotExist())
                 .andExpect(jsonPath("$.plannedThisWeek").value(false));
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(userId(email), today.plusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer).send(eq(email), body.capture());
-        assertThat(body.getValue()).doesNotContain("Next dream step:");
+        reminderRunner.remindIfDue(userId(email), today.plusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer).send(eq(email), body.capture(), any());
+        assertThat(body.getValue().text()).doesNotContain("Next dream step:");
     }
 
     @Test
