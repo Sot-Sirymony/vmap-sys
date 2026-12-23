@@ -17,8 +17,8 @@
 > `components/common/usePointerReorder.tsx`, and the V85 parts to reuse: `components/common/BottomSheet.tsx`,
 > `components/vision-map/tree/PhoneControls.tsx`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v86.0.0 · **Status:** Draft for the product owner; decisions
-> D-86-1 to D-86-5 open · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v86.0.0 · **Status:** Decisions D-86-1 to D-86-5 answered
+> (all option A, 23 Dec 2026); ready to build · **Date:** 23 Dec 2026
 
 ---
 
@@ -156,15 +156,15 @@ The visible part of the screen at 360 × 740 is about 610 px: 65 px header and 6
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Answer |
+| ID | Question | Options | Answer (23 Dec 2026) |
 |---|---|---|---|
-| D-86-1 | How is a card's status changed on a phone? | **A.** The same as the Tree: a status chip that opens the V85 status sheet (statuses, task progress, Blocked asks why). **B.** Keep the menu on the card, made 44 px tall. | |
-| D-86-2 | How is the order changed on a phone card? | **A.** **Move up** / **Move down** in ⋮ with Undo, as in the Tree; the ⠿ handle stays for people who like to drag, made 44 px wide. **B.** Only the ⠿ handle, made 44 px wide. | |
-| D-86-3 | What comes first on Today on a phone? | **A.** The summary line, then **Focus**; the weekly review and Daily Log reminders become one folded line "2 reminders" under Focus. **B.** Keep today's order and only make the cards shorter. | |
-| D-86-4 | How compact are the list page heads (Tasks, Steps, Goals, Obstacles)? | **A.** Title only (subtitle hidden); the solid **Create …** button becomes a 44 px **+** next to the title, keeping its label for screen readers; the summary chips become one line of 44 px filter chips that scrolls sideways inside itself; **Today's top 3** shows only on Today. **B.** Hide only the subtitle and **Today's top 3**. | |
-| D-86-5 | Where does the assistant button go on a phone? | **A.** Docked in the page header as a 44 px icon button (FR-78-07's second option), so it never covers content. **B.** Keep it floating and reserve 72 px at the foot of every page. | |
+| D-86-1 | How is a card's status changed on a phone? | **A.** The same as the Tree: a status chip that opens the V85 status sheet (statuses, task progress, Blocked asks why). **B.** Keep the menu on the card, made 44 px tall. | **A** (recommended) |
+| D-86-2 | How is the order changed on a phone card? | **A.** **Move up** / **Move down** in ⋮ with Undo, as in the Tree; the ⠿ handle stays for people who like to drag, made 44 px wide. **B.** Only the ⠿ handle, made 44 px wide. | **A** (recommended) |
+| D-86-3 | What comes first on Today on a phone? | **A.** The summary line, then **Focus**; the weekly review and Daily Log reminders become one folded line "2 reminders" under Focus. **B.** Keep today's order and only make the cards shorter. | **A** (recommended) |
+| D-86-4 | How compact are the list page heads (Tasks, Steps, Goals, Obstacles)? | **A.** Title only (subtitle hidden); the solid **Create …** button becomes a 44 px **+** next to the title, keeping its label for screen readers; the summary chips become one line of 44 px filter chips that scrolls sideways inside itself; **Today's top 3** shows only on Today. **B.** Hide only the subtitle and **Today's top 3**. | **A** (recommended) |
+| D-86-5 | Where does the assistant button go on a phone? | **A.** Docked in the page header as a 44 px icon button (FR-78-07's second option), so it never covers content. **B.** Keep it floating and reserve 72 px at the foot of every page. | **A** (recommended) |
 
-All five are recommended as **A**.
+The product owner chose **A** for all five on 23 Dec 2026.
 
 ## 6. Functional Requirements
 
@@ -251,7 +251,7 @@ All requirements apply below 600 px wide unless they say otherwise.
 
 | Phase | Work | Result |
 |---|---|---|
-| 1 Decide | D-86-1 to D-86-5 | Answers recorded here |
+| 1 Decide | D-86-1 to D-86-5 | Answered 23 Dec 2026: all option A |
 | 2 One phone card | WP1: FR-86-01 to FR-86-06 | Tasks, Steps, Goals, Obstacles readable and easy to tap |
 | 3 Work first | WP2: FR-86-07 to FR-86-11, and FR-86-19 (assistant docked) | The first card on the first screen |
 | 4 Today | WP3: FR-86-12 to FR-86-15 | Focus first, short rows |
@@ -313,4 +313,4 @@ pages, failing if:
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-86-1 to D-86-5 | |
+| | Product owner | D-86-1 to D-86-5: option A | 23 Dec 2026 |
