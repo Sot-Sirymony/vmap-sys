@@ -13,8 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * When a user last did something: changed a step or task, or checked in. Used
- * by reminders (FR-77) and by the coach's at-risk flag (V9, v0.1 FR-17), so
- * both mean the same thing by "inactive".
+ * by the coach's at-risk flag (V9, v0.1 FR-17) and Today. Reminders also count a
+ * visit to Today, so they have their own rule (V87, ReminderQuiet).
  */
 @Service
 @Transactional(readOnly = true)

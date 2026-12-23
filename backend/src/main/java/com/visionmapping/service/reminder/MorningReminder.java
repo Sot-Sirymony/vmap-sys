@@ -103,10 +103,12 @@ class MorningReminder {
     }
 
     Optional<ReminderMessage> compose(AppUser user, LocalDate today, Words words) {
-        boolean daily = user.isRemindersEnabled();
+        boolean resting = ReminderQuiet.resting(user, today);
+        boolean daily = user.isRemindersEnabled() && !resting;
         Work work = daily ? work(user, today) : new Work(List.of(), List.of(), List.of());
         List<StreamlineReminder> asked = daily ? streamlineReminders.dueFor(user.getId(), today) : List.of();
-        List<Also> also = also(user, today, words);
+        // FR-87-29: while the reminders rest, only a report the person asked for still comes.
+        List<Also> also = resting ? report(user, today, words) : also(user, today, words);
         if (work.isEmpty() && asked.isEmpty() && also.isEmpty()) {
             return Optional.empty();
         }
@@ -230,11 +232,7 @@ class MorningReminder {
             out.add(new Also("subject.weeklyReview",
                     Line.of(words.text(user.isHideWisdom() ? "weeklyReview.plain" : "weeklyReview"), reviews)));
         }
-        if (reportDue(user, today)) {
-            out.add(new Also("subject.report", Line.of(
-                    words.text(user.getReportReminder() == ReportReminder.WEEKLY ? "report.weekly" : "report.monthly"),
-                    new Link(words.text("open.report"), site.reports()))));
-        }
+        out.addAll(report(user, today, words));
         if (daily) {
             // V32 (D-32-9): the week's one Streamline suggestion.
             streamlineNudges.nudgeFor(user.getId(), today).ifPresent(candidate -> out.add(new Also("subject.day", Line.of(
@@ -242,6 +240,15 @@ class MorningReminder {
                     new Link(words.text("open.streamline"), site.streamline())))));
         }
         return out;
+    }
+
+    private List<Also> report(AppUser user, LocalDate today, Words words) {
+        return reportDue(user, today) ? List.of(new Also("subject.report", reportLine(user, words, site))) : List.of();
+    }
+
+    static Line reportLine(AppUser user, Words words, ReminderSite site) {
+        return Line.of(words.text(user.getReportReminder() == ReportReminder.WEEKLY ? "report.weekly" : "report.monthly"),
+                new Link(words.text("open.report"), site.reports()));
     }
 
     /** V66 and V69: the Daily Log morning, or with the wisdom tools hidden the top 3, and the next dream step. */

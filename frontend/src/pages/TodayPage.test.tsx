@@ -311,6 +311,21 @@ describe('TodayPage (V52)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Catch up' })).not.toBeInTheDocument());
   });
 
+  it('opens Catch up from the return message, and nothing when no item is late (V87, FR-87-26)', async () => {
+    window.history.replaceState(null, '', '/today?catchup=1');
+    try {
+      const first = renderPage();
+      expect(await screen.findByRole('dialog', { name: 'Catch up' })).toBeInTheDocument();
+      first.unmount();
+      vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, items: [task], late: [] });
+      renderPage();
+      expect(await screen.findByText('Call the bank')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Catch up' })).not.toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('does not offer Catch up for one late item on an active day (Q-71-02)', async () => {
     vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, daysSinceActivity: 0 });
     renderPage();

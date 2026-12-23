@@ -16,7 +16,9 @@ import com.visionmapping.service.stepup.StepUpAction;
 import com.visionmapping.service.stepup.StepUpCodes;
 import com.visionmapping.service.stepup.StepUpService;
 import com.visionmapping.util.UserScope;
+import java.time.Clock;
 import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ public class ReminderService {
     private final AccountNotices accountNotices;
     private final ReminderHours hours;
     private final TestReminder testReminder;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public ReminderSettingsResponse settings() {
@@ -56,6 +59,10 @@ public class ReminderService {
         } catch (DateTimeException exception) {
             throw new BusinessRuleException("That time zone was not recognized.");
         }
+        // V87 (FR-87-25): changing these settings is being here, so new reminders do not start inside a quiet spell.
+        user.setLastTodayVisitAt(Instant.now(clock));
+        user.setReminderQuiet(false);
+        user.setReminderRestartOn(null);
         user.setRemindersEnabled(request.enabled());
         user.setReminderTimeZone(request.timeZone());
         String reminderEmail = request.reminderEmail() == null ? "" : request.reminderEmail().trim();

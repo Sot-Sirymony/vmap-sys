@@ -88,6 +88,10 @@ class ReminderV87FlowTests extends ReminderFlowSupport {
         LocalDate monday = TODAY.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
         remindersOn(token, Map.of("enabled", true, "morning", true, "planWeek", true, "streamlineNudges", true));
 
+        // Here the day before, or the reminders would rest (FR-87-25).
+        jdbc.update("update app_users set last_today_visit_at = ? where email = ?",
+                java.sql.Timestamp.from(monday.minusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC)), email);
+
         String text = sentAt(email, monday.atTime(9, 0).toInstant(ZoneOffset.UTC)).text();
 
         assertThat(text).contains("Plan your week", "https://vms.example/tasks?view=week", "https://vms.example/daily-log");

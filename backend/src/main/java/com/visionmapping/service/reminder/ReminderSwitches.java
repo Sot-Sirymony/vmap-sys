@@ -19,6 +19,10 @@ record ReminderSwitches(boolean daily, boolean morning, boolean evening, boolean
         return OFF;
     }
 
+    ReminderSwitches withoutReport() {
+        return new ReminderSwitches(daily, morning, evening, weeklyReview, planWeek, ReportReminder.NONE, 0);
+    }
+
     boolean isOff() {
         return !daily && !morning && !evening && !weeklyReview && !planWeek && report == ReportReminder.NONE;
     }

@@ -45,6 +45,10 @@ public class ReminderSite {
         return site + "/today?close=1";
     }
 
+    String catchUp() {
+        return site + "/today?catchup=1";
+    }
+
     String dailyLog() {
         return site + "/daily-log";
     }

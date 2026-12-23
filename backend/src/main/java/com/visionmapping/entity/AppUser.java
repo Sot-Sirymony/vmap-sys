@@ -127,6 +127,19 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "language", length = 2)
     private String language;
 
+    /** V87 (FR-87-25): when the person last opened Today. */
+    @Column(name = "last_today_visit_at")
+    private Instant lastTodayVisitAt;
+
+    /** V87 (FR-87-25): the daily and evening reminders rest while this is on. */
+    @Column(name = "reminder_quiet", nullable = false)
+    @Builder.Default
+    private boolean reminderQuiet = false;
+
+    /** V87 (FR-87-28): the first day of reminders after a quiet spell. */
+    @Column(name = "reminder_restart_on")
+    private LocalDate reminderRestartOn;
+
     /** V66 (GS-FR-34): separate reminders, each off by default. */
     @Column(name = "reminder_morning", nullable = false)
     @Builder.Default

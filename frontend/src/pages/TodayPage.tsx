@@ -129,12 +129,13 @@ export function TodayPage() {
   const [focusAddId] = useState(() => Number(searchParams.get('focusAdd')) || 0);
   const [replacing, setReplacing] = useState(false);
   useEffect(() => {
-    if (!['habit', 'highlight', 'focusAdd', 'close'].some((name) => searchParams.get(name))) return;
+    if (!['habit', 'highlight', 'focusAdd', 'close', 'catchup'].some((name) => searchParams.get(name))) return;
     const next = new URLSearchParams(searchParams);
     next.delete('habit');
     next.delete('highlight');
     next.delete('focusAdd');
     next.delete('close');
+    next.delete('catchup');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -180,6 +181,13 @@ export function TodayPage() {
   const followUpsDue = followUps.all.filter((row) => row.open && row.date && row.date <= soon);
 
   const lateItems = useMemo(() => catchUpItems(groups, date), [groups, date]);
+  // V87 (FR-87-26): the return message's button opens Catch up, when there is something to sort.
+  const [catchUpAsked, setCatchUpAsked] = useState(() => new URLSearchParams(window.location.search).get('catchup') === '1');
+  useEffect(() => {
+    if (!catchUpAsked || !plan) return;
+    setCatchUpAsked(false);
+    if (lateItems.length > 0) setCatchingUp(lateItems);
+  }, [catchUpAsked, plan, lateItems]);
   const catchUpOffered = Boolean(plan) && offerCatchUp(lateItems.length, plan?.daysSinceActivity) && !hidden.includes('catchup');
 
   const notices = useMemo<Notice[]>(() => {

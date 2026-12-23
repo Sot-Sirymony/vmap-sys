@@ -45,6 +45,7 @@ class ReminderClaims {
     private final AppUserRepository users;
     private final ReminderSendRepository sends;
     private final ReminderHours hours;
+    private final ReminderQuiet quiet;
     private final Clock clock;
 
     @Transactional
@@ -61,10 +62,13 @@ class ReminderClaims {
         users.findByIdForReminders(userId);
         LocalDate today = local.toLocalDate();
         List<Claim> claims = new ArrayList<>();
+        // Someone with only a report reminder has nothing that rests.
+        boolean returnDue = !ReminderSwitches.of(user).withoutReport().isOff() && quiet.update(user, today);
         for (Due one : due) {
-            ReminderSend send = claimed(user, one, ReminderChannel.EMAIL, local);
+            Due actual = duringQuiet(user, one, returnDue, today);
+            ReminderSend send = actual == null ? null : claimed(user, actual, ReminderChannel.EMAIL, local);
             if (send != null) {
-                claims.add(new Claim(send.getId(), userId, one.kind(), send.getChannel(), today));
+                claims.add(new Claim(send.getId(), userId, send.getKind(), send.getChannel(), today));
             }
             handled(user, one.kind(), today);
         }
@@ -84,7 +88,7 @@ class ReminderClaims {
     private List<Due> due(AppUser user, ZonedDateTime local) {
         LocalDate today = local.toLocalDate();
         List<Due> due = new ArrayList<>();
-        if (MorningReminder.wanted(user, today)) {
+        if (MorningReminder.wanted(user, today) || !ReminderSwitches.of(user).withoutReport().isOff()) {
             due.add(new Due(ReminderKind.MORNING, hours.morning(user), user.getLastReminderOn()));
         }
         if (user.isReminderEvening()) {
@@ -92,6 +96,21 @@ class ReminderClaims {
         }
         return due.stream().filter(one -> local.getHour() >= one.hour())
                 .filter(one -> !today.equals(one.lastDay()) || mayRetry(one, local)).toList();
+    }
+
+    /** FR-87-25, FR-87-29: what a reminder becomes while the person's reminders rest; null when it stays away. */
+    @Nullable
+    private static Due duringQuiet(AppUser user, Due due, boolean returnDue, LocalDate today) {
+        if (!ReminderQuiet.resting(user, today)) {
+            return due;
+        }
+        if (due.kind() == ReminderKind.EVENING) {
+            return null;
+        }
+        if (returnDue) {
+            return new Due(ReminderKind.RETURN, due.hour(), due.lastDay());
+        }
+        return MorningReminder.reportDue(user, today) ? due : null;
     }
 
     private static boolean mayRetry(Due due, ZonedDateTime local) {

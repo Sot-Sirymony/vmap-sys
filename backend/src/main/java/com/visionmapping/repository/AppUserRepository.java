@@ -65,6 +65,14 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>,
     @org.springframework.data.jpa.repository.Query("select u from AppUser u where u.id = :id")
     Optional<AppUser> findByIdForReminders(@org.springframework.data.repository.query.Param("id") Long id);
 
+    /** V87 (FR-87-25, FR-87-28): Today was opened, which also ends a quiet spell. */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("update AppUser u set u.lastTodayVisitAt = :at, u.reminderQuiet = false, "
+            + "u.reminderRestartOn = :restart where u.id = :id")
+    int recordTodayVisit(@org.springframework.data.repository.query.Param("id") Long id,
+                         @org.springframework.data.repository.query.Param("at") java.time.Instant at,
+                         @org.springframework.data.repository.query.Param("restart") java.time.LocalDate restart);
+
     /** V87 (FR-87-01): a plain update, so it never overwrites other changes. */
     @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
     @org.springframework.data.jpa.repository.Query("update AppUser u set u.language = :language where u.id = :id")
