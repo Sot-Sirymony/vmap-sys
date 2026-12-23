@@ -2153,6 +2153,10 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 
 ## Unreleased — no BRD change
 
+**Lists fit a phone** (23 Dec 2026): "Rows per page" and the page arrows under a list take two lines when one is too narrow.
+Before, they made Partners and the Management Report up to 15 px wider than a 390 px screen. The browser test for the coach button
+(AC-78-06) now knows that on a phone the button sits in the page header (FR-86-19).
+
 **Vision map: the Dream panel is hidden at first** (23 Dec 2026): on a wide screen the Tree has the full width until
 **Show dream panel** is pressed; the panel then stays open for that dream in this browser. This changes the default of
 FR-47-19 for everyone, also for dreams where the panel was open before. **Show assistant** opens the panel when it is hidden.

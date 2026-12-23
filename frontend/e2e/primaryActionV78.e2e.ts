@@ -139,10 +139,13 @@ for (const width of [360, 768, 1366]) {
       const covered = await page.evaluate(() => {
         const fab = document.querySelector('.dream-coach-fab')?.getBoundingClientRect();
         if (!fab) return ['no coach button'];
+        // On a phone the button sits in the fixed page header (FR-86-19). What scrolls under the header is
+        // hidden by the header, not by the button, so only the part below the header counts.
+        const header = document.querySelector('header.MuiAppBar-root')?.getBoundingClientRect().bottom ?? 0;
         return [...document.querySelectorAll('main .MuiCard-root, main table')]
           .filter((element) => {
             const box = element.getBoundingClientRect();
-            return box.width > 0 && box.right > fab.left && box.left < fab.right && box.bottom > fab.top && box.top < fab.bottom;
+            return box.width > 0 && box.right > fab.left && box.left < fab.right && box.bottom > fab.top && Math.max(box.top, header) < fab.bottom;
           }).map((element) => element.className.toString().slice(0, 60));
       });
       expect.soft(covered, `covered by the coach button on ${path}`).toEqual([]);
