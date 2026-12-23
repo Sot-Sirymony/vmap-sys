@@ -231,6 +231,45 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(localStorage.getItem('vision-map:assistant-on')).toBe('false');
   });
 
+  it('puts the tree first on a phone, with the dream cards and page filters one tap away (BRD 85, FR-85-07 to FR-85-10)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width:600px') || query.includes('max-width: 599.95px') || query.includes('pointer: coarse'),
+      media: query, onchange: null,
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    try {
+      renderMap('/dreams/1');
+      await screen.findByRole('tree', { name: 'Vision map for Become a researcher' });
+      // The dream cards wait behind Dream details.
+      expect(screen.queryByText('Commit to this dream')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Dream details' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Dream details' });
+      expect(within(sheet).getByText('Commit to this dream')).toBeInTheDocument();
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Dream details' })).not.toBeInTheDocument());
+
+      // Priority, Status and Show archived are in the tree's Filters.
+      await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await userEvent.click(screen.getByRole('menuitemradio', { name: /High/ }));
+      await userEvent.click(screen.getByRole('menuitemradio', { name: /^Completed/ }));
+      await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Show archived/ }));
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByRole('button', { name: /^Filters \(\d\)/ })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+      await userEvent.click(screen.getByRole('menuitemradio', { name: /Any priority/ }));
+      await userEvent.click(screen.getByRole('menuitemradio', { name: /Any status/ }));
+      await userEvent.keyboard('{Escape}');
+
+      // Show assistant is a tree tool; it opens the dream cards with the assistant.
+      await userEvent.click(screen.getByRole('button', { name: 'More tree tools' }));
+      await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show assistant' }));
+      expect(await screen.findByRole('dialog', { name: 'Dream details' })).toBeInTheDocument();
+      expect(localStorage.getItem('vision-map:assistant-on')).toBe('true');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('switches to another dream from the picker', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree');

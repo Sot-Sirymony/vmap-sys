@@ -43,7 +43,7 @@ export function RowStatus({ value, dreamRow, title, archived, onChange }: {
 }) {
   const { settings, resolvedMode } = useThemeSettings();
   if (archived) {
-    return <StatusBadge status={value} />;
+    return <span className="map-status map-status--badge"><StatusBadge status={value} /></span>;
   }
   const hue = (status: string) => statusColor(status as StatusToken, resolvedMode, settings.highContrast);
   const tint = tintColors(hue(value));
@@ -206,7 +206,7 @@ export function DreamSummary({ counts, hasTasks, onShow }: {
 }
 
 /** The row's title: double-click (or Enter on the row) renames it in place. */
-export function RowTitle({ title, find, archived, editing, value, onStart, onChange, onSave, onCancel }: {
+export function RowTitle({ title, find, archived, editing, value, onStart, onChange, onSave, onCancel, onOpen }: {
   title: string;
   find: string;
   archived: boolean;
@@ -216,7 +216,16 @@ export function RowTitle({ title, find, archived, editing, value, onStart, onCha
   onChange: (value: string) => void;
   onSave: () => void;
   onCancel: () => void;
+  /** V85 (FR-85-16): set on a phone, where a tap on the title opens the record. */
+  onOpen?: () => void;
 }) {
+  if (onOpen && !editing) {
+    return (
+      <button type="button" className={`map-title map-title-open${archived ? ' map-title--archived' : ''}`} onClick={onOpen}>
+        <Highlight text={title} find={find} />
+      </button>
+    );
+  }
   if (archived) return <span className="map-title map-title--archived"><Highlight text={title} find={find} /></span>;
   if (!editing) {
     return <span className="map-title" onDoubleClick={onStart}><Highlight text={title} find={find} /></span>;

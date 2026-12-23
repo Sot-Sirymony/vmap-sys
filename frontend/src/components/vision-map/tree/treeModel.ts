@@ -278,3 +278,20 @@ export function parseList(text: string): string[] {
     .map((line) => line.replace(BULLET, '').trim())
     .filter((line) => line.length > 0);
 }
+
+/** V85 (FR-85-20): Show only this goal (or step) on a phone. */
+export type TreeFocus = { kind: 'goal' | 'step'; id: number };
+
+/** The tree with only the focused goal, or only the focused step under its goal; the whole tree without a focus. */
+export function focusTree(tree: GoalNode[], focus: TreeFocus | null): GoalNode[] {
+  if (!focus) return tree;
+  if (focus.kind === 'goal') return tree.filter((node) => node.goal.id === focus.id);
+  return tree
+    .map((node) => ({ ...node, steps: node.steps.filter((child) => child.step.id === focus.id) }))
+    .filter((node) => node.steps.length > 0);
+}
+
+/** V85 (FR-85-23): how many goals, steps and tasks a filtered tree shows. */
+export function countShown(tree: GoalNode[]): number {
+  return tree.reduce((sum, node) => sum + 1 + node.steps.reduce((inner, child) => inner + 1 + child.tasks.length, 0), 0);
+}

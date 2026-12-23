@@ -155,7 +155,8 @@ export function RecordDetail({
   const [gettingHelp, setGettingHelp] = useState(false);
   const energyNudge = useEnergyOvercommitNudge();
   const [confirmGoalComplete, setConfirmGoalComplete] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(true);
+  // V85 (FR-85-24): on a phone Details starts folded, so the title shows on the first screen.
+  const [detailsOpen, setDetailsOpen] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 599.95px)').matches));
   const [obstaclesOpen, setObstaclesOpen] = useState(false);
   const [partnersOpen, setPartnersOpen] = useState(false);
   const [activityTab, setActivityTab] = useState<'all' | 'progress' | 'history' | 'comments'>('all');

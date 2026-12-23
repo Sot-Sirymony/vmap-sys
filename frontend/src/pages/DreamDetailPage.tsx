@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FoldChoice } from '../components/vision-map/tree/treeModel';
 import { RecordCode } from '../components/common/RecordCode';
-import { ChartGantt, LayoutGrid, ListTree, PanelRightClose, PanelRightOpen, Rocket, SlidersHorizontal, Table2 } from 'lucide-react';
+import { ChartGantt, LayoutGrid, ListTree, PanelRightClose, PanelRightOpen, Rocket, Table2 } from 'lucide-react';
 import { CoachIcon, DreamsIcon } from '../components/common/concept-icons';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
@@ -53,6 +53,7 @@ import { AiPlanAssistant } from '../components/ai/AiPlanAssistant';
 import { PageNotices } from '../components/common/PageNotices';
 import { useLastPlanNotice } from '../components/plan-builder/UndoLastAdd';
 import { PageSection } from './PageSection';
+import { BottomSheet } from '../components/common/BottomSheet';
 import { tr } from '../i18n/translate';
 import { progressTone } from '../utils/progressTone';
 import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
@@ -98,7 +99,8 @@ export function DreamDetailPage() {
   // On a phone the filter card would fill the first screen, so only the Dream
   // picker stays out; the rest sit behind a "Filters" button.
   const isPhone = useMediaQuery('(max-width:600px)');
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  // V85 (FR-85-09): the Dream panel as a bottom sheet on a phone.
+  const [dreamDetailsOpen, setDreamDetailsOpen] = useState(false);
   const setUrlFilters = useUrlFilterBatch();
   // BRD 47 (FR-47-14): at 1200 px and wider the dream's support cards sit in a
   // Dream panel beside the map; narrower, they follow it. FR-47-19: a closed
@@ -380,9 +382,11 @@ export function DreamDetailPage() {
 
   const selectedArea = visionAreas.find((area) => area.id === selectedDream?.visionAreaId);
   const areaHasNoDreams = Boolean(filterVisionAreaId) && areaDreams.length === 0 && !loading;
-  const collapseFilters = isPhone && !overviewMode;
-  const showMoreFilters = !collapseFilters || filtersOpen;
-  const activeFilterCount = [filterVisionAreaId, filterPriority, filterStatus].filter(Boolean).length + (showArchived ? 1 : 0);
+  // V85 (FR-85-07, FR-85-08): on a phone one dream's tree comes first. The page keeps only the dream picker; its
+  // priority, status and archived filters move into the tree's own Filters, and the tabs replace the extra buttons.
+  const phoneTree = isPhone && !overviewMode;
+  const showMoreFilters = !phoneTree;
+  const shownView: DreamView = phoneTree ? 'tree' : dreamView;
 
   // V76 (FR-76-52): the last plan added can be undone here for 7 days.
   const lastPlan = useLastPlanNotice({
@@ -431,7 +435,7 @@ export function DreamDetailPage() {
       title={tr('Vision Map')}
       subtitle={overviewMode ? tr('Every dream at a glance — open one to work its tree.') : tr('View one dream from area to executable tasks.')}
       // V18 MR-FR-01, MR-FR-06: the report for this dream, or for every dream.
-      actions={(
+      actions={phoneTree ? undefined : (
         <Button variant="secondary" onClick={() => navigate(`/vision-map/report${dreamId ? `?dreamId=${dreamId}` : ''}`)}>
           {tr('Management report')}
         </Button>
@@ -442,20 +446,7 @@ export function DreamDetailPage() {
       <PageNotices notices={[!overviewMode && lastPlan]} />
       {dreams.length > 0 && (
         <Card>
-          <CardContent className="map-filter-bar" sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
-            {collapseFilters && (
-              <Button
-                type="button"
-                variant="secondary"
-                className="map-filter-toggle"
-                aria-expanded={filtersOpen}
-                onClick={() => setFiltersOpen((open) => !open)}
-              >
-                <SlidersHorizontal size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />
-                {filtersOpen ? tr('Hide filters') : tr('Filters')}
-                {!filtersOpen && activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-              </Button>
-            )}
+          <CardContent className={`map-filter-bar${phoneTree ? ' map-filter-bar--phone' : ''}`} sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
             {showMoreFilters && (
               <FilterSelect
                 label={tr('Vision Area')}
@@ -603,6 +594,7 @@ export function DreamDetailPage() {
       {!overviewMode && !areaHasNoDreams && !loading && !selectedDream && <EmptyState>{tr('No dream selected.')}</EmptyState>}
       {!overviewMode && !areaHasNoDreams && selectedDream && (
         <>
+        {!phoneTree && (
         <Breadcrumbs
           crumbs={[
             { label: tr('All dreams'), to: `/vision-map${location.search}` },
@@ -612,10 +604,12 @@ export function DreamDetailPage() {
             { label: selectedDream.title },
           ]}
         />
+        )}
         {/* FR-47-14: the map comes first. Wide screens show the support cards
             in a Dream panel beside it; narrower ones, after it. */}
         <Box className={`map-layout${wide && !panelClosedFor.includes(selectedDream.id) ? ' map-layout--panel' : ''}`}>
         <Box className="map-layout-main">
+        {!phoneTree && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
           <ToggleButtonGroup
             size="small"
@@ -653,7 +647,8 @@ export function DreamDetailPage() {
             </Button>
           )}
         </Box>
-        {dreamView === 'timeline' && (
+        )}
+        {shownView === 'timeline' && (
           <VisionMapTimeline
             key={selectedDream.id}
             dream={selectedDream}
@@ -672,7 +667,7 @@ export function DreamDetailPage() {
         )}
         {/* The tree stays mounted under the timeline: its edit forms are the
             ones the timeline opens (TL-FR-27), so dates change in one place. */}
-        <Box sx={{ display: dreamView === 'timeline' ? 'none' : 'block' }}>
+        <Box sx={{ display: shownView === 'timeline' ? 'none' : 'block' }}>
         <VisionMapTree
           key={selectedDream.id}
           editRequest={editRequest}
@@ -689,6 +684,23 @@ export function DreamDetailPage() {
           statusFilter={filterStatus}
           onClearPageFilters={() => setUrlFilters({ priority: '', status: '' })}
           initialFold={foldFromUrl(location.search)}
+          phone={phoneTree ? {
+            priority: filterPriority,
+            status: filterStatus,
+            showArchived,
+            priorityOptions: optionsFromLabels(priorityLabels),
+            statusOptions: optionsFromLabels(workStatusLabels),
+            onPriority: setFilterPriority,
+            onStatus: setFilterStatus,
+            onToggleArchived: () => setShowArchived((current) => !current),
+            onOpenDreamDetails: () => setDreamDetailsOpen(true),
+            assistantOn: !selectedDream.archived && Boolean(token) ? assistantOn : undefined,
+            onToggleAssistant: () => {
+              const next = !assistantOn;
+              setAssistantOn(next);
+              if (next) setDreamDetailsOpen(true);
+            },
+          } : undefined}
         />
         </Box>
         </Box>
@@ -696,7 +708,12 @@ export function DreamDetailPage() {
           <aside id="map-dream-panel" className="map-dream-panel" aria-label={tr('Dream panel')}>{supportCards}</aside>
         )}
         </Box>
-        {!wide && <Box sx={{ mt: 2 }}>{supportCards}</Box>}
+        {!wide && !phoneTree && <Box sx={{ mt: 2 }}>{supportCards}</Box>}
+        {phoneTree && (
+          <BottomSheet open={dreamDetailsOpen} title={tr('Dream details')} onClose={() => setDreamDetailsOpen(false)}>
+            {supportCards}
+          </BottomSheet>
+        )}
         </>
       )}
       {timelineActions.dialogs}
