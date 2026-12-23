@@ -134,7 +134,7 @@ export function ReminderLinkPage() {
 
   return (
     <AuthLayout>
-      <Stack spacing={2} lang={language} sx={{ mt: 2 }}>
+      <Stack spacing={2} lang={language} sx={{ mt: 2, '& .MuiButton-root': { minHeight: 44 } }}>
         {error && <Alert severity="error">{t(error)}</Alert>}
         {body}
       </Stack>

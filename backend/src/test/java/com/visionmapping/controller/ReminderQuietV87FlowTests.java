@@ -83,6 +83,20 @@ class ReminderQuietV87FlowTests extends ReminderFlowSupport {
         assertThat(sentAt(email, on(1, 9)).text()).contains("Call the bank").doesNotContain("Catch up");
     }
 
+    /** FR-87-25: a reminder for one weekday was asked for that day, so it neither rests nor brings return messages. */
+    @Test
+    void aWeeklyReminderDoesNotRest() throws Exception {
+        remindersOn(token, Map.of("enabled", false, "planWeek", true));
+        away(20);
+        java.time.LocalDate monday = TODAY.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        clearInvocations(mailer);
+        for (int day = 1; day <= 6; day++) {
+            run(monday.plusDays(day).atTime(9, 0).toInstant(java.time.ZoneOffset.UTC));
+        }
+        verify(mailer, never()).send(anyString(), any(), any());
+        assertThat(sentAt(email, monday.plusDays(7).atTime(9, 0).toInstant(java.time.ZoneOffset.UTC)).subject()).isEqualTo("Plan your week");
+    }
+
     /** FR-87-28: a change without opening Today, for example through the assistant, is being back too. */
     @Test
     void aChangeAlsoEndsTheSpell() throws Exception {

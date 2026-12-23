@@ -17,7 +17,7 @@
 > `i18n/I18nContext.tsx`, `public/manifest.webmanifest`. No reminder was sent from production for this document.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v87.0.0 · **Status:** Decisions D-87-1 to D-87-7 answered
-> (all option A, 23 Dec 2026); ready to build · **Date:** 23 Dec 2026
+> (all option A, 23 Dec 2026); built, awaiting UAT · **Date:** 23 Dec 2026
 
 ---
 
@@ -305,6 +305,20 @@ Phases 2 to 4 are useful without phase 5, so they can be released first.
 - The notification sender against the published test values of the web push standards.
 - Frontend: the small page in every state; the settings card; the refused, not supported and iPhone cases.
 - Browser: email link to done task at 360 px and 1280 px; accessibility checks on the page and the card.
+
+**Build note (Phases 2 to 6, built on `mony070`):** built as proposed, with these differences.
+
+- **The quiet spell rests only reminders that come every day.** Plan your week, the weekly review and a report reminder
+  are for a day the person chose, so they still go out, like FR-87-29. Someone with only those gets no return messages.
+- **The page behind a link keeps the token after a `#`** (`/reminder#…`), so no web server sees or logs it (NFR-87-01).
+- **Counts below 10 people are withheld one figure at a time, zero included**, so a small number says nothing about anyone.
+  A person who turns reminders off is counted once a day.
+- **Turning on a device moves "My email" to "Email and my devices".** Otherwise the new device would stay silent.
+- **Changing or resetting the password removes all devices**, not only the one in use.
+- **NFR-87-07 measured:** 14 ms for each person with a morning and an evening message (one test person, 250 days, test database and a
+  stand-in mail server), so about 14 seconds for 1,000 people. A real mail server adds its own time.
+- **Not checked by a machine:** Khmer in Gmail, Outlook and Apple Mail, and a notification on a real phone. Both are in
+  [UAT_V87.md](../UAT_V87.md).
 
 ## 10. Risks and Mitigation Strategies
 

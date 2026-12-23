@@ -235,10 +235,32 @@ security log.
 | Migrations stop running after the module split and the app starts on an old schema | `spring-boot-starter-flyway`; Hibernate `validate` refuses to start on a schema that does not match; `UpgradeBaselineFlowTests` checks that every migration ran |
 | A library keeps an old Jackson 2 with its own flaws | Only `anthropic-java` and `jjwt-jackson` use Jackson 2, at the version Spring Boot manages (2.21.9); VMS code imports no Jackson 2 databind class |
 
+## 10. Reminders (V87)
+
+**Data flow.** The reminder run writes a message → the person's mail server, or the push service of their browser → the
+person → `/reminder#token` → `POST /api/v1/public/reminder-links/{token}` changes one item or turns reminders off.
+
+| Threat | Control |
+| --- | --- |
+| S: guessing a link | 256-bit random tokens, only the SHA-256 stored; 30 tries a minute for each network and each token |
+| T: a mail scanner opening links | A `GET` never changes anything; one press on the page is needed |
+| T: using a link twice, or late | One use, checked in the database; 48 hours (turn off: 60 days); nothing happens when the item has moved, is done or is archived |
+| E: a link doing more than it says | A link is tied to one person, one action and one item. It gives no session and opens no other page of the plan |
+| I: the token in logs or other sites | It stands after the `#`, so the web server never sees it; the page sends no referrer and is not indexed; answers are `no-store` |
+| I: titles on a locked screen | Notifications have counts only unless the person turns on **Show task names** |
+| I: a push service reading messages | Encrypted for the one browser (RFC 8291); signed with the server's key (RFC 8292) |
+| S/T: a false device address making the server call other places (SSRF) | HTTPS only, to a fixed list of push service hosts; no redirects followed |
+| I: a shared browser showing another person's reminders | The device ends at sign-out, at a new password and when someone else signs in |
+| I: Growth metrics pointing to one person | Counts only; withheld below 10 people, zero included; deleted after 90 days |
+
+**Abuse cases.** A user tries to: use another person's link or remove their device (404 or unknown); register an internal
+address as a device (refused); see counts of a small group (withheld).
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |
 | --- | --- | --- |
+| Anyone who has a forwarded reminder email can use its links | Chosen in D-87-2 so that no sign-in is needed: a link can only finish or move one item or turn reminders off, works once, ends in 48 hours (turn off: 60 days) and can be undone; the user guide says so | Product owner accepted in D-87-2 |
 | A refresh token or device token in browser storage could be read by a script that runs in the page | The SPA and API are on different domains, so an HttpOnly cookie would be a third-party cookie that browsers block; mitigated by `script-src 'self'`, no inline script, React escaping, and rotation with reuse detection (ASVS F-03) | Product owner to accept |
 | Registration says when an email is already registered | Clear feedback for people signing up; limited to 10 registrations per network per hour (ASVS F-02) | Product owner to accept |
 | Database and Redis connections inside Render have no TLS of their own | Traffic stays on Render's private network, which is not reachable from the internet. Rate-limit and lockout counts moved to Redis on 22 Nov 2026, so they now survive restarts; while Redis is down they fall back to memory (ASVS F-04) | Product owner to accept |

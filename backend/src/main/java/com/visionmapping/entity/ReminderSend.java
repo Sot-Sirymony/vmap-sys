@@ -58,6 +58,10 @@ public class ReminderSend extends BaseAuditableEntity {
     @Column(name = "tries", nullable = false)
     private int tries;
 
+    /** How many of the message's links were pressed (FR-87-32). */
+    @Column(name = "actions_used", nullable = false)
+    private int actionsUsed;
+
     @Column(name = "sent_at")
     private Instant sentAt;
 

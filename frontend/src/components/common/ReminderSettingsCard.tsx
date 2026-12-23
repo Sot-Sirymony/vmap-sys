@@ -11,9 +11,11 @@ import Typography from '@mui/material/Typography';
 import { getReminderSettings, sendTestReminder, updateReminderSettings, type ReminderOptions } from '../../api/accountApi';
 import { getReminderDevices, type ReminderDevices, type ReminderPlace } from '../../api/reminderDeviceApi';
 import { useAuth } from '../../context/AuthContext';
-import type { ReminderSettings, ReminderTestState, ReportReminderCadence } from '../../types/vision';
+import type { ReminderSettings, ReportReminderCadence } from '../../types/vision';
 import { useI18n } from '../../i18n/I18nContext';
 import { ReminderDevicesList } from '../reminders/ReminderDevicesList';
+import { ReminderExampleDialog } from '../reminders/ReminderExampleDialog';
+import { DEVICE_TEST, EMAIL_TEST } from '../reminders/reminderTexts';
 import { Button } from './Button';
 import { Input } from './Input';
 import { Select } from './Select';
@@ -26,22 +28,6 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/** FR-87-24: what happened in one place, in words. */
-const EMAIL_TEST: Record<ReminderTestState, string> = {
-  SENT: 'Email: sent to {email}. Check your inbox and spam folder.',
-  ON_ITS_WAY: 'Email: on its way to {email}. Check your inbox and spam folder.',
-  FAILED: 'Email: not sent. The mail server did not take it.',
-  NOT_SET_UP: 'Email: not sent. This server has no mail server set up.',
-  NO_DEVICE: '',
-};
-const DEVICE_TEST: Record<ReminderTestState, string> = {
-  SENT: 'Device: sent.',
-  ON_ITS_WAY: 'Device: on its way.',
-  FAILED: 'Device: not sent. Try again in a minute.',
-  NOT_SET_UP: 'Device: not sent. Notifications are not set up on this server yet.',
-  NO_DEVICE: 'Device: not sent. No device is turned on.',
-};
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -66,6 +52,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
   const [notice, setNotice] = useState('');
   const [testLines, setTestLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [example, setExample] = useState(false);
   const stepUp = useStepUp(token);
 
   function show(settings: ReminderSettings) {
@@ -288,10 +275,11 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
                     )}
                   </>
                 )}
-                <Box>
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                   <Button type="button" variant="secondary" disabled={busy || unsavedEmail || !canTest} onClick={() => void handleTest()}>
                     {t('Send a test')}
                   </Button>
+                  <Button type="button" variant="secondary" onClick={() => setExample(true)}>{t('See an example')}</Button>
                 </Box>
               </Group>
             </>
@@ -299,6 +287,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
         </Stack>
       </CardContent>
       {stepUp.dialog}
+      {example && token && <ReminderExampleDialog token={token} onClose={() => setExample(false)} />}
     </Card>
   );
 }

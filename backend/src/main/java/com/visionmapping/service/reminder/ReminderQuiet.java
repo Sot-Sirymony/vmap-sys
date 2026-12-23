@@ -50,6 +50,7 @@ public class ReminderQuiet {
 
     private final AppUserRepository users;
     private final UserScope userScope;
+    private final ReminderCounts counts;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
@@ -64,6 +65,7 @@ public class ReminderQuiet {
         if (user.getLastTodayVisitAt() != null && user.getLastTodayVisitAt().isAfter(now.minus(SEEN_AGAIN)) && !user.isReminderQuiet()) {
             return;
         }
+        counts.cameBack(user.getId(), now);
         // FR-87-28: the day after this visit, unless the reminders were not resting.
         LocalDate restart = user.isReminderQuiet() ? LocalDate.ofInstant(now, zone(user)).plusDays(1) : user.getReminderRestartOn();
         users.recordTodayVisit(user.getId(), now, restart);

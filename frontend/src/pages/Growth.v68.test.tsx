@@ -221,6 +221,28 @@ describe('Growth metrics → Mentoring (V68 GM-FR-11)', () => {
   });
 });
 
+describe('Growth metrics → Reminders (V87 FR-87-32)', () => {
+  const base = { month: '2026-12', updatedAt: '2026-12-23T09:00:00Z', activeUsers: 12, sections: [] };
+
+  it('shows each week and channel, with words instead of a figure below 10 people', async () => {
+    vi.mocked(growthApi.getGrowthMetrics).mockResolvedValue({
+      ...base, reminders: [{ week: '2026-12-07', channel: 'EMAIL', sent: 84, used: 31, cameBack: null, turnedOff: null },
+        { week: '2026-12-07', channel: 'PUSH', sent: null, used: null, cameBack: null, turnedOff: null }],
+    });
+    renderPage(<GrowthMetricsPage />);
+    const reminders = await screen.findByRole('region', { name: 'Reminders' });
+    expect(within(reminders).getByRole('cell', { name: '84' })).toBeInTheDocument();
+    expect(within(reminders).getByRole('cell', { name: 'Device' })).toBeInTheDocument();
+    expect(within(reminders).getAllByRole('cell', { name: 'Too few users' })).toHaveLength(6);
+  });
+
+  it('says when a month has no reminders', async () => {
+    vi.mocked(growthApi.getGrowthMetrics).mockResolvedValue({ ...base, reminders: [] });
+    renderPage(<GrowthMetricsPage />);
+    expect(await screen.findByText(/No reminders were sent in the weeks of this month/)).toBeInTheDocument();
+  });
+});
+
 describe('Goal gaps: one source, close, resource type (V68 GM-FR-04 to GM-FR-06)', () => {
   const gap = (overrides: Partial<GoalGap>): GoalGap => ({
     id: 9, goalId: 2, gapType: 'RESOURCE', description: 'A loan', source: null, sourceNeeded: true, ...overrides,

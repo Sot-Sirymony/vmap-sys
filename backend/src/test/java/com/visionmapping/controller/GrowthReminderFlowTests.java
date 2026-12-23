@@ -48,6 +48,8 @@ import tools.jackson.databind.ObjectMapper;
 class GrowthReminderFlowTests {
 
     @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -90,6 +92,9 @@ class GrowthReminderFlowTests {
                 .andExpect(status().isOk());
         clearInvocations(reminderMailer);
 
+        // Here the day before, or the reminders would rest (V87, FR-87-25).
+        jdbc.update("update app_users set last_today_visit_at = ? where email = ?",
+                java.sql.Timestamp.from(sunday.minusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC)), email);
         reminderRunner.remindIfDue(userId(email), sunday.atTime(9, 0).toInstant(ZoneOffset.UTC));
 
         ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);

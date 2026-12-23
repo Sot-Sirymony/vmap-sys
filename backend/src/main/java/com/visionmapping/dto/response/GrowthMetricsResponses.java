@@ -29,9 +29,15 @@ public final class GrowthMetricsResponses {
 
     /** month is YYYY-MM (UTC). sections are Wisdom then Shared; V68 and V69 add theirs between them. */
     /** stageHistorySince (V68 GM-FR-11): users who signed up before it are left out of Partner agreed. */
-    public record Report(String month, Instant updatedAt, int activeUsers, List<Section> sections, java.time.LocalDate stageHistorySince) {
+    /** V87 (FR-87-32): one week on one channel (EMAIL or PUSH). A null figure means too few users. */
+    public record ReminderWeek(java.time.LocalDate week, String channel, Integer sent, Integer used, Integer cameBack, Integer turnedOff) {
+    }
+
+    public record Report(String month, Instant updatedAt, int activeUsers, List<Section> sections, java.time.LocalDate stageHistorySince,
+            List<ReminderWeek> reminders) {
         public Report {
             sections = Copies.list(sections);
+            reminders = Copies.list(reminders);
         }
     }
 }

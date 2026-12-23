@@ -259,6 +259,9 @@ class GrowthGapsV67FlowTests {
                 .andExpect(status().isBadRequest());
         LocalDate day = today().plusDays(3);
         clearInvocations(reminderMailer);
+        // Here the day before, or the reminders would rest (V87, FR-87-25).
+        jdbc.update("update app_users set last_today_visit_at = ? where email = ?",
+                java.sql.Timestamp.from(day.minusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC)), email);
         // AC-67-28: sent at 06:05, not again at 07:05.
         reminderRunner.remindIfDue(userId(email), day.atTime(5, 55).toInstant(ZoneOffset.UTC));
         verify(reminderMailer, never()).send(anyString(), any(), any());
@@ -276,6 +279,9 @@ class GrowthGapsV67FlowTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hideWisdom").value(true));
         clearInvocations(reminderMailer);
+        // Here the day before, or the reminders would rest (V87, FR-87-25).
+        jdbc.update("update app_users set last_today_visit_at = ? where email = ?",
+                java.sql.Timestamp.from(day.minusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC)), email);
         reminderRunner.remindIfDue(userId(email), day.plusDays(1).atTime(10, 5).toInstant(ZoneOffset.UTC));
         ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
         verify(reminderMailer).send(eq(email), body.capture(), any());

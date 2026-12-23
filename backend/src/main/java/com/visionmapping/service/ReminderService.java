@@ -5,6 +5,7 @@ import com.visionmapping.dto.request.ReminderSettingsRequest;
 import com.visionmapping.dto.response.ReminderSettingsResponse;
 import com.visionmapping.dto.response.ReminderSettingsResponse.TestResult;
 import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.enums.ReminderChannel;
 import com.visionmapping.entity.enums.ReminderPlace;
 import com.visionmapping.entity.enums.ReportReminder;
 import com.visionmapping.exception.BusinessRuleException;
@@ -12,6 +13,7 @@ import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.service.mail.ReminderMailer;
 import com.visionmapping.service.notice.AccountNotice;
 import com.visionmapping.service.notice.AccountNotices;
+import com.visionmapping.service.reminder.ReminderCounts;
 import com.visionmapping.service.reminder.ReminderHours;
 import com.visionmapping.service.reminder.TestReminder;
 import com.visionmapping.service.stepup.StepUpAction;
@@ -42,6 +44,7 @@ public class ReminderService {
     private final AccountNotices accountNotices;
     private final ReminderHours hours;
     private final TestReminder testReminder;
+    private final ReminderCounts reminderCounts;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -67,6 +70,7 @@ public class ReminderService {
         user.setLastTodayVisitAt(Instant.now(clock));
         user.setReminderQuiet(false);
         user.setReminderRestartOn(null);
+        boolean before = user.isAnyReminderOn();
         user.setRemindersEnabled(request.enabled());
         user.setReminderTimeZone(request.timeZone());
         String reminderEmail = request.reminderEmail() == null ? "" : request.reminderEmail().trim();
@@ -121,6 +125,9 @@ public class ReminderService {
             user.setReminderShowTitles(request.showTitles());
         }
         appUserRepository.save(user);
+        if (before && !user.isAnyReminderOn()) {
+            reminderCounts.turnedOff(user, user.getReminderPlace().email() ? ReminderChannel.EMAIL : ReminderChannel.PUSH);
+        }
         return toResponse(user, null);
     }
 

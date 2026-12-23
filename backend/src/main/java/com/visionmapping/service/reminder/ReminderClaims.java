@@ -62,8 +62,8 @@ class ReminderClaims {
         users.findByIdForReminders(userId);
         LocalDate today = local.toLocalDate();
         List<Claim> claims = new ArrayList<>();
-        // Someone with only a report reminder has nothing that rests.
-        boolean returnDue = !ReminderSwitches.of(user).withoutReport().isOff() && quiet.update(user, today);
+        // Someone with only a weekly or a report reminder has nothing that rests.
+        boolean returnDue = ReminderSwitches.of(user).everyDay() && quiet.update(user, today);
         for (Due one : due) {
             Due actual = duringQuiet(user, one, returnDue, today);
             for (ReminderChannel channel : actual == null ? List.<ReminderChannel>of() : channels(user)) {
@@ -90,7 +90,7 @@ class ReminderClaims {
     private List<Due> due(AppUser user, ZonedDateTime local) {
         LocalDate today = local.toLocalDate();
         List<Due> due = new ArrayList<>();
-        if (MorningReminder.wanted(user, today) || !ReminderSwitches.of(user).withoutReport().isOff()) {
+        if (MorningReminder.wanted(user, today) || ReminderSwitches.of(user).everyDay()) {
             due.add(new Due(ReminderKind.MORNING, hours.morning(user), user.getLastReminderOn()));
         }
         if (user.isReminderEvening()) {

@@ -1,6 +1,7 @@
 package com.visionmapping.entity;
 
 import com.visionmapping.entity.enums.ReminderAction;
+import com.visionmapping.entity.enums.ReminderChannel;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -44,6 +45,12 @@ public class ReminderLink extends BaseAuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "action", nullable = false, length = 10)
     private ReminderAction action;
+
+    /** Where the message with this link went (FR-87-32). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "channel", nullable = false, length = 10)
+    @Builder.Default
+    private ReminderChannel channel = ReminderChannel.EMAIL;
 
     /** STEP or TASK; null when the link is about the reminders themselves. */
     @Column(name = "item_kind", length = 4)

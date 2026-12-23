@@ -100,6 +100,12 @@ class AccessControlSweepTests {
             "GET /api/shared-plans/{token}",
             "GET /api/public/reports/{token}",
             "GET /api/public/reports/{token}.pdf",
+            // V87: a reminder's link is its own proof, for one item of one person (FR-87-12, D-87-2).
+            "GET /api/public/reminder-links/{token}",
+            "POST /api/public/reminder-links/{token}",
+            "POST /api/public/reminder-links/{token}/undo",
+            "GET /api/public/reminder-links/{token}/unsubscribe",
+            "POST /api/public/reminder-links/{token}/unsubscribe",
             // V73: a one-time download link from Claude is its own proof.
             "GET /api/connector/downloads/{token}");
 
@@ -128,6 +134,9 @@ class AccessControlSweepTests {
             Map.entry("/api/connector/downloads/{token}", "public by design; a one-time 256-bit token is the key (ClaudeConnectorV73FlowTests.files...)"),
             Map.entry("/api/connector/changes/{id}/undo", "another user's connector change answers 404 (ClaudeConnectorEditFlowTests.changesAreUndone...)"),
             Map.entry("/api/public/reports/{token}", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),
+            Map.entry("/api/public/reminder-links/{token}", "public by design; the 256-bit token is the key (ReminderLinkV87FlowTests)"),
+            Map.entry("/api/public/reminder-links/{token}/undo", "public by design; the 256-bit token is the key (ReminderLinkV87FlowTests)"),
+            Map.entry("/api/public/reminder-links/{token}/unsubscribe", "public by design; the 256-bit token is the key (ReminderLinkV87FlowTests)"),
             Map.entry("/api/public/reports/{token}.pdf", "public by design; the 256-bit token is the key (ReportShareFlowTests)"),
             Map.entry("/api/modules/{number}/action-step", "always ticks the caller's own action step for that module (V66)"));
 
@@ -166,6 +175,8 @@ class AccessControlSweepTests {
     @Autowired
     private AiMessageRepository aiMessageRepository;
 
+    @Autowired
+    private com.visionmapping.repository.PushDeviceRepository pushDeviceRepository;
     @Autowired
     private com.visionmapping.repository.AssistantToolCallRepository assistantToolCallRepository;
 
@@ -299,6 +310,10 @@ class AccessControlSweepTests {
                 .user(owner).targetType(CoachCommentTarget.GENERAL).body("Well done").build());
         ownerIds.put("ai/conversations", conversation.getId());
         ownerIds.put("ai/messages", message.getId());
+        // V87: a phone that shows the owner's reminders.
+        ownerIds.put("reminders/devices", pushDeviceRepository.save(com.visionmapping.entity.PushDevice.builder().user(owner)
+                .endpoint("https://fcm.googleapis.com/fcm/send/sweep-" + System.nanoTime()).p256dh("key").auth("auth").label("Owner's phone")
+                .build()).getId());
         // V83: a change the assistant waits to have approved, in the owner's conversation.
         ownerIds.put("assistant-calls", assistantToolCallRepository.save(com.visionmapping.entity.AssistantToolCall.builder()
                 .userId(owner.getId()).conversationId(conversation.getId()).messageId(message.getId())

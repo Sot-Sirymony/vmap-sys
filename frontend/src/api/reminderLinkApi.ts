@@ -15,16 +15,16 @@ export type ReminderLink = {
   language: 'en' | 'km';
 };
 
-const path = (token: string) => `/public/reminder-links/${encodeURIComponent(token)}`;
+const path = (linkToken: string) => `/public/reminder-links/${encodeURIComponent(linkToken)}`;
 
-export function getReminderLink(token: string) {
-  return apiClient<ReminderLink>(path(token));
+export function getReminderLink(linkToken: string) {
+  return apiClient<ReminderLink>(path(linkToken));
 }
 
-export function pressReminderLink(token: string) {
-  return apiClient<ReminderLink>(path(token), { method: 'POST' });
+export function pressReminderLink(linkToken: string) {
+  return apiClient<ReminderLink>(path(linkToken), { method: 'POST' });
 }
 
-export function undoReminderLink(token: string) {
-  return apiClient<ReminderLink>(`${path(token)}/undo`, { method: 'POST' });
+export function undoReminderLink(linkToken: string) {
+  return apiClient<ReminderLink>(`${path(linkToken)}/undo`, { method: 'POST' });
 }

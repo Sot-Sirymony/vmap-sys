@@ -19,8 +19,9 @@ record ReminderSwitches(boolean daily, boolean morning, boolean evening, boolean
         return OFF;
     }
 
-    ReminderSwitches withoutReport() {
-        return new ReminderSwitches(daily, morning, evening, weeklyReview, planWeek, ReportReminder.NONE, 0);
+    /** FR-87-25: only reminders that come every day rest in a quiet spell. One for a weekday or a report was asked for that day. */
+    boolean everyDay() {
+        return daily || morning || evening;
     }
 
     boolean isOff() {

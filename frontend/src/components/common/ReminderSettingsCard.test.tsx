@@ -1,8 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getReminderSettings, sendTestReminder, updateReminderSettings } from '../../api/accountApi';
-import { getReminderDevices, type ReminderDevices } from '../../api/reminderDeviceApi';
+import { getReminderDevices, getReminderExample, type ReminderDevices } from '../../api/reminderDeviceApi';
 import { renderPage } from '../../test/render';
 import type { ReminderSettings } from '../../types/vision';
 import { deviceState, removeDevice, thisDeviceId, turnOnThisDevice, type DeviceState } from '../../utils/deviceNotifications';
@@ -87,6 +87,31 @@ describe('Reminders card (V87, FR-87-17 to FR-87-30)', () => {
     vi.mocked(sendTestReminder).mockRejectedValue(new Error('No email server is set up yet, so a test email cannot be sent.'));
     await userEvent.click(screen.getByRole('button', { name: 'Send a test' }));
     expect(await screen.findByText('No email server is set up yet, so a test email cannot be sent.')).toBeInTheDocument();
+  });
+
+  it('shows tomorrow\'s message as an example, and says when nothing would be sent (FR-87-31)', async () => {
+    vi.mocked(getReminderExample).mockResolvedValue({
+      nothing: false, language: 'en', subject: 'Today: 1 due', greeting: 'Hello Me,', lead: '1 task is due today: Draft the title.', main: 'Open today',
+      sections: [{ heading: 'Due today or late', lines: [{ text: 'Draft the title (due today)', buttons: ['Done', 'Move to tomorrow', 'Open'] }] },
+        { heading: null, lines: [{ text: 'A last line', buttons: [] }] }],
+    });
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'See an example' }));
+    const dialog = await screen.findByRole('dialog', { name: "Tomorrow's morning message" });
+    expect(await within(dialog).findByText('Draft the title (due today)')).toBeInTheDocument();
+    expect(within(dialog).getByText('Done · Move to tomorrow · Open')).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    vi.mocked(getReminderExample).mockResolvedValue({ nothing: true, language: 'en', sections: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'See an example' }));
+    expect(await screen.findByText(/Nothing would be sent tomorrow morning/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    vi.mocked(getReminderExample).mockRejectedValue(new Error('Unable to reach the server.'));
+    await userEvent.click(screen.getByRole('button', { name: 'See an example' }));
+    expect(await screen.findByText('Unable to reach the server.')).toBeInTheDocument();
   });
 
   it('hides the device part when the server has no keys, and works when devices cannot be loaded (AC-87-16)', async () => {

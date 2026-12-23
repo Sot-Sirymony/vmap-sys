@@ -5,6 +5,7 @@ import com.visionmapping.dto.response.DailyPlanResponse.Kind;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ReminderLink;
 import com.visionmapping.entity.enums.ReminderAction;
+import com.visionmapping.entity.enums.ReminderChannel;
 import com.visionmapping.repository.ReminderLinkRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.service.reminder.ReminderMessage.Link;
@@ -46,8 +47,8 @@ class ReminderLinkIssuer {
     List<Link> itemLinks(AppUser user, Item item, LocalDate today, Words words) {
         List<Link> out = new ArrayList<>();
         if (item.kind() == Kind.TASK || tasks.countByStep_IdAndUser_IdAndArchivedFalse(item.id(), user.getId()) == 0) {
-            out.add(new Link(words.text("action.done"), site.action(issue(user, ReminderAction.DONE, item, ITEM_LINK))));
-            move(user, item, today, words).ifPresent(out::add);
+            out.add(new Link(words.text("action.done"), site.action(issue(user, ReminderAction.DONE, item, ReminderChannel.EMAIL))));
+            move(user, item, ReminderChannel.EMAIL, today, words).ifPresent(out::add);
         }
         out.add(open(item, words));
         return out;
@@ -57,30 +58,41 @@ class ReminderLinkIssuer {
     List<Link> noteLinks(AppUser user, Item item, LocalDate today, Words words) {
         List<Link> out = new ArrayList<>(List.of(open(item, words)));
         if (item.kind() == Kind.TASK || tasks.countByStep_IdAndUser_IdAndArchivedFalse(item.id(), user.getId()) == 0) {
-            move(user, item, today, words).ifPresent(out::add);
+            move(user, item, ReminderChannel.PUSH, today, words).ifPresent(out::add);
         }
         return out;
     }
 
-    private Optional<Link> move(AppUser user, Item item, LocalDate today, Words words) {
+    private Optional<Link> move(AppUser user, Item item, ReminderChannel channel, LocalDate today, Words words) {
         return item.dueDate() == null || item.dueDate().isAfter(today) ? Optional.empty()
-                : Optional.of(new Link(words.text("action.move"), site.action(issue(user, ReminderAction.MOVE, item, ITEM_LINK))));
+                : Optional.of(new Link(words.text("action.move"), site.action(issue(user, ReminderAction.MOVE, item, channel))));
     }
 
     private Link open(Item item, Words words) {
         return new Link(words.text("action.open"), site.record(item.kind(), item.id()));
     }
 
-    String turnOffToken(AppUser user) {
-        return issue(user, ReminderAction.TURN_OFF, null, TURN_OFF_LINK);
+    /** FR-87-31: the same words without a working link, for See an example. */
+    List<Link> exampleLinks(AppUser user, Item item, LocalDate today, Words words) {
+        Link open = open(item, words);
+        if (item.kind() != Kind.TASK && tasks.countByStep_IdAndUser_IdAndArchivedFalse(item.id(), user.getId()) > 0) {
+            return List.of(open);
+        }
+        Link done = new Link(words.text("action.done"), "");
+        return item.dueDate() == null || item.dueDate().isAfter(today) ? List.of(done, open)
+                : List.of(done, new Link(words.text("action.move"), ""), open);
     }
 
-    private String issue(AppUser user, ReminderAction action, @Nullable Item item, Duration life) {
+    String turnOffToken(AppUser user) {
+        return issue(user, ReminderAction.TURN_OFF, null, ReminderChannel.EMAIL);
+    }
+
+    private String issue(AppUser user, ReminderAction action, @Nullable Item item, ReminderChannel channel) {
         byte[] raw = new byte[TOKEN_BYTES];
         random.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        ReminderLink.ReminderLinkBuilder link = ReminderLink.builder().user(user).tokenHash(hash(token)).action(action)
-                .expiresAt(Instant.now(clock).plus(life));
+        ReminderLink.ReminderLinkBuilder link = ReminderLink.builder().user(user).tokenHash(hash(token)).action(action).channel(channel)
+                .expiresAt(Instant.now(clock).plus(item == null ? TURN_OFF_LINK : ITEM_LINK));
         if (item != null) {
             link.itemKind(item.kind().name()).itemId(item.id()).itemDay(item.dueDate());
         }

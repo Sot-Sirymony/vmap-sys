@@ -103,6 +103,15 @@ class MorningReminder {
     }
 
     Optional<ReminderMessage> compose(AppUser user, LocalDate today, Words words) {
+        return compose(user, today, words, false);
+    }
+
+    /** FR-87-31: the same message, without working links and without asking the AI. */
+    Optional<ReminderMessage> example(AppUser user, LocalDate day, Words words) {
+        return compose(user, day, words, true);
+    }
+
+    private Optional<ReminderMessage> compose(AppUser user, LocalDate today, Words words, boolean example) {
         boolean resting = ReminderQuiet.resting(user, today);
         boolean daily = user.isRemindersEnabled() && !resting;
         Work work = daily ? work(user, today) : new Work(List.of(), List.of(), List.of());
@@ -113,7 +122,7 @@ class MorningReminder {
             return Optional.empty();
         }
         List<Section> sections = new ArrayList<>();
-        sections.addAll(workSections(user, work, today, words));
+        sections.addAll(workSections(user, work, today, words, example));
         if (!asked.isEmpty()) {
             sections.add(new Section(words.text("asked.heading"), asked.stream().limit(MAX_ITEMS)
                     .map(reminder -> Line.of(reminder.code() + " " + reminder.title())).toList()));
@@ -124,7 +133,7 @@ class MorningReminder {
         if (!rest.isEmpty()) {
             sections.add(new Section(words.text("also.heading"), rest.stream().map(Also::line).toList()));
         }
-        if (daily) {
+        if (daily && !example) {
             // AI-FR-15: only when the admin has switched it on and the participant consented.
             aiReminders.encouragement(user).ifPresent(line -> sections.add(new Section(null, List.of(Line.of(line)))));
         }
@@ -179,16 +188,16 @@ class MorningReminder {
                 items.stream().filter(item -> !item.overdue()).sorted(BY_PRIORITY).toList());
     }
 
-    private List<Section> workSections(AppUser user, Work work, LocalDate today, Words words) {
+    private List<Section> workSections(AppUser user, Work work, LocalDate today, Words words, boolean example) {
         List<Section> sections = new ArrayList<>();
         if (!work.focus().isEmpty()) {
-            sections.add(new Section(words.text("focus.heading"), lines(user, work.focus(), 0, today, words)));
+            sections.add(new Section(words.text("focus.heading"), lines(user, work.focus(), 0, today, words, example)));
         }
         List<Item> rest = work.rest();
         if (!rest.isEmpty()) {
             int room = MAX_ITEMS - work.focus().size();
             List<Line> lines = new ArrayList<>(
-                    lines(user, rest.stream().limit(room).toList(), work.focus().size(), today, words));
+                    lines(user, rest.stream().limit(room).toList(), work.focus().size(), today, words, example));
             if (rest.size() > room) {
                 lines.add(Line.of(words.text("items.more", "count", rest.size() - room), new Link(words.text("open.today"), site.today())));
             }
@@ -198,11 +207,13 @@ class MorningReminder {
     }
 
     /** FR-87-11: the first three items of the message can be acted on from it; before is how many items came earlier. */
-    private List<Line> lines(AppUser user, List<Item> items, int before, LocalDate today, Words words) {
+    private List<Line> lines(AppUser user, List<Item> items, int before, LocalDate today, Words words, boolean example) {
         List<Line> lines = new ArrayList<>();
         for (Item item : items) {
             boolean links = before + lines.size() < ITEMS_WITH_LINKS;
-            lines.add(new Line(text(item, today, words), links ? issuer.itemLinks(user, item, today, words) : List.of()));
+            List<Link> made = !links ? List.of()
+                    : example ? issuer.exampleLinks(user, item, today, words) : issuer.itemLinks(user, item, today, words);
+            lines.add(new Line(text(item, today, words), made));
         }
         return lines;
     }

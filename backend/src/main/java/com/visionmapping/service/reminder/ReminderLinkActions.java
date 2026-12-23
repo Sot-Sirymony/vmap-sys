@@ -75,6 +75,7 @@ class ReminderLinkActions {
     }
 
     private final ReminderLinkRepository links;
+    private final ReminderCounts counts;
     private final TaskItemRepository tasks;
     private final VisionStepRepository steps;
     private final TaskItemService taskService;
@@ -99,6 +100,11 @@ class ReminderLinkActions {
         ReminderLink link = links.findById(linkId).orElseThrow();
         String before = link.getAction() == ReminderAction.TURN_OFF ? turnOff(link.getUser())
                 : ActingAs.user(link.getUser(), () -> change(link).saved());
+        if (link.getAction() == ReminderAction.TURN_OFF) {
+            counts.turnedOff(link.getUser(), link.getChannel());
+        } else {
+            counts.used(link.getUser(), link.getChannel());
+        }
         // Read again: saving the Focus clears what this transaction had loaded, and the link with it.
         links.findById(linkId).orElseThrow().setBeforeState(before);
         return true;
@@ -114,6 +120,7 @@ class ReminderLinkActions {
             }
             ReminderLink undone = links.findById(linkId).orElseThrow();
             ReminderSwitches.read(undone.getBeforeState()).applyTo(undone.getUser());
+            counts.turnedOnAgain(undone.getUser(), undone.getChannel());
             return true;
         }
         Before before = Before.read(link.getBeforeState());
