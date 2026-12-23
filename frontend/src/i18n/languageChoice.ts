@@ -34,10 +34,13 @@ export function languageToSave(userId: number): { language: Language; onlyIfNone
   return read(SAVED_KEY) === `${userId}:${chosen}` ? null : { language: chosen, onlyIfNone: true };
 }
 
+/** Both values can come from this browser's storage, so only a whole number and a known language are written back. */
 export function markLanguageSaved(userId: number, language: Language) {
+  const account = Number.parseInt(String(userId), 10);
+  const known: Language = language === 'km' ? 'km' : 'en';
   try {
     localStorage.removeItem(PENDING_KEY);
-    localStorage.setItem(SAVED_KEY, `${userId}:${language}`);
+    if (Number.isSafeInteger(account)) localStorage.setItem(SAVED_KEY, `${account}:${known}`);
   } catch {
     // It is sent again at the next visit, which changes nothing.
   }
