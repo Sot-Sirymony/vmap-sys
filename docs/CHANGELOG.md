@@ -2153,6 +2153,10 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 
 ## Unreleased — no BRD change
 
+**Tests without surprise timers** (23 Dec 2026): in the `test` profile, the timers for reminders, repeating tasks and AI budget
+alerts are off. The reminder timer could go off during a test run, at each quarter hour, and make an unrelated test fail.
+Production timers are the same as before.
+
 **Lists fit a phone** (23 Dec 2026): "Rows per page" and the page arrows under a list take two lines when one is too narrow.
 Before, they made Partners and the Management Report up to 15 px wider than a 390 px screen. The browser test for the coach button
 (AC-78-06) now knows that on a phone the button sits in the page header (FR-86-19).

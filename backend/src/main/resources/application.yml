@@ -440,6 +440,15 @@ app:
   # V20: most tests are not about "Verify it's you"; StepUp*Tests switch it on.
   step-up:
     enabled: false
+  # The timers that run every hour or more often are off ("-"): one going off in the middle of a run sent another
+  # test's reminder. The tests call the jobs themselves; TestTimersOffTests checks this.
+  reminders:
+    cron: "-"
+  repeat-tasks:
+    cron: "-"
+  ai:
+    budget-alerts:
+      cron: "-"
   security:
     # Cost 12 would make the suite's hundreds of sign-ups slow; PasswordHashUpgradeFlowTests
     # checks the upgrade from a lower cost to this one.
