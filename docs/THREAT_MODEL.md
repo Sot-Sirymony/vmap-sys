@@ -256,6 +256,28 @@ person → `/reminder#token` → `POST /api/v1/public/reminder-links/{token}` ch
 **Abuse cases.** A user tries to: use another person's link or remove their device (404 or unknown); register an internal
 address as a device (refused); see counts of a small group (withheld).
 
+## 11. Passwordless email sign-in (V93)
+
+**Data flow.** Sign In → `POST /api/v1/auth/email/request` (same answer for every address) → background email with a
+link (`/sign-in/email/link#secret`) and an 8-digit code → `POST /auth/email/link` or `/auth/email/code` → the
+authenticator app's code when one is set up → session (`sign_in_method = EMAIL`). Both switches start off.
+
+| Threat | Control |
+| --- | --- |
+| S: whoever reads the mailbox signs in | Accepted and said on the card (FR-93-05); never for privileged accounts without an app (D-93-4); an app is always asked for after the email; a notice for every new browser |
+| S: guessing a link or code | 256-bit link secret, SHA-256 stored; 8-digit code, HMAC stored; 10 minutes, once; 5 tries per code; 10 wrong codes stop codes for the account for 24 hours; 30 code checks per network in 15 minutes |
+| S: someone asks in your name and waits for you to press the link | The link signs in the browser where **Sign in** is pressed, never the page that asked; the code works only in the browser that asked |
+| T: a mail scanner opening the link | Opening uses nothing (`/link/check` only reads); only **Sign in** uses it |
+| T: an old, used or replaced email | Each request cancels the earlier one; using the link cancels the code and back; switches off cancel unused emails and end email sessions |
+| I: learning who has an account | Same answer and timing for every address (email in the background); limits counted before the lookup; same code error for every failure |
+| I: the secret in logs or other sites | It stands after `#`, the page removes it from the address bar; links and codes are never logged, not even locally; answers are `no-store` |
+| E: a stranger's password on someone's address | The owner's first email sign-in asks about it; **No, remove it** replaces it and ends every other session and remembered device (FR-93-35 to FR-93-37) |
+| D: flooding a mailbox | 3 emails per address in 15 minutes, 10 a day; 20 requests per network in 15 minutes; an alert for one network asking for many addresses |
+| D: locking someone out | Wrong codes stop only codes; links, password and Google keep working; email sign-in never counts towards the password lock |
+
+**Abuse cases.** A stranger tries to: sign in with a code from another browser (refused); use a link after the switch
+went off (refused); ask for 4 emails for one address (429); learn if an address exists (same answer).
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |

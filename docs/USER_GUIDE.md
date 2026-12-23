@@ -1908,3 +1908,30 @@ devices** lists where reminders show and lets you remove one. Signing out or cha
 and 14, then nothing. Come back and your reminders start again the next day.
 
 **Stop them.** Every email has **Turn off these reminders** at the bottom: one press, no sign-in.
+
+## Sign in by email (V93)
+
+When an Admin has turned it on, **Sign In** has **Email me a sign-in link** (or, for Admins only, a small link
+**Admin: sign in by email**). Type your address and press the button. Whatever the address, the page says an email is on
+its way if the address can use it.
+
+The email has a **Sign in** button and an 8-digit code. Both work once, for 10 minutes; a new email replaces the old one.
+
+- **The button** opens a page that shows part of your address. Press **Sign in** there; the browser where you press it is
+  signed in. On another device, tick **Remember me on this device** if you want to stay signed in.
+- **The code** works only in the browser where you asked for the email. Type it there.
+
+If you use an authenticator app, it asks for its code next, as after a password. Admins and coaches need an app before
+they can sign in by email; people whose second step is an email code cannot use it. Either way the email says what to do.
+
+**The first time.** If your account has a password that was never confirmed through your email, VMS asks once: "Did you
+create the password of this account?" Choose **Yes, keep it**, or **No, remove it** and set a new password; the old
+password, every other session and remembered device stop working.
+
+After a sign-in from a browser not used before, you get a short email. If it was not you, its **This was not me** link
+opens the password reset.
+
+**For Admins.** **Settings → Security access → Passwordless sign-in** has **Email sign-in** (Admins) and **Let other users
+use it**. Saving needs a reason and a "Verify it's you" code. Turning one off stops unused emails and ends email sessions.
+**Send me a test email** checks the mail server; **Turn all off** turns everything in the section off in one save.
+
