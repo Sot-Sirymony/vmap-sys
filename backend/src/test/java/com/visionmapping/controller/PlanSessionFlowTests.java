@@ -154,7 +154,8 @@ class PlanSessionFlowTests {
         // Plan AI use on another dream, with no draft, is not part of this session.
         goalSuggestions(user, dream(user)).andExpect(status().isOk());
         goalSuggestions(user, dreamId).andExpect(status().isOk());
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated());
 
         Map<String, Object> row = jdbcTemplate.queryForMap(

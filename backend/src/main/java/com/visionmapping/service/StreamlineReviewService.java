@@ -481,7 +481,7 @@ public class StreamlineReviewService {
             VisionStep from = source.getStep();
             VisionStep to = target.getStep();
             AppUser user = review.getUser();
-            int next = Math.toIntExact(taskRepository.countByStep_IdAndUser_IdAndArchivedFalse(to.getId(), user.getId()));
+            int next = taskRepository.lastSortOrder(to.getId(), user.getId()) + 1;
             for (TaskItem task : taskRepository.findByStep_IdAndUser_IdAndArchivedFalse(from.getId(), user.getId())) {
                 if (task.getStatus() != WorkStatus.COMPLETED) {
                     task.setStep(to);

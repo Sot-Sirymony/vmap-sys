@@ -44,7 +44,7 @@ describe('Build my plan draft (V11 Phase 2)', () => {
     let content = syncWithPlan({ goals: [] }, 5, [goal(1)]);
     const [withContainer, key] = ensureStepContainer(content, content.goals[0].key, step(8, 1, true));
     content = addTask(withContainer, content.goals[0].key, key, { ...emptyTask(), title: 'Ring', dueDate: '2026-12-01' });
-    expect(countNew(content)).toEqual({ goals: 0, steps: 0, tasks: 1, helpers: 0, risks: 0, total: 1 });
+    expect(countNew(content)).toEqual({ goals: 0, steps: 0, tasks: 1, gaps: 0, helpers: 0, risks: 0, total: 1 });
     // A second call reuses the container.
     expect(ensureStepContainer(content, content.goals[0].key, step(8, 1, true))[1]).toBe(key);
   });
@@ -155,7 +155,9 @@ describe('plan assistant cards in the draft (V11 Phase 7, PB-FR-46)', () => {
     expect(steps[1].owner).toBe('Me');
     expect(steps[1].requestId ?? null).toBeNull();
     expect(steps[0].tasks[0]).toMatchObject({ title: 'Call the bureau', dueDate: '2027-01-10' });
-    expect(content.risks?.[0]).toMatchObject({ title: 'Bureau is slow', obstacleType: 'TIME', linkKey: 's1' });
+    // V76 (FR-76-14): a risk on a step is a gap there.
+    expect(content.risks).toEqual([]);
+    expect(steps[0].gaps?.[0]).toMatchObject({ note: 'Bureau is slow', kind: 'TIME', couldStop: false });
     // A parent that is not in the draft changes nothing.
     expect(applyAssistantChange(content, { kind: 'ADD_STEP', itemType: 'STEP', parentRef: 'gone', title: 'x' })).toBe(content);
   });
@@ -183,8 +185,8 @@ describe('arranging new items before adding (V11 Phase 8, PB-FR-22)', () => {
     expect(moveItem(content, { goalKey: 'g1' }, 1).goals.map((item) => item.key).slice(1)).toEqual(['g2', 'g1']);
     const moved = moveItem(content, { goalKey: 'g1', stepKey: 's2' }, -1);
     expect(moved.goals[1].steps.map((step) => step.key)).toEqual(['s2', 's1', 's3']);
-    // s2 now comes before the step it started after.
-    expect(moved.goals[1].steps[0].startsAfterKey).toBeNull();
+    // V76 (FR-76-03): a step may wait for a later one, so the link stays.
+    expect(moved.goals[1].steps[0].startsAfterKey).toBe('s1');
   });
 
   it('merges with the next item, keeping the later date, higher priority, hours and children', () => {

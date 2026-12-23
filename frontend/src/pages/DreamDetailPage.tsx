@@ -50,6 +50,8 @@ import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { DreamCommitmentCard } from '../components/vision-map/DreamCommitmentCard';
 import { PlanShareCard } from '../components/vision-map/PlanShareCard';
 import { AiPlanAssistant } from '../components/ai/AiPlanAssistant';
+import { PageNotices } from '../components/common/PageNotices';
+import { useLastPlanNotice } from '../components/plan-builder/UndoLastAdd';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { progressTone } from '../utils/progressTone';
@@ -382,6 +384,11 @@ export function DreamDetailPage() {
   const showMoreFilters = !collapseFilters || filtersOpen;
   const activeFilterCount = [filterVisionAreaId, filterPriority, filterStatus].filter(Boolean).length + (showArchived ? 1 : 0);
 
+  // V76 (FR-76-52): the last plan added can be undone here for 7 days.
+  const lastPlan = useLastPlanNotice({
+    dreamId: selectedDream && !selectedDream.archived ? selectedDream.id : undefined, dreamTitle: selectedDream?.title ?? '', token,
+    onUndone: (dreamToo) => (dreamToo ? navigate('/dreams') : void load()),
+  });
   const supportCards = selectedDream && (
     <>
       {!selectedDream.archived && (
@@ -432,6 +439,7 @@ export function DreamDetailPage() {
     >
       {/* V37 (D-37-3): the Vision Map pages share one tab bar. */}
       <VisionMapTabs />
+      <PageNotices notices={[!overviewMode && lastPlan]} />
       {dreams.length > 0 && (
         <Card>
           <CardContent className="map-filter-bar" sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>

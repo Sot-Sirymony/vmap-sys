@@ -28,4 +28,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long>, UserScope
     /** V81 (FR-81-22): the user's latest finished weekly review of a week, for that week's top three on Today next week. */
     java.util.Optional<com.visionmapping.entity.Review> findFirstByUser_IdAndReviewTypeAndWeekStartAndArchivedFalseAndDraftFalseOrderByReviewDateDescIdDesc(
             Long userId, com.visionmapping.entity.enums.ReviewType reviewType, java.time.LocalDate weekStart);
+
+    /** V76 (FR-76-41): a finished review that names no dream, so it covers every dream. */
+    boolean existsByUser_IdAndRelatedDreamIsNullAndReviewTypeAndArchivedFalseAndDraftFalseAndReviewDateGreaterThanEqual(
+            Long userId, ReviewType reviewType, java.time.LocalDateTime since);
 }

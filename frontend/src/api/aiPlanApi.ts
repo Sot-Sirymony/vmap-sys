@@ -1,8 +1,8 @@
 import { apiClient } from './apiClient';
 import type {
   AssistantApplied, AssistantChange, BlockerAnalysis, AssistantProposals, AssistantSection, AssistantSurface, SectionCheck,
-  ClarifyField, ClarifyQuestion, Dream, DreamRestatement, DreamSuggestions, GoalRequest, PlanAsk, PlanClarification, GoalSuggestions, PlanAddResult, PlanCheck, PlanDraft, PlanDraftContent, PlanMetrics, PlanAccuracyMetrics, PlanRule, DreamIntake, DreamIntakeAnswer, VisionStatementDraft,
-  PlanStage, SlippingStep, StepRescue, DraftCheck, DraftFix, HelpersAndRisks, PlanCapacity, StepSuggestions, TaskItemRequest, TaskSuggestions, VisionAreaSuggestions, VisionStepRequest,
+  ClarifyField, ClarifyQuestion, Dream, DreamRestatement, DreamSuggestions, GoalRequest, PlanAsk, PlanClarification, GoalSuggestions, PlanAddResult, PlanCheck, PlanDraft, PlanDraftContent, PlanMetrics, PlanAccuracyMetrics, DreamIntake, DreamIntakeAnswer, VisionStatementDraft,
+  PlanStage, SlippingStep, StepRescue, DateProposal, DraftCheck, DraftFix, FillDatesMode, HelpersAndRisks, PlanCapacity, PlanLoad, Weekday, StepSuggestions, TaskItemRequest, TaskSuggestions, VisionAreaSuggestions, VisionStepRequest, AcceptedItem, LastPlanAdd,
 } from '../types/vision';
 
 // V9 Phase 5: the AI vision area, dream, goal and plan builders. They only suggest; adding goes through the normal APIs.
@@ -74,7 +74,8 @@ export function addPlan(token: string, body: {
 }
 
 /** PB-FR-32: archives what one add saved. */
-export function undoPlan(token: string, body: { requestId?: number | null; goalIds?: number[]; stepIds?: number[]; taskIds?: number[] }) {
+export function undoPlan(token: string, body: { requestId?: number | null; goalIds?: number[]; stepIds?: number[]; taskIds?: number[];
+  partnerIds?: number[]; obstacleIds?: number[]; helperIds?: number[]; complexStepIds?: number[] }) {
   return apiClient<void>('/ai/plan/undo', { method: 'POST', token, body: JSON.stringify(body) });
 }
 
@@ -107,13 +108,23 @@ export function discardPlanDraft(token: string, dreamId: number) {
 
 /**
  * PB-FR-31: every new item in the draft, saved together or not at all. The draft is then removed.
- * V31 (DC-FR-56): the server re-runs the rules and refuses any MUST fail; acceptedShould names the
- * rules whose SHOULD fails the participant accepted with "I understand".
+ * V31 (DC-FR-56): the server re-runs the rules and refuses any MUST fail. V76 (FR-76-50): each
+ * SHOULD item must be in acceptedItems, or the add is refused with its name.
  */
-export function addPlanDraft(token: string, dreamId: number, acceptedShould: PlanRule[] = []) {
+export function addPlanDraft(token: string, dreamId: number, acceptedItems: AcceptedItem[] = []) {
   return apiClient<PlanAddResult>(`/ai/plan/drafts/${dreamId}/add`, {
-    method: 'POST', token, body: JSON.stringify({ acceptedShould }),
+    method: 'POST', token, body: JSON.stringify({ acceptedItems }),
   });
+}
+
+/** V76 (FR-76-52): null when nothing was added in the last 7 days, or it was undone (the server answers 204). */
+export async function getLastPlanAdd(token: string, dreamId: number) {
+  return (await apiClient<LastPlanAdd | undefined>(`/ai/plan/dreams/${dreamId}/last-add`, { token })) ?? null;
+}
+
+/** V76 (FR-76-52, FR-76-53): includeDream also archives a dream the Dream Coach made for this plan. */
+export function undoLastPlanAdd(token: string, dreamId: number, includeDream = false) {
+  return apiClient<void>(`/ai/plan/dreams/${dreamId}/undo-last-add`, { method: 'POST', token, body: JSON.stringify({ includeDream }) });
 }
 
 /** Steps for a goal that exists only in the draft. */
@@ -222,8 +233,19 @@ export function getPlanCapacity(token: string) {
   return apiClient<PlanCapacity>('/ai/plan/capacity', { token });
 }
 
-export function savePlanCapacity(token: string, hoursPerWeek: number | null) {
-  return apiClient<PlanCapacity>('/ai/plan/capacity', { method: 'PUT', token, body: JSON.stringify({ hoursPerWeek }) });
+/** V76 (FR-76-34): workDays left out keeps the days as they are. */
+export function savePlanCapacity(token: string, hoursPerWeek: number | null, workDays?: Weekday[]) {
+  return apiClient<PlanCapacity>('/ai/plan/capacity', { method: 'PUT', token, body: JSON.stringify({ hoursPerWeek, workDays }) });
+}
+
+/** V76 (FR-76-32, FR-76-33, FR-76-38): proposed dates for the saved draft, by rules only; nothing is saved. Save the draft first. */
+export function proposePlanDates(token: string, dreamId: number, mode: FillDatesMode) {
+  return apiClient<DateProposal>(`/ai/plan/dreams/${dreamId}/fill-dates`, { method: 'POST', token, body: JSON.stringify({ mode }) });
+}
+
+/** V76 (FR-76-36): the hours of each week, saved plan and saved draft. Save the draft first. */
+export function getPlanLoad(token: string, dreamId: number) {
+  return apiClient<PlanLoad>(`/ai/plan/dreams/${dreamId}/load`, { token });
 }
 
 // V11 Phase 7: the plan assistant (PB-FR-41 to PB-FR-50). Its chat goes through streamAiMessage with a section.

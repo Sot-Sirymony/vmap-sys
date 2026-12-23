@@ -284,6 +284,19 @@ public class VisionStepService {
         permanentDeleteCascade.deleteStep(step);
     }
 
+    /** V76 (FR-76-17, D-76-5): marks a step complex when it gets tasks, and simple again on Undo. Nothing else changes. */
+    public void setComplex(Long stepId, boolean complex) {
+        VisionStep step = lookup.step(stepId);
+        step.setComplex(complex);
+        validateComplexStep(step);
+    }
+
+    /** V76 (FR-76-03): sets the step this one starts after, once every step of the goal has been saved. */
+    public void setStartsAfter(Long stepId, Long afterId) {
+        VisionStep step = lookup.step(stepId);
+        step.setStartsAfter(startsAfter(afterId, step.getGoal(), stepId));
+    }
+
     /**
      * V11 (PB-FR-12): the step this one starts after must be the caller's own
      * (another user's answers 404), under the same goal, and not the step itself.

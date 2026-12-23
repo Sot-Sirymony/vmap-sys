@@ -58,15 +58,6 @@ public class HelperService {
     /** D-38-8: the helper list's sortable columns. */
     static final Set<String> HELPER_SORTS = Set.of("code", "referenceCode", "name", "kind", "category", "createdAt", "updatedAt");
 
-    /** D-38-2: the partner support type a new partner gets from its helper's category (the CLAUDE.md partner rules). */
-    private static final Map<ObstacleType, PartnerSupportType> SUPPORT_TYPE = new EnumMap<>(Map.of(
-            ObstacleType.KNOWLEDGE, PartnerSupportType.MENTOR,
-            ObstacleType.SKILL, PartnerSupportType.TECHNICAL,
-            ObstacleType.TIME, PartnerSupportType.COLLEAGUE,
-            ObstacleType.MONEY, PartnerSupportType.FINANCIAL,
-            ObstacleType.MOTIVATION, PartnerSupportType.EMOTIONAL,
-            ObstacleType.DECISION, PartnerSupportType.ADVISOR));
-
     private static final Set<ObstacleStatus> OPEN = Set.of(ObstacleStatus.OPEN, ObstacleStatus.IN_PROGRESS);
 
     private final EntityLookup lookup;
@@ -161,6 +152,12 @@ public class HelperService {
                         .name(partner.getName())
                         .partner(partner)
                         .build()));
+    }
+
+    /** V76 (NFR-76-03): the helper that already stands for this partner, archived or not; null when there is none. */
+    @Nullable
+    public Helper existingHelperFor(Partner partner) {
+        return helperRepository.findFirstByUser_IdAndPartner_IdOrderByIdAsc(lookup.userId(), partner.getId()).orElse(null);
     }
 
     /**
@@ -282,7 +279,7 @@ public class HelperService {
      * once; null when there is none.
      */
     @Nullable
-    private Partner partnerNamed(String name) {
+    public Partner partnerNamed(String name) {
         String key = nameKey(name);
         return partnerRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
                 .filter(partner -> nameKey(partner.getName()).equals(key))
@@ -345,7 +342,7 @@ public class HelperService {
                 .code(nextCode("P", partnerRepository.findCodesByUserId(user.getId())))
                 .user(user)
                 .name(name)
-                .supportType(SUPPORT_TYPE.getOrDefault(category, PartnerSupportType.OTHER))
+                .supportType(GapStepService.supportFor(category))
                 .status(PartnerStatus.TO_CONTACT)
                 .notes(blankToNull(details))
                 .build());

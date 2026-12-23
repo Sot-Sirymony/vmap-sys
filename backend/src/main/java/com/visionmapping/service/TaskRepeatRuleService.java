@@ -154,7 +154,7 @@ public class TaskRepeatRuleService {
                 .progressPercent(BigDecimal.ZERO.setScale(2))
                 .estimatedHours(template.getEstimatedHours())
                 .energyDemand(template.getEnergyDemand())
-                .sortOrder(Math.toIntExact(taskItemRepository.countByStep_IdAndUser_IdAndArchivedFalse(rule.getStep().getId(), userId)))
+                .sortOrder(taskItemRepository.lastSortOrder(rule.getStep().getId(), userId) + 1)
                 .repeatRuleId(rule.getId())
                 .build();
         created.checkNewTask(clock);

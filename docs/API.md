@@ -1965,3 +1965,63 @@ review conversation of a week.
 
 Migration `V166` adds `assistant_eval_runs`, `assistant_tool_calls.mode` and `page`, and
 `ai_settings.assistant_tools_audience` and `assistant_tools_cohorts`.
+
+## V76 Phase 1: gaps in the Build my plan draft
+
+No new endpoints and no migration. `PUT /api/ai/plan/drafts/{dreamId}` takes these new fields, all optional; a draft
+saved before V76 still loads and can still be added.
+
+| Where | Field | Meaning |
+| --- | --- | --- |
+| goal | `coverAnswer` | `YES`, `NOT_YET` or empty: will the goal be met when its steps are done |
+| step | `reason` | Why the AI suggested the step; never saved to the plan |
+| step | `needsAnswer` | `YES`, `MISSING` or empty |
+| step | `startsAfterKey` | Any other new step's key, or `saved:{stepId}` for a step already in the plan |
+| step | `gaps[]` | Up to 15: `key`, `kind` (an obstacle type), `note` (required to add), `couldStop`, `helpers[]` (up to 10), `ideas[]` (up to 12, not added), `description`, `solution`, `fromFears`, `requestId`, `edited`, `approved` |
+| gap helper | | `partnerId`, or `helperId`, or a new one: `kind`, `name`, `role`, `url` (http or https), `why`, `checkBeforeUse` |
+
+`POST /api/ai/plan/drafts/{dreamId}/add` makes each accepted gap (one the user wrote, edited or approved) an Open
+obstacle on its step: severity `HIGH` when it could stop the step, else `MEDIUM`; its helpers are linked To ask. A new
+person or organisation becomes a partner To contact and its Helper; any other kind becomes a Helper. A partner or helper
+of another user answers 404 and nothing is saved. The result gains `helperIds`, which `POST /api/ai/plan/undo` takes
+with `partnerIds` and `obstacleIds` and archives.
+
+Phase 2 (tasks), also optional and without a migration:
+
+| Where | Field | Meaning |
+| --- | --- | --- |
+| step | `coverAnswer` | `YES`, `NOT_YET` or empty: is the step done when its tasks are |
+| step | `makeComplex` | For a step with `existingId`: mark it complex on add, only when it gets new tasks. No other field of a saved step is changed |
+| step | `tasks[]` | Now up to 40 |
+| task | `reason` | Why the AI suggested the task; never saved to the plan |
+| task | `gap` | What keeps the task from starting, in the same shape as a step's gap |
+| task | `confirmOwner`, `oneTask` | The user's answers still open, or given, about the task |
+
+Phase 3 (dates and weeks). Migration V167 adds `app_users.plan_work_days`. Every endpoint is the caller's own; another
+user's dream answers 404.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/ai/plan/dreams/{dreamId}/fill-dates` | Body `{"mode": "FILL"}`: proposes dates for the stored draft by rules only, never AI, and saves nothing. `FILL` fills empty dates, `FIX` also moves dates that break a rule, `SPREAD` moves new work out of weeks over the hours a week, `MORE_TIME` looks for a later dream date. Answers `changes[]` (`itemType`, `itemKey`, `goalKey`, `stepKey`, `title`, `from`, `to`), `notFixed[]` (`title`, `reason`) and `dreamDate` |
+| `GET /api/ai/plan/dreams/{dreamId}/load` | `hoursPerWeek`, up to 26 `weeks[]` (`weekStart`, `saved`, `draft`, `full`), `later` (hours after them), and `noHours` and `noDate` (new items left out) |
+| `GET`, `PUT /api/ai/plan/capacity` | Now also `workDays[]` (`MON` to `SUN`; left out of a `PUT`, the days stay). `planned[]` spreads each item's hours over the working days from its start to its due date |
+
+The draft takes `keepFullWeeks`. The draft check adds the advice `WEEKS_TOO_FULL` (R-04, `INFO`). In the review rhythm,
+`monthlyDay` 31 means the last day of the month; 29 and 30 answer 400.
+
+Phase 4 (check and add). Migration V168 adds `added_items` and `undone_at` to `plan_builder_finished_plans`.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/ai/plan/dreams/{dreamId}/draft-check` | Now also `preview`: `creates` (the names of `goals`, `steps`, `tasks`, `obstacles`, `helpers`, `contacts`, `links`) and `changes[]` (`kind` is `STEP_COMPLEX` with the step's `itemKey` and `title`, or `REVIEWS`) |
+| `POST /api/ai/plan/drafts/{dreamId}/add` | Takes `acceptedItems[]` (`rule`, `kind`, `itemKey`). Every `SHOULD` item of the check must be in it, or the answer is 400 naming the first one. `acceptedShould[]` (rule codes) still works for one release and means every item of that rule |
+| `GET /api/ai/plan/dreams/{dreamId}/last-add` | The last plan added in 7 days that can be undone: `addedAt`, `undoUntil`, `goals`, `steps`, `tasks`, `coachDream`; 204 when there is none |
+| `POST /api/ai/plan/dreams/{dreamId}/undo-last-add` | Optional body `{"includeDream": true}`, only for a dream the Dream Coach made for the plan. Archives what the add made and puts back what it changed; 400 when any of it has changed since, 404 when there is nothing to undo |
+
+New rule items, both `MUST`: `HELPER_NO_NAME` (R-06) and `RISK_NO_TITLE` (R-03). `GAP_NO_NOTE` is now under R-03.
+
+Add makes a task with a `gap` (or one an older draft has as `BLOCKED` with a reason) `BLOCKED`, with `blockerReason` set to
+the gap's note and an Open obstacle on the task. The result gains `complexStepIds`; undo takes it and makes those steps
+simple again. `sortOrder` of a new task is one more than the highest in its step, archived tasks included.
+
+Draft check: new kinds `GAP_NO_NOTE` (R-05, Must) and `WAITS_IN_LOOP` (R-04, Must); `GAP_NO_HELPER` is now advice (R-06, Info).

@@ -111,7 +111,7 @@ public class TaskItemService {
                 .blockerReason(request.blockerReason())
                 .nextAction(request.nextAction())
                 .energyDemand(request.energyDemand())
-                .sortOrder(Math.toIntExact(taskItemRepository.countByStep_IdAndUser_IdAndArchivedFalse(step.getId(), user.getId())))
+                .sortOrder(taskItemRepository.lastSortOrder(step.getId(), user.getId()) + 1)
                 .build();
         entity.checkNewTask(clock);
         applyPlannedWeek(entity, request.plannedWeek());

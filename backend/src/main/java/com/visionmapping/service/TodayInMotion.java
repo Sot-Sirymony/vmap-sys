@@ -29,6 +29,7 @@ import com.visionmapping.repository.ReviewRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.util.Copies;
+import com.visionmapping.service.support.WorkDays;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -63,8 +64,6 @@ class TodayInMotion {
 
     /** FR-55-02, FR-55-04, FR-55-05: Coming up, Stuck and Waiting look a week ahead (Q-55-5). */
     static final int DAYS_AHEAD = 7;
-    /** Q-55-3: hours a week are shared over five working days. */
-    static final int WORKING_DAYS = 5;
     /** FR-55-10: the why line is one line of up to 120 characters. */
     static final int WHY_LENGTH = 120;
     private static final List<WorkStatus> NOT_ACTIONABLE = List.of(WorkStatus.COMPLETED, WorkStatus.PAUSED);
@@ -229,7 +228,7 @@ class TodayInMotion {
         }
         BigDecimal weekly = user.getPlanHoursPerWeek();
         BigDecimal daily = weekly == null || weekly.signum() <= 0 ? null
-                : weekly.divide(BigDecimal.valueOf(WORKING_DAYS), 1, RoundingMode.HALF_UP);
+                : weekly.divide(BigDecimal.valueOf(WorkDays.of(user.getPlanWorkDays()).perWeek()), 1, RoundingMode.HALF_UP);
         return new Load(planned.setScale(1, RoundingMode.HALF_UP), unestimated, daily);
     }
 

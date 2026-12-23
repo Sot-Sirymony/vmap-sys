@@ -135,7 +135,8 @@ public final class AiPlanResponses {
         }
     }
 
-    public record DraftCheck(List<DraftIssue> issues, boolean aiChecked, Long requestId) {
+    /** preview (V76, FR-76-43): what Add plan will create and change. */
+    public record DraftCheck(List<DraftIssue> issues, boolean aiChecked, Long requestId, PlanAddResponses.AddPreview preview) {
         public DraftCheck {
             issues = Copies.list(issues);
         }
@@ -155,9 +156,10 @@ public final class AiPlanResponses {
     public record WeekLoad(LocalDate weekStart, java.math.BigDecimal hours) {
     }
 
-    public record PlanCapacity(java.math.BigDecimal hoursPerWeek, List<WeekLoad> planned) {
+    public record PlanCapacity(java.math.BigDecimal hoursPerWeek, List<WeekLoad> planned, List<String> workDays) {
         public PlanCapacity {
             planned = Copies.list(planned);
+            workDays = Copies.list(workDays);
         }
     
     }
@@ -199,10 +201,13 @@ public final class AiPlanResponses {
     /**
      * V11 (PB-FR-31): partnerIds and obstacleIds were created and are archived
      * by Undo; linkedPartnerIds are existing partners given a link to a goal or
-     * step that had none, which Undo leaves as they are.
+     * step that had none, which Undo leaves as they are. V76: helperIds are the
+     * Helpers it created, archived by Undo too; complexStepIds are saved steps it
+     * marked complex, made simple again by Undo.
      */
     public record PlanAddResult(List<Long> goalIds, List<Long> stepIds, List<Long> taskIds, List<Long> partnerIds,
-                                List<Long> obstacleIds, List<Long> linkedPartnerIds) {
+                                List<Long> obstacleIds, List<Long> linkedPartnerIds, List<Long> helperIds,
+                                List<Long> complexStepIds) {
 
         public PlanAddResult {
             goalIds = Copies.list(goalIds);
@@ -211,11 +216,13 @@ public final class AiPlanResponses {
             partnerIds = Copies.list(partnerIds);
             obstacleIds = Copies.list(obstacleIds);
             linkedPartnerIds = Copies.list(linkedPartnerIds);
+            helperIds = Copies.list(helperIds);
+            complexStepIds = Copies.list(complexStepIds);
         }
 
 
         public PlanAddResult(List<Long> goalIds, List<Long> stepIds) {
-            this(goalIds, stepIds, List.of(), List.of(), List.of(), List.of());
+            this(goalIds, stepIds, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         }
     }
 

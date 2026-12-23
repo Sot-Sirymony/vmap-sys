@@ -32,7 +32,11 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
             """)
     ProgressRollup rollUpForStep(@Param("stepId") Long stepId, @Param("userId") Long userId);
 
-    /** Next sort position in a step: a count, not a load of every sibling. */
+    /** V76 (FR-76-28): the last sort position used in a step, archived tasks included; -1 when it has none. */
+    @Query("select coalesce(max(task.sortOrder), -1) from TaskItem task where task.step.id = :stepId and task.user.id = :userId")
+    int lastSortOrder(@Param("stepId") Long stepId, @Param("userId") Long userId);
+
+    /** How many live tasks a step has. */
     long countByStep_IdAndUser_IdAndArchivedFalse(Long stepId, Long userId);
 
     /** FR-67: work due on the date or already overdue, with the dream it serves. */

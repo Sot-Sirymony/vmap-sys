@@ -3,6 +3,7 @@ package com.visionmapping.service.ai;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.request.PartnerRequest;
+import com.visionmapping.dto.request.PlanDraftContent.DraftGap;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGoal;
 import com.visionmapping.dto.request.PlanDraftContent.DraftHelper;
 import com.visionmapping.dto.request.PlanDraftContent.DraftRisk;
@@ -10,9 +11,11 @@ import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
 import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
 import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.request.PlanDraftRequest;
+import com.visionmapping.dto.request.PlanSaveRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.AiPlanResponses.PlanAddResult;
+import com.visionmapping.dto.response.AiPlanResponses.ReviewRhythm;
 import com.visionmapping.dto.response.PlanDraftResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
@@ -83,7 +86,7 @@ public class PlanBuilderDraftService {
     private final AiPlanFeedbackService feedback;
     private final PartnerService partnerService;
     private final ObstacleService obstacleService;
-    private final com.visionmapping.service.HelperService helperService;
+    private final PlanGapService gapService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
     private final Clock clock;
@@ -96,6 +99,7 @@ public class PlanBuilderDraftService {
     private final PlanAccuracyService accuracy;
     private final com.visionmapping.service.ReviewRhythmService rhythms;
     private final PlanSessionGuard sessionGuard;
+    private final PlanUndoService undoLast;
 
     @Transactional(readOnly = true)
     public Optional<PlanDraftResponse> get(Long dreamId) {
@@ -149,17 +153,11 @@ public class PlanBuilderDraftService {
      * saved and the draft stays. On success the draft is removed.
      *
      * V31 (DC-FR-56, D-31-3): the rules R-01 to R-08 run again here, on the
-     * server, and any MUST fail stops the save. accepted names the rules whose
-     * SHOULD fails the participant accepted with "I understand"; they are
-     * counted, not required (D-31-4: Should fails warn).
+     * server, and any MUST fail stops the save. V76 (FR-76-50, D-76-8): so
+     * does a SHOULD item the participant has not chosen to keep.
      */
     @Transactional
-    public PlanAddResult add(Long dreamId) {
-        return add(dreamId, Set.of());
-    }
-
-    @Transactional
-    public PlanAddResult add(Long dreamId, Set<String> accepted) {
+    public PlanAddResult add(Long dreamId, PlanSaveRequest.Consent consent) {
         Dream dream = openDream(dreamId);
         PlanBuilderDraft draft = repository.findByUser_IdAndDream_Id(lookup.userId(), dream.getId())
                 .filter(found -> found.getExpiresAt().isAfter(clock.instant()))
@@ -171,11 +169,14 @@ public class PlanBuilderDraftService {
         }
         PlanRuleService.Report report = ruleService.evaluate(lookup.currentUser(), dream, content, java.time.LocalDate.now(clock));
         requireNoMustFails(report);
+        requireConsent(report, consent);
 
         List<Long> goalIds = new ArrayList<>();
         List<Long> stepIds = new ArrayList<>();
         List<Long> taskIds = new ArrayList<>();
+        List<Long> complexStepIds = new ArrayList<>();
         Map<Long, int[]> outcomes = new LinkedHashMap<>();
+        PlanGapService.Added added = new PlanGapService.Added(dream.getId(), outcomes);
         // PB-FR-23 to PB-FR-25: where each draft goal and step ended up, for helpers and risks.
         Map<String, Long> goalByKey = new java.util.HashMap<>();
         Map<String, Long[]> stepByKey = new java.util.HashMap<>();
@@ -200,8 +201,10 @@ public class PlanBuilderDraftService {
                 goalByKey.put(draftGoal.key(), goalId);
             }
             int sequence = stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goalId, lookup.userId()).size();
-            // PB-FR-12: draft keys of this goal's steps already handled, to resolve "starts after".
+            // PB-FR-12: draft keys of this goal's steps, to resolve "starts after".
             Map<String, Long> savedByKey = new java.util.HashMap<>();
+            // V76 (FR-76-03): any other step of the goal can be waited for, so the links are made after all steps are saved.
+            Map<Long, String> waits = new LinkedHashMap<>();
             for (DraftStep draftStep : Optional.ofNullable(draftGoal.steps()).orElse(List.of())) {
                 Long stepId;
                 if (draftStep.existingId() != null) {
@@ -210,19 +213,31 @@ public class PlanBuilderDraftService {
                         throw new BusinessRuleException("A step in your draft is no longer under its goal. Remove it and try again.");
                     }
                     stepId = existing.getId();
+                    // V76 (D-76-5): the one change to a saved step, and only when it gets tasks.
+                    if (draftStep.makeComplex() && !existing.isComplex() && !Optional.ofNullable(draftStep.tasks()).orElse(List.of()).isEmpty()) {
+                        stepService.setComplex(stepId, true);
+                        complexStepIds.add(stepId);
+                    }
                 } else {
                     sequence++;
-                    // Only an earlier step of the same goal can be waited for; anything else is ignored.
-                    Long after = draftStep.startsAfterKey() == null ? null : savedByKey.get(draftStep.startsAfterKey());
+                    List<DraftGap> gaps = draftStep.acceptedGaps();
+                    // V76 (FR-76-12): the first gap is the step's own gap, so existing step views keep working.
+                    String needs = gaps.isEmpty() ? trim(draftStep.resources()) : trim(gaps.get(0).note());
+                    String gapKind = gaps.isEmpty() ? blankToNull(draftStep.gapKind())
+                            : Optional.ofNullable(gaps.get(0).kind()).map(Enum::name).orElse(null);
                     VisionStepRequest request = new VisionStepRequest(goalId, trim(draftStep.title()), trim(draftStep.description()),
                             trim(draftStep.owner()), sequence, draftStep.complex(), priority(draftStep.priority()),
-                            draftStep.targetDate(), WorkStatus.NOT_STARTED, trim(draftStep.resources()),
-                            draftStep.estimatedHours(), after, blankToNull(draftStep.gapKind()));
+                            draftStep.targetDate(), WorkStatus.NOT_STARTED, needs,
+                            draftStep.estimatedHours(), null, gapKind);
                     check(request, "Step", draftStep.title());
                     stepId = stepService.createStep(request).id();
                     stepIds.add(stepId);
                     count(outcomes, draftStep.requestId(), draftStep.edited());
+                    if (blankToNull(draftStep.startsAfterKey()) != null) {
+                        waits.put(stepId, draftStep.startsAfterKey());
+                    }
                 }
+                gapService.add(added, draftStep, goalId, stepId);
                 if (draftStep.key() != null) {
                     savedByKey.put(draftStep.key(), stepId);
                     stepByKey.put(draftStep.key(), new Long[] {goalId, stepId});
@@ -233,18 +248,27 @@ public class PlanBuilderDraftService {
                     TaskItemRequest request = new TaskItemRequest(stepId, trim(draftTask.title()), null, trim(draftTask.owner()),
                             priority(draftTask.priority()), null, null, draftTask.dueDate(), taskStatus,
                             taskStatus == WorkStatus.COMPLETED ? BigDecimal.valueOf(100) : BigDecimal.ZERO,
-                            draftTask.estimatedHours(), null, trim(draftTask.blockerReason()), null, null);
+                            draftTask.estimatedHours(), null, trim(draftTask.reasonIfBlocked()), null, null);
                     check(request, "Task", draftTask.title());
-                    taskIds.add(taskService.createTask(request).id());
+                    Long taskId = taskService.createTask(request).id();
+                    taskIds.add(taskId);
+                    gapService.add(added, draftTask, goalId, stepId, taskId);
                     count(outcomes, draftTask.requestId(), draftTask.edited());
                 }
             }
+            waits.forEach((stepId, key) -> {
+                Long after = PlanRuleService.savedStepId(key).orElseGet(() -> savedByKey.get(key));
+                if (after != null) {
+                    stepService.setStartsAfter(stepId, after);
+                }
+            });
         }
         // V58 (FR-58-11): the goal order chosen in the draft is kept in the plan.
         goalService.placeNewGoalsLast(dream.getId(), goalIds);
         // PB-FR-23: helpers become links to the participant's partners, or new To Contact partners.
-        List<Long> partnerIds = new ArrayList<>();
+        List<Long> partnerIds = added.partnerIds();
         List<Long> linkedPartnerIds = new ArrayList<>();
+        List<PlanUndoService.PartnerLink> partnerLinks = new ArrayList<>();
         Map<String, Long> partnerByHelperKey = new java.util.HashMap<>();
         for (DraftHelper helper : Optional.ofNullable(content.helpers()).orElse(List.of())) {
             Long goalId = goalFor(helper.linkKey(), goalByKey, stepByKey);
@@ -252,6 +276,7 @@ public class PlanBuilderDraftService {
             Long partnerId;
             if (helper.partnerId() != null) {
                 partnerId = helper.partnerId();
+                partnerLinks.add(undoLast.freeLinks(partnerId, goalId, stepId));
                 if (partnerService.linkToPlanIfFree(partnerId, goalId, stepId)) {
                     linkedPartnerIds.add(partnerId);
                 }
@@ -270,7 +295,7 @@ public class PlanBuilderDraftService {
             }
         }
         // PB-FR-24, PB-FR-25: risks become Open obstacles, with the helper who could fix them.
-        List<Long> obstacleIds = new ArrayList<>();
+        List<Long> obstacleIds = added.obstacleIds();
         for (DraftRisk risk : Optional.ofNullable(content.risks()).orElse(List.of())) {
             // V17 BL-FR-37: a risk sits on a step of the plan, or on a new step made for it.
             Long riskStepId = risk.linkKey() != null && risk.linkKey().startsWith(NEW_STEP_FOR_RISK)
@@ -281,20 +306,24 @@ public class PlanBuilderDraftService {
                     risk.obstacleType() == null ? ObstacleType.OTHER : risk.obstacleType(),
                     risk.severity() == null ? Severity.MEDIUM : risk.severity(), null, trim(risk.solution()), null, null, null,
                     null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                    helperLinks(partnerByHelperKey.get(risk.helperKey()), risk.obstacleType()), ObstacleStatus.OPEN);
+                    gapService.linksForPartner(added, partnerByHelperKey.get(risk.helperKey()), risk.obstacleType()), ObstacleStatus.OPEN);
             check(request, "Risk", risk.title());
             obstacleIds.add(obstacleService.createObstacle(request).id());
             count(outcomes, risk.requestId(), risk.edited());
         }
         // V31 v1 step 3 (DC-FR-48, DC-FR-57): the review rhythm chosen on the Schedule stage is saved with the plan.
+        ReviewRhythm rhythmBefore = rhythms.get(dream.getId()).orElse(null);
         if (content.reviewRhythm() != null) {
             rhythms.save(dream.getId(), content.reviewRhythm());
         }
         feedback.recordDraftOutcomes(outcomes);
-        accuracy.recordSave(lookup.userId(), dream.getId(), draft.getSessionKey(), report, accepted);
-        recordFinishedPlan(draft);
+        accuracy.recordSave(lookup.userId(), dream.getId(), draft.getSessionKey(), report, report.shouldRules());
+        PlanAddResult result = new PlanAddResult(goalIds, stepIds, taskIds, partnerIds, obstacleIds, linkedPartnerIds,
+                added.helperIds(), complexStepIds);
+        PlanBuilderFinishedPlan finished = recordFinishedPlan(draft);
         repository.delete(draft);
-        return new PlanAddResult(goalIds, stepIds, taskIds, partnerIds, obstacleIds, linkedPartnerIds);
+        undoLast.remember(finished, result, partnerLinks, content.reviewRhythm() != null, rhythmBefore, content.coachCreated());
+        return result;
     }
 
     /**
@@ -302,10 +331,10 @@ public class PlanBuilderDraftService {
      * the usage-log rows that carry its key. The key stays on the finished
      * plan, so the admin metrics can split them by feature.
      */
-    private void recordFinishedPlan(PlanBuilderDraft draft) {
+    private PlanBuilderFinishedPlan recordFinishedPlan(PlanBuilderDraft draft) {
         String key = draft.getSessionKey();
         Object[] totals = key == null ? new Object[] {0L, BigDecimal.ZERO} : usageLogRepository.sessionTotals(key).get(0);
-        finishedPlans.save(PlanBuilderFinishedPlan.builder()
+        return finishedPlans.save(PlanBuilderFinishedPlan.builder()
                 .userId(draft.getUser().getId())
                 .dreamId(draft.getDream().getId())
                 .sessionKey(key)
@@ -338,6 +367,18 @@ public class PlanBuilderDraftService {
         String item = first.itemTitle() == null ? "" : "\"" + first.itemTitle() + "\": ";
         String more = count > 1 ? " (and " + (count - 1) + " more)" : "";
         throw new BusinessRuleException("Fix this before saving: " + item + first.problem() + more);
+    }
+
+    /** V76 (FR-76-50): each SHOULD item needs the participant's own choice to keep it; the message names the first. */
+    private static void requireConsent(PlanRuleService.Report report, PlanSaveRequest.Consent consent) {
+        var open = report.notAccepted(consent);
+        if (open.isEmpty()) {
+            return;
+        }
+        var first = open.get(0);
+        String item = first.itemTitle() == null ? "" : "\"" + first.itemTitle() + "\": ";
+        String more = open.size() > 1 ? " (and " + (open.size() - 1) + " more)" : "";
+        throw new BusinessRuleException("Fix or keep this before adding: " + item + first.problem() + more);
     }
 
     /**
@@ -381,7 +422,7 @@ public class PlanBuilderDraftService {
                 + Optional.ofNullable(content.risks()).map(List::size).orElse(0);
     }
 
-    /** New goals, steps and tasks in a draft. */
+    /** New goals, steps, tasks and gaps in a draft. */
     static int countNew(List<DraftGoal> goals) {
         int count = 0;
         for (DraftGoal goal : goals) {
@@ -389,6 +430,8 @@ public class PlanBuilderDraftService {
             for (DraftStep step : Optional.ofNullable(goal.steps()).orElse(List.of())) {
                 count += step.existingId() == null ? 1 : 0;
                 count += Optional.ofNullable(step.tasks()).map(List::size).orElse(0);
+                // V76: a gap can also be recorded on a step already in the plan.
+                count += step.acceptedGaps().size();
             }
         }
         return count;
@@ -424,7 +467,7 @@ public class PlanBuilderDraftService {
         };
     }
 
-    private static void count(Map<Long, int[]> outcomes, Long requestId, boolean edited) {
+    static void count(Map<Long, int[]> outcomes, Long requestId, boolean edited) {
         if (requestId != null) {
             outcomes.computeIfAbsent(requestId, id -> new int[2])[edited ? 1 : 0]++;
         }
@@ -464,21 +507,5 @@ public class PlanBuilderDraftService {
     @Nullable
     private static String blankToNull(@Nullable String value) {
         return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    /**
-     * V38 (D-38-2, D-38-3): the risk's helper partner, as the obstacle's one
-     * helper (To ask), or no helpers. The helper standing for that partner is
-     * reused, or made in the risk's category.
-     */
-    private List<com.visionmapping.dto.request.ObstacleHelperLinkRequest> helperLinks(@org.jspecify.annotations.Nullable Long partnerId,
-                                                                                      @org.jspecify.annotations.Nullable ObstacleType type) {
-        if (partnerId == null) {
-            return List.of();
-        }
-        com.visionmapping.entity.Helper helper = helperService.helperForPartner(lookup.partner(partnerId),
-                type == null ? ObstacleType.OTHER : type);
-        return List.of(new com.visionmapping.dto.request.ObstacleHelperLinkRequest(helper.getId(),
-                com.visionmapping.entity.enums.HelpStatus.TO_ASK, null));
     }
 }

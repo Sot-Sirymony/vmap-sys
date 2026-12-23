@@ -17,7 +17,8 @@ import lombok.NoArgsConstructor;
 
 /**
  * V31 v1 step 3 (DC-FR-48, D-31-9): how often the participant reviews one
- * dream. weeklyDay is MON to SUN and monthlyDay 1 to 28; empty means no review
+ * dream. weeklyDay is MON to SUN and monthlyDay 1 to 28, or 31 for the last day of the
+ * month (V76); empty means no review
  * of that kind. Changed only through {@link #change}.
  */
 @Getter

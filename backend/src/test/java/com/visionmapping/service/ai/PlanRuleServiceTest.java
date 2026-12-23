@@ -10,6 +10,7 @@ import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
 import com.visionmapping.dto.response.AiPlanResponses.DraftIssue;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
+import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.VisionStepRepository;
@@ -143,6 +144,97 @@ class PlanRuleServiceTest {
         PlanRuleService.Report confirmed = service.evaluate(user, dream(TODAY.plusDays(50)),
                 new PlanDraftContent(List.of(approvedGoal), null, null, null, false, "READY", null, false, null), TODAY);
         assertThat(kinds(confirmed)).doesNotContain("AI_UNCHANGED");
+    }
+
+    /** V76 (FR-76-03): steps that wait for each other are named; a step outside the loop is not. */
+    @Test
+    void stepsWaitingForEachOtherAreNamed() {
+        DraftStep first = step("s1", "Write", TODAY.plusDays(10), "s2", List.of());
+        DraftStep second = step("s2", "Review", TODAY.plusDays(10), "s1", List.of());
+        DraftStep outside = step("s3", "Send", TODAY.plusDays(12), "s2", List.of());
+        DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
+                null, false, false, List.of(first, second, outside), true);
+        PlanRuleService.Report report = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null, false, null), TODAY);
+        assertThat(report.issues()).filteredOn(issue -> "WAITS_IN_LOOP".equals(issue.kind())).extracting(DraftIssue::itemKey)
+                .containsExactly("s1", "s2");
+        assertThat(PlanRuleService.savedStepId("saved:12")).contains(12L);
+        assertThat(PlanRuleService.savedStepId("s12")).isEmpty();
+        assertThat(PlanRuleService.savedStepId(null)).isEmpty();
+    }
+
+    /** V76 (FR-76-25): a task that can't start yet needs a note, and a missing helper is advice. */
+    @Test
+    void aTaskThatCannotStartYetIsReadAsBlocked() {
+        PlanDraftContent.DraftGapHelper aunt = new PlanDraftContent.DraftGapHelper("h1", 4L, null, null, "Aunt Mary", null, null, null, false);
+        List<DraftTask> tasks = List.of(waiting("t1", gap("a key", ObstacleType.PARTNER, List.of(aunt), null, false)),
+                waiting("t2", gap("a key", ObstacleType.PARTNER, List.of(), null, false)),
+                waiting("t3", gap(" ", ObstacleType.PARTNER, List.of(aunt), null, false)));
+        DraftStep step = new DraftStep("s1", null, "Book", null, "Me", TODAY.plusDays(10), Priority.MEDIUM, true, null, null, false, false,
+                tasks, null, null, null, false);
+        DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
+                null, false, false, List.of(step), true);
+        PlanRuleService.Report report = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null, false, null), TODAY);
+        assertThat(report.issues()).filteredOn(issue -> "GAP_NO_HELPER".equals(issue.kind()))
+                .singleElement().satisfies(issue -> {
+                    assertThat(issue.itemKey()).isEqualTo("t2");
+                    assertThat(issue.level()).isEqualTo("INFO");
+                });
+        assertThat(report.issues()).filteredOn(issue -> "BLOCKED_NO_REASON".equals(issue.kind()))
+                .extracting(DraftIssue::itemKey).containsExactly("t3");
+    }
+
+    private static DraftTask waiting(String key, PlanDraftContent.DraftGap gap) {
+        return new DraftTask(key, "Book " + key, "Me", TODAY.plusDays(5), Priority.MEDIUM, null, null, false, false, null, null, false,
+                null, gap, false, false);
+    }
+
+    /** V76 (FR-76-15): R-06 reads the gaps; no helper yet is advice; a suggested gap counts only once approved. */
+    @Test
+    void gapsAreCheckedAndNeverFailForAMissingHelper() {
+        PlanDraftContent.DraftGapHelper aunt = new PlanDraftContent.DraftGapHelper("h1", 4L, null, null, "Aunt Mary", null, null, null, false);
+        DraftStep noHelper = withGaps("s1", null, gap("a laptop", ObstacleType.MONEY, List.of(), null, false));
+        DraftStep helped = withGaps("s2", null, gap("a laptop", ObstacleType.MONEY, List.of(aunt), null, false));
+        DraftStep noKind = withGaps("s3", null, gap(" ", null, List.of(), null, false));
+        DraftStep suggested = withGaps("s4", "MISSING", gap("a mentor", ObstacleType.PARTNER, List.of(), 9L, false));
+        DraftStep ready = withGaps("s5", "YES");
+        DraftStep approved = withGaps("s6", "MISSING", gap("time", ObstacleType.TIME, List.of(), 9L, true));
+        DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
+                null, false, false, List.of(noHelper, helped, noKind, suggested, ready, approved), true);
+        PlanRuleService.Report report = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(goal), null, null, null, false, "READY", null, false, null), TODAY);
+        assertThat(report.issues()).filteredOn(issue -> !"R-02".equals(issue.rule()))
+                .extracting(issue -> issue.itemKey() + " " + issue.kind() + " " + issue.level())
+                .containsExactly("s1 GAP_NO_HELPER INFO", "s3 GAP_NO_NOTE MUST", "s3 GAP_NO_KIND SHOULD", "s4 MISSING_RESOURCE INFO",
+                        "s6 GAP_NO_HELPER INFO");
+    }
+
+    /** V76 (FR-76-51, D-76-9): a new helper or a risk without a name is a MUST on the server too; a gap's note is under R-03. */
+    @Test
+    void helpersAndRisksWithoutANameAreMustFails() {
+        PlanDraftContent.DraftGapHelper unnamed = new PlanDraftContent.DraftGapHelper("h1", null, null, null, " ", null, null, null, false);
+        DraftStep step = withGaps("s1", "MISSING", gap("a laptop", ObstacleType.MONEY, List.of(unnamed), null, false),
+                gap(" ", ObstacleType.MONEY, List.of(unnamed), null, false));
+        DraftGoal goal = new DraftGoal("g1", null, "Write the note", null, "Draft done", TODAY.plusDays(30), Priority.HIGH, false,
+                null, false, false, List.of(step), true);
+        PlanDraftContent.DraftRisk risk = new PlanDraftContent.DraftRisk("r1", "", null, null, null, null, "s1", null, false, null, false);
+        PlanDraftContent.DraftHelper helper = new PlanDraftContent.DraftHelper("w1", "", null, " ", null, null, null, null, false);
+        PlanRuleService.Report report = service.evaluate(user, dream(TODAY.plusDays(50)),
+                new PlanDraftContent(List.of(goal), null, List.of(helper), List.of(risk), false, "READY", null, false, null), TODAY);
+        assertThat(report.issues()).filteredOn(issue -> "MUST".equals(issue.level()))
+                .extracting(issue -> issue.rule() + " " + issue.kind() + " " + issue.itemKey())
+                .containsExactly("R-03 GAP_NO_NOTE s1", "R-06 HELPER_NO_NAME s1", "R-03 RISK_NO_TITLE r1", "R-06 HELPER_NO_NAME w1");
+    }
+
+    private static PlanDraftContent.DraftGap gap(String note, ObstacleType kind, List<PlanDraftContent.DraftGapHelper> helpers,
+                                                 Long requestId, boolean approved) {
+        return new PlanDraftContent.DraftGap("p-" + note, kind, note, false, helpers, null, null, null, false, requestId, false, approved);
+    }
+
+    private static DraftStep withGaps(String key, String answer, PlanDraftContent.DraftGap... gaps) {
+        return new DraftStep(key, null, "Step " + key, null, "Me", TODAY.plusDays(10), Priority.MEDIUM, false, null, null, false, false,
+                List.of(), null, null, null, false, null, answer, List.of(gaps));
     }
 
     private static DraftStep step(String key, String title, LocalDate date, String after, List<DraftTask> tasks) {

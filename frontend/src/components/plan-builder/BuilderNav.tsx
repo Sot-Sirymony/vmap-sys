@@ -26,7 +26,8 @@ function markText(mark: StageMark) {
   return tr('To do');
 }
 
-const markColor = (mark: StageMark) => (mark.state === 'fix' ? 'warning.main' : mark.state === 'done' ? 'success.main' : 'text.secondary');
+// V76 (NFR-76-02): the words carry the status; green and orange text were too pale to read on a light page.
+const markColor = (mark: StageMark) => (mark.state === 'fix' ? 'text.primary' : 'text.secondary');
 
 /**
  * V53 (FR-53-02, FR-53-03, NFR-53-02): the six stages as a list, the current
@@ -103,7 +104,7 @@ export function ProgressLine({ stage, fixCount, onOpenFixes, saveState, savedAt,
           {tr('{count} to fix', { count: fixCount })}
         </MuiButton>
       ) : (
-        <Typography variant="body2" color="success.main">{tr('Nothing to fix')}</Typography>
+        <Typography variant="body2" color="text.secondary">{tr('Nothing to fix')}</Typography>
       )}
       <Box role="status" aria-live="polite" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         {saveState === 'saving' && <Typography variant="caption" color="text.secondary">{tr('Saving…')}</Typography>}
@@ -168,7 +169,7 @@ export function ThingsToFix({ open, problems, onClose, onShowMe }: {
                     {problem.title ? <strong>{`${problem.title}: `}</strong> : null}{tr(problem.message, problem.values)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {problem.level === 'error' ? tr('Must fix') : tr('Worth a look')}
+                    {problem.level === 'error' ? tr('Needs fixing') : tr('Your call')}
                   </Typography>
                   {problem.stage !== 'REVIEW' && (
                     <Box><Button variant="secondary" onClick={() => onShowMe(problem)}>{tr('Show me')}</Button></Box>

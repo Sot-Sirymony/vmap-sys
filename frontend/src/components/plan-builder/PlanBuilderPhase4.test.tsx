@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -77,7 +77,7 @@ describe('Build my plan, phase 4', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Suggest tasks' }));
     expect(suggestTasks).toHaveBeenCalledWith('t', 31, 'en', { answers: [] });
-    expect(await screen.findByText('Call bank B')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Call bank B')).toBeInTheDocument();
     const container = draft().goals[0].steps[0];
     expect(container).toMatchObject({ existingId: 31 });
     expect(container.tasks.map((task) => task.title)).toEqual(['Call bank A', 'Call bank B']);
@@ -95,12 +95,13 @@ describe('Build my plan, phase 4', () => {
     expect(suggestDraftStepTasks).toHaveBeenCalledWith('t', 5, 'en', expect.objectContaining({
       goalTitle: 'Save', stepTitle: 'Visit banks', stepTargetDate: '2027-01-30',
     }), { answers: [] });
-    expect(await screen.findByText('Call bank A')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Another option' }));
+    expect(await screen.findByDisplayValue('Call bank A')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More for Call bank A' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Another option' }));
     expect(suggestDraftStepTasks).toHaveBeenLastCalledWith('t', 5, 'en', expect.anything(),
       expect.objectContaining({ refine: 'ANOTHER', replace: ['Call bank A'] }));
-    expect(await screen.findByText('Email bank A')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Email bank A')).toBeInTheDocument();
     expect(draft().goals[0].steps[0].tasks.map((task) => task.title)).toEqual(['Email bank A']);
-    expect(within(document.body).queryByText('Call bank A')).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Call bank A')).not.toBeInTheDocument();
   });
 });

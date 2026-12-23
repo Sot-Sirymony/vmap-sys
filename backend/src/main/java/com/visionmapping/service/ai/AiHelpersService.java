@@ -17,6 +17,7 @@ import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.repository.FearEntryRepository;
 import com.visionmapping.repository.PartnerRepository;
+import com.visionmapping.service.GapStepService;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.HelperCategories;
 import java.util.ArrayList;
@@ -52,16 +53,6 @@ public class AiHelpersService {
     static final int MAX_MATCHES = 3;
     static final int MAX_FEARS = 5;
 
-    /** CLAUDE.md: which kind of partner fits which gap. */
-    static final Map<ObstacleType, PartnerSupportType> HELPER_FOR_GAP = Map.of(
-            ObstacleType.KNOWLEDGE, PartnerSupportType.MENTOR,
-            ObstacleType.SKILL, PartnerSupportType.TECHNICAL,
-            ObstacleType.TIME, PartnerSupportType.COLLEAGUE,
-            ObstacleType.MONEY, PartnerSupportType.FINANCIAL,
-            ObstacleType.MOTIVATION, PartnerSupportType.EMOTIONAL,
-            ObstacleType.DECISION, PartnerSupportType.ADVISOR,
-            ObstacleType.PARTNER, PartnerSupportType.ADVISOR,
-            ObstacleType.SYSTEM, PartnerSupportType.TECHNICAL);
     // V38 (D-38-6): the shared labels. Partner and System keep a person's label,
     // because the suggestion here becomes a partner.
     static final Map<ObstacleType, String> HELPER_LABEL = Map.of(
@@ -155,7 +146,8 @@ public class AiHelpersService {
                 continue;
             }
             ObstacleType type = obstacleType(risk.obstacleType());
-            PartnerSupportType helper = HELPER_FOR_GAP.getOrDefault(type, PartnerSupportType.OTHER);
+            // V76 (FR-76-11): the one server map (D-31-8).
+            PartnerSupportType helper = GapStepService.supportFor(type);
             risks.add(new RiskSuggestion(limit(risk.title(), 220), limit(risk.description(), 3000), type.name(),
                     severity(risk.severity()), limit(risk.solution(), 3000), knownKey(risk.forKey(), stepKeys), helper.name(),
                     HELPER_LABEL.get(type), request.useFears() && risk.fromFears()));

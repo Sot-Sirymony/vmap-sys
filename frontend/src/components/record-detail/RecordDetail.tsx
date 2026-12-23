@@ -53,6 +53,7 @@ import { STUCK_ACTIONS } from '../../utils/terms';
 import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
 import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
 import { TaskChecklist } from './TaskChecklist';
+import { byStepOrder } from '../../utils/taskOrder';
 import { ICON_SIZE } from '../../design/sizes';
 
 export type RecordKind = 'task' | 'step' | 'goal';
@@ -377,7 +378,7 @@ export function RecordDetail({
   const status = record.status as WorkStatus;
 
   /* ---------- child records (hidden when there are none) ---------- */
-  const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && !item.archived) : [];
+  const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && !item.archived).sort(byStepOrder) : [];
   const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && !item.archived) : [];
   const obstacles = plan.obstacles.filter((item) => !item.archived && (
     kind === 'task' ? item.relatedTaskId === id : kind === 'step' ? item.relatedStepId === id : item.relatedGoalId === id));

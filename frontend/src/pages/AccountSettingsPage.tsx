@@ -16,6 +16,7 @@ import { AiConsentCard } from '../components/common/AiConsentCard';
 import { AssistantPermissionsCard } from '../components/ai/assistant/AssistantPermissionsCard';
 import { CohortCard } from '../components/common/CohortCard';
 import { ConnectedAppsCard } from '../components/common/ConnectedAppsCard';
+import { PlanHoursCard } from '../components/common/PlanHoursCard';
 import { ReminderSettingsCard } from '../components/common/ReminderSettingsCard';
 import { SignInMethodsCard } from '../components/common/SignInMethodsCard';
 import { MyRoleCard } from '../components/common/MyRoleCard';
@@ -129,6 +130,8 @@ export function AccountSettingsPage() {
         <AssistantPermissionsCard token={token} />
 
         <ConnectedAppsCard token={token} />
+
+        <PlanHoursCard token={token} />
 
         <ReminderSettingsCard token={token} />
 

@@ -7,7 +7,7 @@ import { listGoals } from '../api/goalApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listSteps } from '../api/stepApi';
 import { listVisionAreas } from '../api/visionAreaApi';
-import { archiveTask, permanentlyDeleteTask, createTask, listTasks, planTasksWeek, reorderTaskList, restoreTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { archiveTask, permanentlyDeleteTask, createTask, listTasks, planTasksWeek, reorderTaskList, reorderTasks, restoreTask, updateTask, updateTaskStatus } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
@@ -69,6 +69,7 @@ import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { byStepOrder } from '../utils/taskOrder';
 import { ICON_SIZE } from '../design/sizes';
 
 const columns: WorkStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING', 'BLOCKED', 'COMPLETED', 'PAUSED'];
@@ -519,6 +520,9 @@ export function TasksBoardPage() {
     ? goals.filter((goal) => String(goal.dreamId) === filterDreamId)
     : goals;
 
+  // V76 (FR-76-28): one step's tasks show in the step's own order, as on the vision map.
+  const inOrder = filterStepId ? byStepOrder<TaskItem> : byListOrder;
+  const inView = (task: TaskItem) => !task.archived && (!filterStepId || String(task.stepId) === filterStepId);
   const visibleTasks = crud.items.filter((task) => {
     if (filterStepId && String(task.stepId) !== filterStepId) {
       return false;
@@ -572,12 +576,12 @@ export function TasksBoardPage() {
       }
     }
     return true;
-  }).sort(byListOrder);
+  }).sort(inOrder);
 
   // "#1, #2…": each active task's place in the overall order, so numbers run
   // 1..N even before the first drag (unordered tasks follow, oldest first).
   const orderNumber = new Map(
-    crud.items.filter((task) => !task.archived).sort(byListOrder).map((task, index) => [task.id, index + 1]),
+    crud.items.filter(inView).sort(inOrder).map((task, index) => [task.id, index + 1]),
   );
 
   // FR-57.4-style: only letters actually in use are offered, so the dropdown
@@ -594,8 +598,8 @@ export function TasksBoardPage() {
       return;
     }
     const orderedIds = crud.items
-      .filter((item) => !item.archived)
-      .sort(byListOrder)
+      .filter(inView)
+      .sort(inOrder)
       .map((item) => item.id);
     const fromIndex = orderedIds.indexOf(draggedId);
     const toIndex = orderedIds.indexOf(targetId);
@@ -606,7 +610,7 @@ export function TasksBoardPage() {
     nextOrder.splice(fromIndex, 1);
     nextOrder.splice(toIndex, 0, draggedId);
     try {
-      await reorderTaskList(token, nextOrder);
+      await (filterStepId ? reorderTasks(token, Number(filterStepId), nextOrder) : reorderTaskList(token, nextOrder));
       await crud.reload();
     } catch (reorderError) {
       crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder tasks.'));

@@ -3,68 +3,66 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
-import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { savePlanCapacity } from '../../api/aiPlanApi';
+import { getReminderSettings } from '../../api/accountApi';
 import { getReviewRhythm } from '../../api/reviewApi';
-import { formatDate, formatMonth } from '../../i18n/formatDate';
+import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
-import type { PlanCapacity, PlanDraftContent, ReviewRhythmChoice, Weekday } from '../../types/vision';
+import type { PlanDraftContent, ReviewRhythmChoice, Weekday } from '../../types/vision';
 import { Button } from '../common/Button';
-import { type DraftUpdate, defaultRhythm, overloadedWeeks, spreadDates } from './draftModel';
+import { type DraftUpdate, LAST_DAY, defaultRhythm, nextReviews, planMonths } from './draftModel';
+import { WEEKDAYS } from './PlanHours';
 
-const day = (value: string) => formatDate(new Date(`${value}T00:00:00`), { year: true });
+const ON_TODAY = 'On Today and Reviews; in your reminder email if reminders are on.';
+const ON_REVIEWS = 'On Reviews; in your reminder email if reminders are on.';
 
-const WEEKDAYS: { id: Weekday; label: string }[] = [
-  { id: 'MON', label: 'Monday' }, { id: 'TUE', label: 'Tuesday' }, { id: 'WED', label: 'Wednesday' }, { id: 'THU', label: 'Thursday' },
-  { id: 'FRI', label: 'Friday' }, { id: 'SAT', label: 'Saturday' }, { id: 'SUN', label: 'Sunday' },
-];
-
-type Props = {
+type Props = Readonly<{
   content: PlanDraftContent;
   onChange: (update: DraftUpdate) => void;
   dreamId: number;
   dreamDate?: string | null;
   token: string;
-  capacity: PlanCapacity | null;
-  onCapacityChange: (capacity: PlanCapacity) => void;
-  today?: Date;
-};
+  today: Date;
+}>;
 
 /**
- * V31 v1 step 3 (BRD 31 stage 8, DC-FR-46 to DC-FR-49): the weekly load with
- * Spread the dates (PB-FR-16), a month-by-month preview of the new work, and
- * the review rhythm. The rhythm starts from the dream's saved one, or from the
- * suggestion for the plan's length; it is kept in the draft and saved with the
- * plan. The coach never moves a date by itself.
+ * V31 v1 step 3 (DC-FR-48, DC-FR-49), V76 (FR-76-39, FR-76-40): when to look
+ * back. The rhythm starts from the dream's saved one, or from the suggestion
+ * for the plan's length; it is kept in the draft and saved with the plan.
+ * Reminder emails are only shown here, never turned on (D-31-9).
  */
-export function ScheduleStage({ content, onChange, dreamId, dreamDate, token, capacity, onCapacityChange, today = new Date() }: Props) {
+export function ScheduleStage({ content, onChange, dreamId, dreamDate, token, today }: Props) {
   const rhythm = content.reviewRhythm;
   const [loaded, setLoaded] = useState(rhythm != null);
+  const [reminders, setReminders] = useState<boolean | null>(null);
+  const suggested = defaultRhythm(content, dreamDate, today);
+
+  useEffect(() => {
+    let cancelled = false;
+    getReminderSettings(token).then((settings) => !cancelled && setReminders(settings.enabled)).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
     if (loaded) {
       return undefined;
     }
     let cancelled = false;
+    const start = (saved: ReviewRhythmChoice | null) => {
+      if (!cancelled) {
+        onChange((draft) => (draft.reviewRhythm ? draft : { ...draft, reviewRhythm: saved ?? defaultRhythm(draft, dreamDate, today) }));
+        setLoaded(true);
+      }
+    };
     getReviewRhythm(token, dreamId)
-      .then((saved) => {
-        if (!cancelled) {
-          const start: ReviewRhythmChoice = saved
-            ? { daily: saved.daily, weeklyDay: saved.weeklyDay ?? null, monthlyDay: saved.monthlyDay ?? null, quarterly: saved.quarterly }
-            : defaultRhythm(content, dreamDate, today);
-          onChange((draft) => (draft.reviewRhythm ? draft : { ...draft, reviewRhythm: start }));
-          setLoaded(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          onChange((draft) => (draft.reviewRhythm ? draft : { ...draft, reviewRhythm: defaultRhythm(draft, dreamDate, today) }));
-          setLoaded(true);
-        }
-      });
+      .then((saved) => start(saved
+        ? { daily: saved.daily, weeklyDay: saved.weeklyDay ?? null, monthlyDay: saved.monthlyDay ?? null, quarterly: saved.quarterly } : null))
+      .catch(() => start(null));
     return () => {
       cancelled = true;
     };
@@ -72,156 +70,85 @@ export function ScheduleStage({ content, onChange, dreamId, dreamDate, token, ca
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, token, dreamId]);
 
-  const setRhythm = (patch: Partial<ReviewRhythmChoice>) =>
-    onChange((draft) => ({ ...draft, reviewRhythm: { ...(draft.reviewRhythm ?? defaultRhythm(draft, dreamDate, today)), ...patch } }));
+  if (!rhythm) {
+    return null;
+  }
+  const set = (patch: Partial<ReviewRhythmChoice>) => onChange((draft) => ({ ...draft, reviewRhythm: { ...(draft.reviewRhythm ?? suggested), ...patch } }));
+  const next = nextReviews(rhythm, today);
+  const none = !rhythm.daily && !rhythm.weeklyDay && !rhythm.monthlyDay && !rhythm.quarterly;
+  const isSuggested = rhythm.daily === suggested.daily && (rhythm.weeklyDay ?? null) === (suggested.weeklyDay ?? null)
+    && (rhythm.monthlyDay ?? null) === (suggested.monthlyDay ?? null) && rhythm.quarterly === suggested.quarterly;
+  const months = Math.max(1, Math.round(planMonths(content, dreamDate, today)));
+  const use = <Button variant="secondary" onClick={() => set(suggested)}>{tr('Use the suggested rhythm')}</Button>;
 
   return (
-    <Stack spacing={3}>
-      <Box component="section" aria-label={tr('Your week')}>
-        <Typography variant="subtitle1" component="h3" sx={{ mb: 1 }}>{tr('Your week')}</Typography>
-        <CapacityCheck content={content} onChange={onChange} capacity={capacity} onCapacityChange={onCapacityChange} token={token} />
-      </Box>
-
-      <Box component="section" aria-label={tr('When the new work falls')}>
-        <Typography variant="subtitle1" component="h3" sx={{ mb: 1 }}>{tr('When the new work falls')}</Typography>
-        <MonthPreview content={content} />
-      </Box>
-
-      <Box component="section" aria-label={tr('Review rhythm')}>
-        <Typography variant="subtitle1" component="h3" sx={{ mb: 0.5 }}>{tr('Review rhythm')}</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {tr('How often you will look back at this dream. Due reviews show on the Reviews page, and in your reminder email if reminders are on.')}
-        </Typography>
-        {rhythm && (
-          <Stack spacing={1}>
-            <FormControlLabel control={<Checkbox checked={rhythm.daily} onChange={(event) => setRhythm({ daily: event.target.checked })} />}
-              label={tr('A two-minute check-in every day')} />
-            <TextField select size="small" label={tr('Weekly review on')} value={rhythm.weeklyDay ?? ''} sx={{ maxWidth: 260 }}
-              onChange={(event) => setRhythm({ weeklyDay: (event.target.value || null) as Weekday | null })}>
-              <MenuItem value="">{tr('No weekly review')}</MenuItem>
-              {WEEKDAYS.map((item) => <MenuItem key={item.id} value={item.id}>{tr(item.label)}</MenuItem>)}
-            </TextField>
-            <TextField select size="small" label={tr('Monthly review on day')} value={rhythm.monthlyDay ?? ''} sx={{ maxWidth: 260 }}
-              onChange={(event) => setRhythm({ monthlyDay: event.target.value === '' ? null : Number(event.target.value) })}>
-              <MenuItem value="">{tr('No monthly review')}</MenuItem>
-              {Array.from({ length: 28 }, (_, index) => index + 1).map((value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}
-            </TextField>
-            <FormControlLabel control={<Checkbox checked={rhythm.quarterly} onChange={(event) => setRhythm({ quarterly: event.target.checked })} />}
-              label={tr('A review every quarter')} />
-            <Box>
-              <Button variant="secondary" onClick={() => setRhythm(defaultRhythm(content, dreamDate, today))}>{tr('Use the suggested rhythm')}</Button>
-            </Box>
-          </Stack>
-        )}
-      </Box>
-    </Stack>
-  );
-}
-
-/** DC-FR-47: how many new goals, steps and tasks fall due in each month. */
-export function monthCounts(content: PlanDraftContent): { month: string; count: number }[] {
-  const counts = new Map<string, number>();
-  const add = (date?: string | null) => {
-    if (date) {
-      counts.set(date.slice(0, 7), (counts.get(date.slice(0, 7)) ?? 0) + 1);
-    }
-  };
-  for (const goal of content.goals) {
-    if (goal.existingId == null) {
-      add(goal.targetDate);
-    }
-    for (const step of goal.steps) {
-      if (step.existingId == null) {
-        add(step.targetDate);
-      }
-      step.tasks.forEach((task) => add(task.dueDate));
-    }
-  }
-  return [...counts.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([month, count]) => ({ month, count }));
-}
-
-function MonthPreview({ content }: { content: PlanDraftContent }) {
-  const months = monthCounts(content);
-  const most = Math.max(1, ...months.map((item) => item.count));
-  if (months.length === 0) {
-    return <Typography variant="body2" color="text.secondary">{tr('Nothing new has a date yet.')}</Typography>;
-  }
-  return (
-    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.5 }}>
-      {months.map((item) => (
-        <Box component="li" key={item.month} sx={{ display: 'grid', gridTemplateColumns: '7rem 1fr 3rem', gap: 1, alignItems: 'center' }}>
-          <Typography variant="body2">{formatMonth(new Date(`${item.month}-01T00:00:00`))}</Typography>
-          <Box sx={{ height: 10, borderRadius: 'var(--style-radius-control)', bgcolor: 'primary.main', width: `${(item.count / most) * 100}%`, minWidth: 6 }} />
-          <Typography variant="body2" color="text.secondary">{item.count}</Typography>
-        </Box>
-      ))}
-    </Box>
-  );
-}
-
-/** PB-FR-16: hours a week, and weeks where the draft adds more work than that. */
-export function CapacityCheck({ content, onChange, capacity, onCapacityChange, token }: {
-  content: PlanDraftContent;
-  onChange: (update: DraftUpdate) => void;
-  capacity: PlanCapacity | null;
-  onCapacityChange: (capacity: PlanCapacity) => void;
-  token: string;
-}) {
-  const [hours, setHours] = useState(capacity?.hoursPerWeek != null ? String(capacity.hoursPerWeek) : '');
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
-  const planned = capacity?.planned ?? [];
-  const perWeek = capacity?.hoursPerWeek ?? null;
-  const weeks = overloadedWeeks(content, planned, perWeek);
-
-  async function save() {
-    const value = hours.trim() === '' ? null : Number(hours);
-    if (value === (perWeek ?? null) || (value != null && (Number.isNaN(value) || value < 0.5 || value > 100))) {
-      return;
-    }
-    setError('');
-    try {
-      onCapacityChange(await savePlanCapacity(token, value));
-    } catch (saveError) {
-      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save your hours.'));
-    }
-  }
-
-  function spread() {
-    if (!perWeek) {
-      return;
-    }
-    const result = spreadDates(content, planned, perWeek);
-    onChange(result.content);
-    setNotice(result.moved > 0
-      ? tr('Moved {count} item(s) a week or more later.', { count: result.moved })
-      : tr('Nothing could move without going past its step or goal date. Change the dates or hours yourself.'));
-  }
-
-  return (
-    <Box sx={{ display: 'grid', gap: 1 }}>
-      <TextField size="small" type="number" label={tr('Hours a week you have for your plans')} value={hours} sx={{ maxWidth: 320 }}
-        slotProps={{ htmlInput: { min: 0.5, max: 100, step: 0.5 } }} helperText={tr('Optional. Used to flag weeks with too much work.')}
-        onChange={(event) => setHours(event.target.value)} onBlur={() => void save()} />
-      {error && <Alert severity="error">{error}</Alert>}
-      {weeks.length > 0 && (
-        <Alert severity="warning" action={<Button variant="secondary" onClick={spread}>{tr('Spread the dates')}</Button>}>
-          <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-            {tr('These weeks have more work than your {hours} hours:', { hours: perWeek ?? 0 })}
+    <Box component="section" aria-labelledby="pb-rhythm" sx={{ display: 'grid', gap: 1 }}>
+      <Typography id="pb-rhythm" variant="subtitle2" component="h4">{tr('When you will look back')}</Typography>
+      {!none && (
+        <Box sx={{ display: 'flex', columnGap: 1, rowGap: 0.5, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">
+            {isSuggested ? tr('Suggested for a {n}-month plan.', { n: months }) : tr('You chose your own rhythm.')}
           </Typography>
-          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-            {weeks.map((week) => (
-              <Typography component="li" variant="body2" key={week.weekStart}>
-                {tr('Week of {date}: {total} h ({draft} h new in this draft)', {
-                  date: day(week.weekStart), total: Math.round(week.total * 10) / 10, draft: Math.round(week.draft * 10) / 10,
-                })}
-              </Typography>
-            ))}
-          </Box>
-        </Alert>
+          {!isSuggested && use}
+        </Box>
       )}
-      {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        <ReviewRow what={tr('Close the day on Today, about 2 minutes.')} where={ON_TODAY} next={next.daily}>
+          <FormControlLabel control={<Checkbox checked={rhythm.daily} onChange={(event) => set({ daily: event.target.checked })} />}
+            label={tr('Daily check-in')} />
+        </ReviewRow>
+        <ReviewRow where={ON_TODAY} next={next.weekly}>
+          <TextField select size="small" fullWidth label={tr('Weekly review')} value={rhythm.weeklyDay ?? ''}
+            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+            onChange={(event) => set({ weeklyDay: (event.target.value || null) as Weekday | null })}>
+            <MenuItem value="">{tr('No weekly review')}</MenuItem>
+            {WEEKDAYS.map((item) => <MenuItem key={item.id} value={item.id}>{tr(item.label)}</MenuItem>)}
+          </TextField>
+        </ReviewRow>
+        <ReviewRow where={ON_REVIEWS} next={next.monthly}>
+          <TextField select size="small" fullWidth label={tr('Monthly review')} value={rhythm.monthlyDay ?? ''}
+            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+            onChange={(event) => set({ monthlyDay: Number(event.target.value) || null })}>
+            <MenuItem value="">{tr('No monthly review')}</MenuItem>
+            {Array.from({ length: 28 }, (_, index) => index + 1).map((value) => <MenuItem key={value} value={value}>{tr('Day {day}', { day: value })}</MenuItem>)}
+            <MenuItem value={LAST_DAY}>{tr('Last day')}</MenuItem>
+          </TextField>
+        </ReviewRow>
+        <ReviewRow where={ON_REVIEWS} next={next.quarterly}>
+          <FormControlLabel control={<Checkbox checked={rhythm.quarterly} onChange={(event) => set({ quarterly: event.target.checked })} />}
+            label={tr('Quarterly review')} />
+        </ReviewRow>
+      </Box>
+      {none && (
+        <Alert severity="info" action={use}>{tr('No reviews chosen. Looking back once a week helps most plans stay on track.')}</Alert>
+      )}
+      {reminders !== null && (
+        <Typography variant="body2">
+          {reminders ? tr('Reminder emails: on') : (
+            <>
+              {tr('Reminder emails: off')}{' · '}
+              <Link href="/settings/account" target="_blank" rel="noopener" aria-label={`${tr('Turn on in Settings')} ${tr('(opens in a new tab)')}`}>
+                {tr('Turn on in Settings')}
+              </Link>
+            </>
+          )}
+        </Typography>
+      )}
     </Box>
   );
 }
 
+/** One kind of review: its choice, what it is, where it shows and when it is next. */
+function ReviewRow({ what, where, next, children }: Readonly<{ what?: string; where: string; next?: Date; children: React.ReactNode }>) {
+  return (
+    <Box component="li" sx={{ display: 'grid', columnGap: 2, rowGap: 0.5, alignItems: 'center', py: 1, borderTop: 1, borderColor: 'divider',
+      gridTemplateColumns: { xs: '1fr', sm: '240px minmax(0, 1fr)' } }}>
+      <Box>{children}</Box>
+      <Box>
+        {what && <Typography variant="body2">{what}</Typography>}
+        <Typography variant="caption" color="text.secondary" component="div">{tr(where)}</Typography>
+        {next && <Typography variant="body2">{tr('Next: {date}', { date: formatDate(next, { weekday: true, year: true }) })}</Typography>}
+      </Box>
+    </Box>
+  );
+}

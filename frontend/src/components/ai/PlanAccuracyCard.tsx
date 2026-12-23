@@ -16,7 +16,7 @@ import { getPlanAccuracy } from '../../api/aiPlanApi';
 import { tr } from '../../i18n/translate';
 import type { PlanAccuracyMetrics } from '../../types/vision';
 import { Loading } from '../common/Loading';
-import { RULE_NAMES } from '../plan-builder/ReviewStage';
+import { RULE_NAMES } from '../plan-builder/reviewList';
 
 const percent = (value?: number | null) => (value === null || value === undefined ? '–' : `${Math.round(value * 100)}%`);
 

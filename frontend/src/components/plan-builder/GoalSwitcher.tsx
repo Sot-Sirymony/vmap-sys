@@ -44,7 +44,7 @@ export function GoalSwitcher({ goals, activeKey, onChoose, countLabel, children 
                   <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {`${position + 1}. ${item.goal.title || tr('Untitled goal')}`}
                   </Box>
-                  <Box component="span" sx={{ ml: 1, opacity: 0.8, whiteSpace: 'nowrap' }}>{`· ${mark}`}</Box>
+                  <Box component="span" sx={{ ml: 1, whiteSpace: 'nowrap' }}>{`· ${mark}`}</Box>
                 </MuiButton>
               </Box>
             );

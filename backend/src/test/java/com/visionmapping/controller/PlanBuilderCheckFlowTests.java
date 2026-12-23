@@ -176,10 +176,16 @@ class PlanBuilderCheckFlowTests {
         send(put("/api/ai/plan/capacity"), user, Map.of("hoursPerWeek", 5)).andExpect(status().isOk());
         JsonNode capacity = read(mockMvc.perform(get("/api/ai/plan/capacity").header("Authorization", "Bearer " + user)));
         assertThat(capacity.get("hoursPerWeek").asDouble()).isEqualTo(5.0);
-        assertThat(capacity.get("planned")).hasSize(1);
-        assertThat(capacity.get("planned").get(0).get("weekStart").asString()).isEqualTo(due.with(DayOfWeek.MONDAY).toString());
-        // Tasks count; a step with tasks does not count again; a step without tasks does.
-        assertThat(capacity.get("planned").get(0).get("hours").asDouble()).isEqualTo(6.5);
+        assertThat(capacity.get("workDays").valueStream().map(JsonNode::asString)).containsExactly("MON", "TUE", "WED", "THU", "FRI");
+        // Tasks count; a step with tasks does not count again; a step without tasks does. V76 (D-76-6): over the weeks to the due date.
+        double hours = capacity.get("planned").valueStream().mapToDouble(week -> week.get("hours").asDouble()).sum();
+        assertThat(hours).isBetween(6.3, 6.7);
+        assertThat(capacity.get("planned").size()).isBetween(2, 3);
+        // V76 (FR-76-34): the days are kept when only the hours change.
+        send(put("/api/ai/plan/capacity"), user, Map.of("hoursPerWeek", 5, "workDays", List.of("SUN", "MON")))
+                .andExpect(jsonPath("$.workDays.length()").value(2));
+        send(put("/api/ai/plan/capacity"), user, Map.of("hoursPerWeek", 6)).andExpect(jsonPath("$.workDays[1]").value("SUN"));
+        send(put("/api/ai/plan/capacity"), user, Map.of("hoursPerWeek", 6, "workDays", List.of("DAY"))).andExpect(status().isBadRequest());
         send(put("/api/ai/plan/capacity"), user, Map.of("hoursPerWeek", 500)).andExpect(status().isBadRequest());
 
         String other = consented(email("capacity-other"));
