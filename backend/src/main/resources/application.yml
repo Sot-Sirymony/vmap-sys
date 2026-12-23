@@ -12,7 +12,8 @@ spring:
   # 30-second default; the Claude client itself gives up after 60 seconds.
   mvc:
     async:
-      request-timeout: 120s
+      # V90 (RC-7): a reply of the assistant may take several long steps.
+      request-timeout: 300s
   # V33 (D-33-9): a paged list answers at most 200 rows, whatever size is asked for.
   data:
     web:

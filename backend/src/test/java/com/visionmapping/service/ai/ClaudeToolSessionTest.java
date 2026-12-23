@@ -112,6 +112,63 @@ class ClaudeToolSessionTest {
         assertThat(session.next(piece -> { }).cutShort()).isTrue();
     }
 
+    /** V90 (FR-90-05): the whole call runs, the cut one is dropped, and Claude is told. */
+    @Test
+    void aToolCallCutOffAtTheLimitIsDroppedAndTheWholeOnesStay() {
+        ClaudeClient.ToolSession session = client.toolSession("key-1", OPUS, "System", TURNS, List.of(LIST_LATE), List.of());
+        String whole = toolUse("toolu_1", "list_late", "{\"limit\": 5}");
+        String start = whole.substring(0, whole.indexOf("event: message_delta"));
+        String cut = event("content_block_start", "{\"type\":\"content_block_start\",\"index\":1,\"content_block\":"
+                + "{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"list_late\",\"input\":{}}}")
+                + event("content_block_delta", "{\"type\":\"content_block_delta\",\"index\":1,\"delta\":"
+                + "{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"limit\\\": \"}}")
+                + event("content_block_stop", "{\"type\":\"content_block_stop\",\"index\":1}");
+        String end = event("message_delta", "{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"max_tokens\","
+                + "\"stop_sequence\":null},\"usage\":{\"output_tokens\":16000}}") + event("message_stop", "{\"type\":\"message_stop\"}");
+        stub.answer(Answer.sse(start + cut + end));
+        ClaudeClient.ToolStep step = session.next(piece -> { });
+        assertThat(step.cutTool()).isTrue();
+        assertThat(step.uses()).extracting(ClaudeClient.ToolUse::id).containsExactly("toolu_1");
+
+        session.answer(List.of(new ClaudeClient.ToolAnswer("toolu_1", "[]", false)), "Use smaller calls.");
+        stub.answer(Answer.sse(ClaudeStubServer.stream(OPUS, "end_turn", "Done.")));
+        assertThat(session.next(piece -> { }).cutTool()).isFalse();
+        assertThat(stub.requests().get(1).body()).contains("toolu_1").contains("Use smaller calls.").doesNotContain("toolu_2");
+        assertThat(stub.requests().get(0).body()).contains("\"max_tokens\":16000");
+
+        // Only a cut call: nothing of it goes back, only the note.
+        ClaudeClient.ToolSession only = client.toolSession("key-1", OPUS, "System", TURNS, List.of(LIST_LATE), List.of());
+        String message = whole.substring(0, whole.indexOf("event: content_block_start"));
+        stub.answer(Answer.sse(message + cut + end));
+        assertThat(only.next(piece -> { }).uses()).isEmpty();
+        only.answer(List.of(), "Use smaller calls.");
+        stub.answer(Answer.sse(ClaudeStubServer.stream(OPUS, "end_turn", "Done.")));
+        assertThat(only.next(piece -> { }).text()).isEqualTo("Done.");
+    }
+
+    /** V90 (FR-90-34): 429 and 529 before a step starts, and one lost stream, do not fail the reply. */
+    @Test
+    void anOverloadedApiAndALostStreamAreTriedAgain() {
+        ClaudeClient patient = new ClaudeClient(stub.baseUrl(), Duration.ofSeconds(2), 0, () -> "vm-check-0011223344556677",
+                Duration.ofSeconds(20), ClaudeClient.TOOL_RETRIES);
+        ClaudeClient.ToolSession session = patient.toolSession("key-1", OPUS, "System", TURNS, List.of(LIST_LATE), List.of());
+        stub.answerOnce(Answer.json(429, ClaudeStubServer.error("rate_limit_error", "Slow down")),
+                Answer.json(529, ClaudeStubServer.error("overloaded_error", "Overloaded")));
+        stub.answer(Answer.sse(ClaudeStubServer.stream(OPUS, "end_turn", "Hello")));
+        assertThat(session.next(piece -> { }).text()).isEqualTo("Hello");
+        assertThat(stub.requests()).hasSize(3);
+
+        String reply = ClaudeStubServer.stream(OPUS, "end_turn", "Second try");
+        String lost = ClaudeStubServer.stream(OPUS, "end_turn", "First");
+        stub.answerOnce(Answer.sse(lost.substring(0, lost.indexOf("event: content_block_stop"))));
+        stub.answer(Answer.sse(reply));
+        List<String> pieces = new ArrayList<>();
+        ClaudeClient.ToolSession second = patient.toolSession("key-1", OPUS, "System", TURNS, List.of(LIST_LATE), List.of());
+        assertThat(second.next(pieces::add).text()).isEqualTo("Second try");
+        assertThat(pieces).containsExactly("First");
+        assertThat(stub.requests()).hasSize(5);
+    }
+
     private static String toolUse(String id, String name, String inputJson) {
         String escaped = inputJson.replace("\\", "\\\\").replace("\"", "\\\"");
         return event("message_start", "{\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\","
