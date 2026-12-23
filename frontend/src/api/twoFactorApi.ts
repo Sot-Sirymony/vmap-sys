@@ -83,6 +83,8 @@ export type TwoFactorReportRow = {
   method?: 'TOTP' | 'EMAIL' | null;
   dueAt?: string | null;
   overdue: boolean;
+  /** V91 (FR-91-36): how many fingerprint or face devices are saved; never which. */
+  biometricDevices?: number;
 };
 
 /** TF-FR-36: admins only. */
@@ -93,6 +95,13 @@ export function getTwoFactorReport(token: string | null) {
 /** TF-FR-28: admins only; needs the admin's own fresh code. */
 export function resetTwoFactor(token: string | null, userId: number, reason: string, stepUp?: number) {
   return apiClient<void>(`/admin/users/${userId}/two-factor/reset`, {
+    method: 'POST', headers: stepUpHeader(stepUp), body: JSON.stringify({ reason }), token,
+  });
+}
+
+/** V91 (FR-91-37): removes all of a person's fingerprint or face devices; a reason and a fresh code are needed. */
+export function removeBiometricDevicesOf(token: string | null, userId: number, reason: string, stepUp?: number) {
+  return apiClient<void>(`/admin/users/${userId}/biometric-devices/remove`, {
     method: 'POST', headers: stepUpHeader(stepUp), body: JSON.stringify({ reason }), token,
   });
 }

@@ -8,7 +8,7 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import { getTwoFactorReport, resetTwoFactor, type TwoFactorReportRow } from '../api/twoFactorApi';
+import { getTwoFactorReport, removeBiometricDevicesOf, resetTwoFactor, type TwoFactorReportRow } from '../api/twoFactorApi';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { isStepUpCancelled, useStepUp } from '../components/step-up/useStepUp';
@@ -53,11 +53,31 @@ export function TwoFactorAdminPage() {
     }
   }
 
+  /** V91 (FR-91-37): removes every fingerprint or face device of the person, with a reason and a fresh code. */
+  async function removeDevices(row: TwoFactorReportRow) {
+    const reason = window.prompt(tr('Why are you removing the fingerprint or face devices of {name}?', { name: row.fullName }));
+    if (!reason || !reason.trim()) return;
+    setError('');
+    setDone('');
+    try {
+      await stepUp.protect('ADMIN_BIOMETRIC_REMOVE', (code) => removeBiometricDevicesOf(token, row.userId, reason.trim(), code));
+      setDone(tr('The fingerprint or face devices of {name} were removed. They were signed out everywhere and emailed.', { name: row.fullName }));
+      load();
+    } catch (caught) {
+      if (!isStepUpCancelled(caught)) {
+        setError(caught instanceof Error ? tr(caught.message) : tr('Could not remove the devices.'));
+      }
+    }
+  }
+
   function state(row: TwoFactorReportRow) {
     if (row.enabled) return row.method === 'EMAIL' ? tr('On (email code)') : tr('On (authenticator app)');
     if (row.overdue) return tr('Off, overdue');
     return row.dueAt ? tr('Off, due {date}', { date: formatDate(new Date(row.dueAt), { year: true }) }) : tr('Off');
   }
+
+  // V91 (FR-91-36): only when the server reports devices.
+  const showDevices = rows.some((row) => row.biometricDevices !== undefined);
 
   return (
     <PageSection title={tr('Two-step sign-in')} subtitle={tr('Who uses it, and resetting it after a lost device')}>
@@ -74,6 +94,7 @@ export function TwoFactorAdminPage() {
                 <TableCell>{tr('Name')}</TableCell>
                 <TableCell>{tr('Role')}</TableCell>
                 <TableCell>{tr('Two-step sign-in')}</TableCell>
+                {showDevices && <TableCell>{tr('Biometric devices')}</TableCell>}
                 <TableCell />
               </TableRow>
             </TableHead>
@@ -83,6 +104,15 @@ export function TwoFactorAdminPage() {
                   <TableCell>{row.fullName}<Typography variant="caption" sx={{ display: 'block' }}>{row.email}</Typography></TableCell>
                   <TableCell>{tr(row.role)}</TableCell>
                   <TableCell>{state(row)}</TableCell>
+                  {showDevices && (
+                    <TableCell>
+                      {row.biometricDevices ?? 0}
+                      {Boolean(row.biometricDevices) && row.userId !== user?.id && (
+                        <Button variant="secondary" style={{ marginLeft: 8 }} onClick={() => void removeDevices(row)}
+                          aria-label={tr('Remove the fingerprint or face devices of {name}', { name: row.fullName })}>{tr('Remove')}</Button>
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell>
                     {row.enabled && row.userId !== user?.id && (
                       <Button variant="secondary" onClick={() => void reset(row)}

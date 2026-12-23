@@ -92,6 +92,10 @@ public class SecurityConfig {
             // the challenge token is the key.
             "/auth/two-factor/verify",
             "/auth/two-factor/resend",
+            // V91 (BRD 91.0.0): signing in with a fingerprint or face device;
+            // the one-time challenge and the device's signature are the keys.
+            "/auth/biometric/options",
+            "/auth/biometric/verify",
             // FR-20: interface text changes, needed before
             // sign-in to draw the sign-in page. Read-only.
             "/ui-text"
