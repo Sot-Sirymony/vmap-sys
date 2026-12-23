@@ -19,8 +19,8 @@
 > `.kanban-column`, `.list-card`, `.board-card-*` and `.row-actions` rules), `components/layout/Sidebar.tsx`
 > (open width 232 px), `hooks/useStoredState.ts`, and `DESIGN.md`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v88.0.0 · **Status:** Draft; decisions D-88-1 to D-88-5 waiting
-> for the product owner · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v88.0.0 · **Status:** Phases 1 to 5 being built;
+> decisions D-88-1 to D-88-5 answered (all option A) · **Date:** 23 Dec 2026
 
 ---
 
@@ -85,6 +85,36 @@ card border (2 px). A semi-bold 16 px title fits about 8 to 9 px per character.
 | Blocked card | Blocker reason, **Get help** (full-width button), the ideal-partner link, **Break it down** (full-width button). |
 | Completed column | Every completed task that passes the filters, in list order. |
 | Phone (below 600 px) | One column at a time, chosen by status tabs with counts (V86). Not part of V88. |
+
+### Measured in a real browser (phase 1, 23 Dec 2026, before any change)
+
+Chromium, production build, new account (Modern style, light, sidebar open), 900 px high window. Ten tasks: titles of 12
+to 200 characters, one task blocked once, one blocked three times, an ideal partner profile on the step. Classic and
+Liquid Glass are within 6 px of Modern on an ordinary card; Tracker's cards are shorter because its text is 14 px.
+
+| Window | Board width | Column width | Hidden to the right | Text width, short step name | Text width, 50-character step name |
+|---|---|---|---|---|---|
+| 1,024 px | 912 px | 200 px | 338 px | 140 px | 297 px, cut off at the card's edge |
+| 1,280 px | 1,000 px | 200 px | 250 px | 140 px | 297 px, cut off at the card's edge |
+| 1,440 px | 1,144 px | 240 px | 356 px | 180 px | 297 px, cut off at the card's edge |
+| 1,920 px | 1,624 px | 261 px | none | 201 px | 297 px, cut off at the card's edge |
+
+**What really cuts the titles.** Not the three-line limit: the title is a button, and `-webkit-line-clamp` does not cut
+the lines inside a button, so titles of 97 and 200 characters showed all their lines. The cause is the **step name**. It
+is kept on one line, and the card's grid grows to fit it, so a long step name makes everything in the card wider than the
+card, and the right-hand part of the title, the date, the percentage, the owner and the menu is cut off with no "…".
+This happens at all four widths, 1,920 px included, so wider columns alone would not have fixed it.
+
+**Card heights (the baseline for AC-88-06), short step name, Modern:**
+
+| Card | 1,024 and 1,280 px | 1,440 px | 1,920 px |
+|---|---|---|---|
+| Ordinary, 53-character title | 334 px (status and ⋮ on two lines, 74 px) | 254 px | 254 px |
+| Blocked once, 53-character title, 83-character reason | **580 px** | **470 px** | **470 px** |
+| Blocked three times, 32-character title | 887 px | 722 px | 698 px |
+
+With the long step name the once-blocked card measures 450 px at every width, but only because its text runs on past the
+edge of the card, so the short-step numbers are the fair baseline.
 
 ### Strengths (keep)
 
@@ -172,11 +202,11 @@ card border (2 px). A semi-bold 16 px title fits about 8 to 9 px per character.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-88-1 | How should six columns fit a laptop screen? | **A.** Wider columns (at least 260 px), columns you can fold, and a clear sideways scroll. **B.** Wrap the board into two rows of three columns, no sideways scroll. **C.** Keep six narrow columns and only stop cutting titles. | **A**: the board still reads left to right like the work does; **B** breaks drag between rows and hides the second row below the screen; **C** makes cards very tall | |
-| D-88-2 | Which columns start folded the first time? | **A.** Completed and Paused. **B.** None; people fold what they want. **C.** Any empty column. | **A**: they are the columns least used day to day, and the count stays visible. Once a person folds or opens a column, their choice wins | |
-| D-88-3 | Do the other seven boards (Vision areas, Dreams, Goals, Steps, Obstacles, Partners, Messages) get the changes? | **A.** Yes for WP1 widths, WP3 folding and WP4 edge hint (shared part), with nothing folded at first; WP2 and WP5 Tasks only. **B.** Tasks only; the other boards keep today's look. | **A**: same part, same problem, almost no extra work; nothing starts folded on them, so nobody is surprised | |
-| D-88-4 | How many completed tasks does the Completed column show? | **A.** The 20 most recently completed, then **Show all (n)**. **B.** All, as today. **C.** Only those completed in the last 14 days. | **A**: short by default, nothing hidden for good; **C** hides old work with no way back on the board | |
-| D-88-5 | How much of a title shows on a card? | **A.** All of it, always, from 600 px up. **B.** Up to 5 lines, the rest in a tooltip. | **A**: the request; titles are rarely over 120 characters, and the wider column keeps them to 2 to 5 lines | |
+| D-88-1 | How should six columns fit a laptop screen? | **A.** Wider columns (at least 260 px), columns you can fold, and a clear sideways scroll. **B.** Wrap the board into two rows of three columns, no sideways scroll. **C.** Keep six narrow columns and only stop cutting titles. | **A**: the board still reads left to right like the work does; **B** breaks drag between rows and hides the second row below the screen; **C** makes cards very tall |  A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-88-2 | Which columns start folded the first time? | **A.** Completed and Paused. **B.** None; people fold what they want. **C.** Any empty column. | **A**: they are the columns least used day to day, and the count stays visible. Once a person folds or opens a column, their choice wins |  A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-88-3 | Do the other seven boards (Vision areas, Dreams, Goals, Steps, Obstacles, Partners, Messages) get the changes? | **A.** Yes for WP1 widths, WP3 folding and WP4 edge hint (shared part), with nothing folded at first; WP2 and WP5 Tasks only. **B.** Tasks only; the other boards keep today's look. | **A**: same part, same problem, almost no extra work; nothing starts folded on them, so nobody is surprised |  A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-88-4 | How many completed tasks does the Completed column show? | **A.** The 20 most recently completed, then **Show all (n)**. **B.** All, as today. **C.** Only those completed in the last 14 days. | **A**: short by default, nothing hidden for good; **C** hides old work with no way back on the board |  A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-88-5 | How much of a title shows on a card? | **A.** All of it, always, from 600 px up. **B.** Up to 5 lines, the rest in a tooltip. | **A**: the request; titles are rarely over 120 characters, and the wider column keeps them to 2 to 5 lines |  A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
 
 ## 6. Functional Requirements
 
