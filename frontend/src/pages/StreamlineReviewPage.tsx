@@ -102,6 +102,8 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const [rowErrors, setRowErrors] = useState<Record<number, RowFailure>>({});
   const [pending, setPending] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  /** Done was pressed: 'waiting' for the answers to save, then 'sent' until the server answers. */
+  const [done, setDone] = useState<'idle' | 'waiting' | 'sent'>('idle');
   const [viewStage, setViewStage] = useState<number | null>(null);
   const [showLeft, setShowLeft] = useState(false);
   const [skipOpen, setSkipOpen] = useState(false);
@@ -145,6 +147,19 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
 
   const readOnly = coach || !review || review.status !== 'OPEN';
 
+  /** Counts a change as being saved. A change that fails or needs a question first also cancels a waiting Done. */
+  const track = useCallback(async (action: () => Promise<StreamlineReview>) => {
+    setPending((count) => count + 1);
+    try {
+      return await action();
+    } catch (failure) {
+      setDone((current) => (current === 'waiting' ? 'idle' : current));
+      throw failure;
+    } finally {
+      setPending((count) => count - 1);
+    }
+  }, []);
+
   /**
    * Runs one review action and shows the updated review. FR-46-09: a failure on
    * an item shows on its row with Try again; other failures show above the items.
@@ -154,10 +169,9 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
     after?: (updated: StreamlineReview) => void; itemId?: number; retry?: () => void;
   } = {}) => {
     setActionError('');
-    setPending((count) => count + 1);
     setSaveState('saving');
     try {
-      const updated = await action();
+      const updated = await track(action);
       setReview(updated);
       if (options.itemId !== undefined) {
         const itemId = options.itemId;
@@ -178,10 +192,8 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         setActionError(message);
       }
       throw runError;
-    } finally {
-      setPending((count) => count - 1);
     }
-  }, []);
+  }, [track]);
   useEffect(() => {
     if (pending === 0 && saveState === 'saving') setSaveState('saved');
   }, [pending, saveState]);
@@ -202,7 +214,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       deleteItem: (item) => {
         const attempt = (confirm: boolean) => deleteStreamlineItem(token, id, item.id, confirm);
         setActionError('');
-        return attempt(false)
+        return track(() => attempt(false))
           .then((updated) => { setReview(updated); undoToast(item, tr('deleted')); })
           .catch((deleteError) => {
             if (needsEmptyConfirmation(deleteError)) {
@@ -217,7 +229,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       mergeItem: (item, targetItemId) => {
         const attempt = (confirm: boolean) => mergeStreamlineItem(token, id, item.id, targetItemId, confirm);
         setActionError('');
-        return attempt(false)
+        return track(() => attempt(false))
           .then((updated) => { setReview(updated); undoToast(item, tr('combined')); })
           .catch((mergeError) => {
             if (needsEmptyConfirmation(mergeError)) {
@@ -232,7 +244,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       setTarget: (value) => quiet(run(() => setStreamlineTarget(token, id, value))),
       repeat: (item, cadence) => run(() => repeatStreamlineItem(token, id, item.id, cadence), { after: () => showToast(tr('{code} will repeat.', { code: item.code })) }),
     };
-  }, [token, review, run, showToast]);
+  }, [token, review, run, track, showToast]);
 
   // The stage panels get actions that never reject (errors are already shown); only bulk apply needs to know of failures.
   const safeActions = useMemo<StageActions | null>(() => {
@@ -254,7 +266,28 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   useEffect(() => {
     setShowLeft(false);
     setDoneError('');
+    setDone((current) => (current === 'waiting' ? 'idle' : current));
   }, [stage]);
+
+  /**
+   * The server judges Done on the answers it has, so Done waits until every change is saved.
+   * FR-46-06: a refused Done keeps the stage, shows only what is left, puts the reason by the button and focuses the first item left.
+   */
+  useEffect(() => {
+    if (done !== 'waiting' || pending > 0 || !token || !review) return;
+    setDone('sent');
+    const left = review.stages[stage - 1].left ?? [];
+    completeStreamlineStage(token, review.id, stage)
+      .then((updated) => { setReview(updated); setViewStage(null); })
+      .catch((refusal: unknown) => {
+        setDoneError(refusal instanceof Error ? tr(refusal.message) : tr('That did not work. Try again.'));
+        if (left.length > 0) {
+          setShowLeft(true);
+          window.setTimeout(() => document.getElementById(rowId(left[0]))?.focus(), 0);
+        }
+      })
+      .finally(() => setDone('idle'));
+  }, [done, pending, token, review, stage]);
 
   const toggleAi = useCallback(() => {
     setAiOpen((open) => {
@@ -281,21 +314,6 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const noSpeedData = stage === 4 && review.currentCycleDays === null && !review.items.some((item) => item.cycleTimeDays !== null);
   const finished = review.status === 'COMPLETED';
   const failedRows = Object.keys(rowErrors).length;
-
-  /** FR-46-06: a refused Done keeps the stage, shows only what is left, puts the reason by the button and focuses the first item left. */
-  function finishStage() {
-    if (!token || !review) return;
-    setDoneError('');
-    completeStreamlineStage(token, review.id, stage)
-      .then((updated) => { setReview(updated); setViewStage(null); })
-      .catch((refusal: unknown) => {
-        setDoneError(refusal instanceof Error ? tr(refusal.message) : tr('That did not work. Try again.'));
-        if (left.length > 0) {
-          setShowLeft(true);
-          window.setTimeout(() => document.getElementById(rowId(left[0]))?.focus(), 0);
-        }
-      });
-  }
 
   function openSkip(reason = '') {
     setSkipReason(reason);
@@ -394,7 +412,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
 
       {isCurrent && !readOnly && (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', borderTop: '1px solid var(--divider)', pt: 2 }}>
-          <Button onClick={finishStage}>{stage === 5 ? tr('Finish the review') : tr('Done, next stage')}</Button>
+          <Button aria-disabled={done !== 'idle'} onClick={() => { if (done === 'idle') { setDoneError(''); setDone('waiting'); } }}>{stage === 5 ? tr('Finish the review') : tr('Done, next stage')}</Button>
           <Button variant="secondary" onClick={() => openSkip()}>{tr('Skip this stage…')}</Button>
           {/* FR-46-06, BR-46-09: the reason sits next to the button that caused it. */}
           {doneError && <Alert severity="warning" role="alert" sx={{ flexBasis: '100%' }} data-testid="done-refused">{doneError}</Alert>}
