@@ -55,12 +55,13 @@ export function RankedProgressList({ items, limit, label }: RankedProgressListPr
             <>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, fontWeight: 500, gridColumn: 1, gridRow: 1 }}>
                 <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color, flex: 'none' }} />
-                <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</Box>
+                {/* V89 (FR-89-19): below 900 px a long name takes a second line instead of being cut. */}
+                <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: { xs: 'normal', md: 'nowrap' }, overflowWrap: 'anywhere' }}>{item.label}</Box>
               </Box>
               {item.caption && (
                 <Box sx={{ gridColumn: 1, gridRow: 2, pl: 2, fontSize: 'var(--font-caption)', color: 'var(--text-tertiary)' }}>{item.caption}</Box>
               )}
-              <Box sx={{ gridColumn: { xs: '1', sm: '2' }, gridRow: { xs: 3, sm: '1 / 3' }, alignSelf: 'center' }}>
+              <Box sx={{ gridColumn: { xs: '1', md: '2' }, gridRow: { xs: 3, md: '1 / 3' }, alignSelf: 'center' }}>
                 <Box
                   role="img"
                   aria-label={item.target === undefined ? `${item.label} ${formatPercent(value)}` : `${item.label} ${formatPercent(value)}, ${tr('Target {n}%', { n: Math.round(item.target) })}`}
@@ -80,17 +81,17 @@ export function RankedProgressList({ items, limit, label }: RankedProgressListPr
                   )}
                 </Box>
               </Box>
-              <Box sx={{ ...tabular, gridColumn: { xs: 2, sm: 3 }, gridRow: { xs: '1 / 4', sm: '1 / 3' }, alignSelf: 'center', textAlign: 'right', fontWeight: 600 }}>
+              <Box sx={{ ...tabular, gridColumn: { xs: 2, md: 3 }, gridRow: { xs: '1 / 4', md: '1 / 3' }, alignSelf: 'center', textAlign: 'right', fontWeight: 600 }}>
                 {formatPercent(value)}
               </Box>
-              <Box sx={{ gridColumn: { xs: 3, sm: 4 }, gridRow: { xs: '1 / 4', sm: '1 / 3' }, alignSelf: 'center', display: 'inline-flex', color: 'var(--text-tertiary)' }}>
+              <Box sx={{ gridColumn: { xs: 3, md: 4 }, gridRow: { xs: '1 / 4', md: '1 / 3' }, alignSelf: 'center', display: 'inline-flex', color: 'var(--text-tertiary)' }}>
                 {item.to && <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
               </Box>
             </>
           );
           const rowSx = {
             display: 'grid',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr) 44px 16px', sm: 'minmax(96px, 1fr) minmax(0, 2fr) 44px 16px' },
+            gridTemplateColumns: { xs: 'minmax(0, 1fr) 44px 16px', md: 'minmax(96px, 1fr) minmax(0, 2fr) 44px 16px' },
             columnGap: 2,
             rowGap: 0.5,
             alignItems: 'center',

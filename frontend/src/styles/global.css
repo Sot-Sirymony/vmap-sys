@@ -7626,3 +7626,414 @@ button.phone-card-title:focus-visible {
 .builder-dots > li > .MuiButton-root {
   min-height: 44px;
 }
+
+/* ==========================================================================
+   V89 Dashboard on phones and tablets (BRD V89). `.dash` is the Dashboard.
+   ========================================================================== */
+
+/* FR-89-05: the tick is a round circle inside its button. With a mouse the button is the circle's size, as before. */
+.next-tick {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.next-tick-circle {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  transition: border-color var(--motion-fast) var(--motion-ease);
+}
+
+.next-tick:hover .next-tick-circle {
+  border-color: var(--st-done);
+  color: var(--st-done);
+}
+
+.next-tick:active {
+  transform: scale(0.9);
+}
+
+/* FR-89-12: one line for the reminders, at every width. */
+.dash-reminder-line {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px;
+  border-top: 1px solid var(--divider);
+  color: var(--text-secondary);
+  font-size: var(--font-body-sm);
+  text-decoration: none;
+}
+
+.dash-reminder-line b {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.dash-reminder-line:hover b {
+  text-decoration: underline;
+}
+
+/* FR-89-02: the Filters sheet and what opens it. */
+.dash-filter-button.MuiIconButton-root {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  color: var(--foreground);
+}
+
+.dash-filter-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--font-caption);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.dash-filter-chip {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.dash-filter-chip > span {
+  display: block;
+  overflow: hidden;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--style-inset-bg);
+  font-size: var(--font-meta);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-filter-sheet {
+  display: grid;
+  gap: 16px;
+}
+
+.dash-filter-sheet label {
+  display: grid;
+  gap: 4px;
+  color: var(--text-label);
+  font-size: var(--font-meta);
+  font-weight: 600;
+}
+
+.dash-filter-sheet .MuiInputBase-root,
+.dash-filter-sheet .MuiButton-root {
+  min-height: 44px;
+}
+
+/* FR-89-07: the phone rows of Next up. */
+.next-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 2px;
+  margin-left: -10px;
+  padding: 3px 0 8px;
+}
+
+.next-row--plain {
+  grid-template-columns: minmax(0, 1fr);
+  margin-left: 0;
+}
+
+.next-row + .next-row {
+  border-top: 1px solid var(--divider);
+}
+
+.next-row-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.next-row-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.next-row-meta,
+.next-row-source {
+  grid-column: -2 / -1;
+  min-width: 0;
+  font-size: var(--font-caption);
+}
+
+.next-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.next-row-source {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[lang='km'] .next-row-title {
+  line-height: 1.6;
+}
+
+/* FR-89-08: the counts and View all tasks are one link. */
+.dash-row-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 44px;
+  margin-top: 4px;
+  border-top: 1px solid var(--divider);
+  color: inherit;
+  font-size: var(--font-meta);
+  text-decoration: none;
+}
+
+.dash-row-link b {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* FR-89-18: the chart's legend as chips, and its table. */
+.growth-chart-switch,
+.growth-chart-lines > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--foreground);
+  font-size: var(--font-meta);
+  cursor: pointer;
+}
+
+.growth-chart-switch {
+  padding: 0 4px;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.growth-chart-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.growth-chart-lines > button > span {
+  width: 16px;
+}
+
+.growth-chart-table th,
+.growth-chart-table td {
+  padding: 8px 6px;
+}
+
+.growth-chart-lines > button[aria-pressed='false'] {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+/* FR-89-01, FR-89-03: a short header, so the work starts on the first screen. */
+@media (max-width: 599.95px) {
+  .dash .page-section {
+    gap: 8px;
+  }
+
+  .dash .page-heading > div:first-child > p,
+  .dash .page-heading-summary > p {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dash .page-heading-summary {
+    gap: 0;
+    margin: 0;
+  }
+
+  .dash .page-heading-title-row h1 {
+    flex: 1 1 auto;
+    overflow: hidden;
+    font-size: var(--font-title-panel);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* FR-89-04: from 600 to 899 px the menus and buttons share one row. */
+@media (min-width: 600px) and (max-width: 899.95px) {
+  .dash .page-heading-actions {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .dash .page-heading-actions label {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .dash .page-heading-actions label .MuiFormControl-root {
+    min-width: 0;
+  }
+
+  .dash .page-heading-actions > .MuiButton-root {
+    flex: none;
+    width: auto;
+  }
+}
+
+@media (max-width: 899.95px) {
+  /* A wide part inside a card scrolls or wraps there; it never widens the page. */
+  .dash .dash-zone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* FR-89-20: name, words, then the links on a row of their own. */
+  .dash .chart-card-head--action {
+    flex-direction: column;
+    gap: 4px !important;
+  }
+
+  .dash .chart-card-head--action > :last-child {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+/* FR-89-05, FR-89-23, FR-89-26: 44 px controls on phones, tablets and every touch screen. */
+@media (max-width: 899.95px), (pointer: coarse) {
+  .dash button.next-tick {
+    width: 44px;
+    height: 44px;
+  }
+
+  .next-tick .next-tick-circle {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* The wide rows keep their columns; the bigger target reaches into the row's own padding. */
+  .next-wide-row > .next-tick {
+    margin: -10px;
+  }
+
+  .dash button:not(.MuiButtonBase-root),
+  .dash .MuiButton-root,
+  .dash .MuiIconButton-root,
+  .dash .MuiInputBase-root:not(.MuiInputBase-multiline) {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .dash .MuiInputBase-root:not(.MuiInputBase-multiline) > input,
+  .dash .MuiSelect-select.MuiSelect-select {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .dash .MuiSelect-select.MuiSelect-select {
+    display: flex;
+    align-items: center;
+  }
+
+  .dash .MuiAutocomplete-inputRoot,
+  .dash-filter-sheet .MuiAutocomplete-inputRoot {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .dash .ranked-bar-head {
+    align-items: center;
+  }
+
+  .dash .MuiAutocomplete-endAdornment,
+  .dash-filter-sheet .MuiAutocomplete-endAdornment {
+    right: 0;
+  }
+
+  .dash-filter-sheet .MuiAutocomplete-popupIndicator,
+  .dash-filter-sheet .MuiAutocomplete-clearIndicator {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dash .MuiAutocomplete-popupIndicator {
+    margin-right: 0;
+  }
+
+  .dash .MuiAutocomplete-clearIndicator {
+    margin-right: -10px;
+  }
+
+  .dash .dash-link,
+  .dash .insight-row-action,
+  .dash .data-table a {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .dash .insight-row-action {
+    justify-content: center;
+    padding: 2px 12px;
+  }
+}

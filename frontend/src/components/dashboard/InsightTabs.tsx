@@ -153,7 +153,7 @@ function NeedsNextActionRows({ items, kind, readOnly }: { items: NextActionItem[
       sx={{ listStyle: 'none', m: 0, mb: 2, p: 0, display: 'grid', gap: 0.5 }}>
       {items.map((item) => (
         <Box component="li" key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 0.5, borderBottom: '1px solid var(--divider)' }}>
-          <Box component={Link} to={kind === 'obstacle' ? `/obstacles?edit=${item.id}` : `/partners/${item.id}`}
+          <Box component={Link} to={kind === 'obstacle' ? `/obstacles?edit=${item.id}` : `/partners/${item.id}`} className="dash-link"
             sx={{ fontWeight: 500, color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' }, minWidth: 0, flex: '1 1 160px', overflowWrap: 'anywhere' }}>
             {item.title}
           </Box>
@@ -281,6 +281,7 @@ function PartnersPanel({ partnersByStatus }: { partnersByStatus: Record<string, 
             key={status}
             component={Link}
             to={`/partners?status=${status}`}
+            className="dash-link"
             sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 28, px: 1, borderRadius: 'var(--radius-pill)', color: 'var(--text-secondary)', fontSize: 'var(--font-caption)', textDecoration: 'none', '&:hover': { bgcolor: 'var(--surface-sunken)', textDecoration: 'underline' } }}
           >
             {partnerStatusLabels[status]} ({formatNumber(count(status))})
