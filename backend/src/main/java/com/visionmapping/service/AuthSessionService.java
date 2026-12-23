@@ -114,6 +114,13 @@ public class AuthSessionService {
     /** Opens a session for a user who has just proved who they are, with the method they used (V24, D-24-3). */
     @Transactional
     public Tokens open(AppUser user, boolean rememberMe, com.visionmapping.entity.enums.SignInOrigin method) {
+        return open(user, rememberMe, method, null);
+    }
+
+    /** V91 (FR-91-21): as above, remembering the fingerprint or face device that opened it, so removing it ends the session. */
+    @Transactional
+    public Tokens open(AppUser user, boolean rememberMe, com.visionmapping.entity.enums.SignInOrigin method,
+                       @Nullable Long passkeyId) {
         Instant now = clock.instant();
         String refreshToken = newToken();
         AuthSession session = repository.save(AuthSession.builder()
@@ -121,6 +128,7 @@ public class AuthSessionService {
                 .refreshTokenHash(hash(refreshToken))
                 .rememberMe(rememberMe)
                 .signInMethod(method)
+                .passkeyId(passkeyId)
                 .expiresAt(now.plus(rememberMe ? rememberedLifetime : sessionLifetime))
                 .lastUsedAt(now)
                 .build());

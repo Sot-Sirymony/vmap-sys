@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
 import { stepUpHeader } from './stepUpApi';
 import type { AuthResponse } from '../types/auth';
+import type { StepUpAction, StepUpVerified } from '../types/vision';
 import type { PasskeyCreationOptions, PasskeyCredential, PasskeyRequestOptions } from '../utils/webauthn';
 
 /** V91 (FR-91-17, FR-91-21): one saved fingerprint or face device. */
@@ -49,4 +50,14 @@ export function getBiometricSignInOptions() {
 /** V91 (FR-91-27, FR-91-29): step 2. Opens a session; no two-step code (D-91-4). */
 export function verifyBiometricSignIn(credential: PasskeyCredential, remember: boolean) {
   return apiClient<AuthResponse>('/auth/biometric/verify', { method: 'POST', body: JSON.stringify({ credential, remember }) });
+}
+
+/** V91 (FR-91-33): "Verify it's you" with a saved device, for one action. */
+export function getBiometricStepUpOptions(token: string, action: StepUpAction) {
+  return apiClient<PasskeyRequestOptions>('/account/step-up/biometric/options', { method: 'POST', body: JSON.stringify({ action }), token });
+}
+
+/** V91 (FR-91-34): gives the same proof as a typed code. */
+export function verifyBiometricStepUp(token: string, action: StepUpAction, credential: PasskeyCredential) {
+  return apiClient<StepUpVerified>('/account/step-up/biometric/verify', { method: 'POST', body: JSON.stringify({ action, credential }), token });
 }

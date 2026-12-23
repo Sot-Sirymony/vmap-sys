@@ -7689,4 +7689,11 @@ export const km: Record<string, string> = {
   'This device is not set up for VMS. Sign in another way, then add it in Settings, Security.': 'ឧបករណ៍នេះមិនទាន់បានរៀបចំសម្រាប់ VMS ទេ។ សូមចូលតាមវិធីផ្សេង រួចបន្ថែមវានៅក្នុង ការកំណត់ សុវត្ថិភាព។',
   'This device was refused because it may have been copied. Sign in another way and remove it in Settings, Security.': 'ឧបករណ៍នេះត្រូវបានបដិសេធ ព្រោះវាអាចត្រូវបានចម្លង។ សូមចូលតាមវិធីផ្សេង ហើយដកវាចេញនៅក្នុង ការកំណត់ សុវត្ថិភាព។',
   'Biometric sign-in is turned off. Use your password or Google.': 'ការចូលដោយជីវមាត្រត្រូវបានបិទ។ សូមប្រើពាក្យសម្ងាត់ ឬ Google របស់អ្នក។',
+  'Sign-in cancelled. Try again or use your password.': 'ការចូលត្រូវបានបោះបង់។ សូមព្យាយាមម្តងទៀត ឬប្រើពាក្យសម្ងាត់របស់អ្នក។',
+  'Admin: sign in with fingerprint or face': 'អ្នកគ្រប់គ្រង៖ ចូលដោយស្នាមម្រាមដៃ ឬមុខ',
+  'Sign in with fingerprint or face': 'ចូលដោយស្នាមម្រាមដៃ ឬមុខ',
+  'Set up': 'រៀបចំ',
+  'Sign in faster next time? Use the fingerprint or face check on this device.': 'ចង់ចូលលឿនជាងនេះនៅលើកក្រោយទេ? ប្រើការពិនិត្យស្នាមម្រាមដៃ ឬមុខនៅលើឧបករណ៍នេះ។',
+  'Too many fingerprint or face sign-in attempts from this network. Try again in a few minutes.': 'មានការព្យាយាមចូលដោយស្នាមម្រាមដៃ ឬមុខច្រើនពេកពីបណ្តាញនេះ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលប៉ុន្មាននាទីទៀត។',
+  'You have added 10 devices in the last hour. Try again later.': 'អ្នកបានបន្ថែមឧបករណ៍ 10 ក្នុងរយៈពេលមួយម៉ោងចុងក្រោយ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
 };

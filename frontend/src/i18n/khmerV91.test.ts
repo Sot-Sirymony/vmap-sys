@@ -10,6 +10,9 @@ const CHANGED = [
   'pages/SecurityAccessPage.tsx',
   'components/security/BiometricDevicesCard.tsx',
   'pages/SecuritySettingsPage.tsx',
+  'components/common/BiometricSignInSection.tsx',
+  'components/security/BiometricSignInOffer.tsx',
+  'pages/LoginPage.tsx',
 ];
 
 const SERVER: string[] = [
@@ -22,6 +25,9 @@ const SERVER: string[] = [
   'This device is not set up for VMS. Sign in another way, then add it in Settings, Security.',
   'This device was refused because it may have been copied. Sign in another way and remove it in Settings, Security.',
   'Biometric sign-in is turned off. Use your password or Google.',
+  'Sign-in cancelled. Try again or use your password.',
+  'Too many fingerprint or face sign-in attempts from this network. Try again in a few minutes.',
+  'You have added 10 devices in the last hour. Try again later.',
 ];
 
 describe('V91 Khmer entries (NFR-91-08)', () => {
