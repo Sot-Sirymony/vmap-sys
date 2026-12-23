@@ -131,7 +131,7 @@ export function DailyLogPage() {
             onAreasAdded={(added) => setAreas((current) => [...current, ...added])} onSaved={() => void load()} />
           <PlanCard log={log} dreamSteps={dreamSteps} token={token} onSave={(request) => void save(request)} />
           {token && <ExecuteCard token={token} date={log.date} />}
-          <ReflectCard log={log} onSave={(request) => void save(request)} />
+          <ReflectCard log={log} focused={searchParams.get('part') === 'evening'} onSave={(request) => void save(request)} />
         </Stack>
       )}
     </PageSection>
@@ -548,8 +548,19 @@ function YesNo({ label, value, onChange }: { label: string; value?: boolean | nu
   );
 }
 
-function ReflectCard({ log, onSave }: { log: DailyLog; onSave: (request: DailyEntryRequest) => void }) {
+function ReflectCard({ log, focused, onSave }: {
+  log: DailyLog;
+  /** V87 (FR-87-08): opened from the evening reminder, so this card comes into view with the focus on it. */
+  focused: boolean;
+  onSave: (request: DailyEntryRequest) => void;
+}) {
   const { t } = useI18n();
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    card.current?.scrollIntoView?.({ block: 'start' });
+    card.current?.focus({ preventScroll: true });
+  }, [focused]);
   const [applied, setApplied] = useState<Applied | null>(log.entry?.applied ?? null);
   const [lesson, setLesson] = useState(log.entry?.lesson ?? '');
   const [whatHappened, setWhatHappened] = useState(log.entry?.whatHappened ?? '');
@@ -559,7 +570,7 @@ function ReflectCard({ log, onSave }: { log: DailyLog; onSave: (request: DailyEn
   const draft = useSessionDraft(`reflection:${log.date}`, reflection,
     (value) => !value.lesson.trim() && !value.whatHappened.trim());
   return (
-    <Card>
+    <Card ref={card} tabIndex={-1}>
       <CardHeader title={t('5. Reflect: this evening')} />
       <CardContent>
         <Stack spacing={2}>

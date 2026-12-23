@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.enums.UserStatus;
 import com.visionmapping.repository.AppUserRepository;
+import com.visionmapping.service.reminder.ReminderRunner;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -25,16 +26,16 @@ class ReminderJobTest {
     private static final Instant NOW = Instant.parse("2026-11-01T09:00:00Z");
 
     @Mock private AppUserRepository appUserRepository;
-    @Mock private ReminderService reminderService;
+    @Mock private ReminderRunner reminderRunner;
 
     @Test
     void aFailingUserDoesNotStopTheNextOne() {
-        ReminderJob job = new ReminderJob(appUserRepository, reminderService, Clock.fixed(NOW, ZoneOffset.UTC));
+        ReminderJob job = new ReminderJob(appUserRepository, reminderRunner, Clock.fixed(NOW, ZoneOffset.UTC));
         when(appUserRepository.findWithRemindersOn(UserStatus.ACTIVE))
                 .thenReturn(List.of(AppUser.builder().id(1L).build(), AppUser.builder().id(2L).build()));
-        doThrow(new IllegalStateException("mail server down")).when(reminderService).remindIfDue(eq(1L), eq(NOW));
+        doThrow(new IllegalStateException("mail server down")).when(reminderRunner).remindIfDue(eq(1L), eq(NOW));
 
         assertThatCode(job::run).doesNotThrowAnyException();
-        verify(reminderService).remindIfDue(2L, NOW);
+        verify(reminderRunner).remindIfDue(2L, NOW);
     }
 }

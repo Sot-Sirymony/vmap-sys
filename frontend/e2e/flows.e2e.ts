@@ -89,6 +89,9 @@ test('plan, milestone, PDF, commitment and the objectives card', async ({ page }
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
 
   await page.goto(`/dreams/${seed.dreamId}`);
+  // The dream's cards are in the Dream panel, hidden until it is shown.
+  await expect(page.locator('#map-dream-panel')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show dream panel' }).click();
   await page.getByLabel('First action').fill('Call the bank');
   await page.getByRole('button', { name: 'Sign commitment' }).click();
   await expect(page.getByText('First action: Call the bank')).toBeVisible();

@@ -7465,6 +7465,17 @@ button.phone-card-title:focus-visible {
     align-items: center;
   }
 
+  /* "Rows per page" and the page arrows take two lines when one is too narrow, so a list never widens its page. */
+  .MuiTablePagination-toolbar.MuiToolbar-root {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-inline: 0;
+  }
+
+  .MuiTablePagination-toolbar .MuiTablePagination-spacer {
+    display: none;
+  }
+
   /* FR-86-19 (D-86-5): the assistant button docks in the page header, so it covers nothing. */
   .dream-coach-fab.MuiFab-root {
     top: calc(10px + env(safe-area-inset-top, 0px)) !important;

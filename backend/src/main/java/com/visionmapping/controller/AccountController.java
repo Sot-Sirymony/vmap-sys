@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.DeleteAccountRequest;
+import com.visionmapping.dto.request.LanguageRequest;
 import com.visionmapping.dto.request.ReminderSettingsRequest;
 import com.visionmapping.dto.response.AccountExportResponse;
 import com.visionmapping.dto.response.ReminderSettingsResponse;
@@ -69,6 +70,14 @@ public class AccountController {
     @RequiresStepUp(confirm = true)
     public ResponseEntity<ReminderSettingsResponse> updateReminders(@Valid @RequestBody ReminderSettingsRequest request) {
         return ResponseEntity.ok(reminderService.updateSettings(request));
+    }
+
+    /** V87 (FR-87-01): the app's language, so reminders are written in it too. */
+    @Operation(summary = "Save my language")
+    @PutMapping(value = "/language", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> saveLanguage(@Valid @RequestBody LanguageRequest request) {
+        reminderService.saveLanguage(request);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Send me a test reminder")

@@ -17,6 +17,32 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 87.0.0 — Reminders you can use: your language, one message, one press, and on your phone (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 87.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v87.0.0.md) on the answers to D-87-1 to D-87-7
+(all option A); the differences are in the BRD's build note. No new library. Migrations `V169` to `V173`.
+
+- **Phase 2, right words, right link (FR-87-01 to FR-87-09):** reminders are in the person's language (Khmer or
+  English), as text and HTML. The three morning emails are one, with the late work first and at most 5 items. Every
+  link comes from `FRONTEND_URL`. A failed send is tried again, and two servers still send one message.
+- **Phase 3, act from the message (FR-87-10 to FR-87-16):** **Done**, **Move to tomorrow** and **Turn off these
+  reminders** open a small page that needs one press and no sign-in, with Undo for 10 minutes. Links work once, for 48
+  hours (turn off: 60 days); only their hashes are stored.
+- **Phase 4, a kinder return (FR-87-25 to FR-87-29):** after 3 quiet days the daily reminders rest; a short message
+  comes on days 3, 7 and 14, then nothing until the person is back.
+- **Phase 5, on the phone (FR-87-17 to FR-87-24):** notifications on a device, off until the person turns them on, with
+  counts only unless they choose task names. **Send a test** answers for each place.
+- **Phase 6 (FR-87-30 to FR-87-33):** the card has three groups, What, When and Where, and **See an example**. Growth
+  metrics has a Reminders table by week and channel, withheld below 10 people and kept for 90 days. Khmer drafts
+  (`docs/km-review-v87.csv`), `e2e/remindersV87.e2e.ts`, `docs/UAT_V87.md` and the threat model.
+- **OpenAPI baseline** regenerated: new `/api/reminders/*` and `/api/v1/public/reminder-links/*`, new fields on
+  `/api/account/reminders`, its test answer and `/api/admin/growth-metrics`. Nothing was removed; a few automatic `operationId`
+  numbers moved.
+- **To switch on:** `MAIL_HOST` and its login for email; `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` for notifications
+  (made once with `scripts/make-notification-keys.mjs`). Without them the app works and the card says what is missing.
+
+---
+
 ## 86.0.0 — Today, Tasks, Steps, Goals, Obstacles and Build my plan made for phones (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 86.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v86.0.0.md) on the answers to D-86-1 to D-86-5
@@ -2126,6 +2152,18 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 ---
 
 ## Unreleased — no BRD change
+
+**Tests without surprise timers** (23 Dec 2026): in the `test` profile, the timers for reminders, repeating tasks and AI budget
+alerts are off. The reminder timer could go off during a test run, at each quarter hour, and make an unrelated test fail.
+Production timers are the same as before.
+
+**Lists fit a phone** (23 Dec 2026): "Rows per page" and the page arrows under a list take two lines when one is too narrow.
+Before, they made Partners and the Management Report up to 15 px wider than a 390 px screen. The browser test for the coach button
+(AC-78-06) now knows that on a phone the button sits in the page header (FR-86-19).
+
+**Vision map: the Dream panel is hidden at first** (23 Dec 2026): on a wide screen the Tree has the full width until
+**Show dream panel** is pressed; the panel then stays open for that dream in this browser. This changes the default of
+FR-47-19 for everyone, also for dreams where the panel was open before. **Show assistant** opens the panel when it is hidden.
 
 **Streamline: Done waits for your answers to save** (23 Dec 2026): **Done, next stage** pressed while an answer, a
 delete or a combine is still saving now waits for it and then moves on. Before, the server could say something was

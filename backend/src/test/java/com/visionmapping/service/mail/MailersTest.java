@@ -8,6 +8,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.visionmapping.entity.enums.ReminderSendState;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -102,6 +106,10 @@ class MailersTest {
     @Nested
     class Reminder {
 
+        private static final ReminderMail MAIL = new ReminderMail("1 due today", "Today: visit five shops.",
+                "<p>Today: visit five shops.</p>", "https://vms.example/off");
+        private final AtomicReference<ReminderSendState> outcome = new AtomicReference<>();
+
         private ReminderMailer mailer(String host) {
             ReminderMailer mailer = new ReminderMailer(provider);
             ReflectionTestUtils.setField(mailer, "mailHost", host);
@@ -110,17 +118,21 @@ class MailersTest {
         }
 
         @Test
-        void sendsTheReminderWhenAMailServerIsSet() {
+        void sendsTheReminderWhenAMailServerIsSet() throws Exception {
             ReminderMailer mailer = mailer("smtp.example");
             assertThat(mailer.isConfigured()).isTrue();
 
-            mailer.send("chan@example.com", "Today: visit five shops.");
+            when(sender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
 
-            ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+            mailer.send("chan@example.com", MAIL, outcome::set);
+
+            ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
             verify(sender).send(sent.capture());
-            assertThat(sent.getValue().getSubject()).isEqualTo("Your Vision Mapping day");
-            assertThat(sent.getValue().getText()).isEqualTo("Today: visit five shops.");
-            assertThat(sent.getValue().getFrom()).isEqualTo("reminders@vms.example");
+            assertThat(sent.getValue().getSubject()).isEqualTo("1 due today");
+            assertThat(sent.getValue().getFrom()[0].toString()).isEqualTo("reminders@vms.example");
+            assertThat(sent.getValue().getHeader("List-Unsubscribe")).containsExactly("<https://vms.example/off>");
+            assertThat(sent.getValue().getHeader("List-Unsubscribe-Post")).containsExactly("List-Unsubscribe=One-Click");
+            assertThat(outcome.get()).isEqualTo(ReminderSendState.SENT);
         }
 
         @Test
@@ -128,17 +140,21 @@ class MailersTest {
             ReminderMailer mailer = mailer("");
             assertThat(mailer.isConfigured()).isFalse();
 
-            mailer.send("chan@example.com", "Today: visit five shops.");
+            mailer.send("chan@example.com", MAIL, outcome::set);
 
-            verify(sender, never()).send(any(SimpleMailMessage.class));
+            verify(sender, never()).send(any(MimeMessage.class));
+            assertThat(outcome.get()).isEqualTo(ReminderSendState.SKIPPED);
             assertThat(output).contains("no reminder was emailed").doesNotContain("visit five shops").doesNotContain("chan@example.com");
         }
 
         @Test
-        void swallowsASendFailure(CapturedOutput output) {
-            doThrow(new MailSendException("Connection refused")).when(sender).send(any(SimpleMailMessage.class));
+        void saysThatASendFailedSoItCanBeTriedAgain(CapturedOutput output) {
+            doThrow(new MailSendException("Connection refused")).when(sender).send(any(MimeMessage.class));
+            when(sender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
 
-            mailer("smtp.example").send("chan@example.com", "Today: visit five shops.");
+            mailer("smtp.example").send("chan@example.com", MAIL, outcome::set);
+
+            assertThat(outcome.get()).isEqualTo(ReminderSendState.FAILED);
 
             assertThat(output).contains("Could not send the reminder email").doesNotContain("visit five shops");
         }

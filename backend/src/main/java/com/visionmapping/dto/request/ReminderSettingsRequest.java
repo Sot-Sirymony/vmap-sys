@@ -27,14 +27,17 @@ public record ReminderSettingsRequest(
         @Min(0) @Max(23) Integer morningHour,
         @Min(0) @Max(23) Integer eveningHour,
         // V68 (GM-FR-12): the Monday "Plan your week" reminder; left out keeps it.
-        Boolean planWeek) {
+        Boolean planWeek,
+        // V87 (FR-87-20, FR-87-21): where reminders go, and whether a notification may show a title; left out keeps them.
+        @Pattern(regexp = "EMAIL|DEVICE|BOTH") String place,
+        Boolean showTitles) {
 
     /** The settings before V68, with the plan-your-week reminder left as it was. */
     public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail, String reportReminder,
             Integer reportReminderDay, Boolean streamlineNudges, Boolean morning, Boolean evening, Boolean weeklyReview,
             Integer morningHour, Integer eveningHour) {
         this(enabled, timeZone, reminderEmail, reportReminder, reportReminderDay, streamlineNudges, morning, evening,
-                weeklyReview, morningHour, eveningHour, null);
+                weeklyReview, morningHour, eveningHour, null, null, null);
     }
 
     /** The settings before V19, with the report reminder left as it was. */

@@ -1,8 +1,9 @@
 package com.visionmapping.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
@@ -16,7 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
 import com.visionmapping.service.ai.AiDrafts;
 import com.visionmapping.service.ai.ClaudeClient;
 import com.visionmapping.service.mail.ReminderMailer;
@@ -64,7 +65,7 @@ class ReportPhase5FlowTests {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @MockitoBean
     private ClaudeClient claudeClient;
@@ -155,9 +156,9 @@ class ReportPhase5FlowTests {
         // The email goes out on the day through the reminder job, though daily reminders are off.
         Long userId = jdbcTemplate.queryForObject("select id from app_users where email = ?", Long.class, email);
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(userId, TODAY.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
-        verify(reminderMailer, times(1)).send(eq(email), contains("prepare your weekly report"));
-        verify(reminderMailer, never()).send(anyString(), contains("Open your day"));
+        reminderRunner.remindIfDue(userId, TODAY.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
+        verify(reminderMailer, times(1)).send(eq(email), argThat(mail -> mail.text().contains("prepare your weekly report")), any());
+        verify(reminderMailer, never()).send(anyString(), argThat(mail -> mail.text().contains("Due today or late")), any());
 
         long id = created(send(post("/api/reports/saved"), token, Map.of())).get("id").asLong();
         send(post("/api/reports/saved/" + id + "/finalize"), token, Map.of()).andExpect(status().isOk());

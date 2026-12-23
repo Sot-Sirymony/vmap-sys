@@ -5,6 +5,7 @@ import com.visionmapping.dto.response.DailyPlanResponse.Item;
 import com.visionmapping.dto.response.DailyPlanResponse.ItemRef;
 import com.visionmapping.dto.response.DailyPlanResponse.Kind;
 import com.visionmapping.dto.response.DailyPlanResponse;
+import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Review;
 import com.visionmapping.entity.TaskItem;
@@ -183,6 +184,11 @@ public class DailyPlanService {
             }
         }
         return clock.getZone();
+    }
+
+    /** V87 (FR-87-04): the day's Focus items that are still open, in the person's order, for the morning reminder. */
+    public List<Item> openFocusFor(AppUser user, LocalDate date) {
+        return inMotion.openFocus(user.getId(), date, clock.getZone());
     }
 
     /** Takes the user explicitly because the reminder job runs with nobody signed in. */

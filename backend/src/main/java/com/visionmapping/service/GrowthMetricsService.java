@@ -62,6 +62,7 @@ public class GrowthMetricsService {
     private final Clock clock;
     private final GrowthMentoringMetrics mentoring;
     private final PartnerStageHistoryService stageHistory;
+    private final GrowthReminderMetrics reminders;
 
     /** month is YYYY-MM; the last full month when left out. */
     public Report report(@Nullable String requested) {
@@ -79,7 +80,8 @@ public class GrowthMetricsService {
         LocalDate since = stageHistory.releaseDate();
         return new Report(month.toString(), Instant.now(clock), activeInMonth.size(),
                 List.of(new Section("wisdom", wisdom), new Section("mentoring", mentoring.metrics(first, last, since)),
-                        new Section("shared", shared)), since);
+                        new Section("shared", shared)), since,
+                reminders.weeks(first, last));
     }
 
     /** BO-1: per week starting in the month, active users with 5+ complete days ÷ active users; then the average. */

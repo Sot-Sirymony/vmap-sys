@@ -255,17 +255,30 @@ app:
     # FR-75: the targets the personal progress card measures against.
     target-improvement-percent: ${PROGRESS_TARGET_IMPROVEMENT_PERCENT:25}
     target-weekly-completion-percent: ${PROGRESS_TARGET_WEEKLY_COMPLETION_PERCENT:60}
+  # V87 (FR-87-17, NFR-87-05): the notification keys. Without them the app works and hides the device part.
+  # Make a pair with: node scripts/make-notification-keys.mjs
+  push:
+    public-key: ${VAPID_PUBLIC_KEY:}
+    private-key: ${VAPID_PRIVATE_KEY:}
+    # How a push service can reach the people who run this server: an https address or mailto:.
+    contact: ${VAPID_CONTACT:${FRONTEND_URL:https://localhost}}
   reminders:
     # FR-77: checked every 15 minutes, so a brief restart cannot lose a day.
     cron: ${REMINDERS_CRON:0 */15 * * * *}
     # The user's local hour from which the day's reminder goes out.
     send-hour: ${REMINDERS_SEND_HOUR:8}
     inactive-after-days: ${REMINDERS_INACTIVE_AFTER_DAYS:3}
-    # Optional link to the Today page in the email. Blank leaves the link out.
+    # V87 (FR-87-03): the site address every reminder link starts with.
+    site-url: ${FRONTEND_URL:http://localhost:5173}
+    # V87 (FR-87-10): this server's public address, for the unsubscribe button of mail programs.
+    # V87 (FR-87-24): how long Send a test waits to hear how it went.
+    test-wait: ${REMINDERS_TEST_WAIT:10s}
+    api-url: ${CONNECTOR_ISSUER:http://localhost:8080}
+    # Optional link to the Today page in the email. Blank uses the site address.
     today-url: ${REMINDERS_TODAY_URL:}
-    # V19 (RM-FR-49): optional link to the Reports page in the report reminder.
+    # V19 (RM-FR-49): optional link to the Reports page in the report reminder. Blank uses the site address.
     reports-url: ${REMINDERS_REPORTS_URL:}
-    # V68 (GM-FR-12): optional link to This week's plan. Blank uses today-url's site with /tasks?view=week.
+    # V68 (GM-FR-12): optional link to This week's plan. Blank uses the site address with /tasks?view=week.
     week-plan-url: ${REMINDERS_WEEK_PLAN_URL:}
 
 ---
@@ -427,6 +440,15 @@ app:
   # V20: most tests are not about "Verify it's you"; StepUp*Tests switch it on.
   step-up:
     enabled: false
+  # The timers that run every hour or more often are off ("-"): one going off in the middle of a run sent another
+  # test's reminder. The tests call the jobs themselves; TestTimersOffTests checks this.
+  reminders:
+    cron: "-"
+  repeat-tasks:
+    cron: "-"
+  ai:
+    budget-alerts:
+      cron: "-"
   security:
     # Cost 12 would make the suite's hundreds of sign-ups slow; PasswordHashUpgradeFlowTests
     # checks the upgrade from a lower cost to this one.

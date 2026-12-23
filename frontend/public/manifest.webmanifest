@@ -4,7 +4,7 @@
   "description": "Turn dreams into scheduled work: vision areas, dreams, goals, steps and tasks.",
   "start_url": "/",
   "scope": "/",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#F9FAFB",
   "theme_color": "#0F6CBD",
   "icons": [

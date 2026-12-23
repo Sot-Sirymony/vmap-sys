@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -15,7 +16,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
+import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.mail.ReminderMailer;
 import com.visionmapping.support.PlanFixture.Branch;
 import com.visionmapping.support.PlanFixture;
@@ -66,7 +68,7 @@ class GrowthGapsV68FlowTests {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @MockitoBean
     private ReminderMailer reminderMailer;
@@ -279,14 +281,15 @@ class GrowthGapsV68FlowTests {
         LocalDate monday = today().plusWeeks(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         clearInvocations(reminderMailer);
         // AC-68-31: Monday 07:05 once; not before the hour, not twice, not on Tuesday.
-        reminderService.remindIfDue(userId(email), monday.atTime(6, 55).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer, never()).send(anyString(), anyString(), anyString());
-        reminderService.remindIfDue(userId(email), monday.atTime(7, 5).toInstant(ZoneOffset.UTC));
-        reminderService.remindIfDue(userId(email), monday.atTime(9, 5).toInstant(ZoneOffset.UTC));
-        reminderService.remindIfDue(userId(email), monday.plusDays(1).atTime(7, 5).toInstant(ZoneOffset.UTC));
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer, times(1)).send(eq(email), eq("Plan your week"), body.capture());
-        assertThat(body.getValue()).contains("Choose the tasks you will do this week.");
+        reminderRunner.remindIfDue(userId(email), monday.atTime(6, 55).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer, never()).send(anyString(), any(), any());
+        reminderRunner.remindIfDue(userId(email), monday.atTime(7, 5).toInstant(ZoneOffset.UTC));
+        reminderRunner.remindIfDue(userId(email), monday.atTime(9, 5).toInstant(ZoneOffset.UTC));
+        reminderRunner.remindIfDue(userId(email), monday.plusDays(1).atTime(7, 5).toInstant(ZoneOffset.UTC));
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer, times(1)).send(eq(email), body.capture(), any());
+        assertThat(body.getValue().subject()).isEqualTo("Plan your week");
+        assertThat(body.getValue().text()).contains("choose the tasks you will do this week").contains("/tasks?view=week");
     }
 
     @Test

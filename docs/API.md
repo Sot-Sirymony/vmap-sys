@@ -2025,3 +2025,28 @@ the gap's note and an Open obstacle on the task. The result gains `complexStepId
 simple again. `sortOrder` of a new task is one more than the highest in its step, archived tasks included.
 
 Draft check: new kinds `GAP_NO_NOTE` (R-05, Must) and `WAITS_IN_LOOP` (R-04, Must); `GAP_NO_HELPER` is now advice (R-06, Info).
+
+## Reminders (V87)
+
+Signed in, always about the caller's own reminders and devices:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET`, `PUT /api/account/reminders` | Now also `place` (`EMAIL`, `DEVICE`, `BOTH`) and `showTitles`; left out of a `PUT`, they stay |
+| `POST /api/account/reminders/test` | Answers in `test` for each place: `SENT`, `ON_ITS_WAY`, `FAILED`, `NOT_SET_UP` or `NO_DEVICE` |
+| `GET /api/reminders/example` | Tomorrow's morning message as it would look now: `nothing`, `language`, `subject`, `greeting`, `lead`, `sections[]` (`heading`, `lines[]` of `text` and `buttons[]`) and `main`. Sends nothing and has no working link |
+| `GET /api/reminders/devices` | `available` (false when notifications are not set up), `publicKey`, `place`, `nowhere` (reminders are on but have nowhere to go) and `devices[]` |
+| `POST /api/reminders/devices` | Turns on notifications for one browser. Its address must be at a known push service; at most 10 devices |
+| `DELETE /api/reminders/devices/{id}` | Removes one of my devices; 404 for anyone else's |
+
+Without signing in, with the token from a reminder (30 tries a minute for each network and each token, `no-store`):
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/v1/public/reminder-links/{token}` | What the link would do: `state`, `action`, `title`, `language`. Never changes anything |
+| `POST /api/v1/public/reminder-links/{token}` | Does it, once |
+| `POST /api/v1/public/reminder-links/{token}/undo` | Puts it back, for 10 minutes and only while the item has not changed since |
+| `POST /api/v1/public/reminder-links/{token}/unsubscribe` | The mail program's one-click unsubscribe (RFC 8058) |
+
+`GET /api/admin/growth-metrics` also returns `reminders[]`: `week`, `channel` (`EMAIL`, `PUSH`), `sent`, `used`, `cameBack` and
+`turnedOff`. A figure made up by fewer than 10 people is null.

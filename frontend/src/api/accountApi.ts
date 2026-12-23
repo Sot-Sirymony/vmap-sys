@@ -1,5 +1,6 @@
 import { apiClient, apiErrorFrom, authorizedFetch, reportSessionEnded } from './apiClient';
 import { stepUpHeader } from './stepUpApi';
+import type { ReminderPlace } from './reminderDeviceApi';
 import type { ProgressMetrics, ReminderSettings, ReportReminderCadence } from '../types/vision';
 
 export function getProgressMetrics(token: string, date: string) {
@@ -10,12 +11,28 @@ export function getReminderSettings(token: string) {
   return apiClient<ReminderSettings>('/account/reminders', { token });
 }
 
+/** Settings that are kept as they were when left out. */
+export type ReminderOptions = {
+  reportReminder?: ReportReminderCadence;
+  reportReminderDay?: number | null;
+  streamlineNudges?: boolean;
+  morning?: boolean;
+  evening?: boolean;
+  weeklyReview?: boolean;
+  planWeek?: boolean;
+  morningHour?: number;
+  eveningHour?: number;
+  /** V87 (FR-87-20, FR-87-21). */
+  place?: ReminderPlace;
+  showTitles?: boolean;
+};
+
 /**
  * A blank reminderEmail sends reminders to the login email. Without a
  * report reminder (V19 RM-FR-49), the saved one is kept as it was.
  */
 export function updateReminderSettings(token: string, enabled: boolean, timeZone: string, reminderEmail = '',
-  options?: { reportReminder?: ReportReminderCadence; reportReminderDay?: number | null; streamlineNudges?: boolean; morning?: boolean; evening?: boolean; weeklyReview?: boolean; planWeek?: boolean; morningHour?: number; eveningHour?: number },
+  options?: ReminderOptions,
   /** V20 SV-FR-04: a new address needs the account code and a code sent to that address. */
   stepUp?: { account?: number; confirm?: number }) {
   return apiClient<ReminderSettings>('/account/reminders', {
@@ -24,6 +41,11 @@ export function updateReminderSettings(token: string, enabled: boolean, timeZone
     headers: { ...stepUpHeader(stepUp?.account), ...(stepUp?.confirm ? { 'X-Step-Up-Confirm': String(stepUp.confirm) } : {}) },
     body: JSON.stringify({ enabled, timeZone, reminderEmail, ...options }),
   });
+}
+
+/** V87 (FR-87-01): reminders are written in this language. onlyIfNone keeps a newer choice made on another device. */
+export function saveAccountLanguage(token: string, language: 'en' | 'km', onlyIfNone: boolean) {
+  return apiClient<void>('/account/language', { method: 'PUT', token, body: JSON.stringify({ language, onlyIfNone }) });
 }
 
 export function sendTestReminder(token: string) {

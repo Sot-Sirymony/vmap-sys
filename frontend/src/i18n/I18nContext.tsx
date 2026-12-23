@@ -1,5 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getUiTextOverrides } from '../api/uiTextApi';
+import { markLanguageChosen } from './languageChoice';
 import { currentLanguage, LANGUAGE_STORAGE_KEY, setCurrentLanguage, setOverrides, translate, type Language } from './translate';
 
 export { translate, type Language } from './translate';
@@ -59,6 +60,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       let stored = false;
       try {
         localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+        markLanguageChosen();
         stored = true;
       } catch {
         // Private windows can refuse storage; the choice still lasts this page view.

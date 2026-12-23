@@ -103,10 +103,10 @@ export function DreamDetailPage() {
   const [dreamDetailsOpen, setDreamDetailsOpen] = useState(false);
   const setUrlFilters = useUrlFilterBatch();
   // BRD 47 (FR-47-14): at 1200 px and wider the dream's support cards sit in a
-  // Dream panel beside the map; narrower, they follow it. FR-47-19: a closed
-  // panel stays closed for that dream, in this browser.
+  // Dream panel beside the map; narrower, they follow it. FR-47-19: the panel is
+  // hidden until the user shows it, and stays shown for that dream, in this browser.
   const wide = useMediaQuery('(min-width:1200px)');
-  const [panelClosedFor, setPanelClosedFor] = useStoredState<number[]>('vms-map-panel-closed', []);
+  const [panelOpenFor, setPanelOpenFor] = useStoredState<number[]>('vms-map-panel-open', []);
   // The plan assistant is not needed every visit: hidden until the user turns it on, remembered in this browser.
   const [assistantOn, setAssistantOn] = useStoredState<boolean>('vision-map:assistant-on', false);
   // V16 (TL-FR-01, TL-FR-04): Tree or Timeline. The URL wins, so a link opens
@@ -393,6 +393,10 @@ export function DreamDetailPage() {
     dreamId: selectedDream && !selectedDream.archived ? selectedDream.id : undefined, dreamTitle: selectedDream?.title ?? '', token,
     onUndone: (dreamToo) => (dreamToo ? navigate('/dreams') : void load()),
   });
+  const panelOpen = Boolean(selectedDream) && panelOpenFor.includes(selectedDream!.id);
+  // The assistant sits in the Dream panel on a wide screen, so with the panel hidden it is not showing.
+  const assistantShown = assistantOn && (!wide || panelOpen);
+
   const supportCards = selectedDream && (
     <>
       {!selectedDream.archived && (
@@ -607,7 +611,7 @@ export function DreamDetailPage() {
         )}
         {/* FR-47-14: the map comes first. Wide screens show the support cards
             in a Dream panel beside it; narrower ones, after it. */}
-        <Box className={`map-layout${wide && !panelClosedFor.includes(selectedDream.id) ? ' map-layout--panel' : ''}`}>
+        <Box className={`map-layout${wide && panelOpen ? ' map-layout--panel' : ''}`}>
         <Box className="map-layout-main">
         {!phoneTree && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
@@ -625,25 +629,23 @@ export function DreamDetailPage() {
             <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
           )}
           {!selectedDream.archived && token && (
-            <Button variant="secondary" aria-pressed={assistantOn} aria-controls={assistantOn ? 'map-plan-assistant' : undefined}
+            <Button variant="secondary" aria-pressed={assistantShown} aria-controls={assistantShown ? 'map-plan-assistant' : undefined}
               onClick={() => {
-                setAssistantOn(!assistantOn);
-                // Turning the assistant on also opens a closed dream panel, so the assistant can be seen.
-                if (!assistantOn && panelClosedFor.includes(selectedDream.id)) {
-                  setPanelClosedFor(panelClosedFor.filter((id) => id !== selectedDream.id));
-                }
+                setAssistantOn(!assistantShown);
+                // Turning the assistant on also opens a hidden dream panel, so the assistant can be seen.
+                if (!assistantShown && wide && !panelOpen) setPanelOpenFor([...panelOpenFor, selectedDream.id]);
               }}>
               <CoachIcon size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />
-              {assistantOn ? tr('Hide assistant') : tr('Show assistant')}
+              {assistantShown ? tr('Hide assistant') : tr('Show assistant')}
             </Button>
           )}
           {wide && (
-            <Button variant="secondary" aria-expanded={!panelClosedFor.includes(selectedDream.id)} aria-controls="map-dream-panel"
-              onClick={() => setPanelClosedFor(panelClosedFor.includes(selectedDream.id)
-                ? panelClosedFor.filter((id) => id !== selectedDream.id) : [...panelClosedFor, selectedDream.id])}>
-              {panelClosedFor.includes(selectedDream.id)
-                ? <><PanelRightOpen size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Show dream panel')}</>
-                : <><PanelRightClose size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Hide dream panel')}</>}
+            <Button variant="secondary" aria-expanded={panelOpen} aria-controls={panelOpen ? 'map-dream-panel' : undefined}
+              onClick={() => setPanelOpenFor(panelOpen
+                ? panelOpenFor.filter((id) => id !== selectedDream.id) : [...panelOpenFor, selectedDream.id])}>
+              {panelOpen
+                ? <><PanelRightClose size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Hide dream panel')}</>
+                : <><PanelRightOpen size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Show dream panel')}</>}
             </Button>
           )}
         </Box>
@@ -704,7 +706,7 @@ export function DreamDetailPage() {
         />
         </Box>
         </Box>
-        {wide && !panelClosedFor.includes(selectedDream.id) && (
+        {wide && panelOpen && (
           <aside id="map-dream-panel" className="map-dream-panel" aria-label={tr('Dream panel')}>{supportCards}</aside>
         )}
         </Box>

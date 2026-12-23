@@ -41,7 +41,7 @@ describe('AccountSettingsPage', () => {
     vi.mocked(updateReminderSettings).mockResolvedValue({ enabled: true, timeZone: 'UTC', emailConfigured: true, sendHour: 8, reminderEmail: null, sendsTo: LOGIN });
     render(<AccountSettingsPage />);
 
-    await userEvent.click(await screen.findByRole('switch', { name: 'Email me a daily reminder' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Morning: due work, your focus and reviews' }));
 
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '', undefined, { account: undefined, confirm: undefined }));
   });
@@ -74,7 +74,7 @@ describe('AccountSettingsPage', () => {
     vi.mocked(updateReminderSettings).mockResolvedValue({ ...base, streamlineNudges: false });
     render(<AccountSettingsPage />);
 
-    const toggle = await screen.findByRole('switch', { name: 'A weekly Streamline suggestion in this email and on the Dashboard' });
+    const toggle = await screen.findByRole('switch', { name: 'A weekly Streamline suggestion in the morning message and on the Dashboard' });
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '',
@@ -86,23 +86,23 @@ describe('AccountSettingsPage', () => {
     vi.mocked(getReminderSettings).mockResolvedValue({ enabled: true, timeZone: 'UTC', emailConfigured: true, sendHour: 8, reminderEmail: null, sendsTo: LOGIN });
     const chosen = { enabled: true, timeZone: 'UTC', emailConfigured: true, sendHour: 8, reminderEmail: 'inbox@example.org', sendsTo: 'inbox@example.org' };
     vi.mocked(updateReminderSettings).mockResolvedValue(chosen);
-    vi.mocked(sendTestReminder).mockResolvedValue(chosen);
+    vi.mocked(sendTestReminder).mockResolvedValue({ ...chosen, test: { email: 'SENT', device: null } });
     render(<AccountSettingsPage />);
 
     expect(await screen.findByText(`Leave blank to use your login email. Reminders now go to ${LOGIN}.`)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Send reminders to'), ' inbox@example.org ');
-    expect(screen.getByRole('button', { name: 'Send test email' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send a test' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Save email' }));
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), 'inbox@example.org', undefined, { account: undefined, confirm: undefined }));
     expect(await screen.findByText('Reminder email saved.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Send test email' }));
-    expect(await screen.findByText('Test email sent to inbox@example.org. Check your inbox and spam folder.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Send a test' }));
+    expect(await screen.findByText('Email: sent to inbox@example.org. Check your inbox and spam folder.')).toBeInTheDocument();
   });
 
   it('keeps the test button off when no mail server is set up', async () => {
     render(<AccountSettingsPage />);
-    expect(await screen.findByRole('button', { name: 'Send test email' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Send a test' })).toBeDisabled();
   });
 
   it('deletes an account created with Google with the word and the email code only (V14 GA-FR-32)', async () => {
@@ -179,15 +179,15 @@ describe('AccountSettingsPage', () => {
     render(<AccountSettingsPage />);
 
     expect(await screen.findByText('Times are in your time zone: UTC.')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Morning time' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'When' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('switch', { name: 'Morning: read, capture and plan in the Daily Log' }));
 
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '', { morning: true },
       { account: undefined, confirm: undefined }));
     expect(screen.getByRole('switch', { name: 'Evening: reflect on the day' })).not.toBeChecked();
-    expect(screen.queryByRole('combobox', { name: 'Evening time' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Evening time' })).toHaveValue('19');
 
-    // V67 (GW-FR-13): while a reminder is on, its hour can be chosen, 00:00 to 23:00.
+    // V67 (GW-FR-13) and V87 (FR-87-30): the hours are together under When, 00:00 to 23:00.
     const hour = await screen.findByRole('combobox', { name: 'Morning time' });
     expect(hour).toHaveValue('8');
     expect(within(hour).getAllByRole('option')).toHaveLength(24);
