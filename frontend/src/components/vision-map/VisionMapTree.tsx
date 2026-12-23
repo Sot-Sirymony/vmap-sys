@@ -40,7 +40,7 @@ import { TreeToolbar, type PhoneTreeTools } from './tree/TreeToolbar';
 import { MoveToSheet, PhoneStatusChip, PhoneStatusSheet, type MoveTarget, type StatusSheetTarget } from './tree/PhoneControls';
 import {
   attentionCounts, DREAM_KEY, expandUnder, findMatchKeys, flattenRows, foldKeys, goalKey, indexPlan, isBlocked, isFiltering, isLate,
-  localIsoDate, stepKey, taskKey, visibleTree, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
+  localIsoDate, stepKey, taskKey, visibleTree, focusTree, countShown, type TreeFocus, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
 } from './tree/treeModel';
 import { useTreeMutations } from './tree/useTreeMutations';
 import { ICON_SIZE } from '../../design/sizes';
@@ -121,9 +121,12 @@ export function VisionMapTree({
   const strict = quick.length > 0 || find.trim() !== '';
 
   const index = useMemo(() => indexPlan(dream, goals, steps, tasks), [dream, goals, steps, tasks]);
-  const tree = useMemo(() => visibleTree(index, filters),
+  const fullTree = useMemo(() => visibleTree(index, filters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [index, priorityFilter, statusFilter, quick.join(), find, today]);
+  // V85 (FR-85-20): Show only this goal (or step), until Back to the whole dream.
+  const [focus, setFocus] = useState<TreeFocus | null>(null);
+  const tree = useMemo(() => focusTree(fullTree, focus), [fullTree, focus]);
   const attention = useMemo(() => attentionCounts(index, today), [index, today]);
   const matchKeys = useMemo(() => findMatchKeys(tree, dream, find), [tree, dream, find]);
 
@@ -536,6 +539,12 @@ export function VisionMapTree({
     ];
   }
 
+  /** V85 (FR-85-20): Show only this goal or step, on a phone. */
+  function focusAction(kind: 'goal' | 'step', id: number, archived: boolean) {
+    if (!isPhone || archived || (focus?.kind === kind && focus.id === id)) return [];
+    return [{ label: kind === 'goal' ? tr('Show only this goal') : tr('Show only this step'), onClick: () => setFocus({ kind, id }) }];
+  }
+
   function moveTargets(): MoveTarget[] {
     if (!moveSheet) return [];
     if (moveSheet.kind === 'step') {
@@ -665,6 +674,7 @@ export function VisionMapTree({
               // V27 SR-FR-11: trim this step's tasks.
               { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) },
               ...(step.resources?.trim() ? [{ label: tr('Turn this gap into a step'), onClick: () => setGapSourceStep(step) }] : []),
+              ...focusAction('step', step.id, step.archived),
               ...moveActions('step', goal.id, index.stepsOf(goal.id).map((item) => item.id), step.id, step.title, step.archived),
             ]}
             label={tr('Step actions')}
@@ -727,6 +737,7 @@ export function VisionMapTree({
             // V27 SR-FR-11: trim this goal's steps and tasks.
             extraActions={goal.archived ? [] : [
               { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) },
+              ...focusAction('goal', goal.id, goal.archived),
               ...moveActions('goal', dream.id, index.dreamGoals.map((item) => item.id), goal.id, goal.title, goal.archived),
             ]}
             label={tr('Goal actions')}
@@ -769,6 +780,22 @@ export function VisionMapTree({
       </Box>
       <Box component="span" role="status" aria-live="polite" sx={SCREEN_READER_ONLY}>{mutations.announcement}</Box>
       {error && <p className="map-error" role="alert">{error}</p>}
+      {focus && (
+        <p className="map-focus-bar">
+          <span>
+            {focus.kind === 'goal'
+              ? tr('Showing one goal: {title}', { title: byId.goal.get(focus.id)?.title ?? '' })
+              : tr('Showing one step: {title}', { title: byId.step.get(focus.id)?.title ?? '' })}
+          </span>
+          <button type="button" className="map-link-button" onClick={() => setFocus(null)}>{tr('Back to the whole dream')}</button>
+        </p>
+      )}
+      {isPhone && filtering && (
+        <p className="map-shown-bar">
+          <span>{tr('{count} shown', { count: countShown(tree) })}</span>
+          <button type="button" className="map-link-button" onClick={clearFilters}>{tr('Clear')}</button>
+        </p>
+      )}
       {drawer.drawer}
       {editingDream && (
         <DreamEditDialog token={token} dream={dream} initialStatus={dreamEditStatus} onClose={() => setEditingDream(false)} onSaved={onDataChange} />
@@ -884,7 +911,7 @@ export function VisionMapTree({
                   <button type="button" className="map-link-button" onClick={clearFilters}>{tr('Clear filters')}</button>
                 </div>
               )}
-              {!dream.archived && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
+              {!dream.archived && !focus && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
                 addRow('goal', DREAM_KEY, null, async (title) => {
                   await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null });
                 }))}

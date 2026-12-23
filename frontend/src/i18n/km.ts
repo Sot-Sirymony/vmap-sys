@@ -7270,4 +7270,10 @@ export const km: Record<string, string> = {
   'Moved down.': 'បានផ្លាស់ទីចុះក្រោម។',
   'Moved to "{title}".': 'បានផ្លាស់ទីទៅ "{title}"។',
   'Unable to move it.': 'មិនអាចផ្លាស់ទីវាបានទេ។',
+  'Show only this goal': 'បង្ហាញតែគោលដៅនេះ',
+  'Show only this step': 'បង្ហាញតែជំហាននេះ',
+  'Showing one goal: {title}': 'កំពុងបង្ហាញគោលដៅមួយ៖ {title}',
+  'Showing one step: {title}': 'កំពុងបង្ហាញជំហានមួយ៖ {title}',
+  'Back to the whole dream': 'ត្រឡប់ទៅក្តីស្រមៃទាំងមូល',
+  '{count} shown': 'បង្ហាញ {count}',
 };

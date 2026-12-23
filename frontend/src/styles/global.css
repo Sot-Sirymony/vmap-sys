@@ -5035,6 +5035,10 @@ button:focus-visible,
   .record-columns {
     grid-template-columns: minmax(0, 1fr);
     overflow-y: auto;
+    /* V85 (FR-85-24): each part is as tall as its content, so the parts never
+       share out the drawer's height and draw over each other. */
+    grid-auto-rows: max-content;
+    align-content: start;
   }
 
   .record-side {
@@ -7126,4 +7130,28 @@ body:has(.dream-coach-fab) .page-shell {
   .map-select-bar .MuiButton-root {
     min-height: 44px;
   }
+}
+
+/* V85 (FR-85-20, FR-85-23): one goal shown, or how many rows a filter shows. */
+.map-focus-bar,
+.map-shown-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 8px;
+  padding: 4px 12px;
+  font-size: var(--font-body-sm);
+  background: var(--style-inset-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+}
+
+.map-focus-bar > span {
+  font-weight: 600;
+}
+
+.map-focus-bar .map-link-button,
+.map-shown-bar .map-link-button {
+  min-height: 44px;
 }
