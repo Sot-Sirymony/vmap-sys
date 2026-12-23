@@ -36,7 +36,7 @@ describe('EmailFirstQuestionPage', () => {
     await waitFor(() => expect(auth.setSession).toHaveBeenCalledWith(session, false));
     expect(emailSignInApi.answerFirstQuestion).toHaveBeenCalledWith({ questionToken: 'question-1', keepPassword: true,
       newPassword: undefined, deviceToken: undefined });
-    expect(currentLocation()).toBe('/dreams');
+    await waitFor(() => expect(currentLocation()).toBe('/dreams'));
   });
 
   it('No, remove it asks for a new password that matches, and then goes to the second step when there is one', async () => {

@@ -8,6 +8,9 @@ import { km } from './km';
 const CHANGED = [
   'components/admin/PasswordlessSection.tsx',
   'pages/EmailFirstQuestionPage.tsx',
+  'pages/EmailSignInPage.tsx',
+  'pages/EmailSignInLinkPage.tsx',
+  'components/auth/EmailSignInEntry.tsx',
 ];
 
 const SERVER = [
@@ -15,6 +18,11 @@ const SERVER = [
   'Email sign-in is turned off. Sign in with your password or Google.',
   'This question has expired. Sign in by email again.',
   'Choose a new password to replace the one you did not create.',
+  'If this address can use email sign-in, an email is on its way. It works for 10 minutes.',
+  'That code did not work. Check the newest email, or ask for a new one.',
+  'This link no longer works. Ask for a new one.',
+  'Too many sign-in emails for this address. Try again later.',
+  'Too many sign-in attempts from this network. Try again later.',
 ];
 
 describe('V93 Khmer entries (NFR-93-08)', () => {

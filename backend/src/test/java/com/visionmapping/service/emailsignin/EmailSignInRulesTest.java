@@ -99,4 +99,12 @@ class EmailSignInRulesTest {
         assertThat(Refusal.BLOCKED.explained()).isFalse();
         assertThat(Refusal.PRIVILEGED_WITHOUT_APP.detail()).isEqualTo("privileged without app");
     }
+
+    @org.junit.jupiter.api.Test
+    void fr9316OnlyAnAuthenticatorAppThatWillBeAskedForCounts() {
+        assertThat(rules(true).hasAuthenticatorApp(user(1, "USER", "TOTP"))).isTrue();
+        assertThat(rules(false).hasAuthenticatorApp(user(1, "USER", "TOTP"))).as("two-step off on the server").isFalse();
+        assertThat(rules(true).hasAuthenticatorApp(user(2, "USER", "EMAIL"))).isFalse();
+        assertThat(rules(true).hasAuthenticatorApp(user(3, "USER", "NONE"))).isFalse();
+    }
 }

@@ -83,4 +83,12 @@ public class EmailSignInRules {
         }
         return Optional.empty();
     }
+
+    /** FR-93-16, FR-93-37: an authenticator app is set up and will be asked for after the email. */
+    @Transactional(readOnly = true)
+    public boolean hasAuthenticatorApp(AppUser user) {
+        return twoFactor.enabled() && twoFactorSettings.findById(user.getId())
+                .filter(UserTwoFactor::isEnabled).map(UserTwoFactor::getMethod)
+                .filter(method -> method == TwoFactorMethod.TOTP).isPresent();
+    }
 }

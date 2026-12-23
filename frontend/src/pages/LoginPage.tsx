@@ -8,6 +8,7 @@ import { login } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { GoogleSignInSection } from '../components/common/GoogleSignInButton';
+import { EmailSignInEntry } from '../components/auth/EmailSignInEntry';
 import { useOfferedSignInMethods } from '../hooks/useOfferedSignInMethods';
 import { useAuth } from '../context/AuthContext';
 import { AuthLayout } from '../layouts/AuthLayout';
@@ -148,6 +149,8 @@ export function LoginPage() {
         </button>
       </form>
       )}
+      {/* V93 (FR-93-15): email sign-in, only when an Admin turned it on. */}
+      <EmailSignInEntry offer={methods.email} from={from} remember={remember} email={email} />
       <p className="auth-link" style={{ textAlign: 'center' }}>
         No account yet? <Link to="/register">{tr('Create one')}</Link>
       </p>

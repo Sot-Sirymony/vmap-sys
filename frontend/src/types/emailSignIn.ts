@@ -28,3 +28,17 @@ export interface EmailFirstAnswer {
   deviceToken?: string;
 }
 
+/** V93 (FR-93-21): the same answer for every address. */
+export interface EmailSignInStart {
+  message: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
+/** V93 (FR-93-25, FR-93-28, FR-93-29): what the link page shows before Sign in is pressed. */
+export interface EmailSignInLinkCheck {
+  email: string;
+  sameBrowser: boolean;
+  rememberMe: boolean;
+  returnPath: string;
+}

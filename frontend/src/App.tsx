@@ -68,6 +68,8 @@ const OAuthGoogleErrorPage = lazy(() => import('./pages/OAuthGoogleErrorPage').t
 const OAuthGoogleCallbackPage = lazy(() => import('./pages/OAuthGoogleCallbackPage').then((m) => ({ default: m.OAuthGoogleCallbackPage })));
 const TwoFactorChallengePage = lazy(() => import('./pages/TwoFactorChallengePage').then((m) => ({ default: m.TwoFactorChallengePage })));
 const EmailFirstQuestionPage = lazy(() => import('./pages/EmailFirstQuestionPage').then((m) => ({ default: m.EmailFirstQuestionPage })));
+const EmailSignInPage = lazy(() => import('./pages/EmailSignInPage').then((m) => ({ default: m.EmailSignInPage })));
+const EmailSignInLinkPage = lazy(() => import('./pages/EmailSignInLinkPage').then((m) => ({ default: m.EmailSignInLinkPage })));
 const AccountLinkingPage = lazy(() => import('./pages/AccountLinkingPage').then((m) => ({ default: m.AccountLinkingPage })));
 const DreamCoachPage = lazy(() => import('./pages/DreamCoachPage').then((m) => ({ default: m.DreamCoachPage })));
 const AiSettingsPage = lazy(() => import('./pages/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
@@ -114,6 +116,9 @@ export function App() {
         {/* V21: the second step of signing in, before a session exists. */}
         <Route path="/sign-in/two-factor" element={<TwoFactorChallengePage />} />
         {/* V93 (FR-93-35): the owner's question after a first email sign-in, before a session exists. */}
+        {/* V93: email sign-in (FR-93-21, FR-93-25); public, the link or code is the key. */}
+        <Route path="/sign-in/email" element={<EmailSignInPage />} />
+        <Route path="/sign-in/email/link" element={<EmailSignInLinkPage />} />
         <Route path="/sign-in/email/first" element={<EmailFirstQuestionPage />} />
         {/* Public: V9 (v0.1 FR-10) a partner opens a shared plan without an account. */}
         <Route path="/shared/:token" element={<SharedPlanPage />} />
