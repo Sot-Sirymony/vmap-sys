@@ -41,6 +41,10 @@ public interface UserPasskeyRepository extends JpaRepository<UserPasskey, Long> 
     @Query("select p.user.id, count(p) from UserPasskey p where p.user.id in :userIds group by p.user.id")
     List<Object[]> countByUserIds(@Param("userIds") List<Long> userIds);
 
+    /** FR-91-36: the people who have saved a device, so the admin page lists them. */
+    @Query("select distinct p.user.id from UserPasskey p")
+    List<Long> findUserIdsWithDevices();
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from UserPasskey p where p.user.id = :userId")
     int deleteAllForUser(@Param("userId") Long userId);

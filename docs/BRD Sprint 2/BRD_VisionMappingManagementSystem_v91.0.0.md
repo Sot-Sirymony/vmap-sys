@@ -371,6 +371,56 @@ Phase 2 is useful on its own: it closes G-91-3.
 - By hand on real devices: Touch ID, Face ID, Android fingerprint, Windows Hello.
 - Rebuild the upgrade baselines and the API contract snapshot (CLAUDE.md rule 7).
 
+**Build note (Phases 2 to 6, built on `mony69-agent-1`):** built as proposed on D-91-1 to D-91-8 (each the recommended
+option), with these differences.
+
+- **The library (D-91-7 A, with the fallback of section 10).** `spring-security-webauthn` is added, and VMS uses the
+  engine it is built on, **WebAuthn4J** (`WebAuthnManager`), behind VMS's own endpoints, not Spring's ready-made
+  `Webauthn4JRelyingPartyOperations` and filters. Spring's operations keep the options object in the HTTP session and
+  find people by `Authentication.getName()`, but VMS has no server session (JWT), keeps challenges in its own database
+  tied to person, session and action, and needs "Verify it's you" as a third purpose. Spring's defaults also ask for
+  user verification only as *preferred* and give no separate signal for a counter going backwards (FR-91-31). Calling
+  WebAuthn4J directly is the smallest sound way: the same checks (signature, challenge, origin, RP ID, user present and
+  verified, counter), set to *required*, with attestation `none`.
+- **Migration `V175__biometric_sign_in.sql`** (the planned number was free). Challenges are 32 random bytes, kept only as
+  a SHA-256 hash with their purpose (`ADD`, `SIGN_IN`, `VERIFY`), person, session and action, used up atomically before
+  any other check, so a refused answer cannot be tried again; deleted a day after they expire (NFR-91-09).
+- **The admin service is `BiometricAdminService`** (planned as `PasskeyAdminService`), next to the other services in
+  `service/passkey/`. The admin removal endpoint lives in its own small controller beside the two-step reset.
+- **The Two-step sign-in page also lists people who only have a device** (no two-step sign-in), so an Admin can find
+  them to remove it (FR-91-37). The column shows only when the server reports it.
+- **The password notice says how many devices are saved and where to check them**, but has no link: VMS's security
+  notices never carry links (V20), so a phishing copy cannot look like one (FR-91-39). A password reset sends no notice
+  today, so only a change mentions devices.
+- **"Verify it's you" with a device** records a verified proof in the same table as a typed code, with a random,
+  untypeable code hash, so every protected action keeps its single check. It is refused for every action that proves an
+  address, which today is only `CONFIRM_REMINDER_EMAIL` (FR-91-35).
+- **The "Sign in faster next time?" offer** shows once after a password sign-in, on the next page, when the device has
+  its own reader, the person is allowed and has no device yet.
+- **Not measured:** NFR-91-06 (300 ms per step) under load; the test database answers each step in a few milliseconds.
+  The Playwright file `frontend/e2e/biometricSignInV91.e2e.ts` (Chrome's virtual authenticator) is written but was not
+  run here: other agents share this machine's ports and database.
+
+**Phase 1 checklist (real devices; not faked here):**
+
+1. Deploy to a test server on its own domain; set `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS`; turn on switch 1.
+2. On an iPhone (Face ID, Safari), an Android phone (fingerprint, Chrome), a Windows PC (Windows Hello, Edge and Chrome)
+   and a Mac (Touch ID, Safari and Chrome): add the device, sign out, sign in with it, use it for "Verify it's you",
+   remove it.
+3. Also try Firefox, a hardware security key and a passkey synced through iCloud Keychain or Google Password Manager
+   ("Saved in your cloud account").
+4. Record for each browser what worked, and the result of AC-91-13 and AC-91-16, here (NFR-91-10). Go or no-go.
+
+**Phase 7 checklist (roll-out; not done here):**
+
+1. Answer D-91-6 for production: choose the domain VMS will keep and move to it before switch 2.
+2. Set `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS` in Render; check Security access no longer says "Not set up on this server".
+3. The security reviewer reads `docs/THREAT_MODEL.md` section 11 and phase 4.
+4. Turn on **switch 1** with a reason; Admins add their devices; watch the security log (`BIOMETRIC_*`) and support
+   questions for 2 weeks.
+5. Turn on **switch 2**; tell people in the user guide's words. If anything goes wrong, switch 1 off stops it at once.
+6. UAT with [UAT_V91.md](../UAT_V91.md) and the Khmer review of `docs/km-review-v91.csv`.
+
 ## 10. Risks and Mitigation Strategies
 
 ### Risk Mitigation Plan
@@ -396,7 +446,7 @@ Phase 2 is useful on its own: it closes G-91-3.
 | Admin | Turns the switches on in phase 7; watches the security log |
 | Security reviewer | Reviews the threat model and phase 4 before switch 1 is turned on |
 | Khmer reviewer | Reviews `docs/km-review-v91.csv` |
-| Developer (Claude Code, branch `mony69`) | Builds phases 1 to 6, tests and documentation |
+| Developer (Claude Code, branch `mony69`) | Builds phases 1 to 6, tests and documentation (phases 2 to 6 built on `mony69-agent-1`) |
 
 ### Open questions
 

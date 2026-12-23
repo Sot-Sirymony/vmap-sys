@@ -83,7 +83,10 @@ public class AccountNoticeMailer {
     static String body(AccountNotice notice) {
         String when = WHEN.format(notice.at().atZone(zone(notice.timeZone()))) + " (" + notice.timeZone() + ")";
         String what = switch (notice.kind()) {
-            case PASSWORD_CHANGED -> "The password for your Vision Map account was changed";
+            // V91 (FR-91-39): fingerprint or face devices are kept; the detail is how many are saved.
+            case PASSWORD_CHANGED -> "The password for your Vision Map account was changed" + (notice.detail() == null ? ""
+                    : ". Your " + notice.detail() + " fingerprint or face device(s) still work; check them in "
+                    + "Settings, Security");
             case DATA_EXPORTED -> "All the data in your Vision Map account was downloaded";
             case REMINDER_EMAIL_CHANGED -> "Your Vision Map reminders now go to " + notice.detail();
             case ACCOUNT_DELETED -> "Your Vision Map account and all its data were deleted";

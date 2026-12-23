@@ -32975,6 +32975,96 @@
         }
       }
     },
+    "/api/v1/admin/users/{id}/biometric-devices/remove" : {
+      "post" : {
+        "tags" : [ "Admin: user two-step sign-in" ],
+        "summary" : "Remove all of a person's fingerprint or face devices",
+        "operationId" : "remove",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "X-Step-Up",
+          "in" : "header",
+          "description" : "The id of a verified \"Verify it's you\" code. Without it the answer is 403 with code STEP_UP_REQUIRED.",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BiometricRemoveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/roles" : {
       "get" : {
         "tags" : [ "Admin: roles" ],
@@ -35093,6 +35183,164 @@
         }
       }
     },
+    "/api/v1/account/step-up/biometric/verify" : {
+      "post" : {
+        "tags" : [ "Verify it is you" ],
+        "summary" : "Finish 'Verify it is you' with the device's answer",
+        "operationId" : "verify_3",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BiometricStepUpVerifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StepUpVerifyResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/step-up/biometric/options" : {
+      "post" : {
+        "tags" : [ "Verify it is you" ],
+        "summary" : "Start 'Verify it is you' with a fingerprint or face device",
+        "operationId" : "options_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BiometricStepUpOptionsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyRequestOptionsResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/reminders/test" : {
       "post" : {
         "tags" : [ "Account" ],
@@ -35393,7 +35641,7 @@
       "post" : {
         "tags" : [ "Biometric devices" ],
         "summary" : "Start adding this device (needs a fresh 'Verify it is you' code)",
-        "operationId" : "options_1",
+        "operationId" : "options_2",
         "parameters" : [ {
           "name" : "X-Step-Up",
           "in" : "header",
@@ -37863,7 +38111,7 @@
       "delete" : {
         "tags" : [ "Biometric devices" ],
         "summary" : "Remove a device (needs a fresh 'Verify it is you' code)",
-        "operationId" : "remove",
+        "operationId" : "remove_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -64357,6 +64605,17 @@
         },
         "required" : [ "reason" ]
       },
+      "BiometricRemoveRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
+      },
       "ConnectorPilotUserRequest" : {
         "type" : "object",
         "properties" : {
@@ -64712,6 +64971,29 @@
             "format" : "date-time"
           }
         }
+      },
+      "BiometricStepUpVerifyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE" ]
+          },
+          "credential" : {
+            "$ref" : "#/components/schemas/PasskeyCredentialRequest"
+          }
+        },
+        "required" : [ "action", "credential" ]
+      },
+      "BiometricStepUpOptionsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE" ]
+          }
+        },
+        "required" : [ "action" ]
       },
       "DeleteAccountRequest" : {
         "type" : "object",
@@ -69080,6 +69362,10 @@
           },
           "overdue" : {
             "type" : "boolean"
+          },
+          "biometricDevices" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
