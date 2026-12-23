@@ -348,6 +348,10 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "ai_use_work_style", nullable = false)
     private boolean aiUseWorkStyle = false;
 
+    /** V91: the random account id given to the person's passkeys; never the email or the real id. Empty until the first. */
+    @Column(name = "passkey_handle", length = 100)
+    private String passkeyHandle;
+
     /** V23: set a role by its key (built-in or custom). */
     public void setRole(String roleKey) {
         this.role = roleKey;

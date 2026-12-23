@@ -50,7 +50,7 @@ public class EmailSignInSwitches {
         Instant now = clock.instant();
         if (everyone) {
             requests.cancelAllOpen(now);
-            return sessions.revokeAllBySignInMethod(SignInOrigin.EMAIL, keepSessionId, SESSION_ENDED_REASON, now);
+            return sessions.revokeBySignInMethodForEveryone(SignInOrigin.EMAIL, keepSessionId, SESSION_ENDED_REASON, now);
         }
         requests.cancelOpenExceptRoles(Set.of(ADMIN), now);
         return sessions.revokeBySignInMethod(SignInOrigin.EMAIL, ADMIN, SESSION_ENDED_REASON, now);

@@ -1909,6 +1909,54 @@ and 14, then nothing. Come back and your reminders start again the next day.
 
 **Stop them.** Every email has **Turn off these reminders** at the bottom: one press, no sign-in.
 
+## The Tasks board on a computer (V88)
+
+- **Titles show in full.** Point at a step name to see its goal and step.
+- **Fold a column** with the double arrow in its heading. It becomes a narrow strip with its name and count; press the
+  strip to open it. Folding only hides cards from view. **Completed** and **Paused** start folded. Your choice is kept on
+  this device, and each board (Goals, Steps, Obstacles and the others) keeps its own.
+- **Drop a card on a folded strip** to move it there.
+- **More columns to the side?** The edge of the board fades and a round arrow button appears. Press it to go one column
+  further, or swipe sideways, or hold Shift and turn the mouse wheel.
+- **Move a card with its status menu** and the board scrolls to it and highlights it for a moment.
+- **Completed** shows the 20 tasks you finished last. **Show all** shows the rest until you leave the page. A search, or
+  the completed filter, always looks at all of them.
+- **A blocked card** has **Get help** and **Break it down** next to each other. Break it down splits the task into smaller
+  tasks.
+
+On a phone the board has not changed: one column at a time, chosen by the tabs.
+
+
+## Fingerprint or face sign-in (V91)
+
+Your administrator decides whether you can sign in with the fingerprint, face or PIN you use to unlock your phone or
+computer. Vision Map never receives your fingerprint or your face: your device checks it and only tells Vision Map that
+it was you.
+
+**Add this device.** Go to **Settings → Security → Fingerprint or face sign-in** and press **Add this device**. Confirm
+it is you (a code or, if you already have a device, your finger or face), give the device a name and follow what your
+device asks. Add only a device that you alone use: anyone who can unlock it could sign in as you. You can save up to 10
+devices. A device marked **Saved in your cloud account** (Apple or Google) also works on your other devices signed in to
+that account. If the card is not there, your administrator has not turned it on for you; if it says "This device has no
+fingerprint or face sign-in", use another browser or device.
+
+**Sign in.** On the sign-in page press **Sign in with fingerprint or face**. You do not type your email: your device
+shows the accounts it holds. You are not asked for a two-step code. Your password and Google keep working.
+
+**Verify it's you.** When Vision Map asks you to confirm a risky change, press **Use fingerprint or face**, or **Send a
+code instead**.
+
+**Lost or replaced a device.** Sign in with your password or Google and **Remove** the device under **Settings →
+Security**. This also signs out the sessions it opened. If you cannot sign in at all, ask an administrator: they can
+remove all your devices (they can never add or use one). Changing your password does not remove your devices; the email
+about the new password says how many you have.
+
+**For administrators.** **Settings → Security access → Biometric sign-in** has two switches, both off at first.
+*Biometric sign-in* turns it on for Admins (and off for everybody, Admins included). *Let other users use it* adds
+everyone else. Turning either off signs out the people it covered; their devices are kept and work again when you turn
+it back on. The server must be set up first (`WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS`, see the README). **Two-step
+sign-in** shows how many devices each person has and lets you remove them all, with a reason.
+
 ## Sign in by email (V93)
 
 When an Admin has turned it on, **Sign In** has **Email me a sign-in link** (or, for Admins only, a small link

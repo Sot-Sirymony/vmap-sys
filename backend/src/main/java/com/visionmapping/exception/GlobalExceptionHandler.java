@@ -192,6 +192,13 @@ public class GlobalExceptionHandler {
                 request.getRequestURI(), exception.getCode(), exception.getTriesLeft(), null));
     }
 
+    /** V91: a biometric sign-in or device answer the page acts on. Never names a key, challenge or signature. */
+    @ExceptionHandler(PasskeyException.class)
+    public ResponseEntity<ProblemDetail> handlePasskey(PasskeyException exception, HttpServletRequest request) {
+        return Problems.answer(Problems.of(exception.getStatus(), exception.getMessage(),
+                request.getRequestURI(), exception.getCode(), null, null));
+    }
+
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<ProblemDetail> handleTooManyRequests(
             TooManyRequestsException exception,

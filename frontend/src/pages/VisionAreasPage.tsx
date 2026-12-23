@@ -475,6 +475,7 @@ export function VisionAreasPage() {
         </Card>
       ) : (
         <StatusBoard
+          boardKey="vision-areas"
           items={filteredAreas}
           columns={Object.entries(lifecycleStatusLabels).map(([value, label]) => ({ value: value as LifecycleStatus, label }))}
           statusOf={(area) => area.status}

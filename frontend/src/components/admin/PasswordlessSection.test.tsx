@@ -113,6 +113,26 @@ describe('Turn all off (FR-93-06)', () => {
   });
 });
 
+describe('with V91 passkeys (FR-93-05, FR-93-06)', () => {
+  it('shows the passkeys card in the section, adds the safer-way sentence, and Turn all off covers both cards', async () => {
+    const onTurnAllOff = vi.fn();
+    const onChange = vi.fn();
+    const saved = settings();
+    render(<PasswordlessSection settings={saved} draft={passwordlessDraftOf(saved)} readOnly={false} token="token"
+      onChange={onChange} passkeys={<p>Passkeys card</p>} passkeysOn onTurnAllOff={onTurnAllOff} />);
+    expect(screen.getByText('Passkeys card')).toBeInTheDocument();
+    expect(screen.getByText(/Fingerprint or face sign-in is safer\./)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Turn all off' }));
+    expect(onTurnAllOff).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('without passkeys keeps the email-only sentence', () => {
+    show(settings());
+    expect(screen.queryByText(/Fingerprint or face sign-in is safer/)).not.toBeInTheDocument();
+  });
+});
+
 describe('describePasswordlessChanges and passwordlessInput (FR-93-08)', () => {
   it('lists each change with its effect, and sends only what changed', () => {
     const saved = settings();

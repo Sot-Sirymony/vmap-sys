@@ -24,6 +24,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { getSecurityAccess, updateSecurityAccess } from '../api/securityAccessApi';
 import { ClaudeConnectorAdminCard } from '../components/admin/ClaudeConnectorAdminCard';
 import { PasswordlessSection, describePasswordlessChanges, passwordlessDraftOf, passwordlessInput, type PasswordlessDraft } from '../components/admin/PasswordlessSection';
+import { BiometricAccessCard, biometricDraftOf, biometricInput, describeBiometricChanges, type BiometricDraft } from '../components/admin/BiometricAccessCard';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -39,7 +40,7 @@ import { SECURITY_CATALOGUE, SECURITY_GROUPS, type InVms, type SecurityFamily, t
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
 
-type Draft = { passwordSignIn: boolean; googleSignIn: boolean; twoFactorScope: TwoFactorScope };
+type Draft = { passwordSignIn: boolean; googleSignIn: boolean; twoFactorScope: TwoFactorScope } & BiometricDraft;
 type FamilyFilter = 'ALL' | SecurityFamily;
 
 const MIN_REASON = 10;
@@ -47,7 +48,8 @@ const FAMILY_SHORT: Record<SecurityFamily, string> = { AUTHN: 'AuthN', AUTHZ: 'A
 const IN_VMS_LABEL: Record<InVms, string> = { yes: 'In VMS today', partly: 'Partly in VMS', no: 'Not in VMS' };
 
 function draftOf(settings: SecurityAccess): Draft {
-  return { passwordSignIn: settings.passwordSignIn, googleSignIn: settings.googleSignIn, twoFactorScope: settings.twoFactorScope };
+  return { passwordSignIn: settings.passwordSignIn, googleSignIn: settings.googleSignIn, twoFactorScope: settings.twoFactorScope,
+    ...biometricDraftOf(settings) };
 }
 
 /** What a draft changes, in plain words, with its consequences (SA-FR-09). */
@@ -66,6 +68,7 @@ function describeChanges(saved: SecurityAccess, draft: Draft): string[] {
       ? tr('Require two-step sign-in for everyone. People without it get 14 days to set it up.')
       : tr('Require two-step sign-in for privileged roles only. Participants who have not set it up no longer need to.'));
   }
+  lines.push(...describeBiometricChanges(saved, draft));
   return lines;
 }
 
@@ -179,9 +182,18 @@ export function SecurityAccessPage() {
               </CardContent>
             </Card>
 
-            {/* V93: shown when the server has email sign-in (it sends the switches). */}
-            {passwordless && settings.emailSignIn !== undefined && (
-              <PasswordlessSection settings={settings} draft={passwordless} readOnly={readOnly} token={token} onChange={setPasswordless} />
+            {/* V93 (D-93-1 A): one Passwordless section, with V91's passkeys card inside it (FR-93-06). */}
+            {passwordless && settings.emailSignIn !== undefined ? (
+              <PasswordlessSection settings={settings} draft={passwordless} readOnly={readOnly} token={token} onChange={setPasswordless}
+                passkeysOn={draft.biometricSignIn}
+                onTurnAllOff={() => { setDraft({ ...draft, biometricSignIn: false }); setPasswordless({ ...passwordless, emailSignIn: false }); }}
+                passkeys={settings.biometric && (
+                  <BiometricAccessCard saved={settings} draft={draft} readOnly={readOnly}
+                    onChange={(biometric) => setDraft({ ...draft, ...biometric })} />
+                )} />
+            ) : settings.biometric && (
+              <BiometricAccessCard saved={settings} draft={draft} readOnly={readOnly}
+                onChange={(biometric) => setDraft({ ...draft, ...biometric })} />
             )}
 
             <Card component="section" aria-labelledby="two-step-heading">
@@ -233,8 +245,10 @@ export function SecurityAccessPage() {
           changes={changes}
           onClose={() => setSaving(false)}
           onSave={async (reason) => {
+            const { biometricSignIn: _switch1, biometricForUsers: _switch2, ...methods } = draft;
             const email = passwordless ? passwordlessInput(settings, passwordless) : {};
-            const saved = await stepUp.protect('ADMIN_SECURITY_ACCESS', (code) => updateSecurityAccess(token, { ...draft, ...email, reason }, code));
+            const input = { ...methods, ...biometricInput(settings, draft), ...email, reason };
+            const saved = await stepUp.protect('ADMIN_SECURITY_ACCESS', (code) => updateSecurityAccess(token, input, code));
             setSettings(saved);
             setDraft(draftOf(saved));
             setPasswordless(passwordlessDraftOf(saved));

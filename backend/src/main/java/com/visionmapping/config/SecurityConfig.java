@@ -92,6 +92,10 @@ public class SecurityConfig {
             // the challenge token is the key.
             "/auth/two-factor/verify",
             "/auth/two-factor/resend",
+            // V91 (BRD 91.0.0): signing in with a fingerprint or face device;
+            // the one-time challenge and the device's signature are the keys.
+            "/auth/biometric/options",
+            "/auth/biometric/verify",
             // V93 (BRD V93.0.0): email sign-in; the link, the code with the
             // asking browser's key, or the question token is the key.
             "/auth/email/**",

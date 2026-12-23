@@ -32,7 +32,7 @@ class EmailSignInSwitchesTest {
 
     @Test
     void switchOneOffCancelsEveryRequestAndEndsEveryEmailSessionButTheAdminsOwn() {
-        when(sessions.revokeAllBySignInMethod(SignInOrigin.EMAIL, 9L, EmailSignInSwitches.SESSION_ENDED_REASON, NOW)).thenReturn(4);
+        when(sessions.revokeBySignInMethodForEveryone(SignInOrigin.EMAIL, 9L, EmailSignInSwitches.SESSION_ENDED_REASON, NOW)).thenReturn(4);
         assertThat(switches.switchedOff(true, 9L)).isEqualTo(4);
         verify(requests).cancelAllOpen(NOW);
         verify(requests, never()).cancelOpenExceptRoles(any(), any());

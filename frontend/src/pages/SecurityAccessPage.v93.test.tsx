@@ -58,3 +58,31 @@ describe('SecurityAccessPage with email sign-in (V93 BRD V93.0.0)', () => {
     expect(screen.getByRole('switch', { name: 'Email sign-in: Off' })).not.toBeChecked();
   });
 });
+
+describe('SecurityAccessPage with email sign-in and V91 passkeys (FR-93-06)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('shows the passkeys card inside the Passwordless section, and Turn all off sends switch 1 of both as off', async () => {
+    const user = userEvent.setup();
+    const saved = settings({
+      emailSignIn: true,
+      biometricSignIn: true,
+      biometricForUsers: false,
+      biometricAvailable: true,
+      biometric: { people: 2, devices: 3, openSessions: 1, othersOpenSessions: 0 },
+    });
+    vi.mocked(securityAccessApi.getSecurityAccess).mockResolvedValue(saved);
+    vi.mocked(securityAccessApi.updateSecurityAccess).mockResolvedValue(settings());
+    renderPage(<SecurityAccessPage />, admin);
+    const section = await screen.findByRole('region', { name: 'Passwordless sign-in' });
+    expect(within(section).getByText(/Fingerprint or face sign-in is safer\./)).toBeInTheDocument();
+    await user.click(within(section).getByRole('button', { name: 'Turn all off' }));
+    await user.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save changes' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Reason'), 'Stop passwordless for now');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm and save' }));
+    await waitFor(() => expect(securityAccessApi.updateSecurityAccess).toHaveBeenCalledWith('token',
+      { passwordSignIn: true, googleSignIn: true, twoFactorScope: 'PRIVILEGED', biometricSignIn: false, emailSignIn: false,
+        reason: 'Stop passwordless for now' }, undefined));
+  });
+});

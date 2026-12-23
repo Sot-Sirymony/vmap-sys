@@ -66,6 +66,8 @@ public class AuthService {
     private final TrustedDeviceService trustedDevices;
     private final com.visionmapping.service.admin.SecurityAccessService securityAccess;
     private final com.visionmapping.service.twofactor.TwoFactorRequirementService twoFactorRequirement;
+    /** V91 (FR-91-39): the password notice says how many fingerprint or face devices are saved. */
+    private final com.visionmapping.repository.UserPasskeyRepository passkeys;
 
     public AuthResponse register(RegisterRequest request) {
         // V24 (SA-FR-11): with password sign-in off, new accounts come through Google only.
@@ -204,7 +206,9 @@ public class AuthService {
         // V21 (TF-FR-24): remembered browsers must pass the second step again.
         trustedDevices.removeAll(user.getId(), "password changed");
         // V20 SV-FR-28: a notice to the account email once this is saved.
-        accountNotices.changed(AccountNotice.Kind.PASSWORD_CHANGED, user);
+        // V91 (FR-91-39): devices are kept; the notice says how many, so the person can check them.
+        long devices = passkeys.countByUser_Id(user.getId());
+        accountNotices.changed(AccountNotice.Kind.PASSWORD_CHANGED, user, null, devices > 0 ? String.valueOf(devices) : null);
     }
 
     private static Long currentSessionId() {

@@ -5,9 +5,16 @@ export type TwoFactorScope = 'PRIVILEGED' | 'EVERYONE';
 export type OfferedSignInMethods = {
   password: boolean;
   google: boolean;
+  biometric?: BiometricMode;
   /** V93 (FR-93-15): who may sign in by email; absent from servers before V93. */
   email?: EmailSignInOffer;
 };
+
+/** V91 (BRD 91.0.0, FR-91-04): who may use biometric sign-in now. */
+export type BiometricMode = 'OFF' | 'ADMINS' | 'EVERYONE';
+
+/** V91 (FR-91-05): every role is counted, as switch 1 off stops Admins too (D-91-8). */
+export type BiometricUsage = { people: number; devices: number; openSessions: number; othersOpenSessions: number };
 
 /** V93 (FR-93-15): OFF, ADMINS (switch 1 only) or EVERYONE (both switches). */
 export type EmailSignInOffer = 'OFF' | 'ADMINS' | 'EVERYONE';
@@ -30,6 +37,11 @@ export type SecurityAccess = {
   updatedBy: string | null;
   password: MethodUsage;
   google: MethodUsage;
+  /** V91: switch 1, switch 2, whether the passkey address is set on the server, and the counts. */
+  biometricSignIn?: boolean;
+  biometricForUsers?: boolean;
+  biometricAvailable?: boolean;
+  biometric?: BiometricUsage;
   /** V93 (FR-93-01, FR-93-02): the two email sign-in switches; absent from servers before V93. */
   emailSignIn?: boolean;
   emailForUsers?: boolean;
@@ -43,6 +55,9 @@ export type SecurityAccessInput = {
   googleSignIn: boolean;
   twoFactorScope: TwoFactorScope;
   reason: string;
+  /** V91: left out, a switch stays as it is. */
+  biometricSignIn?: boolean;
+  biometricForUsers?: boolean;
   /** V93: sent only when changed; a missing switch keeps its value. */
   emailSignIn?: boolean;
   emailForUsers?: boolean;

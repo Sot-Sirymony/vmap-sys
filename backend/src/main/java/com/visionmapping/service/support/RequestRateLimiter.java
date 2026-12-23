@@ -45,6 +45,9 @@ public class RequestRateLimiter {
         TWO_FACTOR_RESEND("Wait a minute before asking for a new code."),
         // V21 Phase 5 (threat model, sign-in D): sign-in code emails per account, so a known password cannot flood a mailbox.
         TWO_FACTOR_EMAIL("Too many sign-in codes were emailed. Use a recovery code or try again later."),
+        // V91 NFR-91-04: biometric sign-in steps per network, and new devices per person.
+        BIOMETRIC_SIGN_IN("Too many fingerprint or face sign-in attempts from this network. Try again in a few minutes."),
+        BIOMETRIC_ADD("You have added 10 devices in the last hour. Try again later."),
         // V23 UM-FR-44: role changes, blocks and other user management, per person.
         USER_ADMIN("Too many account changes in a short time. Wait a few minutes and try again."),
         // V23 phase 5: checking and accepting invitation links, per network.
@@ -161,6 +164,9 @@ public class RequestRateLimiter {
                 Map.entry(Action.TWO_FACTOR_VERIFY, new Limit(twoFactorVerifyLimit, Duration.ofMinutes(twoFactorVerifyWindow))),
                 Map.entry(Action.TWO_FACTOR_RESEND, new Limit(1, Duration.ofMinutes(1))),
                 Map.entry(Action.TWO_FACTOR_EMAIL, new Limit(twoFactorEmailLimit, Duration.ofMinutes(twoFactorEmailWindow))),
+                // V91 NFR-91-04: as many sign-in attempts as two-step codes; 10 new devices per person per hour.
+                Map.entry(Action.BIOMETRIC_SIGN_IN, new Limit(twoFactorVerifyLimit, Duration.ofMinutes(twoFactorVerifyWindow))),
+                Map.entry(Action.BIOMETRIC_ADD, new Limit(10, Duration.ofHours(1))),
                 Map.entry(Action.USER_ADMIN, new Limit(userAdminLimit, Duration.ofMinutes(userAdminWindow))),
                 Map.entry(Action.INVITATION, new Limit(20, Duration.ofMinutes(15))),
                 Map.entry(Action.CONNECTOR_CALL, new Limit(60, Duration.ofMinutes(1))),

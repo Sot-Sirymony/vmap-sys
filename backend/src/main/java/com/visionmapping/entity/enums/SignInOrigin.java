@@ -4,6 +4,8 @@ package com.visionmapping.entity.enums;
 public enum SignInOrigin {
     PASSWORD,
     GOOGLE,
+    /** V91 (FR-91-13): a passkey on the person's own device, unlocked by its fingerprint or face check. */
+    BIOMETRIC,
     /** V93 (FR-93-12): a link or code sent by email. Fits sign_in_challenges.origin (10). */
     EMAIL
 }

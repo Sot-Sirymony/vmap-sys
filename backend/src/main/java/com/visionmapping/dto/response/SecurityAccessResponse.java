@@ -21,6 +21,12 @@ public record SecurityAccessResponse(
         @Nullable String updatedBy,
         MethodUsage password,
         MethodUsage google,
+        // V91 (FR-91-01 to FR-91-05, FR-91-11): switch 1, switch 2, whether this server is set up, and the counts.
+        boolean biometricSignIn,
+        boolean biometricForUsers,
+        boolean biometricAvailable,
+        BiometricUsage biometric,
+        // V93 (FR-93-01 to FR-93-04): the same for email sign-in.
         boolean emailSignIn,
         boolean emailForUsers,
         boolean emailAvailable,
@@ -32,5 +38,16 @@ public record SecurityAccessResponse(
      * @param openSessions open non-Admin sessions opened with the method
      */
     public record MethodUsage(long accounts, long onlyWay, long openSessions) {
+    }
+
+    /**
+     * V91 (FR-91-05): biometric sign-in counts every role, as it can be turned off for Admins too (D-91-8).
+     *
+     * @param people       active accounts with at least one saved device
+     * @param devices      their saved devices
+     * @param openSessions open sessions opened with biometrics
+     * @param othersOpenSessions of those, the sessions of people who are not Admins (ended by switch 2 off)
+     */
+    public record BiometricUsage(long people, long devices, long openSessions, long othersOpenSessions) {
     }
 }

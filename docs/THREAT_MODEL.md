@@ -256,7 +256,32 @@ person → `/reminder#token` → `POST /api/v1/public/reminder-links/{token}` ch
 **Abuse cases.** A user tries to: use another person's link or remove their device (404 or unknown); register an internal
 address as a device (refused); see counts of a small group (withheld).
 
-## 11. Passwordless email sign-in (V93)
+## 11. Biometric sign-in with passkeys (V91)
+
+**Data flow.** The person's device (phone, computer or security key) checks the finger, face or device PIN locally and
+signs a one-time challenge with a private key that never leaves it → `POST /api/v1/auth/biometric/verify` (or the
+device, or "Verify it's you", endpoints) → VMS checks the signature with the public key it saved when the device was
+added. VMS never receives a fingerprint, a face or any template (NFR-91-01).
+
+| Threat | Control |
+| --- | --- |
+| S: a stranger signing in with their own device | The device must be saved in the account (only from inside a signed-in session, after a fresh "Verify it's you", BR-91-4); an unknown device gets one plain message that names no account |
+| S: a phishing site relaying the prompt | The browser binds the signature to the origin and the passkey address (`WEBAUTHN_RP_ID`); both are checked against `WEBAUTHN_ORIGINS`. Shared hosting suffixes and IP addresses are refused as the passkey address |
+| T: replaying a captured answer | 32 random bytes per challenge, stored only as SHA-256 with its purpose, person, session and action; 5 minutes; used up atomically before any other check, so a failed answer cannot be retried |
+| T: a challenge used for another purpose | ADD, SIGN_IN and VERIFY challenges are kept apart; VERIFY is tied to one action and one session |
+| S: a cloned key | The device's use counter must go up; a counter that goes backwards is refused, logged as `BIOMETRIC_KEY_SUSPECT` and emailed. Devices that always report 0 are accepted (synced passkeys) |
+| S: someone else's finger on a shared device | The device must say it verified the person (`userVerification: required`); the page warns to add only a device the person alone uses |
+| E: biometrics as a way around a switch or a block | `biometricAllowed(user)` and the account status are read from the database on every sign-in, after the signature; switch 1 off ends every biometric session, switch 2 off those of everyone but Admins; blocking ends sessions and stops sign-in |
+| E: an Admin using another person's device | An Admin can only remove devices (with a reason and a fresh code), never add, read or use one (BR-91-5) |
+| D: locking someone out by failing on purpose | A failed biometric attempt never counts towards the password lock (NFR-91-05); 30 attempts per network in 15 minutes |
+| I: identifying the hardware | Attestation `none`: VMS asks nothing about the make or model (NFR-91-03). The account id given to devices is a random handle, never the email or the database id |
+| I: secrets in logs | Keys, challenges and signatures are never logged; events name the device id and the outcome only |
+
+**Abuse cases.** A user tries to: rename or remove another person's device (404); answer another person's or another
+session's challenge (410); use a sign-in challenge to verify a risky action (410); use a device of another account in
+"Verify it's you" (refused); keep signing in after an Admin turned the switch off (refused, sessions ended).
+
+## 12. Passwordless email sign-in (V93)
 
 **Data flow.** Sign In → `POST /api/v1/auth/email/request` (same answer for every address) → background email with a
 link (`/sign-in/email/link#secret`) and an 8-digit code → `POST /auth/email/link` or `/auth/email/code` → the
@@ -286,4 +311,6 @@ went off (refused); ask for 4 emails for one address (429); learn if an address 
 | A refresh token or device token in browser storage could be read by a script that runs in the page | The SPA and API are on different domains, so an HttpOnly cookie would be a third-party cookie that browsers block; mitigated by `script-src 'self'`, no inline script, React escaping, and rotation with reuse detection (ASVS F-03) | Product owner to accept |
 | Registration says when an email is already registered | Clear feedback for people signing up; limited to 10 registrations per network per hour (ASVS F-02) | Product owner to accept |
 | Database and Redis connections inside Render have no TLS of their own | Traffic stays on Render's private network, which is not reachable from the internet. Rate-limit and lockout counts moved to Redis on 22 Nov 2026, so they now survive restarts; while Redis is down they fall back to memory (ASVS F-04) | Product owner to accept |
+| A passkey synced by Apple or Google can be used on the person's other devices | That is how passkeys work; the device list says "Saved in your cloud account", and removing it in VMS stops all its copies (V91) | Product owner accepted in D-91-3 |
+| A device's PIN can stand in for a finger or face | A website cannot tell which was used; the page says so (V91, D-91-3) | Product owner accepted in D-91-3 |
 | Email is not confirmed at sign-up | Planned in a separate small BRD (BRD 20 Q-06) (ASVS F-01) | Follow-up BRD |

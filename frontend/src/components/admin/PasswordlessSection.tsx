@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -62,15 +62,21 @@ type Props = {
   readOnly: boolean;
   token: string | null;
   onChange: (draft: PasswordlessDraft) => void;
+  /** FR-93-06: V91's passkeys card, shown in this section when the server has it. */
+  passkeys?: ReactNode;
+  /** FR-93-06: switch 1 of the passkeys card, so "Turn all off" shows while either is on. */
+  passkeysOn?: boolean;
+  /** FR-93-06: turns switch 1 of every card off, in one save. Without it only email is turned off. */
+  onTurnAllOff?: () => void;
 };
 
 /**
  * V93 (BRD V93.0.0, D-93-1 A): the "Passwordless sign-in" section of the
  * Security access page. One card per passwordless method, each with its own
- * two switches. Email sign-in (V93) is here; the passkeys card of V91 joins it
- * when V91 is merged (FR-93-06), in the marked place below.
+ * two switches: email sign-in (V93) and, when the server has it, V91's
+ * passkeys card (FR-93-06).
  */
-export function PasswordlessSection({ settings, draft, readOnly, token, onChange }: Props) {
+export function PasswordlessSection({ settings, draft, readOnly, token, onChange, passkeys, passkeysOn = false, onTurnAllOff }: Props) {
   const available = settings.emailAvailable ?? false;
   // FR-93-07: without a mail server switch 1 cannot be turned on (it can still be turned off).
   const switchOneLocked = readOnly || (!available && !draft.emailSignIn);
@@ -81,9 +87,9 @@ export function PasswordlessSection({ settings, draft, readOnly, token, onChange
       <CardContent>
         <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <Typography id="passwordless-heading" variant="h6" component="h2">{tr('Passwordless sign-in')}</Typography>
-          {/* FR-93-06: switch 1 of every card off, in one save. When V91 is merged, add its passkeys switch here. */}
-          {!readOnly && draft.emailSignIn && (
-            <Button variant="secondary" onClick={() => onChange({ ...draft, emailSignIn: false })}>
+          {/* FR-93-06: switch 1 of every card off, in one save. */}
+          {!readOnly && (draft.emailSignIn || passkeysOn) && (
+            <Button variant="secondary" onClick={() => (onTurnAllOff ? onTurnAllOff() : onChange({ ...draft, emailSignIn: false }))}>
               {tr('Turn all off')}
             </Button>
           )}
@@ -122,14 +128,14 @@ export function PasswordlessSection({ settings, draft, readOnly, token, onChange
               <Chip size="small" variant="outlined"
                 label={tr('{count} cannot use it until they set up an authenticator app', { count: usage.cannotUse })} />
             </Stack>
-            {/* FR-93-05: the second sentence ("Fingerprint or face sign-in is safer.") is added when V91 is merged. */}
-            <Alert severity="info" sx={{ mt: 1 }}>{tr('Whoever can open the mailbox can sign in.')}</Alert>
+            {/* FR-93-05: the second sentence only when passkeys are on this server. */}
+            <Alert severity="info" sx={{ mt: 1 }}>
+              {tr('Whoever can open the mailbox can sign in.')}
+              {passkeys ? ` ${tr('Fingerprint or face sign-in is safer.')}` : ''}
+            </Alert>
             {!readOnly && <TestEmail token={token} />}
           </Box>
-          {/*
-            FR-93-06 (when V91 is built): V91's passkeys card goes here, with its own two switches. "Turn all off"
-            then sets switch 1 of both cards to off in one save.
-          */}
+          {passkeys && <Box sx={{ py: 1.5 }}>{passkeys}</Box>}
         </Stack>
       </CardContent>
     </Card>
