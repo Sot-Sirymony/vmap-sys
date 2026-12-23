@@ -261,11 +261,13 @@ app:
     # The user's local hour from which the day's reminder goes out.
     send-hour: ${REMINDERS_SEND_HOUR:8}
     inactive-after-days: ${REMINDERS_INACTIVE_AFTER_DAYS:3}
-    # Optional link to the Today page in the email. Blank leaves the link out.
+    # V87 (FR-87-03): the site address every reminder link starts with.
+    site-url: ${FRONTEND_URL:http://localhost:5173}
+    # Optional link to the Today page in the email. Blank uses the site address.
     today-url: ${REMINDERS_TODAY_URL:}
-    # V19 (RM-FR-49): optional link to the Reports page in the report reminder.
+    # V19 (RM-FR-49): optional link to the Reports page in the report reminder. Blank uses the site address.
     reports-url: ${REMINDERS_REPORTS_URL:}
-    # V68 (GM-FR-12): optional link to This week's plan. Blank uses today-url's site with /tasks?view=week.
+    # V68 (GM-FR-12): optional link to This week's plan. Blank uses the site address with /tasks?view=week.
     week-plan-url: ${REMINDERS_WEEK_PLAN_URL:}
 
 ---

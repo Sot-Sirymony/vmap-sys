@@ -1,0 +1,47 @@
+package com.visionmapping.service.reminder;
+
+import com.visionmapping.entity.enums.ReminderSendState;
+import com.visionmapping.service.mail.ReminderMailer;
+import com.visionmapping.service.reminder.ReminderClaims.Claim;
+import java.time.Instant;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/**
+ * FR-77 and V87: sends what is due for one person. Claim, write, send and note
+ * the result are separate steps, so no database lock is held while a mail
+ * server answers.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ReminderRunner {
+
+    private final ReminderClaims claims;
+    private final ReminderComposer composer;
+    private final ReminderMailer mailer;
+
+    /** Called by the job once per user, so one user's failure stays theirs. */
+    public void remindIfDue(Long userId, Instant now) {
+        for (Claim claim : claims.claim(userId, now)) {
+            try {
+                send(claim);
+            } catch (RuntimeException exception) {
+                // Broad on purpose: a morning message that cannot be written must not stop the evening one.
+                log.error("Could not send the {} reminder for user {}", claim.kind(), userId, exception);
+                claims.finish(claim.sendId(), ReminderSendState.FAILED);
+            }
+        }
+    }
+
+    private void send(Claim claim) {
+        Optional<ReminderComposer.Delivery> delivery = composer.compose(claim);
+        if (delivery.isEmpty()) {
+            claims.finish(claim.sendId(), ReminderSendState.SKIPPED);
+            return;
+        }
+        mailer.send(delivery.get().address(), delivery.get().mail(), state -> claims.finish(claim.sendId(), state));
+    }
+}

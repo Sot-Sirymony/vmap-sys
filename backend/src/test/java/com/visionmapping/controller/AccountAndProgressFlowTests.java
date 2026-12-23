@@ -1,8 +1,9 @@
 package com.visionmapping.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
@@ -18,7 +19,7 @@ import com.lowagie.text.pdf.LayoutProcessor;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import com.visionmapping.service.AccountServiceTables;
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
 import com.visionmapping.service.mail.ReminderMailer;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -61,7 +62,7 @@ class AccountAndProgressFlowTests {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @MockitoBean
     private ReminderMailer reminderMailer;
@@ -122,20 +123,20 @@ class AccountAndProgressFlowTests {
         Instant early = TODAY.atTime(7, 50).atZone(zone).toInstant();
         clearInvocations(reminderMailer);
 
-        reminderService.remindIfDue(userId, morning);
-        verify(reminderMailer, never()).send(anyString(), anyString());
+        reminderRunner.remindIfDue(userId, morning);
+        verify(reminderMailer, never()).send(anyString(), any(), any());
 
         send(put("/api/account/reminders"), token, Map.of("enabled", true, "timeZone", "Not/AZone")).andExpect(status().isBadRequest());
         send(put("/api/account/reminders"), token, Map.of("enabled", true, "timeZone", "Asia/Phnom_Penh"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(true));
 
-        reminderService.remindIfDue(userId, early);
-        verify(reminderMailer, never()).send(anyString(), anyString());
+        reminderRunner.remindIfDue(userId, early);
+        verify(reminderMailer, never()).send(anyString(), any(), any());
 
-        reminderService.remindIfDue(userId, morning);
-        reminderService.remindIfDue(userId, morning.plusSeconds(900));
-        verify(reminderMailer, times(1)).send(eq(email), contains("A step"));
+        reminderRunner.remindIfDue(userId, morning);
+        reminderRunner.remindIfDue(userId, morning.plusSeconds(900));
+        verify(reminderMailer, times(1)).send(eq(email), argThat(mail -> mail.text().contains("A step")), any());
     }
 
     /** V31 v1 step 3 (DC-FR-50): a review a dream's rhythm makes due is named in the daily reminder. */
@@ -149,8 +150,8 @@ class AccountAndProgressFlowTests {
         send(put("/api/account/reminders"), token, Map.of("enabled", true, "timeZone", "Asia/Phnom_Penh")).andExpect(status().isOk());
         clearInvocations(reminderMailer);
 
-        reminderService.remindIfDue(userId, TODAY.atTime(8, 5).atZone(ZoneId.of("Asia/Phnom_Penh")).toInstant());
-        verify(reminderMailer, times(1)).send(eq(email), contains("A daily review of \"Run a marathon\" is due."));
+        reminderRunner.remindIfDue(userId, TODAY.atTime(8, 5).atZone(ZoneId.of("Asia/Phnom_Penh")).toInstant());
+        verify(reminderMailer, times(1)).send(eq(email), argThat(mail -> mail.text().contains("A daily review of \"Run a marathon\" is due.")), any());
     }
 
     @Test
@@ -167,8 +168,8 @@ class AccountAndProgressFlowTests {
                 .andExpect(jsonPath("$.reminderEmail").value("inbox@example.org"))
                 .andExpect(jsonPath("$.sendsTo").value("inbox@example.org"));
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(userId, TODAY.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
-        verify(reminderMailer, times(1)).send(eq("inbox@example.org"), contains("A step"));
+        reminderRunner.remindIfDue(userId, TODAY.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
+        verify(reminderMailer, times(1)).send(eq("inbox@example.org"), argThat(mail -> mail.text().contains("A step")), any());
 
         send(put("/api/account/reminders"), token, Map.of("enabled", true, "timeZone", "UTC", "reminderEmail", ""))
                 .andExpect(status().isOk())
@@ -183,7 +184,7 @@ class AccountAndProgressFlowTests {
         mockMvc.perform(post("/api/account/reminders/test").header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("No email server is set up yet, so a test email cannot be sent."));
-        verify(reminderMailer, never()).send(anyString(), anyString());
+        verify(reminderMailer, never()).send(anyString(), any(), any());
     }
 
     @Test
@@ -194,9 +195,9 @@ class AccountAndProgressFlowTests {
         send(put("/api/account/reminders"), token, Map.of("enabled", true, "timeZone", "UTC")).andExpect(status().isOk());
         clearInvocations(reminderMailer);
 
-        reminderService.remindIfDue(userId(email), TODAY.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
+        reminderRunner.remindIfDue(userId(email), TODAY.atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
 
-        verify(reminderMailer, never()).send(anyString(), anyString());
+        verify(reminderMailer, never()).send(anyString(), any(), any());
     }
 
     @Test

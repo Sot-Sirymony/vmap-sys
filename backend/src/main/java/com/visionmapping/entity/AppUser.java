@@ -123,6 +123,10 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "time_zone", length = 60)
     private String timeZone;
 
+    /** V87 (FR-87-01): the language the person last chose in the app, en or km; null reads as English. */
+    @Column(name = "language", length = 2)
+    private String language;
+
     /** V66 (GS-FR-34): separate reminders, each off by default. */
     @Column(name = "reminder_morning", nullable = false)
     @Builder.Default
@@ -341,5 +345,10 @@ public class AppUser extends BaseAuditableEntity {
             this.role = roleKey;
             return this;
         }
+    }
+
+    /** Where this person's reminder emails go: the address they chose, or their login email. */
+    public String remindersGoTo() {
+        return reminderEmail != null ? reminderEmail : email;
     }
 }

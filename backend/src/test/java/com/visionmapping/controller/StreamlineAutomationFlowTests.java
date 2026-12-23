@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -10,7 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
+import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.mail.ReminderMailer;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -55,7 +57,7 @@ class StreamlineAutomationFlowTests {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @MockitoBean
     private ReminderMailer reminderMailer;
@@ -99,10 +101,10 @@ class StreamlineAutomationFlowTests {
         send(put("/api/account/reminders"), plan.token(), Map.of("enabled", true, "timeZone", "UTC", "streamlineNudges", false))
                 .andExpect(status().isOk());
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(userId(plan.email()), today.atTime(9, 0).toInstant(ZoneOffset.UTC));
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer).send(eq(plan.email()), body.capture());
-        assertThat(body.getValue()).contains("You asked to be reminded about:", code(items, first), code(items, second))
+        reminderRunner.remindIfDue(userId(plan.email()), today.atTime(9, 0).toInstant(ZoneOffset.UTC));
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer).send(eq(plan.email()), body.capture(), any());
+        assertThat(body.getValue().text()).contains("You asked to be reminded about", code(items, first), code(items, second))
                 .doesNotContain("Streamline suggestion");
 
         // A completed task stops reminding.
@@ -166,10 +168,10 @@ class StreamlineAutomationFlowTests {
 
         send(put("/api/account/reminders"), plan.token(), Map.of("enabled", true, "timeZone", "UTC")).andExpect(status().isOk());
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(user, LocalDate.now(ZoneOffset.UTC).atTime(9, 0).toInstant(ZoneOffset.UTC));
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer).send(anyString(), body.capture());
-        assertThat(body.getValue()).contains("Streamline suggestion:", "8 open steps", "Streamline it?");
+        reminderRunner.remindIfDue(user, LocalDate.now(ZoneOffset.UTC).atTime(9, 0).toInstant(ZoneOffset.UTC));
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer).send(anyString(), body.capture(), any());
+        assertThat(body.getValue().text()).contains("Streamline suggestion:", "8 open steps", "Streamline it?");
         assertThat(nudges(user)).isEqualTo(1);
 
         // A week later: the goal was nudged within 30 days, and nothing else qualifies.
@@ -194,11 +196,11 @@ class StreamlineAutomationFlowTests {
         send(put("/api/account/reminders"), plan.token(), Map.of("enabled", true, "timeZone", "UTC")).andExpect(status().isOk());
         clearInvocations(reminderMailer);
 
-        reminderService.remindIfDue(user, LocalDate.now(ZoneOffset.UTC).atTime(9, 0).toInstant(ZoneOffset.UTC));
+        reminderRunner.remindIfDue(user, LocalDate.now(ZoneOffset.UTC).atTime(9, 0).toInstant(ZoneOffset.UTC));
 
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer).send(anyString(), body.capture());
-        assertThat(body.getValue()).contains("Streamline suggestion:", "8 open steps");
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer).send(anyString(), body.capture(), any());
+        assertThat(body.getValue().text()).contains("Streamline suggestion:", "8 open steps");
         assertThat(nudges(user)).isEqualTo(1);
     }
 

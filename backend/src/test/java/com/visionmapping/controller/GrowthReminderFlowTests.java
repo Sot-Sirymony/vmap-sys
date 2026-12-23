@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -14,7 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
+import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.mail.ReminderMailer;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -55,7 +57,7 @@ class GrowthReminderFlowTests {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @MockitoBean
     private ReminderMailer reminderMailer;
@@ -88,19 +90,19 @@ class GrowthReminderFlowTests {
                 .andExpect(status().isOk());
         clearInvocations(reminderMailer);
 
-        reminderService.remindIfDue(userId(email), sunday.atTime(9, 0).toInstant(ZoneOffset.UTC));
+        reminderRunner.remindIfDue(userId(email), sunday.atTime(9, 0).toInstant(ZoneOffset.UTC));
 
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer).send(eq(email), body.capture());
-        assertThat(body.getValue()).contains("Daily Log: read Proverbs " + sunday.getDayOfMonth())
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer).send(eq(email), body.capture(), any());
+        assertThat(body.getValue().text()).contains("Daily Log: read Proverbs " + sunday.getDayOfMonth())
                 .contains("Your weekly review is open");
 
         // Once a day, and nothing on a Monday with the morning one off.
         clearInvocations(reminderMailer);
-        reminderService.remindIfDue(userId(email), sunday.atTime(10, 0).toInstant(ZoneOffset.UTC));
+        reminderRunner.remindIfDue(userId(email), sunday.atTime(10, 0).toInstant(ZoneOffset.UTC));
         send(put("/api/account/reminders"), token, Map.of("enabled", false, "timeZone", "UTC", "morning", false)).andExpect(status().isOk());
-        reminderService.remindIfDue(userId(email), sunday.plusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer, never()).send(anyString(), anyString());
+        reminderRunner.remindIfDue(userId(email), sunday.plusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer, never()).send(anyString(), any(), any());
     }
 
     @Test
@@ -111,22 +113,22 @@ class GrowthReminderFlowTests {
         send(put("/api/account/reminders"), token, Map.of("enabled", false, "timeZone", "UTC", "evening", true)).andExpect(status().isOk());
         clearInvocations(reminderMailer);
 
-        reminderService.remindIfDue(userId(email), today.atTime(18, 0).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer, never()).send(anyString(), anyString());
+        reminderRunner.remindIfDue(userId(email), today.atTime(18, 0).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer, never()).send(anyString(), any(), any());
 
-        reminderService.remindIfDue(userId(email), today.atTime(19, 30).toInstant(ZoneOffset.UTC));
-        reminderService.remindIfDue(userId(email), today.atTime(20, 0).toInstant(ZoneOffset.UTC));
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(reminderMailer, times(1)).send(eq(email), body.capture());
-        assertThat(body.getValue()).contains("Evening reflection");
+        reminderRunner.remindIfDue(userId(email), today.atTime(19, 30).toInstant(ZoneOffset.UTC));
+        reminderRunner.remindIfDue(userId(email), today.atTime(20, 0).toInstant(ZoneOffset.UTC));
+        ArgumentCaptor<ReminderMail> body = ArgumentCaptor.forClass(ReminderMail.class);
+        verify(reminderMailer, times(1)).send(eq(email), body.capture(), any());
+        assertThat(body.getValue().text()).contains("Evening reflection");
 
         // The next day the reflection is written first, so nothing goes.
         clearInvocations(reminderMailer);
         jdbcTemplate.update("insert into daily_entries (user_id, entry_date, chapter, read_done, step_done, routine_seconds, applied, "
                 + "created_at, updated_at) values (?, ?, ?, false, false, 0, 'YES', current_timestamp, current_timestamp)",
                 userId(email), today.plusDays(1), today.plusDays(1).getDayOfMonth());
-        reminderService.remindIfDue(userId(email), today.plusDays(1).atTime(19, 30).toInstant(ZoneOffset.UTC));
-        verify(reminderMailer, never()).send(anyString(), anyString());
+        reminderRunner.remindIfDue(userId(email), today.plusDays(1).atTime(19, 30).toInstant(ZoneOffset.UTC));
+        verify(reminderMailer, never()).send(anyString(), any(), any());
     }
 
     private String register(String prefix) throws Exception {

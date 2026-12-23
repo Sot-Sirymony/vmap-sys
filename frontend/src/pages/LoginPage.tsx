@@ -26,7 +26,7 @@ export function LoginPage() {
   const rememberedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY) ?? '';
   const location = useLocation();
   const state = location.state as {
-    from?: { pathname?: string };
+    from?: { pathname?: string; search?: string };
     registeredEmail?: string;
     notice?: string;
     sessionExpired?: boolean;
@@ -54,7 +54,8 @@ export function LoginPage() {
   const passwordShown = methods.password || adminPassword;
   const { setSession } = useAuth();
   const navigate = useNavigate();
-  const from = state?.from?.pathname ?? '/';
+  // V87 (FR-87-16): with its query, so a reminder's link still opens the right window after signing in.
+  const from = state?.from?.pathname ? `${state.from.pathname}${state.from.search ?? ''}` : '/';
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

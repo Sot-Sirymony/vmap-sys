@@ -26,6 +26,11 @@ export function updateReminderSettings(token: string, enabled: boolean, timeZone
   });
 }
 
+/** V87 (FR-87-01): reminders are written in this language. onlyIfNone keeps a newer choice made on another device. */
+export function saveAccountLanguage(token: string, language: 'en' | 'km', onlyIfNone: boolean) {
+  return apiClient<void>('/account/language', { method: 'PUT', token, body: JSON.stringify({ language, onlyIfNone }) });
+}
+
 export function sendTestReminder(token: string) {
   return apiClient<ReminderSettings>('/account/reminders/test', { method: 'POST', token });
 }

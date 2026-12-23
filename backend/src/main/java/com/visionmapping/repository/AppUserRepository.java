@@ -60,6 +60,17 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>,
             + "or u.reminderEvening = true or u.reminderWeeklyReview = true or u.reminderPlanWeek = true)")
     java.util.List<AppUser> findWithRemindersOn(@org.springframework.data.repository.query.Param("status") com.visionmapping.entity.enums.UserStatus status);
 
+    /** V87 (NFR-87-07): two servers never claim the same person's reminders at once. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select u from AppUser u where u.id = :id")
+    Optional<AppUser> findByIdForReminders(@org.springframework.data.repository.query.Param("id") Long id);
+
+    /** V87 (FR-87-01): a plain update, so it never overwrites other changes. */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("update AppUser u set u.language = :language where u.id = :id")
+    int saveLanguage(@org.springframework.data.repository.query.Param("id") Long id,
+                     @org.springframework.data.repository.query.Param("language") String language);
+
     /** V15 (AH-FR-57): the page switches of the person's cohort, when they are in one that is not archived. */
     @org.springframework.data.jpa.repository.Query("""
             select c.aiPagesOff from AppUser u join u.cohort c where u.id = :userId and c.archived = false

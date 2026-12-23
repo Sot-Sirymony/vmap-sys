@@ -107,7 +107,8 @@ export function TodayPage() {
   const [helpTask, setHelpTask] = useState<TaskItem | null>(null);
   const [helpStep, setHelpStep] = useState<VisionStep | null>(null);
   const [breakTask, setBreakTask] = useState<TaskItem | null>(null);
-  const [closing, setClosing] = useState(false);
+  // V87 (FR-87-08): the evening reminder's link opens Close the day.
+  const [closing, setClosing] = useState(() => new URLSearchParams(window.location.search).get('close') === '1');
   // V71 (FR-71-11): the late items Catch up sorts, fixed when it opens.
   const [catchingUp, setCatchingUp] = useState<DailyPlanItem[] | null>(null);
   // V55: Plan my day, Add to today, Customise Today and the hidden blocks.
@@ -128,11 +129,12 @@ export function TodayPage() {
   const [focusAddId] = useState(() => Number(searchParams.get('focusAdd')) || 0);
   const [replacing, setReplacing] = useState(false);
   useEffect(() => {
-    if (!searchParams.get('habit') && !searchParams.get('highlight') && !searchParams.get('focusAdd')) return;
+    if (!['habit', 'highlight', 'focusAdd', 'close'].some((name) => searchParams.get(name))) return;
     const next = new URLSearchParams(searchParams);
     next.delete('habit');
     next.delete('highlight');
     next.delete('focusAdd');
+    next.delete('close');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

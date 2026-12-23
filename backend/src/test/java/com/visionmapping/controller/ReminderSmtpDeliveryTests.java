@@ -9,7 +9,7 @@ import com.icegreen.greenmail.configuration.GreenMailConfiguration;
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.GreenMailUtil;
 import com.icegreen.greenmail.util.ServerSetupTest;
-import com.visionmapping.service.ReminderService;
+import com.visionmapping.service.reminder.ReminderRunner;
 import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -56,7 +56,7 @@ class ReminderSmtpDeliveryTests {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private ReminderService reminderService;
+    private ReminderRunner reminderRunner;
 
     @Test
     void aDueReminderArrivesAsARealEmail() throws Exception {
@@ -74,14 +74,16 @@ class ReminderSmtpDeliveryTests {
         Long userId = jdbcTemplate.queryForObject("select id from app_users where email = ?", Long.class, email);
 
         // A new account has no weekly review yet, which is itself something to remind about.
-        reminderService.remindIfDue(userId, LocalDate.now().atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
+        reminderRunner.remindIfDue(userId, LocalDate.now().atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
 
         assertThat(SMTP.waitForIncomingEmail(10_000, 1)).isTrue();
         MimeMessage message = SMTP.getReceivedMessages()[0];
         assertThat(message.getAllRecipients()[0].toString()).isEqualTo(email);
         assertThat(message.getFrom()[0].toString()).isEqualTo("reminders@visionmapping.test");
-        assertThat(message.getSubject()).isEqualTo("Your Vision Mapping day");
-        assertThat(GreenMailUtil.getBody(message)).contains("https://vms.example/today");
+        assertThat(message.getSubject()).isEqualTo("Your weekly review is due");
+        // V87 (FR-87-07): the same words and links as plain text and as HTML, with nothing loaded from outside.
+        String raw = GreenMailUtil.getWholeMessage(message);
+        assertThat(raw).contains("text/plain", "text/html", "https://vms.example/today", "Open today").doesNotContain("<img", "src=");
 
         // The test button sends straight away, to the address the user chose.
         mockMvc.perform(put("/api/account/reminders")
