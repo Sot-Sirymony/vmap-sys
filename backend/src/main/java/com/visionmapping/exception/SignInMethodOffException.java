@@ -16,6 +16,8 @@ public class SignInMethodOffException extends RuntimeException {
     public static final String PASSWORD_OFF = "Password sign-in is turned off. Sign in with Google.";
     public static final String PASSWORD_SIGN_UP_OFF = "Sign-up with a password is turned off. Sign up with Google.";
     public static final String GOOGLE_OFF = "Google sign-in is turned off. Sign in with your password.";
+    /** V93 (FR-93-14): email sign-in was turned off between the email and its use. */
+    public static final String EMAIL_OFF = "Email sign-in is turned off. Sign in with your password or Google.";
 
     public SignInMethodOffException(String message) {
         super(message);

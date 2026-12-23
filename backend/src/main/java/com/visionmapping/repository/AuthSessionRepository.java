@@ -33,6 +33,18 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
     int revokeBySignInMethod(@Param("method") com.visionmapping.entity.enums.SignInOrigin method,
                              @Param("admin") String admin, @Param("reason") String reason, @Param("now") Instant now);
 
+    /** V93 (FR-93-09): ends every open session opened with the method, Admins' too, except the one given (may be null). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update AuthSession s set s.revokedAt = :now, s.revokedReason = :reason, s.updatedAt = :now "
+            + "where s.signInMethod = :method and s.revokedAt is null and s.expiresAt > :now "
+            + "and (:keepId is null or s.id <> :keepId)")
+    int revokeAllBySignInMethod(@Param("method") com.visionmapping.entity.enums.SignInOrigin method,
+                                @Param("keepId") Long keepId, @Param("reason") String reason, @Param("now") Instant now);
+
+    /** V93 (FR-93-04): open sessions opened with the method, Admins' included. */
+    @Query("select count(s) from AuthSession s where s.signInMethod = :method and s.revokedAt is null and s.expiresAt > :now")
+    long countOpenBySignInMethod(@Param("method") com.visionmapping.entity.enums.SignInOrigin method, @Param("now") Instant now);
+
     /** V20 (SV-FR-16): a password change or reset closes every verified window of the person. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update AuthSession s set s.verifiedUntil = null where s.user.id = :userId and s.verifiedUntil is not null")

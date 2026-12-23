@@ -23,6 +23,7 @@ import Typography from '@mui/material/Typography';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { getSecurityAccess, updateSecurityAccess } from '../api/securityAccessApi';
 import { ClaudeConnectorAdminCard } from '../components/admin/ClaudeConnectorAdminCard';
+import { PasswordlessSection, describePasswordlessChanges, passwordlessDraftOf, passwordlessInput, type PasswordlessDraft } from '../components/admin/PasswordlessSection';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -80,6 +81,8 @@ export function SecurityAccessPage() {
   const stepUp = useStepUp(token);
   const [settings, setSettings] = useState<SecurityAccess | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // V93 (BRD V93.0.0): the email sign-in switches, saved with the rest in one change.
+  const [passwordless, setPasswordless] = useState<PasswordlessDraft | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -93,6 +96,7 @@ export function SecurityAccessPage() {
       const next = await getSecurityAccess(token);
       setSettings(next);
       setDraft(draftOf(next));
+      setPasswordless(passwordlessDraftOf(next));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('Could not load the sign-in methods.'));
     } finally {
@@ -104,7 +108,8 @@ export function SecurityAccessPage() {
     void load();
   }, [load]);
 
-  const changes = useMemo(() => (settings && draft ? describeChanges(settings, draft) : []), [settings, draft]);
+  const changes = useMemo(() => (settings && draft ? [...describeChanges(settings, draft),
+    ...(passwordless ? describePasswordlessChanges(settings, passwordless) : [])] : []), [settings, draft, passwordless]);
 
   // Closing or reloading the tab with unsaved changes asks first.
   useEffect(() => {
@@ -174,6 +179,11 @@ export function SecurityAccessPage() {
               </CardContent>
             </Card>
 
+            {/* V93: shown when the server has email sign-in (it sends the switches). */}
+            {passwordless && settings.emailSignIn !== undefined && (
+              <PasswordlessSection settings={settings} draft={passwordless} readOnly={readOnly} token={token} onChange={setPasswordless} />
+            )}
+
             <Card component="section" aria-labelledby="two-step-heading">
               <CardContent>
                 <Typography id="two-step-heading" variant="h6" component="h2">{tr('Two-step sign-in required for')}</Typography>
@@ -212,7 +222,7 @@ export function SecurityAccessPage() {
         >
           <Typography>{tr('{count} unsaved change(s)', { count: changes.length })}</Typography>
           <Stack direction="row" spacing={1}>
-            <Button variant="secondary" onClick={() => setDraft(draftOf(settings))}>{tr('Discard')}</Button>
+            <Button variant="secondary" onClick={() => { setDraft(draftOf(settings)); setPasswordless(passwordlessDraftOf(settings)); }}>{tr('Discard')}</Button>
             <Button onClick={() => setSaving(true)} disabled={bothOff}>{tr('Save changes')}</Button>
           </Stack>
         </Paper>
@@ -223,9 +233,11 @@ export function SecurityAccessPage() {
           changes={changes}
           onClose={() => setSaving(false)}
           onSave={async (reason) => {
-            const saved = await stepUp.protect('ADMIN_SECURITY_ACCESS', (code) => updateSecurityAccess(token, { ...draft, reason }, code));
+            const email = passwordless ? passwordlessInput(settings, passwordless) : {};
+            const saved = await stepUp.protect('ADMIN_SECURITY_ACCESS', (code) => updateSecurityAccess(token, { ...draft, ...email, reason }, code));
             setSettings(saved);
             setDraft(draftOf(saved));
+            setPasswordless(passwordlessDraftOf(saved));
             setSaving(false);
             showToast(tr('Sign-in methods saved.'));
           }}

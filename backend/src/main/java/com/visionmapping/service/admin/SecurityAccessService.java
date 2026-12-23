@@ -59,28 +59,41 @@ public class SecurityAccessService {
     private final RequestRateLimiter rateLimiter;
     private final com.visionmapping.service.twofactor.TwoFactorRequirementService twoFactorRequirement;
     private final Clock clock;
+    private final com.visionmapping.service.emailsignin.EmailSignInSwitches emailSwitches;
 
     /** The current settings; a missing row (never expected after V92) means today's defaults. */
     @Transactional(readOnly = true)
     public Settings settings() {
         return repository.findById(SecuritySettings.SINGLE_ROW_ID)
-                .map(row -> new Settings(row.isPasswordSignIn(), row.isGoogleSignIn(), row.getTwoFactorScope()))
+                .map(row -> new Settings(row.isPasswordSignIn(), row.isGoogleSignIn(), row.getTwoFactorScope(),
+                        row.isEmailSignIn(), row.isEmailForUsers()))
                 .orElse(Settings.DEFAULTS);
     }
 
-    /** May this account sign in with this method? Admins always may (D-24-5). */
+    /**
+     * May this account sign in with this method? Admins always may with a password or Google (D-24-5); email
+     * sign-in has its own two switches (V93 FR-93-13). The safety rules of email sign-in are in EmailSignInRules.
+     */
     @Transactional(readOnly = true)
     public boolean allows(AppUser user, SignInOrigin method) {
-        return user.hasRole(UserRole.ADMIN) || settings().allows(method);
+        return settings().allows(method, user.hasRole(UserRole.ADMIN));
     }
 
     /** SA-FR-10, SA-FR-12: refuses a method that is off for this account (never for Admins, D-24-5). */
     @Transactional(readOnly = true)
     public void requireAllowed(AppUser user, SignInOrigin method) {
         if (!allows(user, method)) {
-            throw new SignInMethodOffException(method == SignInOrigin.GOOGLE
-                    ? SignInMethodOffException.GOOGLE_OFF : SignInMethodOffException.PASSWORD_OFF);
+            throw new SignInMethodOffException(offMessage(method));
         }
+    }
+
+    /** V93 (FR-93-12): the refusal of each method, by name. */
+    static String offMessage(SignInOrigin method) {
+        return switch (method) {
+            case PASSWORD -> SignInMethodOffException.PASSWORD_OFF;
+            case GOOGLE -> SignInMethodOffException.GOOGLE_OFF;
+            case EMAIL -> SignInMethodOffException.EMAIL_OFF;
+        };
     }
 
     /** SA-FR-11, SA-FR-12: a new account is never an Admin, so only the setting counts. */
@@ -106,9 +119,18 @@ public class SecurityAccessService {
                 : TwoFactorScope.valueOf(request.twoFactorScope());
         boolean passwordTurnedOff = row.isPasswordSignIn() && !password;
         boolean googleTurnedOff = row.isGoogleSignIn() && !google;
+        // V93 (BRD V93.0.0): a missing email switch keeps its value.
+        boolean email = request.emailSignIn() == null ? row.isEmailSignIn() : request.emailSignIn();
+        boolean emailForUsers = request.emailForUsers() == null ? row.isEmailForUsers() : request.emailForUsers();
+        boolean emailChanged = email != row.isEmailSignIn() || emailForUsers != row.isEmailForUsers();
 
-        if (password == row.isPasswordSignIn() && google == row.isGoogleSignIn() && scope == row.getTwoFactorScope()) {
+        if (password == row.isPasswordSignIn() && google == row.isGoogleSignIn() && scope == row.getTwoFactorScope()
+                && !emailChanged) {
             throw new BusinessRuleException("Nothing to change.");
+        }
+        // V93 (FR-93-07): email sign-in needs a working mail server.
+        if (email && !row.isEmailSignIn() && !emailSwitches.mailAvailable()) {
+            throw new StateConflictException("Email is not set up on this server, so email sign-in cannot be turned on.");
         }
         boolean scopeChanged = scope != row.getTwoFactorScope();
         if (scopeChanged && scope == TwoFactorScope.EVERYONE && !twoFactorRequirement.available()) {
@@ -121,6 +143,11 @@ public class SecurityAccessService {
         row.setPasswordSignIn(password);
         row.setGoogleSignIn(google);
         row.setTwoFactorScope(scope);
+        String emailBefore = describeEmail(row.isEmailSignIn(), row.isEmailForUsers());
+        boolean emailTurnedOff = row.isEmailSignIn() && !email;
+        boolean emailUsersTurnedOff = email && row.isEmailSignIn() && row.isEmailForUsers() && !emailForUsers;
+        row.setEmailSignIn(email);
+        row.setEmailForUsers(emailForUsers);
         row.setUpdatedBy(actor);
         repository.saveAndFlush(row);
 
@@ -131,11 +158,16 @@ public class SecurityAccessService {
         if (googleTurnedOff) {
             ended += sessions.revokeBySignInMethod(SignInOrigin.GOOGLE, ADMIN, SESSION_ENDED_REASON, clock.instant());
         }
+        // V93 (FR-93-09): unused links and codes stop working, and email sessions end (not the one making the change).
+        if (emailTurnedOff || emailUsersTurnedOff) {
+            ended += emailSwitches.switchedOff(emailTurnedOff, currentSessionId());
+        }
+        String emailChange = emailChanged ? "; " + emailBefore + " -> " + describeEmail(email, emailForUsers) : "";
         // SA-FR-14, D-24-4: set-up dates given (EVERYONE) or cleared (PRIVILEGED).
         String dates = scopeChanged ? "; " + twoFactorRequirement.scopeChanged(scope)
                 + (scope == TwoFactorScope.EVERYONE ? " set-up dates given" : " set-up dates cleared") : "";
         securityEvents.record(SecurityEventType.SECURITY_ACCESS_CHANGED, SecurityOutcome.SUCCESS, "security-settings", null,
-                before + " -> " + describe(password, google, scope) + "; " + ended + " sessions ended" + dates
+                before + " -> " + describe(password, google, scope) + emailChange + "; " + ended + " sessions ended" + dates
                         + "; reason: " + request.reason().trim());
         return view();
     }
@@ -172,6 +204,22 @@ public class SecurityAccessService {
         return "password " + (password ? "on" : "off") + ", Google " + (google ? "on" : "off") + ", two-step " + scope;
     }
 
+    /** V93 (FR-93-08): the email switches, for the log line. */
+    private static String describeEmail(boolean email, boolean forUsers) {
+        if (!email) {
+            return "email sign-in off" + (forUsers ? " (other users on)" : "");
+        }
+        return forUsers ? "email sign-in on for everyone" : "email sign-in on for admins only";
+    }
+
+    /** V93 (FR-93-09): the session making the change, which stays open. */
+    @Nullable
+    private static Long currentSessionId() {
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof com.visionmapping.security.AppUserPrincipal principal
+                ? principal.getSessionId() : null;
+    }
+
     private SecuritySettings row() {
         return repository.findById(SecuritySettings.SINGLE_ROW_ID)
                 .orElseThrow(() -> new IllegalStateException("security_settings has no row; run migration V92"));
@@ -181,7 +229,8 @@ public class SecurityAccessService {
     @Transactional(readOnly = true)
     public OfferedSignInMethodsResponse publicMethods() {
         Settings current = settings();
-        return new OfferedSignInMethodsResponse(current.passwordSignIn(), current.googleSignIn() && googleAvailable());
+        return new OfferedSignInMethodsResponse(current.passwordSignIn(), current.googleSignIn() && googleAvailable(),
+                emailSwitches.offered(current.emailSignIn(), current.emailForUsers()));
     }
 
     /** SA-FR-02: Admins, and read-only for roles with "View security log". */
@@ -202,7 +251,8 @@ public class SecurityAccessService {
                 repository.countOpenSessions(SignInOrigin.GOOGLE, ADMIN, clock.instant()));
         return new SecurityAccessResponse(row.isPasswordSignIn(), row.isGoogleSignIn(), row.getTwoFactorScope().name(),
                 googleAvailable(), permissions.has(actor, Permission.MANAGE_ROLES), row.getUpdatedAt(),
-                row.getUpdatedBy() == null ? null : row.getUpdatedBy().getFullName(), password, googleUsage);
+                row.getUpdatedBy() == null ? null : row.getUpdatedBy().getFullName(), password, googleUsage,
+                row.isEmailSignIn(), row.isEmailForUsers(), emailSwitches.mailAvailable(), emailSwitches.usage());
     }
 
     /** GA-FR-02, D-14-5: Google needs its settings and working step-up mail (as GoogleSignInService.enabled()). */
@@ -210,13 +260,33 @@ public class SecurityAccessService {
         return googleSettings.enabled() && stepUpService.active();
     }
 
-    /** The three settings (SA-FR-01). */
-    public record Settings(boolean passwordSignIn, boolean googleSignIn, TwoFactorScope twoFactorScope) {
+    /** The three settings (SA-FR-01), and V93's two email switches (FR-93-01, FR-93-02). */
+    public record Settings(boolean passwordSignIn, boolean googleSignIn, TwoFactorScope twoFactorScope,
+                           boolean emailSignIn, boolean emailForUsers) {
 
         static final Settings DEFAULTS = new Settings(true, true, TwoFactorScope.PRIVILEGED);
 
+        /** The V24 settings, with both email switches off. */
+        public Settings(boolean passwordSignIn, boolean googleSignIn, TwoFactorScope twoFactorScope) {
+            this(passwordSignIn, googleSignIn, twoFactorScope, false, false);
+        }
+
+        /** For an account that is not an Admin. */
         public boolean allows(SignInOrigin method) {
-            return method == SignInOrigin.GOOGLE ? googleSignIn : passwordSignIn;
+            return allows(method, false);
+        }
+
+        /**
+         * V93 (FR-93-12, G-93-4): every method is checked by its own name, so a new method cannot follow the
+         * password switch by mistake; the switch has no default branch, and a new SignInOrigin does not compile
+         * until it has a rule here.
+         */
+        public boolean allows(SignInOrigin method, boolean admin) {
+            return switch (method) {
+                case PASSWORD -> admin || passwordSignIn;
+                case GOOGLE -> admin || googleSignIn;
+                case EMAIL -> emailSignIn && (admin || emailForUsers);
+            };
         }
     }
 }

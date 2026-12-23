@@ -158,7 +158,8 @@ public class SignInChallengeService {
             accountNotices.changed(AccountNotice.Kind.RECOVERY_CODE_USED, account, null, String.valueOf(left));
         }
         securityEvents.recordFor(userId, origin == SignInOrigin.GOOGLE
-                        ? SecurityEventType.GOOGLE_SIGN_IN_SUCCEEDED : SecurityEventType.LOGIN_SUCCEEDED,
+                        ? SecurityEventType.GOOGLE_SIGN_IN_SUCCEEDED : origin == SignInOrigin.EMAIL
+                        ? SecurityEventType.EMAIL_SIGN_IN_SUCCEEDED : SecurityEventType.LOGIN_SUCCEEDED,
                 SecurityOutcome.SUCCESS, (remember ? "remember me" : "this tab only") + ", two-factor");
         String deviceToken = rememberDevice ? trustedDevices.remember(account, userAgent) : null;
         return AuthService.response(authSessionService.open(account, remember, origin), deviceToken);

@@ -44,4 +44,12 @@ public class SecuritySettings extends BaseAuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by_id")
     private AppUser updatedBy;
+
+    /** V93 (FR-93-01): switch 1, email sign-in for the whole system. Off at first. */
+    @Column(name = "email_sign_in", nullable = false)
+    private boolean emailSignIn;
+
+    /** V93 (FR-93-02): switch 2, email sign-in for everyone who is not an Admin. Off at first. */
+    @Column(name = "email_for_users", nullable = false)
+    private boolean emailForUsers;
 }
