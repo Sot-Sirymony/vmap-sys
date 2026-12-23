@@ -19,8 +19,8 @@
 > `.kanban-column`, `.list-card`, `.board-card-*` and `.row-actions` rules), `components/layout/Sidebar.tsx`
 > (open width 232 px), `hooks/useStoredState.ts`, and `DESIGN.md`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v88.0.0 · **Status:** Phases 1 to 5 being built;
-> decisions D-88-1 to D-88-5 answered (all option A) · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v88.0.0 · **Status:** Phases 1 to 5 built, awaiting UAT and
+> Khmer review; decisions D-88-1 to D-88-5 answered (all option A) · **Date:** 23 Dec 2026
 
 ---
 
@@ -369,7 +369,51 @@ Phase 2 alone answers the request and can be released on its own, small and safe
 | Swimlanes by dream or goal | A bigger change to how the board reads; better after V88 is used |
 | Limits on work in progress per column | Useful for teams; VMS is mostly personal plans |
 
-## 12. Project Sign Off Sheet
+## 12. Build Note (23 Dec 2026)
+
+What was built differently from the text above, or needed a choice:
+
+1. **The cause of the cut titles was the step name** (see "Measured in a real browser"). The card's one column is now as
+   wide as the card (`minmax(0, 1fr)`), on all eight boards. G-88-2 and the "Title cut after" column in Section 2 were
+   worked out from the CSS and are not what the browser did.
+2. **The phone board has the same fault and it was left alone.** Under 600 px a step name longer than the card still
+   pushes the title past the card's edge. NFR-88-05 says the phone board stays exactly as in V86, so this needs the
+   product owner's word. The fix is one CSS rule.
+3. **The gap between columns is 8 px**, not 12 px, so that six columns of 260 px also fit a 1,920 px window that shows a
+   page scroll bar (FR-88-05).
+4. **The button on the card reads "Break it down"**, as FR-88-08 names it, with "Break into smaller tasks" in its
+   tooltip. The usual label is too long to sit beside **Get help** at 260 px. Everywhere else keeps the usual label.
+5. **A task blocked three times or more** showed a coloured panel inside the card (a card in a card). On the board it is
+   now one sentence, the same two buttons and the obstacle link.
+6. **Step and due date share one line**; when the date is long (Khmer, or many days overdue) it takes the next line.
+7. **The Completed column has its own order** (last completed first), so a card dropped on a card in it joins the column
+   instead of taking that card's place. The limit and this order do not apply on a phone.
+8. **Sticky headings (FR-88-20) were already there**: the cards scroll inside the column, under the heading. A browser
+   check now guards it.
+9. **After a move to a folded column** the board scrolls to the strip and the strip stays folded; only an open column
+   shows and highlights the card.
+10. **The saved pictures of `interface-styles.e2e.ts` were not made again**: they come from the product owner's computer.
+
+**Measured after the change** (same method as phase 1, short step name, Completed and Paused folded; no title was cut):
+
+| Window | Open column | Text width in a card | Blocked once, before and after (Modern) | Tracker |
+|---|---|---|---|---|
+| 1,024 px | 260 px | 212 px | 580 to 326 px (44% shorter) | 529 to 338 px (36%) |
+| 1,280 px | 260 px | 212 px | 580 to 326 px (44% shorter) | 529 to 338 px (36%) |
+| 1,440 px | 260 px | 212 px | 470 to 326 px (31% shorter) | 448 to 338 px (**25%**, under the 30% of AC-88-06) |
+| 1,920 px | 374 px | 326 px | 470 to 308 px (34% shorter) | 448 to 321 px (**28%**, under the 30% of AC-88-06) |
+
+Tracker also shows a BLOCKED label on the card (BRD 41 §4.3), which is why it saves less. With a 50-character step name
+the card is 326 px as well, against 450 px before (28% shorter), but that 450 px card was cut off at its edge.
+
+**300 tasks, 100 completed, 1,280 px** (from List to a drawn Board, middle of 7 runs, in the test container): 959 ms
+before and 652 ms after with the two folded columns; with every column open, 1,102 ms before and 1,038 ms after. No
+slower, so NFR-88-04 is met here; it was not measured on a mid-range laptop.
+
+**Phone board:** the position, size, font size and colour of every element, on all six tabs at 360 px, were compared
+before and after in Modern, Classic and Tracker, and were the same.
+
+## 13. Project Sign Off Sheet
 
 ### Signatories
 

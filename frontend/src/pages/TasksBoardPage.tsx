@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { GripVertical, ListChecks } from 'lucide-react';
+import { GripVertical } from 'lucide-react';
 import { TasksIcon } from '../components/common/concept-icons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -35,11 +35,10 @@ import { createProgressLog } from '../api/progressLogApi';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StatusBadge } from '../components/common/StatusBadge';
-import { RecordCode } from '../components/common/RecordCode';
-import { OwnerInitials } from '../components/common/OwnerInitials';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type TaskViewMode, type ViewMode } from '../components/common/ViewToggle';
+import { TaskBoardCard } from '../components/tasks/TaskBoardCard';
 import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { Textarea } from '../components/common/Textarea';
 import { PlannedWeekField, thisMonday } from '../components/tasks/PlannedWeekField';
@@ -77,6 +76,10 @@ import { byStepOrder } from '../utils/taskOrder';
 import { ICON_SIZE } from '../design/sizes';
 
 const columns: WorkStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING', 'BLOCKED', 'COMPLETED', 'PAUSED'];
+/** V88 (D-88-2): folded until the person folds or opens a column. */
+const FOLDED_AT_FIRST: WorkStatus[] = ['COMPLETED', 'PAUSED'];
+/** V88 (D-88-4): the Completed column starts with this many, the most recent first. */
+const COMPLETED_SHOWN = 20;
 const blockerCategories: ObstacleType[] = ['KNOWLEDGE', 'SKILL', 'TIME', 'MONEY', 'DECISION', 'PARTNER', 'MOTIVATION'];
 
 export function TasksBoardPage() {
@@ -187,6 +190,7 @@ export function TasksBoardPage() {
     ? columns.filter((column) => column === filterStatus)
     : columns;
   const [searchTerm, setSearchTerm] = useState('');
+  const [showAllCompleted, setShowAllCompleted] = useState(false);
   const [storedViewMode, setViewMode] = useStoredState<ViewMode>('vms-view-tasks', 'list');
   // V68 GM-FR-03: This week's plan lives in the address (?view=week), so the Monday email can link to it.
   const weekView = searchParams.get('view') === 'week';
@@ -721,11 +725,6 @@ export function TasksBoardPage() {
   // where it sits (goal › step, one line), who and when, badges, progress,
   // and a status dropdown so a task can be moved or ticked off in one tap
   // without opening the full form.
-  /** BRD 41 §4.3: the step a task sits on, as the card's tag. */
-  function placeOf(task: TaskItem): string {
-    return steps.find((item) => item.id === task.stepId)?.title ?? '';
-  }
-
   /** V86 (FR-86-01 to FR-86-05): the task's phone card; the status chip opens the status sheet. */
   function taskMobileCard(task: TaskItem, tools: PhoneCardTools) {
     const step = steps.find((item) => item.id === task.stepId);
@@ -1181,47 +1180,34 @@ export function TasksBoardPage() {
           moveOptions={columns.map((column) => ({ value: column, label: workStatusLabels[column] }))}
           statusOf={(task) => task.status}
           entityLabel="tasks"
+          className="task-board"
+          boardKey="tasks"
+          defaultFolded={FOLDED_AT_FIRST}
+          columnLimit={{
+            column: 'COMPLETED',
+            limit: COMPLETED_SHOWN,
+            compare: byLastCompleted,
+            showAll: showAllCompleted || filterStatus === 'COMPLETED' || searchTerm.trim() !== '',
+            onShowAll: () => setShowAllCompleted(true),
+          }}
           onMove={(task, nextStatus) => void handleMove(task.id, nextStatus)}
           onReorder={(draggedId, targetId) => void handleReorderTasks(draggedId, targetId)}
           cardClassName={taskHighlightClass}
           renderCard={(task) => (
-            <>
-              {/* BRD 41 §4.3: title on top, place and due date in the middle,
-                  code, priority and owner along the bottom. */}
-              <strong className="board-card-title">
-                <button type="button" className="record-open" onClick={() => recordDrawer.open(task.id)}>{task.title}</button>
-              </strong>
-              <p className="board-card-meta">
-                {placeOf(task) && <span className="board-card-tag">{placeOf(task)}</span>}
-                <span>{tr('Due')} <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} /></span>
-              </p>
-              <div className="board-card-progress">
-                <ProgressBar value={Number(task.progressPercent)} />
-                <span>{task.progressPercent}%</span>
-              </div>
-              {task.status === 'BLOCKED' && statusShape === 'lozenge' && <StatusBadge status="BLOCKED" />}
-              {task.blockerReason && <p className="task-card-blocker">{task.blockerReason}</p>}
-              {task.status === 'BLOCKED' && !task.archived && (
-                <Button type="button" variant="secondary" onClick={() => setGetHelpTask(task)}>{tr(STUCK_ACTIONS.getHelp)}</Button>
-              )}
-              {task.status === 'BLOCKED' && profileByStepId.has(task.stepId) && (
-                <p><Link to="/partners">{tr('Ideal partner profile defined for this step →')}</Link></p>
-              )}
-              {isRepeatedlyBlocked(task) ? repeatedBlockNote(task) : canBreakDown(task) && (
-                <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr(STUCK_ACTIONS.breakDown)}</Button>
-              )}
-              <div className="board-card-foot">
-                <RecordCode code={task.code} />
-                {followUps.byRecord.get(followUpKey('TASK', task.id)) && <FollowUpSourceIcon followUp={followUps.byRecord.get(followUpKey('TASK', task.id))!} />}
-                {checklistCounts.get(task.id) && (
-                  <span className="checklist-count" aria-label={tr('Checklist: {done} of {total} done', { done: checklistCounts.get(task.id)!.done, total: checklistCounts.get(task.id)!.total })}>
-                    <ListChecks size={ICON_SIZE.inline} aria-hidden />{checklistCounts.get(task.id)!.done}/{checklistCounts.get(task.id)!.total}
-                  </span>
-                )}
-                <PriorityBadge priority={task.priority} />
-                <OwnerInitials owner={task.owner} />
-              </div>
-            </>
+            <TaskBoardCard
+              task={task}
+              stepTitle={stepById.get(task.stepId)?.title}
+              goalTitle={goalById.get(stepById.get(task.stepId)?.goalId ?? 0)?.title}
+              followUp={followUps.byRecord.get(followUpKey('TASK', task.id))}
+              checklist={checklistCounts.get(task.id)}
+              hasPartnerProfile={profileByStepId.has(task.stepId)}
+              showBlockedLozenge={statusShape === 'lozenge'}
+              isPhone={isPhone}
+              phoneRepeatedNote={repeatedBlockNote(task)}
+              onOpen={() => recordDrawer.open(task.id)}
+              onGetHelp={() => setGetHelpTask(task)}
+              onBreakDown={() => setBreakTask(task)}
+            />
           )}
           cardActions={(task) => (
             <RowActionsMenu
@@ -1280,6 +1266,13 @@ function formatHours(task: TaskItem) {
 // The user's overall order (listOrder), unordered tasks last, oldest first.
 function byListOrder(left: TaskItem, right: TaskItem) {
   return (left.listOrder ?? Number.MAX_SAFE_INTEGER) - (right.listOrder ?? Number.MAX_SAFE_INTEGER) || left.id - right.id;
+}
+
+/** V88 (FR-88-22): last completed first, then last changed; ISO instants compare as text. */
+function byLastCompleted(left: TaskItem, right: TaskItem) {
+  return (right.completedAt ?? '').localeCompare(left.completedAt ?? '')
+    || (right.updatedAt ?? '').localeCompare(left.updatedAt ?? '')
+    || right.id - left.id;
 }
 
 function taskHighlightClass(task: TaskItem) {

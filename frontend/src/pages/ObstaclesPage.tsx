@@ -550,6 +550,7 @@ export function ObstaclesPage() {
       </FilterPanel>
       {viewMode === 'board' && (
         <StatusBoard
+          boardKey="obstacles"
           items={filteredObstacles}
           columns={OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] }))}
           statusOf={(obstacle) => obstacle.status}

@@ -789,6 +789,7 @@ export function StepsPage() {
       ) : null}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
+          boardKey="steps"
           items={filteredSteps}
           columns={Object.entries(workStatusLabels).map(([value, label]) => ({ value: value as WorkStatus, label }))}
           statusOf={(step) => step.status}
