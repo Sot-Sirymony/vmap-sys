@@ -18,7 +18,7 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
-import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
@@ -29,6 +29,9 @@ import { PriorityBadge } from '../components/common/PriorityBadge';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { QuickAddRow } from '../components/common/QuickAddRow';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
+import { PhoneCard } from '../components/common/PhoneCard';
+import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
+import { createProgressLog } from '../api/progressLogApi';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -41,6 +44,7 @@ import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { Textarea } from '../components/common/Textarea';
 import { PlannedWeekField, thisMonday } from '../components/tasks/PlannedWeekField';
 import { addDays } from '../utils/growthContent';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useAuth } from '../context/AuthContext';
 import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
@@ -110,6 +114,8 @@ export function TasksBoardPage() {
   });
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('task', () => void crud.reload());
+  const statusSheet = usePhoneStatusSheet();
+  const isPhone = useMediaQuery('(max-width:599.95px)');
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
@@ -720,47 +726,75 @@ export function TasksBoardPage() {
     return steps.find((item) => item.id === task.stepId)?.title ?? '';
   }
 
-  function taskMobileCard(task: TaskItem) {
+  /** V86 (FR-86-01 to FR-86-05): the task's phone card; the status chip opens the status sheet. */
+  function taskMobileCard(task: TaskItem, tools: PhoneCardTools) {
     const step = steps.find((item) => item.id === task.stepId);
     const goal = goals.find((item) => item.id === step?.goalId);
     const place = [goal?.title, step?.title].filter(Boolean).join(' › ');
+    const done = task.status === 'COMPLETED';
     return (
-      <>
-        <div className="task-card-head">
-          <strong className="task-card-title">{task.title}</strong>
-          {taskColumns.find((column) => column.key === 'actions')?.render(task)}
-        </div>
-        <p className="task-card-place">
-          {orderNumber.has(task.id) && <span className="task-card-order" title={tr('Your order')}>#{orderNumber.get(task.id)}</span>}
-          {place}
-        </p>
-        <p className="task-card-meta">
-          {task.owner} · {tr('Due')} <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} />
-        </p>
-        {task.blockerReason && <p className="task-card-blocker">{task.blockerReason}</p>}
+      <PhoneCard
+        title={task.title}
+        done={done}
+        onOpen={() => recordDrawer.open(task.id)}
+        path={`${orderNumber.has(task.id) ? `#${orderNumber.get(task.id)} · ` : ''}${place}`}
+        menu={(
+          <RowActionsMenu
+            onEdit={() => startEdit(task)}
+            onArchive={() => void crud.archive(task.id)}
+            onRestore={() => void crud.restore(task.id)}
+            onDeletePermanently={() => void crud.permanentlyDelete(task.id)}
+            archived={task.archived}
+            extraActions={[...breakDownActions(task), ...(task.archived ? [] : tools.moveActions)]}
+            label={tr('Task actions')}
+          />
+        )}
+        status={task.archived ? <StatusBadge status={task.status} /> : (
+          <PhoneStatusChip value={task.status} dreamRow={false} title={task.title}
+            onOpen={() => statusSheet.open(
+              { title: task.title, value: task.status, dreamRow: false, task: { progress: Number(task.progressPercent), blockerReason: task.blockerReason } },
+              {
+                onStatus: (next) => handleMove(task.id, next as WorkStatus),
+                onBlock: (reason) => void blockTask(task, reason),
+                onProgress: (percent) => void setTaskPercent(task, percent),
+              },
+            )} />
+        )}
+        progress={Number(task.progressPercent)}
+        meta={(
+          <>
+            {tr('Due')} <RelativeDate date={task.dueDate} completed={done} />
+            {task.owner && task.owner !== user?.fullName && <> · {task.owner}</>}
+            {(task.priority === 'HIGH' || task.priority === 'CRITICAL') && <> · <PriorityBadge priority={task.priority} /></>}
+          </>
+        )}
+      >
+        {task.blockerReason && task.status === 'BLOCKED' && <p className="task-card-blocker">{task.blockerReason}</p>}
         {repeatedBlockNote(task)}
-        <div className="task-card-progress">
-          <ProgressBar value={Number(task.progressPercent)} />
-          <span>{Math.round(Number(task.progressPercent))}%</span>
-        </div>
-        <div className="task-card-foot">
-          <PriorityBadge priority={task.priority} />
-          {task.archived ? (
-            <StatusBadge status={task.status} />
-          ) : (
-            <FormControl size="small" className="task-card-status">
-              <Select
-                SelectDisplayProps={{ 'aria-label': tr('Status of {title}', { title: task.title }) }}
-                value={task.status}
-                onChange={(event) => void handleMove(task.id, event.target.value as WorkStatus)}
-              >
-                {columns.map((column) => <MenuItem value={column} key={column}>{workStatusLabels[column]}</MenuItem>)}
-              </Select>
-            </FormControl>
-          )}
-        </div>
-      </>
+      </PhoneCard>
     );
+  }
+
+  /** V86 (FR-86-03, business rule 6): Blocked from the phone sheet saves the reason with it. */
+  async function blockTask(task: TaskItem, reason: string) {
+    if (!token) return;
+    try {
+      await updateTask(token, task.id, { ...taskRequest(task), status: 'BLOCKED', blockerReason: reason });
+      await crud.reload();
+    } catch (blockError) {
+      crud.setError(blockError instanceof Error ? blockError.message : tr('Unable to update task status.'));
+    }
+  }
+
+  /** V86 (FR-86-03): progress from the phone sheet is saved as a progress log, as on the Tree. */
+  async function setTaskPercent(task: TaskItem, percent: number) {
+    if (!token) return;
+    try {
+      await createProgressLog(token, { relatedTaskId: task.id, progressPercentBefore: Number(task.progressPercent), progressPercentAfter: percent });
+      await crud.reload();
+    } catch (progressError) {
+      crud.setError(progressError instanceof Error ? progressError.message : tr('Unable to save the progress.'));
+    }
   }
 
   // FR-22.4 field order: identity -> classification -> dates -> details,
@@ -914,10 +948,12 @@ export function TasksBoardPage() {
     <PageSection
       title={tr('Tasks Board')}
       subtitle={tr('Manage executable work by status.')}
-      actions={<Button type="button" onClick={openCreateTask} disabled={steps.length === 0}>{tr('Create task')}</Button>}
+      createAction={{ label: tr('Create task'), onClick: openCreateTask, disabled: steps.length === 0 }}
+      phoneCompact
     >
       {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
-      {token && <TopThreeScores token={token} />}
+      {/* V86 (FR-86-09): on a phone, today's top 3 is on Today only. */}
+      {token && !isPhone && <TopThreeScores token={token} />}
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}
@@ -1228,6 +1264,7 @@ export function TasksBoardPage() {
         />
       )}
       {recordDrawer.drawer}
+      {statusSheet.sheet}
     </PageSection>
   );
 }

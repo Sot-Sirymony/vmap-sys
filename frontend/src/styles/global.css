@@ -7163,3 +7163,455 @@ body:has(.dream-coach-fab) .page-shell {
 .map-shown-bar .map-link-button {
   min-height: 44px;
 }
+
+/* ==========================================================================
+   V86 phone pages: Today, Tasks, Steps, Goals, Obstacles and Build my plan.
+   ========================================================================== */
+
+/* FR-86-01 to FR-86-06: one phone card for tasks, steps, goals and obstacles. */
+.phone-card {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The card holding a phone card is tighter than the label/value cards. */
+.table-card--custom:has(> .phone-card),
+.table-card--custom:has(> .table-card-body > .phone-card) {
+  padding: 4px 12px 10px;
+}
+
+.phone-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.phone-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-body);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+button.phone-card-title {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button.phone-card-title:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.phone-card-title--done {
+  color: var(--text-soft);
+  text-decoration: line-through;
+}
+
+.phone-card-menu {
+  flex: 0 0 auto;
+  margin: 0 -8px 0 0;
+}
+
+.phone-card-menu .MuiIconButton-root,
+.phone-card-actions .MuiIconButton-root {
+  width: 44px;
+  height: 44px;
+}
+
+.phone-card-meta {
+  margin: 0;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-card-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: -2px 0;
+}
+
+.phone-card-progress {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.phone-card-progress > .MuiLinearProgress-root {
+  flex: 1 1 auto;
+}
+
+.phone-card .phone-card-nudge {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--font-body-sm);
+}
+
+.phone-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-card-actions .MuiButton-root {
+  min-height: 44px;
+}
+
+.phone-card .task-card-blocker {
+  margin: 0;
+}
+
+/* FR-86-04: the drag handle is 44 px wide to touch. */
+@media (max-width: 599.95px) {
+  .table-card .reorder-handle {
+    width: 44px;
+    margin-left: -8px;
+  }
+}
+
+/* FR-86-07 to FR-86-11: on a phone the list pages open with the work. */
+@media (max-width: 599.95px) {
+  .page-section--phone-compact {
+    gap: 12px;
+  }
+
+  .page-section--phone-compact > .page-heading > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .page-heading-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .page-heading-title-row h1 {
+    min-width: 0;
+  }
+
+  .page-section--phone-compact > .page-heading h1 {
+    margin: 0;
+  }
+
+  .page-section--phone-compact > .page-heading > div:first-child > p,
+  .page-section--phone-compact .page-heading-summary > p {
+    display: none;
+  }
+
+  .page-heading-title-row button.page-create-plus {
+    flex: 0 0 auto;
+    width: 44px;
+  }
+
+  .page-section--phone-compact .page-notices__line > span {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .page-section--phone-compact .page-notices__line {
+    flex-wrap: nowrap;
+  }
+
+  .page-section--phone-compact .page-notices__line .MuiButton-root {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* Search and Filters share a row; the view switch and its tools take the next. */
+  .page-section--phone-compact .filter-panel--compact .filter-panel-head {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .page-section--phone-compact .filter-panel--compact .filter-panel-head > :first-child {
+    flex: 1 1 140px;
+  }
+
+  .page-section--phone-compact .filter-panel--compact .view-toggle-row {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .page-section--phone-compact .view-toggle-row .MuiButton-root {
+    white-space: nowrap;
+  }
+
+  /* The table's column picker does nothing for the cards. */
+  .page-section--phone-compact .columns-chooser {
+    display: none;
+  }
+
+  /* The cards sit on the page, not in a second frame. */
+  .page-section--phone-compact .MuiCard-root:has(> .MuiCardContent-root > .table-cards),
+  .page-section--phone-compact .MuiCard-root:has(> .MuiCardContent-root > div > .table-cards) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .page-section--phone-compact .MuiCard-root:has(.table-cards) > .MuiCardContent-root {
+    padding: 0;
+  }
+
+  .page-create-plus.MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--primary);
+  }
+
+  /* The count chips: one line that scrolls inside itself, never the page. */
+  .page-section--phone-compact .summary-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-right: -16px;
+    padding-right: 16px;
+  }
+
+  .page-section--phone-compact .summary-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .page-section--phone-compact .summary-strip .MuiChip-root {
+    flex: 0 0 auto;
+    height: 44px;
+    border-radius: var(--radius-pill);
+  }
+
+  .page-section--phone-compact .list-controls input,
+  .page-section--phone-compact .list-controls .MuiInputBase-root,
+  .page-section--phone-compact .list-controls .MuiButton-root,
+  .page-section--phone-compact .MuiToggleButton-root,
+  .page-section--phone-compact .filter-panel-toggle {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .page-section--phone-compact .MuiToggleButton-root {
+    min-width: 44px;
+  }
+
+  .page-section--phone-compact .page-heading-actions .MuiButton-root,
+  .page-section--phone-compact .page-heading-actions a,
+  .page-section--phone-compact form .MuiButton-root,
+  .page-section--phone-compact form .MuiInputBase-root,
+  .page-section--phone-compact .page-notices .MuiButton-root,
+  .page-section--phone-compact .page-notices button {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .page-section--phone-compact .page-heading-actions a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* The list's page controls under the cards. */
+  .table-pagination-actions .MuiIconButton-root {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .page-section--phone-compact .MuiButton-root,
+  .page-section--phone-compact .MuiInputBase-root:not(.MuiInputBase-multiline) {
+    min-height: 44px;
+  }
+
+  .page-section--phone-compact .MuiSelect-select.MuiSelect-select {
+    box-sizing: border-box;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .page-section--phone-compact .MuiInputBase-root:not(.MuiInputBase-multiline) > input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .page-section--phone-compact .MuiTablePagination-select,
+  .page-section--phone-compact .MuiTablePagination-input {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* FR-86-19 (D-86-5): the assistant button docks in the page header, so it covers nothing. */
+  .dream-coach-fab.MuiFab-root {
+    top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+    bottom: auto !important;
+    right: 100px !important;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    color: var(--foreground);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .dream-coach-fab.MuiFab-root:hover,
+  .dream-coach-fab.MuiFab-root:focus-visible {
+    background: var(--style-inset-bg);
+  }
+}
+
+/* FR-86-12 to FR-86-15: Today on a phone. */
+@media (max-width: 599.95px) {
+  .page-heading > div:first-child:has(> .page-heading-title-row) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+.page-heading-title-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 599.95px) {
+  .today-summary p {
+    column-gap: 2px !important;
+    align-items: center;
+  }
+
+  .today-summary p > button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  .today-summary p > button:first-child {
+    padding-left: 0;
+  }
+
+  .today-dream-head {
+    list-style: none;
+    margin: 4px 0 0;
+    font-size: var(--font-caption);
+    font-weight: 600;
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .today-dream-head a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+  }
+
+  /* Seven days fit at 44 px each on a 320 px screen. */
+  [data-testid='week-strip'] > .MuiCardContent-root {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  [data-testid='week-strip'] ul {
+    gap: 0 !important;
+  }
+
+  [data-testid='week-strip'] li > button {
+    min-width: 44px;
+  }
+
+  .page-section .MuiButton-root,
+  .page-section .MuiInputBase-root:not(.MuiInputBase-multiline) {
+    min-height: 44px;
+  }
+
+  .page-section .MuiInputBase-root:not(.MuiInputBase-multiline) > input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  /* FR-86-20: every control in the main area is 44 px; inline links in a sentence stay as they are. */
+  .page-section .MuiSelect-select.MuiSelect-select {
+    box-sizing: border-box;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .page-section .MuiChip-clickable {
+    height: 44px;
+    border-radius: var(--radius-pill);
+  }
+
+  .page-section button:not(.MuiButtonBase-root) {
+    min-height: 44px;
+  }
+
+  .today-row-line {
+    margin-top: -6px;
+  }
+
+  .today-row-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+
+}
+
+/* FR-86-16 to FR-86-18: Build my plan on a phone. */
+.crumbs-back > span {
+  margin-right: 4px;
+}
+
+.crumbs-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--font-body-sm);
+}
+
+.builder-dots {
+  scrollbar-width: none;
+}
+
+.builder-dots::-webkit-scrollbar {
+  display: none;
+}
+
+.builder-dots > li > .MuiButton-root {
+  min-height: 44px;
+}

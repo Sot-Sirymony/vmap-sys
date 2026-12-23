@@ -17,7 +17,7 @@
 > `components/common/usePointerReorder.tsx`, and the V85 parts to reuse: `components/common/BottomSheet.tsx`,
 > `components/vision-map/tree/PhoneControls.tsx`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v86.0.0 · **Status:** Decisions D-86-1 to D-86-5 answered
+> **Document ID:** BRD_VisionMappingManagementSystem_v86.0.0 · **Status:** Built and verified on `mony69` (phases 2 to 6); awaiting UAT on a real phone and the Khmer review
 > (all option A, 23 Dec 2026); ready to build · **Date:** 23 Dec 2026
 
 ---
@@ -268,6 +268,28 @@ pages, failing if:
 - a task card or Focus row with a 9-word title is taller than 140 px;
 - a pinned or floating part overlaps a card, link or button;
 - the page scrolls sideways.
+
+**Build note (Phases 2 to 6, built on `mony69`):** built as proposed, with these differences.
+
+- **Measured at 360 × 740 after the build.** Controls under 44 px: 190 across the six pages before, none after. The
+  first card starts at 462 px (Tasks), 460 (Steps), 404 (Goals) and 579 (Obstacles); Today's Focus starts at 382 px
+  instead of 944. Today is 2,101 px tall instead of 3,044. Task cards are 126 to 161 px; a card with a nine-word
+  title and no blocker is under 140 px, which the e2e test checks. A card that also shows a blocker reason or a
+  Streamline note is taller by that line.
+- **Today's rows show the status in words, not as a chip (FR-86-15).** Today changes status through its own actions
+  (the tick, Start, I'm blocked, Unblock), which keep Today's rules (Focus, the Blocked obstacle, Get help). A status
+  chip there would offer statuses Today cannot set. The row's ⋯ sheet holds those actions and, on a phone, Get help,
+  Break into smaller tasks, Unblock and Follow up.
+- **The stage dots are 2 px apart, not 8 px (FR-86-20).** Seven 44 px dots with 8 px gaps need 356 px. With 2 px gaps
+  they fit on one line at 360 px; the round dots still leave space between their edges. At 320 px the line scrolls
+  inside itself, as FR-86-16 allows.
+- **Obstacles' "Add with details" became the + (FR-86-07).** On a phone the + beside the title opens the full form;
+  the quick add's **Add** stays the one solid button (NFR-80-01). On wider screens it is still a secondary button.
+  The table's **Columns** picker is hidden on a phone, where it changed nothing.
+- **A step card no longer has an "Add a backup path" button.** It made every step card 44 px taller; **Backup path and
+  week** is in the card's ⋮.
+- **The notices on Obstacles say less on a phone.** "2 blocked tasks have no obstacle yet." and "1 blocker is not on a
+  step yet." keep their buttons; the second sentence shows on wider screens.
 
 ## 10. Risks and Mitigation Strategies
 

@@ -4,6 +4,7 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { getAiStatus } from '../../api/aiApi';
 import { getBlockedWithoutObstacle, getObstaclePriority, obstacleHelp } from '../../api/obstacleHelpApi';
 import { useI18n } from '../../i18n/I18nContext';
@@ -38,6 +39,8 @@ export function ObstacleNotices({ token, reloadKey, unplacedCount, showUnplacedL
   }, [token, reloadKey]);
 
   const unplacedLine = showUnplacedLine && unplacedCount > 0;
+  // V86 (FR-86-11): on a phone each notice is one short line, so the list starts on the first screen.
+  const isPhone = useMediaQuery('(max-width:599.95px)');
   if (!unplacedLine && tasks.length === 0) {
     return null;
   }
@@ -46,9 +49,10 @@ export function ObstacleNotices({ token, reloadKey, unplacedCount, showUnplacedL
       {unplacedLine && (
         <div className="page-notices__line" role="status">
           <span>
-            {unplacedCount === 1
+            {isPhone && (unplacedCount === 1 ? tr('1 blocker is not on a step yet.') : tr('{count} blockers are not on a step yet.', { count: unplacedCount }))}
+            {!isPhone && (unplacedCount === 1
               ? tr('1 blocker is not on a step yet. Put it on the step it holds up, so you can act on it.')
-              : tr('{count} blockers are not on a step yet. Put each on the step it holds up, so you can act on it.', { count: unplacedCount })}
+              : tr('{count} blockers are not on a step yet. Put each on the step it holds up, so you can act on it.', { count: unplacedCount }))}
           </span>
           <Button variant="text" onClick={onShowUnplaced}>{tr('Show them')}</Button>
         </div>
@@ -56,9 +60,10 @@ export function ObstacleNotices({ token, reloadKey, unplacedCount, showUnplacedL
       {tasks.length > 0 && (
         <div className="page-notices__line">
           <span>
-            {tasks.length === 1
+            {isPhone && (tasks.length === 1 ? tr('1 blocked task has no obstacle yet.') : tr('{count} blocked tasks have no obstacle yet.', { count: tasks.length }))}
+            {!isPhone && (tasks.length === 1
               ? tr('1 blocked task has no obstacle yet. Recording what blocks it helps you find who can help.')
-              : tr('{count} blocked tasks have no obstacle yet. Recording what blocks them helps you find who can help.', { count: tasks.length })}
+              : tr('{count} blocked tasks have no obstacle yet. Recording what blocks them helps you find who can help.', { count: tasks.length }))}
           </span>
           <Button variant="text" aria-expanded={tasksOpen} aria-controls="blocked-without-obstacle" onClick={() => setTasksOpen((open) => !open)}>
             {tasksOpen ? tr('Hide tasks') : tr('Show tasks')}

@@ -14,7 +14,7 @@ export function TablePaginationActions({ count, page, rowsPerPage, onPageChange 
   const lastPage = Math.max(0, Math.ceil(count / rowsPerPage) - 1);
 
   return (
-    <Box sx={{ flexShrink: 0, ml: 2.5, display: 'flex' }}>
+    <Box className="table-pagination-actions" sx={{ flexShrink: 0, ml: 2.5, display: 'flex' }}>
       <IconButton
         onClick={(event) => onPageChange(event, 0)}
         disabled={page === 0}

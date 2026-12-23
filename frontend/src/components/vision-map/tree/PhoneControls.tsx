@@ -185,3 +185,36 @@ export function MoveToSheet({ open, title, targets, onPick, onClose }: {
     </BottomSheet>
   );
 }
+
+type StatusSheetHandlers = {
+  onStatus: (status: string) => void;
+  onBlock?: (reason: string) => void;
+  onProgress?: (percent: number) => void;
+};
+
+/**
+ * V86 (FR-86-03): the V85 status sheet for any page. `open` shows it for one record;
+ * a choice closes it and calls the page's own handler, which keeps the page's rules.
+ * Blocked asks for a reason only when the page gives `onBlock`.
+ */
+export function usePhoneStatusSheet() {
+  const [state, setState] = useState<{ target: StatusSheetTarget; handlers: StatusSheetHandlers } | null>(null);
+  function close(then?: (handlers: StatusSheetHandlers, target: StatusSheetTarget) => void) {
+    const current = state;
+    setState(null);
+    if (current && then) then(current.handlers, current.target);
+  }
+  const sheet = (
+    <PhoneStatusSheet
+      target={state?.target ?? null}
+      onClose={() => close()}
+      onStatus={(status) => close((handlers, target) => { if (status !== target.value) handlers.onStatus(status); })}
+      onBlock={(reason) => close((handlers) => handlers.onBlock?.(reason))}
+      onProgress={(percent) => close((handlers) => handlers.onProgress?.(percent))}
+    />
+  );
+  return {
+    open: (target: StatusSheetTarget, handlers: StatusSheetHandlers) => setState({ target, handlers }),
+    sheet,
+  };
+}

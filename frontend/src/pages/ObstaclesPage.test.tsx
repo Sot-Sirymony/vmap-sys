@@ -569,8 +569,9 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       renderPage(<ObstaclesPage />);
       expect(await screen.findByRole('button', { name: 'No time on weekdays' })).toBeInTheDocument();
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
-      expect(screen.getByText('Time · 1 asked')).toBeInTheDocument();
-      expect(screen.getByText('Money · No one is lined up to help yet.')).toBeInTheDocument();
+      // V86 (FR-86-06): kind and severity on one line, the helpers on the next.
+      expect(screen.getByText('1 asked')).toBeInTheDocument();
+      expect(screen.getByText('No one is lined up to help yet.')).toBeInTheDocument();
     });
   });
 

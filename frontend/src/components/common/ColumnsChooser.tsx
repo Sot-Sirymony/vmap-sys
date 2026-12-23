@@ -21,7 +21,7 @@ export function ColumnsChooser({ options, shown, onChange }: Readonly<{
   const toggle = (key: string) => onChange(shown.includes(key) ? shown.filter((item) => item !== key) : [...shown, key]);
   return (
     <>
-      <Button variant="secondary" startIcon={<Columns3 size={ICON_SIZE.control} aria-hidden />} aria-haspopup="menu"
+      <Button className="columns-chooser" variant="secondary" startIcon={<Columns3 size={ICON_SIZE.control} aria-hidden />} aria-haspopup="menu"
         aria-expanded={anchor ? true : undefined} onClick={(event) => setAnchor(event.currentTarget)}>
         {shown.length > 0 ? tr('Columns ({count})', { count: shown.length }) : tr('Columns')}
       </Button>

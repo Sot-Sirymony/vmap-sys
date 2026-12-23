@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
+import * as progressLogApi from '../api/progressLogApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
@@ -14,6 +15,7 @@ import { TasksBoardPage } from './TasksBoardPage';
 
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
+vi.mock('../api/progressLogApi');
 vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
@@ -383,5 +385,70 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     const card = screen.getByText('Call the venue').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('button', { name: 'Get help' }));
     expect(screen.getByRole('dialog', { name: 'Get help' })).toBeInTheDocument();
+  });
+
+  describe('on a phone (V86)', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width:600px') || query.includes('max-width:599.95px') || query.includes('max-width: 599.95px') || query.includes('pointer: coarse'),
+        media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+        addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+      }));
+      vi.mocked(progressLogApi.createProgressLog).mockResolvedValue({} as never);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const cardOf = (title: string) => screen.getByRole('button', { name: title }).closest('article') as HTMLElement;
+
+    it('shows one card per task: title, path, status chip, progress and due date (FR-86-01, FR-86-02)', async () => {
+      renderPage(<TasksBoardPage />, { auth: { user: ME } });
+      expect(await screen.findByRole('button', { name: 'Search PubMed' })).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const card = cardOf('Search PubMed');
+      expect(within(card).getByText(/Prepare one concept note › Search literature/)).toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: /^Status of Search PubMed: Not Started/ })).toBeInTheDocument();
+      expect(within(cardOf('Call the venue')).getByText('No budget approved')).toBeInTheDocument();
+      expect(within(cardOf('Call the venue')).getByText(/Mentor/)).toBeInTheDocument();
+      // The page head: Create task is a + on a phone, and today's top 3 is on Today only.
+      expect(screen.getByRole('button', { name: 'Create task' })).toBeInTheDocument();
+    });
+
+    it('changes status from the chip, and asks for a reason before Blocked (FR-86-03)', async () => {
+      renderPage(<TasksBoardPage />, { auth: { user: ME } });
+      await screen.findByRole('button', { name: 'Search PubMed' });
+      await userEvent.click(within(cardOf('Search PubMed')).getByRole('button', { name: /^Status of Search PubMed/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await waitFor(() => expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 10, 'IN_PROGRESS'));
+
+      await userEvent.click(within(cardOf('Search Google Scholar')).getByRole('button', { name: /^Status of Search Google Scholar/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /Blocked/ }));
+      await userEvent.type(screen.getByRole('textbox', { name: 'Blocker reason' }), 'No library card');
+      await userEvent.click(screen.getByRole('button', { name: 'Mark as blocked' }));
+      await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 11, expect.objectContaining({ status: 'BLOCKED', blockerReason: 'No library card' })));
+    });
+
+    it('saves progress from the sheet as a progress log (FR-86-03)', async () => {
+      renderPage(<TasksBoardPage />, { auth: { user: ME } });
+      await screen.findByRole('button', { name: 'Search PubMed' });
+      await userEvent.click(within(cardOf('Search PubMed')).getByRole('button', { name: /^Status of Search PubMed/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Progress' })).getByRole('button', { name: '50%' }));
+      await waitFor(() => expect(progressLogApi.createProgressLog).toHaveBeenCalledWith('token',
+        expect.objectContaining({ relatedTaskId: 10, progressPercentAfter: 50 })));
+    });
+
+    it('says why when blocking or progress fails to save', async () => {
+      vi.mocked(taskApi.updateTask).mockRejectedValue(new Error('Blocking failed.'));
+      vi.mocked(progressLogApi.createProgressLog).mockRejectedValue(new Error('Progress failed.'));
+      renderPage(<TasksBoardPage />, { auth: { user: ME } });
+      await screen.findByRole('button', { name: 'Search PubMed' });
+      await userEvent.click(within(cardOf('Search PubMed')).getByRole('button', { name: /^Status of Search PubMed/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Progress' })).getByRole('button', { name: '25%' }));
+      expect(await screen.findByText('Progress failed.')).toBeInTheDocument();
+      await userEvent.click(within(cardOf('Search PubMed')).getByRole('button', { name: /^Status of Search PubMed/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /Blocked/ }));
+      await userEvent.type(screen.getByRole('textbox', { name: 'Blocker reason' }), 'Stuck');
+      await userEvent.click(screen.getByRole('button', { name: 'Mark as blocked' }));
+      expect(await screen.findByText('Blocking failed.')).toBeInTheDocument();
+    });
   });
 });

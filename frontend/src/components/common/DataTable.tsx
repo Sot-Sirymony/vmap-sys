@@ -18,10 +18,14 @@ import { EmptyState } from './EmptyState';
 import { TablePaginationActions } from './TablePaginationActions';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
+import { useOptionalToast } from '../../context/ToastContext';
 
 export type SortDirection = 'asc' | 'desc';
 
 export type SortValue = string | number | boolean | null | undefined;
+
+/** V86 (FR-86-04): what a phone card gets from the list: Move up and Move down, with Undo. */
+export type PhoneCardTools = { moveActions: { label: string; onClick: () => void }[] };
 
 export type DataTableColumn<T> = {
   /** Stable key, also used as the sort key. */
@@ -92,7 +96,8 @@ type DataTableProps<T> = {
    * the generic label/value card, so a page can show a short card with only
    * the fields that matter on a small screen.
    */
-  mobileCard?: (row: T) => ReactNode;
+  /** V86 (FR-86-04): the card also gets `tools.moveActions`, Move up and Move down for its ⋮ menu. */
+  mobileCard?: (row: T, tools: PhoneCardTools) => ReactNode;
   defaultSortKey?: string;
   defaultSortDirection?: SortDirection;
   selection?: DataTableSelection<T>;
@@ -155,6 +160,7 @@ export function DataTable<T extends { id: number }>({
   storageKey,
   reorder,
 }: DataTableProps<T>) {
+  const { showToast } = useOptionalToast();
   const [sortKey, setSortKey] = useState<string | undefined>(defaultSortKey);
   const [sortDirection, setSortDirection] = useState<SortDirection>(defaultSortDirection);
   const [page, setPage] = useState(0);
@@ -242,6 +248,28 @@ export function DataTable<T extends { id: number }>({
     canDrop: reorder?.canDrop,
     canDrag: reorder?.canDrag,
   });
+
+  // V86 (FR-86-04): Move up and Move down for a card's ⋮, the touch way to reorder.
+  function moveActionsFor(rowId: number): PhoneCardTools['moveActions'] {
+    if (!reorderActive || !reorder || !canPickUp(rowId)) return [];
+    const ids = visibleRows.map((row) => row.id);
+    const at = ids.indexOf(rowId);
+    const move = (neighbour: number | undefined, label: string, done: string) => (
+      neighbour !== undefined && canDropOn(rowId, neighbour)
+        ? [{
+          label,
+          onClick: () => {
+            reorder.onReorder(rowId, neighbour);
+            showToast(done, { action: { label: tr('Undo'), onClick: () => reorder.onReorder(rowId, neighbour) }, duration: 8000 });
+          },
+        }]
+        : []
+    );
+    return [
+      ...move(at > 0 ? ids[at - 1] : undefined, tr('Move up'), tr('Moved up.')),
+      ...move(at >= 0 && at < ids.length - 1 ? ids[at + 1] : undefined, tr('Move down'), tr('Moved down.')),
+    ];
+  }
 
   function rowDragClassName(rowId: number): string {
     if (!reorderActive) {
@@ -342,14 +370,14 @@ export function DataTable<T extends { id: number }>({
       <>
         {reorder && (
           <p className="field-hint">
-            {reorderActive ? tr('Hold ⠿ on a card and drag it up or down to change its order.') : reorderStatusMessage()}
+            {reorderActive ? tr('Hold ⠿ and drag a card, or use ⋮ › Move up or Move down.') : reorderStatusMessage()}
           </p>
         )}
         <div className={`table-cards${pointerReorder.dragging ? ' table-cards--dragging' : ''}`} ref={pointerReorder.listRef}>
           {visibleRows.map((row) => {
             const handle = pointerReorder.handle(row.id);
             const style = pointerReorder.cardStyle(row.id);
-            const body = mobileCard ? mobileCard(row) : (
+            const body = mobileCard ? mobileCard(row, { moveActions: moveActionsFor(row.id) }) : (
               <>
                 <div className="table-card-header">
                   <div className="table-card-title">{headerColumn.render(row)}</div>

@@ -26,7 +26,11 @@ import { LifeAreaSelect } from './LifeAreaSelect';
  * Log page (BR-71-02); steps 3 to 5 stay on that page. The card is a Customise
  * Today block (`visible`) and is always hidden with the wisdom features.
  */
-export function DailyLogTodayCard({ token, visible = true }: Readonly<{ token: string; visible?: boolean }>) {
+export function DailyLogTodayCard({ token, visible = true, onShown }: Readonly<{
+  token: string; visible?: boolean;
+  /** V86 (FR-86-12): says whether the card shows, so Today can count it among the folded reminders. */
+  onShown?: (shown: boolean) => void;
+}>) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [log, setLog] = useState<DailyLog | null>(null);
@@ -42,8 +46,13 @@ export function DailyLogTodayCard({ token, visible = true }: Readonly<{ token: s
     };
   }, [token]);
 
+  const shown = Boolean(log) && !hideWisdom && visible;
+  useEffect(() => {
+    onShown?.(shown);
+  }, [shown, onShown]);
+
   // V67 (GW-FR-15): hidden with the wisdom tools; Today's top 3 and Next dream step stay.
-  if (!log || hideWisdom || !visible) return null;
+  if (!log || !shown) return null;
   const done = [log.read, log.captured, log.planned, log.reflected].filter(Boolean).length;
 
   const markRead = () => {

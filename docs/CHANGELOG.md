@@ -17,6 +17,28 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 86.0.0 — Today, Tasks, Steps, Goals, Obstacles and Build my plan made for phones (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 86.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v86.0.0.md) on the answers to D-86-1 to D-86-5
+(all option A); the differences are in the BRD's build note. Wider than 600 px the six pages are as in V85.
+
+- **Phase 2, one phone card (FR-86-01 to FR-86-06):** on a phone Tasks, Steps, Goals and Obstacles show one card: the
+  title on the full width with a 44 px ⋮, the V85 status chip and sheet (a task's progress and Blocked reason
+  included), the progress, and one line with the date first and the path after it. ⋮ has **Move up** and **Move
+  down** with Undo; the drag handle is 44 px wide.
+- **Phase 3, work first (FR-86-07 to FR-86-11, FR-86-19):** the list pages open with the title and a 44 px **+** for
+  Create, one sideways-scrolling line of count chips, search and Filters on one row, and short notices. Today's top 3
+  is on Today only. The first card starts on the first screen. The assistant button sits in the page header on
+  phones, so it covers nothing.
+- **Phase 4, Today (FR-86-12 to FR-86-15):** Focus comes right after the summary line; the weekly review and Daily Log
+  fold into one line "2 reminders" under it. A row is the tick, the title and one line in words; the dream shows once
+  over its rows. Get help, Break into smaller tasks, Unblock and Follow up are in the row's sheet.
+- **Phase 5, Build my plan and 44 px everywhere (FR-86-16 to FR-86-18, FR-86-20):** 44 px stage dots, the breadcrumb
+  folded to **‹ All dreams**, the AI-off note one line with **Why?**. Every button, field, select and clickable chip in
+  the main area of the six pages is at least 44 px: 190 smaller controls at 360 × 740 before, none after.
+- **Phase 6:** `e2e/phonePagesV86.e2e.ts` (320, 360 and 390 px, 18 checks), phone unit tests for each page and the
+  Today row, Khmer drafts for every new string (`docs/km-review-v86.csv`) and the user guide. No backend change.
+
 ## 85.0.0 — The Vision Map Tree made for phones (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 85.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v85.0.0.md) on the answers to D-85-1 to D-85-5

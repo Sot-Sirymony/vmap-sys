@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
@@ -299,5 +299,32 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Waiting' }));
     expect(await screen.findByText('Tasks are still open.')).toBeInTheDocument();
+  });
+
+  describe('on a phone (V86)', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width:600px') || query.includes('max-width:599.95px') || query.includes('max-width: 599.95px') || query.includes('pointer: coarse'),
+        media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+        addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+      }));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows one card per step, with the status chip, the task count and the actions in ⋮ (FR-86-01 to FR-86-04)', async () => {
+      renderPage(<StepsPage />);
+      const title = await screen.findByRole('button', { name: 'Write rationale' });
+      const card = title.closest('article') as HTMLElement;
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(within(card).getByText(/1 tasks/)).toBeInTheDocument();
+      // A complex step with no tasks yet asks to be broken down.
+      const search = (screen.getByRole('button', { name: 'Search literature' }).closest('article')) as HTMLElement;
+      expect(within(search).getByRole('link', { name: 'Break this into tasks →' })).toHaveAttribute('href', '/tasks?stepId=11');
+      await userEvent.click(within(card).getByRole('button', { name: /^Status of Write rationale/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await waitFor(() => expect(stepApi.updateStepStatus).toHaveBeenCalledWith('token', 12, 'IN_PROGRESS'));
+      await userEvent.click(within(card).getByRole('button', { name: 'Step actions' }));
+      expect(screen.getByRole('menuitem', { name: 'Backup path and week' })).toBeInTheDocument();
+    });
   });
 });

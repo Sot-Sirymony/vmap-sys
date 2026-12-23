@@ -57,7 +57,7 @@ import type { BlockedTask, Dream, Goal, Helper, Obstacle, ObstacleRequest, Obsta
 import { whoCouldHelp } from '../utils/helperCategories';
 import { obstacleStatusLabels, obstacleTypeLabels, severityLabels } from '../utils/enumLabels';
 import { matchesSearch } from '../utils/search';
-import { canTurnIntoStep, needsPlacing } from '../utils/obstaclePlacement';
+import { canTurnIntoStep, needsPlacing, placementText } from '../utils/obstaclePlacement';
 import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
@@ -335,17 +335,32 @@ export function ObstaclesPage() {
   }
 
   // Shared by the table's action column, the board's cards and the phone cards.
+  /** V80 (FR-80-03, BO-80-5): the one next step in words, replacing FR-70-11's Get help on every row. */
+  function renderNextStep(obstacle: Obstacle) {
+    if (obstacle.archived || !isOpenObstacle(obstacle)) {
+      return null;
+    }
+    return (
+      <ObstacleNextStepAction obstacle={obstacle} onFindHelp={() => setGetHelp({ obstacle })}
+        onAsk={() => setAsking({ obstacle, mode: 'ASK' })} onFollowUp={() => setAsking({ obstacle, mode: 'FOLLOW_UP' })}
+        onClose={() => setClosing(obstacle)} />
+    );
+  }
+
   function renderObstacleActions(obstacle: Obstacle) {
-    const open = !obstacle.archived && isOpenObstacle(obstacle);
     return (
       <>
-      {/* V80 (FR-80-03, BO-80-5): the one next step in words, replacing FR-70-11's Get help on every row. */}
-      {open && (
-        <ObstacleNextStepAction obstacle={obstacle} onFindHelp={() => setGetHelp({ obstacle })}
-          onAsk={() => setAsking({ obstacle, mode: 'ASK' })} onFollowUp={() => setAsking({ obstacle, mode: 'FOLLOW_UP' })}
-          onClose={() => setClosing(obstacle)} />
-      )}
+      {renderNextStep(obstacle)}
       <HelpWithThis compact area="item" itemId={obstacle.id} title={obstacle.title} />
+      {renderObstacleMenu(obstacle)}
+      </>
+    );
+  }
+
+  /** V86 (FR-86-06): the record's actions, Get help among them; the phone card shows it as its ⋮. */
+  function renderObstacleMenu(obstacle: Obstacle) {
+    const open = !obstacle.archived && isOpenObstacle(obstacle);
+    return (
       <RowActionsMenu
         onEdit={() => startEdit(obstacle)}
         extraActions={[
@@ -371,7 +386,6 @@ export function ObstaclesPage() {
         archived={obstacle.archived}
         label={tr('Obstacle actions')}
       />
-      </>
     );
   }
 
@@ -423,6 +437,9 @@ export function ObstaclesPage() {
     <PageSection
       title={tr('Obstacles')}
       subtitle={tr('Track blockers and the support needed to resolve them.')}
+      phoneCompact
+      // V86 (FR-86-07): on a phone Add with details is the + beside the title; it stays secondary to the quick add's Add.
+      createAction={{ label: tr('Add with details'), onClick: () => { setOfferHelp(null); setCreateOpen(true); }, secondary: true }}
       // V78 (FR-78-05): the counts, Get help and Follow-ups due sit in the heading, so the list starts high on the page.
       summary={(
         <SummaryStrip
@@ -439,7 +456,6 @@ export function ObstaclesPage() {
       actions={(
         <>
           <JourneyActions token={token} onGetHelp={() => setGetHelp({ obstacle: null })} reloadKey={crud.items} />
-          <Button type="button" variant="secondary" onClick={() => { setOfferHelp(null); setCreateOpen(true); }}>{tr('Add with details')}</Button>
         </>
       )}
     >
@@ -562,7 +578,7 @@ export function ObstaclesPage() {
           emptyMessage={hasFilters ? tr('No obstacles match these filters.') : tr('Nothing in your way right now. When something blocks a step, use Get help.')}
           mobileCard={(obstacle) => (
             <ObstacleCard obstacle={obstacle} followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} onOpen={openInDrawer}
-              actions={renderObstacleActions(obstacle)} />
+              menu={renderObstacleMenu(obstacle)} nextStep={renderNextStep(obstacle)} place={needsPlacing(obstacle) ? undefined : placementText(obstacle, steps, tasks)} />
           )}
           pageResetKey={`${searchTerm}|${filterObstacleType}|${filterSeverity}|${filterLetterRank}|${filterStatus}|${filterDreamId}|${filterGoalId}|${filterPlacement}`}
           rowClassName={(obstacle) => (obstacle.archived ? 'row-archived' : '')}
