@@ -12,10 +12,11 @@ import Typography from '@mui/material/Typography';
 import { MoreHorizontal } from 'lucide-react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { getAiStatus } from '../api/aiApi';
-import { addPlanDraft, discardPlanDraft, getPlanCapacity, getPlanDraft, savePlanDraft, undoPlan } from '../api/aiPlanApi';
-import { archiveDream, listDreams, updateDream } from '../api/dreamApi';
+import { addPlanDraft, discardPlanDraft, getPlanCapacity, getPlanDraft, savePlanDraft } from '../api/aiPlanApi';
+import { listDreams, updateDream } from '../api/dreamApi';
 import { getDreamClarity } from '../api/dreamClarityApi';
 import { listGoals } from '../api/goalApi';
+import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
@@ -27,27 +28,31 @@ import { BuilderStepper, ProgressLine, type SaveState, ThingsToFix } from '../co
 import { ClarifyStage } from '../components/plan-builder/ClarifyStage';
 import { InnerStage } from '../components/plan-builder/InnerStage';
 import { GoalsStage } from '../components/plan-builder/GoalsStage';
-import { HelpersStage } from '../components/plan-builder/HelpersStage';
+import { GapsSummary } from '../components/plan-builder/GapsSummary';
 import type { NewContact } from '../components/plan-builder/NewContactsOutreach';
+import { AddPlanBar } from '../components/plan-builder/AddPlanBar';
 import { PlanAdded } from '../components/plan-builder/PlanAdded';
+import { useLastPlanNotice } from '../components/plan-builder/UndoLastAdd';
+import { useAiReview } from '../components/plan-builder/useAiReview';
+import { useBeforeAdding } from '../components/plan-builder/useBeforeAdding';
 import { ReviewStage } from '../components/plan-builder/ReviewStage';
 import { StepsStage } from '../components/plan-builder/StepsStage';
 import { TasksStage } from '../components/plan-builder/TasksStage';
+import { MissingHours } from '../components/plan-builder/MissingHours';
 import { WhenStage } from '../components/plan-builder/WhenStage';
-import { Disclosure } from '../components/plan-builder/parts';
 import { FocusContext, type FocusRequest, useFocusField } from '../components/plan-builder/focus';
-import { type Problem, planProblems, stageMarks, visibleProblems } from '../components/plan-builder/problems';
+import { type FixTarget, type Problem, planProblems, stageMarks, visibleProblems } from '../components/plan-builder/problems';
 import { useLeaveGuard } from '../components/plan-builder/useLeaveGuard';
 import { useRuleCheck } from '../components/plan-builder/useRuleCheck';
 import {
-  type BuilderStage, type DraftUpdate, STAGES, applyAssistantChange, countNew, currentStage, syncWithPlan,
+  type BuilderStage, type DraftUpdate, STAGES, applyAssistantChange, countNew, currentStage, openOldDraft, syncWithPlan,
 } from '../components/plan-builder/draftModel';
 import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/plan-assistant/PlanAssistant';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
 import { localDateIso } from '../utils/localDate';
-import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanRule, PlanStage, TaskItem, VisionStep } from '../types/vision';
+import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanStage, TaskItem, VisionStep } from '../types/vision';
 import { dreamRequest } from '../utils/entityRequests';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
@@ -97,6 +102,8 @@ export function PlanBuilderPage() {
   const [furthest, setFurthest] = useState(0);
   // V53 (FR-53-10): the goal shown in Steps and Tasks.
   const [activeGoal, setActiveGoal] = useState<string | null>(null);
+  // V76 (FR-76-37): Tasks shows only the items without hours, opened from When.
+  const [addingHours, setAddingHours] = useState(false);
   const [fixesOpen, setFixesOpen] = useState(false);
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -108,6 +115,10 @@ export function PlanBuilderPage() {
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  // V76 (FR-76-49): a refused add, shown beside Add plan.
+  const [addError, setAddError] = useState('');
+  // V76 (FR-76-47): an item was opened from Check and add, so the way back stays in reach.
+  const [fromReview, setFromReview] = useState(false);
   const [added, setAdded] = useState<PlanAddResult | null>(null);
   const [notice, setNotice] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -156,7 +167,8 @@ export function PlanBuilderPage() {
         if (cancelled || !plan) {
           return;
         }
-        const startContent = syncWithPlan(draft?.content ?? { goals: [] }, id, plan.goalData);
+        // V76 (FR-76-14): a draft saved before V76 opens with its risks and resources as gaps on the steps.
+        const startContent = openOldDraft(syncWithPlan(draft?.content ?? { goals: [] }, id, plan.goalData));
         if (fromCoach && !startContent.coachCreated) {
           dirty.current = true;
         }
@@ -228,6 +240,7 @@ export function PlanBuilderPage() {
     setSaveState((current) => (current === 'error' ? current : 'saving'));
     setAdded(null);
     setNotice('');
+    setAddError('');
     setContent((current) => (typeof update === 'function' ? update(current) : update));
   }, []);
 
@@ -277,20 +290,34 @@ export function PlanBuilderPage() {
     dirty.current = true;
     const target = currentStage(next);
     setStage(target);
+    setAddingHours(false);
+    setFromReview((current) => current && target !== 'REVIEW');
     setFurthest((current) => Math.max(current, STAGES.findIndex((item) => item.id === target)));
     stageTop.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }
 
   /** V53 (FR-53-05): opens the stage and goal of a problem, then focuses its field. */
-  function showMe(problem: Problem) {
+  function showTarget(target: FixTarget) {
     setFixesOpen(false);
-    goTo(problem.target.stage);
-    if (problem.target.goalKey) {
-      setActiveGoal(problem.target.goalKey);
+    setFromReview((current) => current || stage === 'REVIEW');
+    goTo(target.stage);
+    if (target.goalKey) {
+      setActiveGoal(target.goalKey);
     }
-    setFocus((current) => ({ target: problem.target, seq: (current?.seq ?? 0) + 1 }));
+    setFocus((current) => ({ target, seq: (current?.seq ?? 0) + 1 }));
   }
+  const showMe = (problem: Problem) => showTarget(problem.target);
   useFocusField(focus);
+
+  /** V76 (FR-76-10): a row of the gaps summary opens its goal, step and gap. */
+  function openGap(goalKey: string, gapKey: string, taskKey?: string) {
+    if (taskKey) {
+      showTarget({ stage: 'TASKS', goalKey, itemKey: taskKey, field: 'gap' });
+      return;
+    }
+    setActiveGoal(goalKey);
+    setFocus((current) => ({ target: { stage: 'STEPS', goalKey, itemKey: gapKey, field: 'gap' }, seq: (current?.seq ?? 0) + 1 }));
+  }
 
   // V53 (FR-53-17): flush a pending save when leaving the page inside the app.
   useEffect(() => () => {
@@ -300,26 +327,30 @@ export function PlanBuilderPage() {
   }, [token, id]);
   const guard = useLeaveGuard(saveState === 'saving' || saveState === 'error');
 
-  async function addPlan(acceptedShould: PlanRule[] = []) {
+  async function addPlan() {
     if (!token) {
       return;
     }
     setBusy(true);
     setActionError('');
+    setAddError('');
+    before.startAdding();
     try {
       // The server adds what it has saved, so save the latest edits first.
       await savePlanDraft(token, id, latest.current.stage, latest.current.content);
       dirty.current = false;
-      const result = await addPlanDraft(token, id, acceptedShould);
+      const result = await addPlanDraft(token, id, before.accepted());
+      before.forget();
+      aiReview.clear();
       setAddedGoals(latest.current.content.goals.filter((goal) => goal.existingId == null).map((goal) => goal.title.trim()).filter(Boolean));
       setCoachDreamOnUndo(latest.current.content.coachCreated === true);
-      // New partners are created in the order of the draft's helpers that link no partner.
-      const fresh = (latest.current.content.helpers ?? []).filter((helper) => helper.partnerId == null);
-      setNewContacts((result.partnerIds ?? []).map((partnerId, index) => ({
-        partnerId,
-        name: fresh[index]?.name?.trim() || fresh[index]?.role || tr('New contact'),
-        role: fresh[index]?.role ?? '',
-      })));
+      // V76: new partners come from gaps and from the whole dream, so their names are read back by id.
+      const made = result.partnerIds?.length
+        ? await listPartners(token, 0, 500, false, 'updatedAt,desc').then((page) => page.content).catch(() => []) : [];
+      setNewContacts((result.partnerIds ?? []).map((partnerId) => {
+        const partner = made.find((item) => item.id === partnerId);
+        return { partnerId, name: partner?.name || tr('New contact'), role: partner?.role ?? '' };
+      }));
       const plan = await loadPlan();
       setContent(syncWithPlan({ goals: [], clarifications: latest.current.content.clarifications }, id, plan?.goalData ?? []));
       setAdded(result);
@@ -327,36 +358,29 @@ export function PlanBuilderPage() {
       setSaveState('idle');
       // V53 (FR-53-19): the Plan added screen takes the stage area.
       window.setTimeout(() => document.getElementById('pb-added-title')?.focus(), 0);
-    } catch (addError) {
-      setActionError(addError instanceof Error ? tr(addError.message) : tr('Unable to add your plan.'));
+    } catch (failure) {
+      setAddError(failure instanceof Error ? tr(failure.message) : tr('Unable to add your plan.'));
+      before.refused();
     } finally {
       setBusy(false);
     }
   }
 
-  async function undo() {
-    if (!token || !added) {
+  /** V76 (FR-76-52, FR-76-53): the page after an undo; the dream itself may be archived too. */
+  async function undone(dreamToo: boolean) {
+    if (dreamToo) {
+      navigate('/dreams');
       return;
     }
-    setBusy(true);
-    setActionError('');
+    const justAdded = added !== null;
+    setAdded(null);
+    setNewContacts([]);
+    setNotice(tr('Undone. What was just added is archived.'));
     try {
-      await undoPlan(token, added);
-      // V31 v1: a dream the Dream Coach saved goes with the plan it was made for.
-      if (coachDreamOnUndo) {
-        await archiveDream(token, id, tr('Undone in the Dream Coach'));
-        navigate('/dreams');
-        return;
-      }
-      setAdded(null);
-      setNewContacts([]);
-      setNotice(tr('Undone. What was just added is archived.'));
       const plan = await loadPlan();
-      setContent(syncWithPlan({ goals: [], clarifications: latest.current.content.clarifications }, id, plan?.goalData ?? []));
-    } catch (undoError) {
-      setActionError(undoError instanceof Error ? tr(undoError.message) : tr('Unable to undo.'));
-    } finally {
-      setBusy(false);
+      setContent((current) => syncWithPlan(justAdded ? { goals: [], clarifications: current.clarifications } : current, id, plan?.goalData ?? []));
+    } catch (loadError) {
+      setActionError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load your plan.'));
     }
   }
 
@@ -374,6 +398,9 @@ export function PlanBuilderPage() {
       setResumed(false);
       setSession(null);
       setSaveState('idle');
+      before.forget();
+      aiReview.clear();
+      setFromReview(false);
       setNotice(tr('Draft discarded.'));
     } catch (discardError) {
       setActionError(discardError instanceof Error ? tr(discardError.message) : tr('Unable to discard the draft.'));
@@ -391,6 +418,11 @@ export function PlanBuilderPage() {
   // V53 (BR-53-15): one rule check for the whole page: stage marks, Things to fix, When and Check and add.
   const check = useRuleCheck({ content, dreamId: id, token: token ?? '', language, saveDraft: saveNow, dreamDate: dream?.targetDate });
   const problems = useMemo(() => planProblems(content, check.issues), [content, check.issues]);
+  const before = useBeforeAdding({ content, problems, check, dream: dream ?? undefined, busy });
+  const aiReview = useAiReview({ dreamId: id, token: token ?? '', language, saveDraft: saveNow });
+  const lastPlan = useLastPlanNotice({
+    dreamId: dream?.id, dreamTitle: dream?.title ?? '', token, refresh: added === null, onUndone: (dreamToo) => void undone(dreamToo),
+  });
 
   if (loading) {
     return <PageSection title={tr('Build my plan')} subtitle=""><Loading /></PageSection>;
@@ -405,14 +437,13 @@ export function PlanBuilderPage() {
   const currentTopic = { section: assistantSection };
   /** V31 v1 step 2 (DC-FR-42): a later target date on the dream itself, when its goals need it. */
   const moveDreamDate = async (date: string) => {
-    if (!token) {
-      return;
-    }
     try {
       // When re-runs the rules when the dream's date changes.
-      setDream(await updateDream(token, dream.id, { ...dreamRequest(dream), targetDate: date }));
+      setDream(await updateDream(token ?? '', dream.id, { ...dreamRequest(dream), targetDate: date }));
+      return true;
     } catch (moveError) {
       setActionError(moveError instanceof Error ? tr(moveError.message) : tr('Unable to save your dream.'));
+      return false;
     }
   };
   // PB-NFR-03: past the session's limit the guide carries on as a form.
@@ -452,6 +483,7 @@ export function PlanBuilderPage() {
       <Stack spacing={2}>
         {/* V78 (FR-78-06): the standing notices share one area above the steps. */}
         <PageNotices notices={[
+          !added && lastPlan,
           resumed && !notice && !added && { key: 'resumed', text: tr('Picked up where you left off.'), onClose: () => setResumed(false) },
           aiAvailable && sessionUsedUp && {
             key: 'session',
@@ -471,7 +503,8 @@ export function PlanBuilderPage() {
           <CardContent>
             {added ? (
               <PlanAdded result={added} goalTitles={addedGoals} dreamId={dream.id} dreamTitle={dream.title} newContacts={newContacts}
-                aiReady={aiReady} token={token ?? ''} language={language} busy={busy} onUndo={() => void undo()}
+                aiReady={aiReady} token={token ?? ''} language={language} coachDream={coachDreamOnUndo}
+                onUndone={(dreamToo) => void undone(dreamToo)}
                 onBuildMore={() => { setAdded(null); setNewContacts([]); goTo('GOALS'); }} />
             ) : (
               <>
@@ -512,31 +545,39 @@ export function PlanBuilderPage() {
                 )}
                 {stage === 'STEPS' && (
                   <Stack spacing={3}>
-                    <StepsStage {...stageArgs} {...goalArgs} existingSteps={steps} />
-                    {/* V53 (FR-53-12): every helper and risk for the dream, folded at the end. */}
-                    <Disclosure label={tr('Helpers and risks for this dream ({count})', { count: counts.helpers + counts.risks })}
-                      id="pb-dream-helpers">
-                      <HelpersStage {...stageArgs} />
-                    </Disclosure>
+                    <StepsStage {...stageArgs} {...goalArgs} existingSteps={steps} planGoals={goals} />
+                    {/* V76 (FR-76-10): every gap of the dream with its helpers, folded at the end. */}
+                    <GapsSummary content={content} onChange={change} onOpenGap={openGap} />
                   </Stack>
                 )}
-                {stage === 'TASKS' && <TasksStage {...stageArgs} {...goalArgs} existingSteps={steps} existingTasks={tasks} />}
+                {stage === 'TASKS' && (addingHours ? (
+                  <MissingHours content={content} onChange={change} onBack={() => goTo('WHEN')} onAll={() => setAddingHours(false)} />
+                ) : <TasksStage {...stageArgs} {...goalArgs} existingSteps={steps} existingTasks={tasks} />)}
                 {stage === 'WHEN' && (
-                  <WhenStage content={content} onChange={change} dreamId={dream.id} dreamDate={dream.targetDate} token={token ?? ''}
-                    check={check} onMoveDreamDate={moveDreamDate} capacity={capacity} onCapacityChange={setCapacity} />
+                  <WhenStage dream={dream} content={content} onChange={change} existingSteps={steps} existingTasks={tasks} token={token ?? ''}
+                    saveDraft={saveNow} onMoveDreamDate={moveDreamDate} onEditDream={() => goTo('DREAM')}
+                    onAddHours={() => {
+                      goTo('TASKS');
+                      setAddingHours(true);
+                    }} capacity={capacity} onCapacityChange={setCapacity} />
                 )}
                 {stage === 'REVIEW' && (
-                  <ReviewStage content={content} onChange={change} existingSteps={steps} busy={busy} onShowMe={showMe}
-                    onAdd={(accepted) => void addPlan(accepted)} dreamId={dream.id} token={token ?? ''} language={language} aiReady={aiReady}
-                    saveDraft={saveNow} check={check} problems={problems} dream={dream} existingGoals={goals} />
+                  <ReviewStage content={content} onChange={change} existingSteps={steps} existingGoals={goals} dream={dream} token={token ?? ''}
+                    aiReady={aiReady} check={check} before={before} aiReview={aiReview} onOpen={showTarget} />
                 )}
               </>
             )}
           </CardContent>
         </Card>
+        {!added && fromReview && stage !== 'REVIEW' && (
+          // V76 (FR-76-47): back to the list the item was opened from.
+          <Box><Button variant="secondary" onClick={() => goTo('REVIEW')}>{tr('Back to Check and add')}</Button></Box>
+        )}
         {!added && (
           // V53 (FR-53-21): Back and Next stay in reach at the bottom of a phone screen.
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, position: { xs: 'sticky', sm: 'static' }, bottom: 0,
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, position: { xs: 'sticky', sm: 'static' },
+            // V76 (FR-76-54): above the phone's bottom navigation, not behind it.
+            bottom: 'var(--bottom-nav-height, 64px)',
             zIndex: 2, bgcolor: 'background.default', py: 1 }}>
             <Button variant="secondary" disabled={index === 0} onClick={() => goTo(STAGES[index - 1].id)}>{tr('Back')}</Button>
             {/* V56 (FR-56-18): on a phone, Plan anyway stays in reach next to Next while the dream is not fully clear. */}
@@ -551,7 +592,10 @@ export function PlanBuilderPage() {
                 <Button variant="secondary" onClick={() => chooseInner('SKIPPED')}>{tr('Skip for now')}</Button>
                 <Button onClick={() => chooseInner('READY')}>{tr('Continue to goals')}</Button>
               </Box>
-            ) : index < STAGES.length - 1 && <Button onClick={() => goTo(STAGES[index + 1].id)}>{tr('Next')}</Button>}
+            ) : index < STAGES.length - 1 ? <Button onClick={() => goTo(STAGES[index + 1].id)}>{tr('Next')}</Button> : (
+              <AddPlanBar state={before.state} onAdd={() => void addPlan()}
+                error={addError && before.somethingNew ? tr('Something changed since your last check.') : addError} />
+            )}
           </Box>
         )}
       </Stack>

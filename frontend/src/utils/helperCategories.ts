@@ -47,6 +47,24 @@ export function whoCouldHelp(type: ObstacleType): string {
   return helperCategoryFor(type).label;
 }
 
+/** V76 (FR-76-07, D-31-8): the same map as words for "{kind}: {who} usually helps". */
+const USUAL_HELP: Record<ObstacleType, string> = {
+  KNOWLEDGE: 'Knowledge: a mentor, expert, book or course usually helps',
+  SKILL: 'Skill: a technical expert or trainer usually helps',
+  TIME: 'Time: a delegate or assistant usually helps',
+  MONEY: 'Money: a financial partner, sponsor or fund usually helps',
+  MOTIVATION: 'Motivation: an accountability partner usually helps',
+  PARTNER: 'Partner: that partner, a mediator or a shared contact usually helps',
+  SYSTEM: 'System: a tool, process, rule or access usually helps',
+  DECISION: 'Decision: an advisor usually helps',
+  OTHER: 'Other: someone who has done this before usually helps',
+};
+
+/** Who or what usually helps with this kind of gap, in the user's language. */
+export function usualHelp(type: ObstacleType): string {
+  return tr(USUAL_HELP[type]);
+}
+
 export const HELPER_KINDS: HelperKind[] = ['PERSON', 'ORGANIZATION', 'BOOK', 'COURSE', 'TOOL', 'PROCESS', 'RULE', 'ACCESS', 'FUNDING', 'OTHER'];
 
 export const HELPER_KIND_LABELS: Record<HelperKind, string> = {

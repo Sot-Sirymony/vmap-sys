@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import type { FixField, FixTarget } from './problems';
 import { fieldId } from './problems';
 
@@ -21,15 +21,19 @@ export function useFocusRequest(itemKey: string | undefined): { field?: FixField
   return { field: request.target.field, seq: request.seq };
 }
 
+const answered = new WeakMap<FocusRequest, Set<string>>();
+
 /** Calls open once for each new request aimed at this item (and, when given, one of these fields). */
 export function useOpenOnFocus(itemKey: string | undefined, open: (field?: FixField) => void, fields?: FixField[]) {
+  const whole = useContext(FocusContext);
   const request = useFocusRequest(itemKey);
-  const handled = useRef(0);
   const seq = request?.seq ?? 0;
   const field = request?.field;
   useEffect(() => {
-    if (seq > handled.current && (!fields || (field && fields.includes(field)))) {
-      handled.current = seq;
+    const id = `${itemKey}:${(fields ?? []).join()}`;
+    // V76: answered once, so coming back to the stage does not open the same form or sheet again.
+    if (whole && seq > 0 && !answered.get(whole)?.has(id) && (!fields || (field && fields.includes(field)))) {
+      answered.set(whole, new Set([...(answered.get(whole) ?? []), id]));
       open(field);
     }
     // open and fields are recreated each render; the request number decides.

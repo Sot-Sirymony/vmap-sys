@@ -154,7 +154,8 @@ class PlanBuilderHelpersFlowTests {
                 "severity", "HIGH", "linkKey", "g1");
         send(put("/api/ai/plan/drafts/" + dreamId), user, Map.of("stage", "REVIEW",
                 "content", Map.of("goals", List.of(goal), "risks", List.of(onGoal)))).andExpect(status().isOk());
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Fix this before saving: \"Prices may rise\": This risk is not on a step."));
         // Nothing was saved.
@@ -164,7 +165,8 @@ class PlanBuilderHelpersFlowTests {
                 "severity", "HIGH", "solution", "Lock in a rate", "linkKey", "newstep:g1");
         send(put("/api/ai/plan/drafts/" + dreamId), user, Map.of("stage", "REVIEW",
                 "content", Map.of("goals", List.of(goal), "risks", List.of(onNewStep)))).andExpect(status().isOk());
-        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated()));
         assertThat(added.get("stepIds")).hasSize(2);
         long riskStep = added.get("stepIds").get(1).asLong();
@@ -202,7 +204,8 @@ class PlanBuilderHelpersFlowTests {
                 "severity", "HIGH", "solution", "Have it checked", "linkKey", "s1", "helperKey", "h3")));
         send(put("/api/ai/plan/drafts/" + dreamId), user, Map.of("stage", "REVIEW", "content", content)).andExpect(status().isOk());
 
-        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated()));
         long stepId = added.get("stepIds").get(0).asLong();
         assertThat(added.get("linkedPartnerIds")).hasSize(1);
@@ -251,7 +254,8 @@ class PlanBuilderHelpersFlowTests {
                 "helpers", List.of(Map.of("key", "h1", "role", "Adviser", "partnerId", theirs, "linkKey", "g1")))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isNotFound());
         assertThat(jdbcTemplate.queryForObject("select count(*) from goals where dream_id = ?", Integer.class, dreamId)).isZero();
         assertThat(jdbcTemplate.queryForObject("select related_goal_id from partners where id = ?", Long.class, theirs)).isNull();

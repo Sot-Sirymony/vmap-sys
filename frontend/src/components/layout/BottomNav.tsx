@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { useI18n } from '../../i18n/I18nContext';
 import { useSidebarChoices } from '../../hooks/useSidebarChoices';
@@ -31,9 +32,24 @@ export function BottomNav() {
   const pathname = navPathname(location.pathname);
   const attention = useNavAttention();
   const { choices } = useSidebarChoices(null);
+  const bar = useRef<HTMLElement>(null);
+
+  // V76 (FR-76-54): long labels wrap and make the bar taller; a page's own bottom bar sits above it.
+  useEffect(() => {
+    if (!bar.current || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const element = bar.current;
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--bottom-nav-height', `${element.offsetHeight}px`));
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--bottom-nav-height');
+    };
+  }, []);
 
   return (
-    <nav className="bottom-nav" aria-label={tr('Primary')}>
+    <nav ref={bar} className="bottom-nav" aria-label={tr('Primary')}>
       {TABS.map((tab) => {
         const active = tab.to === '/' ? pathname === '/' : pathname.startsWith(tab.to);
         const signal = signalFor(tab.signal, attention, choices.signalsOff);

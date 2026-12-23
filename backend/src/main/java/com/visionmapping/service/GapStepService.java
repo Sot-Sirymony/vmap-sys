@@ -179,7 +179,7 @@ public class GapStepService {
     }
 
     /** The suggested helper type for a kind of gap, or Other when there is no clear match. */
-    static PartnerSupportType supportFor(@Nullable ObstacleType gapKind) {
+    public static PartnerSupportType supportFor(@Nullable ObstacleType gapKind) {
         return gapKind == null ? PartnerSupportType.OTHER : SUPPORT_FOR_GAP.getOrDefault(gapKind, PartnerSupportType.OTHER);
     }
 

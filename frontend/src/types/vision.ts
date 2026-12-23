@@ -2033,6 +2033,10 @@ export type PlanAddResult = {
   partnerIds?: number[];
   obstacleIds?: number[];
   linkedPartnerIds?: number[];
+  // V76 (NFR-76-03): Helpers the add created, archived by Undo.
+  helperIds?: number[];
+  // V76 (D-76-5): saved steps the add marked complex; Undo makes them simple again.
+  complexStepIds?: number[];
 };
 
 // V11 Phase 6 (PB-FR-16, PB-FR-28, PB-FR-29): the draft check, its fixes and weekly capacity.
@@ -2040,7 +2044,9 @@ export type DraftFixAction = 'SET_OWNER_ME' | 'SET_DATE' | 'GO_TO_STEPS' | 'GO_T
   // V31: one-click fixes and links for the BRD 31 rules.
   | 'SET_PRIORITY' | 'APPROVE' | 'GO_TO_CLARIFY' | 'GO_TO_GOALS' | 'GO_TO_HELPERS'
   // V31 v1 step 2: the inner blockers stage, and the second fix for a date conflict.
-  | 'GO_TO_INNER' | 'MOVE_PARENT_DATE' | 'MOVE_DREAM_DATE';
+  | 'GO_TO_INNER' | 'MOVE_PARENT_DATE' | 'MOVE_DREAM_DATE'
+  // V76 (FR-76-38): weeks with too much work.
+  | 'GO_TO_WHEN';
 
 /** V31: the BRD 31 rules. A MUST fail blocks Save my plan, a SHOULD fail needs "I understand", INFO is advice. */
 export type PlanRule = 'R-01' | 'R-02' | 'R-03' | 'R-04' | 'R-05' | 'R-06' | 'R-07' | 'R-08';
@@ -2048,7 +2054,7 @@ export type RuleLevel = 'MUST' | 'SHOULD' | 'INFO';
 
 export type DraftIssue = {
   kind: string;
-  itemType?: 'GOAL' | 'STEP' | 'TASK' | 'DREAM' | 'RISK' | null;
+  itemType?: 'GOAL' | 'STEP' | 'TASK' | 'DREAM' | 'RISK' | 'HELPER' | null;
   itemKey: string;
   parentKey?: string | null;
   itemTitle?: string | null;
@@ -2064,7 +2070,17 @@ export type DraftIssue = {
   altFixValue?: string | null;
 };
 
-export type DraftCheck = { issues: DraftIssue[]; aiChecked: boolean; requestId?: number | null };
+export type DraftCheck = { issues: DraftIssue[]; aiChecked: boolean; requestId?: number | null; preview?: AddPreview | null };
+
+/** V76 (FR-76-43, FR-76-44): the names of what an add will create, and the saved items it changes. */
+export type AddPreview = {
+  creates: Record<'goals' | 'steps' | 'tasks' | 'obstacles' | 'helpers' | 'contacts' | 'links', string[]>;
+  changes: { kind: 'STEP_COMPLEX' | 'REVIEWS'; itemKey?: string | null; title?: string | null }[];
+};
+/** V76 (FR-76-50): one Your call item the user keeps as it is. */
+export type AcceptedItem = { rule: PlanRule; kind: string; itemKey: string | null };
+/** V76 (FR-76-52): the last plan added to a dream, while it can be undone. */
+export type LastPlanAdd = { addedAt: string; undoUntil: string; goals: number; steps: number; tasks: number; coachDream: boolean };
 
 export type DraftFix = {
   itemKey: string;
@@ -2080,7 +2096,24 @@ export type DraftFix = {
 
 export type WeekLoad = { weekStart: string; hours: number };
 
-export type PlanCapacity = { hoursPerWeek?: number | null; planned: WeekLoad[] };
+/** V76 (FR-76-34): workDays are the days the user works on their plans, Monday to Friday until they choose. */
+export type PlanCapacity = { hoursPerWeek?: number | null; planned: WeekLoad[]; workDays?: Weekday[] };
+
+// V76 Phase 3 (FR-76-32 to FR-76-38): proposed dates and the weekly load. Nothing here is saved.
+export type FillDatesMode = 'FILL' | 'FIX' | 'SPREAD' | 'MORE_TIME';
+export type DateChange = {
+  itemType: 'GOAL' | 'STEP' | 'TASK';
+  itemKey: string;
+  goalKey: string;
+  stepKey?: string | null;
+  title?: string | null;
+  from?: string | null;
+  to: string;
+};
+export type DateNotFixed = { itemType: string; itemKey?: string | null; title?: string | null; reason: string };
+export type DateProposal = { changes: DateChange[]; notFixed: DateNotFixed[]; dreamDate?: string | null };
+export type LoadWeek = { weekStart: string; saved: number; draft: number; full: boolean };
+export type PlanLoad = { hoursPerWeek?: number | null; weeks: LoadWeek[]; later: number; noHours: number; noDate: number };
 
 // V11 Phase 5 (PB-FR-23 to PB-FR-26, PB-FR-40): helpers, risks and resources for the plan being built.
 export type PartnerMatch = { partnerId: number; name: string; role?: string | null; supportType?: string | null; status: string };
@@ -2158,6 +2191,14 @@ export type DraftTask = {
   blockerReason?: string | null;
   // V53 (FR-53-08): a suggested task approved as it is (R-07).
   approved?: boolean;
+  // V76 (FR-76-26): why the AI suggested this task; shown read-only, never saved to the plan.
+  reason?: string | null;
+  // V76 (FR-76-25): Can't start yet: what is missing. The task is added as Blocked with this as its obstacle.
+  gap?: DraftGap | null;
+  // V76 (FR-76-21): the AI named a person, so the owner is still to be confirmed.
+  confirmOwner?: boolean;
+  // V76 (FR-76-24): the user said a task that looks like two is one.
+  oneTask?: boolean;
 };
 
 export type DraftStep = {
@@ -2181,6 +2222,47 @@ export type DraftStep = {
   gapKind?: ObstacleType | null;
   // V53 (FR-53-08): a suggested step approved as it is (R-07).
   approved?: boolean;
+  // V76 (FR-76-02): why the AI suggested this step; shown read-only, never saved to the plan.
+  reason?: string | null;
+  // V76 (FR-76-05): the answer to "Does this step have everything it needs?".
+  needsAnswer?: '' | 'YES' | 'MISSING' | null;
+  // V76 (FR-76-06): what the step needs and does not have yet; each becomes an obstacle when the plan is added.
+  gaps?: DraftGap[] | null;
+  // V76 (FR-76-27): the answer to "When these tasks are done, is the step done?".
+  coverAnswer?: '' | 'YES' | 'NOT_YET' | null;
+  // V76 (FR-76-17, D-76-5): a step already in the plan that becomes complex on Add plan.
+  makeComplex?: boolean;
+};
+
+/** V76 (FR-76-06): a gap on a draft step. One suggested by AI counts only once approved or edited. */
+export type DraftGap = {
+  key: string;
+  kind?: ObstacleType | null;
+  note: string;
+  couldStop: boolean;
+  helpers?: DraftGapHelper[] | null;
+  // FR-76-09: helper ideas from the AI, kept until used or removed.
+  ideas?: DraftGapHelper[] | null;
+  // FR-76-14: the longer text and first way to handle it, from a risk or an AI suggestion.
+  description?: string | null;
+  solution?: string | null;
+  fromFears?: boolean;
+  requestId?: number | null;
+  edited?: boolean;
+  approved?: boolean;
+};
+
+/** V76 (FR-76-07, FR-76-08): a partner (partnerId), a Helper library entry (helperId), or a new one made on Add plan. */
+export type DraftGapHelper = {
+  key: string;
+  partnerId?: number | null;
+  helperId?: number | null;
+  kind?: HelperKind | null;
+  name?: string | null;
+  role?: string | null;
+  url?: string | null;
+  why?: string | null;
+  checkBeforeUse?: boolean;
 };
 
 export type DraftGoal = {
@@ -2200,6 +2282,8 @@ export type DraftGoal = {
   approved?: boolean;
   // V58 (FR-58-06): why the AI suggested this goal; shown read-only, never saved to the plan.
   reason?: string | null;
+  // V76 (FR-76-04): the answer to "When these steps are done, will the goal be met?".
+  coverAnswer?: '' | 'YES' | 'NOT_YET' | null;
 };
 
 // V11 Phase 3 (PB-FR-08, PB-FR-09): clarifying answers given in this session; sent with later suggestions.
@@ -2216,6 +2300,8 @@ export type PlanDraftContent = {
   innerBlockers?: 'READY' | 'SKIPPED' | null;
   // V31 v1 step 3 (DC-FR-48): the review rhythm chosen on the Schedule stage, saved with the plan.
   reviewRhythm?: ReviewRhythmChoice | null;
+  // V76 (FR-76-38): "It's fine as it is" for weeks with too much work.
+  keepFullWeeks?: boolean;
   // V56 (FR-56-13, Q-56-2): the user chose Plan anyway on Your dream; its stage mark reads Done (planned anyway).
   dreamPlannedAnyway?: boolean;
   // V57 (FR-57-14): the day the user last chose Continue on the Inner blockers step (YYYY-MM-DD), for the fast path.

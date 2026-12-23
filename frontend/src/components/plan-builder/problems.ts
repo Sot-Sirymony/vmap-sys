@@ -1,5 +1,6 @@
 import type { DraftIssue, Dream, PlanDraftContent, VisionStep } from '../../types/vision';
-import { type BuilderStage, STAGES, missingDreamParts } from './draftModel';
+import { formatDate } from '../../i18n/formatDate';
+import { type BuilderStage, STAGES, acceptedGaps, isAfterStep, missingDreamParts } from './draftModel';
 
 /**
  * V53 (FR-53-02, FR-53-05, FR-53-06, BR-53-15): what still needs fixing in
@@ -12,10 +13,10 @@ import { type BuilderStage, STAGES, missingDreamParts } from './draftModel';
 /** The field Show me focuses. Each matches an element id made by fieldId. */
 export type FixField =
   | 'title' | 'owner' | 'date' | 'success' | 'reason' | 'priority' | 'approve' | 'add' | 'gap' | 'resources'
-  | 'addhelper' | 'role' | 'link' | 'conflict' | 'dream' | 'inner' | 'details' | 'why';
+  | 'addhelper' | 'role' | 'link' | 'conflict' | 'hours' | 'dream' | 'inner' | 'details' | 'why' | 'after';
 
 /** Fields that sit under a step's More details (FR-53-11). */
-export const DETAIL_FIELDS: FixField[] = ['priority', 'gap', 'resources', 'addhelper'];
+export const DETAIL_FIELDS: FixField[] = ['priority', 'after'];
 
 export type FixTarget = {
   stage: BuilderStage;
@@ -46,8 +47,8 @@ export function fieldId(itemKey: string | undefined, field: FixField | undefined
   return `pb-${itemKey ?? 'stage'}-${field ?? 'top'}`;
 }
 
-/** Field checks made on the device, so the list updates as the user types. The server checks the same again. */
-const LOCAL_KINDS = new Set(['MISSING_TITLE', 'MISSING_OWNER', 'MISSING_DATE', 'BLOCKED_NO_REASON']);
+/** Field checks made on the device, so the list updates as the user types. The server checks the same again. V76 (FR-76-51): gaps, helpers and risks are the server's alone. */
+const LOCAL_KINDS = new Set(['MISSING_TITLE', 'MISSING_OWNER', 'MISSING_DATE', 'BLOCKED_NO_REASON', 'TASK_AFTER_STEP']);
 
 /** Where a key sits in the draft: the goal, and what kind of item it is. */
 export function locateKey(content: PlanDraftContent, key: string | null | undefined):
@@ -63,7 +64,10 @@ export function locateKey(content: PlanDraftContent, key: string | null | undefi
       if (step.key === key) {
         return { goalKey: goal.key, kind: 'STEP', stepKey: step.key };
       }
-      if (step.tasks.some((task) => task.key === key)) {
+      if ((step.gaps ?? []).some((gap) => gap.key === key)) {
+        return { goalKey: goal.key, kind: 'STEP', stepKey: step.key };
+      }
+      if (step.tasks.some((task) => task.key === key || task.gap?.key === key)) {
         return { goalKey: goal.key, kind: 'TASK', stepKey: step.key };
       }
     }
@@ -130,20 +134,15 @@ export function localProblems(content: PlanDraftContent): Problem[] {
         if (!task.dueDate) {
           add('WHEN', 'This task has no date.', taskTitle, { goalKey: goal.key, itemKey: task.key, field: 'date' });
         }
-        if (task.status === 'BLOCKED' && !(task.blockerReason ?? '').trim()) {
-          add('TASKS', 'A blocked task needs a reason.', taskTitle, { goalKey: goal.key, itemKey: task.key, field: 'reason' });
+        // V76 (FR-76-22): a Must at once, as on the server. A saved step's own date is the server's to check.
+        if (step.existingId == null && isAfterStep(task, step.targetDate)) {
+          add('WHEN', "This task is due after its step's date ({date}).", taskTitle, { goalKey: goal.key, itemKey: task.key, field: 'conflict' },
+            { date: formatDate(new Date(`${step.targetDate}T00:00:00`), { year: true }) });
+        }
+        if (task.gap && !task.gap.note.trim()) {
+          add('TASKS', "This task can't start yet but does not say why.", taskTitle, { goalKey: goal.key, itemKey: task.key, field: 'gap' });
         }
       }
-    }
-  }
-  for (const helper of content.helpers ?? []) {
-    if (helper.partnerId == null && !(helper.name ?? '').trim() && !helper.role.trim()) {
-      add('STEPS', 'A new helper needs a name or a role.', null, { ...linkedGoal(content, helper.linkKey), itemKey: helper.key, field: 'role' });
-    }
-  }
-  for (const risk of content.risks ?? []) {
-    if (!risk.title.trim()) {
-      add('STEPS', 'A risk needs a title.', null, { ...linkedGoal(content, risk.linkKey), itemKey: risk.key, field: 'title' });
     }
   }
   return out;
@@ -151,9 +150,9 @@ export function localProblems(content: PlanDraftContent): Problem[] {
 
 const KIND_FIELD: Record<string, FixField> = {
   MISSING_TITLE: 'title', MISSING_OWNER: 'owner', GOAL_NO_MEASURE: 'success', GOAL_NO_DATE: 'date', GOAL_NOT_APPROVED: 'approve',
-  NO_STEPS: 'add', COMPLEX_NO_TASKS: 'add', TASK_NO_PRIORITY: 'priority', BLOCKED_NO_REASON: 'reason', GAP_NO_KIND: 'gap',
-  GAP_NO_HELPER: 'addhelper', MISSING_RESOURCE: 'resources', RISK_NOT_ON_STEP: 'link', AI_UNCHANGED: 'approve',
-  INNER_SKIPPED: 'inner',
+  NO_STEPS: 'add', COMPLEX_NO_TASKS: 'add', TASK_NO_PRIORITY: 'priority', BLOCKED_NO_REASON: 'gap', GAP_NO_KIND: 'gap',
+  GAP_NO_HELPER: 'gap', MISSING_RESOURCE: 'resources', WAITS_IN_LOOP: 'after', RISK_NOT_ON_STEP: 'link', AI_UNCHANGED: 'approve',
+  INNER_SKIPPED: 'inner', GAP_NO_NOTE: 'gap', HELPER_NO_NAME: 'role', RISK_NO_TITLE: 'title',
 };
 
 /** The stage that holds the field a server rule issue is about. */
@@ -164,6 +163,9 @@ export function issueStage(content: PlanDraftContent, issue: DraftIssue): Builde
   }
   if (issue.itemType === 'DREAM') {
     return 'DREAM';
+  }
+  if (issue.kind === 'WAITS_IN_LOOP') {
+    return 'STEPS';
   }
   if (issue.rule === 'R-04' && issue.kind !== 'GOAL_NO_DATE') {
     return 'WHEN';
@@ -196,6 +198,22 @@ const DREAM_KIND_FIELD: Record<string, FixField> = {
   DREAM_NO_PRIORITY: 'priority',
 };
 
+const GAP_KINDS = new Set(['GAP_NO_KIND', 'GAP_NO_HELPER', 'GAP_NO_NOTE', 'HELPER_NO_NAME']);
+
+/** V76: the first gap of the step a gap issue is about. */
+function gapFor(content: PlanDraftContent, issue: DraftIssue) {
+  const step = content.goals.flatMap((goal) => goal.steps).find((item) => item.key === issue.itemKey);
+  return step && acceptedGaps(step).find((gap) => {
+    switch (issue.kind) {
+      case 'GAP_NO_KIND': return !gap.kind;
+      case 'GAP_NO_NOTE': return !gap.note.trim();
+      // The new helper without a name sits in one of the step's gaps.
+      case 'HELPER_NO_NAME': return (gap.helpers ?? []).length > 0;
+      default: return !(gap.helpers ?? []).length;
+    }
+  });
+}
+
 /** V53 (FR-53-05): a server rule issue as a problem with a place to go. */
 export function problemFromIssue(content: PlanDraftContent, issue: DraftIssue): Problem {
   const stage = issueStage(content, issue);
@@ -207,6 +225,14 @@ export function problemFromIssue(content: PlanDraftContent, issue: DraftIssue): 
     itemKey = 'dream';
   } else if (stage === 'WHEN') {
     field = 'conflict';
+  }
+  // V76: an issue about a gap opens that gap.
+  if (issue.itemType !== 'TASK' && GAP_KINDS.has(issue.kind)) {
+    const gap = gapFor(content, issue);
+    if (gap || !issue.kind.startsWith('HELPER')) {
+      itemKey = gap?.key ?? itemKey;
+      field = gap ? 'gap' : 'resources';
+    }
   }
   const level = issue.level === 'MUST' ? 'error' : issue.level === 'SHOULD' ? 'warning' : 'info';
   return {
@@ -228,11 +254,13 @@ export function problemFromIssue(content: PlanDraftContent, issue: DraftIssue): 
  */
 export function planProblems(content: PlanDraftContent, issues: DraftIssue[]): Problem[] {
   const rules = issues.filter((issue) => !issue.fromAi);
-  const local = (issue: DraftIssue) => LOCAL_KINDS.has(issue.kind) && (issue.itemType === 'GOAL' || issue.itemType === 'STEP' || issue.itemType === 'TASK');
+  const savedStep = new Set(content.goals.flatMap((goal) => goal.steps).filter((step) => step.existingId != null).map((step) => step.key));
+  const local = (issue: DraftIssue) => LOCAL_KINDS.has(issue.kind) && !(issue.kind === 'TASK_AFTER_STEP' && savedStep.has(issue.parentKey ?? '')) && (issue.itemType === 'GOAL' || issue.itemType === 'STEP' || issue.itemType === 'TASK');
   const fromServer = rules.filter((issue) => !local(issue)).map((issue) => problemFromIssue(content, issue));
   // A field check the server made too keeps its rule and one-click fix (such as Make it mine).
   const byKey = new Map(rules.filter(local).map((issue) => [`${issue.itemKey}:${issue.kind}`, issue]));
-  const kindOf: Partial<Record<FixField, string>> = { title: 'MISSING_TITLE', owner: 'MISSING_OWNER', date: 'MISSING_DATE', reason: 'BLOCKED_NO_REASON' };
+  const kindOf: Partial<Record<FixField, string>> = { title: 'MISSING_TITLE', owner: 'MISSING_OWNER', date: 'MISSING_DATE', gap: 'BLOCKED_NO_REASON',
+    conflict: 'TASK_AFTER_STEP' };
   const fromDevice = localProblems(content).map((problem) => {
     const kind = problem.target.field ? kindOf[problem.target.field] : undefined;
     const issue = kind ? byKey.get(`${problem.target.itemKey}:${kind}`) : undefined;

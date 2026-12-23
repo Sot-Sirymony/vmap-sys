@@ -103,6 +103,10 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "plan_hours_per_week", precision = 5, scale = 1)
     private java.math.BigDecimal planHoursPerWeek;
 
+    /** V76 (FR-76-34): the days they work on their plans, such as MON,TUE; null means Monday to Friday. */
+    @Column(name = "plan_work_days", length = 27)
+    private String planWorkDays;
+
     /** V55 (FR-55-12): Today blocks the user hid, as a comma list (CHECK_IN, HABITS, ALSO_TODAY, WEEK, WHY; V71 adds DAILY_LOG). */
     @Column(name = "today_hidden_blocks", length = 120)
     private String todayHiddenBlocks;

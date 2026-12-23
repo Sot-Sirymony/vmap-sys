@@ -1,83 +1,68 @@
 import { useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
-import type { PlanCapacity, PlanDraftContent } from '../../types/vision';
-import { Button } from '../common/Button';
+import type { Dream, PlanCapacity, PlanDraftContent, TaskItem, VisionStep } from '../../types/vision';
+import { type MoveDreamDate, useDateProposal } from './DatePreview';
 import { DatesStage } from './DatesStage';
-import { type DraftUpdate, suggestDates, undatedItems, updateStep, updateTask } from './draftModel';
-import { DateField } from './parts';
-import { fieldId } from './problems';
+import { type DraftUpdate, dateRows } from './draftModel';
 import { ScheduleStage } from './ScheduleStage';
-import type { RuleCheck } from './useRuleCheck';
+import { usePlanLoad } from './usePlanLoad';
+import { WeeksPart } from './WeeksPart';
 
-type Props = {
+type Props = Readonly<{
+  dream: Dream;
   content: PlanDraftContent;
   onChange: (update: DraftUpdate) => void;
-  dreamId: number;
-  dreamDate?: string | null;
+  existingSteps: VisionStep[];
+  existingTasks: TaskItem[];
   token: string;
-  check: RuleCheck;
-  onMoveDreamDate: (date: string) => Promise<void>;
+  saveDraft: () => Promise<void>;
+  onMoveDreamDate: MoveDreamDate;
+  onEditDream: () => void;
+  onAddHours: () => void;
   capacity: PlanCapacity | null;
   onCapacityChange: (capacity: PlanCapacity) => void;
   today?: Date;
-};
+}>;
 
 const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 /**
- * V53 (FR-53-14, BR-53-05): When joins the old Dates and Schedule stages.
- * First the dates: what still has none, Suggest dates, and the date
- * conflicts with their fixes. Then the week load with Spread the dates, and
- * the review rhythm. A missing date is a problem only from here on (FR-53-06).
+ * V53 (FR-53-14), V76 (FR-76-29): When in two parts. First a date for every
+ * item with what is wrong and a fix; then the weeks against the user's hours
+ * and the days to look back. Nothing moves without the user's say.
  */
-export function WhenStage({ content, onChange, dreamId, dreamDate, token, check, onMoveDreamDate, capacity, onCapacityChange,
-  today = new Date() }: Props) {
-  const undated = undatedItems(content);
-  const [notice, setNotice] = useState('');
+export function WhenStage({ dream, content, onChange, existingSteps, existingTasks, token, saveDraft, onMoveDreamDate, onEditDream, onAddHours,
+  capacity, onCapacityChange, today = new Date() }: Props) {
+  const [only, setOnly] = useState<Set<string> | null>(null);
+  const proposal = { onChange, token, dreamId: dream.id, dreamDate: dream.targetDate, onMoveDreamDate, saveDraft };
+  const dates = useDateProposal(proposal);
+  const weeks = useDateProposal(proposal);
+  const { load, error } = usePlanLoad({ token, dreamId: dream.id, saveDraft,
+    version: JSON.stringify([content.goals, dream.targetDate, capacity?.hoursPerWeek, capacity?.workDays]) });
+  const iso = isoDay(today);
+  const rows = dateRows(content, dream, existingSteps, existingTasks, iso);
 
-  function fill() {
-    const result = suggestDates(content, dreamDate, isoDay(today));
-    onChange(result.content);
-    setNotice(tr('Filled {count} date(s). Check them, and change any that do not fit.', { count: result.filled }));
+  function show(on: boolean) {
+    setOnly(on ? new Set(rows.filter((row) => row.trouble).map((row) => row.key)) : null);
   }
 
   return (
     <Stack spacing={3}>
-      <Box component="section" aria-labelledby="pb-when-dates" sx={{ display: 'grid', gap: 1.5 }}>
-        <Typography id="pb-when-dates" variant="subtitle1" component="h3">{tr('Dates')}</Typography>
-        {undated.length > 0 ? (
-          <Box sx={{ display: 'grid', gap: 1 }}>
-            <Typography variant="body2">{tr('Without a date ({count})', { count: undated.length })}</Typography>
-            <Box>
-              <Button variant="secondary" onClick={fill}>{tr('Suggest dates')}</Button>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                {tr('Spreads the missing dates from today to each goal\'s date. Nothing is saved until you add the plan.')}
-              </Typography>
-            </Box>
-            {undated.map((item) => (
-              <Box key={item.key} sx={{ display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr', sm: '1fr 220px' }, alignItems: 'center' }}>
-                <Typography variant="body2">
-                  {item.kind === 'STEP' ? tr('Step') : tr('Task')}: {item.title || tr('Untitled')}
-                </Typography>
-                <DateField label={item.kind === 'STEP' ? 'Target date' : 'Due date'} id={fieldId(item.key, 'date')} value={null}
-                  onChange={(value) => onChange((current) => (item.kind === 'STEP'
-                    ? updateStep(current, item.goalKey, item.key, { targetDate: value })
-                    : updateTask(current, item.goalKey, item.stepKey, item.key, { dueDate: value })))} />
-              </Box>
-            ))}
-          </Box>
-        ) : (
-          <Typography variant="body2" color="text.secondary">{tr('Every new step and task has a date.')}</Typography>
-        )}
-        {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
-        <DatesStage onChange={onChange} check={check} onMoveDreamDate={onMoveDreamDate} />
+      <Typography variant="body2">{tr("Give every item a date, check the plan fits your weeks, then choose when you'll look back.")}</Typography>
+      <DatesStage dream={dream} rows={rows} onChange={onChange} flow={dates} today={iso} onEditDream={onEditDream} only={only} onOnly={show} />
+      <Box component="section" aria-labelledby="pb-when-weeks" sx={{ display: 'grid', gap: 2 }}>
+        <Typography id="pb-when-weeks" variant="subtitle1" component="h3">{tr('Your weeks and reviews')}</Typography>
+        <WeeksPart token={token} capacity={capacity} onCapacityChange={onCapacityChange} load={load} error={error} flow={weeks}
+          kept={!!content.keepFullWeeks} onKeep={(keepFullWeeks) => onChange((draft) => ({ ...draft, keepFullWeeks }))} onAddHours={onAddHours}
+          onAddDates={() => {
+            show(true);
+            document.getElementById('pb-when-dates')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+          }} />
+        <ScheduleStage content={content} onChange={onChange} dreamId={dream.id} dreamDate={dream.targetDate} token={token} today={today} />
       </Box>
-      <ScheduleStage content={content} onChange={onChange} dreamId={dreamId} dreamDate={dreamDate} token={token}
-        capacity={capacity} onCapacityChange={onCapacityChange} today={today} />
     </Stack>
   );
 }

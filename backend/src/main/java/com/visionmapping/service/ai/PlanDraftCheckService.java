@@ -3,7 +3,6 @@ package com.visionmapping.service.ai;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 
 import com.visionmapping.dto.request.DraftFixRequest;
-import com.visionmapping.dto.request.PlanCapacityRequest;
 import com.visionmapping.dto.request.PlanDraftContent.DraftGoal;
 import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
 import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
@@ -11,23 +10,14 @@ import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.response.AiPlanResponses.DraftCheck;
 import com.visionmapping.dto.response.AiPlanResponses.DraftFix;
 import com.visionmapping.dto.response.AiPlanResponses.DraftIssue;
-import com.visionmapping.dto.response.AiPlanResponses.PlanCapacity;
-import com.visionmapping.dto.response.AiPlanResponses.WeekLoad;
+import com.visionmapping.dto.response.PlanAddResponses.AddPreview;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
-import com.visionmapping.entity.TaskItem;
-import com.visionmapping.entity.VisionStep;
-import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.AiUnavailableException;
 import com.visionmapping.exception.BusinessRuleException;
-import com.visionmapping.repository.AppUserRepository;
-import com.visionmapping.repository.TaskItemRepository;
-import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Copies;
-import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,8 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -49,15 +37,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  * with AI, Claude adds vague steps, unrealistic timing and gaps. Every rule
  * issue with a clear fix carries a one-click fix the participant applies to the
  * draft, and AI issues can ask for a proposed change (PB-FR-29). Nothing here
- * saves plan data. Also the weekly hours already planned, for the capacity
- * check (PB-FR-16).
+ * saves plan data.
  */
 @Service
 @RequiredArgsConstructor
 public class PlanDraftCheckService {
 
     static final int MAX_AI_ISSUES = 8;
-    static final int CAPACITY_WEEKS = 26;
     private static final Set<String> AI_KINDS = Set.of("VAGUE_STEP", "UNREALISTIC_TIMING", "GAP");
     /** V31: the BRD 31 rule each AI issue belongs to. AI issues are advice (INFO); only the rules decide a save. */
     private static final Map<String, String> AI_RULES = Map.of("VAGUE_STEP", "R-02", "UNREALISTIC_TIMING", "R-04", "GAP", "R-06");
@@ -69,9 +55,8 @@ public class PlanDraftCheckService {
     private final AiStructuredRequests requests;
     private final AiPlanService planService;
     private final PlanBuilderDraftService drafts;
-    private final VisionStepRepository stepRepository;
-    private final TaskItemRepository taskRepository;
-    private final AppUserRepository userRepository;
+    private final PlanScheduleService schedule;
+    private final PlanAddPreview addPreview;
     private final PlanRuleService ruleService;
     private final PlanAccuracyService accuracy;
     private final TransactionTemplate transactions;
@@ -91,12 +76,18 @@ public class PlanDraftCheckService {
         Map<String, String> titles = rules.titles();
         Map<String, String> types = rules.types();
         List<DraftIssue> issues = new ArrayList<>(rules.issues());
+        if (Boolean.TRUE.equals(transactions.execute(status -> schedule.load(dreamId, content).anyFull()))) {
+            // V76 (FR-76-38): advice only; the participant may keep full weeks.
+            issues.add(new DraftIssue("WEEKS_TOO_FULL", null, null, null, null, "Some weeks have more work than your hours.",
+                    "Spread the work, give it more time, or keep it as it is.", "GO_TO_WHEN", null, false, "R-04", PlanRuleService.INFO));
+        }
+        AddPreview preview = transactions.execute(status -> addPreview.of(dreamId, content));
         String records = rules.records();
 
         Optional<String> apiKey = rulesOnly ? Optional.empty() : accessService.availableKey(user);
         // PB-NFR-03: past the session's limit the rule checks still run.
         if (apiKey.isEmpty() || titles.isEmpty() || !sessionGuard.tryUse(user.getId(), dreamId)) {
-            return new DraftCheck(issues, false, null);
+            return new DraftCheck(issues, false, null, preview);
         }
         String prompt = "Review this draft plan like a careful coach before it is saved. Report up to " + MAX_AI_ISSUES
                 + " real problems of three kinds only, about new items or gaps: VAGUE_STEP (a step too vague to act on), "
@@ -107,7 +98,7 @@ public class PlanDraftCheckService {
         try {
             answer = requests.askTracked(user, apiKey.get(), "DRAFT_CHECK", language, records, prompt, AiDrafts.DraftReview.class);
         } catch (AiUnavailableException exception) {
-            return new DraftCheck(issues, false, null);
+            return new DraftCheck(issues, false, null, preview);
         }
         int added = 0;
         for (AiDrafts.DraftIssueDraft draft : Optional.ofNullable(answer.value().issues()).orElse(List.of())) {
@@ -121,7 +112,7 @@ public class PlanDraftCheckService {
                     limit(draft.fix(), 300), "FIX_WITH_AI", null, true, AI_RULES.get(kind), PlanRuleService.INFO));
             added++;
         }
-        return new DraftCheck(issues, true, answer.usage().getId());
+        return new DraftCheck(issues, true, answer.usage().getId(), preview);
     }
 
     /** The draft described for Claude, its titles and types by key, and the V31 rule report. */
@@ -172,6 +163,7 @@ public class PlanDraftCheckService {
                             .append(step.complex() ? " | complex" : "")
                             .append(step.startsAfterKey() == null ? "" : " | after [" + clip(step.startsAfterKey()) + "]").append('\n');
                 }
+                out.append(PlanAssistantService.describeGaps(step));
                 for (DraftTask task : Optional.ofNullable(step.tasks()).orElse(List.of())) {
                     out.append("    Task: ").append(clip(task.title())).append(" | due: ")
                             .append(task.dueDate() == null ? "none" : task.dueDate())
@@ -247,47 +239,6 @@ public class PlanDraftCheckService {
                 gap ? owners.check(draft.newStepOwner()) : null,
                 gap ? AiPlanService.futureDate(draft.newStepTargetDate(), today, goalDate[0]) : null,
                 limit(draft.note(), 300), answer.usage().getId());
-    }
-
-    /**
-     * PB-FR-16: the participant's hours a week and what the saved plan already
-     * asks of each coming week. Open tasks count in the week they are due; an
-     * open step counts only when it has no open tasks, so nothing is counted twice.
-     */
-    @Transactional(readOnly = true)
-    public PlanCapacity capacity() {
-        AppUser user = lookup.currentUser();
-        LocalDate start = LocalDate.now(clock).with(DayOfWeek.MONDAY);
-        LocalDate end = start.plusWeeks(CAPACITY_WEEKS);
-        Map<LocalDate, BigDecimal> weeks = new TreeMap<>();
-        List<TaskItem> tasks = taskRepository.findByUser_IdAndArchivedFalse(user.getId()).stream()
-                .filter(task -> task.getStatus() != WorkStatus.COMPLETED).toList();
-        Set<Long> stepsWithTasks = tasks.stream().map(task -> task.getStep().getId()).collect(Collectors.toSet());
-        for (TaskItem task : tasks) {
-            addLoad(weeks, task.getDueDate(), task.getEstimatedHours(), start, end);
-        }
-        for (VisionStep step : stepRepository.findByUser_IdAndArchivedFalse(user.getId())) {
-            if (step.getStatus() != WorkStatus.COMPLETED && !stepsWithTasks.contains(step.getId())) {
-                addLoad(weeks, step.getTargetDate(), step.getEstimatedHours(), start, end);
-            }
-        }
-        List<WeekLoad> planned = weeks.entrySet().stream().map(entry -> new WeekLoad(entry.getKey(), entry.getValue())).toList();
-        return new PlanCapacity(user.getPlanHoursPerWeek(), planned);
-    }
-
-    /** PB-FR-16: remember the hours a week for next time. */
-    @Transactional
-    public PlanCapacity saveCapacity(PlanCapacityRequest request) {
-        AppUser user = userRepository.findById(lookup.userId()).orElseThrow();
-        user.setPlanHoursPerWeek(request.hoursPerWeek());
-        return capacity();
-    }
-
-    private static void addLoad(Map<LocalDate, BigDecimal> weeks, LocalDate date, BigDecimal hours, LocalDate start, LocalDate end) {
-        if (date == null || hours == null || date.isBefore(start) || !date.isBefore(end)) {
-            return;
-        }
-        weeks.merge(date.with(DayOfWeek.MONDAY), hours, BigDecimal::add);
     }
 
     private static List<DraftGoal> goals(PlanDraftContent content) {

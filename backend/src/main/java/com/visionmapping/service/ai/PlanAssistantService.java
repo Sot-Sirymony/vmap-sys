@@ -569,6 +569,10 @@ public class PlanAssistantService {
                         .append(helper.supportType() == null ? "" : " (" + helper.supportType() + ")")
                         .append(helper.partnerId() != null ? " | linked to one of their partners" : " | new contact").append('\n');
             }
+            // V76: the gaps on each step, with how many helpers they have.
+            Optional.ofNullable(content.goals()).orElse(List.of()).stream()
+                    .flatMap(goal -> Optional.ofNullable(goal.steps()).orElse(List.of()).stream())
+                    .forEach(step -> out.append(describeGaps(step)));
             for (DraftRisk risk : Optional.ofNullable(content.risks()).orElse(List.of())) {
                 out.append("Risk: ").append(clip(risk.title())).append(" | ").append(risk.obstacleType())
                         .append(" | severity ").append(risk.severity()).append('\n');
@@ -587,6 +591,18 @@ public class PlanAssistantService {
             }
         }
         return new View("BUILDER", section, out.toString(), refs, issues);
+    }
+
+    /** V76: what a draft step is missing, for the AI. A helper's name stays out (AI-NFR-04). */
+    static String describeGaps(DraftStep step) {
+        StringBuilder out = new StringBuilder();
+        for (PlanDraftContent.DraftGap gap : step.acceptedGaps()) {
+            out.append("Gap on step \"").append(clip(step.title())).append("\": ").append(clip(gap.note()))
+                    .append(gap.kind() == null ? "" : " | " + gap.kind())
+                    .append(gap.couldStop() ? " | could stop the step" : " | slows the step")
+                    .append(" | helpers: ").append(gap.helpers() == null ? 0 : gap.helpers().size()).append('\n');
+        }
+        return out.toString();
     }
 
     private StringBuilder dreamRecords(Dream dream, Map<String, Ref> refs, boolean editable) {

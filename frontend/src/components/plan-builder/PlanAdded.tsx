@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
 import Link from '@mui/material/Link';
@@ -9,17 +10,18 @@ import { tr } from '../../i18n/translate';
 import type { PlanAddResult } from '../../types/vision';
 import { Button } from '../common/Button';
 import { PutFirstTaskButton } from '../today/PutFirstTaskButton';
+import { UndoPlanButton } from './UndoLastAdd';
 import { type NewContact, NewContactsOutreach } from './NewContactsOutreach';
 
 /**
- * V53 (FR-53-19, BR-53-14): after Add plan, what was added, Undo for this
- * visit, and the next useful steps one tap away. Build more starts an empty
+ * V53 (FR-53-19, BR-53-14): after Add plan, what was added, Undo (V76:
+ * for 7 days), and the next useful steps one tap away. Build more starts an empty
  * draft at Goals.
  *
  * V71 (FR-71-06, Q-71-04): Put my first task on Today is the primary next
  * step; the vision map link becomes a secondary one.
  */
-export function PlanAdded({ result, goalTitles, dreamId, dreamTitle, newContacts, aiReady, token, language, busy, onUndo, onBuildMore }: {
+export function PlanAdded({ result, goalTitles, dreamId, dreamTitle, newContacts, aiReady, token, language, coachDream, onUndone, onBuildMore }: {
   result: PlanAddResult;
   goalTitles: string[];
   dreamId: number;
@@ -28,11 +30,13 @@ export function PlanAdded({ result, goalTitles, dreamId, dreamTitle, newContacts
   aiReady: boolean;
   token: string;
   language: string;
-  busy: boolean;
-  onUndo: () => void;
+  /** V76 (FR-76-53): the Dream Coach made the dream for this plan. */
+  coachDream: boolean;
+  onUndone: (dreamToo: boolean) => void;
   onBuildMore: () => void;
 }) {
   const [writing, setWriting] = useState(false);
+  const [undoError, setUndoError] = useState('');
   return (
     <Stack spacing={2} component="section" aria-labelledby="pb-added-title">
       <Typography id="pb-added-title" variant="h6" component="h3" tabIndex={-1}>{tr('Plan added')}</Typography>
@@ -47,15 +51,16 @@ export function PlanAdded({ result, goalTitles, dreamId, dreamTitle, newContacts
         </Box>
       )}
       <Box>
-        <Button variant="secondary" disabled={busy} onClick={onUndo}>{tr('Undo')}</Button>
+        <UndoPlanButton dreamId={dreamId} dreamTitle={dreamTitle} coachDream={coachDream} token={token} onUndone={onUndone} onError={setUndoError} />
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-          {tr('Undo archives what was just added. It is there until you leave this page.')}
+          {tr("Undo archives what was just added. You can undo for 7 days, here or on the dream's page.")}
         </Typography>
+        {undoError && <Alert severity="error" sx={{ mt: 1 }}>{undoError}</Alert>}
       </Box>
       <Box component="nav" aria-label={tr('Next steps')} sx={{ display: 'grid', gap: 1 }}>
         <Typography variant="subtitle2" component="h4">{tr('Next steps')}</Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <PutFirstTaskButton token={token} dreamId={dreamId} refreshKey={`${result.taskIds?.length ?? 0}-${busy}`} />
+          <PutFirstTaskButton token={token} dreamId={dreamId} refreshKey={`${result.taskIds?.length ?? 0}`} />
           <MuiButton variant="outlined" size="small" component={RouterLink} to={`/dreams/${dreamId}`}>{tr('See it on the vision map')}</MuiButton>
           <MuiButton variant="outlined" size="small" component={RouterLink} to={`/plan?dreamId=${dreamId}`}>{tr('Open the plan checklist')}</MuiButton>
           {newContacts.length > 0 && (aiReady ? (

@@ -205,7 +205,8 @@ class PlanBuilderTaskFlowTests {
                 "steps", List.of(first, second), "successCriteria", "Deposit saved", "targetDate", TODAY.plusMonths(3).toString()));
         send(put("/api/ai/plan/drafts/" + dreamId), user, Map.of("stage", "REVIEW", "content", Map.of("goals", List.of(goal))))
                 .andExpect(status().isOk());
-        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user))
+        JsonNode added = read(mockMvc.perform(post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"acceptedShould\":[\"R-02\",\"R-05\",\"R-06\",\"R-07\"]}"))
                 .andExpect(status().isCreated()));
 
         long firstId = added.get("stepIds").get(0).asLong();

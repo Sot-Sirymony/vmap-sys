@@ -12,8 +12,8 @@
 > carries over, its old ID is named in brackets. Statements not found in the code are marked **Assumption**; missing
 > facts are marked `[TBC]`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v76.0.0 · **Status:** Draft for product owner review ·
-> **Date:** 20 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v76.0.0 · **Status:** Decisions accepted
+> (22 Dec 2026), all five phases built (22 Dec 2026); UAT, usability round and Khmer review not run yet · **Date:** 20 Dec 2026
 
 ---
 
@@ -27,7 +27,7 @@ let plans through that are hard to carry out:
   helper, and never shows on Today's Stuck group or in Get help.
 - **Help can only be a person.** Builder helpers become partners. The Helper library from V38 (books, courses, tools,
   funds) is not offered, and AI resource ideas are lost when the user leaves the step.
-- **Tasks are slow to enter and can be planned as Blocked** with no obstacle. Task order is lost on save, and nothing
+- **Tasks are slow to enter and can be planned as Blocked** with no obstacle, and nothing
   compares task hours with the step.
 - **Dates and load are guesses.** Suggest dates spreads evenly with no preview or Undo and ignores hours and the new
   start dates (V72.1). The weekly load counts all of an item's hours in the week it is due.
@@ -39,7 +39,8 @@ V76.0.0 finishes Build my plan in four phases, one per step: **Steps, gaps and h
 **Check and add**. It adds no new AI feature and no AI cost. It changes no plan rule level (R-01 to R-08) and keeps
 obstacles on a step or task (D-17-1).
 
-**The product owner should answer Section 5.3 (decisions D-76-1 to D-76-10) before phase 1 starts.**
+**The product owner accepted the answers in Section 5.3 on 22 Dec 2026.** Seven are as first proposed. D-76-4, D-76-8 and
+D-76-10 were changed after a second check against the code, and the shared review rhythm (FR-76-42) moved to a later BRD.
 
 ---
 
@@ -77,7 +78,7 @@ obstacles on a step or task (D-17-1).
 | P-76-05 | Two maps | The gap-to-help map exists twice in the frontend (P-59-07). | The two can drift apart. |
 | P-76-06 | Tasks | Only complex steps appear; one full form per task; status chosen while planning; Blocked makes no obstacle (P-60-01, 04, 05, 06). | Slow entry; blocked work with no way out. |
 | P-76-07 | Task fit | Task date after step is a warning here but a Must on the server; task hours never compared with the step; no hint for big tasks (P-60-07, 08, 10). | Surprise failures at Check and add; tasks too big to start. |
-| P-76-08 | Order | Task order is lost on save (P-60-13). | The plan reads in a different order from how it was built. |
+| P-76-08 | Order | Corrected 22 Dec 2026: tasks have had an order (`sort_order`, V36) all along, and Add plan fills it in draft order; the vision map tree sorts by it. The record drawer and the Tasks board may not (P-60-13). | The same step can read in a different order in two places. |
 | P-76-09 | Dates | Suggest dates is even, client-only, with no preview or Undo, ignoring hours and start dates (P-61-05, P-61-08). | Bunched or unrealistic dates the user did not see coming. |
 | P-76-10 | Load | Hours count in the due week only; skipped items not counted; Spread is a black box (P-62-01, 02, 05). | A week looks fine only because nothing was estimated. |
 | P-76-11 | Rhythm | Today's weekly notice ignores the chosen day; reminder state not shown (P-62-09, 10). | The user picks Wednesday and Today asks on Saturday. |
@@ -122,7 +123,7 @@ rounds (Deliverable 6) give the before-and-after view the old drafts asked for.
 | 1 | Steps, gaps and helpers | Per-step gap flow, help from partners and the Helper library, step reason, starts after any step, steps-cover-the-goal check | In-Scope |
 | 2 | Tasks | Any step can get tasks, quick add, task rows without status, owner picker, dates and hours that fit, Can't start yet, task order | In-Scope |
 | 3 | When | Dated outline, server Fill dates with preview and Undo, load over each item's window, weekly chart, Make it fit, rhythm Today follows | In-Scope |
-| 4 | Check and add | One Before you add list (rule and AI items), consent per item on the server, What this will create / change, Undo for 24 hours | In-Scope |
+| 4 | Check and add | One Before you add list (rule and AI items), consent per item on the server, What this will create / change, Undo for 7 days | In-Scope |
 | 5 | Steps 1 to 3 | Your dream, Inner blockers, Goals (V56 to V58) | Out-Scope |
 | 6 | Rule levels | Any change to R-01 to R-08 levels, BL-FR-37 or the fixed gap-to-help map (D-31-8) | Out-Scope |
 | 7 | New AI | New AI features, AI that saves without the user, more AI budget (D-3) | Out-Scope |
@@ -135,8 +136,8 @@ rounds (Deliverable 6) give the before-and-after view the old drafts asked for.
 | S. No. | Deliverable Name | Deliverable Description | Owner |
 |---|---|---|---|
 | 1 | Frontend changes | Steps, Tasks, When and Check and add stages; Plan added; dream page Undo line | Development (Claude Code) |
-| 2 | Backend changes | Draft fields; add-plan gaps → obstacles and Helpers; task `sequence_number`; fill-dates and fit endpoints; server load; working days; rhythm `LAST` and shared rhythm; Today notice from the rhythm; per-item consent; creates/changes; undo record | Development (Claude Code) |
-| 3 | Migrations | V158 task order; V159 working days, monthly last day, shared rhythm; V160 plan add records (numbers `[TBC]` at build time) | Development (Claude Code) |
+| 2 | Backend changes | Draft fields; add-plan gaps → obstacles and Helpers; task order from the existing `sort_order`; fill-dates and fit endpoints; server load; working days; rhythm `LAST`; Today notice from the rhythm; per-item consent; creates/changes; undo record | Development (Claude Code) |
+| 3 | Migrations | Working days and monthly last day (phase 3); plan add records, only if the existing change log cannot hold them (phase 4). No migration for task order. Numbers are the next free ones on `main` at build time | Development (Claude Code) |
 | 4 | Automated tests | Unit, component and flow tests for every FR; old-draft tests; access sweep entries | Development (Claude Code) |
 | 5 | UAT script | `docs/UAT_V76.md` covering Section 8 | Development; run by Product Owner |
 | 6 | Usability test plan | `docs/UX_TEST_PLAN_V76.md`: one task set per step, five users after release | Development; run by Product Owner |
@@ -171,26 +172,35 @@ rounds (Deliverable 6) give the before-and-after view the old drafts asked for.
 
 ### 5.3 Decisions for the product owner
 
-Each decision has a proposed answer. Phase work that depends on a decision waits for it.
+**Accepted by the product owner on 22 Dec 2026.** The answers below are final; the three marked **Changed** differ from the
+first proposal.
 
-| ID | Question | Proposed answer | Needed for |
+| ID | Question | Accepted answer | Needed for |
 |---|---|---|---|
 | D-76-1 | Does **every** gap on a step become an Open obstacle on that step when the plan is added, or only gaps that could stop it? (old D-59-1) | Every gap. "It slows it" → severity Medium; "It could stop it" → High. | Phase 1 |
 | D-76-2 | Do builder helpers become V38 **Helpers**, with a partner made only for a person or organisation? (old D-59-2) | Yes. A chosen partner is linked through its Helper; a book, course, tool, process, rule, access or fund becomes a Helper. | Phase 1 |
 | D-76-3 | Keep **When** as one step (seven steps), or split it back into Dates and Schedule (old D-61-1)? | **Keep When as one step**, in two parts: **Dates** and **Your weeks and reviews**. This replaces D-61-1. The seven-step builder is built and tested; splitting it would change every stage test and the stepper for little gain. | Phase 3 |
-| D-76-4 | Add a task order (`sequence_number`, nullable) used by the vision map tree, the record drawer and the Tasks board's per-step view? (old Q-60-2) | Yes. | Phase 2 |
+| D-76-4 | Add a task order (`sequence_number`, nullable) used by the vision map tree, the record drawer and the Tasks board's per-step view? (old Q-60-2) | **Changed.** No new column. All views use the order tasks already have, `sort_order` (V36). | Phase 2 |
 | D-76-5 | May Build my plan mark an **existing** step complex (today the builder never changes saved items)? (old Q-60-3) | Yes, this one flag only, listed under What this changes. | Phase 2 |
 | D-76-6 | Spread an item's hours over its working window (start date, or the later of today and its waited step, to its due date) for both saved and new work? (old D-62-1) | Yes. Use the V72.1 start date when set. | Phase 3 |
 | D-76-7 | Does Today's weekly notice (and the reminder email) follow the rhythm's chosen day, with the 7-day rule only when the user has no rhythm? (old D-62-2) | Yes. | Phase 3 |
-| D-76-8 | One **Before you add** list for rule items and AI review items, and consent sent to the server **per item**? (old D-63-1, D-63-2) | Yes. The AI review runs once on arrival when AI is on and the session has requests left; its items are never blocking. Rule codes are still accepted for one release. | Phase 4 |
+| D-76-8 | One **Before you add** list for rule items and AI review items, and consent sent to the server **per item**? (old D-63-1, D-63-2) | **Changed.** Yes to one list and to consent per item. The AI review runs **only when the user taps it**, never on arrival, so the page makes no new AI calls (constraint 1, D-3). Its items are never blocking. Rule codes are still accepted for one release. | Phase 4 |
 | D-76-9 | Move the helper and risk field checks from the browser into `PlanRuleService` (under R-06 and R-03, same levels)? (old D-63-3) | Yes. | Phase 4 |
-| D-76-10 | How long does Undo last after the user leaves the page? (old D-63-4) | 24 hours, through a server record, while none of the added items has changed. | Phase 4 |
+| D-76-10 | How long does Undo last after the user leaves the page? (old D-63-4) | **Changed.** 7 days, the same as the Claude connector's Undo, through a server record, while none of the added items has changed. Build on the existing change log where it fits. | Phase 4 |
 
 ---
 
 ## 6. Functional Requirements
 
 ### 6.1 Phase 1 – Steps, gaps and helpers (Steps step)
+
+> **Build note (22 Dec 2026).** Built as written, with these choices: (1) FR-76-55: the answer about the goal
+> (`coverAnswer`) sits on the draft **goal**, because it is asked once per goal; the answer about a step's needs is
+> `needsAnswer` on the draft **step**. (2) A gap the AI suggested also needs Approve or Edit; one still waiting stays
+> in the draft and is not added. (3) A loop in Starts after is a Must fix (`WAITS_IN_LOOP`, R-04), because the plan
+> could never start. (4) Steps already in the plan can take gaps too, under "Already in your plan". (5) No new AI
+> endpoint: both buttons use the existing helpers-and-risks request, so they count in the 15 requests of a session.
+> (6) A gap that came from a risk shows its "First way to handle it" read-only and keeps it on the obstacle.
 
 | ID | Requirement | Priority |
 |---|---|---|
@@ -226,7 +236,13 @@ Each decision has a proposed answer. Phase work that depends on a decision waits
 | FR-76-25 | **Can't start yet**: opens the phase 1 gap flow for the task. On add, the task is saved Blocked with `blockerReason` = the note (CLAUDE.md rule 6), and the gap becomes an Open obstacle on the task (D-76-1, D-17-1) with its helpers. | Must |
 | FR-76-26 | **Why this task**: task suggestions keep the AI's `reason`, shown read-only. **Suggest tasks for {n} steps without tasks** on the goal runs one request per step in turn, shows "2 of 3 steps", can be cancelled, and stops with a message at the AI session limit. | Must |
 | FR-76-27 | **Tasks finish the step**: "When these tasks are done, is '{step}' done?" **Yes** / **Not yet**, with **Add a task** and, when AI is on, **Suggest a task for this**. Never blocks. | Must |
-| FR-76-28 | **Task order (D-76-4)**: tasks are numbered in the draft; add-plan writes `sequence_number` after the step's existing tasks; the vision map tree, the record drawer and the Tasks board's per-step view sort by it, then by creation. Tasks created elsewhere get the next number in their step. | Should |
+| FR-76-28 | **Task order (D-76-4)**: tasks are numbered in the draft; add-plan writes the existing `sort_order` after the step's existing tasks, as today; the vision map tree, the record drawer and the Tasks board's per-step view sort by it, then by creation. Tasks created elsewhere get the next number in their step. | Should |
+
+> **Build note, Phase 2 (22 Dec 2026).** Built as written, with these choices: (1) when the AI gives a task to another
+> person, the owner stays empty and the chip says **Confirm owner**, so the AI never names people; (2) the rule for a
+> task after its step (R-04) stays on **When**, and the task's row shows it at once with its fix; (3) Merge, Keep when
+> refining and Another option stay, inside the task's menu; (4) a saved step's own estimate is not changed, only a new
+> step's; (5) at most 40 new tasks in a step.
 
 ### 6.3 Phase 3 – When (Dates, then Your weeks and reviews)
 
@@ -245,7 +261,14 @@ Each decision has a proposed answer. Phase work that depends on a decision waits
 | FR-76-39 | **Rhythm rows**: Daily check-in ("Close the day on Today, about 2 minutes"), Weekly review (weekday), Monthly review (1 to 28 or **Last day**), Quarterly review. Each row says where it shows ("On Today and Reviews; in your reminder email if reminders are on"). The suggested rhythm says why ("Suggested for a {n}-month plan"). A line gives the next date of each chosen review. | Must |
 | FR-76-40 | **Reminder state**: "Reminder emails: on" or "Reminder emails: off · Turn on in Settings" (opens Settings in a new tab). Nothing is turned on here (D-31-9). With every review off: "No reviews chosen. Looking back once a week helps most plans stay on track." with **Use the suggested rhythm**. Never blocks. | Must |
 | FR-76-41 | **Today follows the rhythm (D-76-7)**: `DailyPlanService.weeklyReviewDueFor` (Today's notice, the reminder email and Streamline nudges) uses `ReviewRhythmService.dueFor` when the user has a weekly rhythm on any active dream; the 7-day rule stays only when there is none. | Must |
-| FR-76-42 | **Review all my dreams together**: a folded line lists the user's other dreams' rhythms; **Use one rhythm for all my dreams** sets a shared, user-level rhythm (dreams using it show "Shared"); one Daily and one Weekly review then clear the due review of every dream on it. A dream can leave the shared rhythm. | Should |
+| FR-76-42 | **Moved to a later BRD (Q-76-4, 22 Dec 2026); not in V76.** **Review all my dreams together**: a folded line lists the user's other dreams' rhythms; **Use one rhythm for all my dreams** sets a shared, user-level rhythm (dreams using it show "Shared"); one Daily and one Weekly review then clear the due review of every dream on it. A dream can leave the shared rhythm. | Later |
+
+> **Build note, Phase 3 (22 Dec 2026).** Built as written, with these choices: (1) an item with a start date spreads its
+> hours from that date, so the part that falls in past weeks is not on the chart; (2) "Not counted" counts the new items
+> only; (3) a week is "Too full" only when it holds new work; (4) the last day of the month is stored as 31, and 29 and
+> 30 are refused; (5) monthly and quarterly reviews say "On Reviews", because Today shows only the weekly one; (6) a
+> weekly review written without a dream also ends the weekly notice; (7) a saved step's tasks already in the plan show
+> only when the step gets new ones; (8) migration V167 adds the working days to the user.
 
 ### 6.4 Phase 4 – Check and add
 
@@ -253,15 +276,24 @@ Each decision has a proposed answer. Phase work that depends on a decision waits
 |---|---|---|
 | FR-76-43 | **What this will create**, from the server: "{g} goals, {s} steps, {t} tasks; {o} obstacles with {h} helpers; {c} new contacts (To contact); {l} links to people already in Partners; reviews: {rhythm in words}". Each count opens the names. | Must |
 | FR-76-44 | **What this changes** (only when something does): saved items the add will change, e.g. "Step 'Search literature' becomes complex", "Dream date moves to 30 Jun". Each line opens the item. | Must |
-| FR-76-45 | **Before you add (D-76-8)**: one list of rule items and AI review items, grouped by place (Dream, then each goal, then each step), in three groups: **Needs fixing** (Must), **Your call** (Should), **Ideas** (advice, folded). AI items are marked **AI suggestion** and only ever in Your call or Ideas. Rule numbers move into each item's **Details**. With no Must or Should items, one line: "Everything checks out." with **See the checks** folded. The separate Check my draft panel is removed; **Ask AI to look again** stays. With AI off: "AI review is off. The plan check still applies." | Must |
+| FR-76-45 | **Before you add (D-76-8)**: one list of rule items and AI review items, grouped by place (Dream, then each goal, then each step), in three groups: **Needs fixing** (Must), **Your call** (Should), **Ideas** (advice, folded). AI items are marked **AI suggestion** and only ever in Your call or Ideas. Rule numbers move into each item's **Details**. With no Must or Should items, one line: "Everything checks out." with **See the checks** folded. The separate Check my draft panel is removed; **Ask AI to look** in the list runs the AI review on a tap, and becomes **Ask AI to look again** after the first run. It never runs by itself. With AI off: "AI review is off. The plan check still applies." | Must |
 | FR-76-46 | **Ideas keep their actions**: "No helper yet" → **Add a helper**; "Fuller weeks" → **Make it fit**; "Date problems left" → **See them**. | Must |
 | FR-76-47 | **Open the item**: a fix that cannot be applied in place opens the step holding the item, scrolled to it and highlighted, with a bar **Back to Check and add**. | Must |
 | FR-76-48 | **Re-checking**: while the check reruns, the last result stays, greyed, with "Checking…" at the top and Add plan waiting; a failed check shows "Could not check your plan. **Try again**". | Must |
 | FR-76-49 | **Add plan reason**: when Add plan cannot be pressed, the reason sits beside it as a link: "2 items need fixing", "3 items need your call", "Checking…" or "Nothing new to add". On a phone the button and reason stay fixed at the bottom. Add errors show beside the button; if the server's final check finds something new: "Something changed since your last check." with the item highlighted. | Must |
 | FR-76-50 | **Server consent per item (D-76-8)**: add accepts a list of accepted item keys (rule, kind, item key); a Should item not in the list refuses the add, naming it. The old rule-code list is still read for one release and means all items of that rule. A kept item that changes later asks again. | Must |
 | FR-76-51 | **Helper checks on the server (D-76-9)**: the browser's helper and risk field checks become `PlanRuleService` items (helpers under R-06, gaps under R-03, same levels); the browser copy is removed. | Must |
-| FR-76-52 | **Undo for 24 hours (D-76-10)**: the add stores the created and changed ids with a time. Plan added shows **Undo**; for 24 hours the dream's page and Build my plan for that dream show "Plan added {time} · **Undo**". `POST /api/v1/ai/plan/dreams/{dreamId}/undo-last-add` archives the created items and restores changed fields if none has changed since; otherwise "Some of this plan has changed since. Archive items one by one on the vision map." The existing `/undo` stays. | Must |
+| FR-76-52 | **Undo for 7 days (D-76-10)**: the add stores the created and changed ids with a time. Plan added shows **Undo**; for 7 days the dream's page and Build my plan for that dream show "Plan added {time} · **Undo**". `POST /api/v1/ai/plan/dreams/{dreamId}/undo-last-add` archives the created items and restores changed fields if none has changed since; otherwise "Some of this plan has changed since. Archive items one by one on the vision map." The existing `/undo` stays. | Must |
 | FR-76-53 | **Coach-made dream**: when the Dream Coach made the dream for this plan, Undo first says "This also archives the dream '{title}', made for this plan." with **Undo all** / **Undo plan only**. | Must |
+
+> **Build note, Phase 4 (22 Dec 2026).** Built as written, with these choices: (1) AI review items sit under Ideas, which
+> opens after the review, so they never look like something to settle first; (2) the undo record is kept with each
+> finished plan (migration V168), not in the Claude connector's change log, which people read as "changed through
+> Claude" and which needs an app and a tool for each row; (3) an item counts as changed when it, or something new
+> under it, was saved after the add; a change to the dream itself does not stop Undo; (4) Undo also puts back the
+> review rhythm and the partner links the add set; (5) a dream date moved on When is not listed under What this
+> changes, because it was already saved there; (6) the server refuses an add with a Your call item that was not
+> kept, also when no list is sent.
 
 ### 6.5 All phases
 
@@ -297,6 +329,13 @@ Each decision has a proposed answer. Phase work that depends on a decision waits
 | BR-76-06 | AI items at Check and add never block Add plan. |
 | BR-76-07 | Rule levels R-01 to R-08 do not change; the page and the server show the same level for every item. |
 
+> **Build note, Phase 5 (22 Dec 2026).** The four changed steps were checked in a real browser at 360 px in all four styles,
+> light and dark, English and Khmer (`e2e/planBuilderV76CloseOut.e2e.ts`). This found and fixed: the bottom bar of Build
+> my plan sat behind the phone's navigation bar, the goal switcher's words were too faint, and two Khmer button names
+> did not match the words on them. A plan of 100 items with 30 gaps and 60 helpers, on a local test database: Add plan and Undo about
+> 1.4 s each, fill dates and weekly load about 10 ms. The UAT, the usability round and the Khmer review are for people
+> and are still open.
+
 ---
 
 ## 8. User Acceptance Criteria
@@ -330,11 +369,11 @@ Each decision has a proposed answer. Phase work that depends on a decision waits
 
 | S. No. | Phase | Task Name | Task Description | Start Date | End Date | Duration | Owner |
 |---|---|---|---|---|---|---|---|
-| 1 | 0 | Decisions | Product owner answers D-76-1 to D-76-10 and Q-76-1 to Q-76-5 | `[TBC]` | `[TBC]` | `[TBC]` | Product Owner |
+| 1 | 0 | Decisions | Product owner answers D-76-1 to D-76-10 and Q-76-1 to Q-76-5: **done**, except the name in Q-76-1 | 22 Dec 2026 | 22 Dec 2026 | 1 day | Product Owner |
 | 2 | 1 | Steps, gaps and helpers | FR-76-01 to FR-76-15, FR-76-55 (step fields) | `[TBC]` | `[TBC]` | `[TBC]` | Development (Claude Code) |
-| 3 | 2 | Tasks | FR-76-16 to FR-76-28, FR-76-55 (task fields), migration for task order | `[TBC]` | `[TBC]` | `[TBC]` | Development (Claude Code) |
-| 4 | 3 | When | FR-76-29 to FR-76-42, migration for working days and rhythm | `[TBC]` | `[TBC]` | `[TBC]` | Development (Claude Code) |
-| 5 | 4 | Check and add | FR-76-43 to FR-76-53, migration for the undo record | `[TBC]` | `[TBC]` | `[TBC]` | Development (Claude Code) |
+| 3 | 2 | Tasks | FR-76-16 to FR-76-28, FR-76-55 (task fields); no migration | `[TBC]` | `[TBC]` | `[TBC]` | Development (Claude Code) |
+| 4 | 3 | When | FR-76-29 to FR-76-41, migration for working days and rhythm | `[TBC]` | `[TBC]` | `[TBC]` | Development (Claude Code) |
+| 5 | 4 | Check and add | FR-76-43 to FR-76-53, migration for the undo record only if the change log cannot hold it | `[TBC]` | `[TBC]` | `[TBC]` | Development (Claude Code) |
 | 6 | 5 | Close-out | FR-76-54 checks across all steps; UAT, usability round, Khmer review, docs | `[TBC]` | `[TBC]` | `[TBC]` | Product Owner, Khmer reviewer |
 
 Each phase is built in full, frontend and backend, and passes CI before the next starts. Phase 2 needs phase 1 (Can't
@@ -353,8 +392,8 @@ start yet reuses the gap flow); phase 4 needs phases 1 to 3 (What this will crea
 | 3 | Old drafts | Drafts with `risks`, `helpers` or task statuses lose information. | Lost planning work. | FR-76-14 and FR-76-20 mappings; one test per old draft shape. |
 | 4 | Load change surprises | D-76-6 changes Today's day load for saved work too. | Today shows different hours overnight. | Note in CHANGELOG and the user guide; compare old and new load in tests on sample plans. |
 | 5 | Notice change | D-76-7 moves the weekly notice to the chosen day. | Users used to the 7-day rule miss it. | Fallback kept for users with no rhythm; the rhythm row shows the next date. |
-| 6 | Scope | Four steps in one BRD is large. | Long build; CI coverage pressure. | Four phases, each shippable on its own; phase 3's shared rhythm (FR-76-42) is a Should and can move to a later BRD. |
-| 7 | Undo conflicts | An undo after 24 hours of other changes could archive items the user now relies on. | Lost work. | Undo only while nothing added has changed (FR-76-52); otherwise point to the vision map. |
+| 6 | Scope | Four steps in one BRD is large. | Long build; CI coverage pressure. | Four phases, each shippable on its own; the shared rhythm (FR-76-42) has moved to a later BRD. |
+| 7 | Undo conflicts | An undo after up to 7 days of other changes could archive items the user now relies on. | Lost work. | Undo only while nothing added has changed (FR-76-52); otherwise point to the vision map. |
 
 ---
 
@@ -375,12 +414,12 @@ start yet reuses the gap flow); phase 4 needs phases 1 to 3 (What this will crea
 
 ### Open questions
 
-| ID | Question | Proposed answer |
+| ID | Question | Answer (accepted 22 Dec 2026) |
 |---|---|---|
-| Q-76-1 | Who is the named product owner for sign-off? | `[TBC]` |
+| Q-76-1 | Who is the named product owner for sign-off? | `[TBC]`; does not hold up the build |
 | Q-76-2 | How many gaps per step? | Up to three |
 | Q-76-3 | Should Fill dates and Spread skip non-working days? | Yes, using the working days preference (FR-76-34) |
-| Q-76-4 | Is the shared rhythm (FR-76-42) in this release or a later one? | This release, as a Should |
+| Q-76-4 | Is the shared rhythm (FR-76-42) in this release or a later one? | A later BRD, to keep V76 smaller |
 | Q-76-5 | Are the KPI targets in Section 3 acceptable? | Confirm after the first 8 weeks of data |
 
 ---
@@ -428,4 +467,6 @@ start yet reuses the gap flow); phase 4 needs phases 1 to 3 (What this will crea
 | BRD 59, 60, 61, 62, 63 usability test before phase 1 | Moved to close-out | Build in full, then measure (product owner preference) |
 | BRD 62 FR-62-03 load window | Uses the V72.1 start date when set | Start dates did not exist when BRD 62 was drafted |
 | BRD 59 kind labels (Know-how, A skill…) | Replaced by the D-70-3 kind names with hints | One set of words across VMS (D-70-3) |
+| BRD 60 Q-60-2 (a new task order column) | Dropped; the existing `sort_order` is used (D-76-4) | Tasks already have an order (V36) |
+| BRD 63 D-63-1 (AI review on arrival), D-63-4 (24-hour Undo) | AI review on a tap; Undo for 7 days (D-76-8, D-76-10) | No extra AI cost; one Undo rule across VMS |
 | BRD 63 red/orange/grey groups | Colour on labels only | DESIGN.md |

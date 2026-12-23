@@ -233,20 +233,21 @@ Instead of the pages above, you can build the plan for one dream in a single gui
 6. Steps and Tasks show one goal at a time. The switcher at the top says "Goal 1 of 4" and marks the goals with
    something to fix. **Next goal** moves on.
 7. A step asks only for its title, owner, an optional date and **Needs several tasks**. **More details** holds
-   priority, hours, **Starts after**, resources, the kind of gap and **Who or what helps**. Helpers and risks for one
-   step are added there. The ones for the whole dream are under **Helpers and risks for this dream**.
-8. **When** lists everything without a date. **Suggest dates** spreads them inside each goal's date without moving
-   dates you set. Date conflicts and the week load are shown there too.
+   priority, hours and **Starts after** (any other step of the goal; steps that wait for each other are marked).
+   Each step ends with **Does this step have everything it needs?** Choose **Something is missing** to add a gap:
+   what kind, what exactly, could it stop the step, and who or what can help. See "Gaps and helpers in Build my plan
+   (V76)" at the end of this guide.
+8. **When** puts a date on every item, checks the plan against your weeks, and sets when you look back. See "When (V76)"
+   at the end of this guide.
 9. Problems show only once you reach their stage. **{count} to fix** opens **Things to fix**. Choose **Show me** to go
    straight to the field.
 10. Your draft saves as you work: the line says "Saving…", "Saved 10:42" or "Not saved." with **Try again**. If a save is
    still pending, leaving the page asks first. Leave and come back on any device within 14 days and it is still there.
    **⋯ → Discard draft** says exactly what will be removed and never touches your saved plan.
-11. **Check and add** sums up what will be added. It shows **Must fix** (with **Show me** and one-click fixes),
-   **Worth a look** (with **Accept** or **Accept all**) and **Advice**. **Add plan** stays off until Must fix is clear.
-   Everything is added together, or nothing is.
-12. **Plan added** shows what was added, **Undo**, and next steps: see it on the vision map, open the plan checklist,
-   write to new contacts, or **Build more**, which starts an empty draft at Goals.
+11. **Check and add** says what will be created and changed, and lists what to look at before you add. See "Check and add
+   (V76)" at the end of this guide. Everything is added together, or nothing is.
+12. **Plan added** shows what was added, **Undo** (for 7 days), and next steps: see it on the vision map, open the plan
+   checklist, write to new contacts, or **Build more**, which starts an empty draft at Goals.
 13. One plan session can use up to 15 AI requests (an admin can change this). The number left is in the tooltip on the
    progress line. After that the guide carries on with the questions at each stage.
 
@@ -1774,3 +1775,86 @@ last 8 weeks.
 In **Account**, you can turn on a morning, an evening and a Sunday review reminder (all off at first). Under **Export
 your data**, **Download my data** also comes **As CSV files (zip)** or **As a PDF**, and the Excel export includes the
 new sheets.
+
+## Gaps and helpers in Build my plan (V76)
+
+A **step** is an action. A **gap** is something a step needs that you don't have yet. A **helper** is a person or
+thing that can fill a gap.
+
+1. In **Steps**, at the end of a step, answer **Does this step have everything it needs?** You can leave it unanswered.
+2. **Something is missing** opens the gap (a sheet from the bottom on a phone). Choose the kind, write **What
+   exactly?**, and say whether it could stop the step. A step can have up to three gaps.
+3. **Who or what can help?** says who usually helps with that kind of gap, then lists your own partners and helpers
+   that fit. Search for others, or add a new person, organisation, book, course, tool or other. If the name is already
+   in your lists, **Use it** picks the one you have. A gap can have up to 10 helpers.
+4. The step then shows one line, such as "Missing: Money · could stop it · 2 helpers".
+5. With AI on, **Suggest helpers** gives ideas for one gap, and **Find gaps in these steps** looks at all the steps of
+   the goal. Approve, edit or remove each suggested gap; one you have not approved is not added to your plan. Your fear
+   journal is used only when you tick the box, for that request only.
+6. Under the steps, say whether the goal will be met when they are done. **Not yet** offers to add or suggest a step.
+7. **Gaps and help for this dream** lists every gap. Tick **No helper yet** to see what still needs one, and choose a
+   row to open it. **More** holds helpers for the whole dream.
+
+When you add the plan, each gap becomes an open obstacle on its step, with its helpers marked **To ask**. A new person
+or organisation is added to your partners as **To contact**; anything else new is added to your helpers. **Undo** on the
+Plan added screen archives what was made and leaves the partners and helpers you already had.
+
+A draft you started earlier opens with its risks and resources as gaps on the steps. A risk that had no step asks for one.
+
+### Tasks (V76)
+
+1. **Tasks** shows one step at a time. Steps that need tasks come first. A simple step says **Break into tasks**; you can
+   do this for a step already in your plan too. It becomes a complex step when you add the plan.
+2. Type under **One task per line** and press Enter, or paste a list of up to 20 lines. A step can have 40 new tasks.
+3. Below each task choose its owner, date, hours and priority. **Confirm owner** means the AI thinks someone else does this
+   task; choose who. If a date is after the step's date, the task says so and offers the step's date.
+4. The **⋮** menu holds the rest: **Can't start yet**, move, merge, notes and **Remove**. Remove can be undone for 10 seconds.
+5. **Can't start yet** asks what is missing, as for a step. When you add the plan, the task is Blocked for that reason and
+   shows in Today's Stuck group.
+6. "This might be two tasks" is only a hint. **Split** makes two; **It's one task** hides it.
+7. With AI on, **Suggest tasks for {n} steps without tasks** works through the steps one by one. You can cancel at any time.
+8. Say whether the step is done when its tasks are. **Next step without tasks** goes to the next one.
+
+Tasks keep this order on the vision map, in the step's record, and on the **Tasks** page when it shows one step.
+
+### When (V76)
+
+**Dates** lists your dream, goals, steps and tasks in order. A date already in your plan is locked here; change it on the
+Timeline after adding.
+
+1. A row with a problem says what is wrong and offers a fix, such as **Use {date}**, **Move to {date}** or **Pick a date**.
+   Turn on **Problems only** to see just those rows.
+2. **Suggest dates** fills only the empty dates. **Fix all** also moves dates that do not fit. Both show every change first;
+   nothing changes until **Apply**, and **Undo** stays for 10 seconds.
+3. A later date for the dream itself always asks first, because it changes the dream at once.
+
+**Your weeks and reviews** checks the plan against your time.
+
+1. Set **Hours a week** and **Days you work on your plans**. They are saved to your account, used on Today too, and also
+   found in Account settings under **Time for your plans**.
+2. The chart shows the hours of each week: what is already in your plan and what is new. The dashed line is your hours.
+   **Show as a table** gives the same numbers. An item's hours are spread from its start to its due date.
+3. Items without hours or a date are not in the chart. **Add hours** lists them on Tasks; **Add dates** shows them above.
+4. When a week is too full: **Spread the work**, **Give me more time** (a later dream date), **I have more hours**, or
+   **It's fine as it is**.
+5. Choose your reviews: daily, weekly, monthly (a day from 1 to 28, or the last day) and quarterly. Each says where it shows
+   and when it is next. Reminder emails are turned on in Settings, not here.
+
+Today's weekly review notice now comes on the day you chose. Without a chosen day it still comes after 7 days.
+
+### Check and add (V76)
+
+1. **What this will create** counts the goals, steps, tasks, obstacles, helpers and new contacts. Choose a count to see the
+   names. **What this changes** shows only when something already in your plan will change.
+2. **Before you add** is one list, in the order of your plan:
+   - **Needs fixing** has to be fixed first. Use the fix on the item, or **Show me** to open it.
+   - **Your call** is yours to decide: fix it, or choose **Keep as is**. If you change a kept item later, it asks again.
+   - **Ideas** never hold you back. **Add a helper** and **Make it fit** take you to the right place.
+3. When you open an item from here, **Back to Check and add** brings you back.
+4. With AI on, **Ask AI to look** gives more ideas, marked **AI suggestion**. It runs only when you choose it.
+5. If **Add plan** can't be pressed, the reason is beside it. Choose the reason to go to those items.
+
+**Undo for 7 days.** After adding, **Undo** is on the Plan added screen, and for 7 days on the dream's page and in Build my
+plan. It archives what was added and puts back what was changed. Once something in that plan has changed, Undo is refused, and
+you can archive items one by one on the vision map. If the Dream Coach made the dream for this plan, choose **Undo all** to
+archive the dream too, or **Undo plan only** to keep it.

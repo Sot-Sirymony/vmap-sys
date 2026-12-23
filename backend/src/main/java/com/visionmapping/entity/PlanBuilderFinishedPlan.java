@@ -49,4 +49,11 @@ public class PlanBuilderFinishedPlan {
 
     @Column(name = "session_key", length = 36)
     private String sessionKey;
+
+    /** V76 (FR-76-52): what the add made and changed, as JSON (PlanUndoService.AddedItems); empty before V76. */
+    @Column(name = "added_items", columnDefinition = "text")
+    private String addedItems;
+
+    @Column(name = "undone_at")
+    private Instant undoneAt;
 }

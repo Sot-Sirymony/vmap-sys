@@ -7,7 +7,6 @@ import { getChainAssessments } from '../../api/chainAssessmentApi';
 import { updateDream } from '../../api/dreamApi';
 import type { ChainAssessment, DraftIssue, Dream, PlanDraftContent } from '../../types/vision';
 import { ClarifyStage } from './ClarifyStage';
-import { DatesStage } from './DatesStage';
 import { InnerStage, chainsToWatch } from './InnerStage';
 import { type DraftUpdate, addSteps, addTask, applyParentDateFix, currentStage, emptyGoal, emptyStep, emptyTask } from './draftModel';
 
@@ -85,31 +84,6 @@ describe('Build my plan, V31 v1 step 2', () => {
     expect(screen.getByRole('button', { name: 'See my result' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(screen.queryByRole('button', { name: 'See my result' })).not.toBeInTheDocument();
-  });
-
-  it('lists date conflicts with both fixes and moves the dream through the page (DC-FR-41, DC-FR-42)', async () => {
-    const issues: DraftIssue[] = [
-      { kind: 'TASK_AFTER_STEP', itemType: 'TASK', itemKey: 't1', parentKey: 's1', itemTitle: 'Table', problem: 'This task is due after its step.',
-        fixAction: 'SET_DATE', fixValue: '2027-04-20', fromAi: false, rule: 'R-04', level: 'MUST',
-        altFixAction: 'MOVE_PARENT_DATE', altFixValue: '2027-04-25' },
-      { kind: 'GOAL_AFTER_DREAM', itemType: 'GOAL', itemKey: 'g1', itemTitle: 'Prepare a concept note', problem: 'This goal is due after its dream.',
-        fixAction: 'SET_DATE', fixValue: '2027-03-31', fromAi: false, rule: 'R-04', level: 'MUST',
-        altFixAction: 'MOVE_DREAM_DATE', altFixValue: '2027-05-31' },
-      { kind: 'GAP_NO_KIND', itemKey: 's1', problem: 'Not a date issue', fromAi: false, rule: 'R-06', level: 'SHOULD' },
-    ];
-    const onMoveDreamDate = vi.fn().mockResolvedValue(undefined);
-    // V53: the page runs the rule check once and passes it down.
-    const check = { report: { version: 'v', issues }, issues, current: true, checking: false, error: '' };
-    render(<Harness initial={draft()}>{(_content, change) => (
-      <DatesStage onChange={change} check={check} onMoveDreamDate={onMoveDreamDate} />
-    )}</Harness>);
-
-    expect(screen.getByText('This task is due after its step.')).toBeInTheDocument();
-    expect(screen.queryByText('Not a date issue')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^Move the parent to/ }));
-    expect(current().goals[0].steps[0].targetDate).toBe('2027-04-25');
-    await userEvent.click(screen.getByRole('button', { name: /^Move the dream to/ }));
-    expect(onMoveDreamDate).toHaveBeenCalledWith('2027-05-31');
   });
 
   it('edits the dream in place on Your dream, saving when the field is left (DC-FR-18, FR-56-02)', async () => {

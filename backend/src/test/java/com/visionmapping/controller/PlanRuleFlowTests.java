@@ -163,9 +163,9 @@ class PlanRuleFlowTests {
         assertThat(saved.get("blocker_reason")).isEqualTo("Waiting for a library card");
     }
 
-    /** AC-31-05, AC-31-15, AC-31-16, AC-31-17: SHOULD fails warn but do not block; accepted ones are counted; the gap kind is saved. */
+    /** AC-31-05, AC-31-15, AC-31-16, AC-31-17: SHOULD items need the user's yes; accepted ones are counted; the gap kind is saved. */
     @Test
-    void shouldFailsWarnAndAreCountedWhenAccepted() throws Exception {
+    void shouldItemsNeedAYesAndAreCounted() throws Exception {
         String user = register(email("should"));
         long dreamId = dream(user);
         Map<String, Object> noKind = step("s1", "Draft methodology", TODAY.plusWeeks(2), List.of());
@@ -184,16 +184,21 @@ class PlanRuleFlowTests {
         assertThat(issue(check, "TOO_MANY_GOALS").get("level").asString()).isEqualTo("SHOULD");
         assertThat(issue(check, "GAP_NO_KIND").get("rule").asString()).isEqualTo("R-06");
         JsonNode helper = issue(check, "GAP_NO_HELPER");
-        assertThat(helper.get("level").asString()).isEqualTo("SHOULD");
+        // V76 (FR-76-15): no helper yet is advice, never a fail.
+        assertThat(helper.get("level").asString()).isEqualTo("INFO");
         assertThat(helper.get("itemKey").asString()).isEqualTo("s2");
         assertThat(issue(check, "MISSING_RESOURCE").get("level").asString()).isEqualTo("INFO");
 
-        JsonNode added = read(add(user, dreamId, Map.of("acceptedShould", List.of("R-02", "R-06"))).andExpect(status().isCreated()));
+        // V76 (FR-76-50): every item needs its own yes; a rule code still means all items of that rule.
+        add(user, dreamId, Map.of("acceptedShould", List.of("R-02", "R-06"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Fix or keep this before adding: ")));
+        JsonNode added = read(add(user, dreamId, Map.of("acceptedShould", List.of("R-02", "R-06"),
+                "acceptedItems", List.of(Map.of("rule", "R-05", "kind", "INNER_SKIPPED", "itemKey", "inner")))).andExpect(status().isCreated()));
         assertThat(added.get("goalIds")).hasSize(6);
         assertThat(jdbcTemplate.queryForObject("select gap_kind from vision_steps where title = 'Run the analysis' and user_id = "
                 + "(select id from app_users where email = ?)", String.class, emailOf(user))).isEqualTo("KNOWLEDGE");
         assertThat(jdbcTemplate.queryForObject("select count(*) from plan_check_events where dream_id = ? and at_save = true and accepted = true",
-                Integer.class, dreamId)).isEqualTo(2);
+                Integer.class, dreamId)).isEqualTo(3);
 
         // Only R-01 to R-08 can be accepted.
         add(user, dream(user), Map.of("acceptedShould", List.of("R-99"))).andExpect(status().isBadRequest());
@@ -332,10 +337,9 @@ class PlanRuleFlowTests {
 
     private ResultActions add(String token, long dreamId, Object body) throws Exception {
         MockHttpServletRequestBuilder request = post("/api/ai/plan/drafts/" + dreamId + "/add").header("Authorization", "Bearer " + token);
-        if (body != null) {
-            request = request.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body));
-        }
-        return mockMvc.perform(request);
+        // V76 (FR-76-50): without a body of its own, a test keeps every SHOULD item as it is.
+        Object kept = body == null ? Map.of("acceptedShould", List.of("R-02", "R-05", "R-06", "R-07")) : body;
+        return mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(kept)));
     }
 
     private void saveDraft(String token, long dreamId, List<Map<String, Object>> goals, List<Map<String, Object>> helpers,
