@@ -96,6 +96,9 @@ class AccessControlSweepTests {
             // V21: the second step of signing in happens before a session exists.
             "POST /api/auth/two-factor/verify",
             "POST /api/auth/two-factor/resend",
+            // V91: signing in with a fingerprint or face device happens before a session exists.
+            "POST /api/auth/biometric/options",
+            "POST /api/auth/biometric/verify",
             "GET /api/ui-text",
             "GET /api/shared-plans/{token}",
             "GET /api/public/reports/{token}",
@@ -171,6 +174,9 @@ class AccessControlSweepTests {
 
     @Autowired
     private com.visionmapping.repository.TrustedDeviceRepository trustedDeviceRepository;
+
+    @Autowired
+    private com.visionmapping.repository.UserPasskeyRepository userPasskeyRepository;
 
     @Autowired
     private ChainWeekActionRepository chainWeekActionRepository;
@@ -269,6 +275,9 @@ class AccessControlSweepTests {
                 .user(owner).tokenHash(UUID.randomUUID().toString().replace("-", "") + "00000000000000000000000000000000")
                 .label("Chrome on Windows").createdAt(java.time.Instant.now()).lastUsedAt(java.time.Instant.now())
                 .expiresAt(java.time.Instant.now().plus(java.time.Duration.ofDays(30))).build()).getId());
+        // V91 FR-91-21: a fingerprint or face device, which only its owner may rename or remove.
+        ownerIds.put("account/biometric-devices", userPasskeyRepository.save(com.visionmapping.entity.UserPasskey.builder()
+                .user(owner).credentialId(UUID.randomUUID().toString()).publicKey("not-a-key").name("Phone").build()).getId());
         // V19 RM-NFR-01: a saved Management Report.
         create("reports/saved", Map.of("dreamId", dreamId));
         // V19 phase 4: the report is finalised so it can have a share link to probe.
@@ -718,6 +727,10 @@ class AccessControlSweepTests {
                 case "issue-reports", "inner-blockers" -> "RESOLVED";
                 default -> "IN_PROGRESS";
             }));
+        }
+        // V91 (FR-91-21): renaming another person's fingerprint or face device.
+        if (pattern.startsWith("/api/account/biometric-devices/")) {
+            return json(Map.of("name", "Not mine"));
         }
         // V84 (FR-84-10): Approve all on another user's conversation, with two of that user's cards.
         if (pattern.endsWith("/approvals/approve-all")) {

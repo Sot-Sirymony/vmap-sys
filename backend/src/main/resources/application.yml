@@ -193,6 +193,13 @@ app:
     enabled: ${STEP_UP_ENABLED:true}
     # The code HMAC key (SV-NFR-01). Defaults to the JWT secret, which production already requires.
     secret: ${STEP_UP_SECRET:${app.security.jwt-secret}}
+  # V91 (BRD 91.0.0, FR-91-11, L-3): biometric sign-in with passkeys. Off until both are set and valid.
+  # WEBAUTHN_RP_ID is the full host name passkeys are tied to (for example vision-mapping-frontend.onrender.com;
+  # never the shared onrender.com). WEBAUTHN_ORIGINS lists the https site addresses, comma-separated.
+  webauthn:
+    rp-id: ${WEBAUTHN_RP_ID:}
+    origins: ${WEBAUTHN_ORIGINS:}
+    rp-name: ${WEBAUTHN_RP_NAME:Vision Map}
   # V14 (BRD 14.0.0, GA-FR-01): Sign in with Google. Off until both the client
   # ID and the client secret are set (GA-FR-02). The secret is set in the Render
   # dashboard and never committed (GA-SEC-12). The redirect URI must match the
@@ -447,6 +454,10 @@ app:
   # V20: most tests are not about "Verify it's you"; StepUp*Tests switch it on.
   step-up:
     enabled: false
+  # V91: passkeys tied to localhost, so the biometric tests can run; both switches still start off.
+  webauthn:
+    rp-id: localhost
+    origins: http://localhost:5173
   # The timers that run every hour or more often are off ("-"): one going off in the middle of a run sent another
   # test's reminder. The tests call the jobs themselves; TestTimersOffTests checks this.
   reminders:

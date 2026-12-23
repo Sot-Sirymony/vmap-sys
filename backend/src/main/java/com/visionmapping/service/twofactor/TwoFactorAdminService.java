@@ -58,6 +58,8 @@ public class TwoFactorAdminService {
     private final SecurityEventService securityEvents;
     private final Clock clock;
     private final PermissionService permissions;
+    /** V91 (FR-91-36, FR-91-37): the device count column, and a reset also removes the devices. */
+    private final com.visionmapping.service.passkey.BiometricAdminService biometricAdmin;
 
     /** TF-FR-36: admins and coaches first, then anyone else with two-step sign-in on. */
     @Transactional(readOnly = true)
@@ -78,12 +80,19 @@ public class TwoFactorAdminService {
                     .filter(user -> listed.add(user.getId()))
                     .forEach(people::add);
         }
+        // V91 (FR-91-36): anyone with a fingerprint or face device, so an admin can find them to remove it.
+        java.util.Set<Long> shown = new java.util.HashSet<>(people.stream().map(AppUser::getId).toList());
+        appUserRepository.findAllById(biometricAdmin.peopleWithDevices()).stream()
+                .filter(user -> shown.add(user.getId()))
+                .sorted(Comparator.comparing(AppUser::getFullName))
+                .forEach(people::add);
+        Map<Long, Long> devices = biometricAdmin.deviceCounts(people.stream().map(AppUser::getId).toList());
         return people.stream().map(user -> {
             Optional<UserTwoFactor> found = Optional.ofNullable(settings.get(user.getId()));
             Instant due = requirement.requiredFor(user) ? user.getTwoFactorDueAt() : null;
             return new TwoFactorReportRow(user.getId(), user.getFullName(), user.getEmail(), user.getRole(),
                     found.isPresent(), found.map(value -> value.getMethod().name()).orElse(null), due,
-                    found.isEmpty() && due != null && !due.isAfter(now));
+                    found.isEmpty() && due != null && !due.isAfter(now), devices.getOrDefault(user.getId(), 0L));
         }).toList();
     }
 
@@ -108,6 +117,8 @@ public class TwoFactorAdminService {
         settingsRepository.deleteById(userId);
         recoveryRepository.deleteByUserId(userId);
         trustedDevices.removeAll(userId, "reset by an admin");
+        // V91 (FR-91-37): a reset also removes the person's fingerprint or face devices.
+        biometricAdmin.removeAfterTwoFactorReset(person, reason);
         authSessionService.endAllSessions(userId, SESSION_REASON);
         // The queries above clear the persistence context, so the account is read again before it changes.
         person = appUserRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("Person not found."));

@@ -835,6 +835,7 @@ export function GoalsPage() {
       ) : null}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
+          boardKey="goals"
           items={filteredGoals}
           columns={statusOptions}
           statusOf={(goal) => goal.status}

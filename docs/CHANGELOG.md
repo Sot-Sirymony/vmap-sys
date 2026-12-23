@@ -17,10 +17,30 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 91.0.0 — Biometric sign-in: fingerprint or face with passkeys (phases 2 to 6 built; real devices, roll-out, UAT and Khmer review to do)
+
+Implements [BRD 91.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v91.0.0.md) on the answers to D-91-1 to D-91-8
+(each the recommended option). New library `spring-security-webauthn` (WebAuthn4J underneath). Migration `V175`. Both
+switches start **Off**.
+
+- **Phase 2, switches (FR-91-07 to FR-91-16):** *Biometric sign-in* and *Let other users use it* on Security access, with
+  counts, "Verify it's you" and a reason. Off ends the sessions it covered. Cannot be turned on until `WEBAUTHN_RP_ID`
+  and `WEBAUTHN_ORIGINS` are valid.
+- **Phase 3, devices (FR-91-17 to FR-91-23):** add (fresh code), rename and remove devices under Settings → Security; up
+  to 10; email notices; removing a device ends its sessions.
+- **Phase 4, sign-in (FR-91-24 to FR-91-32):** a button (everyone) or an Admin link on Sign In; no email and no two-step
+  code; copied devices refused; failed attempts never lock a password; one "Sign in faster next time?" offer.
+- **Phase 5, "Verify it's you" (FR-91-33 to FR-91-35):** a saved device instead of a code, tied to one action and session;
+  not for confirming a reminder address.
+- **Phase 6, admin help and catalogue (FR-91-36 to FR-91-42):** device counts and **Remove** on Two-step sign-in; a reset
+  removes devices too; the password notice counts devices; AN-F03 and AN-M03 partly, AN-M04 in VMS.
+
+---
+
 ## 90.0.0 — Many changes at once: one table, saved in the background, tried again, never twice (built; awaiting UAT, a run with the real Claude and Khmer review)
 
 Implements [BRD 90.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v90.0.0.md) on option A of D-90-1 to D-90-7;
-the differences are in the BRD's build note. No new library or service. Migration `V174`.
+the differences are in the BRD's build note. No new library or service. Migration `V176`.
 
 - **Phase 1, measured:** 24 batch cases with a stand-in for Claude. Before: 111 of 363 items saved (31%). After: 351 of
   363, which is every valid item, with one approval each.
@@ -33,6 +53,28 @@ the differences are in the BRD's build note. No new library or service. Migratio
 - **Phase 5, from Claude:** `start_plan_batch`, `get_plan_batch`, `retry_plan_batch` and `cancel_plan_batch`; `request_id` on
   every change; every error says if it is worth trying again, and when.
 - **Phase 6, watching it:** weekly counts for the admin, withheld below 10 people.
+
+---
+
+## 88.0.0 — A wider, calmer Tasks board (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 88.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v88.0.0.md) on the answers to D-88-1 to D-88-5
+(all option A); the measurements and differences are in the BRD's build note. Frontend only: no API change, no migration,
+no new library. The phone board (under 600 px) is as in V86.
+
+- **Phase 2, wider columns, full titles (FR-88-01 to FR-88-05):** on all eight boards an open column is at least 260 px
+  and a title shows in full. A long step name no longer pushes the card's content past its edge, which was what cut the
+  titles.
+- **Phase 3, calmer cards (FR-88-06 to FR-88-11):** status and ⋮ on one line; step and due date on one line with the
+  full Goal › Step path in a tooltip; **Get help** and **Break it down** side by side. A blocked card is 31% to 44%
+  shorter in Modern. The card is now `components/tasks/TaskBoardCard.tsx`.
+- **Phase 4, fold and reach (FR-88-12 to FR-88-21):** a column folds into a 44 px strip with its name and count and still
+  takes a dropped card; the choice is kept per board on the device. On Tasks, Completed and Paused start folded. A soft
+  edge and a round button show where more columns are. A card moved from its status menu is scrolled to and highlighted.
+- **Phase 5, a shorter Completed column (FR-88-22 to FR-88-25):** the 20 most recently completed tasks, then **Show all**.
+- Khmer drafts (`docs/km-review-v88.csv`), `e2e/taskBoardV88.e2e.ts` and `docs/UAT_V88.md`.
+
+---
 
 ## 87.0.0 — Reminders you can use: your language, one message, one press, and on your phone (built and verified; awaiting UAT and Khmer review)
 

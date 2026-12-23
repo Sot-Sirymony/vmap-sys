@@ -69,9 +69,9 @@ abstract class PlanBatchTestSupport {
         String adminEmail = email("admin");
         admin = register(adminEmail);
         jdbcTemplate.update("update app_users set role = 'ADMIN' where email = ?", adminEmail);
-        jdbcTemplate.update("update ai_settings set model = 'claude-opus-5-5', monthly_budget_usd = 20.00, daily_message_limit = 50");
+        jdbcTemplate.update("update ai_settings set monthly_budget_usd = 20.00, daily_message_limit = 50");
         send(put("/api/admin/ai-settings/api-key"), admin, Map.of("apiKey", "sk-ant-api03-test-key-0000000000wxyz")).andExpect(status().isOk());
-        send(put("/api/admin/ai-settings"), admin, Map.of("enabled", true, "model", "claude-opus-5-5", "monthlyBudgetUsd", 20,
+        send(put("/api/admin/ai-settings"), admin, Map.of("enabled", true, "model", jdbcTemplate.queryForObject("select model from ai_settings where id = 1", String.class), "monthlyBudgetUsd", 20,
                 "assistantToolsOn", true)).andExpect(status().isOk());
     }
 
@@ -95,8 +95,8 @@ abstract class PlanBatchTestSupport {
     protected JsonNode plan(Person person, List<Map<String, Object>> rows) throws Exception {
         when(session.next(any())).thenReturn(
                 new ClaudeClient.ToolStep("", List.of(new ClaudeClient.ToolUse("p" + System.nanoTime(), "preview_plan_changes",
-                        Map.of("changes", rows))), "claude-opus-5-5", 10, 10, false, false),
-                new ClaudeClient.ToolStep("Here is the plan.", List.of(), "claude-opus-5-5", 10, 10, false, false));
+                        Map.of("changes", rows))), "test-model", 10, 10, false, false),
+                new ClaudeClient.ToolStep("Here is the plan.", List.of(), "test-model", 10, 10, false, false));
         JsonNode turn = read(send(post("/api/ai/chat"), person.token(), Map.of("message", "Add these", "language", "en"))
                 .andExpect(status().isOk()));
         JsonNode table = turn.at("/assistant/batch");

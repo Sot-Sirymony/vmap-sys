@@ -140,7 +140,7 @@ RC-1 to RC-10 in section 1. Two more found on the way:
 
 | ID | Deliverable |
 |---|---|
-| DL-90-1 | Migration `V174__plan_batches.sql` (number checked at build time): `plan_batches`, `plan_batch_items` |
+| DL-90-1 | Migration `V176__plan_batches.sql` (V174 at first; V175 went to V91): `plan_batches`, `plan_batch_items` |
 | DL-90-2 | `service/batch/PlanBatchService` (plan, approve, cancel, retry), `PlanBatchWorker` (claims and runs items), `PlanBatchErrors` (error kinds) |
 | DL-90-3 | Assistant loop changes: gather changes into one batch card, parallel lookups, refusals never dropped, longer steps |
 | DL-90-4 | Chat batch card and progress card (frontend), with live updates |

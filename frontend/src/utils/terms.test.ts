@@ -10,6 +10,7 @@ const STUCK_SCREENS = [
   'components/vision-map/VisionMapTree.tsx',
   'components/record-detail/RecordDetail.tsx',
   'pages/TasksBoardPage.tsx',
+  'components/tasks/TaskBoardCard.tsx',
 ];
 
 describe('shared terms (FR-71-17)', () => {

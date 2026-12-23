@@ -144,6 +144,9 @@ public class AccountService {
             // V14 (GA-FR-32): Google links and any open hand-off codes.
             "oauth_handoffs",
             "external_identities",
+            // V91: one-time passkey challenges (they point at sessions, so first) and saved devices.
+            "webauthn_challenges",
+            "user_passkeys",
             "step_up_challenges",
             "auth_sessions",
             "issue_reports",

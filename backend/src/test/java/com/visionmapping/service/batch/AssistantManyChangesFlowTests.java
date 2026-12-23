@@ -164,10 +164,10 @@ class AssistantManyChangesFlowTests extends PlanBatchTestSupport {
     }
 
     private static ToolStep step(String text, List<ToolUse> uses) {
-        return new ToolStep(text, uses, "claude-opus-5-5", 10, 10, false, false);
+        return new ToolStep(text, uses, "test-model", 10, 10, false, false);
     }
 
     private static ToolStep cut(List<ToolUse> uses) {
-        return new ToolStep("", uses, "claude-opus-5-5", 10, 10, false, true, true);
+        return new ToolStep("", uses, "test-model", 10, 10, false, true, true);
     }
 }

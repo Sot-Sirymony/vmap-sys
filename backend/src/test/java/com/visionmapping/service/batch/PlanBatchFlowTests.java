@@ -164,7 +164,7 @@ class PlanBatchFlowTests extends PlanBatchTestSupport {
         JsonNode table = plan(person, tasks(person, 2));
         reset(claudeClient);
         when(claudeClient.send(anyString(), anyString(), anyString(), anyList()))
-                .thenReturn(new ClaudeClient.Reply("Both tasks are in your plan.", "claude-opus-5-5", 10, 5, false, false));
+                .thenReturn(new ClaudeClient.Reply("Both tasks are in your plan.", "test-model", 10, 5, false, false));
         approve(person, table);
         worker.drain();
         worker.drain();
