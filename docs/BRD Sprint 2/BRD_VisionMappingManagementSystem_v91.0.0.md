@@ -28,8 +28,9 @@
 > - `pages/SecurityAccessPage.tsx` (386 lines), `pages/LoginPage.tsx` (156), `utils/securityCatalogue.ts`,
 >   `utils/securityRules.ts`; decisions D-24-1 to D-24-6 in `versions/BRD_V24.md`; Q-08 in `versions/BRD_V21.md`
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v91.0.0 · **Status:** Draft; decisions D-91-1 to D-91-8 waiting
-> for the product owner · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v91.0.0 · **Status:** Decisions D-91-1 to D-91-8 answered by the
+> product owner (each with the recommended option, section 5.3); phases 2 to 6 built on branch `mony69-agent-1` (see the
+> build note in section 9). Phase 1 (real devices) and phase 7 (roll-out) still to do · **Date:** 23 Dec 2026
 
 ---
 
@@ -174,14 +175,14 @@ V91 answers it.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-91-1 | How fine is "whether other users are allowed"? | **A.** One switch: all people who are not Admins, yes or no. **B.** A list of roles. **C.** A setting per person. | **A**: exactly the request, easy to understand and test; **B** can be added later without redoing A | |
-| D-91-2 | One switch for all biometrics, or one per kind? | **A.** One switch. **B.** Five switches. | **A**: a website cannot see which kind was used, so **B** would show switches that do nothing | |
-| D-91-3 | The device's PIN instead of a finger or face? | **A.** Accept it, and say so on the page. **B.** Refuse it. | **A**: VMS cannot detect it, so **B** cannot be built on normal devices | |
-| D-91-4 | Does biometric sign-in still ask for the two-step code? | **A.** No: it already proves the device and the person. The person must still set up two-step sign-in if their role requires it, because their password still works. **B.** Yes, always ask. | **A**: **B** makes the safest way in the slowest one | |
-| D-91-5 | When a switch is turned off, what happens to people's devices? | **A.** Sessions opened with biometrics end; saved devices are kept but do not work, and work again if the switch is turned back on. **B.** Delete the saved devices. | **A**: a short pause does not make everyone set up again. Admins can still remove devices | |
-| D-91-6 | Which web address will VMS keep? | **A.** Choose VMS's own domain and move to it **before** switch 2 is turned on. **B.** Start on the `onrender.com` address; people add their devices again after a later move. | **A** if a move is planned within a year; otherwise **B** | |
-| D-91-7 | The new library `spring-security-webauthn`? | **A.** Yes. **B.** No (V91 stops). | **A**: official part of the framework VMS already uses | |
-| D-91-8 | Does switch 1 Off also stop Admins? | **A.** Yes: off means off for everybody; Admins use their password. **B.** Admins keep it, as D-24-5 does for the other methods. | **A**: a "disable globally" switch must work fully, for example if a flaw is found. D-24-5 keeps its purpose: no Admin is locked out | |
+| D-91-1 | How fine is "whether other users are allowed"? | **A.** One switch: all people who are not Admins, yes or no. **B.** A list of roles. **C.** A setting per person. | **A**: exactly the request, easy to understand and test; **B** can be added later without redoing A | **A** (recommended; chosen by the product owner) |
+| D-91-2 | One switch for all biometrics, or one per kind? | **A.** One switch. **B.** Five switches. | **A**: a website cannot see which kind was used, so **B** would show switches that do nothing | **A** (recommended; chosen by the product owner) |
+| D-91-3 | The device's PIN instead of a finger or face? | **A.** Accept it, and say so on the page. **B.** Refuse it. | **A**: VMS cannot detect it, so **B** cannot be built on normal devices | **A** (recommended; chosen by the product owner) |
+| D-91-4 | Does biometric sign-in still ask for the two-step code? | **A.** No: it already proves the device and the person. The person must still set up two-step sign-in if their role requires it, because their password still works. **B.** Yes, always ask. | **A**: **B** makes the safest way in the slowest one | **A** (recommended; chosen by the product owner) |
+| D-91-5 | When a switch is turned off, what happens to people's devices? | **A.** Sessions opened with biometrics end; saved devices are kept but do not work, and work again if the switch is turned back on. **B.** Delete the saved devices. | **A**: a short pause does not make everyone set up again. Admins can still remove devices | **A** (recommended; chosen by the product owner) |
+| D-91-6 | Which web address will VMS keep? | **A.** Choose VMS's own domain and move to it **before** switch 2 is turned on. **B.** Start on the `onrender.com` address; people add their devices again after a later move. | **A** if a move is planned within a year; otherwise **B** | **A** (recommended; chosen by the product owner): the final address is chosen before switch 2 is turned on |
+| D-91-7 | The new library `spring-security-webauthn`? | **A.** Yes. **B.** No (V91 stops). | **A**: official part of the framework VMS already uses | **A** (recommended; chosen by the product owner) |
+| D-91-8 | Does switch 1 Off also stop Admins? | **A.** Yes: off means off for everybody; Admins use their password. **B.** Admins keep it, as D-24-5 does for the other methods. | **A**: a "disable globally" switch must work fully, for example if a flaw is found. D-24-5 keeps its purpose: no Admin is locked out | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 

@@ -17,6 +17,13 @@ public enum SecurityEventType {
     GOOGLE_SIGN_IN_SUCCEEDED,
     GOOGLE_SIGN_IN_FAILED,
     GOOGLE_LINKED,
+    // V91 biometric sign-in (passkeys): never a key, challenge or signature
+    BIOMETRIC_DEVICE_ADDED,
+    BIOMETRIC_DEVICE_REMOVED,
+    BIOMETRIC_DEVICE_REMOVED_BY_ADMIN,
+    BIOMETRIC_SIGN_IN_SUCCEEDED,
+    BIOMETRIC_SIGN_IN_FAILED,
+    BIOMETRIC_KEY_SUSPECT,
     // V21 two-factor sign-in (TF-NFR-05): never a code, secret or token
     TWO_FACTOR_ENABLED,
     TWO_FACTOR_DISABLED,
