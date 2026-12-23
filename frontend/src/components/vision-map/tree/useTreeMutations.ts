@@ -171,6 +171,52 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     }, tr('Unable to reorder.'));
   }
 
+  /**
+   * V85 (FR-85-15): Move up or Move down by one place among the siblings, with
+   * Undo in the toast; the touch way to do what drag and drop does.
+   */
+  async function moveBy(kind: 'goal' | 'step' | 'task', parentId: number, siblingIds: number[], id: number, delta: 1 | -1) {
+    const from = siblingIds.indexOf(id);
+    const target = siblingIds[from + delta];
+    if (from === -1 || target === undefined) return false;
+    const saved = await reorder(kind, parentId, siblingIds, id, target);
+    if (saved) {
+      const moved = [...siblingIds];
+      moved.splice(from, 1);
+      moved.splice(from + delta, 0, id);
+      showToast(delta < 0 ? tr('Moved up.') : tr('Moved down.'), {
+        action: { label: tr('Undo'), onClick: () => void reorder(kind, parentId, moved, id, target) },
+        duration: 8000,
+      });
+    }
+    return saved;
+  }
+
+  /** V85 (FR-85-15): Move to… puts a step under another goal, or a task under another step, at the end. */
+  async function moveTo(kind: 'step' | 'task', id: number, parentId: number, parentTitle: string) {
+    const saved = await run(keyOf(kind, id), async () => {
+      if (kind === 'step') {
+        const found = step(id);
+        if (!found) return;
+        const last = steps.filter((item) => item.goalId === parentId).reduce((max, item) => Math.max(max, item.sequenceNumber), 0);
+        await updateStep(token, id, { ...stepRequest(found), goalId: parentId, sequenceNumber: last + 1 });
+      } else {
+        const found = task(id);
+        if (found) await updateTask(token, id, { ...taskRequest(found), stepId: parentId });
+      }
+    }, tr('Unable to move it.'), true);
+    if (saved) showToast(tr('Moved to "{title}".', { title: parentTitle }));
+    return saved;
+  }
+
+  /** V85 (FR-85-13): Blocked on a phone asks for the reason in the same sheet, and saves both together. */
+  async function blockWithReason(id: number, reason: string) {
+    return run(keyOf('task', id), async () => {
+      const found = task(id);
+      if (found) await updateTask(token, id, { ...taskRequest(found), status: 'BLOCKED', blockerReason: reason });
+    }, tr('Unable to update status.'));
+  }
+
   function archive(kind: RowKind, id: number) {
     return run(keyOf(kind, id), async () => {
       if (kind === 'dream') await archiveDream(token, id);
@@ -208,7 +254,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
 
   return {
     feedback, announcement, clearFeedback, markSaved,
-    rename, applyStatus, saveProgress, useAutoProgress, reorder, archive, restore, remove,
+    rename, applyStatus, saveProgress, useAutoProgress, reorder, moveBy, moveTo, blockWithReason, archive, restore, remove,
   };
 }
 

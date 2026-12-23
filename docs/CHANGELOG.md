@@ -17,6 +17,25 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 85.0.0 — The Vision Map Tree made for phones (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 85.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v85.0.0.md) on the answers to D-85-1 to D-85-5
+(all option A); the differences are in the BRD's build note. Wider than 600 px the Tree is as in V84.
+
+- **Phase 2, readable rows (FR-85-01 to FR-85-06, FR-85-21, FR-85-22):** on a phone a row is the title on the full
+  width (up to 3 lines, never split inside a word), then the status and the progress bar, then the markers; indents
+  are 10 px a level. Help no longer opens by itself on a touch screen and is no longer part of the sticky toolbar.
+- **Phase 3, the tree first (FR-85-07 to FR-85-10):** a compact page header; the Dream panel is behind
+  **Dream details** (a bottom sheet); Priority, Status and Show archived moved into the tree's **Filters** menu.
+- **Phase 4, made for thumbs (FR-85-11 to FR-85-18):** the status is a chip that opens a sheet with large status
+  buttons and, for a task, 0 to 100% progress buttons; **Blocked** asks for the reason first. **Move up**,
+  **Move down** (with Undo) and **Move to…** in ⋮. A tap on a title opens the record. Every control is at least
+  44 × 44 px.
+- **Phase 5, deep levels and the drawer (FR-85-19, FR-85-20, FR-85-23 to FR-85-26):** **Show only this goal** (or
+  step) with **Back to the whole dream**; a filtered tree says **N shown · Clear**. The record drawer below 1200 px no
+  longer draws its parts over each other, and on a phone Details starts folded.
+- **Phase 6:** `e2e/phoneTreeV85.e2e.ts` (320, 360 and 390 px), `VisionMapTree.v85.test.tsx`, Khmer drafts for every
+  new string (`docs/km-review-v85.csv`) and the user guide. No backend change.
 ## 76.0.0 — Clearer steps, tasks, dates and check in Build my plan (all five phases built; awaiting UAT and Khmer review)
 
 Implements [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (FR-76-01 to FR-76-55, without FR-76-42).

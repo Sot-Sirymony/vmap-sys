@@ -1464,6 +1464,25 @@ they can try the Assistant; the tools never reach anyone else's plan.
 plan, Change the plan, Today, Other records, Checks and insights, Archive and restore). **Assistant use** shows how
 many messages used tools and how many changes were approved, declined, expired or undone.
 
+## The Vision Map Tree on a phone (V85)
+
+On a screen narrower than 600 px (most phones), the Tree on **Vision Map** is laid out for reading and tapping:
+
+- **Each row** shows its title across the full width, then its status and progress bar underneath. Tap the
+  **arrow** to open or close a branch, and tap **⋮** for more.
+- **Tap a title** to open the record. Rename it there, or press and hold the title on a wide screen as before.
+- **Tap the status** to change it. A sheet opens with every status as a large button. For a task, the sheet also has
+  **0%, 25%, 50%, 75% and 100%** buttons and a box for any other number. Choosing **Blocked** asks what is blocking
+  the task before anything is saved.
+- **Move things without dragging:** in ⋮, use **Move up** or **Move down** (the message that follows has **Undo**),
+  or **Move to…** to put a step under another goal, or a task under another step.
+- **Deep plans:** in a goal's or step's ⋮, choose **Show only this goal** (or step). **Back to the whole dream**
+  shows everything again.
+- **Filters:** the **Filters** menu above the tree also holds Priority, Status and Show archived. While a filter or
+  Find is on, a line says how many rows are shown, with **Clear**.
+- **Dream details** (on the dream row) opens the commitment, the dream's progress and the other dream cards in a
+  sheet from the bottom of the screen.
+
 ## The assistant for everyone (V84)
 
 - **Cards stay after a reload.** A change the assistant asked about shows again under its reply when you come back,

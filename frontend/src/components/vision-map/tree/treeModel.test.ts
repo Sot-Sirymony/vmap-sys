@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aDream, aGoal, aStep, aTask } from '../../../test/builders';
 import {
-  attentionCounts, expandUnder, findMatchKeys, flattenRows, foldKeys, indexPlan, isDueThisWeek, isLate, parseList, visibleTree, weekEnd,
+  attentionCounts, countShown, expandUnder, focusTree, findMatchKeys, flattenRows, foldKeys, indexPlan, isDueThisWeek, isLate, parseList, visibleTree, weekEnd,
   type TreeFilters,
 } from './treeModel';
 
@@ -108,5 +108,32 @@ describe('the Tree model (BRD 47)', () => {
       'Search PubMed', 'Search Scholar', 'Save 15 articles', 'Summarise', 'Table', 'Check', 'plain',
     ]);
     expect(parseList('one line')).toEqual(['one line']);
+  });
+});
+
+describe('focusTree and countShown (BRD 85, FR-85-20, FR-85-23)', () => {
+  const tree = [
+    { goal: goalA, steps: [{ step: aStep({ id: 20, goalId: 10 }), tasks: [aTask({ id: 30, stepId: 20 }), aTask({ id: 31, stepId: 20 })] }, { step: aStep({ id: 21, goalId: 10 }), tasks: [] }] },
+    { goal: goalB, steps: [] },
+  ];
+
+  it('keeps the whole tree without a focus', () => {
+    expect(focusTree(tree, null)).toBe(tree);
+  });
+
+  it('keeps only the focused goal', () => {
+    expect(focusTree(tree, { kind: 'goal', id: 11 }).map((node) => node.goal.id)).toEqual([11]);
+  });
+
+  it('keeps only the focused step under its goal', () => {
+    const focused = focusTree(tree, { kind: 'step', id: 21 });
+    expect(focused.map((node) => node.goal.id)).toEqual([10]);
+    expect(focused[0].steps.map((node) => node.step.id)).toEqual([21]);
+    expect(focusTree(tree, { kind: 'step', id: 99 })).toEqual([]);
+  });
+
+  it('counts the goals, steps and tasks shown', () => {
+    expect(countShown(tree)).toBe(6);
+    expect(countShown([])).toBe(0);
   });
 });
