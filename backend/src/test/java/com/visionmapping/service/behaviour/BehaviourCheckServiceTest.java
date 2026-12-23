@@ -16,7 +16,16 @@ import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.AuthSession;
 import com.visionmapping.entity.enums.BehaviourResult;
 import com.visionmapping.entity.enums.BehaviourScript;
+import com.visionmapping.dto.response.BehaviourStatusResponse;
+import com.visionmapping.entity.enums.BehaviourAction;
 import com.visionmapping.repository.BehaviourBlockRepository;
+import com.visionmapping.repository.BehaviourSessionRepository;
+import com.visionmapping.security.audit.SecurityEventService;
+import com.visionmapping.security.audit.SecurityEventType;
+import com.visionmapping.security.audit.SecurityOutcome;
+import com.visionmapping.service.behaviour.BehaviourSettingsService.Switches;
+import com.visionmapping.service.stepup.StepUpAction;
+import com.visionmapping.service.stepup.StepUpService;
 import com.visionmapping.service.support.EntityLookup;
 import java.time.Clock;
 import java.time.Instant;
@@ -44,6 +53,10 @@ class BehaviourCheckServiceTest {
     @Mock private BehaviourBlockRepository blocks;
     @Mock private BehaviourWeekCounter weekCounter;
     @Mock private EntityLookup lookup;
+    @Mock private BehaviourSettingsService settings;
+    @Mock private BehaviourSessionRepository sessionChanges;
+    @Mock private StepUpService stepUpService;
+    @Mock private SecurityEventService securityEvents;
 
     private final AppUser person = AppUser.builder().id(7L).build();
     private final AuthSession session = AuthSession.builder().id(3L).build();
@@ -51,8 +64,10 @@ class BehaviourCheckServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BehaviourCheckService(consent, profileService, sessions, blocks, weekCounter, lookup,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new BehaviourCheckService(consent, profileService, settings, sessions, sessionChanges, blocks, weekCounter,
+                stepUpService, securityEvents, lookup, Clock.fixed(NOW, ZoneOffset.UTC));
+        when(settings.switches()).thenReturn(new Switches(true, false, BehaviourAction.RECORD));
+        when(stepUpService.active()).thenReturn(true);
         when(lookup.currentUser()).thenReturn(person);
         when(sessions.current()).thenReturn(Optional.of(session));
         when(consent.collecting(person)).thenReturn(true);
@@ -105,6 +120,63 @@ class BehaviourCheckServiceTest {
         assertThat(request(new Mouse(0, 0, 0, 0, 0, 0, 0)).numbers()).hasSize(10);
         assertThat(request(new Mouse(50, 0.8, 0.3, 0.85, 0, 0, 0)).numbers()).hasSize(13);
         assertThat(request(new Mouse(50, 0.8, 0.3, 0.85, 2, 100, 300)).numbers()).hasSize(15).containsKey("prePauseMean");
+    }
+
+    @Test
+    void withAskToVerifyAWarningAsksTheSessionToVerify() {
+        when(settings.switches()).thenReturn(new Switches(true, false, BehaviourAction.ASK));
+        when(profileService.record(any(), any(), any(), any(), anyBoolean()))
+                .thenReturn(new BehaviourProfileService.Outcome(BehaviourResult.UNUSUAL, true));
+
+        assertThat(service.receive(request(null))).isEqualTo(BehaviourBlockResponse.VERIFY);
+        verify(sessionChanges).markRequired(3L, NOW);
+        verify(securityEvents).record(SecurityEventType.BEHAVIOUR_VERIFY_ASKED, SecurityOutcome.SUCCESS, "session", 3L, null);
+        verify(weekCounter).add(BehaviourWeekCounter.Kind.WARNING);
+        verify(weekCounter).add(BehaviourWeekCounter.Kind.VERIFY_ASKED);
+    }
+
+    @Test
+    void anAskedSessionKeepsBeingAskedAndMeasuresNothingMore() {
+        when(settings.switches()).thenReturn(new Switches(true, false, BehaviourAction.ASK));
+        session.setBehaviourCheckRequiredAt(NOW.minusSeconds(60));
+
+        assertThat(service.receive(request(null))).isEqualTo(BehaviourBlockResponse.VERIFY);
+        verify(profileService, never()).record(any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void withoutCodesOrRightAfterVerifyingAWarningIsOnlyCounted() {
+        when(settings.switches()).thenReturn(new Switches(true, false, BehaviourAction.ASK));
+        when(profileService.record(any(), any(), any(), any(), anyBoolean()))
+                .thenReturn(new BehaviourProfileService.Outcome(BehaviourResult.UNUSUAL, true));
+        when(stepUpService.active()).thenReturn(false);
+        assertThat(service.receive(request(null))).isEqualTo(BehaviourBlockResponse.GO_ON);
+
+        when(stepUpService.active()).thenReturn(true);
+        session.setBehaviourQuietUntil(NOW.plusSeconds(600));
+        assertThat(service.receive(request(null))).isEqualTo(BehaviourBlockResponse.GO_ON);
+        verify(sessionChanges, never()).markRequired(any(), any());
+        verify(weekCounter, org.mockito.Mockito.times(2)).add(BehaviourWeekCounter.Kind.WARNING);
+    }
+
+    @Test
+    void verifyingLetsTheSessionGoOnQuietlyAndLearnsFromIt() {
+        BehaviourStatusResponse status = new BehaviourStatusResponse(true, true, "READY", 100, null, true, true, false, "v");
+        when(consent.status()).thenReturn(status);
+        session.setBehaviourCheckRequiredAt(NOW.minusSeconds(60));
+
+        assertThat(service.verify()).isSameAs(status);
+        verify(stepUpService).requireFromRequest(StepUpAction.BEHAVIOUR_CHECK);
+        verify(sessionChanges).markVerified(3L, NOW, NOW.plus(BehaviourCheckService.QUIET_AFTER_VERIFY));
+        verify(profileService).learnFromSession(person, 3L);
+        verify(weekCounter).add(BehaviourWeekCounter.Kind.VERIFIED);
+    }
+
+    @Test
+    void verifyingWhenNotAskedChangesNothing() {
+        service.verify();
+        verify(sessionChanges, never()).markVerified(any(), any(), any());
+        verify(weekCounter, never()).add(any());
     }
 
     private static BehaviourBlockRequest request(Mouse mouse) {

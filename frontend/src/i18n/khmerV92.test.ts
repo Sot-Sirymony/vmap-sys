@@ -9,12 +9,15 @@ import { km } from './km';
 const CHANGED = [
   'components/admin/BehaviourAccessCard.tsx',
   'components/security/BehaviourCheckCard.tsx',
+  'components/security/BehaviourGate.tsx',
 ];
 
 const SERVER = [
   'Only an admin can see or change the behaviour check.',
   'The behaviour check is not available for your account.',
   'Turn the behaviour check on first.',
+  "Verify it's you to go on.",
+  'This session was ended because "Verify it\'s you" was not passed. Please sign in again.',
 ];
 
 const LISTED = ['Nobody', 'Admins only', 'Everyone who agrees'];

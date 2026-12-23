@@ -30,7 +30,9 @@ public enum StepUpAction {
     /** V23 (UM-FR-36): permanently deleting another person's account. */
     ADMIN_USER_DELETE(Rule.FRESH, 5, false, "permanently delete a person's account", "លុបគណនីរបស់មនុស្សម្នាក់ជាអចិន្ត្រៃយ៍"),
     /** V24 (SA-FR-05): turning sign-in methods on or off, or changing who needs two-step sign-in. */
-    ADMIN_SECURITY_ACCESS(Rule.FRESH, 10, false, "change sign-in methods", "ប្តូរវិធីចូលគណនី");
+    ADMIN_SECURITY_ACCESS(Rule.FRESH, 10, false, "change sign-in methods", "ប្តូរវិធីចូលគណនី"),
+    /** V92 (FR-92-34): the behaviour check asked; the code lets the person go on in this session. */
+    BEHAVIOUR_CHECK(Rule.FRESH, 10, false, "go on in this session", "បន្តក្នុងវគ្គនេះ");
 
     /** Whether the verified window covers the action. */
     public enum Rule { WINDOW, FRESH }

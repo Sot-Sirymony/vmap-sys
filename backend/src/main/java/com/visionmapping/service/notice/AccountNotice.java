@@ -20,7 +20,9 @@ public record AccountNotice(Kind kind, List<String> recipients, String fullName,
         // V23 (UM-FR-13): what the person's role allows was changed; detail is the role's name.
         ROLE_UPDATED,
         // V23 (UM-FR-37): a program admin permanently deleted the account.
-        ACCOUNT_DELETED_BY_ADMIN;
+        ACCOUNT_DELETED_BY_ADMIN,
+        // V92 (FR-92-36): a session ended after the behaviour check asked and "Verify it's you" was not passed.
+        BEHAVIOUR_SESSION_ENDED;
 
         /** Made by a program admin, not the person: the notice names no browser and no reason (Q-04). */
         public boolean byAdmin() {

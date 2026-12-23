@@ -7707,4 +7707,13 @@ export const km: Record<string, string> = {
   'Only an admin can see or change the behaviour check.': 'មានតែអ្នកគ្រប់គ្រងទេដែលអាចមើល ឬផ្លាស់ប្តូរការពិនិត្យឥរិយាបថ។',
   'The behaviour check is not available for your account.': 'ការពិនិត្យឥរិយាបថមិនមានសម្រាប់គណនីរបស់អ្នកទេ។',
   'Turn the behaviour check on first.': 'សូមបើកការពិនិត្យឥរិយាបថជាមុនសិន។',
+  'Is it still you?': 'នៅតែជាអ្នកឬ?',
+  'Your typing looks different from usual. This can happen. Please verify to go on.': 'ការវាយអក្សររបស់អ្នកមើលទៅខុសពីធម្មតា។ រឿងនេះអាចកើតឡើង។ សូមផ្ទៀងផ្ទាត់ដើម្បីបន្ត។',
+  'That did not work. Please try again.': 'មិនបានសម្រេចទេ។ សូមព្យាយាមម្តងទៀត។',
+  'You can go on. Your unsaved work is still here.': 'អ្នកអាចបន្តបាន។ ការងារដែលមិនទាន់រក្សាទុករបស់អ្នកនៅតែមាន។',
+  'This was me, stop asking': 'នេះជាខ្ញុំ សូមឈប់សួរ',
+  'Go on': 'បន្ត',
+  'Sign out': 'ចាកចេញ',
+  'Verify it\'s you to go on.': 'សូមផ្ទៀងផ្ទាត់ថាជាអ្នក ដើម្បីបន្ត។',
+  'This session was ended because "Verify it\'s you" was not passed. Please sign in again.': 'វគ្គនេះត្រូវបានបញ្ចប់ ព្រោះការ "ផ្ទៀងផ្ទាត់ថាជាអ្នក" មិនបានជោគជ័យ។ សូមចូលម្តងទៀត។',
 };

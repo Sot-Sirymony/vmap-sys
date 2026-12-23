@@ -5,6 +5,7 @@ import com.visionmapping.dto.response.BehaviourBlockResponse;
 import com.visionmapping.dto.response.BehaviourStatusResponse;
 import com.visionmapping.service.behaviour.BehaviourCheckService;
 import com.visionmapping.service.behaviour.BehaviourConsentService;
+import com.visionmapping.web.RequiresStepUp;
 import jakarta.validation.Valid;
 import com.visionmapping.web.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
@@ -70,5 +71,13 @@ public class BehaviourCheckController {
     @PostMapping(value = "/blocks", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<BehaviourBlockResponse> sendBehaviourBlock(@Valid @RequestBody BehaviourBlockRequest request) {
         return ResponseEntity.ok(behaviourCheckService.receive(request));
+    }
+
+    /** FR-92-35: after "Verify it's you" with the BEHAVIOUR_CHECK code, the session goes on. */
+    @Operation(summary = "Go on in this session after the behaviour check asked")
+    @RequiresStepUp
+    @PostMapping("/verify")
+    public ResponseEntity<BehaviourStatusResponse> verifyBehaviourCheck() {
+        return ResponseEntity.ok(behaviourCheckService.verify());
     }
 }

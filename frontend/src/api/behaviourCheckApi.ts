@@ -38,6 +38,11 @@ export function withdrawBehaviourCheck(token: string) {
   return apiClient<BehaviourStatus>(OWN_PATH, { method: 'DELETE', token });
 }
 
+/** FR-92-35: go on in this session, with a verified BEHAVIOUR_CHECK code. */
+export function verifyBehaviourCheck(token: string, stepUp?: number) {
+  return apiClient<BehaviourStatus>(`${OWN_PATH}/verify`, { method: 'POST', token, headers: stepUpHeader(stepUp) });
+}
+
 /**
  * FR-92-22: one block of summary numbers. Sent with fetch rather than
  * apiClient, so a block every minute does not empty the page's cache of lists;

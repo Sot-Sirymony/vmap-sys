@@ -34,4 +34,24 @@ public interface BehaviourSessionRepository extends Repository<AuthSession, Long
             + " and c.action = :action and c.createdAt >= :since")
     long wrongTriesSince(@Param("sessionId") Long sessionId, @Param("action") StepUpAction action,
                          @Param("since") Instant since);
+
+    /** FR-92-34: the check asks this session to verify; an earlier request is kept. */
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update AuthSession s set s.behaviourCheckRequiredAt = :now where s.id = :sessionId and s.behaviourCheckRequiredAt is null")
+    int markRequired(@Param("sessionId") Long sessionId, @Param("now") Instant now);
+
+    /** FR-92-35: passed; not asked again until quietUntil, and the session may teach from now on. */
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update AuthSession s set s.behaviourCheckRequiredAt = null, s.behaviourQuietUntil = :quietUntil,"
+            + " s.behaviourVerifiedAt = :now where s.id = :sessionId")
+    int markVerified(@Param("sessionId") Long sessionId, @Param("now") Instant now, @Param("quietUntil") Instant quietUntil);
+
+    /** FR-92-36: ends this one session; the person's other sessions stay open. */
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update AuthSession s set s.revokedAt = :now, s.revokedReason = :reason, s.behaviourCheckRequiredAt = null,"
+            + " s.updatedAt = :now where s.id = :sessionId and s.revokedAt is null")
+    int endSession(@Param("sessionId") Long sessionId, @Param("now") Instant now, @Param("reason") String reason);
 }

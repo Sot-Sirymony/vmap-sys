@@ -73,6 +73,7 @@ public class AccountNoticeMailer {
             case ACCOUNT_UNBLOCKED -> "Your Vision Map account was unblocked";
             case ROLE_UPDATED -> "Your Vision Map role now allows different things";
             case ACCOUNT_DELETED_BY_ADMIN -> "Your Vision Map account was deleted by a program admin";
+            case BEHAVIOUR_SESSION_ENDED -> "Your Vision Map session was ended";
         };
     }
 
@@ -94,6 +95,8 @@ public class AccountNoticeMailer {
             case ACCOUNT_UNBLOCKED -> "A program admin unblocked your Vision Map account. You can sign in again";
             case ROLE_UPDATED -> "A program admin changed what your Vision Map role (" + notice.detail() + ") allows";
             case ACCOUNT_DELETED_BY_ADMIN -> "A program admin permanently deleted your Vision Map account and its data";
+            case BEHAVIOUR_SESSION_ENDED -> "A session of your Vision Map account was ended after five wrong codes, when the "
+                    + "behaviour check asked to verify it was you";
         };
         if (notice.kind().byAdmin()) {
             String next = switch (notice.kind()) {

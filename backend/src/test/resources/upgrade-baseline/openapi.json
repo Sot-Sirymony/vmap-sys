@@ -35248,6 +35248,84 @@
         }
       }
     },
+    "/api/v1/account/behaviour-check/verify" : {
+      "post" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Go on in this session after the behaviour check asked",
+        "operationId" : "verifyBehaviourCheck",
+        "parameters" : [ {
+          "name" : "X-Step-Up",
+          "in" : "header",
+          "description" : "The id of a verified \"Verify it's you\" code. Without it the answer is 403 with code STEP_UP_REQUIRED.",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourStatusResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/behaviour-check/restart" : {
       "post" : {
         "tags" : [ "Behaviour check" ],
@@ -64627,7 +64705,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS" ]
+            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BEHAVIOUR_CHECK" ]
           },
           "target" : {
             "type" : "string",
