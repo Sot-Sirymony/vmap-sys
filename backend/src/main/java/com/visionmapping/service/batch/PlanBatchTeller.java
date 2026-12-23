@@ -101,7 +101,7 @@ public class PlanBatchTeller {
         String body = khmer ? "បានរក្សាទុក " + facts.saved() + (facts.failed() == 0 ? "។" : "។ " + facts.failed() + " ត្រូវការអ្នក។")
                 : facts.saved() + (facts.saved() == 1 ? " change saved" : " changes saved")
                         + (facts.failed() == 0 ? "." : ", " + facts.failed() + (facts.failed() == 1 ? " needs you." : " need you."));
-        push.send(user.getId(), new PushNotifier.Notice("Vision Map", body, "/account?section=ai", batch.getLanguage(), "plan-batch",
+        push.send(user.getId(), new PushNotifier.Notice("Vision Map", body, "/settings/account#assistant", batch.getLanguage(), "plan-batch",
                 List.of()), state -> log.info("Batch {} notification: {}", batch.getId(), state));
     }
 }
