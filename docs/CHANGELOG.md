@@ -2153,6 +2153,10 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 
 ## Unreleased — no BRD change
 
+**Vision map: the Dream panel is hidden at first** (23 Dec 2026): on a wide screen the Tree has the full width until
+**Show dream panel** is pressed; the panel then stays open for that dream in this browser. This changes the default of
+FR-47-19 for everyone, also for dreams where the panel was open before. **Show assistant** opens the panel when it is hidden.
+
 **Streamline: Done waits for your answers to save** (23 Dec 2026): **Done, next stage** pressed while an answer, a
 delete or a combine is still saving now waits for it and then moves on. Before, the server could say something was
 missing when it was not. If a save fails, the review stays on the stage and shows the failure.

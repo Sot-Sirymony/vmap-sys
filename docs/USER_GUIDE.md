@@ -294,7 +294,8 @@ Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, th
 - **Editing.** **Edit** on a goal, step or task opens its record details at the side (see *Record details*), with
   every field. The dream keeps its own form.
 - **Dream panel.** On a wide screen the dream's commitment, sharing and Build my plan sit in a panel to the right of
-  the Tree. **Hide dream panel** hides it for that dream. On smaller screens they come after the Tree.
+  the Tree. The panel is hidden at first: **Show dream panel** opens it, and it stays open for that dream in this browser
+  until you choose **Hide dream panel**. On smaller screens these parts come after the Tree.
 - **Keys.** ↑ ↓ move · → ← open or close · **Enter** rename · **N** add · **/** or **Ctrl/⌘+F** find · **\*** open all
   under the row · **-** close all · **S** Select.
 - **Phone.** Each row is one line (title, status, progress); owner, date and Late or Blocked go on a second line when
