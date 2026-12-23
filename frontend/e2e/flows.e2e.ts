@@ -149,8 +149,11 @@ test('NFR-01: the whole daily check-in fits a phone and takes a handful of taps'
   expect(Date.now() - started).toBeLessThan(5 * 60_000);
 });
 
-test('a reminder email set on the Dashboard is the one Account settings shows', async ({ page }) => {
+test('Change on the Dashboard\'s reminders line opens the settings, and the email saved there is kept', async ({ page }) => {
   await page.goto('/');
+  // V89 (D-89-1): the Dashboard has one line; the settings are on Account settings.
+  await page.getByRole('link', { name: /^Reminders.*Change$/ }).click();
+  await expect(page).toHaveURL(/\/settings\/account#reminders$/);
   await expect(page.getByText(`Reminders now go to ${seed.email}.`, { exact: false })).toBeVisible();
   await page.getByLabel('Send reminders to').fill('inbox@example.org');
   await page.getByRole('button', { name: 'Save email' }).click();
@@ -159,7 +162,7 @@ test('a reminder email set on the Dashboard is the one Account settings shows', 
   await expect(page.getByText('Reminder email saved.').or(check)).toBeVisible();
   test.skip(await check.isVisible(), 'this server asks for an e-mailed code; run the backend with the test profile');
 
-  await page.goto('/settings/account');
+  await page.reload();
   await expect(page.getByLabel('Send reminders to')).toHaveValue('inbox@example.org');
   expect((await api<{ sendsTo: string }>(seed.token, '/account/reminders')).sendsTo).toBe('inbox@example.org');
 });
