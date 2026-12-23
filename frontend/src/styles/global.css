@@ -7114,6 +7114,14 @@ body:has(.dream-coach-fab) .page-shell {
     min-width: 44px;
   }
 
+  /* The blocker count on a goal or step row is a link: 44px tall to tap. */
+  .map-tree .blocker-rollup {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
   /* FR-85-18: the selection bar stays just above the bottom bar. */
   .map-select-bar {
     position: fixed;

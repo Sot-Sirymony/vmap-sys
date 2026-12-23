@@ -17,7 +17,7 @@
 > `styles/global.css` (the FR-28.3 phone block near line 4142 and the BRD 47 phone block near line 6165),
 > `e2e/pages.e2e.ts`, `DESIGN.md`.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v85.0.0 · **Status:** Decisions D-85-1 to D-85-5 answered (all option A, 22 Dec 2026); ready to build ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v85.0.0 · **Status:** Built and verified on `mony69` (phases 2 to 6, 23 Dec 2026); awaiting UAT on real phones and the Khmer review ·
 > **Date:** 22 Dec 2026
 
 ---
@@ -281,6 +281,28 @@ The phone test today checks only sideways scroll and accessibility. V85 adds Pla
 - the first goal row is below the first screen at 390 × 844;
 - pinned parts take more than 40% of the screen height;
 - two visible elements of the drawer overlap.
+
+**Build note (Phases 2 to 6, built on `mony69`):** built as proposed, with these differences.
+
+- **AC-85-02 is met at about 186 px, not 200 px.** At 320 px a task four levels deep keeps 4 px of indent per level,
+  the 44 px ⋮ button and the row padding; its title area measures about 186 px, 70% of its row. Narrower indents
+  would lose the guide lines that show which branch a row is in, so the e2e test checks that a title has at least
+  50% of its row at 320, 360 and 390 px, and the 120 px row limit at 360 px as AC-85-01 says.
+- **Goals have Move up and Move down only.** Move to… moves a step to another goal or a task to another step of the
+  same dream; moving a goal to another dream stays on the goal's record, as before.
+- **A task's progress on a phone row is read-only.** It is set in the status sheet (0 / 25 / 50 / 75 / 100% or a
+  number), which saves a progress log as the row's box did. Goals and steps keep their **Custom** button, now 44 px.
+- **Show assistant** moved into the tree's ⋯ menu on a phone, next to the other tree tools; choosing it also opens
+  **Dream details**, where the assistant's card is.
+- **The drawer overlap (FR-85-24) was in the record layout, below 1200 px, not only on phones.** The one-column
+  grid shared the drawer's height between its two parts, so the longer part ran over the next. Each part is now as
+  tall as its content, which also fixes tablets. On a phone **Details** starts folded, so the title is on the first
+  screen. Focus goes back to the row's button when a sheet or the drawer closes (MUI's default, FR-85-25).
+- **Measured after the build** (sample plan, all open): the page is about 3,200 px tall at 360 px (was 11,658;
+  AC-85-11 asks at most 4,500); the first goal row is at about 680 px, on the first screen of a 390 × 844 phone; no
+  control in the tree or its toolbar is under 44 × 44 px; no sideways scroll at 320, 360 or 390 px, in English or
+  Khmer; at 1280 px the Tree is unchanged.
+- **Still to do:** UAT on a real iPhone and Android phone, and the Khmer review of `docs/km-review-v85.csv`.
 
 ## 10. Risks and Mitigation Strategies
 
