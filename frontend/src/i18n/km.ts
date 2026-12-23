@@ -7551,4 +7551,14 @@ export const km: Record<string, string> = {
   'Showing one step: {title}': 'កំពុងបង្ហាញជំហានមួយ៖ {title}',
   'Back to the whole dream': 'ត្រឡប់ទៅក្តីស្រមៃទាំងមូល',
   '{count} shown': 'បង្ហាញ {count}',
+  // V86 (BRD V86.0.0, NFR-86-07): Today, Tasks, Steps, Goals, Obstacles and Build my plan on a phone.
+  'Hold ⠿ and drag a card, or use ⋮ › Move up or Move down.': 'ចុចសង្កត់ ⠿ ហើយអូសកាត ឬប្រើ ⋮ › ផ្លាស់ទីឡើងលើ ឬផ្លាស់ទីចុះក្រោម។',
+  '1 blocked task has no obstacle yet.': 'កិច្ចការជាប់គាំង 1 មិនទាន់មានឧបសគ្គនៅឡើយ។',
+  '{count} blocked tasks have no obstacle yet.': 'កិច្ចការជាប់គាំង {count} មិនទាន់មានឧបសគ្គនៅឡើយ។',
+  '1 blocker is not on a step yet.': 'ឧបសគ្គ ១ មិនទាន់នៅលើជំហាន។',
+  '{count} blockers are not on a step yet.': 'ឧបសគ្គ {count} មិនទាន់នៅលើជំហាន។',
+  '1 reminder': 'ការរំលឹក 1',
+  '{count} reminders': 'ការរំលឹក {count}',
+  'AI suggestions are off.': 'ការណែនាំ AI ត្រូវបានបិទ។',
+  'Why?': 'ហេតុអ្វី?',
 };

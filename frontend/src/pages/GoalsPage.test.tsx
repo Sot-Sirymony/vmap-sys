@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as obstacleApi from '../api/obstacleApi';
@@ -314,5 +314,30 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
 
     const link = await screen.findByRole('link', { name: 'Blockers under this: 1 blocker · 1 blocked task' });
     expect(link).toHaveAttribute('href', '/obstacles?goalId=10');
+  });
+
+  describe('on a phone (V86)', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width:600px') || query.includes('max-width:599.95px') || query.includes('max-width: 599.95px') || query.includes('pointer: coarse'),
+        media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+        addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+      }));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows one card per goal, with the status chip, target and moonshot, and the actions in ⋮ (FR-86-01 to FR-86-04)', async () => {
+      renderPage(<GoalsPage />);
+      const title = await screen.findByRole('button', { name: 'Learn AI research tools' });
+      const card = title.closest('article') as HTMLElement;
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const moonshot = screen.getByRole('button', { name: 'Train four days a week' }).closest('article') as HTMLElement;
+      expect(within(moonshot).getByText(/Moonshot goal/)).toBeInTheDocument();
+      await userEvent.click(within(card).getByRole('button', { name: /^Status of Learn AI research tools/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await waitFor(() => expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 11, 'IN_PROGRESS'));
+      await userEvent.click(within(card).getByRole('button', { name: 'Goal actions' }));
+      expect(screen.getByRole('menuitem', { name: 'Move up' })).toBeInTheDocument();
+    });
   });
 });

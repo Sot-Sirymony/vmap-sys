@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../api/aiApi';
 import { addPlanDraft, checkPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoLastPlanAdd, proposePlanDates } from '../api/aiPlanApi';
 import { listDreams } from '../api/dreamApi';
@@ -411,5 +411,32 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Build more' }));
     expect(screen.getByRole('heading', { name: '3. Goals' })).toBeInTheDocument();
     expect(screen.getByText('No goals yet. Add your first one, or ask for suggestions.')).toBeInTheDocument();
+  });
+
+  describe('on a phone (V86, FR-86-16, FR-86-17)', () => {
+    beforeEach(() => {
+      sessionStorage.clear();
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width:599.95px') || query.includes('max-width:599.95'), media: query, onchange: null,
+        addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+      }));
+      vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
+      vi.mocked(getPlanDraft).mockResolvedValue(null);
+      vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('folds the breadcrumb to one line back, and the AI-off note to one line with Why?, once per visit', async () => {
+      const first = renderPage();
+      expect(await screen.findByText('AI suggestions are off.')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'All dreams' })).toHaveAttribute('href', '/vision-map');
+      await userEvent.click(screen.getByRole('button', { name: 'Why?' }));
+      expect(screen.getByText(/You can still build your plan step by step/)).toBeInTheDocument();
+      first.unmount();
+
+      renderPage();
+      expect(await screen.findByRole('heading', { name: 'When' })).toBeInTheDocument();
+      expect(screen.queryByText(/AI suggestions are off/)).not.toBeInTheDocument();
+    });
   });
 });

@@ -1483,6 +1483,27 @@ On a screen narrower than 600 px (most phones), the Tree on **Vision Map** is la
 - **Dream details** (on the dream row) opens the commitment, the dream's progress and the other dream cards in a
   sheet from the bottom of the screen.
 
+## VMS on a phone (V86)
+
+On a screen narrower than 600 px, Today, Tasks, Steps, Goals, Obstacles and Build my plan are laid out for reading and
+tapping. Every button and field is at least 44 px, and no page scrolls sideways.
+
+- **Cards.** Each task, step, goal and obstacle is one card: its title, then its status and progress, then one small
+  line with the date and where it sits in the plan. Tap the title to open the record.
+- **Change the status** by tapping it: the same sheet as on the Vision Map. For a task it also sets the progress, and
+  **Blocked** asks what is blocking it first.
+- **Reorder without dragging:** in a card's **⋮**, use **Move up** or **Move down** (the message that follows has
+  **Undo**). You can still hold **⠿** and drag.
+- **Create** is the **+** beside the page title. The counts under the title ("8 tasks · 2 overdue") are filters: tap
+  one, and swipe the line to see the rest. Search and **Filters** share one row.
+- **Today** starts with your Focus. Reminders such as the weekly review and the Daily Log are folded into one line
+  ("2 reminders") under Focus; tap it to open them. Each row says when it is due, how late it is and how important,
+  in words; the dream shows once above its rows. **Get help**, **Break into smaller tasks**, **Unblock** and **Follow
+  up** are in the row's **⋯**.
+- **Build my plan:** the seven stages are numbered dots (swipe them on a small phone). **‹ All dreams** takes you
+  back. When AI suggestions are off, a one-line note says so once per visit; tap **Why?** for more.
+- **The assistant** button sits in the header at the top of the screen, so it never covers a card or a button.
+
 ## The assistant for everyone (V84)
 
 - **Cards stay after a reload.** A change the assistant asked about shows again under its reply when you come back,
