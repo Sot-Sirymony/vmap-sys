@@ -6869,3 +6869,66 @@ body:has(.dream-coach-fab) .page-shell {
     padding: 0 4px;
   }
 }
+
+/* V85 (FR-85-09, FR-85-12): a sheet that slides up from the bottom of a phone. */
+.bottom-sheet.MuiPaper-root {
+  max-height: 88vh;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  background: inherit;
+  border-bottom: 1px solid var(--border);
+}
+
+.bottom-sheet-title {
+  margin: 0;
+  font-size: var(--font-title-card);
+  font-weight: 700;
+}
+
+.bottom-sheet-close.MuiIconButton-root {
+  width: 44px;
+  height: 44px;
+}
+
+.bottom-sheet-body {
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+}
+
+/* V85 (FR-85-07, FR-85-08): on a phone the page opens with the dream and its tree. */
+@media (max-width: 599.95px) {
+  .page-section:has(.map-filter-bar--phone) .page-heading p {
+    display: none;
+  }
+
+  .page-section:has(.map-filter-bar--phone) .page-heading h1 {
+    margin-bottom: 0;
+  }
+
+  .map-filter-bar--phone.MuiCardContent-root,
+  .map-filter-bar--phone.MuiCardContent-root:last-child {
+    padding: 8px 12px;
+  }
+
+  .map-filter-bar--phone .map-filter-dream {
+    flex: 1 1 100%;
+  }
+
+  .map-tree .map-dream-details {
+    display: block;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: var(--font-body-sm);
+  }
+}

@@ -3,6 +3,9 @@ import { ChevronDown, ChevronUp, CircleHelp, Filter, ListChecks, MoreHorizontal,
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import Divider from '@mui/material/Divider';
+import ListSubheader from '@mui/material/ListSubheader';
+import type { FilterOption } from '../../common/FilterSelect';
 import { tr } from '../../../i18n/translate';
 import { ProgressLegend } from './TreeRowParts';
 import type { FoldChoice, QuickFilter } from './treeModel';
@@ -32,6 +35,25 @@ const KEYS: [string, string][] = [
   ['S', 'Turn Select on or off'],
 ];
 
+/**
+ * V85 (FR-85-08, FR-85-10): on a phone the page's own filters and the
+ * assistant switch live in the tree toolbar, so the page shows one Filters.
+ */
+export type PhoneTreeTools = {
+  priority: string;
+  status: string;
+  showArchived: boolean;
+  priorityOptions: FilterOption[];
+  statusOptions: FilterOption[];
+  onPriority: (value: string) => void;
+  onStatus: (value: string) => void;
+  onToggleArchived: () => void;
+  onOpenDreamDetails: () => void;
+  /** Undefined when the assistant cannot be shown (an archived dream). */
+  assistantOn?: boolean;
+  onToggleAssistant: () => void;
+};
+
 type Props = {
   find: string;
   onFindChange: (value: string) => void;
@@ -48,6 +70,7 @@ type Props = {
   helpOpen: boolean;
   onToggleHelp: () => void;
   isPhone: boolean;
+  phone?: PhoneTreeTools;
 };
 
 /**
@@ -57,11 +80,12 @@ type Props = {
  */
 export function TreeToolbar(props: Props) {
   const { find, onFindChange, findRef, matchCount, matchIndex, onJump, quick, onToggleQuick, onFold, selectMode, onToggleSelect,
-    helpOpen, onToggleHelp, isPhone } = props;
+    helpOpen, onToggleHelp, isPhone, phone } = props;
   const [foldMenu, setFoldMenu] = useState<HTMLElement | null>(null);
   const [filterMenu, setFilterMenu] = useState<HTMLElement | null>(null);
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
   const finding = find.trim() !== '';
+  const filterCount = quick.length + (phone ? [phone.priority, phone.status].filter(Boolean).length + (phone.showArchived ? 1 : 0) : 0);
 
   const findBox = (
     <div className="map-find" role="search">
@@ -126,7 +150,7 @@ export function TreeToolbar(props: Props) {
         {findBox}
         {isPhone ? (
           <>
-            <ToolButton label={quick.length ? tr('Filters ({count})', { count: quick.length }) : tr('Filters')} icon={<Filter size={ICON_SIZE.control} />}
+            <ToolButton label={filterCount ? tr('Filters ({count})', { count: filterCount }) : tr('Filters')} icon={<Filter size={ICON_SIZE.control} />}
               onClick={(event) => setFilterMenu(event)} haspopup />
             <IconButton size="small" aria-label={tr('More tree tools')} aria-haspopup="menu" onClick={(event) => setMoreMenu(event.currentTarget)}>
               <MoreHorizontal size={ICON_SIZE.nav} />
@@ -138,12 +162,18 @@ export function TreeToolbar(props: Props) {
                   {tr(QUICK_LABELS[filter])}
                 </MenuItem>
               ))}
+              {phone && pageFilterItems(phone)}
             </Menu>
             <Menu anchorEl={moreMenu} open={Boolean(moreMenu)} onClose={() => setMoreMenu(null)}>
               {foldItems(() => setMoreMenu(null))}
               <MenuItem role="menuitemcheckbox" aria-checked={selectMode} onClick={() => { setMoreMenu(null); onToggleSelect(); }}>
                 {selectMode ? tr('Leave Select') : tr('Select')}
               </MenuItem>
+              {phone && phone.assistantOn !== undefined && (
+                <MenuItem role="menuitemcheckbox" aria-checked={phone.assistantOn} onClick={() => { setMoreMenu(null); phone.onToggleAssistant(); }}>
+                  {phone.assistantOn ? tr('Hide assistant') : tr('Show assistant')}
+                </MenuItem>
+              )}
               <MenuItem onClick={() => { setMoreMenu(null); onToggleHelp(); }}>{tr('Help')}</MenuItem>
             </Menu>
           </>
@@ -203,4 +233,28 @@ function TreeHelp({ onClose }: { onClose: () => void }) {
       <ProgressLegend />
     </section>
   );
+}
+
+/** V85 (FR-85-08): the page's priority, status and archived filters, inside the tree's Filters on a phone. */
+function pageFilterItems(phone: PhoneTreeTools) {
+  const choice = (key: string, label: string, on: boolean, pick: () => void) => (
+    <MenuItem key={key} role="menuitemradio" aria-checked={on} onClick={pick}>
+      <span className="map-menu-check" aria-hidden="true">{on ? '✓' : ''}</span>
+      {label}
+    </MenuItem>
+  );
+  return [
+    <Divider key="d1" />,
+    <ListSubheader key="h-priority">{tr('Priority')}</ListSubheader>,
+    choice('p-any', tr('Any priority'), phone.priority === '', () => phone.onPriority('')),
+    ...phone.priorityOptions.map((option) => choice(`p-${option.value}`, tr(option.label), phone.priority === option.value, () => phone.onPriority(option.value))),
+    <ListSubheader key="h-status">{tr('Status')}</ListSubheader>,
+    choice('s-any', tr('Any status'), phone.status === '', () => phone.onStatus('')),
+    ...phone.statusOptions.map((option) => choice(`s-${option.value}`, tr(option.label), phone.status === option.value, () => phone.onStatus(option.value))),
+    <Divider key="d2" />,
+    <MenuItem key="archived" role="menuitemcheckbox" aria-checked={phone.showArchived} onClick={phone.onToggleArchived}>
+      <span className="map-menu-check" aria-hidden="true">{phone.showArchived ? '✓' : ''}</span>
+      {tr('Show archived')}
+    </MenuItem>,
+  ];
 }

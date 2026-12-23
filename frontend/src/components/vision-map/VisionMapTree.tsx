@@ -36,7 +36,7 @@ import {
 import { archiveMessage as impactMessage } from './tree/archiveMessages';
 import { useRowDrag, type DragInfo } from './tree/useRowDrag';
 import { SCREEN_READER_ONLY, TreeSelectionBar } from './tree/TreeSelectionBar';
-import { TreeToolbar } from './tree/TreeToolbar';
+import { TreeToolbar, type PhoneTreeTools } from './tree/TreeToolbar';
 import {
   attentionCounts, DREAM_KEY, expandUnder, findMatchKeys, flattenRows, foldKeys, goalKey, indexPlan, isBlocked, isFiltering, isLate,
   localIsoDate, stepKey, taskKey, visibleTree, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
@@ -68,6 +68,8 @@ type VisionMapTreeProps = {
   editRequest?: { kind: 'dream' | 'goal' | 'step' | 'task'; id: number; nonce: number } | null;
   /** V16 (TL-FR-31): unfold a dream, goal or step and open its add row. */
   addRequest?: { kind: 'dream' | 'goal' | 'step'; id: number; nonce: number } | null;
+  /** V85: set on a phone; the page's filters, the Dream details sheet and the assistant switch. */
+  phone?: PhoneTreeTools;
 };
 
 /** Per dream, in this browser (FR-47-19). */
@@ -96,7 +98,7 @@ function helpSeen(): boolean {
  */
 export function VisionMapTree({
   dream, visionAreaName, goals, steps, tasks, token, onDataChange, onDreamPermanentlyDeleted,
-  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, initialFold,
+  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, initialFold, phone,
 }: VisionMapTreeProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -710,7 +712,7 @@ export function VisionMapTree({
     <div className="map-tree-area">
       <TreeToolbar find={find} onFindChange={setFind} findRef={findRef} matchCount={matchKeys.length} matchIndex={matchIndex}
         onJump={jump} quick={quick} onToggleQuick={toggleQuick} onFold={fold} selectMode={selectMode} onToggleSelect={toggleSelect}
-        helpOpen={helpOpen} onToggleHelp={() => setHelpOpen((open) => !open)} isPhone={isPhone} />
+        helpOpen={helpOpen} onToggleHelp={() => setHelpOpen((open) => !open)} isPhone={isPhone} phone={phone} />
       {/* FR-47-03, FR-47-13: Find results and saves are announced. */}
       <Box component="span" role="status" aria-live="polite" sx={SCREEN_READER_ONLY}>
         {find.trim() ? tr('{count} match(es)', { count: matchKeys.length }) : ''}
@@ -779,6 +781,12 @@ export function VisionMapTree({
               <DreamSummary counts={attention.dream} hasTasks={attention.dream.tasks > 0} onShow={showOnly} />
               <ArchivedReason archived={dream.archived} reason={dream.archiveReason} />
               <BlockerRollupLink count={rollupFor(blockerRollup.byDream, dream.id)} dreamId={dream.id} />
+              {/* V85 (FR-85-09): commitment, sharing and Build my plan, in a sheet on a phone. */}
+              {phone && (
+                <button type="button" className="map-link-button map-dream-details" onClick={phone.onOpenDreamDetails}>
+                  {tr('Dream details')}
+                </button>
+              )}
               {mutations.feedback[DREAM_KEY]?.kind === 'error' && feedbackOf(DREAM_KEY)}
             </div>
             <RowStatus value={dream.status} dreamRow title={dream.title} archived={dream.archived} onChange={(status) => changeStatus(dreamRow, status)} />

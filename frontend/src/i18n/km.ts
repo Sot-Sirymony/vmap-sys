@@ -7254,4 +7254,7 @@ export const km: Record<string, string> = {
   // V85 The Vision Map Tree made for phones.
   'How to use the tree': 'របៀបប្រើមែកធាង',
   'Tap the arrow to open or close a branch · tap the status to change it · tap ⋮ for more': 'ចុចព្រួញដើម្បីបើក ឬបិទមែក · ចុចស្ថានភាពដើម្បីប្តូរ · ចុច ⋮ សម្រាប់ជម្រើសផ្សេងទៀត',
+  'Dream details': 'ព័ត៌មានលម្អិតអំពីក្តីស្រមៃ',
+  'Any priority': 'អាទិភាពណាមួយ',
+  'Any status': 'ស្ថានភាពណាមួយ',
 };
