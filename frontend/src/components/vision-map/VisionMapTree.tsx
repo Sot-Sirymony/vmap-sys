@@ -37,6 +37,7 @@ import { archiveMessage as impactMessage } from './tree/archiveMessages';
 import { useRowDrag, type DragInfo } from './tree/useRowDrag';
 import { SCREEN_READER_ONLY, TreeSelectionBar } from './tree/TreeSelectionBar';
 import { TreeToolbar, type PhoneTreeTools } from './tree/TreeToolbar';
+import { MoveToSheet, PhoneStatusChip, PhoneStatusSheet, type MoveTarget, type StatusSheetTarget } from './tree/PhoneControls';
 import {
   attentionCounts, DREAM_KEY, expandUnder, findMatchKeys, flattenRows, foldKeys, goalKey, indexPlan, isBlocked, isFiltering, isLate,
   localIsoDate, stepKey, taskKey, visibleTree, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
@@ -162,6 +163,9 @@ export function VisionMapTree({
   const [helpStep, setHelpStep] = useState<VisionStep | null>(null);
   const [pendingTaskMove, setPendingTaskMove] = useState<{ task: TaskItem; status: string } | null>(null);
   const [gapSourceStep, setGapSourceStep] = useState<VisionStep | null>(null);
+  // V85 (FR-85-12, FR-85-15): the phone's status sheet and Move to… sheet.
+  const [statusSheet, setStatusSheet] = useState<{ row: { key: string; kind: RowKind }; target: StatusSheetTarget } | null>(null);
+  const [moveSheet, setMoveSheet] = useState<{ kind: 'step' | 'task'; id: number; title: string; parentId: number } | null>(null);
 
   useEffect(() => {
     if (helpOpen) {
@@ -488,8 +492,12 @@ export function VisionMapTree({
   }
 
   function titleCell(row: RowInfo, title: string, archived: boolean) {
+    // V85 (FR-85-16): on a phone a tap on the title opens the record.
+    const onOpen = isPhone
+      ? () => (row.kind === 'dream' ? openDreamEdit() : openEdit(row.kind, idOf(row.key)))
+      : undefined;
     return (
-      <RowTitle title={title} find={find} archived={archived} editing={editingKey === row.key} value={editValue}
+      <RowTitle title={title} find={find} archived={archived} editing={editingKey === row.key} value={editValue} onOpen={onOpen}
         onStart={() => startRename(row)} onChange={setEditValue} onSave={() => void saveRename(row)}
         onCancel={() => { setEditingKey(null); setTimeout(() => focusRow(row.key), 30); }} />
     );
@@ -500,6 +508,43 @@ export function VisionMapTree({
       <ProgressCell value={value} title={title} workedOutFrom={from} readOnly={archived} custom={custom && from !== null}
         onSave={(percent) => mutations.saveProgress(kind, id, percent)} onUseAuto={() => mutations.useAutoProgress(kind, id)} />
     );
+  }
+
+  /** V85 (FR-85-12): the status menu on a wide screen; a chip that opens the status sheet on a phone. */
+  function statusCell(row: { key: string; kind: RowKind }, value: string, title: string, archived: boolean, task?: TaskItem) {
+    const dreamRow = row.kind === 'dream';
+    if (!isPhone || archived) {
+      return <RowStatus value={value} dreamRow={dreamRow} title={title} archived={archived} onChange={(status) => changeStatus(row, status)} />;
+    }
+    return (
+      <PhoneStatusChip value={value} dreamRow={dreamRow} title={title}
+        onOpen={() => setStatusSheet({
+          row,
+          target: { title, value, dreamRow, task: task ? { progress: Number(task.progressPercent), blockerReason: task.blockerReason } : undefined },
+        })} />
+    );
+  }
+
+  /** V85 (FR-85-15): Move up, Move down and Move to… in ⋮ on a phone, where drag and drop does not work. */
+  function moveActions(kind: 'goal' | 'step' | 'task', parentId: number, siblingIds: number[], id: number, title: string, archived: boolean) {
+    if (!isPhone || archived) return [];
+    const at = siblingIds.indexOf(id);
+    return [
+      ...(at > 0 ? [{ label: tr('Move up'), onClick: () => void mutations.moveBy(kind, parentId, siblingIds, id, -1) }] : []),
+      ...(at !== -1 && at < siblingIds.length - 1 ? [{ label: tr('Move down'), onClick: () => void mutations.moveBy(kind, parentId, siblingIds, id, 1) }] : []),
+      ...(kind === 'goal' ? [] : [{ label: tr('Move to…'), onClick: () => setMoveSheet({ kind, id, title, parentId }) }]),
+    ];
+  }
+
+  function moveTargets(): MoveTarget[] {
+    if (!moveSheet) return [];
+    if (moveSheet.kind === 'step') {
+      return index.dreamGoals.filter((goal) => !goal.archived && goal.id !== moveSheet.parentId)
+        .map((goal) => ({ id: goal.id, label: goal.title }));
+    }
+    return index.dreamGoals.filter((goal) => !goal.archived).flatMap((goal) => index.stepsOf(goal.id)
+      .filter((step) => !step.archived && step.id !== moveSheet.parentId)
+      .map((step) => ({ id: step.id, label: `${goal.title} › ${step.title}` })));
   }
 
   /** V38.6: "3 steps", or null when there is nothing under the row (its progress is then typed). */
@@ -555,9 +600,9 @@ export function VisionMapTree({
             )}
             {mutations.feedback[key]?.kind === 'error' && feedbackOf(key)}
           </div>
-          <RowStatus value={task.status} dreamRow={false} title={task.title} archived={task.archived} onChange={(status) => changeStatus(row, status)} />
+          {statusCell(row, task.status, task.title, task.archived, task)}
           {markers(isLate(task.dueDate, task, today), isBlocked(task))}
-          {progressCell('task', task.id, task.title, Number(task.progressPercent), null, task.archived)}
+          {progressCell('task', task.id, task.title, Number(task.progressPercent), null, task.archived || isPhone)}
           <RowActionsMenu
             onEdit={() => openEdit('task', task.id)}
             onArchive={() => void mutations.archive('task', task.id)}
@@ -567,6 +612,7 @@ export function VisionMapTree({
             extraActions={[
               ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpTask(task) }] : []),
               ...(canBreakDown(task) ? [{ label: tr(STUCK_ACTIONS.breakDown), onClick: () => setBreakTask(task) }] : []),
+              ...moveActions('task', step.id, index.tasksOf(step.id).map((item) => item.id), task.id, task.title, task.archived),
             ]}
             label={tr('Task actions')}
           />
@@ -603,7 +649,7 @@ export function VisionMapTree({
             <ArchivedReason archived={step.archived} reason={step.archiveReason} />
             {mutations.feedback[key]?.kind === 'error' && feedbackOf(key)}
           </div>
-          <RowStatus value={step.status} dreamRow={false} title={step.title} archived={step.archived} onChange={(status) => changeStatus(row, status)} />
+          {statusCell(row, step.status, step.title, step.archived)}
           {markers(isLate(step.targetDate, step, today), isBlocked(step), attention.step(step.id))}
           {progressCell('step', step.id, step.title, Number(step.progressPercent),
             childCount(allTasks.filter((item) => !item.archived).length, tr('1 task'), '{count} tasks'), step.archived, step.progressCustom)}
@@ -619,6 +665,7 @@ export function VisionMapTree({
               // V27 SR-FR-11: trim this step's tasks.
               { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) },
               ...(step.resources?.trim() ? [{ label: tr('Turn this gap into a step'), onClick: () => setGapSourceStep(step) }] : []),
+              ...moveActions('step', goal.id, index.stepsOf(goal.id).map((item) => item.id), step.id, step.title, step.archived),
             ]}
             label={tr('Step actions')}
           />
@@ -666,7 +713,7 @@ export function VisionMapTree({
             <BlockerRollupLink count={rollupFor(blockerRollup.byGoal, goal.id)} goalId={goal.id} />
             {mutations.feedback[key]?.kind === 'error' && feedbackOf(key)}
           </div>
-          <RowStatus value={goal.status} dreamRow={false} title={goal.title} archived={goal.archived} onChange={(status) => changeStatus(row, status)} />
+          {statusCell(row, goal.status, goal.title, goal.archived)}
           {markers(isLate(goal.targetDate, goal, today), isBlocked(goal), attention.goal(goal.id))}
           {progressCell('goal', goal.id, goal.title, Number(goal.progressPercent),
             childCount(allSteps.filter((item) => !item.archived).length, tr('1 step'), '{count} steps'), goal.archived, goal.progressCustom)}
@@ -678,7 +725,10 @@ export function VisionMapTree({
             archived={goal.archived}
             confirmArchive={() => archiveMessage('goal', goal)}
             // V27 SR-FR-11: trim this goal's steps and tasks.
-            extraActions={goal.archived ? [] : [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) }]}
+            extraActions={goal.archived ? [] : [
+              { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) },
+              ...moveActions('goal', dream.id, index.dreamGoals.map((item) => item.id), goal.id, goal.title, goal.archived),
+            ]}
             label={tr('Goal actions')}
           />
         </div>
@@ -744,6 +794,28 @@ export function VisionMapTree({
         <GapStepDialog token={token} source={{ kind: 'step', step: gapSourceStep }} goals={goals} ownerName={user?.fullName ?? ''}
           onClose={() => setGapSourceStep(null)} onSaved={() => { setGapSourceStep(null); void onDataChange(); }} />
       )}
+      <PhoneStatusSheet target={statusSheet?.target ?? null} onClose={() => setStatusSheet(null)}
+        onStatus={(status) => {
+          const sheet = statusSheet;
+          setStatusSheet(null);
+          if (sheet && status !== sheet.target.value) changeStatus(sheet.row, status);
+        }}
+        onBlock={(reason) => {
+          const sheet = statusSheet;
+          setStatusSheet(null);
+          if (sheet) void mutations.blockWithReason(idOf(sheet.row.key), reason);
+        }}
+        onProgress={(percent) => {
+          const sheet = statusSheet;
+          setStatusSheet(null);
+          if (sheet) void mutations.saveProgress(sheet.row.kind, idOf(sheet.row.key), percent).catch(() => undefined);
+        }} />
+      <MoveToSheet open={moveSheet !== null} title={moveSheet?.title ?? ''} targets={moveTargets()} onClose={() => setMoveSheet(null)}
+        onPick={(target) => {
+          const sheet = moveSheet;
+          setMoveSheet(null);
+          if (sheet) void mutations.moveTo(sheet.kind, sheet.id, target.id, target.label);
+        }} />
       <TreeSelectionBar token={token} selected={selected} setSelected={setSelected} rowArchived={rowArchived} steps={steps} tasks={tasks}
         selectMode={selectMode} onLeaveSelect={toggleSelect} onDataChange={onDataChange} onDreamPermanentlyDeleted={onDreamPermanentlyDeleted}
         onError={setError} />
@@ -789,7 +861,7 @@ export function VisionMapTree({
               )}
               {mutations.feedback[DREAM_KEY]?.kind === 'error' && feedbackOf(DREAM_KEY)}
             </div>
-            <RowStatus value={dream.status} dreamRow title={dream.title} archived={dream.archived} onChange={(status) => changeStatus(dreamRow, status)} />
+            {statusCell(dreamRow, dream.status, dream.title, dream.archived)}
             {progressCell('dream', dream.id, dream.title, dreamProgress,
               childCount(activeGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
             <RowActionsMenu

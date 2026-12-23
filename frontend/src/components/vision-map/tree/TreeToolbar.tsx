@@ -228,7 +228,7 @@ function TreeHelp({ onClose }: { onClose: () => void }) {
         ))}
       </dl>
       <p className="map-meta map-hint--keys">{tr('Drag a row to move it among its siblings.')}</p>
-      <p className="map-meta map-hint--touch">{tr('Tap the arrow to open or close a branch · tap the status to change it · tap ⋮ for more')}</p>
+      <p className="map-meta map-hint--touch">{tr('Tap a title to open it · tap the arrow to open or close · tap the status to change it · ⋮ for more, such as Move up')}</p>
       <h3>{tr('Progress colours')}</h3>
       <ProgressLegend />
     </section>

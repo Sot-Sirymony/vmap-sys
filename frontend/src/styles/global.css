@@ -6721,7 +6721,7 @@ body:has(.dream-coach-fab) .page-shell {
     align-items: center;
     column-gap: 6px;
     row-gap: 0;
-    padding: 6px 4px 8px;
+    padding: 4px 4px 6px;
   }
 
   /* Tasks have nothing to open: no arrow column, unless ticking in Select. */
@@ -6761,14 +6761,20 @@ body:has(.dream-coach-fab) .page-shell {
   .map-tree .map-row > .map-status {
     grid-area: status;
     width: auto;
-    margin-top: 6px;
+    margin-top: 4px;
+  }
+
+  /* The chip takes a 44px tall tap but only 36px of the row. */
+  .map-tree .map-row > .map-status-chip {
+    margin-top: 0;
+    margin-bottom: -4px;
   }
 
   .map-tree .map-row > .map-rail {
     grid-area: rail;
     width: auto;
     min-width: 0;
-    margin-top: 6px;
+    margin-top: 4px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -6930,5 +6936,194 @@ body:has(.dream-coach-fab) .page-shell {
     min-height: 44px;
     padding: 0 4px;
     font-size: var(--font-body-sm);
+  }
+}
+
+/* V85 (FR-85-11, FR-85-12, FR-85-16 to FR-85-18): made for thumbs. */
+.map-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px 0 12px;
+  font: inherit;
+  font-size: var(--font-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.map-status-chip:focus-visible,
+.phone-sheet-choice:focus-visible,
+.map-title-open:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.map-status-chip .status-dot {
+  margin-right: 0;
+}
+
+/* The title as a button: it looks like the title, and opens the record. */
+.map-title-open {
+  appearance: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.phone-sheet-subject {
+  margin: 0 0 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.phone-sheet-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.phone-sheet-choices--list {
+  grid-template-columns: 1fr;
+}
+
+.phone-sheet-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  text-align: left;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--style-radius-control);
+  cursor: pointer;
+}
+
+.phone-sheet-choice[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+
+.phone-sheet-choice--small {
+  justify-content: center;
+  min-height: 44px;
+}
+
+.phone-sheet-now {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.phone-sheet-heading {
+  margin: 16px 0 8px;
+  font-size: var(--font-body-sm);
+  font-weight: 700;
+}
+
+.phone-sheet-progress {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.phone-sheet-own {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.phone-sheet-own .MuiTextField-root {
+  flex: 1 1 auto;
+}
+
+.phone-sheet-block {
+  display: grid;
+  gap: 12px;
+}
+
+.phone-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 599.95px) {
+  /* Every tool in the tree and its toolbar is at least 44 x 44 px to touch. */
+  .map-toolbar .map-tool,
+  .map-toolbar .MuiIconButton-root,
+  .map-toolbar .map-find .MuiIconButton-root {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .map-toolbar .map-find {
+    min-height: 44px;
+  }
+
+  .map-tree .map-rail-action {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
+  }
+
+  .map-tree .map-add-link {
+    min-height: 44px;
+    padding: 0 8px;
+  }
+
+  .map-tree .map-row > .map-select {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* The title looks the same but takes a 44px tall tap. */
+  .map-tree .map-title-open {
+    padding: 10px 0;
+    margin: -10px 0;
+  }
+
+  .map-tree .map-rail-input,
+  .map-toolbar .map-find-input {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .map-tree .map-summary .map-link-button {
+    min-width: 44px;
+  }
+
+  /* FR-85-18: the selection bar stays just above the bottom bar. */
+  .map-select-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    padding: 8px 12px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    margin: 0;
+  }
+
+  .map-select-bar .MuiButton-root {
+    min-height: 44px;
   }
 }
