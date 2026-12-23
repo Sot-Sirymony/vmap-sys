@@ -134,6 +134,44 @@ class MorningReminder {
                 new Link(words.text("open.today"), site.today()), words.text("off.note"), null));
     }
 
+    /** FR-87-21, FR-87-22: counts only, unless the person wants titles; buttons only for one named item. */
+    Optional<ReminderNote> note(AppUser user, LocalDate today, Words words) {
+        boolean resting = ReminderQuiet.resting(user, today);
+        boolean daily = user.isRemindersEnabled() && !resting;
+        Work work = daily ? work(user, today) : new Work(List.of(), List.of(), List.of());
+        if (work.isEmpty()) {
+            if (daily && !streamlineReminders.dueFor(user.getId(), today).isEmpty()) {
+                return Optional.of(ReminderNote.of(words.text("subject.asked"), site.today()));
+            }
+            List<Also> also = resting ? report(user, today, words) : also(user, today, words);
+            return also.stream().findFirst().map(first -> ReminderNote.of(words.text(first.subjectKey()),
+                    first.line().links().stream().findFirst().map(Link::url).orElse(site.today())));
+        }
+        List<Item> all = Stream.concat(work.focus().stream(), work.rest().stream()).toList();
+        if (!user.isReminderShowTitles()) {
+            return Optional.of(ReminderNote.of(counts(work, words), site.today()));
+        }
+        String title = all.get(0).title();
+        if (all.size() > 1) {
+            return Optional.of(ReminderNote.of(title + " " + words.text("items.more", "count", all.size() - 1), site.today()));
+        }
+        return Optional.of(new ReminderNote(title, site.today(), issuer.noteLinks(user, all.get(0), today, words)));
+    }
+
+    private static String counts(Work work, Words words) {
+        String due = work.due().isEmpty() ? "" : count("push.due", work.due(), words);
+        String late = work.late().isEmpty() ? "" : count("push.late", work.late(), words);
+        if (due.isEmpty() && late.isEmpty()) {
+            return words.counted("push.focus", work.focus().size());
+        }
+        return due.isEmpty() || late.isEmpty() ? due + late : words.text("push.both", "due", due, "late", late);
+    }
+
+    private static String count(String key, List<Item> items, Words words) {
+        boolean tasks = items.stream().allMatch(item -> item.kind() == Kind.TASK);
+        return words.counted(tasks ? key : key + "Items", items.size());
+    }
+
     private Work work(AppUser user, LocalDate today) {
         List<Item> focus = dailyPlan.openFocusFor(user, today);
         List<Item> items = dailyPlan.itemsFor(user.getId(), today);

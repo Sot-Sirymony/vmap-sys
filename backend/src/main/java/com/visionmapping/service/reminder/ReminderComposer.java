@@ -3,6 +3,8 @@ package com.visionmapping.service.reminder;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.service.mail.ReminderMail;
+import com.visionmapping.entity.enums.ReminderKind;
+import com.visionmapping.service.push.PushNotifier.Notice;
 import com.visionmapping.service.reminder.ReminderClaims.Claim;
 import com.visionmapping.service.reminder.ReminderMessage.Link;
 import com.visionmapping.service.reminder.ReminderTexts.Words;
@@ -44,5 +46,21 @@ class ReminderComposer {
             return new Delivery(user.remindersGoTo(), ReminderMailLayout.render(
                     found.withOff(new Link(words.text("off.link"), site.action(token))), site.unsubscribe(token)));
         });
+    }
+
+    /** FR-87-21: the same reminder as one line for a phone's lock screen. */
+    @Transactional
+    public Optional<Notice> note(Claim claim) {
+        AppUser user = users.findById(claim.userId()).orElse(null);
+        if (user == null) {
+            return Optional.empty();
+        }
+        Words words = texts.in(user.getLanguage());
+        Optional<ReminderNote> note = switch (claim.kind()) {
+            case EVENING -> evening.note(user, claim.day(), words);
+            case RETURN -> Optional.of(welcomeBack.note(user, claim.day(), words));
+            case MORNING, TURNED_OFF -> morning.note(user, claim.day(), words);
+        };
+        return note.map(found -> found.notice(words, claim.kind() == ReminderKind.EVENING ? "evening" : "morning"));
     }
 }

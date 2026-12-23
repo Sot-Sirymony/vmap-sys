@@ -1,7 +1,9 @@
 package com.visionmapping.service.reminder;
 
+import com.visionmapping.entity.enums.ReminderChannel;
 import com.visionmapping.entity.enums.ReminderSendState;
 import com.visionmapping.service.mail.ReminderMailer;
+import com.visionmapping.service.push.PushNotifier;
 import com.visionmapping.service.reminder.ReminderClaims.Claim;
 import java.time.Instant;
 import java.util.Optional;
@@ -22,6 +24,7 @@ public class ReminderRunner {
     private final ReminderClaims claims;
     private final ReminderComposer composer;
     private final ReminderMailer mailer;
+    private final PushNotifier notifier;
 
     /** Called by the job once per user, so one user's failure stays theirs. */
     public void remindIfDue(Long userId, Instant now) {
@@ -37,6 +40,12 @@ public class ReminderRunner {
     }
 
     private void send(Claim claim) {
+        if (claim.channel() == ReminderChannel.PUSH) {
+            composer.note(claim).ifPresentOrElse(
+                    notice -> notifier.send(claim.userId(), notice, state -> claims.finish(claim.sendId(), state)),
+                    () -> claims.finish(claim.sendId(), ReminderSendState.SKIPPED));
+            return;
+        }
         Optional<ReminderComposer.Delivery> delivery = composer.compose(claim);
         if (delivery.isEmpty()) {
             claims.finish(claim.sendId(), ReminderSendState.SKIPPED);

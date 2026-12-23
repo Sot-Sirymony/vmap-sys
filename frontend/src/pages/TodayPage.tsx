@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { MoreHorizontal, Plus, X } from 'lucide-react';
 import { getAiStatus } from '../api/aiApi';
+import { getReminderDevices } from '../api/reminderDeviceApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
 import { getTodayPreferences } from '../api/dailyPlanApi';
@@ -188,6 +189,10 @@ export function TodayPage() {
     setCatchUpAsked(false);
     if (lateItems.length > 0) setCatchingUp(lateItems);
   }, [catchUpAsked, plan, lateItems]);
+  const [nowhere, setNowhere] = useState(false);
+  useEffect(() => {
+    if (token) getReminderDevices(token).then((answer) => setNowhere(answer.nowhere)).catch(() => undefined);
+  }, [token]);
   const catchUpOffered = Boolean(plan) && offerCatchUp(lateItems.length, plan?.daysSinceActivity) && !hidden.includes('catchup');
 
   const notices = useMemo<Notice[]>(() => {
@@ -203,6 +208,10 @@ export function TodayPage() {
         primary: true,
         hideLabel: tr('Not now'),
       });
+    }
+    if (nowhere) {
+      // V87 (FR-87-23): the last device is gone and email is off.
+      all.push({ id: 'nowhere', text: tr('Reminders have nowhere to go. Choose where to get them.'), actionLabel: tr('Choose'), onAction: () => navigate('/settings/account') });
     }
     if (unreadComments > 0) {
       all.push({ id: 'coach', text: tr(unreadComments === 1 ? 'Your coach wrote to you.' : 'Your coach wrote {count} new comments.', { count: unreadComments }), actionLabel: tr('Read'), onAction: () => setPanel('coach') });
@@ -229,7 +238,7 @@ export function TodayPage() {
       });
     }
     return all.filter((notice) => !hidden.includes(notice.id));
-  }, [plan, unreadComments, slipping, hidden, navigate, lateItems]);
+  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere]);
 
   const openItem = useCallback((item: Pick<DailyPlanItem, 'kind' | 'id'>) => {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);

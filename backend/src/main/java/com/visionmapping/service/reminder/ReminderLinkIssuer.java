@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -46,12 +47,28 @@ class ReminderLinkIssuer {
         List<Link> out = new ArrayList<>();
         if (item.kind() == Kind.TASK || tasks.countByStep_IdAndUser_IdAndArchivedFalse(item.id(), user.getId()) == 0) {
             out.add(new Link(words.text("action.done"), site.action(issue(user, ReminderAction.DONE, item, ITEM_LINK))));
-            if (item.dueDate() != null && !item.dueDate().isAfter(today)) {
-                out.add(new Link(words.text("action.move"), site.action(issue(user, ReminderAction.MOVE, item, ITEM_LINK))));
-            }
+            move(user, item, today, words).ifPresent(out::add);
         }
-        out.add(new Link(words.text("action.open"), site.record(item.kind(), item.id())));
+        out.add(open(item, words));
         return out;
+    }
+
+    /** FR-87-22: a notification has room for two buttons. Move opens the same page with its one press. */
+    List<Link> noteLinks(AppUser user, Item item, LocalDate today, Words words) {
+        List<Link> out = new ArrayList<>(List.of(open(item, words)));
+        if (item.kind() == Kind.TASK || tasks.countByStep_IdAndUser_IdAndArchivedFalse(item.id(), user.getId()) == 0) {
+            move(user, item, today, words).ifPresent(out::add);
+        }
+        return out;
+    }
+
+    private Optional<Link> move(AppUser user, Item item, LocalDate today, Words words) {
+        return item.dueDate() == null || item.dueDate().isAfter(today) ? Optional.empty()
+                : Optional.of(new Link(words.text("action.move"), site.action(issue(user, ReminderAction.MOVE, item, ITEM_LINK))));
+    }
+
+    private Link open(Item item, Words words) {
+        return new Link(words.text("action.open"), site.record(item.kind(), item.id()));
     }
 
     String turnOffToken(AppUser user) {

@@ -1155,7 +1155,14 @@ export type ReminderSettings = {
   morningHour?: number;
   defaultMorningHour?: number;
   defaultEveningHour?: number;
+  /** V87 (FR-87-20, FR-87-21): where reminders go, and whether a notification may show a title. */
+  place?: 'EMAIL' | 'DEVICE' | 'BOTH';
+  showTitles?: boolean;
+  /** V87 (FR-87-24): only in the answer to Send a test. */
+  test?: { email?: ReminderTestState | null; device?: ReminderTestState | null } | null;
 };
+
+export type ReminderTestState = 'SENT' | 'FAILED' | 'ON_ITS_WAY' | 'NOT_SET_UP' | 'NO_DEVICE';
 
 export type ReportReminderCadence = 'NONE' | 'WEEKLY' | 'MONTHLY';
 

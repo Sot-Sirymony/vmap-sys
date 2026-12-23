@@ -37,6 +37,11 @@ class EveningReminder {
                 List.of(), main, words.text("off.note"), null));
     }
 
+    /** FR-87-21: the same question, on one line. */
+    Optional<ReminderNote> note(AppUser user, LocalDate today, Words words) {
+        return compose(user, today, words).map(message -> ReminderNote.of(message.subject(), message.main().url()));
+    }
+
     private boolean answered(Long userId, LocalDate today) {
         return dailyEntries.findByUser_IdAndEntryDate(userId, today).map(entry -> entry.getApplied() != null).orElse(false);
     }

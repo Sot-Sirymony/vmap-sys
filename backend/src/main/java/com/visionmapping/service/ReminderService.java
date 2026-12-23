@@ -3,7 +3,9 @@ package com.visionmapping.service;
 import com.visionmapping.dto.request.LanguageRequest;
 import com.visionmapping.dto.request.ReminderSettingsRequest;
 import com.visionmapping.dto.response.ReminderSettingsResponse;
+import com.visionmapping.dto.response.ReminderSettingsResponse.TestResult;
 import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.enums.ReminderPlace;
 import com.visionmapping.entity.enums.ReportReminder;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.AppUserRepository;
@@ -22,7 +24,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** FR-77: a person's reminder settings. V87 moved the sending to {@code service.reminder}. */
@@ -42,7 +46,7 @@ public class ReminderService {
 
     @Transactional(readOnly = true)
     public ReminderSettingsResponse settings() {
-        return toResponse(userScope.currentUser());
+        return toResponse(userScope.currentUser(), null);
     }
 
     /**
@@ -110,8 +114,14 @@ public class ReminderService {
         if (request.planWeek() != null) {
             user.setReminderPlanWeek(request.planWeek());
         }
+        if (request.place() != null) {
+            user.setReminderPlace(ReminderPlace.valueOf(request.place()));
+        }
+        if (request.showTitles() != null) {
+            user.setReminderShowTitles(request.showTitles());
+        }
         appUserRepository.save(user);
-        return toResponse(user);
+        return toResponse(user, null);
     }
 
     /** V87 (FR-87-01): the language chosen in the app; reminders are written in it. */
@@ -122,22 +132,22 @@ public class ReminderService {
         }
     }
 
-    /** Lets the user confirm delivery now instead of waiting for the next morning. */
-    @Transactional(readOnly = true)
+    /** Lets the user confirm delivery now instead of waiting for the next morning. No transaction, because it waits for the answer. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReminderSettingsResponse sendTest() {
         AppUser user = userScope.currentUser();
-        if (!reminderMailer.isConfigured()) {
+        if (!user.getReminderPlace().device() && !reminderMailer.isConfigured()) {
             throw new BusinessRuleException("No email server is set up yet, so a test email cannot be sent.");
         }
-        testReminder.email(user);
-        return toResponse(user);
+        return toResponse(user, testReminder.send(user));
     }
 
-    private ReminderSettingsResponse toResponse(AppUser user) {
+    private ReminderSettingsResponse toResponse(AppUser user, @Nullable TestResult test) {
         return new ReminderSettingsResponse(user.isRemindersEnabled(), user.getReminderTimeZone(), reminderMailer.isConfigured(),
                 hours.getDefaultMorning(), user.getReminderEmail(), user.remindersGoTo(), user.getReportReminder().name(), user.getReportReminderDay(),
                 user.isStreamlineNudgesEnabled(), user.isReminderMorning(), user.isReminderEvening(), user.isReminderWeeklyReview(),
-                hours.evening(user), hours.morning(user), hours.getDefaultMorning(), hours.getDefaultEvening(), user.isReminderPlanWeek());
+                hours.evening(user), hours.morning(user), hours.getDefaultMorning(), hours.getDefaultEvening(), user.isReminderPlanWeek(),
+                user.getReminderPlace().name(), user.isReminderShowTitles(), test);
     }
 
     /**

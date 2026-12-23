@@ -49,6 +49,16 @@ class ReturnReminder {
                 words.text("off.note"), null);
     }
 
+    /** FR-87-26 on a phone: the title only when the person wants titles there. */
+    ReminderNote note(AppUser user, LocalDate today, Words words) {
+        String body = words.text("return.lead");
+        if (user.isReminderShowTitles()) {
+            body = nextStep(user, today).map(title -> words.text("return.step", "title", title)).orElse(body);
+        }
+        boolean last = quiet.days(user, today) >= ReminderQuiet.LAST_MESSAGE_DAY;
+        return ReminderNote.of(last ? body + " " + words.text("return.last") : body, site.catchUp());
+    }
+
     /** The next dream step, or the shortest open task. */
     private Optional<String> nextStep(AppUser user, LocalDate today) {
         StepRef step = dailyLog.nextDreamStepFor(user.getId(), today);

@@ -66,9 +66,11 @@ class ReminderClaims {
         boolean returnDue = !ReminderSwitches.of(user).withoutReport().isOff() && quiet.update(user, today);
         for (Due one : due) {
             Due actual = duringQuiet(user, one, returnDue, today);
-            ReminderSend send = actual == null ? null : claimed(user, actual, ReminderChannel.EMAIL, local);
-            if (send != null) {
-                claims.add(new Claim(send.getId(), userId, send.getKind(), send.getChannel(), today));
+            for (ReminderChannel channel : actual == null ? List.<ReminderChannel>of() : channels(user)) {
+                ReminderSend send = claimed(user, actual, channel, local);
+                if (send != null) {
+                    claims.add(new Claim(send.getId(), userId, send.getKind(), channel, today));
+                }
             }
             handled(user, one.kind(), today);
         }
@@ -111,6 +113,15 @@ class ReminderClaims {
             return new Due(ReminderKind.RETURN, due.hour(), due.lastDay());
         }
         return MorningReminder.reportDue(user, today) ? due : null;
+    }
+
+    /** FR-87-20: the same hours and rules for each place the person chose. */
+    private static List<ReminderChannel> channels(AppUser user) {
+        return switch (user.getReminderPlace()) {
+            case EMAIL -> List.of(ReminderChannel.EMAIL);
+            case DEVICE -> List.of(ReminderChannel.PUSH);
+            case BOTH -> List.of(ReminderChannel.EMAIL, ReminderChannel.PUSH);
+        };
     }
 
     private static boolean mayRetry(Due due, ZonedDateTime local) {

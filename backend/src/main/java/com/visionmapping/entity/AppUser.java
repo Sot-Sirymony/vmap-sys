@@ -6,6 +6,7 @@ import com.visionmapping.entity.enums.FontFamily;
 import com.visionmapping.entity.enums.InterfaceStyle;
 import com.visionmapping.entity.enums.InterfaceStyleSource;
 import com.visionmapping.entity.enums.FontSize;
+import com.visionmapping.entity.enums.ReminderPlace;
 import com.visionmapping.entity.enums.ThemeMode;
 import com.visionmapping.entity.enums.ThemePreset;
 import com.visionmapping.entity.enums.UiDensity;
@@ -139,6 +140,17 @@ public class AppUser extends BaseAuditableEntity {
     /** V87 (FR-87-28): the first day of reminders after a quiet spell. */
     @Column(name = "reminder_restart_on")
     private LocalDate reminderRestartOn;
+
+    /** V87 (FR-87-20): where reminders go. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reminder_channel", nullable = false, length = 10)
+    @Builder.Default
+    private ReminderPlace reminderPlace = ReminderPlace.EMAIL;
+
+    /** V87 (FR-87-21, D-87-4): off, so a notification shows counts only. */
+    @Column(name = "reminder_show_titles", nullable = false)
+    @Builder.Default
+    private boolean reminderShowTitles = false;
 
     /** V66 (GS-FR-34): separate reminders, each off by default. */
     @Column(name = "reminder_morning", nullable = false)
@@ -358,6 +370,12 @@ public class AppUser extends BaseAuditableEntity {
             this.role = roleKey;
             return this;
         }
+    }
+
+    /** V87 (FR-87-23): true while at least one reminder is on. */
+    public boolean isAnyReminderOn() {
+        return remindersEnabled || reminderMorning || reminderEvening || reminderWeeklyReview || reminderPlanWeek
+                || reportReminder != com.visionmapping.entity.enums.ReportReminder.NONE;
     }
 
     /** Where this person's reminder emails go: the address they chose, or their login email. */
