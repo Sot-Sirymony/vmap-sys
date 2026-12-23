@@ -7698,4 +7698,13 @@ export const km: Record<string, string> = {
   'This link no longer works. Ask for a new one.': 'តំណនេះលែងដំណើរការហើយ។ សូមស្នើសុំតំណថ្មី។',
   'Too many sign-in emails for this address. Try again later.': 'មានអ៊ីមែលចូលច្រើនពេកសម្រាប់អាសយដ្ឋាននេះ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។',
   'Too many sign-in attempts from this network. Try again later.': 'មានការព្យាយាមចូលច្រើនពេកពីបណ្ដាញនេះ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។',
+  'Turn all off': 'បិទទាំងអស់',
+  'Email sign in requested': 'បានស្នើសុំការចូលតាមអ៊ីមែល',
+  'Email sign in sent': 'បានផ្ញើអ៊ីមែលចូល',
+  'Email sign in refused': 'បានបដិសេធការចូលតាមអ៊ីមែល',
+  'Email sign in succeeded': 'ការចូលតាមអ៊ីមែលបានជោគជ័យ',
+  'Email sign in failed': 'ការចូលតាមអ៊ីមែលបរាជ័យ',
+  'Email sign in mail failed': 'ការផ្ញើអ៊ីមែលចូលបរាជ័យ',
+  'Email address proven': 'បានបញ្ជាក់អាសយដ្ឋានអ៊ីមែល',
+  'Password removed by owner': 'ម្ចាស់បានលុបពាក្យសម្ងាត់',
 };

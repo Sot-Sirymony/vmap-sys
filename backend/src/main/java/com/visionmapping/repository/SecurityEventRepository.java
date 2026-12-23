@@ -34,6 +34,9 @@ public interface SecurityEventRepository extends Repository<SecurityEvent, Long>
 
     long countByEventTypeAndActorIdAndOccurredAtAfter(SecurityEventType type, Long actorId, Instant after);
 
+    /** V93 (FR-93-39): events of one type, from anyone, since a time. */
+    long countByEventTypeAndOccurredAtAfter(SecurityEventType type, Instant after);
+
     /** V10 SEC-09-04: whether this AI budget warning (by its detail prefix) was already raised. */
     boolean existsByEventTypeAndDetailStartingWith(SecurityEventType type, String detailPrefix);
 

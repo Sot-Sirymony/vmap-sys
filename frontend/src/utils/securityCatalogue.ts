@@ -46,7 +46,8 @@ export const SECURITY_CATALOGUE: SecurityItem[] = [
   ...rows('AUTHN', 'By method', [
     [PASSWORD_BASED_ID, 'Password-based', 'Username plus password', true, 'yes'],
     [MFA_ID, 'Multi-factor (MFA / 2FA)', 'Two or more factors', true, 'yes'],
-    ['AN-M03', 'Passwordless', 'Magic links, one-time codes, passkeys', false, 'no'],
+    // V93 (FR-93-40): partly, with email sign-in; "yes" once V91's passkeys are built too.
+    ['AN-M03', 'Passwordless', 'Magic links, one-time codes, passkeys', false, 'partly'],
     ['AN-M04', 'Passkeys / FIDO2 / WebAuthn', 'Public-key login tied to a device', false, 'no'],
     ['AN-M05', 'Certificate-based', 'X.509 client certificates, mutual TLS', false, 'no'],
     ['AN-M06', 'Token-based', 'JWTs, opaque bearer tokens, session tokens', false, 'yes'],

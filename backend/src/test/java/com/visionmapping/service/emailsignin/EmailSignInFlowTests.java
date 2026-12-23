@@ -56,6 +56,8 @@ class EmailSignInFlowTests {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private AppUserRepository users;
     @Autowired private EmailSignInService emailSignIn;
+    @Autowired private com.visionmapping.security.audit.SecurityAlertService alerts;
+    @Autowired private com.visionmapping.security.audit.SecurityEventService securityEvents;
 
     @MockitoBean private EmailSignInMailer mailer;
 
@@ -261,6 +263,23 @@ class EmailSignInFlowTests {
                 java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofHours(25))), user.getId());
         assertThat(emailSignIn.deleteOld()).isGreaterThanOrEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from email_sign_in_requests where user_id = ?", Long.class, user.getId())).isZero();
+    }
+
+    @Test
+    void fr9339OneNetworkAskingForManyAddressesWarnsTheAdmins() throws Exception {
+        for (int request = 0; request < 10; request++) {
+            ask("v93-many-" + UUID.randomUUID() + "@example.com", BROWSER).andExpect(status().isAccepted());
+        }
+        assertThat(alerts.recentAlerts()).anyMatch(alert -> alert.contains("Many email sign-in requests from network " + ip));
+    }
+
+    @Test
+    void fr9339MailFailingFiveTimesWarnsTheAdmins() {
+        for (int failure = 0; failure < 5; failure++) {
+            securityEvents.recordFor(null, com.visionmapping.security.audit.SecurityEventType.EMAIL_SIGN_IN_MAIL_FAILED,
+                    com.visionmapping.security.audit.SecurityOutcome.FAILURE, "sign-in email");
+        }
+        assertThat(alerts.recentAlerts()).anyMatch(alert -> alert.contains("Sign-in emails failed 5 or more times"));
     }
 
     // ------------------------------------------------------------------ helpers

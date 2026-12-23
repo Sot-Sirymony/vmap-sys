@@ -79,7 +79,15 @@ export function PasswordlessSection({ settings, draft, readOnly, token, onChange
   return (
     <Card component="section" aria-labelledby="passwordless-heading">
       <CardContent>
-        <Typography id="passwordless-heading" variant="h6" component="h2">{tr('Passwordless sign-in')}</Typography>
+        <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <Typography id="passwordless-heading" variant="h6" component="h2">{tr('Passwordless sign-in')}</Typography>
+          {/* FR-93-06: switch 1 of every card off, in one save. When V91 is merged, add its passkeys switch here. */}
+          {!readOnly && draft.emailSignIn && (
+            <Button variant="secondary" onClick={() => onChange({ ...draft, emailSignIn: false })}>
+              {tr('Turn all off')}
+            </Button>
+          )}
+        </Stack>
         <Typography variant="body2" color="text.secondary">
           {tr('Ways to sign in without a password. Password and Google sign-in stay, so nobody is locked out.')}
         </Typography>

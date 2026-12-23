@@ -23,6 +23,8 @@ const SERVER = [
   'This link no longer works. Ask for a new one.',
   'Too many sign-in emails for this address. Try again later.',
   'Too many sign-in attempts from this network. Try again later.',
+  'Email sign in requested', 'Email sign in sent', 'Email sign in refused', 'Email sign in succeeded', 'Email sign in failed',
+  'Email sign in mail failed', 'Email address proven', 'Password removed by owner',
 ];
 
 describe('V93 Khmer entries (NFR-93-08)', () => {

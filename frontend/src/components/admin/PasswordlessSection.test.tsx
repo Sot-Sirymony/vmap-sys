@@ -95,6 +95,24 @@ describe('PasswordlessSection (V93 BRD V93.0.0)', () => {
   });
 });
 
+describe('Turn all off (FR-93-06)', () => {
+  it('shows while email sign-in is on and turns switch 1 off in the draft; never for read-only roles', async () => {
+    const onChange = show(settings({ emailSignIn: true, emailForUsers: true }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Turn all off' }));
+    expect(onChange).toHaveBeenCalledWith({ emailSignIn: false, emailForUsers: true });
+  });
+
+  it('is hidden when everything is already off or the role reads only', () => {
+    show(settings());
+    expect(screen.queryByRole('button', { name: 'Turn all off' })).not.toBeInTheDocument();
+  });
+
+  it('is hidden for read-only roles', () => {
+    show(settings({ emailSignIn: true }), true);
+    expect(screen.queryByRole('button', { name: 'Turn all off' })).not.toBeInTheDocument();
+  });
+});
+
 describe('describePasswordlessChanges and passwordlessInput (FR-93-08)', () => {
   it('lists each change with its effect, and sends only what changed', () => {
     const saved = settings();
