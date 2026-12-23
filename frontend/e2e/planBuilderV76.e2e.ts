@@ -63,6 +63,8 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
       await page.screenshot({ path: `${process.env.E2E_SHOTS}/steps-${size.width}.png`, fullPage: true });
     }
 
+    // Edits save a moment later; leaving before that would drop the gap (a person is asked first).
+    await expect(page.getByText(/^Saved \d/)).toBeVisible();
     // The step's date is asked for on When; the goal and dream have none, so any day fits.
     await page.goto(`/dreams/${seed.dreamId}/build?stage=WHEN`);
     await settle(page);

@@ -123,6 +123,8 @@ test('a full Streamline review of a goal, start to summary', async ({ page }) =>
   await bulk.getByRole('combobox', { name: 'Verdict' }).click();
   await page.getByRole('option', { name: 'Needed', exact: true }).click();
   await bulk.getByRole('button', { name: 'Apply to selected' }).click();
+  // Done is judged on what the server has, so wait for the answers to be saved.
+  await expect(page.getByText('All changes saved')).toBeVisible();
   await page.getByRole('button', { name: 'Done, next stage' }).click();
 
   // Stage 2 and 3: nothing to cut or simplify in this small plan.

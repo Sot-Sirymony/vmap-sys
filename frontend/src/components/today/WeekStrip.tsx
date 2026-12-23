@@ -37,10 +37,10 @@ export function WeekStrip({ week, today }: Readonly<{ week: DailyPlanWeekDay[]; 
             });
             return (
               <Box component="li" key={day.date}>
-                <Box component="button" type="button" disabled={!past} aria-label={label} aria-pressed={shown === day.date}
+                <Box component="button" type="button" disabled={!past} aria-pressed={shown === day.date}
                   onClick={() => setShown(shown === day.date ? null : day.date)}
                   sx={{
-                    all: 'unset', boxSizing: 'border-box', width: '100%', minHeight: 56, cursor: past ? 'pointer' : 'default',
+                    all: 'unset', boxSizing: 'border-box', width: '100%', minHeight: 56, cursor: past ? 'pointer' : 'default', position: 'relative',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.25,
                     borderRadius: 'var(--style-radius-control)', border: 1,
                     borderColor: day.date === today ? 'primary.main' : 'divider',
@@ -48,6 +48,7 @@ export function WeekStrip({ week, today }: Readonly<{ week: DailyPlanWeekDay[]; 
                     color: past ? 'text.primary' : 'text.secondary',
                     '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
                   }}>
+                  <span className="sr-only">{label}</span>
                   <Typography variant="caption" component="span" aria-hidden>{dayText(day.date, 'short').split(/[ ,]/)[0]}</Typography>
                   <Typography variant="body2" component="span" sx={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 0.25 }} aria-hidden>
                     {past ? day.done : '–'}

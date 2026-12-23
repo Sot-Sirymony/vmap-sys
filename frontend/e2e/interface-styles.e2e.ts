@@ -86,9 +86,14 @@ async function visit(page: Page, path: string) {
   await settle(page);
 }
 
-/** Same day as the seed data, at a fixed hour, so greetings and "due today" never drift. */
+/**
+ * Same day as the seed data, at a fixed time, so greetings and "due today" never
+ * drift. The first minute of the day, never ahead of the real clock: with a clock
+ * in the future the app sees its sign-in as expired, renews it without pause, and
+ * a page load in the middle of a renewal lands on the sign-in page.
+ */
 async function freezeClock(page: Page) {
-  await page.clock.setFixedTime(new Date(`${today}T10:00:00`));
+  await page.clock.setFixedTime(new Date(`${today}T00:01:00`));
 }
 
 async function start(page: Page, options: { style: StyleWire; mode: ModeWire; language?: 'en' | 'km'; accent?: string; highContrast?: boolean; freeze?: boolean }) {
@@ -281,7 +286,7 @@ test.describe('glass fallbacks (ISC-03)', () => {
 });
 
 test.describe('header anatomy (ISC-07)', () => {
-  test('Classic shows breadcrumbs and rectangular navigation; Modern shows the greeting and pills', async ({ page }) => {
+  test('Classic navigation rows are square-cornered; Modern rows are rounder', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await start(page, { style: 'CLASSIC', mode: 'LIGHT' });
     await visit(page, '/tasks');
@@ -291,7 +296,8 @@ test.describe('header anatomy (ISC-07)', () => {
     await start(page, { style: 'MODERN', mode: 'LIGHT' });
     await visit(page, '/tasks');
     const modernNav = await page.locator('.app-sidebar .Mui-selected').first().evaluate((element) => getComputedStyle(element).borderTopLeftRadius);
-    expect(modernNav).toBe('999px');
+    // V77: the sidebar's rows use the style's medium radius, no longer a pill.
+    expect(modernNav).toBe('8px');
   });
 });
 

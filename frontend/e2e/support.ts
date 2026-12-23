@@ -37,6 +37,8 @@ type WithId = { id: number };
 export async function createSeedAccount(): Promise<Seed> {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.invalid`;
   const { token } = await api<{ token: string }>(null, '/auth/register', 'POST', { fullName: 'E2E Tester', email, password: PASSWORD });
+  // A new session opens on Today; '/' must show the Dashboard here, so its checks see the Dashboard.
+  await api(token, '/today-preferences', 'PUT', { hiddenBlocks: [], startOnToday: false });
   const area = await api<WithId>(token, '/vision-areas', 'POST', { name: 'Career', priority: 'HIGH', status: 'ACTIVE' });
   const dream = await api<WithId>(token, '/dreams', 'POST', {
     visionAreaId: area.id, title: 'Own a home', whyImportant: 'For my family', successDefinition: 'Keys in hand', letterRank: 'A',
