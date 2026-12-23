@@ -28,7 +28,7 @@
 > - Latest migration: `V173__reminder_counts.sql`
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v90.0.0 · **Status:** Decided; D-90-1 to D-90-7 answered A
-> (recommended options), being built · **Date:** 23 Dec 2026
+> (recommended options), built and tested with a stand-in for Claude; UAT, a run with the real Claude and the Khmer review are open · **Date:** 23 Dec 2026
 
 ---
 
@@ -339,8 +339,9 @@ Phase 2 is small and useful on its own. It can be released first.
 24 cases of `backend/src/test/resources/assistant-batch-eval/cases.json` ran through the real tool loop, approvals and
 database with a scripted reply that asks for every change of the case in one step (rows go through a preview, then
 apply), and every card shown was approved. This measures what the **app** loses, not how well Claude plans. A step
-over 4,096 tokens, estimated at 3.5 characters a token, counts as cut off. **107 of 363 items asked for were saved
-(29%)**; 351 of the 363 are valid.
+over 4,096 tokens, estimated at 3.5 characters a token, counts as cut off. **111 of 363 items asked for were saved
+(31%)**; 351 of the 363 are valid. (The first run said 107: case BE-16 had wrong fields for a milestone, a mistake in the
+test case. It was corrected and run again on the same old code.)
 
 | Case | Asked | Approvals | Saved |
 | --- | --- | --- | --- |
@@ -359,7 +360,7 @@ over 4,096 tokens, estimated at 3.5 characters a token, counts as cut off. **107
 | BE-13 9 lookups, then 4 tasks | 4 | 0 | 0 |
 | BE-14 5 draft messages | 5 | 3 | 3 |
 | BE-15 4 reviews | 4 | 3 | 3 |
-| BE-16 4 milestones | 4 | 1 | 0 |
+| BE-16 4 milestones | 4 | 1 | 4 |
 | BE-17 4 moves | 4 | 3 | 3 |
 | BE-18 two of five are already there | 5 | 1 | 3 |
 | BE-19 5 status changes, one without its reason | 5 | 3 | 3 |
@@ -368,15 +369,76 @@ over 4,096 tokens, estimated at 3.5 characters a token, counts as cut off. **107
 | BE-22 6 helpers, one of an unknown kind | 6 | 3 | 2 |
 | BE-23 4 goals with 2 steps each under one dream | 12 | 1 | 12 |
 | BE-24 a child under a parent that breaks a rule | 4 | 1 | 0 |
-| **All** | 363 | | 107 |
+| **All** | 363 | | 111 |
 
-RC-1 (BE-13), RC-2 and RC-3 (BE-01, BE-02, BE-09), RC-4 (BE-04, BE-11, BE-16), RC-5 (BE-06, BE-07, BE-24) and RC-6
+RC-1 (BE-13), RC-2 and RC-3 (BE-01, BE-02, BE-09), RC-4 (BE-04, BE-11), RC-5 (BE-06, BE-07, BE-24) and RC-6
 (BE-12) are reproduced. A run with the real API is still to do by a person with a key.
 
 **MCP "tasks" (FR-90-33): not settled, so `batch_id` with `get_plan_batch` is used.** The server speaks MCP up to
 version 2025-06-18 with its own JSON-RPC code and no MCP library; tasks are not part of that version, and nothing in
 the code or its libraries says whether Claude's connector would follow one. A person can check this with claude.ai
 later; the batch would stay the same.
+
+### Phase 6 results
+
+**After V90, the same 24 cases with the same stand-in for Claude (FR-90-40): 351 of 363 items were saved, which is every
+one of the 351 valid items (100%), with one approval for each case.** Before: 111 of 363 (31%), with up to 3 approvals. As
+before, this measures what the app loses, not how well Claude plans.
+
+| Case | Asked | Saved before | Saved after | What happened to the rest |
+| --- | --- | --- | --- | --- |
+| BE-01 | 5 | 3 | 5 | |
+| BE-02 | 12 | 3 | 12 | |
+| BE-03 | 47 | 47 | 47 | |
+| BE-04 | 9 | 1 | 9 | |
+| BE-05 | 8 | 8 | 8 | |
+| BE-06 | 40 | 0 | 39 | 1 refused with its reason |
+| BE-07 | 5 | 0 | 4 | 1 "Changed since you approved." |
+| BE-08 | 5 | 3 | 3 | 2 refused: the archive box is off |
+| BE-09 | 6 | 3 | 6 | |
+| BE-10 | 4 | 3 | 4 | |
+| BE-11 | 5 | 1 | 5 | |
+| BE-12 | 150 | 0 | 150 | |
+| BE-13 | 4 | 0 | 4 | |
+| BE-14 | 5 | 3 | 5 | |
+| BE-15 | 4 | 3 | 4 | |
+| BE-16 | 4 | 4 | 4 | |
+| BE-17 | 4 | 3 | 4 | |
+| BE-18 | 5 | 3 | 3 | 2 already in the plan |
+| BE-19 | 5 | 3 | 4 | 1 refused: no reason for the block |
+| BE-20 | 6 | 3 | 6 | |
+| BE-21 | 8 | 3 | 7 | 1 refused: a date nobody can read |
+| BE-22 | 6 | 2 | 5 | 1 refused: unknown kind |
+| BE-23 | 12 | 12 | 12 | |
+| BE-24 | 4 | 0 | 1 | 1 refused, and its 2 children with it |
+
+`AssistantBatchEvalTests` runs it again and writes `backend/target/assistant-batch-eval.md`.
+
+**Speed and restart, on the build machine with PostgreSQL 16** (not the production server size, so NFR-90-01 and AC-90-14
+still need a check there): 50 tasks were tried, approved and saved in 2.0 s in all, and 200 in 11.6 s; the tasks list asked
+for again and again meanwhile never took more than 0.03 s. The server was killed (not stopped) with 30 of 200 tasks saved.
+After it started again the batch finished by itself with 200 tasks, each once.
+
+### Build note: how the build differs or decides
+
+- **Claims (FR-90-12).** An item is claimed with a short lock on its batch, a conditional update, a token and a 90-second
+  lease, not `SKIP LOCKED`, so the same SQL runs on PostgreSQL and H2. An item a stopped server held goes on after its lease.
+- **"At most 3 at once" (FR-90-14)** counts for each server instance. With two instances it is up to 6 in all.
+- **Five tries (FR-90-21)** are the five automatic ones after the first save; "try 2 of 5" is the second of those.
+- **Order (FR-90-15).** An item that waits for its next try also holds back the later items of the same dream, so the order
+  in the plan stays as shown. Items of other dreams go on.
+- **"Changed since you approved" (FR-90-10)** compares only the fields the row changes. **Retry failed** then saves over it.
+- **Already there (FR-90-03)** means the same title under the same parent, for plan items and vision areas only.
+- **Undo all (FR-90-26)** keeps the parents of items it could not undo, and asks once more before it starts.
+- **One change** that is ready still shows as the V83 card. Two or more, or a refused one, are the table.
+- **More than 30 rows:** the card shows the first 30 and every row with a problem, then **Show all**.
+- **Fix with the assistant (FR-90-22)** is on the card in the chat, not in the list under Account → AI.
+- **The end message and the phone message (FR-90-25, FR-90-27)** are for assistant batches. A connector batch ends in Claude.
+  If the server stops exactly between claiming and writing the message, the message is lost; the card is still right.
+- **The live stream** stops while the tab is hidden, so the person counts as away and gets the phone message.
+- **Reasons** of a rule come from the server in English, as in V83. The fixed ones have a Khmer draft.
+- **Rows with `run_action`** are not tried before the approval, because some actions cannot be taken back in a trial.
+- `apply_plan_changes` now saves what it can and names the rows that failed. It answers "Nothing was saved" only when none was.
 
 ### Tests to add
 

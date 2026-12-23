@@ -2050,3 +2050,36 @@ Without signing in, with the token from a reminder (30 tries a minute for each n
 
 `GET /api/admin/growth-metrics` also returns `reminders[]`: `week`, `channel` (`EMAIL`, `PUSH`), `sent`, `used`, `cameBack` and
 `turnedOff`. A figure made up by fewer than 10 people is null.
+
+## Batches of plan changes (V90)
+
+Many changes, approved once and saved in the background, each on its own. All paths are for the signed-in person; the id
+of someone else's batch answers 404.
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/v1/assistant/batches` | | My batches of the last 30 days, `rows` empty |
+| GET | `/api/v1/assistant/batches/{id}` | | One batch with its rows |
+| GET | `/api/v1/assistant/batches/{id}/events` | | Server-sent events: `batch` (the whole batch, when it changed), `ping`, `end` |
+| POST | `/api/v1/assistant/batches/{id}/approve` | `{ untick: [row], language? }` | Starts it without the unticked rows and their children. A second call changes nothing |
+| POST | `/api/v1/assistant/batches/{id}/cancel` | | **Not now** before approval; after it, stops the rows that have not started |
+| POST | `/api/v1/assistant/batches/{id}/retry` | | Tries the failed and skipped rows again, except those with a wrong value |
+| POST | `/api/v1/assistant/batches/{id}/undo` | | Undoes every saved row, newest first: `{ undone, notUndone: [text], batch }` |
+| GET | `/api/v1/admin/ai/batch-metrics` | | `VIEW_AI_REPORTS`. Weekly counts; every number is null while fewer than `minimumPeople` people ran a batch |
+
+A batch has `state` (`PLANNED`, `QUEUED`, `RUNNING`, `DONE`, `PARTLY_DONE`, `CANCELLED`, `EXPIRED`), `counts`, `parts` for the
+title, `canRetry`, `canUndo`, `undone` and `summaryMessageId` (the assistant's end message). A row has `parentRow`, `action`,
+`kind`, `fields` (before and after), `state` (`READY`, `WAITING`, `RUNNING`, `RETRYING`, `DONE`, `SKIPPED`, `FAILED`,
+`UNTICKED`, `CANCELLED`), `tries`, `failureKind` (`TEMPORARY`, `FIX_INPUT`, `NOT_ALLOWED`, `NOT_FOUND`, `CHANGED`), `message`,
+and `code` and `path` once saved. An unapproved batch expires after 24 hours.
+
+`AssistantTurn` gains `batch`, and the chat stream gains the event `batch`.
+
+**Connector (MCP).** `start_plan_batch` takes the rows of `preview_plan_changes`, or `{ tool, input }` for any other change,
+and answers at once with `batch_id`. `get_plan_batch` has its own limit of 60 calls a minute. `retry_plan_batch` and
+`cancel_plan_batch` take the `batch_id`. Every add and change tool takes an optional `request_id`: the same id from the same
+person within 24 hours returns the first answer and changes nothing more. Tool errors carry the failure kind and, when
+trying again helps, `retry_after_seconds`. `apply_plan_changes` saves what it can and names the rows that failed.
+
+Settings: `BATCH_PARALLEL` (3 items at once on a server), `BATCH_BACKGROUND` (`true`), `BATCH_CRON` (every 15 seconds, looks
+for work left by a restart). Migration `V174` adds `plan_batches`, `plan_batch_items` and `connector_requests`.

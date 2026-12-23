@@ -256,6 +256,26 @@ person → `/reminder#token` → `POST /api/v1/public/reminder-links/{token}` ch
 **Abuse cases.** A user tries to: use another person's link or remove their device (404 or unknown); register an internal
 address as a device (refused); see counts of a small group (withheld).
 
+## 11. Batches of plan changes (V90)
+
+**Data flow.** The Assistant or Claude's connector plans rows → the server tries them and rolls the trial back → the person
+approves → rows wait in `plan_batch_items` → a worker saves each as that person → the change log → Undo.
+
+| Threat | Control |
+| --- | --- |
+| S/E: a stolen or guessed batch id | The id is random, and it is not a key: every read, approval, stop, retry, undo and live stream also checks the signed-in person. A connector batch is tied to its own connection. Anyone else gets 404 |
+| T: stopping or approving another person's batch | The same check; `AccessControlSweepTests` covers every path |
+| T: the same request sent again (a double press, a client that retries, a replay) | A second approval does nothing. `request_id` is unique for a person for 24 hours and returns the first answer. Each item has its own id, checked before it is saved |
+| T: two servers, or one that was stopped, saving an item twice | A claim has a token and a lease; the save and the item's end are one transaction, so an old claim cannot finish |
+| E: saving more than the person allows | Each item runs as its person with the boxes and rules of that moment, not of the approval. A box turned off stops the rest |
+| T: text in the plan that tells the assistant to change things | Nothing is saved before the person approves the table. Only the rows shown are saved, minus the ones unticked |
+| I: plan text in logs, phone messages or admin counts | Logs have the batch id and row number; phone messages and counts have numbers only; a week below 10 people is withheld |
+| I: plan text sent to the AI service | Only the short end summary, and only with the person's AI consent |
+| D: huge or endless batches | 200 rows a batch, one batch at a time for a person, 3 items at once, 5 tries, a limit on open live streams; ended batches are deleted after 90 days |
+
+**Abuse cases tested.** Another person opens, approves, stops, retries, undoes or follows a batch (404); a connection reads
+the batch of another connection (refused); a read-only connection starts a batch (refused).
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |
