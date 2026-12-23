@@ -16,8 +16,8 @@
 > `render.yaml`, `components/common/ReminderSettingsCard.tsx`, `components/today/CatchUpDialog.tsx`,
 > `i18n/I18nContext.tsx`, `public/manifest.webmanifest`. No reminder was sent from production for this document.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v87.0.0 · **Status:** Draft; decisions D-87-1 to D-87-7 not
-> answered yet · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v87.0.0 · **Status:** Decisions D-87-1 to D-87-7 answered
+> (all option A, 23 Dec 2026); ready to build · **Date:** 23 Dec 2026
 
 ---
 
@@ -108,7 +108,7 @@ BO-87-5 and BO-87-6 are targets to confirm after four weeks of counts; there are
   and grouping.
 - Saving the language choice to the account.
 - **Done**, **Move to tomorrow** and **Open** from a reminder, and turning reminders off from an email.
-- Phone and computer notifications through the browser (web push), if D-87-3 is answered A.
+- Phone and computer notifications through the browser (web push), off until turned on (D-87-3).
 - Counts for program admins on **Growth metrics**.
 - Khmer drafts, the user guide, the threat model, the API document and the changelog.
 
@@ -152,15 +152,17 @@ BO-87-5 and BO-87-6 are targets to confirm after four weeks of counts; there are
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Recommended | Answer |
+| ID | Question | Options | Recommended | Answer (23 Dec 2026) |
 |---|---|---|---|---|
-| D-87-1 | How does the server know the language? | **A.** Save the choice to the account when the person changes it, and once from the browser for people who already chose. **B.** Add a separate "Language for reminders" setting. | **A**: one choice, nothing new to learn | |
-| D-87-2 | What can a person do from an email without signing in? | **A.** Mark that one item done or move it to tomorrow, after one confirming press on a small page; the link works once per item, for 48 hours. **B.** Only **Open**; every change needs a sign-in. | **A**: it is the point of V87. The risk is small: one item, and it can be undone | |
-| D-87-3 | Phone notifications? | **A.** Yes, through the browser, off until turned on (changes V71's out-of-scope line). **B.** No, email only in V87. | **A**, as its own phase, so the email work does not wait for it | |
-| D-87-4 | What shows on a locked phone? | **A.** Counts only: "2 tasks are due today". Titles only if the person turns on **Show task names**. **B.** Task titles always. | **A**: a plan can be private | |
-| D-87-5 | What happens when a person stays away? | **A.** A return message on days 3, 7 and 14, no other reminders in between, then nothing until they come back. **B.** Keep the daily email, with kinder words. | **A**: silence is kinder than a daily email nobody reads | |
-| D-87-6 | How many messages a day? | **A.** At most one morning and one evening message; Monday, Sunday, report and Streamline lines join the morning one. **B.** Keep separate emails as today. | **A** | |
-| D-87-7 | How are phone notifications sent? | **A.** Our own small sender on Java's built-in cryptography, checked against the published test values; no new library. **B.** Add a web-push library to the backend. | **A**: keeps the stack as it is. **B** is less code but adds a library to watch for security fixes. Only needed if D-87-3 is A | |
+| D-87-1 | How does the server know the language? | **A.** Save the choice to the account when the person changes it, and once from the browser for people who already chose. **B.** Add a separate "Language for reminders" setting. | **A**: one choice, nothing new to learn | **A** |
+| D-87-2 | What can a person do from an email without signing in? | **A.** Mark that one item done or move it to tomorrow, after one confirming press on a small page; the link works once per item, for 48 hours. **B.** Only **Open**; every change needs a sign-in. | **A**: it is the point of V87. The risk is small: one item, and it can be undone | **A** |
+| D-87-3 | Phone notifications? | **A.** Yes, through the browser, off until turned on (changes V71's out-of-scope line). **B.** No, email only in V87. | **A**, as its own phase, so the email work does not wait for it | **A** |
+| D-87-4 | What shows on a locked phone? | **A.** Counts only: "2 tasks are due today". Titles only if the person turns on **Show task names**. **B.** Task titles always. | **A**: a plan can be private | **A** |
+| D-87-5 | What happens when a person stays away? | **A.** A return message on days 3, 7 and 14, no other reminders in between, then nothing until they come back. **B.** Keep the daily email, with kinder words. | **A**: silence is kinder than a daily email nobody reads | **A** |
+| D-87-6 | How many messages a day? | **A.** At most one morning and one evening message; Monday, Sunday, report and Streamline lines join the morning one. **B.** Keep separate emails as today. | **A** | **A** |
+| D-87-7 | How are phone notifications sent? | **A.** Our own small sender on Java's built-in cryptography, checked against the published test values; no new library. **B.** Add a web-push library to the backend. | **A**: keeps the stack as it is. **B** is less code but adds a library to watch for security fixes. Only needed if D-87-3 is A | **A** |
+
+The product owner chose **A** for all seven on 23 Dec 2026.
 
 ## 6. Functional Requirements
 
@@ -190,7 +192,7 @@ BO-87-5 and BO-87-6 are targets to confirm after four weeks of counts; there are
 | FR-87-15 | A link belongs to one person, one item and one action, works once, and ends after 48 hours. It stops working when the item was already done, moved or archived, when reminders are turned off, or when the account is not active. The page then says so in words and offers **Open today**. |
 | FR-87-16 | **Open** goes to the item's record. A person who is signed out signs in first and then lands on that record. |
 
-### 6.3 WP3 On the phone (only if D-87-3 is A)
+### 6.3 WP3 On the phone (D-87-3)
 
 | ID | Requirement |
 |---|---|
@@ -286,11 +288,11 @@ BO-87-5 and BO-87-6 are targets to confirm after four weeks of counts; there are
 
 | Phase | Work | Result |
 |---|---|---|
-| 1 Decide | D-87-1 to D-87-7; confirm that mail works in production | Ready to build |
+| 1 Decide | D-87-1 to D-87-7 | Answered 23 Dec 2026: all option A. Still to confirm: mail works in production |
 | 2 Right words, right link | FR-87-01 to FR-87-09 | Khmer and English, one message, a link in each |
 | 3 Act from the message | FR-87-10 to FR-87-16 | **Done**, **Move to tomorrow**, turn off |
 | 4 A kinder return | FR-87-25 to FR-87-29 | No more daily "not updated" line |
-| 5 On the phone | FR-87-17 to FR-87-24 (if D-87-3 is A) | Notifications for people who turn them on |
+| 5 On the phone | FR-87-17 to FR-87-24 | Notifications for people who turn them on |
 | 6 Settings, counts and checks | FR-87-30 to FR-87-33, threat model, Khmer drafts, guide, UAT script | AC-87-01 to AC-87-16 checked |
 
 Phases 2 to 4 are useful without phase 5, so they can be released first.
@@ -353,4 +355,4 @@ Phases 2 to 4 are useful without phase 5, so they can be released first.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-87-1 to D-87-7 | |
+| | Product owner | D-87-1 to D-87-7: option A | 23 Dec 2026 |
