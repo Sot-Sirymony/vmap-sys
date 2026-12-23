@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -26,8 +26,20 @@ type ModalProps = {
 export const PHONE_QUERY = '(max-width:599.95px)';
 
 export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false }: ModalProps) {
-  const contentRef = useRef<HTMLDivElement>(null);
+  // State, not a ref: the dialog's content is put on the page after the first effects have run.
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
+  const [scrolls, setScrolls] = useState(false);
+
+  useEffect(() => {
+    if (!content || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(() => setScrolls(content.scrollHeight > content.clientHeight
+      && !content.querySelector('a[href], button, input, select, textarea, [tabindex]')));
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [content]);
 
   // FR-22.3: MUI's focus trap focuses the dialog paper on open, overriding
   // React's autoFocus. Once the trap has settled, hand focus to the field
@@ -35,10 +47,10 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
   // start immediately.
   useEffect(() => {
     const timer = setTimeout(() => {
-      contentRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      content?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     }, 100);
     return () => clearTimeout(timer);
-  }, []);
+  }, [content]);
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth fullScreen={fullScreenOnPhone && phone}>
@@ -48,7 +60,8 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
           <X size={ICON_SIZE.nav} />
         </IconButton>
       </DialogTitle>
-      <DialogContent ref={contentRef}>{children}</DialogContent>
+      {/* A long sheet with no field inside still scrolls from the keyboard. */}
+      <DialogContent ref={setContent} tabIndex={scrolls ? 0 : undefined}>{children}</DialogContent>
       {footer && (
         <DialogActions data-testid="modal-footer"
           sx={{

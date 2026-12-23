@@ -547,3 +547,24 @@ describe('status and priority under high contrast (BR-34)', () => {
     expect(contrast(statusColor(unknown, 'dark', true), '#000000')).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('links on the page canvas', () => {
+  const linkColour = (accent: AccentId, mode: 'light' | 'dark') => {
+    const theme = createAppTheme({ mode, accent });
+    const root = theme.components?.MuiLink?.styleOverrides?.root as unknown as (props: { ownerState: { color?: string } }) => { color: string } | null;
+    return { theme, colour: root({ ownerState: { color: 'primary' } })?.color ?? '', other: root({ ownerState: { color: 'inherit' } }) };
+  };
+
+  it.each(MODES)('clears 4.5:1 with every accent in %s mode', (mode) => {
+    for (const accent of ACCENT_IDS) {
+      const { theme, colour } = linkColour(accent, mode);
+      expect(contrast(colour, theme.palette.background.default), accent).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps the accent itself where it already reads well, and leaves other link colours alone', () => {
+    expect(linkColour('blue', 'light').colour).toBe(accentOptions.blue.light.main);
+    expect(linkColour('teal', 'light').colour).toBe(accentOptions.teal.light.hover);
+    expect(linkColour('teal', 'light').other).toBeNull();
+  });
+});

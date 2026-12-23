@@ -6927,7 +6927,7 @@ export const km: Record<string, string> = {
   'Mark as sent': 'សម្គាល់ថាបានផ្ញើ',
   'It is holding up "{step}", part of my goal "{goal}".': 'វាកំពុងរារាំង "{step}" ដែលជាផ្នែកនៃគោលដៅរបស់ខ្ញុំ "{goal}"។',
   'It is holding up "{step}".': 'វាកំពុងរារាំង "{step}"។',
-  'Find help for {title}': 'ស្វែងរកជំនួយសម្រាប់ {title}',
+  'Find help for {title}': 'ស្វែងរកជំនួយ សម្រាប់ {title}',
   'Find help': 'ស្វែងរកជំនួយ',
   'Ask for help with {title}': 'សុំជំនួយលើ {title}',
   'Ask {name}': 'សួរ {name}',

@@ -2086,6 +2086,15 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 
 ## Unreleased — no BRD change
 
+**Browser tests and accessibility (2026-12-23).** The 14 browser tests that failed on `main` pass again.
+
+- **App:** the Check-in scores, the days of This week and the Khmer Find help button have names that match the words on
+  them; a long dialog with nothing to focus scrolls from the keyboard; links in the teal, purple and orange accents are
+  one step darker where they would fall under 4.5:1 on the page background.
+- **Tests:** the test account opens on the Dashboard, so checks of `/` see the Dashboard and not Today. Tests follow the
+  current module action step, assessment barriers, Plan page menu, folded Done today and sidebar rows. The style tests
+  no longer set a clock ahead of the real one, which signed them out before 10:00.
+
 **Claude can set a task's energy** (21 Dec 2026, product owner's request): the connector's `update_task` and the task
 rows of `preview_plan_changes` take `energy` (`CHARGE`, `NEUTRAL` or `DRAIN`); so does `add_task`, and every task
 Claude reads (`get_item`, `get_today`, `get_plan`, …) shows its energy, empty reading as Neutral. Before, a plan brought in through

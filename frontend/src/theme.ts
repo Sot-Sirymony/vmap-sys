@@ -1,4 +1,4 @@
-import { alpha, createTheme } from '@mui/material/styles';
+import { alpha, createTheme, getContrastRatio } from '@mui/material/styles';
 import { tr } from './i18n/translate';
 import { FONT_CATALOG, HEADING_ONLY_CATEGORIES, type FontCategory, type StoredWebFont, type WebFontId } from './design/fontCatalog';
 import { brand as v25Brand, neutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
@@ -1295,6 +1295,11 @@ export function createAppTheme({
     ? { ...baseBrand, main: dark ? baseBrand.hover : baseBrand.pressed }
     : baseBrand;
   const border = toned?.border ?? tokens.border;
+  // A link may sit straight on the page canvas, where three light accents (teal,
+  // purple, orange) fall just short of 4.5:1. Those links use the accent's next step.
+  // (The Tinted canvas is a CSS mix that cannot be measured here; the plain canvas stands in for it.)
+  const canvas = toned?.background.startsWith('#') ? toned.background : tokens.background;
+  const link = getContrastRatio(brand.main, canvas) < 4.5 ? brand.hover : brand.main;
 
   return createTheme({
     palette: {
@@ -1632,6 +1637,11 @@ export function createAppTheme({
             boxShadow: 'var(--style-shadow-rest)',
             backgroundImage: 'none',
           },
+        },
+      },
+      MuiLink: {
+        styleOverrides: {
+          root: ({ ownerState }) => (ownerState.color === undefined || ownerState.color === 'primary' ? { color: link } : null),
         },
       },
       // MUI's default unselected toggle text (54% black) measures 4.49:1 on the
