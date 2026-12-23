@@ -722,7 +722,8 @@ export function GoalsPage() {
     <PageSection
       title={tr('Goals')}
       subtitle={tr('Define specific results for each dream.')}
-      actions={<Button type="button" onClick={openCreateGoal} disabled={dreams.length === 0}>{tr('Create goal')}</Button>}
+      createAction={{ label: tr('Create goal'), onClick: openCreateGoal, disabled: dreams.length === 0 }}
+      phoneCompact
     >
       <CrudModalForm
         editing={crud.editingId !== null}

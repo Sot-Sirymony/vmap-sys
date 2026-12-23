@@ -501,9 +501,7 @@ export function StepsPage() {
         )}
       >
         <StreamlineChip review={latestStreamline.byStep.get(step.id)} />
-        {!step.archived && !done && !step.backupPath?.trim() && (
-          <button type="button" className="map-link-button phone-card-nudge" onClick={() => setPathStep(step)}>{tr('Add a backup path')}</button>
-        )}
+        {/* The backup path is in ⋮ (Backup path and week), so the card stays short. */}
         {step.activePath === 'BACKUP' && <p className="phone-card-meta">{tr('On the backup path')}</p>}
         {step.complex && taskCountFor(step) === 0 && (
           <Link className="phone-card-nudge" to={`/tasks?stepId=${step.id}`}>{tr('Break this into tasks →')}</Link>
@@ -696,7 +694,8 @@ export function StepsPage() {
     <PageSection
       title={tr('Steps')}
       subtitle={tr('Break goals into ordered action stages.')}
-      actions={<Button type="button" onClick={openCreateStep} disabled={goals.length === 0}>{tr('Create step')}</Button>}
+      createAction={{ label: tr('Create step'), onClick: openCreateStep, disabled: goals.length === 0 }}
+      phoneCompact
     >
       <CrudModalForm
         editing={crud.editingId !== null}

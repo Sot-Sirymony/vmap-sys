@@ -44,6 +44,7 @@ import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { Textarea } from '../components/common/Textarea';
 import { PlannedWeekField, thisMonday } from '../components/tasks/PlannedWeekField';
 import { addDays } from '../utils/growthContent';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useAuth } from '../context/AuthContext';
 import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
@@ -114,6 +115,7 @@ export function TasksBoardPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('task', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
+  const isPhone = useMediaQuery('(max-width:599.95px)');
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
@@ -946,10 +948,12 @@ export function TasksBoardPage() {
     <PageSection
       title={tr('Tasks Board')}
       subtitle={tr('Manage executable work by status.')}
-      actions={<Button type="button" onClick={openCreateTask} disabled={steps.length === 0}>{tr('Create task')}</Button>}
+      createAction={{ label: tr('Create task'), onClick: openCreateTask, disabled: steps.length === 0 }}
+      phoneCompact
     >
       {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
-      {token && <TopThreeScores token={token} />}
+      {/* V86 (FR-86-09): on a phone, today's top 3 is on Today only. */}
+      {token && !isPhone && <TopThreeScores token={token} />}
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}

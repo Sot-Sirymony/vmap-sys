@@ -142,8 +142,12 @@ export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, 
 }
 
 /** V48 (FR-48-18): the phone card: title, status, one line of story, next action. */
-export function ObstacleCard({ obstacle, followUps, onOpen, actions, place }: Readonly<{
-  obstacle: Obstacle; followUps: FollowUp[]; onOpen: (obstacle: Obstacle) => void; actions: ReactNode;
+export function ObstacleCard({ obstacle, followUps, onOpen, menu, nextStep, place }: Readonly<{
+  obstacle: Obstacle; followUps: FollowUp[]; onOpen: (obstacle: Obstacle) => void;
+  /** V86 (FR-86-06): the ⋮ with Get help and the record's actions. */
+  menu: ReactNode;
+  /** The one next step (V80, FR-80-03), beside what is being done about it. */
+  nextStep?: ReactNode;
   /** V86 (FR-86-06): the step or task it blocks, as the card's path. */
   place?: string;
 }>) {
@@ -153,13 +157,16 @@ export function ObstacleCard({ obstacle, followUps, onOpen, actions, place }: Re
     <PhoneCard
       title={obstacle.title}
       onOpen={() => onOpen(obstacle)}
+      menu={menu}
       path={place}
       status={<StatusBadge status={obstacle.status} />}
       meta={<>{obstacleTypeLabels[obstacle.obstacleType]} · {severityLabels[obstacle.severity]}</>}
     >
       <p className="phone-card-meta">{helpers || tr('No one is lined up to help yet.')}</p>
-      <div className="support-card__next"><NextAction obstacle={obstacle} followUps={followUps} /></div>
-      <div className="phone-card-actions">{actions}</div>
+      <div className="phone-card-actions">
+        <div className="support-card__next"><NextAction obstacle={obstacle} followUps={followUps} /></div>
+        {nextStep}
+      </div>
     </PhoneCard>
   );
 }
