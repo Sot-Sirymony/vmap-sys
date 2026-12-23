@@ -120,6 +120,7 @@ export function TreeToolbar(props: Props) {
   ));
 
   return (
+    <>
     <div className="map-toolbar-wrap">
       <div className="map-toolbar" role="toolbar" aria-label={tr('Tree tools')}>
         {findBox}
@@ -162,8 +163,10 @@ export function TreeToolbar(props: Props) {
           </>
         )}
       </div>
-      {helpOpen && <TreeHelp onClose={onToggleHelp} />}
     </div>
+    {/* V85 (FR-85-22): help opens below the sticky toolbar, never inside it, so it cannot cover the rows. */}
+    {helpOpen && <TreeHelp onClose={onToggleHelp} />}
+    </>
   );
 }
 
@@ -182,7 +185,8 @@ function TreeHelp({ onClose }: { onClose: () => void }) {
   return (
     <section className="map-help" aria-label={tr('Tree help')}>
       <div className="map-help-head">
-        <h3>{tr('Keys')}</h3>
+        <h3 className="map-hint--keys">{tr('Keys')}</h3>
+        <h3 className="map-hint--touch">{tr('How to use the tree')}</h3>
         <IconButton size="small" aria-label={tr('Close help')} onClick={onClose}><X size={ICON_SIZE.control} /></IconButton>
       </div>
       <dl className="map-help-keys map-hint--keys">
@@ -194,7 +198,7 @@ function TreeHelp({ onClose }: { onClose: () => void }) {
         ))}
       </dl>
       <p className="map-meta map-hint--keys">{tr('Drag a row to move it among its siblings.')}</p>
-      <p className="map-meta map-hint--touch">{tr('Tap the arrow to open or close a branch · tap ⋮ to edit, archive or delete')}</p>
+      <p className="map-meta map-hint--touch">{tr('Tap the arrow to open or close a branch · tap the status to change it · tap ⋮ for more')}</p>
       <h3>{tr('Progress colours')}</h3>
       <ProgressLegend />
     </section>

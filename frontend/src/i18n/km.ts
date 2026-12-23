@@ -7251,4 +7251,7 @@ export const km: Record<string, string> = {
   'Work with my plan (MCP)': 'ធ្វើការជាមួយផែនការរបស់ខ្ញុំ (MCP)',
   'On: the Assistant can look things up and propose changes.': 'បើក៖ ជំនួយការអាចស្វែងរកព័ត៌មាន និងស្នើការផ្លាស់ប្តូរបាន។',
   'Off: just talking; your plan is not used.': 'បិទ៖ គ្រាន់តែជជែក មិនប្រើផែនការរបស់អ្នកទេ។',
+  // V85 The Vision Map Tree made for phones.
+  'How to use the tree': 'របៀបប្រើមែកធាង',
+  'Tap the arrow to open or close a branch · tap the status to change it · tap ⋮ for more': 'ចុចព្រួញដើម្បីបើក ឬបិទមែក · ចុចស្ថានភាពដើម្បីប្តូរ · ចុច ⋮ សម្រាប់ជម្រើសផ្សេងទៀត',
 };

@@ -43,7 +43,7 @@ export function RowStatus({ value, dreamRow, title, archived, onChange }: {
 }) {
   const { settings, resolvedMode } = useThemeSettings();
   if (archived) {
-    return <StatusBadge status={value} />;
+    return <span className="map-status map-status--badge"><StatusBadge status={value} /></span>;
   }
   const hue = (status: string) => statusColor(status as StatusToken, resolvedMode, settings.highContrast);
   const tint = tintColors(hue(value));

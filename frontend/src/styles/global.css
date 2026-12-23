@@ -4134,103 +4134,7 @@ button:focus-visible,
     font-size: var(--font-input);
   }
 
-  /* Vision Map on a phone (FR-28.3). Each row becomes two lines:
-       line 1: [arrow] title + badges ............ [⋮]
-       line 2:         [status]  [=====progress=== 40%]
-     Indents shrink so a task four levels deep still has room to read, and
-     nothing forces a horizontal scroll. */
-  .map-node--dream {
-    padding: 8px;
-  }
-
-  /* Room below the last add row so the floating AI button doesn't cover it. */
-  .map-tree {
-    padding-bottom: 72px;
-  }
-
-  .map-children {
-    margin-left: 4px;
-    padding-left: 8px;
-  }
-
-  .map-row {
-    align-items: flex-start;
-    gap: 6px 8px;
-    padding: 8px 6px;
-  }
-
-  .map-row > * {
-    order: 3;
-  }
-
-  .map-chevron {
-    order: 0;
-    width: 32px;
-    height: 32px;
-  }
-
-  .map-row > .map-thumb {
-    display: none;
-  }
-
-  .map-main {
-    order: 1;
-    /* Wide enough that the status control can't fit beside it, so it wraps
-       to line 2 — leaving room only for the arrow and the ⋮ button. */
-    flex: 1 1 calc(100% - 92px);
-    min-width: 0;
-  }
-
-  .map-row > .MuiIconButton-root {
-    order: 2;
-    width: 36px;
-    height: 36px;
-    margin: -4px -4px 0 0;
-  }
-
-  /* Status (dropdown, or badge on an archived row) starts line 2 and the
-     progress bar fills the rest of it. */
-  .map-main + * {
-    align-self: center;
-  }
-
-  /* Wide enough for the status dot plus "Not Started" / "In Progress" in bold. */
-  .map-status {
-    flex: 0 0 158px;
-    width: auto;
-  }
-
-  .map-rail {
-    order: 4;
-    align-self: center;
-    flex: 1 1 0;
-    min-width: 96px;
-    width: auto;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .map-rail-value {
-    min-width: 34px;
-  }
-
-  /* Tasks have no children, so their empty arrow slot is dropped. */
-  .map-node--task .map-chevron--spacer {
-    display: none;
-  }
-
-  .map-node--task .map-main {
-    flex-basis: calc(100% - 44px);
-  }
-
-  .map-node--dream > .map-row .map-title {
-    font-size: var(--font-body);
-  }
-
-  .map-line {
-    gap: 4px 6px;
-  }
+  /* V85: the phone layout of tree rows is in the "V85 phone tree" block at the end. */
 
   /* 16px text stops iOS Safari zooming the page when an input is tapped. */
   .map-tree input,
@@ -6168,65 +6072,7 @@ h4 {
     min-width: 0;
   }
 
-  .map-tree .map-children {
-    margin-left: 4px;
-    padding-left: 8px;
-  }
-
-  .map-tree .map-row {
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
-  .map-tree .map-row > * {
-    order: 0;
-  }
-
-  .map-tree .map-main {
-    order: 0;
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .map-tree .map-code,
-  .map-tree .map-secondary,
-  .map-tree .map-area,
-  .map-tree .map-select-spacer {
-    display: none;
-  }
-
-  .map-tree .map-status {
-    flex: 0 0 auto;
-    width: auto;
-  }
-
-  .map-tree .map-status .MuiSelect-select {
-    max-width: 84px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .map-tree .map-rail {
-    order: 0;
-    flex: 0 0 auto;
-    min-width: 0;
-    width: auto;
-  }
-
-  .map-tree .map-rail .MuiLinearProgress-root {
-    display: none;
-  }
-
-  .map-tree .map-markers {
-    order: 2;
-    flex: 1 1 100%;
-    padding-left: 32px;
-  }
-
-  .map-tree .map-row > .MuiIconButton-root {
-    order: 1;
-    margin: 0;
-  }
+  /* V85 (FR-85-01): tree rows on a phone are in the "V85 phone tree" block at the end. */
 }
 
 /* ------------------------------------------------------------------------- */
@@ -6833,5 +6679,193 @@ body:has(.dream-coach-fab) .page-shell {
 @media print {
   .no-print {
     display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * V85 phone tree (BRD V85, FR-85-01 to FR-85-06, FR-85-19). The one phone
+ * layout for Vision Map Tree rows; desktop rows are untouched.
+ *   line 1:  [arrow] title (up to 3 lines, wraps by word) ......... [⋮]
+ *   line 2:          [status]  [====== progress ======  40%]
+ *   line 3:          Late · Blocked · 2 late below
+ * Owner, due date and the blocker reason sit under the title.
+ * ------------------------------------------------------------------------- */
+@media (max-width: 599.95px) {
+  /* The tree uses 8px of the page's side padding, so deep rows keep room;
+     it still stays 10px from the screen edge. */
+  .map-tree {
+    padding-bottom: 72px;
+    margin-left: -8px;
+    margin-right: -8px;
+  }
+
+  .map-tree .map-node--dream {
+    padding: 4px;
+  }
+
+  /* FR-85-19: at most 12px per level, 36px in all; the line colour and the
+     row wash (FR-24) show the level. */
+  .map-tree .map-children {
+    margin: 4px 0 0 5px;
+    padding-left: 5px;
+    gap: 4px;
+  }
+
+  .map-tree .map-row {
+    display: grid;
+    grid-template-columns: var(--map-lead, 44px) auto minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "arrow  main   main main"
+      "status status rail rail"
+      "marks  marks  marks marks";
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+    padding: 6px 4px 8px;
+  }
+
+  /* Tasks have nothing to open: no arrow column, unless ticking in Select. */
+  .map-tree .map-node--task > .map-row {
+    --map-lead: 4px;
+  }
+
+  /* Select mode: the tick box takes the right end of line 2. */
+  .map-tree--selecting .map-row {
+    grid-template-areas:
+      "arrow  main   main sel"
+      "status status rail sel"
+      "marks  marks  marks marks";
+  }
+
+  .map-tree .map-row > .map-chevron {
+    grid-area: arrow;
+    width: 44px;
+    height: 44px;
+    align-self: start;
+    margin-top: -6px;
+  }
+
+  .map-tree .map-row > .map-main {
+    grid-area: 1 / 2 / 2 / 4;
+    min-width: 0;
+  }
+
+  .map-tree .map-row > .MuiIconButton-root {
+    grid-area: 1 / 4 / 2 / 5;
+    width: 44px;
+    height: 44px;
+    align-self: start;
+    margin-top: -6px;
+  }
+
+  .map-tree .map-row > .map-status {
+    grid-area: status;
+    width: auto;
+    margin-top: 6px;
+  }
+
+  .map-tree .map-row > .map-rail {
+    grid-area: rail;
+    width: auto;
+    min-width: 0;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .map-tree .map-rail > :first-child {
+    flex: 1 1 auto;
+    min-width: 32px;
+  }
+
+  .map-tree .map-rail-edit {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+
+  .map-tree .map-rail-input {
+    width: 56px;
+  }
+
+  .map-tree .map-row > .map-markers {
+    grid-area: marks;
+    margin-top: 6px;
+  }
+
+  /* On a task, Late and Blocked only repeat the words already on the row
+     ("5 days overdue", the Blocked status), so a phone drops the repeat. */
+  .map-tree .map-node--task > .map-row .map-marker--late,
+  .map-tree .map-node--task > .map-row .map-marker--blocked {
+    display: none;
+  }
+
+  .map-tree .map-node--task > .map-row .map-markers:not(:has(.map-marker--soft)) {
+    display: none;
+  }
+
+  .map-tree .map-row > .map-select {
+    grid-area: 2 / 4 / 3 / 5;
+    justify-self: center;
+    margin-top: 6px;
+  }
+
+  .map-tree:not(.map-tree--selecting) .map-row > .map-select:not(.Mui-checked),
+  .map-tree .map-row > .map-select-spacer,
+  .map-tree .map-row > .map-thumb,
+  .map-tree .map-code,
+  .map-tree .map-secondary {
+    display: none;
+  }
+
+  /* FR-85-02: the title has the whole line; it wraps by word, never inside one,
+     and a very long title ends with "…" after 3 lines (read in full aloud). */
+  .map-tree .map-line {
+    gap: 2px 6px;
+  }
+
+  .map-tree .map-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .map-tree .map-title-edit {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .map-tree .map-blocker {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  /* FR-85-06: the dream row keeps its area, title and one summary line. */
+  .map-tree .map-node--dream > .map-row .map-title {
+    font-size: var(--font-title-card);
+  }
+
+  .map-tree .map-node--dream > .map-row .map-main > .map-meta {
+    display: none;
+  }
+
+  .map-tree .map-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 2px;
+  }
+
+  .map-tree .map-summary .map-link-button {
+    min-height: 44px;
+    padding: 0 4px;
   }
 }

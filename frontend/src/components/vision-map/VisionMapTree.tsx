@@ -76,6 +76,8 @@ type StoredView = { quick: QuickFilter[]; select: boolean };
 const HELP_SEEN_KEY = 'vms-map-help-seen';
 
 function helpSeen(): boolean {
+  // V85 (FR-85-21): on a touch screen the help never opens by itself.
+  if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) return true;
   try {
     return localStorage.getItem(HELP_SEEN_KEY) === '1';
   } catch {
