@@ -1908,3 +1908,20 @@ devices** lists where reminders show and lets you remove one. Signing out or cha
 and 14, then nothing. Come back and your reminders start again the next day.
 
 **Stop them.** Every email has **Turn off these reminders** at the bottom: one press, no sign-in.
+
+## The Tasks board on a computer (V88)
+
+- **Titles show in full.** Point at a step name to see its goal and step.
+- **Fold a column** with the double arrow in its heading. It becomes a narrow strip with its name and count; press the
+  strip to open it. Folding only hides cards from view. **Completed** and **Paused** start folded. Your choice is kept on
+  this device, and each board (Goals, Steps, Obstacles and the others) keeps its own.
+- **Drop a card on a folded strip** to move it there.
+- **More columns to the side?** The edge of the board fades and a round arrow button appears. Press it to go one column
+  further, or swipe sideways, or hold Shift and turn the mouse wheel.
+- **Move a card with its status menu** and the board scrolls to it and highlights it for a moment.
+- **Completed** shows the 20 tasks you finished last. **Show all** shows the rest until you leave the page. A search, or
+  the completed filter, always looks at all of them.
+- **A blocked card** has **Get help** and **Break it down** next to each other. Break it down splits the task into smaller
+  tasks.
+
+On a phone the board has not changed: one column at a time, chosen by the tabs.

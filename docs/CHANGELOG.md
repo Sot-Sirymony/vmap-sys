@@ -17,6 +17,26 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 88.0.0 — A wider, calmer Tasks board (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 88.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v88.0.0.md) on the answers to D-88-1 to D-88-5
+(all option A); the measurements and differences are in the BRD's build note. Frontend only: no API change, no migration,
+no new library. The phone board (under 600 px) is as in V86.
+
+- **Phase 2, wider columns, full titles (FR-88-01 to FR-88-05):** on all eight boards an open column is at least 260 px
+  and a title shows in full. A long step name no longer pushes the card's content past its edge, which was what cut the
+  titles.
+- **Phase 3, calmer cards (FR-88-06 to FR-88-11):** status and ⋮ on one line; step and due date on one line with the
+  full Goal › Step path in a tooltip; **Get help** and **Break it down** side by side. A blocked card is 31% to 44%
+  shorter in Modern. The card is now `components/tasks/TaskBoardCard.tsx`.
+- **Phase 4, fold and reach (FR-88-12 to FR-88-21):** a column folds into a 44 px strip with its name and count and still
+  takes a dropped card; the choice is kept per board on the device. On Tasks, Completed and Paused start folded. A soft
+  edge and a round button show where more columns are. A card moved from its status menu is scrolled to and highlighted.
+- **Phase 5, a shorter Completed column (FR-88-22 to FR-88-25):** the 20 most recently completed tasks, then **Show all**.
+- Khmer drafts (`docs/km-review-v88.csv`), `e2e/taskBoardV88.e2e.ts` and `docs/UAT_V88.md`.
+
+---
+
 ## 87.0.0 — Reminders you can use: your language, one message, one press, and on your phone (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 87.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v87.0.0.md) on the answers to D-87-1 to D-87-7
