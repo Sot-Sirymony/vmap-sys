@@ -52,3 +52,5 @@ export type BehaviourStatus = {
   textVersion: string;
 };
 
+/** FR-92-11, FR-92-12, FR-92-34: what the page does after sending a block. Never a score. */
+export type BehaviourNext = 'GO_ON' | 'STOP' | 'VERIFY';

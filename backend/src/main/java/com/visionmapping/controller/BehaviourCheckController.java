@@ -1,7 +1,11 @@
 package com.visionmapping.controller;
 
+import com.visionmapping.dto.request.BehaviourBlockRequest;
+import com.visionmapping.dto.response.BehaviourBlockResponse;
 import com.visionmapping.dto.response.BehaviourStatusResponse;
+import com.visionmapping.service.behaviour.BehaviourCheckService;
 import com.visionmapping.service.behaviour.BehaviourConsentService;
+import jakarta.validation.Valid;
 import com.visionmapping.web.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,12 +16,14 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * V92 (BRD V92.0.0, FR-92-14 to FR-92-19): a person's own behaviour check on
- * Settings, Security. Off until they agree; no reason is ever asked.
+ * Settings, Security. Off until they agree; no reason is ever asked. Blocks
+ * of summary numbers come here from the page (FR-92-22).
  */
 @RestController
 @RequestMapping(value = ApiPaths.V1 + "/account/behaviour-check", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -27,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class BehaviourCheckController {
 
     private final BehaviourConsentService behaviourConsentService;
+    private final BehaviourCheckService behaviourCheckService;
 
     @Operation(summary = "Get your behaviour check, in words")
     @GetMapping
@@ -56,5 +63,12 @@ public class BehaviourCheckController {
     @DeleteMapping
     public ResponseEntity<BehaviourStatusResponse> withdrawBehaviourCheck() {
         return ResponseEntity.ok(behaviourConsentService.withdraw());
+    }
+
+    /** FR-92-22: one block of summary numbers; the answer says only what to do next. */
+    @Operation(summary = "Send one block of typing and mouse summary numbers")
+    @PostMapping(value = "/blocks", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<BehaviourBlockResponse> sendBehaviourBlock(@Valid @RequestBody BehaviourBlockRequest request) {
+        return ResponseEntity.ok(behaviourCheckService.receive(request));
     }
 }

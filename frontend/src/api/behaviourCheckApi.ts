@@ -1,6 +1,7 @@
-import { apiClient } from './apiClient';
+import { apiClient, authorizedFetch } from './apiClient';
 import { stepUpHeader } from './stepUpApi';
-import type { BehaviourAccess, BehaviourAccessInput, BehaviourStatus } from '../types/behaviourCheck';
+import type { BehaviourAccess, BehaviourAccessInput, BehaviourNext, BehaviourStatus } from '../types/behaviourCheck';
+import type { BehaviourBlock } from '../utils/rhythm/summary';
 
 /** V92 (BRD V92.0.0): the behaviour check, for Admins and for each person. */
 
@@ -37,3 +38,20 @@ export function withdrawBehaviourCheck(token: string) {
   return apiClient<BehaviourStatus>(OWN_PATH, { method: 'DELETE', token });
 }
 
+/**
+ * FR-92-22: one block of summary numbers. Sent with fetch rather than
+ * apiClient, so a block every minute does not empty the page's cache of lists;
+ * any failure counts as "go on" (NFR-92-04: the check never stops the work).
+ */
+export async function sendBehaviourBlock(token: string, block: BehaviourBlock): Promise<BehaviourNext> {
+  try {
+    const response = await authorizedFetch(`${OWN_PATH}/blocks`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(block),
+    }, token);
+    if (!response.ok) return 'GO_ON';
+    const answer = (await response.json()) as { next?: BehaviourNext };
+    return answer.next ?? 'GO_ON';
+  } catch {
+    return 'GO_ON';
+  }
+}

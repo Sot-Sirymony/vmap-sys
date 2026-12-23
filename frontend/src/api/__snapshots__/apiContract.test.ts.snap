@@ -126,6 +126,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "behaviourCheckApi.getBehaviourStatus(token) -> GET /account/behaviour-check [auth]",
   "behaviourCheckApi.pauseBehaviourCheck(token) -> POST /account/behaviour-check/pause [auth]",
   "behaviourCheckApi.restartBehaviourCheck(token) -> POST /account/behaviour-check/restart [auth]",
+  "behaviourCheckApi.sendBehaviourBlock(token, block) -> POST /account/behaviour-check/blocks [auth] "text"",
   "behaviourCheckApi.updateBehaviourAccess(token, input, stepUp) -> PUT /admin/security-access/behaviour-check [auth] {"sample":"value"}",
   "behaviourCheckApi.withdrawBehaviourCheck(token) -> DELETE /account/behaviour-check [auth]",
   "blockApi.markBlocked(token, request) -> POST /blocks [auth] {"sample":"value"}",

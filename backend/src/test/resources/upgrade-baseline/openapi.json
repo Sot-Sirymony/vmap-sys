@@ -35386,6 +35386,85 @@
         }
       }
     },
+    "/api/v1/account/behaviour-check/blocks" : {
+      "post" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Send one block of typing and mouse summary numbers",
+        "operationId" : "sendBehaviourBlock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BehaviourBlockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourBlockResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/behaviour-check/agree" : {
       "post" : {
         "tags" : [ "Behaviour check" ],
@@ -64648,6 +64727,148 @@
             "type" : "boolean"
           },
           "textVersion" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BehaviourBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "script" : {
+            "type" : "string",
+            "pattern" : "KHMER|OTHER"
+          },
+          "typing" : {
+            "$ref" : "#/components/schemas/Typing"
+          },
+          "mouse" : {
+            "$ref" : "#/components/schemas/Mouse"
+          }
+        },
+        "required" : [ "script", "typing" ]
+      },
+      "Mouse" : {
+        "type" : "object",
+        "properties" : {
+          "moves" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0
+          },
+          "speedMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "speedSd" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "straightness" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0
+          },
+          "clicks" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0
+          },
+          "clickHoldMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "prePauseMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 60000,
+            "minimum" : 0
+          }
+        }
+      },
+      "Typing" : {
+        "type" : "object",
+        "properties" : {
+          "keys" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 400,
+            "minimum" : 50
+          },
+          "holdMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "holdSd" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "holdMedian" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightSd" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightP10" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightMedian" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightP90" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "pauseRate" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0
+          },
+          "backspaceRate" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0
+          }
+        }
+      },
+      "BehaviourBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "next" : {
             "type" : "string"
           }
         }
