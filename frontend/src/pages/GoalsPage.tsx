@@ -24,7 +24,9 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
-import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
+import { PhoneCard } from '../components/common/PhoneCard';
+import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
@@ -91,6 +93,7 @@ export function GoalsPage() {
   });
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
+  const statusSheet = usePhoneStatusSheet();
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   // Count of live steps per goal, for the Steps column.
@@ -451,7 +454,7 @@ export function GoalsPage() {
 
   // Shared by the table's action column and the board's cards, so both offer
   // the same row actions.
-  function renderGoalActions(goal: Goal) {
+  function renderGoalActions(goal: Goal, more: { label: string; onClick: () => void }[] = []) {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(goal)}
@@ -466,9 +469,39 @@ export function GoalsPage() {
           // V27 SR-FR-11: trim this goal's steps and tasks.
           ...(!goal.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) }] : []),
           { label: tr('Synergy links'), onClick: () => setSynergyGoal(goal) },
+          ...more,
         ]}
         label={tr('Goal actions')}
       />
+    );
+  }
+
+  /** V86 (FR-86-01 to FR-86-05): the goal's phone card. */
+  function goalMobileCard(goal: Goal, tools: PhoneCardTools) {
+    const done = goal.status === 'COMPLETED';
+    return (
+      <PhoneCard
+        title={goal.title}
+        done={done}
+        onOpen={() => recordDrawer.open(goal.id)}
+        path={goalCrumbs(goal).slice(1).map((crumb) => crumb.label).join(' › ')}
+        menu={renderGoalActions(goal, goal.archived ? [] : tools.moveActions)}
+        status={goal.archived ? <StatusBadge status={goal.status} /> : (
+          <PhoneStatusChip value={goal.status} dreamRow={false} title={goal.title}
+            onOpen={() => statusSheet.open({ title: goal.title, value: goal.status, dreamRow: false }, { onStatus: (next) => void handleMove(goal, next as WorkStatus) })} />
+        )}
+        progress={Number(goal.progressPercent)}
+        meta={(
+          <>
+            {tr('Target')} <RelativeDate date={goal.targetDate ?? undefined} completed={done} />
+            {goal.moonshot && <> · {tr('Moonshot goal')}</>}
+            {goal.scheduleOverrun && <> · {tr('Schedule overrun')}</>}
+            {(goal.priority === 'HIGH' || goal.priority === 'CRITICAL') && <> · <PriorityBadge priority={goal.priority} /></>}
+          </>
+        )}
+      >
+        <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
+      </PhoneCard>
     );
   }
 
@@ -841,6 +874,7 @@ export function GoalsPage() {
       <Card>
         <CardContent>
           <DataTable
+            mobileCard={goalMobileCard}
             storageKey="goals"
             rows={filteredGoals}
             columns={columns}
@@ -904,6 +938,7 @@ export function GoalsPage() {
       </Card>
       )}
       {recordDrawer.drawer}
+      {statusSheet.sheet}
     </PageSection>
   );
 }

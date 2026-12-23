@@ -114,3 +114,8 @@ export function useToast() {
   }
   return context;
 }
+
+/** V86: for shared parts used both inside and outside the provider; without one, messages are dropped. */
+export function useOptionalToast() {
+  return useContext(ToastContext) ?? { showToast: () => undefined };
+}

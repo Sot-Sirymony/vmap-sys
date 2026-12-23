@@ -21,7 +21,9 @@ import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { Modal } from '../components/common/Modal';
-import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
+import { PhoneCard } from '../components/common/PhoneCard';
+import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
@@ -76,6 +78,7 @@ export function StepsPage() {
   });
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('step', () => void crud.reload());
+  const statusSheet = usePhoneStatusSheet();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
@@ -442,7 +445,7 @@ export function StepsPage() {
 
   // Shared by the table's action column and the board's cards, so both offer
   // the same row actions.
-  function renderStepActions(step: VisionStep) {
+  function renderStepActions(step: VisionStep, more: { label: string; onClick: () => void }[] = []) {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(step)}
@@ -466,9 +469,46 @@ export function StepsPage() {
                 onClick: () => openProfileEditor(step),
               }]
             : []),
+          ...more,
         ]}
         label={tr('Step actions')}
       />
+    );
+  }
+
+  /** V86 (FR-86-01 to FR-86-05): the step's phone card. */
+  function stepMobileCard(step: VisionStep, tools: PhoneCardTools) {
+    const crumbs = stepCrumbs(step);
+    const done = step.status === 'COMPLETED';
+    return (
+      <PhoneCard
+        title={step.title}
+        done={done}
+        onOpen={() => recordDrawer.open(step.id)}
+        path={crumbs.slice(1).map((crumb) => crumb.label).join(' › ')}
+        menu={renderStepActions(step, step.archived ? [] : tools.moveActions)}
+        status={step.archived ? <StatusBadge status={step.status} /> : (
+          <PhoneStatusChip value={step.status} dreamRow={false} title={step.title}
+            onOpen={() => statusSheet.open({ title: step.title, value: step.status, dreamRow: false }, { onStatus: (next) => void handleMove(step, next as WorkStatus) })} />
+        )}
+        progress={Number(step.progressPercent)}
+        meta={(
+          <>
+            {tr('Target')} <RelativeDate date={step.targetDate ?? undefined} completed={done} />
+            {' · '}{tr('{count} tasks', { count: taskCountFor(step) })}
+            {(step.priority === 'HIGH' || step.priority === 'CRITICAL') && <> · <PriorityBadge priority={step.priority} /></>}
+          </>
+        )}
+      >
+        <StreamlineChip review={latestStreamline.byStep.get(step.id)} />
+        {!step.archived && !done && !step.backupPath?.trim() && (
+          <button type="button" className="map-link-button phone-card-nudge" onClick={() => setPathStep(step)}>{tr('Add a backup path')}</button>
+        )}
+        {step.activePath === 'BACKUP' && <p className="phone-card-meta">{tr('On the backup path')}</p>}
+        {step.complex && taskCountFor(step) === 0 && (
+          <Link className="phone-card-nudge" to={`/tasks?stepId=${step.id}`}>{tr('Break this into tasks →')}</Link>
+        )}
+      </PhoneCard>
     );
   }
 
@@ -779,6 +819,7 @@ export function StepsPage() {
       <Card>
         <CardContent>
           <DataTable
+            mobileCard={stepMobileCard}
             storageKey="steps"
             rows={filteredSteps}
             columns={columns}
@@ -897,6 +938,7 @@ export function StepsPage() {
         </Modal>
       )}
       {recordDrawer.drawer}
+      {statusSheet.sheet}
     </PageSection>
   );
 }

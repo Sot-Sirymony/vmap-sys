@@ -7163,3 +7163,133 @@ body:has(.dream-coach-fab) .page-shell {
 .map-shown-bar .map-link-button {
   min-height: 44px;
 }
+
+/* ==========================================================================
+   V86 phone pages: Today, Tasks, Steps, Goals, Obstacles and Build my plan.
+   ========================================================================== */
+
+/* FR-86-01 to FR-86-06: one phone card for tasks, steps, goals and obstacles. */
+.phone-card {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The card holding a phone card is tighter than the label/value cards. */
+.table-card--custom:has(> .phone-card),
+.table-card--custom:has(> .table-card-body > .phone-card) {
+  padding: 4px 12px 10px;
+}
+
+.phone-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.phone-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-body);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+button.phone-card-title {
+  cursor: pointer;
+}
+
+button.phone-card-title:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.phone-card-title--done {
+  color: var(--text-soft);
+  text-decoration: line-through;
+}
+
+.phone-card-menu {
+  flex: 0 0 auto;
+  margin: 0 -8px 0 0;
+}
+
+.phone-card-menu .MuiIconButton-root,
+.phone-card-actions .MuiIconButton-root {
+  width: 44px;
+  height: 44px;
+}
+
+.phone-card-meta {
+  margin: 0;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-card-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: -2px 0;
+}
+
+.phone-card-progress {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.phone-card-progress > .MuiLinearProgress-root {
+  flex: 1 1 auto;
+}
+
+.phone-card .phone-card-nudge {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--font-body-sm);
+}
+
+.phone-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-card-actions .MuiButton-root {
+  min-height: 44px;
+}
+
+.phone-card .task-card-blocker {
+  margin: 0;
+}
+
+/* FR-86-04: the drag handle is 44 px wide to touch. */
+@media (max-width: 599.95px) {
+  .table-card .reorder-handle {
+    width: 44px;
+    margin-left: -8px;
+  }
+}

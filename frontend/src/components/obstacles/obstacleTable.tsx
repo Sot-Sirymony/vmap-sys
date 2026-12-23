@@ -3,12 +3,13 @@ import { Link as RouterLink } from 'react-router';
 import Link from '@mui/material/Link';
 import { tr } from '../../i18n/translate';
 import type { FollowUp, Obstacle, TaskItem, VisionStep } from '../../types/vision';
-import { obstacleTypeLabels } from '../../utils/enumLabels';
+import { obstacleTypeLabels, severityLabels } from '../../utils/enumLabels';
 import { whoCouldHelp } from '../../utils/helperCategories';
 import { needsPlacing, placementText } from '../../utils/obstaclePlacement';
 import { severityRank } from '../../utils/sortRank';
 import type { DataTableColumn } from '../common/DataTable';
 import { StatusBadge } from '../common/StatusBadge';
+import { PhoneCard } from '../common/PhoneCard';
 import { FollowUpHistoryButton } from '../follow-ups/FollowUpHistory';
 import { HelperActionSummary, actionIsOpen } from './HelperAction';
 
@@ -141,21 +142,24 @@ export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, 
 }
 
 /** V48 (FR-48-18): the phone card: title, status, one line of story, next action. */
-export function ObstacleCard({ obstacle, followUps, onOpen, actions }: Readonly<{
+export function ObstacleCard({ obstacle, followUps, onOpen, actions, place }: Readonly<{
   obstacle: Obstacle; followUps: FollowUp[]; onOpen: (obstacle: Obstacle) => void; actions: ReactNode;
+  /** V86 (FR-86-06): the step or task it blocks, as the card's path. */
+  place?: string;
 }>) {
   const helpers = helperSummary(obstacle);
+  // V86 (FR-86-06): the same phone card as tasks, steps and goals.
   return (
-    <div className="support-card">
-      <div className="support-card__head">
-        <button type="button" className="link-button support-card__title" onClick={() => onOpen(obstacle)}>{obstacle.title}</button>
-        <StatusBadge status={obstacle.status} />
-      </div>
-      <p className="support-card__story">
-        {obstacleTypeLabels[obstacle.obstacleType]} · {helpers || tr('No one is lined up to help yet.')}
-      </p>
+    <PhoneCard
+      title={obstacle.title}
+      onOpen={() => onOpen(obstacle)}
+      path={place}
+      status={<StatusBadge status={obstacle.status} />}
+      meta={<>{obstacleTypeLabels[obstacle.obstacleType]} · {severityLabels[obstacle.severity]}</>}
+    >
+      <p className="phone-card-meta">{helpers || tr('No one is lined up to help yet.')}</p>
       <div className="support-card__next"><NextAction obstacle={obstacle} followUps={followUps} /></div>
-      <div className="support-card__actions">{actions}</div>
-    </div>
+      <div className="phone-card-actions">{actions}</div>
+    </PhoneCard>
   );
 }

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DataTable, type DataTableColumn } from './DataTable';
+import { ToastProvider } from '../../context/ToastContext';
 
 type Row = { id: number; name: string; score: number };
 
@@ -283,7 +284,7 @@ describe('DataTable', () => {
       stubPhone();
       const onReorder = renderReorderable();
       layOutCards();
-      expect(screen.getByText(/Hold ⠿ on a card/)).toBeInTheDocument();
+      expect(screen.getByText(/Hold ⠿ and drag a card/)).toBeInTheDocument();
       const handle = within(cardOf('alice')).getByRole('button', { name: /Drag to reorder/ });
       fireEvent.pointerDown(handle, { clientY: 40, pointerType: 'touch' });
       expect(cardOf('alice')).toHaveClass('table-card--dragging');
@@ -292,6 +293,39 @@ describe('DataTable', () => {
       fireEvent.pointerUp(handle, { clientY: 240, pointerType: 'touch' });
       expect(onReorder).toHaveBeenCalledWith(2, 1);
       expect(cardOf('alice')).not.toHaveClass('table-card--dragging');
+    });
+
+    it('gives a phone card Move up and Move down, with Undo (V86, FR-86-04)', async () => {
+      stubPhone();
+      const onReorder = vi.fn();
+      render(
+        <ToastProvider>
+          <DataTable
+            rows={rows}
+            columns={columns}
+            emptyMessage="None"
+            defaultSortKey="score"
+            reorder={{ columnKey: 'score', onReorder }}
+            mobileCard={(row, tools) => (
+              <div>
+                <span>{row.name}</span>
+                {tools.moveActions.map((action) => (
+                  <button key={action.label} type="button" onClick={action.onClick}>{`${action.label} ${row.name}`}</button>
+                ))}
+              </div>
+            )}
+          />
+        </ToastProvider>,
+      );
+      expect(screen.queryByRole('button', { name: 'Move up alice' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Move down Carol' })).not.toBeInTheDocument();
+      // In score order: alice (2), Bob (3), Carol (1).
+      await userEvent.click(screen.getByRole('button', { name: 'Move down alice' }));
+      expect(onReorder).toHaveBeenLastCalledWith(2, 3);
+      await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(onReorder).toHaveBeenCalledTimes(2);
+      await userEvent.click(screen.getByRole('button', { name: 'Move up Carol' }));
+      expect(onReorder).toHaveBeenLastCalledWith(1, 3);
     });
 
     it('fades cards that cannot take the drop and ignores a drop on them', () => {

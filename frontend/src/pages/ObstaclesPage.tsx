@@ -57,7 +57,7 @@ import type { BlockedTask, Dream, Goal, Helper, Obstacle, ObstacleRequest, Obsta
 import { whoCouldHelp } from '../utils/helperCategories';
 import { obstacleStatusLabels, obstacleTypeLabels, severityLabels } from '../utils/enumLabels';
 import { matchesSearch } from '../utils/search';
-import { canTurnIntoStep, needsPlacing } from '../utils/obstaclePlacement';
+import { canTurnIntoStep, needsPlacing, placementText } from '../utils/obstaclePlacement';
 import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
@@ -562,7 +562,7 @@ export function ObstaclesPage() {
           emptyMessage={hasFilters ? tr('No obstacles match these filters.') : tr('Nothing in your way right now. When something blocks a step, use Get help.')}
           mobileCard={(obstacle) => (
             <ObstacleCard obstacle={obstacle} followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} onOpen={openInDrawer}
-              actions={renderObstacleActions(obstacle)} />
+              actions={renderObstacleActions(obstacle)} place={needsPlacing(obstacle) ? undefined : placementText(obstacle, steps, tasks)} />
           )}
           pageResetKey={`${searchTerm}|${filterObstacleType}|${filterSeverity}|${filterLetterRank}|${filterStatus}|${filterDreamId}|${filterGoalId}|${filterPlacement}`}
           rowClassName={(obstacle) => (obstacle.archived ? 'row-archived' : '')}
