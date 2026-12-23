@@ -214,6 +214,9 @@ the target record and the outcome. It never holds a password, token, API key,
 email address, or the text of a dream, journal or message: a failed sign-in for
 an email keeps only a SHA-256 of the address.
 
+V92: the behaviour check adds consent given and withdrawn, "asked to verify" and "session ended"; it never logs a
+measurement, a profile or a result.
+
 Admins read it under **Settings → Security log**. Nobody can change or delete a
 row through the app; rows older than `SECURITY_EVENTS_RETENTION_DAYS` (365) are
 removed by a daily job. When an account is deleted, its rows stay (only its

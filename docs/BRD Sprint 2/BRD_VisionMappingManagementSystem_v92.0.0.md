@@ -351,6 +351,40 @@ If phase 4 says stop, both switches go off, the data is deleted after 30 days, a
 - By hand: seat-swap test with at least 10 people, in Khmer and English.
 - Rebuild the upgrade baselines and the API contract snapshot (CLAUDE.md rule 7).
 
+**Build note (phases 2, 3, 5 and 6, built on `mony69-agent-2`):** built as proposed on the recommended answers, with
+these differences.
+
+- **The switches have their own endpoint.** `GET` and `PUT /api/v1/admin/security-access/behaviour-check`, with its own
+  card on the Security access page, instead of three more fields on `PUT /api/v1/admin/security-access`. It keeps the
+  same rules (reason, fresh `ADMIN_SECURITY_ACCESS` code, `SECURITY_ACCESS_CHANGED` in the log) and leaves
+  `SecurityAccessService` and `types/securityAccess.ts`, which V91 and V93 also change, untouched.
+- **Three more pieces of data:** `behaviour_enrolments` (each person's current choice and pause), `behaviour_week_counts`
+  (counts by week with no person in them, for FR-92-39) and `auth_sessions.behaviour_verified_at` (the session passed
+  the check, so it may teach, FR-92-28).
+- **The gate is mounted in `AppLayout.tsx`**, next to the two-step set-up gate, not in `App.tsx`, so it runs only on
+  signed-in screens. It has its own `BehaviourCheckWebConfig`; `TwoFactorWebConfig` is unchanged.
+- **The page asks the server for the status every 5 minutes**, so AC-92-04 ("within 1 minute") holds for blocks, which
+  the server refuses at once, but the page itself can take up to 5 minutes to stop measuring.
+- **While a session is asked to verify, an Admin in that session cannot change the switches** until they verify (it is
+  held like any other call); another Admin can.
+- **"Ask to verify" is built but not opened (D-92-6).** "Only record" is the first value, and the card marks "Ask to
+  verify" as waiting for the 4-week test (`BehaviourSettingsService.PHASE_4_GO = false`). Change that one line when
+  phase 4 says go.
+- **FR-92-33, fingerprint or face:** only the existing "Verify it's you" code is offered. When V91 is merged, add its
+  biometric option to `BehaviourGate.tsx` and let `BehaviourSessions.mayTeach` count a V91 check as trusted.
+- **Not run here:** the browser tests in `e2e/behaviourCheckV92.e2e.ts` (written, not run on the shared machine), and
+  anything that needs people.
+
+**Still to do, with people (not built and not faked):**
+
+- [ ] **Phase 1:** the written privacy risk review (NFR-92-01) is finished and signed before anything is collected.
+- [ ] **Phase 1:** a Khmer reader reviews `docs/km-review-v92.csv`, the five consent points first (NFR-92-08).
+- [ ] **Phase 4:** switch 1 on in production with "Only record"; Admins and at least 10 volunteers in all; 4 weeks;
+  the seat-swap test; a report on wrong warnings, people noticed, and Khmer, English and assistive-tool typing
+  (NFR-92-06, AC-92-15); the product owner decides go, stay on "Only record", or stop.
+- [ ] **Phase 7 (only after go):** "Ask to verify" for Admins for 2 weeks, check wrong warnings, then switch 2 on.
+- [ ] UAT with [UAT_V92.md](../UAT_V92.md).
+
 ## 10. Risks and Mitigation Strategies
 
 ### Risk Mitigation Plan
