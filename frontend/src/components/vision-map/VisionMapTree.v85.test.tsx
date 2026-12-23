@@ -154,4 +154,55 @@ describe('VisionMapTree on a phone (BRD 85)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.queryByText(/\d+ shown/)).not.toBeInTheDocument();
   });
+
+  it('moves a step to another goal (FR-85-15)', async () => {
+    renderTree();
+    await userEvent.click(within(item('Search literature')).getAllByRole('button', { name: 'Step actions' })[0]);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Move to…' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Move to…' })).getByRole('button', { name: 'Learn AI research tools' }));
+    await waitFor(() => expect(stepApi.updateStep).toHaveBeenCalledWith('token', 20, expect.objectContaining({ goalId: 11 })));
+  });
+
+  it('moves the second task up (FR-85-15)', async () => {
+    renderTree();
+    await userEvent.click(within(item('Ask the library')).getAllByRole('button', { name: 'Task actions' })[0]);
+    expect(screen.queryByRole('menuitem', { name: 'Move down' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
+    await waitFor(() => expect(taskApi.reorderTasks).toHaveBeenCalledWith('token', 20, [31, 30]));
+  });
+
+  it('sets a typed progress, and goes back from Blocked without saving (FR-85-13, FR-85-14)', async () => {
+    renderTree();
+    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not Started. Change it' }));
+    const sheet = screen.getByRole('dialog', { name: 'Change status' });
+    const box = within(sheet).getByRole('spinbutton', { name: 'Or type a number (0 to 100)' });
+    await userEvent.clear(box);
+    await userEvent.type(box, '130');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Set' }));
+    expect(createProgressLog).not.toHaveBeenCalled();
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Blocked/ }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'What is blocking it?' })).getByRole('button', { name: 'Back' }));
+    const again = screen.getByRole('dialog', { name: 'Change status' });
+    await userEvent.clear(within(again).getByRole('spinbutton'));
+    await userEvent.type(within(again).getByRole('spinbutton'), '30');
+    await userEvent.click(within(again).getByRole('button', { name: 'Set' }));
+    await waitFor(() => expect(createProgressLog).toHaveBeenCalledWith('token', expect.objectContaining({ relatedTaskId: 30, progressPercentAfter: 30 })));
+    expect(taskApi.updateTask).not.toHaveBeenCalled();
+  });
+
+  it('shows only one step, and closes the status sheet without a change (FR-85-20)', async () => {
+    renderTree();
+    await userEvent.click(within(item('Write rationale')).getAllByRole('button', { name: 'Step actions' })[0]);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Show only this step' }));
+    expect(screen.getByText('Showing one step: Write rationale')).toBeInTheDocument();
+    expect(shown('Search literature')).toBe(false);
+    expect(shown('Draft the outline')).toBe(true);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Status of Draft the outline/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Change status' });
+    await userEvent.click(within(sheet).getByRole('button', { name: /\(now\)/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Status of Draft the outline/ }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Change status' })).getByRole('button', { name: 'Close' }));
+    expect(taskApi.updateTaskStatus).not.toHaveBeenCalled();
+  });
 });
