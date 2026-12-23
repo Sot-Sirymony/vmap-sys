@@ -231,6 +231,37 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(localStorage.getItem('vision-map:assistant-on')).toBe('false');
   });
 
+  it('hides the Dream panel on a wide screen until the user shows it, and remembers it for that dream', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('min-width:1200px'), media: query, onchange: null,
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    try {
+      // An assistant turned on earlier stays with the hidden panel.
+      localStorage.setItem('vision-map:assistant-on', 'true');
+      const first = renderMap('/dreams/1');
+      const show = await screen.findByRole('button', { name: 'Show dream panel' });
+      expect(show).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('complementary', { name: 'Dream panel' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Commit to this dream')).not.toBeInTheDocument();
+
+      // Show assistant opens the panel, so the assistant can be seen.
+      await userEvent.click(screen.getByRole('button', { name: 'Show assistant' }));
+      const panel = screen.getByRole('complementary', { name: 'Dream panel' });
+      expect(within(panel).getByText('Commit to this dream')).toBeInTheDocument();
+      expect(await within(panel).findByText('Plan assistant')).toBeInTheDocument();
+      first.unmount();
+
+      renderMap('/dreams/1');
+      await userEvent.click(await screen.findByRole('button', { name: 'Hide dream panel' }));
+      expect(screen.queryByRole('complementary', { name: 'Dream panel' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Show dream panel' }));
+      expect(screen.getByRole('complementary', { name: 'Dream panel' })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('puts the tree first on a phone, with the dream cards and page filters one tap away (BRD 85, FR-85-07 to FR-85-10)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('max-width:600px') || query.includes('max-width: 599.95px') || query.includes('pointer: coarse'),
