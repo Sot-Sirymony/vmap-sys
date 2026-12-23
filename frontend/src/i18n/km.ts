@@ -7643,6 +7643,14 @@ export const km: Record<string, string> = {
   '{device}, added {date} (this device)': '{device} បានបន្ថែម {date} (ឧបករណ៍នេះ)',
   '{device}, added {date}': '{device} បានបន្ថែម {date}',
   'Unable to load the example.': 'មិនអាចផ្ទុកឧទាហរណ៍បានទេ។',
+  // V88 the Tasks board: columns that fold, more columns, all completed tasks
+  'Fold {status} column': 'បត់ជួរឈរ {status}',
+  'Open {status} column': 'បើកជួរឈរ {status}',
+  '{status}, {count} {items}, folded': '{status} {items} {count} បានបត់',
+  'Show more columns': 'បង្ហាញជួរឈរបន្ថែម',
+  'Show earlier columns': 'បង្ហាញជួរឈរមុនៗ',
+  'Show all ({count})': 'បង្ហាញទាំងអស់ ({count})',
+  'See the ideal partner': 'មើលដៃគូដ៏សមបំផុត',
   // V89 Dashboard on phones and tablets (drafts, docs/km-review-v89.csv)
   'Filters, {n} on': 'តម្រង បើក {n}',
   'Start next task: {title}': 'ចាប់ផ្តើមកិច្ចការបន្ទាប់៖ {title}',

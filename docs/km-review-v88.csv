@@ -1,0 +1,8 @@
+"Section","English","Khmer draft","Reviewed Khmer (leave empty if the draft is right)","Comment"
+"V88 the Tasks board: columns that fold, more columns, all completed tasks","Fold {status} column","បត់ជួរឈរ {status}","",""
+"V88 the Tasks board: columns that fold, more columns, all completed tasks","Open {status} column","បើកជួរឈរ {status}","",""
+"V88 the Tasks board: columns that fold, more columns, all completed tasks","{status}, {count} {items}, folded","{status} {items} {count} បានបត់","",""
+"V88 the Tasks board: columns that fold, more columns, all completed tasks","Show more columns","បង្ហាញជួរឈរបន្ថែម","",""
+"V88 the Tasks board: columns that fold, more columns, all completed tasks","Show earlier columns","បង្ហាញជួរឈរមុនៗ","",""
+"V88 the Tasks board: columns that fold, more columns, all completed tasks","Show all ({count})","បង្ហាញទាំងអស់ ({count})","",""
+"V88 the Tasks board: columns that fold, more columns, all completed tasks","See the ideal partner","មើលដៃគូដ៏សមបំផុត","",""

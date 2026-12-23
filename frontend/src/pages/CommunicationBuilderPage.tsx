@@ -473,6 +473,7 @@ export function CommunicationBuilderPage() {
       {viewMode === 'board' && (
         // Messages are server-paged, so the board shows the currently loaded page.
         <StatusBoard
+          boardKey="messages"
           items={crud.items}
           columns={Object.entries(communicationStatusLabels).map(([value, label]) => ({ value: value as CommunicationStatus, label }))}
           statusOf={(message) => message.status}
