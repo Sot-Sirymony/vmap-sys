@@ -73,6 +73,10 @@ public class AccountNoticeMailer {
             case ACCOUNT_UNBLOCKED -> "Your Vision Map account was unblocked";
             case ROLE_UPDATED -> "Your Vision Map role now allows different things";
             case ACCOUNT_DELETED_BY_ADMIN -> "Your Vision Map account was deleted by a program admin";
+            case BIOMETRIC_DEVICE_ADDED -> "Your Vision Map account has a new fingerprint or face device";
+            case BIOMETRIC_DEVICE_REMOVED -> "Your Vision Map fingerprint or face device was removed";
+            case BIOMETRIC_KEY_SUSPECT -> "Your Vision Map fingerprint or face sign-in was refused";
+            case BIOMETRIC_DEVICES_REMOVED_BY_ADMIN -> "Your Vision Map fingerprint or face devices were removed";
         };
     }
 
@@ -94,6 +98,17 @@ public class AccountNoticeMailer {
             case ACCOUNT_UNBLOCKED -> "A program admin unblocked your Vision Map account. You can sign in again";
             case ROLE_UPDATED -> "A program admin changed what your Vision Map role (" + notice.detail() + ") allows";
             case ACCOUNT_DELETED_BY_ADMIN -> "A program admin permanently deleted your Vision Map account and its data";
+            // V91 (FR-91-22): detail is the device's name.
+            case BIOMETRIC_DEVICE_ADDED -> "The device \"" + notice.detail() + "\" can now sign in to your Vision Map "
+                    + "account with its fingerprint or face check";
+            case BIOMETRIC_DEVICE_REMOVED -> "The device \"" + notice.detail() + "\" can no longer sign in to your "
+                    + "Vision Map account";
+            // V91 (FR-91-31): the device's use counter went backwards, a sign that its key was copied.
+            case BIOMETRIC_KEY_SUSPECT -> "A fingerprint or face sign-in with the device \"" + notice.detail()
+                    + "\" was refused because the device may have been copied. Remove it in Settings, Security, "
+                    + "and add it again";
+            case BIOMETRIC_DEVICES_REMOVED_BY_ADMIN -> "A program admin removed your " + notice.detail()
+                    + " fingerprint or face device(s). You can still sign in with your password or Google";
         };
         if (notice.kind().byAdmin()) {
             String next = switch (notice.kind()) {

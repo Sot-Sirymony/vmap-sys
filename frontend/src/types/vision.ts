@@ -3002,7 +3002,9 @@ export type StepUpAction = 'CHANGE_PASSWORD' | 'EXPORT_DATA' | 'CHANGE_REMINDER_
   // V23: blocking or unblocking, editing a role, permanently deleting an account.
   | 'ADMIN_USER_BLOCK' | 'ADMIN_ROLE_EDIT' | 'ADMIN_USER_DELETE'
   // V24: turning sign-in methods on or off.
-  | 'ADMIN_SECURITY_ACCESS';
+  | 'ADMIN_SECURITY_ACCESS'
+  // V91: adding or removing a fingerprint or face device; an admin removing a person's devices.
+  | 'BIOMETRIC_SETTINGS' | 'ADMIN_BIOMETRIC_REMOVE';
 
 /**
  * V20: a code was sent. delivery is EMAIL, LOG (development: the code is in the

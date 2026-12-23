@@ -279,6 +279,9 @@
     "name" : "Week plan",
     "description" : "Tasks planned into a week"
   }, {
+    "name" : "Biometric devices",
+    "description" : "Fingerprint or face sign-in devices (passkeys) of the signed-in person"
+  }, {
     "name" : "Insights",
     "description" : "Saved insights"
   }, {
@@ -35087,6 +35090,230 @@
         }
       }
     },
+    "/api/v1/account/biometric-devices" : {
+      "get" : {
+        "tags" : [ "Biometric devices" ],
+        "summary" : "List my fingerprint or face devices",
+        "operationId" : "list_30",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BiometricDevicesResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Biometric devices" ],
+        "summary" : "Finish adding this device with its answer",
+        "operationId" : "add_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BiometricDeviceAddRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BiometricDevicesResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/biometric-devices/options" : {
+      "post" : {
+        "tags" : [ "Biometric devices" ],
+        "summary" : "Start adding this device (needs a fresh 'Verify it is you' code)",
+        "operationId" : "options",
+        "parameters" : [ {
+          "name" : "X-Step-Up",
+          "in" : "header",
+          "description" : "The id of a verified \"Verify it's you\" code. Without it the answer is 403 with code STEP_UP_REQUIRED.",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyCreationOptionsResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vision-areas/{id}/status" : {
       "patch" : {
         "tags" : [ "Vision areas" ],
@@ -37479,6 +37706,180 @@
         }
       }
     },
+    "/api/v1/account/biometric-devices/{id}" : {
+      "delete" : {
+        "tags" : [ "Biometric devices" ],
+        "summary" : "Remove a device (needs a fresh 'Verify it is you' code)",
+        "operationId" : "remove",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "X-Step-Up",
+          "in" : "header",
+          "description" : "The id of a verified \"Verify it's you\" code. Without it the answer is 403 with code STEP_UP_REQUIRED.",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BiometricDevicesResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Biometric devices" ],
+        "summary" : "Rename a device",
+        "operationId" : "rename_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BiometricDeviceRenameRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BiometricDevicesResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/work-style-profile/partner-balance" : {
       "get" : {
         "tags" : [ "Work style profile" ],
@@ -38100,7 +38501,7 @@
       "get" : {
         "tags" : [ "Task repeat rules" ],
         "summary" : "List repeat rules",
-        "operationId" : "list_30",
+        "operationId" : "list_31",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -41655,7 +42056,7 @@
       "get" : {
         "tags" : [ "Learning modules" ],
         "summary" : "List modules",
-        "operationId" : "list_31",
+        "operationId" : "list_32",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -45573,7 +45974,7 @@
       "get" : {
         "tags" : [ "Attitude check-ins" ],
         "summary" : "List attitude check-ins, newest first, one page at a time",
-        "operationId" : "list_32",
+        "operationId" : "list_33",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -46747,7 +47148,7 @@
       "get" : {
         "tags" : [ "Admin: modules" ],
         "summary" : "List the modules' content",
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -63981,7 +64382,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS" ]
+            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE" ]
           },
           "target" : {
             "type" : "string",
@@ -64048,6 +64449,207 @@
             "type" : "string",
             "maxLength" : 100,
             "minLength" : 0
+          }
+        }
+      },
+      "BiometricDeviceAddRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "credential" : {
+            "$ref" : "#/components/schemas/PasskeyCredentialRequest"
+          }
+        },
+        "required" : [ "credential", "name" ]
+      },
+      "PasskeyCredentialRequest" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "maxLength" : 1400,
+            "minLength" : 0
+          },
+          "rawId" : {
+            "type" : "string",
+            "maxLength" : 1400,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "public-key"
+          },
+          "response" : {
+            "$ref" : "#/components/schemas/Response"
+          }
+        },
+        "required" : [ "id", "rawId", "response", "type" ]
+      },
+      "Response" : {
+        "type" : "object",
+        "properties" : {
+          "clientDataJSON" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "attestationObject" : {
+            "type" : "string",
+            "maxLength" : 16000,
+            "minLength" : 0
+          },
+          "authenticatorData" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "signature" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "userHandle" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "transports" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 20,
+              "minLength" : 0
+            },
+            "maxItems" : 10,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "clientDataJSON" ]
+      },
+      "BiometricDevicesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "allowed" : {
+            "type" : "boolean"
+          },
+          "maxDevices" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "devices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Device"
+            }
+          }
+        }
+      },
+      "Algorithm" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "alg" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "AuthenticatorSelection" : {
+        "type" : "object",
+        "properties" : {
+          "residentKey" : {
+            "type" : "string"
+          },
+          "requireResidentKey" : {
+            "type" : "boolean"
+          },
+          "userVerification" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Descriptor" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "transports" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "PasskeyCreationOptionsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "rp" : {
+            "$ref" : "#/components/schemas/RelyingParty"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/User"
+          },
+          "challenge" : {
+            "type" : "string"
+          },
+          "pubKeyCredParams" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Algorithm"
+            }
+          },
+          "timeout" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "attestation" : {
+            "type" : "string"
+          },
+          "authenticatorSelection" : {
+            "$ref" : "#/components/schemas/AuthenticatorSelection"
+          },
+          "excludeCredentials" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Descriptor"
+            }
+          }
+        }
+      },
+      "RelyingParty" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "User" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
           }
         }
       },
@@ -64254,6 +64856,17 @@
           }
         },
         "required" : [ "fullName" ]
+      },
+      "BiometricDeviceRenameRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
       },
       "BalancePartner" : {
         "type" : "object",

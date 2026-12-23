@@ -11,6 +11,7 @@ import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Input } from '../components/common/Input';
 import { TwoFactorCard } from '../components/security/TwoFactorCard';
+import { BiometricDevicesCard } from '../components/security/BiometricDevicesCard';
 import { isStepUpCancelled, useStepUp } from '../components/step-up/useStepUp';
 import { useAuth } from '../context/AuthContext';
 import { useSignInMethods } from '../hooks/useSignInMethods';
@@ -146,6 +147,10 @@ export function SecuritySettingsPage() {
           </Alert>
         )}
         <TwoFactorCard token={token} />
+      </Box>
+      {/* V91 (FR-91-17): fingerprint or face sign-in, shown only to people who may use it or still have devices. */}
+      <Box sx={{ mt: 2 }}>
+        <BiometricDevicesCard token={token} />
       </Box>
       {stepUp.dialog}
     </PageSection>

@@ -8,9 +8,21 @@ import { km } from './km';
 const CHANGED = [
   'components/admin/BiometricAccessCard.tsx',
   'pages/SecurityAccessPage.tsx',
+  'components/security/BiometricDevicesCard.tsx',
+  'pages/SecuritySettingsPage.tsx',
 ];
 
-const SERVER: string[] = [];
+const SERVER: string[] = [
+  'This device is already saved.',
+  'That device is not saved in your account.',
+  'Give the device a name of 1 to 60 characters.',
+  'You can save up to 10 devices. Remove one first.',
+  'This fingerprint or face check has ended. Try again.',
+  'The fingerprint or face check could not be confirmed. Try again or use your password.',
+  'This device is not set up for VMS. Sign in another way, then add it in Settings, Security.',
+  'This device was refused because it may have been copied. Sign in another way and remove it in Settings, Security.',
+  'Biometric sign-in is turned off. Use your password or Google.',
+];
 
 describe('V91 Khmer entries (NFR-91-08)', () => {
   it.each(CHANGED)('%s has a Khmer entry for every string', (file) => {
