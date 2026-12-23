@@ -7643,6 +7643,14 @@ export const km: Record<string, string> = {
   '{device}, added {date} (this device)': '{device} បានបន្ថែម {date} (ឧបករណ៍នេះ)',
   '{device}, added {date}': '{device} បានបន្ថែម {date}',
   'Unable to load the example.': 'មិនអាចផ្ទុកឧទាហរណ៍បានទេ។',
+  // V88 the Tasks board: columns that fold, more columns, all completed tasks
+  'Fold {status} column': 'បត់ជួរឈរ {status}',
+  'Open {status} column': 'បើកជួរឈរ {status}',
+  '{status}, {count} {items}, folded': '{status} {items} {count} បានបត់',
+  'Show more columns': 'បង្ហាញជួរឈរបន្ថែម',
+  'Show earlier columns': 'បង្ហាញជួរឈរមុនៗ',
+  'Show all ({count})': 'បង្ហាញទាំងអស់ ({count})',
+  'See the ideal partner': 'មើលដៃគូដ៏សមបំផុត',
   // V91 (BRD V91.0.0): biometric sign-in (AN-F03) with passkeys. Drafts for the Khmer reviewer (docs/km-review-v91.csv).
   'Turn biometric sign-in on.': 'បើកការចូលដោយជីវមាត្រ។',
   'Turn biometric sign-in off for everyone, admins included. {count} people signed in this way will be signed out. They can still use their password or Google.': 'បិទការចូលដោយជីវមាត្រសម្រាប់គ្រប់គ្នា រួមទាំងអ្នកគ្រប់គ្រង។ មនុស្ស {count} នាក់ដែលបានចូលតាមវិធីនេះនឹងត្រូវចាកចេញ។ ពួកគេនៅតែអាចប្រើពាក្យសម្ងាត់ ឬ Google បាន។',

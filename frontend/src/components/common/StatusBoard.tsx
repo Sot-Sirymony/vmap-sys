@@ -1,4 +1,4 @@
-import { CSSProperties, DragEvent, ReactNode, useState } from 'react';
+import { CSSProperties, DragEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
@@ -6,12 +6,26 @@ import MenuItem from '@mui/material/MenuItem';
 import { EmptyState } from './EmptyState';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
+import { BoardEdgeButton, BoardFoldedColumn, BoardFoldButton } from './StatusBoardParts';
+import { useBoardEdges, useRevealMovedCard } from './useBoardScroll';
+import { Button } from './Button';
 import { Lozenge } from './Lozenge';
+import { useStoredState } from '../../hooks/useStoredState';
 import { statusFamily } from '../../theme';
 import { styleTokens } from '../../design/tokens';
 import { useThemeSettings } from '../../context/ThemeModeContext';
 
 export type StatusBoardColumn<S extends string> = { value: S; label: string };
+
+/** V88 (FR-88-22): one column that shows its first cards only, in its own order. */
+export type StatusBoardColumnLimit<T, S extends string> = {
+  column: S;
+  limit: number;
+  /** The column's own order, e.g. most recently completed first. Cards are not reordered by hand in it. */
+  compare: (left: T, right: T) => number;
+  showAll: boolean;
+  onShowAll: () => void;
+};
 
 type StatusBoardProps<T extends { id: number; archived: boolean }, S extends string> = {
   items: T[];
@@ -37,6 +51,18 @@ type StatusBoardProps<T extends { id: number; archived: boolean }, S extends str
   onReorder?: (draggedId: number, targetId: number) => void;
   /** Plural noun for empty columns, e.g. "tasks". */
   entityLabel: string;
+  /** Extra class on the board, for a page's own card rules. */
+  className?: string;
+  /**
+   * V88 (FR-88-12 to FR-88-16): lets columns fold, and names the board in the
+   * device's storage (`vms-board-folded-{boardKey}`). A folded column is a
+   * strip with its name and count that still takes a dropped card.
+   */
+  boardKey?: string;
+  /** Columns folded until the person folds or opens one. */
+  defaultFolded?: S[];
+  /** Wider than a phone only; the phone board shows every card. */
+  columnLimit?: StatusBoardColumnLimit<T, S>;
 };
 
 export function StatusBoard<T extends { id: number; archived: boolean }, S extends string>({
@@ -50,6 +76,10 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   onMove,
   onReorder,
   entityLabel,
+  className,
+  boardKey,
+  defaultFolded = [],
+  columnLimit,
 }: StatusBoardProps<T, S>) {
   const { settings, resolvedMode } = useThemeSettings();
   const statusShape = styleTokens[settings.interfaceStyle][resolvedMode].statusShape;
@@ -67,6 +97,43 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   // A page filter can take the chosen column away (tapping "blocked" leaves
   // only that column), so fall back to the first one still shown.
   const activeColumn = columns.some((column) => column.value === chosenColumn) ? chosenColumn : columns[0]?.value;
+
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [storedFolded, setFolded] = useStoredState<S[]>(boardKey ? `vms-board-folded-${boardKey}` : null, defaultFolded);
+  // A filter that leaves one column always shows it open, and never changes the
+  // stored choice (FR-88-15). The phone picks its column by tab (FR-88-17).
+  const canFold = Boolean(boardKey) && !isNarrow && columns.length > 1;
+  const folded = canFold && Array.isArray(storedFolded) ? storedFolded : [];
+  const template = columns.map((column) => (folded.includes(column.value) ? 'var(--board-fold)' : 'var(--board-column)')).join(' ');
+  const { edges, step } = useBoardEdges(boardRef, !isNarrow, template);
+  const { movedId, revealAfterMove } = useRevealMovedCard(boardRef, (id, column) => items.some((item) => item.id === id && statusOf(item) === column));
+
+  // The fold button is drawn again in its other form, so focus follows it.
+  const toggled = useRef<S | null>(null);
+  useEffect(() => {
+    if (toggled.current) {
+      boardRef.current?.querySelector<HTMLElement>(`[data-column="${toggled.current}"] [data-fold]`)?.focus();
+      toggled.current = null;
+    }
+  }, [template]);
+
+  function toggleFold(column: S) {
+    toggled.current = column;
+    setFolded(folded.includes(column) ? folded.filter((value) => value !== column) : [...folded, column]);
+  }
+
+  const limitFor = (column: S) => (!isNarrow && columnLimit?.column === column ? columnLimit : undefined);
+
+  // "Show all" goes away once pressed; focus moves to the first card it added.
+  const showedAll = useRef(false);
+  const allShown = columnLimit?.showAll;
+  useEffect(() => {
+    if (showedAll.current && allShown && columnLimit) {
+      showedAll.current = false;
+      boardRef.current?.querySelectorAll<HTMLElement>(`[data-column="${columnLimit.column}"] [data-row-id]`)[columnLimit.limit]?.focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allShown]);
 
   function announceMove(status: S) {
     const label = columns.find((column) => column.value === status)?.label ?? status;
@@ -87,7 +154,8 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
 
   // Ordering on a wide screen: hovering a card marks it as the drop spot.
   function handleCardDragOver(event: DragEvent<HTMLElement>, target: T) {
-    if (!onReorder || draggedId === null || draggedId === target.id || target.archived) {
+    // In a column with its own order the drop goes to the column (FR-88-25).
+    if (!onReorder || limitFor(statusOf(target)) || draggedId === null || draggedId === target.id || target.archived) {
       return;
     }
     event.preventDefault();
@@ -104,7 +172,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
 
   // Dropped onto a card: take its place, and its column if that differs.
   function handleCardDrop(event: DragEvent<HTMLElement>, target: T) {
-    if (!onReorder) {
+    if (!onReorder || limitFor(statusOf(target))) {
       return;
     }
     event.preventDefault();
@@ -153,6 +221,9 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     if (draggedId === item.id) {
       classes.push('list-card--dragging');
     }
+    if (movedId === item.id) {
+      classes.push('list-card--moved');
+    }
     if (item.archived) {
       classes.push('list-card--archived');
     } else {
@@ -178,97 +249,137 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     canDrop: (_draggedItemId, targetId) => !items.find((item) => item.id === targetId)?.archived,
   });
 
-  return (
-    <div className={`kanban${isNarrow ? ' kanban--mobile' : ''}`} style={{ '--kanban-cols': shownColumns.length } as CSSProperties}>
-      <span className="sr-only" role="status">{announcement}</span>
-      {isNarrow && (
-        // One tap per column: a sideways-scrolling row of status tabs, each
-        // with its count, instead of a dropdown you have to open first.
-        <div className="kanban-tabs" role="tablist" aria-label={tr('Show column')}>
-          {columns.map((column) => {
-            const active = column.value === activeColumn;
-            return (
-              <button
-                type="button"
-                role="tab"
-                key={column.value}
-                aria-selected={active}
-                className={`kanban-tab${active ? ' kanban-tab--active' : ''}`}
-                onClick={() => setActiveColumn(column.value)}
+  function renderCardShell(item: T) {
+    const handle = isNarrow ? pointerReorder.handle(item.id) : null;
+    return (
+      <article
+        className={`${cardClasses(item)}${dragOverCard === item.id ? ' list-card--drop-target' : ''}${handle ? ' list-card--with-handle' : ''}${pointerReorder.cardClassName(item.id, 'board-card')}`}
+        key={item.id}
+        data-row-id={item.id}
+        data-nav-item=""
+        tabIndex={-1}
+        style={pointerReorder.cardStyle(item.id)}
+        draggable={!isNarrow && Boolean(onMove || onReorder) && !item.archived}
+        onDragStart={(event) => handleDragStart(event, item.id)}
+        onDragEnd={handleDragEnd}
+        onDragOver={(event) => handleCardDragOver(event, item)}
+        onDragLeave={() => setDragOverCard((current) => (current === item.id ? null : current))}
+        onDrop={(event) => handleCardDrop(event, item)}
+      >
+        {handle && <div className="list-card-handle">{handle}</div>}
+        {renderCard(item)}
+        <div className="row-actions">
+          {onMove && !item.archived && (
+            <FormControl size="small">
+              <Select
+                SelectDisplayProps={{ 'aria-label': 'Move to status' }}
+                value={statusOf(item)}
+                onChange={(event) => {
+                  const next = event.target.value as S;
+                  if (!isNarrow) {
+                    revealAfterMove(item.id, next);
+                  }
+                  onMove(item, next);
+                  announceMove(next);
+                }}
               >
-                {column.label}
-                <span className="kanban-tab-count">{items.filter((item) => statusOf(item) === column.value).length}</span>
-              </button>
-            );
-          })}
+                {moveOptions.map((option) => (
+                  <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
+          {cardActions?.(item)}
         </div>
-      )}
-      {shownColumns.map((column) => {
-        const columnItems = items.filter((item) => statusOf(item) === column.value);
-        return (
-          <section
-            className={`kanban-column${dragOverColumn === column.value ? ' kanban-column--over' : ''}`}
-            key={column.value}
-            onDragOver={(event) => handleColumnDragOver(event, column.value)}
-            onDragLeave={() => setDragOverColumn((current) => (current === column.value ? null : current))}
-            onDrop={(event) => handleColumnDrop(event, column.value)}
-          >
-            <h2 className="text-sm font-semibold flex items-center gap-1.5">
-              {/* BRD 41 §4.1: in Tracker the column head is a bold lozenge,
-                  because the status is the subject of the column. */}
-              {statusShape === 'lozenge' ? <Lozenge label={column.label} family={statusFamily(column.value)} bold mode={resolvedMode} /> : column.label}
-              <span className="text-muted-foreground font-normal">{columnItems.length}</span>
-            </h2>
+      </article>
+    );
+  }
+
+  function renderColumn(column: StatusBoardColumn<S>) {
+    const limit = limitFor(column.value);
+    const columnItems = items.filter((item) => statusOf(item) === column.value);
+    const ordered = limit ? [...columnItems].sort(limit.compare) : columnItems;
+    const shown = limit && !limit.showAll ? ordered.slice(0, limit.limit) : ordered;
+    const isFolded = folded.includes(column.value);
+    const heading = (
+      <h2 className="text-sm font-semibold flex items-center gap-1.5">
+        {/* BRD 41 §4.1: in Tracker the column head is a bold lozenge,
+            because the status is the subject of the column. */}
+        {statusShape === 'lozenge' ? <Lozenge label={column.label} family={statusFamily(column.value)} bold mode={resolvedMode} /> : column.label}
+        <span className="text-muted-foreground font-normal">{columnItems.length}</span>
+      </h2>
+    );
+    return (
+      <section
+        className={`kanban-column${isFolded ? ' kanban-column--folded' : ''}${dragOverColumn === column.value ? ' kanban-column--over' : ''}`}
+        key={column.value}
+        data-column={column.value}
+        onDragOver={(event) => handleColumnDragOver(event, column.value)}
+        onDragLeave={() => setDragOverColumn((current) => (current === column.value ? null : current))}
+        onDrop={(event) => handleColumnDrop(event, column.value)}
+      >
+        {isFolded ? (
+          <BoardFoldedColumn label={column.label} count={columnItems.length} entityLabel={entityLabel} onOpen={() => toggleFold(column.value)} />
+        ) : (
+          <>
+            {canFold ? (
+              <div className="kanban-column-head">
+                {heading}
+                <BoardFoldButton label={column.label} onFold={() => toggleFold(column.value)} />
+              </div>
+            ) : heading}
             {columnItems.length === 0 ? (
               <EmptyState>{onMove ? `Drop ${entityLabel} here` : `No ${entityLabel}`}</EmptyState>
             ) : (
               <div className={`stack-list${pointerReorder.dragging ? ' stack-list--dragging' : ''}`} ref={isNarrow ? pointerReorder.listRef : undefined}>
-                {columnItems.map((item) => {
-                  const handle = isNarrow ? pointerReorder.handle(item.id) : null;
-                  return (
-                  <article
-                    className={`${cardClasses(item)}${dragOverCard === item.id ? ' list-card--drop-target' : ''}${handle ? ' list-card--with-handle' : ''}${pointerReorder.cardClassName(item.id, 'board-card')}`}
-                    key={item.id}
-                    data-row-id={item.id}
-                    data-nav-item=""
-                    tabIndex={-1}
-                    style={pointerReorder.cardStyle(item.id)}
-                    draggable={!isNarrow && Boolean(onMove || onReorder) && !item.archived}
-                    onDragStart={(event) => handleDragStart(event, item.id)}
-                    onDragEnd={handleDragEnd}
-                    onDragOver={(event) => handleCardDragOver(event, item)}
-                    onDragLeave={() => setDragOverCard((current) => (current === item.id ? null : current))}
-                    onDrop={(event) => handleCardDrop(event, item)}
-                  >
-                    {handle && <div className="list-card-handle">{handle}</div>}
-                    {renderCard(item)}
-                    <div className="row-actions">
-                      {onMove && !item.archived && (
-                        <FormControl size="small">
-                          <Select
-                            SelectDisplayProps={{ 'aria-label': 'Move to status' }}
-                            value={statusOf(item)}
-                            onChange={(event) => {
-                              onMove(item, event.target.value as S);
-                              announceMove(event.target.value as S);
-                            }}
-                          >
-                            {moveOptions.map((option) => (
-                              <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                      )}
-                      {cardActions?.(item)}
-                    </div>
-                  </article>
-                  );
-                })}
+                {shown.map(renderCardShell)}
+                {limit && shown.length < ordered.length && (
+                  <Button variant="text" className="kanban-show-all" onClick={() => { showedAll.current = true; limit.onShowAll(); }}>
+                    {tr('Show all ({count})', { count: ordered.length })}
+                  </Button>
+                )}
               </div>
             )}
-          </section>
-        );
-      })}
+          </>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <div className={`kanban-frame${className ? ` ${className}` : ''}`}>
+      {edges.left && <BoardEdgeButton side="left" onStep={step} />}
+      <div
+        ref={boardRef}
+        className={`kanban${isNarrow ? ' kanban--mobile' : ''}${edges.left ? ' kanban--more-left' : ''}${edges.right ? ' kanban--more-right' : ''}`}
+        style={{ '--kanban-cols': shownColumns.length, ...(isNarrow ? {} : { '--kanban-template': template }) } as CSSProperties}
+      >
+        <span className="sr-only" role="status">{announcement}</span>
+        {isNarrow && (
+          // One tap per column: a sideways-scrolling row of status tabs, each
+          // with its count, instead of a dropdown you have to open first.
+          <div className="kanban-tabs" role="tablist" aria-label={tr('Show column')}>
+            {columns.map((column) => {
+              const active = column.value === activeColumn;
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  key={column.value}
+                  aria-selected={active}
+                  className={`kanban-tab${active ? ' kanban-tab--active' : ''}`}
+                  onClick={() => setActiveColumn(column.value)}
+                >
+                  {column.label}
+                  <span className="kanban-tab-count">{items.filter((item) => statusOf(item) === column.value).length}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {shownColumns.map(renderColumn)}
+      </div>
+      {edges.right && <BoardEdgeButton side="right" onStep={step} />}
     </div>
   );
 }
