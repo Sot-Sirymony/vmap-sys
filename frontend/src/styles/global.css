@@ -3172,15 +3172,10 @@ button:focus-visible,
 
 /* Laptop screens. 13 and 14 inch laptops usually give the browser
    1280-1512px of width and only 650-850px of height, so the page uses less
-   gutter and the board columns may be narrower before the board scrolls. */
+   gutter. (Board columns keep one width since V88, see the end of the file.) */
 @media (min-width: 900px) and (max-width: 1439.98px) {
   .page-shell {
     padding: calc(var(--style-card-pad) + 4px);
-  }
-
-  .kanban {
-    grid-template-columns: repeat(var(--kanban-cols, 6), minmax(200px, 1fr));
-    gap: 10px;
   }
 
   .page-heading-actions label {
@@ -7625,4 +7620,45 @@ button.phone-card-title:focus-visible {
 
 .builder-dots > li > .MuiButton-root {
   min-height: 44px;
+}
+
+/* ------------------------------------------------------------------------- */
+/* V88: boards from 600 px up. The phone board (V86) is not touched here.      */
+/* ------------------------------------------------------------------------- */
+@media (min-width: 600px) {
+  /* FR-88-01: an open column is never under 260 px. The 8 px gap lets six of
+     them fit a 1,920 px window next to the open sidebar (FR-88-05). */
+  .kanban {
+    --board-column: minmax(260px, 1fr);
+    grid-template-columns: var(--kanban-template, repeat(var(--kanban-cols, 6), var(--board-column)));
+    grid-auto-flow: row;
+    gap: 8px;
+    scroll-snap-type: none;
+  }
+
+  /* FR-88-02: the same padding in every style and density. */
+  .kanban-column {
+    padding: 10px;
+  }
+
+  [data-density="compact"] .kanban-column {
+    padding: 8px;
+  }
+
+  .kanban-column .stack-list {
+    scrollbar-width: thin;
+  }
+
+  /* The card's one column is as wide as the card. Without this a long step
+     name, kept on one line, widened everything in the card past its edge. */
+  .kanban .list-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  /* FR-88-03: the title in full. */
+  .board-card-title {
+    display: block;
+    overflow: visible;
+  }
 }
