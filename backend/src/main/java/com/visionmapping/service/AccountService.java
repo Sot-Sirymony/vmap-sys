@@ -113,6 +113,9 @@ public class AccountService {
             "self_assessment_snapshots",
             "self_assessment_items",
             // V83: the assistant's tool log points at conversations, so first; then its permissions.
+            // V90: batches of plan changes (their rows go with them, ON DELETE CASCADE) and the ids of repeated requests.
+            "plan_batches",
+            "connector_requests",
             "assistant_tool_calls",
             "assistant_permissions",
             "ai_messages",

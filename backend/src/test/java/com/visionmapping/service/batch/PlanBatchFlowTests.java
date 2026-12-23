@@ -203,7 +203,7 @@ class PlanBatchFlowTests extends PlanBatchTestSupport {
         Person person = person("workers");
         List<Map<String, Object>> rows = new ArrayList<>();
         for (int dream = 1; dream <= 4; dream++) {
-            rows.add(Map.of("ref", "g" + dream, "tool", "add_vision_area", "input", Map.of("name", "Area " + dream)));
+            rows.add(Map.of("ref", "g" + dream, "tool", "add_vision_area", "input", Map.of("name", "Batch area " + dream)));
         }
         rows.addAll(tasks(person, 12));
         IntStream.rangeClosed(1, 12).forEach(i -> rows.add(Map.of("tool", "add_partner", "input", Map.of("name", "Partner " + i,
