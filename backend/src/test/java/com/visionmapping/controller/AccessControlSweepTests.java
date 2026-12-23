@@ -96,6 +96,8 @@ class AccessControlSweepTests {
             // V21: the second step of signing in happens before a session exists.
             "POST /api/auth/two-factor/verify",
             "POST /api/auth/two-factor/resend",
+            // V93: email sign-in happens before a session exists; the link, code or question token is the key.
+            "POST /api/auth/email/first-answer",
             "GET /api/ui-text",
             "GET /api/shared-plans/{token}",
             "GET /api/public/reports/{token}",

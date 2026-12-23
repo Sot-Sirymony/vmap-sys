@@ -75,6 +75,9 @@
     "name" : "Dashboard",
     "description" : "The dashboard summary"
   }, {
+    "name" : "Email sign-in",
+    "description" : "Sign in with a link or code sent by email"
+  }, {
     "name" : "Account",
     "description" : "My account: data export, deletion, reminders and sign-in methods"
   }, {
@@ -27061,6 +27064,8 @@
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
                   }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
                 }
@@ -27144,6 +27149,8 @@
                 "schema" : {
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
                   }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
@@ -27301,6 +27308,8 @@
                 "schema" : {
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
                   }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
@@ -27466,6 +27475,8 @@
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
                   }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
                 }
@@ -27544,6 +27555,92 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/email/first-answer" : {
+      "post" : {
+        "tags" : [ "Email sign-in" ],
+        "summary" : "Answer the first email sign-in question",
+        "operationId" : "firstAnswer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailFirstAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
+                  } ]
+                }
+              }
+            }
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -60363,6 +60460,34 @@
         },
         "required" : [ "linkToken", "password" ]
       },
+      "EmailFirstQuestionResponse" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SignInAnswer"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "status" : {
+              "type" : "string"
+            },
+            "questionToken" : {
+              "type" : "string"
+            },
+            "email" : {
+              "type" : "string"
+            },
+            "expiresAt" : {
+              "type" : "string",
+              "format" : "date-time"
+            },
+            "rememberMe" : {
+              "type" : "boolean"
+            },
+            "returnPath" : {
+              "type" : "string"
+            }
+          }
+        } ]
+      },
       "SignInAnswer" : { },
       "GoogleExchangeRequest" : {
         "type" : "object",
@@ -60461,6 +60586,30 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "EmailFirstAnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionToken" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "keepPassword" : {
+            "type" : "boolean"
+          },
+          "newPassword" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "deviceToken" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "keepPassword", "questionToken" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",

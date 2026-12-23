@@ -65,6 +65,7 @@ public class InvitationService {
     private final SecurityAccessService securityAccess;
     private final SecurityEventService securityEvents;
     private final Clock clock;
+    private final com.visionmapping.service.emailsignin.AddressProofService addressProof;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${app.invitation.ttl-days:7}")
@@ -140,6 +141,8 @@ public class InvitationService {
         passwordPolicy.check(password, user.getEmail());
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setPasswordSet(true);
+        // V93 (FR-93-33): the invitation link proved the person owns the mailbox.
+        addressProof.proven(user, com.visionmapping.service.emailsignin.AddressProofService.Proof.INVITATION);
         users.save(user);
         invitation.setUsedAt(clock.instant());
         invitations.save(invitation);
