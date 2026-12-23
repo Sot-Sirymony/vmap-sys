@@ -2127,6 +2127,10 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 
 ## Unreleased — no BRD change
 
+**Streamline: Done waits for your answers to save** (23 Dec 2026): **Done, next stage** pressed while an answer, a
+delete or a combine is still saving now waits for it and then moves on. Before, the server could say something was
+missing when it was not. If a save fails, the review stays on the stage and shows the failure.
+
 **Browser tests and accessibility (2026-12-23).** The 14 browser tests that failed on `main` pass again.
 
 - **App:** the Check-in scores, the days of This week and the Khmer Find help button have names that match the words on
