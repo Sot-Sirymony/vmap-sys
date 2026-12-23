@@ -27,8 +27,8 @@
 >   `service/reminder/ReminderClaims.java` (the V87 claim pattern), `application.yml`
 > - Latest migration: `V173__reminder_counts.sql`
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v90.0.0 · **Status:** Draft; decisions D-90-1 to D-90-7 waiting
-> for the product owner · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v90.0.0 · **Status:** Decided; D-90-1 to D-90-7 answered A
+> (recommended options), being built · **Date:** 23 Dec 2026
 
 ---
 
@@ -174,13 +174,13 @@ RC-1 to RC-10 in section 1. Two more found on the way:
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-90-1 | How does the person approve a batch? | **A.** One table for all the changes of a message, any size up to 200 rows, any kind; rows can be unticked; archive rows are marked. **B.** Keep one card per change, raise the limits. | **A**: one decision instead of dozens; it keeps the V83 rule | |
-| D-90-2 | One item fails: what about the others? | **A.** Save every item that can be saved; list the failed ones with reasons; **Retry failed** and **Undo all**. **B.** Keep all or nothing. | **A**: one bad row no longer loses 40 good ones; Undo all still puts everything back | |
-| D-90-3 | How are failures retried? | **A.** Automatically, only for temporary errors, up to 5 tries over about a minute (waits of 2, 4, 8, 16 and 32 s, a little random); then the item waits for **Retry failed**. Permanent errors are never retried. **B.** Retry every failure until it succeeds. **C.** No automatic retry. | **A**. **B** loops for ever on errors that cannot succeed, costs money and makes duplicates; **C** fails on one-second hiccups | |
-| D-90-4 | Where does a batch run? | **A.** In the background on the server, saved in the database, so it survives a closed tab or a restart; the chat shows live progress. **B.** In the chat's web request, as today, with longer timeouts. | **A**: the only way past the 120 s request limit and lost connections | |
-| D-90-5 | How much runs in parallel? | **A.** Lookups: up to 4 at once per message. Items: up to 3 at once across the server, 1 batch at a time per person; items under the same parent run in order. **B.** Up to 10 at once. **C.** One at a time, as today. | **A**: fits 5 database connections and half a CPU; **B** would exhaust the connections and cause the failures we are fixing | |
-| D-90-6 | Do the per-message limits change? | **A.** 8 **lookups** per message (from 8 calls); changes no longer count, as they go into the batch; one batch card per message; steps may write up to 16,000 tokens. **B.** Keep 8 calls, 3 changes, 2 pauses. | **A** | |
-| D-90-7 | The Claude connector (claude.ai)? | **A.** Same batches: `start_plan_batch` (the person approves in Claude, as for any change), `get_plan_batch`, `retry_plan_batch`, `cancel_plan_batch`; a `request_id` on every add and change; a batch counts as one call against the 60-a-minute limit. Where Claude supports MCP's newer "tasks" for long tool calls, offer it as well (checked in phase 1). **B.** Assistant only for now. | **A**: the product owner named MCP; the work is shared | |
+| D-90-1 | How does the person approve a batch? | **A.** One table for all the changes of a message, any size up to 200 rows, any kind; rows can be unticked; archive rows are marked. **B.** Keep one card per change, raise the limits. | **A**: one decision instead of dozens; it keeps the V83 rule | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-90-2 | One item fails: what about the others? | **A.** Save every item that can be saved; list the failed ones with reasons; **Retry failed** and **Undo all**. **B.** Keep all or nothing. | **A**: one bad row no longer loses 40 good ones; Undo all still puts everything back | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-90-3 | How are failures retried? | **A.** Automatically, only for temporary errors, up to 5 tries over about a minute (waits of 2, 4, 8, 16 and 32 s, a little random); then the item waits for **Retry failed**. Permanent errors are never retried. **B.** Retry every failure until it succeeds. **C.** No automatic retry. | **A**. **B** loops for ever on errors that cannot succeed, costs money and makes duplicates; **C** fails on one-second hiccups | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-90-4 | Where does a batch run? | **A.** In the background on the server, saved in the database, so it survives a closed tab or a restart; the chat shows live progress. **B.** In the chat's web request, as today, with longer timeouts. | **A**: the only way past the 120 s request limit and lost connections | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-90-5 | How much runs in parallel? | **A.** Lookups: up to 4 at once per message. Items: up to 3 at once across the server, 1 batch at a time per person; items under the same parent run in order. **B.** Up to 10 at once. **C.** One at a time, as today. | **A**: fits 5 database connections and half a CPU; **B** would exhaust the connections and cause the failures we are fixing | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-90-6 | Do the per-message limits change? | **A.** 8 **lookups** per message (from 8 calls); changes no longer count, as they go into the batch; one batch card per message; steps may write up to 16,000 tokens. **B.** Keep 8 calls, 3 changes, 2 pauses. | **A** | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-90-7 | The Claude connector (claude.ai)? | **A.** Same batches: `start_plan_batch` (the person approves in Claude, as for any change), `get_plan_batch`, `retry_plan_batch`, `cancel_plan_batch`; a `request_id` on every add and change; a batch counts as one call against the 60-a-minute limit. Where Claude supports MCP's newer "tasks" for long tool calls, offer it as well (checked in phase 1). **B.** Assistant only for now. | **A**: the product owner named MCP; the work is shared | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
 
 ## 6. Functional Requirements
 
@@ -332,6 +332,51 @@ RC-1 to RC-10 in section 1. Two more found on the way:
 | 6 Measure and finish | FR-90-35 to FR-90-40, threat model, Khmer drafts, docs, UAT script | AC-90-01 to AC-90-16 checked; before and after numbers |
 
 Phase 2 is small and useful on its own. It can be released first.
+
+### Phase 1 results
+
+**Baseline (AC-90-01), measured with a stand-in for Claude.** There is no Claude API key where this was built, so the
+24 cases of `backend/src/test/resources/assistant-batch-eval/cases.json` ran through the real tool loop, approvals and
+database with a scripted reply that asks for every change of the case in one step (rows go through a preview, then
+apply), and every card shown was approved. This measures what the **app** loses, not how well Claude plans. A step
+over 4,096 tokens, estimated at 3.5 characters a token, counts as cut off. **107 of 363 items asked for were saved
+(29%)**; 351 of the 363 are valid.
+
+| Case | Asked | Approvals | Saved |
+| --- | --- | --- | --- |
+| BE-01 5 vision areas | 5 | 3 | 3 |
+| BE-02 12 tasks under one step | 12 | 3 | 3 |
+| BE-03 1 dream, 4 goals, 12 steps, 30 tasks | 47 | 1 | 47 |
+| BE-04 3 obstacles with 2 helpers each | 9 | 3 | 1 |
+| BE-05 mixed edits and adds | 8 | 1 | 8 |
+| BE-06 one invalid row among 40 | 40 | 1 | 0 |
+| BE-07 an item edited between approval and run | 5 | 1 | 0 |
+| BE-08 archive box off | 5 | 3 | 3 |
+| BE-09 6 tasks | 6 | 3 | 3 |
+| BE-10 4 partners | 4 | 3 | 3 |
+| BE-11 a new area, dream, goal, step and task in one go | 5 | 3 | 1 |
+| BE-12 150 rows in one go | 150 | 0 | 0 |
+| BE-13 9 lookups, then 4 tasks | 4 | 0 | 0 |
+| BE-14 5 draft messages | 5 | 3 | 3 |
+| BE-15 4 reviews | 4 | 3 | 3 |
+| BE-16 4 milestones | 4 | 1 | 0 |
+| BE-17 4 moves | 4 | 3 | 3 |
+| BE-18 two of five are already there | 5 | 1 | 3 |
+| BE-19 5 status changes, one without its reason | 5 | 3 | 3 |
+| BE-20 6 tasks in Khmer | 6 | 3 | 3 |
+| BE-21 one of 8 has a date nobody can read | 8 | 3 | 3 |
+| BE-22 6 helpers, one of an unknown kind | 6 | 3 | 2 |
+| BE-23 4 goals with 2 steps each under one dream | 12 | 1 | 12 |
+| BE-24 a child under a parent that breaks a rule | 4 | 1 | 0 |
+| **All** | 363 | | 107 |
+
+RC-1 (BE-13), RC-2 and RC-3 (BE-01, BE-02, BE-09), RC-4 (BE-04, BE-11, BE-16), RC-5 (BE-06, BE-07, BE-24) and RC-6
+(BE-12) are reproduced. A run with the real API is still to do by a person with a key.
+
+**MCP "tasks" (FR-90-33): not settled, so `batch_id` with `get_plan_batch` is used.** The server speaks MCP up to
+version 2025-06-18 with its own JSON-RPC code and no MCP library; tasks are not part of that version, and nothing in
+the code or its libraries says whether Claude's connector would follow one. A person can check this with claude.ai
+later; the batch would stay the same.
 
 ### Tests to add
 

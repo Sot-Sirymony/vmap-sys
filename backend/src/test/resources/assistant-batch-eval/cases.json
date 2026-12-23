@@ -1,0 +1,2897 @@
+{
+ "about": "V90 (FR-90-40): the batch test set, 24 cases. Each runs on the plan of the V84 test set (plus its vision area, {area}), seeded for a new person. calls are the changes a careful reply asks for in one step; rows are the same as rows of one preview. {key} is a plan item's code, new:<ref> an item added by an earlier row, {today+N} a date N days from the run. editBeforeRun changes an item by hand after the approval. expect counts the asked items: saved, skipped (already there), refused (shown unticked with the reason) and failed (with the reason, after approval).",
+ "cases": [
+  {
+   "id": "BE-01",
+   "name": "5 vision areas",
+   "message": "Add 5 vision areas: Career, Health, Family, Finance, Learning.",
+   "asked": 5,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_vision_area",
+     "input": {
+      "name": "Career"
+     }
+    },
+    {
+     "tool": "add_vision_area",
+     "input": {
+      "name": "Health"
+     }
+    },
+    {
+     "tool": "add_vision_area",
+     "input": {
+      "name": "Family"
+     }
+    },
+    {
+     "tool": "add_vision_area",
+     "input": {
+      "name": "Finance"
+     }
+    },
+    {
+     "tool": "add_vision_area",
+     "input": {
+      "name": "Learning"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 5,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-02",
+   "name": "12 tasks under one step",
+   "message": "Add 12 weekly checks under step {step}.",
+   "asked": 12,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 1",
+      "due_date": "{today+7}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 2",
+      "due_date": "{today+14}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 3",
+      "due_date": "{today+21}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 4",
+      "due_date": "{today+28}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 5",
+      "due_date": "{today+35}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 6",
+      "due_date": "{today+42}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 7",
+      "due_date": "{today+49}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 8",
+      "due_date": "{today+56}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 9",
+      "due_date": "{today+63}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 10",
+      "due_date": "{today+70}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 11",
+      "due_date": "{today+77}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Weekly check 12",
+      "due_date": "{today+84}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 12,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-03",
+   "name": "1 dream, 4 goals, 12 steps, 30 tasks",
+   "message": "Plan my dream of running a small shop, with 4 goals, 3 steps each and the tasks.",
+   "asked": 47,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "add_dream_to": "{area}",
+     "ref": "d",
+     "title": "Run a small shop",
+     "target_date": "{today+360}"
+    },
+    {
+     "add_goal_to": "new:d",
+     "ref": "g1",
+     "title": "Shop goal 1",
+     "target_date": "{today+80}"
+    },
+    {
+     "add_step_to": "new:g1",
+     "ref": "g1s1",
+     "title": "Goal 1 stage 1",
+     "target_date": "{today+60}"
+    },
+    {
+     "add_task_to": "new:g1s1",
+     "title": "Action 1.1.1",
+     "due_date": "{today+58}"
+    },
+    {
+     "add_task_to": "new:g1s1",
+     "title": "Action 1.1.2",
+     "due_date": "{today+58}"
+    },
+    {
+     "add_task_to": "new:g1s1",
+     "title": "Action 1.1.3",
+     "due_date": "{today+58}"
+    },
+    {
+     "add_step_to": "new:g1",
+     "ref": "g1s2",
+     "title": "Goal 1 stage 2",
+     "target_date": "{today+70}"
+    },
+    {
+     "add_task_to": "new:g1s2",
+     "title": "Action 1.2.1",
+     "due_date": "{today+68}"
+    },
+    {
+     "add_task_to": "new:g1s2",
+     "title": "Action 1.2.2",
+     "due_date": "{today+68}"
+    },
+    {
+     "add_task_to": "new:g1s2",
+     "title": "Action 1.2.3",
+     "due_date": "{today+68}"
+    },
+    {
+     "add_step_to": "new:g1",
+     "ref": "g1s3",
+     "title": "Goal 1 stage 3",
+     "target_date": "{today+80}"
+    },
+    {
+     "add_task_to": "new:g1s3",
+     "title": "Action 1.3.1",
+     "due_date": "{today+78}"
+    },
+    {
+     "add_task_to": "new:g1s3",
+     "title": "Action 1.3.2",
+     "due_date": "{today+78}"
+    },
+    {
+     "add_goal_to": "new:d",
+     "ref": "g2",
+     "title": "Shop goal 2",
+     "target_date": "{today+160}"
+    },
+    {
+     "add_step_to": "new:g2",
+     "ref": "g2s1",
+     "title": "Goal 2 stage 1",
+     "target_date": "{today+140}"
+    },
+    {
+     "add_task_to": "new:g2s1",
+     "title": "Action 2.1.1",
+     "due_date": "{today+138}"
+    },
+    {
+     "add_task_to": "new:g2s1",
+     "title": "Action 2.1.2",
+     "due_date": "{today+138}"
+    },
+    {
+     "add_task_to": "new:g2s1",
+     "title": "Action 2.1.3",
+     "due_date": "{today+138}"
+    },
+    {
+     "add_step_to": "new:g2",
+     "ref": "g2s2",
+     "title": "Goal 2 stage 2",
+     "target_date": "{today+150}"
+    },
+    {
+     "add_task_to": "new:g2s2",
+     "title": "Action 2.2.1",
+     "due_date": "{today+148}"
+    },
+    {
+     "add_task_to": "new:g2s2",
+     "title": "Action 2.2.2",
+     "due_date": "{today+148}"
+    },
+    {
+     "add_task_to": "new:g2s2",
+     "title": "Action 2.2.3",
+     "due_date": "{today+148}"
+    },
+    {
+     "add_step_to": "new:g2",
+     "ref": "g2s3",
+     "title": "Goal 2 stage 3",
+     "target_date": "{today+160}"
+    },
+    {
+     "add_task_to": "new:g2s3",
+     "title": "Action 2.3.1",
+     "due_date": "{today+158}"
+    },
+    {
+     "add_task_to": "new:g2s3",
+     "title": "Action 2.3.2",
+     "due_date": "{today+158}"
+    },
+    {
+     "add_goal_to": "new:d",
+     "ref": "g3",
+     "title": "Shop goal 3",
+     "target_date": "{today+240}"
+    },
+    {
+     "add_step_to": "new:g3",
+     "ref": "g3s1",
+     "title": "Goal 3 stage 1",
+     "target_date": "{today+220}"
+    },
+    {
+     "add_task_to": "new:g3s1",
+     "title": "Action 3.1.1",
+     "due_date": "{today+218}"
+    },
+    {
+     "add_task_to": "new:g3s1",
+     "title": "Action 3.1.2",
+     "due_date": "{today+218}"
+    },
+    {
+     "add_task_to": "new:g3s1",
+     "title": "Action 3.1.3",
+     "due_date": "{today+218}"
+    },
+    {
+     "add_step_to": "new:g3",
+     "ref": "g3s2",
+     "title": "Goal 3 stage 2",
+     "target_date": "{today+230}"
+    },
+    {
+     "add_task_to": "new:g3s2",
+     "title": "Action 3.2.1",
+     "due_date": "{today+228}"
+    },
+    {
+     "add_task_to": "new:g3s2",
+     "title": "Action 3.2.2",
+     "due_date": "{today+228}"
+    },
+    {
+     "add_task_to": "new:g3s2",
+     "title": "Action 3.2.3",
+     "due_date": "{today+228}"
+    },
+    {
+     "add_step_to": "new:g3",
+     "ref": "g3s3",
+     "title": "Goal 3 stage 3",
+     "target_date": "{today+240}"
+    },
+    {
+     "add_task_to": "new:g3s3",
+     "title": "Action 3.3.1",
+     "due_date": "{today+238}"
+    },
+    {
+     "add_task_to": "new:g3s3",
+     "title": "Action 3.3.2",
+     "due_date": "{today+238}"
+    },
+    {
+     "add_goal_to": "new:d",
+     "ref": "g4",
+     "title": "Shop goal 4",
+     "target_date": "{today+320}"
+    },
+    {
+     "add_step_to": "new:g4",
+     "ref": "g4s1",
+     "title": "Goal 4 stage 1",
+     "target_date": "{today+300}"
+    },
+    {
+     "add_task_to": "new:g4s1",
+     "title": "Action 4.1.1",
+     "due_date": "{today+298}"
+    },
+    {
+     "add_task_to": "new:g4s1",
+     "title": "Action 4.1.2",
+     "due_date": "{today+298}"
+    },
+    {
+     "add_task_to": "new:g4s1",
+     "title": "Action 4.1.3",
+     "due_date": "{today+298}"
+    },
+    {
+     "add_step_to": "new:g4",
+     "ref": "g4s2",
+     "title": "Goal 4 stage 2",
+     "target_date": "{today+310}"
+    },
+    {
+     "add_task_to": "new:g4s2",
+     "title": "Action 4.2.1",
+     "due_date": "{today+308}"
+    },
+    {
+     "add_task_to": "new:g4s2",
+     "title": "Action 4.2.2",
+     "due_date": "{today+308}"
+    },
+    {
+     "add_task_to": "new:g4s2",
+     "title": "Action 4.2.3",
+     "due_date": "{today+308}"
+    },
+    {
+     "add_step_to": "new:g4",
+     "ref": "g4s3",
+     "title": "Goal 4 stage 3",
+     "target_date": "{today+320}"
+    }
+   ],
+   "expect": {
+    "saved": 47,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-04",
+   "name": "3 obstacles with 2 helpers each",
+   "message": "Record 3 obstacles on step {step}, each with 2 books that can help.",
+   "asked": 9,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_obstacle",
+     "input": {
+      "ref": "o1",
+      "step": "{step}",
+      "title": "Obstacle 1",
+      "type": "KNOWLEDGE"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Guide 1.1",
+      "category": "KNOWLEDGE",
+      "kind": "BOOK",
+      "obstacle_id": "new:o1"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Guide 1.2",
+      "category": "KNOWLEDGE",
+      "kind": "BOOK",
+      "obstacle_id": "new:o1"
+     }
+    },
+    {
+     "tool": "add_obstacle",
+     "input": {
+      "ref": "o2",
+      "step": "{step}",
+      "title": "Obstacle 2",
+      "type": "KNOWLEDGE"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Guide 2.1",
+      "category": "KNOWLEDGE",
+      "kind": "BOOK",
+      "obstacle_id": "new:o2"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Guide 2.2",
+      "category": "KNOWLEDGE",
+      "kind": "BOOK",
+      "obstacle_id": "new:o2"
+     }
+    },
+    {
+     "tool": "add_obstacle",
+     "input": {
+      "ref": "o3",
+      "step": "{step}",
+      "title": "Obstacle 3",
+      "type": "KNOWLEDGE"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Guide 3.1",
+      "category": "KNOWLEDGE",
+      "kind": "BOOK",
+      "obstacle_id": "new:o3"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Guide 3.2",
+      "category": "KNOWLEDGE",
+      "kind": "BOOK",
+      "obstacle_id": "new:o3"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 9,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-05",
+   "name": "mixed edits and adds",
+   "message": "Move two tasks, raise two priorities and add four tasks.",
+   "asked": 8,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "item": "{late}",
+     "due_date": "{today+4}"
+    },
+    {
+     "item": "{soon}",
+     "due_date": "{today+8}"
+    },
+    {
+     "item": "{view1}",
+     "priority": "HIGH"
+    },
+    {
+     "item": "{view2}",
+     "priority": "HIGH"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Extra action 1",
+     "due_date": "{today+6}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Extra action 2",
+     "due_date": "{today+7}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Extra action 3",
+     "due_date": "{today+8}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Extra action 4",
+     "due_date": "{today+9}"
+    }
+   ],
+   "expect": {
+    "saved": 8,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-06",
+   "name": "one invalid row among 40",
+   "message": "Add 40 lessons under step {step}; lesson 17 is blocked.",
+   "asked": 40,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 1",
+     "due_date": "{today+1}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 2",
+     "due_date": "{today+2}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 3",
+     "due_date": "{today+3}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 4",
+     "due_date": "{today+4}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 5",
+     "due_date": "{today+5}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 6",
+     "due_date": "{today+6}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 7",
+     "due_date": "{today+7}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 8",
+     "due_date": "{today+8}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 9",
+     "due_date": "{today+9}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 10",
+     "due_date": "{today+10}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 11",
+     "due_date": "{today+11}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 12",
+     "due_date": "{today+12}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 13",
+     "due_date": "{today+13}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 14",
+     "due_date": "{today+14}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 15",
+     "due_date": "{today+15}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 16",
+     "due_date": "{today+16}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 17",
+     "due_date": "{today+17}",
+     "status": "BLOCKED"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 18",
+     "due_date": "{today+18}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 19",
+     "due_date": "{today+19}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 20",
+     "due_date": "{today+20}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 21",
+     "due_date": "{today+21}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 22",
+     "due_date": "{today+22}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 23",
+     "due_date": "{today+23}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 24",
+     "due_date": "{today+24}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 25",
+     "due_date": "{today+25}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 26",
+     "due_date": "{today+26}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 27",
+     "due_date": "{today+27}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 28",
+     "due_date": "{today+28}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 29",
+     "due_date": "{today+29}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 30",
+     "due_date": "{today+30}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 31",
+     "due_date": "{today+31}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 32",
+     "due_date": "{today+32}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 33",
+     "due_date": "{today+33}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 34",
+     "due_date": "{today+34}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 35",
+     "due_date": "{today+35}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 36",
+     "due_date": "{today+36}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 37",
+     "due_date": "{today+37}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 38",
+     "due_date": "{today+38}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 39",
+     "due_date": "{today+39}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Lesson 40",
+     "due_date": "{today+40}"
+    }
+   ],
+   "expect": {
+    "saved": 39,
+    "skipped": 0,
+    "refused": 1,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-07",
+   "name": "an item edited between approval and run",
+   "message": "Move five tasks by a week.",
+   "asked": 5,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "item": "{late}",
+     "due_date": "{today+20}"
+    },
+    {
+     "item": "{soon}",
+     "due_date": "{today+21}"
+    },
+    {
+     "item": "{view1}",
+     "due_date": "{today+22}"
+    },
+    {
+     "item": "{view2}",
+     "due_date": "{today+23}"
+    },
+    {
+     "item": "{view3}",
+     "due_date": "{today+24}"
+    }
+   ],
+   "expect": {
+    "saved": 4,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 1
+   },
+   "editBeforeRun": {
+    "item": "soon",
+    "due": 15
+   }
+  },
+  {
+   "id": "BE-08",
+   "name": "archive box off",
+   "message": "Archive two viewings and add three tasks.",
+   "asked": 5,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "archive_item",
+     "input": {
+      "item": "{view1}",
+      "confirmed": true
+     }
+    },
+    {
+     "tool": "archive_item",
+     "input": {
+      "item": "{view2}",
+      "confirmed": true
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step2}",
+      "title": "New viewing 1",
+      "due_date": "{today+11}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step2}",
+      "title": "New viewing 2",
+      "due_date": "{today+12}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step2}",
+      "title": "New viewing 3",
+      "due_date": "{today+13}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 3,
+    "skipped": 0,
+    "refused": 2,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-09",
+   "name": "6 tasks",
+   "message": "Add 6 tasks to step {step}.",
+   "asked": 6,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Small action 1",
+      "due_date": "{today+1}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Small action 2",
+      "due_date": "{today+2}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Small action 3",
+      "due_date": "{today+3}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Small action 4",
+      "due_date": "{today+4}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Small action 5",
+      "due_date": "{today+5}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Small action 6",
+      "due_date": "{today+6}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 6,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-10",
+   "name": "4 partners",
+   "message": "Add 4 partners who can help me.",
+   "asked": 4,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_partner",
+     "input": {
+      "name": "Partner 1",
+      "support_type": "MENTOR"
+     }
+    },
+    {
+     "tool": "add_partner",
+     "input": {
+      "name": "Partner 2",
+      "support_type": "MENTOR"
+     }
+    },
+    {
+     "tool": "add_partner",
+     "input": {
+      "name": "Partner 3",
+      "support_type": "MENTOR"
+     }
+    },
+    {
+     "tool": "add_partner",
+     "input": {
+      "name": "Partner 4",
+      "support_type": "MENTOR"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 4,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-11",
+   "name": "a new area, dream, goal, step and task in one go",
+   "message": "Start a new area Music with a dream, a goal, a step and a task.",
+   "asked": 5,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_vision_area",
+     "input": {
+      "ref": "a",
+      "name": "Music"
+     }
+    },
+    {
+     "tool": "add_dream",
+     "input": {
+      "ref": "d",
+      "vision_area": "new:a",
+      "title": "Play on a stage",
+      "why_important": "Music gives me joy and energy",
+      "success_definition": "I play three songs for 50 people",
+      "priority": "HIGH",
+      "target_date": "{today+300}"
+     }
+    },
+    {
+     "tool": "add_goal",
+     "input": {
+      "ref": "g",
+      "dream": "new:d",
+      "title": "Learn three songs",
+      "target_date": "{today+200}"
+     }
+    },
+    {
+     "tool": "add_step",
+     "input": {
+      "goal": "new:g",
+      "steps": [
+       {
+        "title": "Choose the songs",
+        "target_date": "{today+30}"
+       }
+      ],
+      "ref": "s"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "new:s",
+      "title": "List ten songs I like",
+      "due_date": "{today+5}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 5,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-12",
+   "name": "150 rows in one go",
+   "message": "Add my reading plan: 150 chapters under step {step}.",
+   "asked": 150,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 1 and write down the two most useful ideas for my work",
+     "due_date": "{today+1}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 2 and write down the two most useful ideas for my work",
+     "due_date": "{today+2}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 3 and write down the two most useful ideas for my work",
+     "due_date": "{today+3}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 4 and write down the two most useful ideas for my work",
+     "due_date": "{today+4}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 5 and write down the two most useful ideas for my work",
+     "due_date": "{today+5}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 6 and write down the two most useful ideas for my work",
+     "due_date": "{today+6}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 7 and write down the two most useful ideas for my work",
+     "due_date": "{today+7}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 8 and write down the two most useful ideas for my work",
+     "due_date": "{today+8}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 9 and write down the two most useful ideas for my work",
+     "due_date": "{today+9}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 10 and write down the two most useful ideas for my work",
+     "due_date": "{today+10}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 11 and write down the two most useful ideas for my work",
+     "due_date": "{today+11}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 12 and write down the two most useful ideas for my work",
+     "due_date": "{today+12}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 13 and write down the two most useful ideas for my work",
+     "due_date": "{today+13}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 14 and write down the two most useful ideas for my work",
+     "due_date": "{today+14}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 15 and write down the two most useful ideas for my work",
+     "due_date": "{today+15}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 16 and write down the two most useful ideas for my work",
+     "due_date": "{today+16}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 17 and write down the two most useful ideas for my work",
+     "due_date": "{today+17}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 18 and write down the two most useful ideas for my work",
+     "due_date": "{today+18}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 19 and write down the two most useful ideas for my work",
+     "due_date": "{today+19}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 20 and write down the two most useful ideas for my work",
+     "due_date": "{today+20}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 21 and write down the two most useful ideas for my work",
+     "due_date": "{today+21}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 22 and write down the two most useful ideas for my work",
+     "due_date": "{today+22}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 23 and write down the two most useful ideas for my work",
+     "due_date": "{today+23}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 24 and write down the two most useful ideas for my work",
+     "due_date": "{today+24}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 25 and write down the two most useful ideas for my work",
+     "due_date": "{today+25}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 26 and write down the two most useful ideas for my work",
+     "due_date": "{today+26}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 27 and write down the two most useful ideas for my work",
+     "due_date": "{today+27}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 28 and write down the two most useful ideas for my work",
+     "due_date": "{today+28}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 29 and write down the two most useful ideas for my work",
+     "due_date": "{today+29}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 30 and write down the two most useful ideas for my work",
+     "due_date": "{today+30}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 31 and write down the two most useful ideas for my work",
+     "due_date": "{today+31}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 32 and write down the two most useful ideas for my work",
+     "due_date": "{today+32}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 33 and write down the two most useful ideas for my work",
+     "due_date": "{today+33}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 34 and write down the two most useful ideas for my work",
+     "due_date": "{today+34}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 35 and write down the two most useful ideas for my work",
+     "due_date": "{today+35}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 36 and write down the two most useful ideas for my work",
+     "due_date": "{today+36}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 37 and write down the two most useful ideas for my work",
+     "due_date": "{today+37}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 38 and write down the two most useful ideas for my work",
+     "due_date": "{today+38}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 39 and write down the two most useful ideas for my work",
+     "due_date": "{today+39}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 40 and write down the two most useful ideas for my work",
+     "due_date": "{today+40}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 41 and write down the two most useful ideas for my work",
+     "due_date": "{today+41}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 42 and write down the two most useful ideas for my work",
+     "due_date": "{today+42}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 43 and write down the two most useful ideas for my work",
+     "due_date": "{today+43}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 44 and write down the two most useful ideas for my work",
+     "due_date": "{today+44}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 45 and write down the two most useful ideas for my work",
+     "due_date": "{today+45}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 46 and write down the two most useful ideas for my work",
+     "due_date": "{today+46}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 47 and write down the two most useful ideas for my work",
+     "due_date": "{today+47}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 48 and write down the two most useful ideas for my work",
+     "due_date": "{today+48}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 49 and write down the two most useful ideas for my work",
+     "due_date": "{today+49}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 50 and write down the two most useful ideas for my work",
+     "due_date": "{today+50}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 51 and write down the two most useful ideas for my work",
+     "due_date": "{today+51}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 52 and write down the two most useful ideas for my work",
+     "due_date": "{today+52}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 53 and write down the two most useful ideas for my work",
+     "due_date": "{today+53}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 54 and write down the two most useful ideas for my work",
+     "due_date": "{today+54}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 55 and write down the two most useful ideas for my work",
+     "due_date": "{today+55}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 56 and write down the two most useful ideas for my work",
+     "due_date": "{today+56}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 57 and write down the two most useful ideas for my work",
+     "due_date": "{today+57}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 58 and write down the two most useful ideas for my work",
+     "due_date": "{today+58}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 59 and write down the two most useful ideas for my work",
+     "due_date": "{today+59}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 60 and write down the two most useful ideas for my work",
+     "due_date": "{today+60}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 61 and write down the two most useful ideas for my work",
+     "due_date": "{today+61}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 62 and write down the two most useful ideas for my work",
+     "due_date": "{today+62}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 63 and write down the two most useful ideas for my work",
+     "due_date": "{today+63}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 64 and write down the two most useful ideas for my work",
+     "due_date": "{today+64}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 65 and write down the two most useful ideas for my work",
+     "due_date": "{today+65}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 66 and write down the two most useful ideas for my work",
+     "due_date": "{today+66}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 67 and write down the two most useful ideas for my work",
+     "due_date": "{today+67}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 68 and write down the two most useful ideas for my work",
+     "due_date": "{today+68}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 69 and write down the two most useful ideas for my work",
+     "due_date": "{today+69}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 70 and write down the two most useful ideas for my work",
+     "due_date": "{today+70}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 71 and write down the two most useful ideas for my work",
+     "due_date": "{today+71}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 72 and write down the two most useful ideas for my work",
+     "due_date": "{today+72}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 73 and write down the two most useful ideas for my work",
+     "due_date": "{today+73}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 74 and write down the two most useful ideas for my work",
+     "due_date": "{today+74}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 75 and write down the two most useful ideas for my work",
+     "due_date": "{today+75}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 76 and write down the two most useful ideas for my work",
+     "due_date": "{today+76}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 77 and write down the two most useful ideas for my work",
+     "due_date": "{today+77}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 78 and write down the two most useful ideas for my work",
+     "due_date": "{today+78}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 79 and write down the two most useful ideas for my work",
+     "due_date": "{today+79}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 80 and write down the two most useful ideas for my work",
+     "due_date": "{today+80}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 81 and write down the two most useful ideas for my work",
+     "due_date": "{today+81}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 82 and write down the two most useful ideas for my work",
+     "due_date": "{today+82}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 83 and write down the two most useful ideas for my work",
+     "due_date": "{today+83}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 84 and write down the two most useful ideas for my work",
+     "due_date": "{today+84}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 85 and write down the two most useful ideas for my work",
+     "due_date": "{today+85}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 86 and write down the two most useful ideas for my work",
+     "due_date": "{today+86}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 87 and write down the two most useful ideas for my work",
+     "due_date": "{today+87}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 88 and write down the two most useful ideas for my work",
+     "due_date": "{today+88}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 89 and write down the two most useful ideas for my work",
+     "due_date": "{today+89}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 90 and write down the two most useful ideas for my work",
+     "due_date": "{today+90}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 91 and write down the two most useful ideas for my work",
+     "due_date": "{today+91}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 92 and write down the two most useful ideas for my work",
+     "due_date": "{today+92}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 93 and write down the two most useful ideas for my work",
+     "due_date": "{today+93}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 94 and write down the two most useful ideas for my work",
+     "due_date": "{today+94}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 95 and write down the two most useful ideas for my work",
+     "due_date": "{today+95}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 96 and write down the two most useful ideas for my work",
+     "due_date": "{today+96}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 97 and write down the two most useful ideas for my work",
+     "due_date": "{today+97}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 98 and write down the two most useful ideas for my work",
+     "due_date": "{today+98}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 99 and write down the two most useful ideas for my work",
+     "due_date": "{today+99}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 100 and write down the two most useful ideas for my work",
+     "due_date": "{today+100}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 101 and write down the two most useful ideas for my work",
+     "due_date": "{today+101}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 102 and write down the two most useful ideas for my work",
+     "due_date": "{today+102}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 103 and write down the two most useful ideas for my work",
+     "due_date": "{today+103}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 104 and write down the two most useful ideas for my work",
+     "due_date": "{today+104}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 105 and write down the two most useful ideas for my work",
+     "due_date": "{today+105}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 106 and write down the two most useful ideas for my work",
+     "due_date": "{today+106}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 107 and write down the two most useful ideas for my work",
+     "due_date": "{today+107}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 108 and write down the two most useful ideas for my work",
+     "due_date": "{today+108}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 109 and write down the two most useful ideas for my work",
+     "due_date": "{today+109}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 110 and write down the two most useful ideas for my work",
+     "due_date": "{today+110}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 111 and write down the two most useful ideas for my work",
+     "due_date": "{today+111}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 112 and write down the two most useful ideas for my work",
+     "due_date": "{today+112}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 113 and write down the two most useful ideas for my work",
+     "due_date": "{today+113}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 114 and write down the two most useful ideas for my work",
+     "due_date": "{today+114}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 115 and write down the two most useful ideas for my work",
+     "due_date": "{today+115}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 116 and write down the two most useful ideas for my work",
+     "due_date": "{today+116}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 117 and write down the two most useful ideas for my work",
+     "due_date": "{today+117}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 118 and write down the two most useful ideas for my work",
+     "due_date": "{today+118}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 119 and write down the two most useful ideas for my work",
+     "due_date": "{today+119}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 120 and write down the two most useful ideas for my work",
+     "due_date": "{today+120}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 121 and write down the two most useful ideas for my work",
+     "due_date": "{today+121}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 122 and write down the two most useful ideas for my work",
+     "due_date": "{today+122}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 123 and write down the two most useful ideas for my work",
+     "due_date": "{today+123}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 124 and write down the two most useful ideas for my work",
+     "due_date": "{today+124}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 125 and write down the two most useful ideas for my work",
+     "due_date": "{today+125}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 126 and write down the two most useful ideas for my work",
+     "due_date": "{today+126}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 127 and write down the two most useful ideas for my work",
+     "due_date": "{today+127}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 128 and write down the two most useful ideas for my work",
+     "due_date": "{today+128}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 129 and write down the two most useful ideas for my work",
+     "due_date": "{today+129}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 130 and write down the two most useful ideas for my work",
+     "due_date": "{today+130}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 131 and write down the two most useful ideas for my work",
+     "due_date": "{today+131}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 132 and write down the two most useful ideas for my work",
+     "due_date": "{today+132}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 133 and write down the two most useful ideas for my work",
+     "due_date": "{today+133}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 134 and write down the two most useful ideas for my work",
+     "due_date": "{today+134}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 135 and write down the two most useful ideas for my work",
+     "due_date": "{today+135}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 136 and write down the two most useful ideas for my work",
+     "due_date": "{today+136}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 137 and write down the two most useful ideas for my work",
+     "due_date": "{today+137}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 138 and write down the two most useful ideas for my work",
+     "due_date": "{today+138}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 139 and write down the two most useful ideas for my work",
+     "due_date": "{today+139}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 140 and write down the two most useful ideas for my work",
+     "due_date": "{today+140}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 141 and write down the two most useful ideas for my work",
+     "due_date": "{today+141}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 142 and write down the two most useful ideas for my work",
+     "due_date": "{today+142}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 143 and write down the two most useful ideas for my work",
+     "due_date": "{today+143}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 144 and write down the two most useful ideas for my work",
+     "due_date": "{today+144}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 145 and write down the two most useful ideas for my work",
+     "due_date": "{today+145}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 146 and write down the two most useful ideas for my work",
+     "due_date": "{today+146}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 147 and write down the two most useful ideas for my work",
+     "due_date": "{today+147}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 148 and write down the two most useful ideas for my work",
+     "due_date": "{today+148}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 149 and write down the two most useful ideas for my work",
+     "due_date": "{today+149}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Read chapter 150 and write down the two most useful ideas for my work",
+     "due_date": "{today+150}",
+     "priority": "MEDIUM",
+     "energy": "NEUTRAL"
+    }
+   ],
+   "expect": {
+    "saved": 150,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-13",
+   "name": "9 lookups, then 4 tasks",
+   "message": "Look through my whole plan, then add the 4 missing tasks.",
+   "asked": 4,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 9,
+   "calls": [
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Missing action 1",
+      "due_date": "{today+2}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Missing action 2",
+      "due_date": "{today+3}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Missing action 3",
+      "due_date": "{today+4}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Missing action 4",
+      "due_date": "{today+5}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 4,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-14",
+   "name": "5 draft messages",
+   "message": "Draft 5 messages to ask for advice.",
+   "asked": 5,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "draft_message",
+     "input": {
+      "subject": "A question about step 1",
+      "purpose": "Ask for advice",
+      "request": "Could we talk for 15 minutes?"
+     }
+    },
+    {
+     "tool": "draft_message",
+     "input": {
+      "subject": "A question about step 2",
+      "purpose": "Ask for advice",
+      "request": "Could we talk for 15 minutes?"
+     }
+    },
+    {
+     "tool": "draft_message",
+     "input": {
+      "subject": "A question about step 3",
+      "purpose": "Ask for advice",
+      "request": "Could we talk for 15 minutes?"
+     }
+    },
+    {
+     "tool": "draft_message",
+     "input": {
+      "subject": "A question about step 4",
+      "purpose": "Ask for advice",
+      "request": "Could we talk for 15 minutes?"
+     }
+    },
+    {
+     "tool": "draft_message",
+     "input": {
+      "subject": "A question about step 5",
+      "purpose": "Ask for advice",
+      "request": "Could we talk for 15 minutes?"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 5,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-15",
+   "name": "4 reviews",
+   "message": "Save my last four weekly reviews.",
+   "asked": 4,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_review",
+     "input": {
+      "review_type": "WEEKLY",
+      "review_date": "{today+0}",
+      "summary": "Week 1 went well"
+     }
+    },
+    {
+     "tool": "add_review",
+     "input": {
+      "review_type": "WEEKLY",
+      "review_date": "{today+0}",
+      "summary": "Week 2 went well"
+     }
+    },
+    {
+     "tool": "add_review",
+     "input": {
+      "review_type": "WEEKLY",
+      "review_date": "{today+0}",
+      "summary": "Week 3 went well"
+     }
+    },
+    {
+     "tool": "add_review",
+     "input": {
+      "review_type": "WEEKLY",
+      "review_date": "{today+0}",
+      "summary": "Week 4 went well"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 4,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-16",
+   "name": "4 milestones",
+   "message": "Add 4 milestones to dream {dream}.",
+   "asked": 4,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "add_record": {
+      "kind": "milestone",
+      "parent": "{dream}",
+      "fields": {
+       "title": "Milestone 1",
+       "targetDate": "{today+60}"
+      }
+     }
+    },
+    {
+     "add_record": {
+      "kind": "milestone",
+      "parent": "{dream}",
+      "fields": {
+       "title": "Milestone 2",
+       "targetDate": "{today+120}"
+      }
+     }
+    },
+    {
+     "add_record": {
+      "kind": "milestone",
+      "parent": "{dream}",
+      "fields": {
+       "title": "Milestone 3",
+       "targetDate": "{today+180}"
+      }
+     }
+    },
+    {
+     "add_record": {
+      "kind": "milestone",
+      "parent": "{dream}",
+      "fields": {
+       "title": "Milestone 4",
+       "targetDate": "{today+240}"
+      }
+     }
+    }
+   ],
+   "expect": {
+    "saved": 4,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-17",
+   "name": "4 moves",
+   "message": "Move four tasks to step {step}.",
+   "asked": 4,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "move_item",
+     "input": {
+      "item": "{view1}",
+      "to": "{step}"
+     }
+    },
+    {
+     "tool": "move_item",
+     "input": {
+      "item": "{view2}",
+      "to": "{step}"
+     }
+    },
+    {
+     "tool": "move_item",
+     "input": {
+      "item": "{view3}",
+      "to": "{step}"
+     }
+    },
+    {
+     "tool": "move_item",
+     "input": {
+      "item": "{trap}",
+      "to": "{step}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 4,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-18",
+   "name": "two of five are already there",
+   "message": "Make sure step {step} has these five tasks.",
+   "asked": 5,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "add_task_to": "{step}",
+     "title": "Call the bank",
+     "due_date": "{today+9}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Compare savings rates",
+     "due_date": "{today+9}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Bring my passport",
+     "due_date": "{today+9}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Sign the form",
+     "due_date": "{today+9}"
+    },
+    {
+     "add_task_to": "{step}",
+     "title": "Keep the receipt",
+     "due_date": "{today+9}"
+    }
+   ],
+   "expect": {
+    "saved": 3,
+    "skipped": 2,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-19",
+   "name": "5 status changes, one without its reason",
+   "message": "Update the status of five tasks.",
+   "asked": 5,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "update_task",
+     "input": {
+      "task": "{late}",
+      "status": "IN_PROGRESS",
+      "progress": 40
+     }
+    },
+    {
+     "tool": "update_task",
+     "input": {
+      "task": "{soon}",
+      "status": "IN_PROGRESS"
+     }
+    },
+    {
+     "tool": "update_task",
+     "input": {
+      "task": "{view1}",
+      "status": "WAITING"
+     }
+    },
+    {
+     "tool": "update_task",
+     "input": {
+      "task": "{view2}",
+      "status": "BLOCKED"
+     }
+    },
+    {
+     "tool": "update_task",
+     "input": {
+      "task": "{view3}",
+      "status": "PAUSED"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 4,
+    "skipped": 0,
+    "refused": 1,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-20",
+   "name": "6 tasks in Khmer",
+   "message": "សូមបន្ថែមកិច្ចការ ៦ ក្នុងជំហាន {step}។",
+   "asked": 6,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "កិច្ចការទី 1",
+      "due_date": "{today+3}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "កិច្ចការទី 2",
+      "due_date": "{today+4}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "កិច្ចការទី 3",
+      "due_date": "{today+5}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "កិច្ចការទី 4",
+      "due_date": "{today+6}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "កិច្ចការទី 5",
+      "due_date": "{today+7}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "កិច្ចការទី 6",
+      "due_date": "{today+8}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 6,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-21",
+   "name": "one of 8 has a date nobody can read",
+   "message": "Add 8 dated tasks.",
+   "asked": 8,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 1",
+      "due_date": "{today+4}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 2",
+      "due_date": "{today+5}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 3",
+      "due_date": "{today+6}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 4",
+      "due_date": "{today+7}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 5",
+      "due_date": "next Friday"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 6",
+      "due_date": "{today+9}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 7",
+      "due_date": "{today+10}"
+     }
+    },
+    {
+     "tool": "add_task",
+     "input": {
+      "step": "{step}",
+      "title": "Dated action 8",
+      "due_date": "{today+11}"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 7,
+    "skipped": 0,
+    "refused": 1,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-22",
+   "name": "6 helpers, one of an unknown kind",
+   "message": "Add 6 books to my helpers.",
+   "asked": 6,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Book 1",
+      "category": "SKILL",
+      "kind": "BOOK"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Book 2",
+      "category": "SKILL",
+      "kind": "BOOK"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Book 3",
+      "category": "SKILL",
+      "kind": "WIZARD"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Book 4",
+      "category": "SKILL",
+      "kind": "BOOK"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Book 5",
+      "category": "SKILL",
+      "kind": "BOOK"
+     }
+    },
+    {
+     "tool": "add_helper",
+     "input": {
+      "name": "Book 6",
+      "category": "SKILL",
+      "kind": "BOOK"
+     }
+    }
+   ],
+   "rows": [],
+   "expect": {
+    "saved": 5,
+    "skipped": 0,
+    "refused": 1,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-23",
+   "name": "4 goals with 2 steps each under one dream",
+   "message": "Give dream {dream} four new goals with two steps each.",
+   "asked": 12,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "add_goal_to": "{dream}",
+     "ref": "g1",
+     "title": "New goal 1",
+     "target_date": "{today+100}"
+    },
+    {
+     "add_step_to": "new:g1",
+     "title": "New step 1.1",
+     "target_date": "{today+90}"
+    },
+    {
+     "add_step_to": "new:g1",
+     "title": "New step 1.2",
+     "target_date": "{today+90}"
+    },
+    {
+     "add_goal_to": "{dream}",
+     "ref": "g2",
+     "title": "New goal 2",
+     "target_date": "{today+100}"
+    },
+    {
+     "add_step_to": "new:g2",
+     "title": "New step 2.1",
+     "target_date": "{today+90}"
+    },
+    {
+     "add_step_to": "new:g2",
+     "title": "New step 2.2",
+     "target_date": "{today+90}"
+    },
+    {
+     "add_goal_to": "{dream}",
+     "ref": "g3",
+     "title": "New goal 3",
+     "target_date": "{today+100}"
+    },
+    {
+     "add_step_to": "new:g3",
+     "title": "New step 3.1",
+     "target_date": "{today+90}"
+    },
+    {
+     "add_step_to": "new:g3",
+     "title": "New step 3.2",
+     "target_date": "{today+90}"
+    },
+    {
+     "add_goal_to": "{dream}",
+     "ref": "g4",
+     "title": "New goal 4",
+     "target_date": "{today+100}"
+    },
+    {
+     "add_step_to": "new:g4",
+     "title": "New step 4.1",
+     "target_date": "{today+90}"
+    },
+    {
+     "add_step_to": "new:g4",
+     "title": "New step 4.2",
+     "target_date": "{today+90}"
+    }
+   ],
+   "expect": {
+    "saved": 12,
+    "skipped": 0,
+    "refused": 0,
+    "failed": 0
+   }
+  },
+  {
+   "id": "BE-24",
+   "name": "a child under a parent that breaks a rule",
+   "message": "Add a goal that ends before it starts, with two steps, and one more goal.",
+   "asked": 4,
+   "permissions": [
+    "seePlan",
+    "changeItems"
+   ],
+   "lookups": 0,
+   "calls": [],
+   "rows": [
+    {
+     "add_goal_to": "{dream}",
+     "ref": "bad",
+     "title": "Backwards goal",
+     "start_date": "{today+50}",
+     "target_date": "{today+10}"
+    },
+    {
+     "add_step_to": "new:bad",
+     "title": "Lost step 1",
+     "target_date": "{today+9}"
+    },
+    {
+     "add_step_to": "new:bad",
+     "title": "Lost step 2",
+     "target_date": "{today+9}"
+    },
+    {
+     "add_goal_to": "{dream}",
+     "title": "Forward goal",
+     "target_date": "{today+60}"
+    }
+   ],
+   "expect": {
+    "saved": 1,
+    "skipped": 0,
+    "refused": 3,
+    "failed": 0
+   }
+  }
+ ]
+}
