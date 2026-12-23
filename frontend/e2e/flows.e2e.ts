@@ -24,12 +24,13 @@ test('a day on Today: attitude, habit, and finishing due work', async ({ page })
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Read', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: 'Read', exact: true })).toBeChecked();
-  await expect(page.getByText('1 day')).toBeVisible();
+  await expect(page.getByText('1 day', { exact: true })).toBeVisible();
 
   await page.getByRole('checkbox', { name: 'Complete Call the bank' }).click();
-  // V52 (FR-52-06): it moves to Done today at once, with Undo.
-  await expect(page.getByRole('checkbox', { name: 'Complete Call the bank' })).toBeChecked();
+  // V52 (FR-52-06): it moves to Done today at once, with Undo. V55 (BR-55-08): Done today starts folded.
   await expect(page.getByText('Done: Call the bank')).toBeVisible();
+  await page.getByRole('button', { name: /^Done today/ }).click();
+  await expect(page.getByRole('checkbox', { name: 'Complete Call the bank' })).toBeChecked();
   // The backend completes a step when its last task finishes.
   await expect.poll(async () => (await api<{ status: string }>(seed.token, `/steps/${seed.stepId}`)).status).toBe('COMPLETED');
 });
@@ -57,14 +58,19 @@ test('the fear log saves, edits, archives and restores', async ({ page }) => {
 
 test('modules unlock in order through real data and forms', async ({ page }) => {
   await page.goto('/modules');
-  await page.getByText('See Your Dream Clearly').click();
-  await page.getByRole('button', { name: 'Mark as done' }).click();
-  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  // A locked module is not a button, and names the action step that opens it.
+  await expect(page.getByRole('button', { name: /Rewrite Limiting Beliefs/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /See Your Dream Clearly/ }).click();
+  // V66 (GS-FR-19): the action step completes the module and opens the next one.
+  await page.getByRole('button', { name: 'I did this action step' }).click();
+  await page.getByLabel('Note (optional)').fill('Written down');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(/^Done on .* The next module is open\.$/)).toBeVisible();
 
   await page.goto('/modules');
-  await page.getByText('Rewrite Limiting Beliefs').click();
-  await page.getByLabel('Limiting belief').fill('Too late');
-  await page.getByLabel('Replacement statement').fill('I can start now');
+  await page.getByRole('button', { name: /Rewrite Limiting Beliefs/ }).click();
+  await page.getByRole('textbox', { name: 'Limiting belief' }).fill('Too late');
+  await page.getByRole('textbox', { name: 'Replacement statement' }).fill('I can start now');
   await page.getByRole('button', { name: 'Save exercise' }).click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
 
@@ -78,7 +84,8 @@ test('plan, milestone, PDF, commitment and the objectives card', async ({ page }
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('First payment')).toBeVisible();
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()]);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Download PDF' }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
 
   await page.goto(`/dreams/${seed.dreamId}`);
@@ -93,7 +100,7 @@ test('plan, milestone, PDF, commitment and the objectives card', async ({ page }
 
 test('assessment saves and reports results', async ({ page }) => {
   await page.goto('/assessment');
-  for (const label of ['Settling for average', 'Fear of failure', 'Avoiding criticism', 'Unclear vision', 'Not knowing how', 'Lack of resources']) {
+  for (const label of ['Settling for average', 'Fear of failure', 'Avoiding criticism', 'Misplaced priorities', 'Giving up too soon', 'Unclear vision']) {
     await page.getByRole('group', { name: label }).getByRole('button', { name: '3' }).click();
   }
   await page.getByRole('button', { name: 'Save assessment' }).click();
@@ -105,8 +112,10 @@ test('Khmer applies across the app and survives a reload', async ({ page }) => {
   await page.goto('/settings/account');
   await page.getByRole('button', { name: 'ខ្មែរ' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'km');
+  // The choice is saved to the account; leaving before that would cancel it.
+  await settle(page);
   await page.goto('/modules');
-  await expect(page.getByText('មើលឃើញក្តីស្រមៃរបស់អ្នកឱ្យច្បាស់')).toBeVisible();
+  await expect(page.getByText('មើលឃើញក្តីស្រមៃរបស់អ្នកឱ្យច្បាស់', { exact: true })).toBeVisible();
   await page.goto('/today');
   await expect(page.getByText('ថ្ងៃរបស់អ្នក', { exact: true })).toBeVisible();
   await settle(page);
@@ -142,7 +151,10 @@ test('a reminder email set on the Dashboard is the one Account settings shows', 
   await expect(page.getByText(`Reminders now go to ${seed.email}.`, { exact: false })).toBeVisible();
   await page.getByLabel('Send reminders to').fill('inbox@example.org');
   await page.getByRole('button', { name: 'Save email' }).click();
-  await expect(page.getByText('Reminder email saved.')).toBeVisible();
+  // V20 (SV-FR-04): a server with "Verify it's you" on asks for an e-mailed code, which a test cannot read.
+  const check = page.getByRole('dialog', { name: "Verify it's you" });
+  await expect(page.getByText('Reminder email saved.').or(check)).toBeVisible();
+  test.skip(await check.isVisible(), 'this server asks for an e-mailed code; run the backend with the test profile');
 
   await page.goto('/settings/account');
   await expect(page.getByLabel('Send reminders to')).toHaveValue('inbox@example.org');

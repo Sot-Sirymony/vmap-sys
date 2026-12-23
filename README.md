@@ -78,7 +78,8 @@ export STEP_UP_SECRET='long-random'    # HMAC key for stored codes; defaults to 
 
 ## Browser Tests
 
-With the backend running on port 8080 and Chrome installed:
+With the backend running on port 8080 and Chrome installed, with the
+`test` profile (it does not ask for e-mailed codes):
 
 ```bash
 cd frontend
