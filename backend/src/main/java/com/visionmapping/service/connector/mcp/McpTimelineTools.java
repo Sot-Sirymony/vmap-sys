@@ -18,10 +18,6 @@ import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
-import com.visionmapping.dto.response.DreamResponse;
-import com.visionmapping.dto.response.GoalResponse;
-import com.visionmapping.dto.response.TaskItemResponse;
-import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.ConnectorPreview;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.DreamType;
@@ -53,6 +49,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -66,7 +63,7 @@ import tools.jackson.databind.node.ObjectNode;
  * V72.1 phase 2 (FR-72.1-13 to 18): plan many items at once. A preview
  * tries every change in a transaction that is always rolled back, so it
  * shows each old value → new value and every rule a change would break,
- * without saving anything. Apply saves the whole preview, or nothing.
+ * without saving anything. V90 (FR-90-29): apply saves each row on its own, as a batch.
  */
 @Component
 public class McpTimelineTools implements McpToolProvider {
@@ -89,6 +86,8 @@ public class McpTimelineTools implements McpToolProvider {
     static final String PARENT_REF = "parent_ref";
     static final String RECORD = "add_record";
     static final String SKIP = "matches";
+    static final String RAW = "raw";
+    static final String BASE = "base";
     static final List<String> ADD_KEYS = List.of("add_dream_to", "add_goal_to", "add_step_to", "add_task_to");
 
     private final McpSupport support;
@@ -101,11 +100,14 @@ public class McpTimelineTools implements McpToolProvider {
     private final TransactionTemplate dryRun;
     private final McpCatalog catalog;
     private final DreamService dreams;
+    private final ObjectProvider<McpBatches> batches;
 
     @SuppressWarnings("java:S107")
     public McpTimelineTools(McpSupport support, McpPlanOps ops, GoalService goals, VisionStepService steps,
                             TaskItemService tasks, ConnectorPreviewRepository previews, EntityLookup lookup,
-                            PlatformTransactionManager transactionManager, McpCatalog catalog, DreamService dreams) {
+                            PlatformTransactionManager transactionManager, McpCatalog catalog, DreamService dreams,
+                            ObjectProvider<McpBatches> batches) {
+        this.batches = batches;
         this.catalog = catalog;
         this.dreams = dreams;
         this.support = support;
@@ -124,9 +126,9 @@ public class McpTimelineTools implements McpToolProvider {
         return 20;
     }
 
-    @Override
-    public List<McpTool> tools() {
-        Map<String, Object> change = schema(Map.ofEntries(
+    /** The keys of one row of a preview. */
+    static Map<String, Object> rowKeys() {
+        return Map.ofEntries(
                 Map.entry(ITEM, prop("string", "Code of an item to change: D-, G-, S- or T-.")),
                 Map.entry("add_goal_to", prop("string", "Instead of item: a dream code, to add a new goal under it.")),
                 Map.entry("add_step_to", prop("string", "Instead of item: a goal code, to add a new step under it.")),
@@ -144,7 +146,12 @@ public class McpTimelineTools implements McpToolProvider {
                 Map.entry("status", prop("string", "New status: the app's values for that kind of item.")),
                 Map.entry(ENERGY, enumProp("Energy demand of a task, counted in the dashboard's Energy budget.",
                         names(EnergyDemand.values()))),
-                Map.entry(ORDER, prop("integer", "New place among its siblings, 1 = first."))), List.of());
+                Map.entry(ORDER, prop("integer", "New place among its siblings, 1 = first.")));
+    }
+
+    @Override
+    public List<McpTool> tools() {
+        Map<String, Object> change = schema(rowKeys(), List.of());
         return List.of(
                 write("preview_plan_changes", "Preview many plan changes",
                         "Plans up to 200 changes at once without saving: dates, priorities, statuses, titles, order, task energy, new dreams, goals, "
@@ -156,8 +163,9 @@ public class McpTimelineTools implements McpToolProvider {
                         schema(Map.of("changes", arrayProp("The changes, in order.", MAX_CHANGES, change)), List.of("changes")),
                         this::preview),
                 write("apply_plan_changes", "Save a previewed plan",
-                        "Saves every change of one preview in one go, or none. Call it only after the user saw the preview table "
-                                + "and agreed. Refused if the preview expired, was made by another connection, or an item changed since.",
+                        "Saves the changes of one preview. Call it only after the user saw the preview table and agreed. Each change "
+                                + "is saved on its own: the answer lists the rows that were not saved and why. Refused if the preview "
+                                + "expired or was made by another connection.",
                         schema(Map.of("preview_id", prop("string", "The preview_id from preview_plan_changes.")), List.of("preview_id")),
                         this::apply),
                 write("shift_dates", "Shift every date in a branch",
@@ -192,6 +200,10 @@ public class McpTimelineTools implements McpToolProvider {
     }
 
     private Object shiftDates(JsonNode args) {
+        return savePreview(plannedShift(args));
+    }
+
+    private List<ObjectNode> plannedShift(JsonNode args) {
         McpRecords.Found root = support.records().findByCode(requiredText(args, "item"));
         Integer days = optionalInt(args, "days");
         if (days == null || days == 0 || Math.abs(days) > MAX_SHIFT_DAYS) {
@@ -209,7 +221,7 @@ public class McpTimelineTools implements McpToolProvider {
             throw new McpToolException("This branch has " + planned.size() + " dated items, more than " + MAX_CHANGES
                     + ". Shift a smaller branch, such as one goal at a time.");
         }
-        return savePreview(planned);
+        return planned;
     }
 
     private void collectShift(McpKind kind, Object record, int days, List<ObjectNode> planned) {
@@ -252,6 +264,23 @@ public class McpTimelineTools implements McpToolProvider {
         if (!change.isObject()) {
             throw new McpToolException("Each change must be an object.");
         }
+        ObjectNode planned = checked(change, refs);
+        // V90 (FR-90-29): applied as rows of a batch, with the values the changed fields have now.
+        planned.set(RAW, change);
+        if (planned.has(ITEM)) {
+            McpKind kind = McpKind.valueOf(planned.get("kind").asString(""));
+            JsonNode now = support.merge().tree(support.records().get(kind, planned.get("id").asLong(0)));
+            ObjectNode base = planned.putObject(BASE);
+            fieldPairs(kind).forEach((argument, field) -> {
+                if (planned.has(argument)) {
+                    base.set(field, now.get(field));
+                }
+            });
+        }
+        return planned;
+    }
+
+    private ObjectNode checked(JsonNode change, Map<String, Long> refs) {
         if (change.has(RECORD)) {
             return normalizeRecord(change.get(RECORD));
         }
@@ -284,7 +313,6 @@ public class McpTimelineTools implements McpToolProvider {
             }
             planned.put(ITEM, support.records().code(found.record()));
             planned.put("id", support.records().id(found.record()));
-            planned.put("updated_at", support.merge().value(found.record(), "updatedAt").asString(""));
         } else {
             kind = McpKind.valueOf(addKind);
             McpKind parentKind = Objects.requireNonNull(McpPlanOps.parentKind(kind));
@@ -433,7 +461,7 @@ public class McpTimelineTools implements McpToolProvider {
         List<Map<String, Object>> table = table(planned);
         Outcome tried = Objects.requireNonNull(dryRun.execute(status -> {
             status.setRollbackOnly();
-            return applyAll(planned, "preview_plan_changes", null);
+            return tryAll(planned, "preview_plan_changes");
         }));
         ArrayNode stored = JsonNodeFactory.instance.arrayNode();
         planned.forEach(stored::add);
@@ -533,7 +561,7 @@ public class McpTimelineTools implements McpToolProvider {
     private Object apply(JsonNode args) {
         String key = requiredText(args, "preview_id");
         ConnectorPreview preview = previews.findByPreviewKeyAndUserId(key, lookup.userId())
-                .orElseThrow(() -> new McpToolException("No preview has the id " + key + ". Make a new preview."));
+                .orElseThrow(() -> McpToolException.notFound("No preview has the id " + key + ". Make a new preview."));
         if (preview.getAppliedAt() != null) {
             throw new McpToolException("This preview was already saved. Use list_my_changes to see it.");
         }
@@ -544,123 +572,139 @@ public class McpTimelineTools implements McpToolProvider {
         if (preview.getGrantId() != null && !preview.getGrantId().equals(grantId)) {
             throw new McpToolException("This preview was made by another connection. Make a new preview.");
         }
-        List<ObjectNode> planned = new ArrayList<>();
-        support.merge().read(preview.getChanges()).forEach(node -> planned.add((ObjectNode) node));
-        List<String> changed = new ArrayList<>();
-        for (ObjectNode change : planned) {
-            if (change.has(ITEM)) {
-                Object current = support.records().get(McpKind.valueOf(change.get("kind").asString("")), change.get("id").asLong(0));
-                String now = support.merge().value(current, "updatedAt").asString("");
-                if (!now.equals(change.path("updated_at").asString(""))) {
-                    changed.add(change.get(ITEM).asString(""));
-                }
-            }
-        }
-        if (!changed.isEmpty()) {
-            throw new McpToolException("Nothing was saved: " + String.join(", ", changed)
-                    + " changed since the preview. Make a new preview and show it to the user again.");
-        }
-        Outcome outcome = applyAll(planned, "apply_plan_changes", key);
-        if (!outcome.problems().isEmpty()) {
-            throw new McpToolException("Nothing was saved. " + String.join(" ", outcome.problems()));
-        }
+        List<McpBatches.PreviewRow> rows = new ArrayList<>();
+        support.merge().read(preview.getChanges()).forEach(node -> {
+            JsonNode raw = node.path(RAW);
+            String ref = raw.path(REF).asString(null);
+            rows.add(new McpBatches.PreviewRow(new McpBatchOps.Row(ref, McpBatchOps.PLAN_ROW, raw),
+                    node.has(BASE) ? new McpBatchOps.Base(node.path("kind").asString(""), node.path("id").asLong(0), node.get(BASE)) : null));
+        });
+        // Each row is saved in its own transaction, so the preview counts as used from here on.
         preview.setAppliedAt(support.clock().instant());
-        Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("saved", planned.size());
-        answer.put("batch", key);
-        answer.put("added", outcome.added());
-        answer.put("warnings", outcome.warnings());
-        Long changeId = support.firstChangeOf(key);
-        if (changeId != null) {
-            answer.put("undo", "To undo the whole timeline within 7 days, call undo_change with change_id " + changeId + ".");
+        previews.save(preview);
+        return batches.getObject().applyPreview(key, rows);
+    }
+
+    /** V90 (FR-90-13): saves one row on its own; answers the item it matches when that is already in the plan. */
+    McpRecords.@Nullable Found saveRow(JsonNode row, String tool, java.util.function.Predicate<String> ownBatch) {
+        ObjectNode change = normalize(row, new LinkedHashMap<>());
+        if (change.has(SKIP)) {
+            String code = change.get(SKIP).asString("");
+            if (!ownBatch.test(code)) {
+                return support.records().findByCode(code);
+            }
+            change.remove(SKIP);
         }
-        answer.put("open_in_vms", support.frontendUrl() + "/vision-map/timeline");
-        return answer;
+        Work work = new Work();
+        applyOne(change, tool, null, work);
+        work.orders.forEach((parentKey, children) -> applyOrder(parentKey, children, tool, null));
+        return null;
+    }
+
+    /** V90 (FR-90-15): a shifted branch saved as one item. */
+    void saveShift(JsonNode args, String tool) {
+        Work work = new Work();
+        plannedShift(args).forEach(change -> applyOne(change, tool, null, work));
+    }
+
+    /** BR-72.1-05: the date warnings of the items a batch touched. */
+    List<String> dateWarnings(Set<String> codes) {
+        return warnings(codes);
     }
 
     /** What trying or saving a preview gave. */
-    record Outcome(List<String> problems, List<String> warnings, List<Map<String, Object>> added) {
+    record Outcome(List<String> problems, List<String> warnings) {
 
         Outcome {
             problems = com.visionmapping.util.Copies.list(problems);
             warnings = com.visionmapping.util.Copies.list(warnings);
-            added = com.visionmapping.util.Copies.list(added);
         }
     }
 
+    /** What is gathered while changes are saved. */
+    private static final class Work {
+        private final Set<String> touched = new LinkedHashSet<>();
+        private final Map<String, List<ObjectNode>> orders = new LinkedHashMap<>();
+        private final Map<String, Long> refIds = new LinkedHashMap<>();
+    }
+
     /**
-     * Saves every change in order, then the new orders, collecting each
+     * Tries every change in order, then the new orders, collecting each
      * refusal instead of stopping, so the user sees them all at once.
      */
-    private Outcome applyAll(List<ObjectNode> planned, String tool, @Nullable String batchId) {
+    private Outcome tryAll(List<ObjectNode> planned, String tool) {
         List<String> problems = new ArrayList<>();
-        List<Map<String, Object>> added = new ArrayList<>();
-        Set<String> touched = new LinkedHashSet<>();
-        Map<String, List<ObjectNode>> orders = new LinkedHashMap<>();
-        Map<String, Long> refIds = new LinkedHashMap<>();
+        Work work = new Work();
         for (ObjectNode change : planned) {
             String label = change.has(ITEM) ? change.get(ITEM).asString("") : change.has(RECORD) ? "New " + change.get(RECORD).asString("")
                     : "New " + change.get("kind").asString("").toLowerCase(Locale.ROOT) + " \"" + change.path("title").asString("") + "\"";
             try {
-                if (change.has(RECORD)) {
-                    McpCatalogKind kind = catalog.kind(change.get(RECORD).asString(""));
-                    Long parentId = change.has("parent_id") ? change.get("parent_id").asLong(0) : null;
-                    Object record = catalog.add(tool, kind, parentId, change.get("fields"), batchId);
-                    added.add(catalog.view(kind, record));
-                } else if (change.has(SKIP)) {
-                    if (change.has(REF)) {
-                        refIds.put(change.get(REF).asString(""), change.get("matched_id").asLong(0));
-                    }
-                } else if (change.has(ADD)) {
-                    if (change.has(PARENT_REF)) {
-                        Long parentId = refIds.get(change.get(PARENT_REF).asString(""));
-                        if (parentId == null) {
-                            throw new McpToolException("its parent \"" + change.get(PARENT_REF).asString("") + "\" was not added.");
-                        }
-                        change.put("parent_id", parentId);
-                    }
-                    Map<String, Object> summary = add(change, tool, batchId);
-                    added.add(summary);
-                    touched.add(String.valueOf(summary.get("code")));
-                    if (change.has(REF)) {
-                        refIds.put(change.get(REF).asString(""), ((Number) summary.get("id")).longValue());
-                    }
-                } else {
-                    McpKind kind = McpKind.valueOf(change.get("kind").asString(""));
-                    Object current = support.records().get(kind, change.get("id").asLong(0));
-                    Map<String, Object> fields = fields(kind, change);
-                    if (!fields.isEmpty()) {
-                        support.edit(tool, kind, current, fields, batchId);
-                    }
-                    touched.add(change.get(ITEM).asString(""));
-                    if (change.has(ORDER)) {
-                        McpKind parentKind = Objects.requireNonNull(McpPlanOps.parentKind(kind));
-                        Long parentId = support.merge().value(current, McpPlanOps.parentField(kind)).asLong(0);
-                        orders.computeIfAbsent(parentKind.name() + ":" + parentId, ignored -> new ArrayList<>()).add(change);
-                    }
-                }
+                applyOne(change, tool, null, work);
             } catch (McpToolException | BusinessRuleException | ResourceNotFoundException | StateConflictException refused) {
                 problems.add(label + ": " + refused.getMessage());
             }
         }
-        orders.forEach((parentKey, children) -> {
-            McpKind parentKind = McpKind.valueOf(parentKey.substring(0, parentKey.indexOf(':')));
-            Long parentId = Long.valueOf(parentKey.substring(parentKey.indexOf(':') + 1));
+        work.orders.forEach((parentKey, children) -> {
             try {
-                Object parent = support.records().get(parentKind, parentId);
-                List<Long> order = ops.childIds(parentKind, parentId);
-                List<ObjectNode> byPlace = new ArrayList<>(children);
-                byPlace.sort(java.util.Comparator.comparingInt(change -> change.get(ORDER).asInt(0)));
-                for (ObjectNode change : byPlace) {
-                    order = McpPlanOps.placed(order, change.get("id").asLong(0), change.get(ORDER).asInt(0));
-                }
-                ops.reorder(tool, parentKind, parent, order, batchId);
+                applyOrder(parentKey, children, tool, null);
             } catch (McpToolException | BusinessRuleException | ResourceNotFoundException refused) {
-                problems.add("Order under " + parentKind.label() + " " + parentId + ": " + refused.getMessage());
+                problems.add("Order under " + parentKey.replace(':', ' ').toLowerCase(Locale.ROOT) + ": " + refused.getMessage());
             }
         });
-        List<String> warnings = problems.isEmpty() ? warnings(touched) : List.of();
-        return new Outcome(problems, warnings, added);
+        List<String> warnings = problems.isEmpty() ? warnings(work.touched) : List.of();
+        return new Outcome(problems, warnings);
+    }
+
+    /** Saves one change; its new place among its siblings, if any, waits in work.orders. */
+    private void applyOne(ObjectNode change, String tool, @Nullable String batchId, Work work) {
+        if (change.has(RECORD)) {
+            McpCatalogKind kind = catalog.kind(change.get(RECORD).asString(""));
+            Long parentId = change.has("parent_id") ? change.get("parent_id").asLong(0) : null;
+            catalog.add(tool, kind, parentId, change.get("fields"), batchId);
+        } else if (change.has(SKIP)) {
+            if (change.has(REF)) {
+                work.refIds.put(change.get(REF).asString(""), change.get("matched_id").asLong(0));
+            }
+        } else if (change.has(ADD)) {
+            if (change.has(PARENT_REF)) {
+                Long parentId = work.refIds.get(change.get(PARENT_REF).asString(""));
+                if (parentId == null) {
+                    throw new McpToolException("its parent \"" + change.get(PARENT_REF).asString("") + "\" was not added.");
+                }
+                change.put("parent_id", parentId);
+            }
+            Object created = add(change, tool, batchId);
+            work.touched.add(String.valueOf(support.records().code(created)));
+            if (change.has(REF)) {
+                work.refIds.put(change.get(REF).asString(""), support.records().id(created));
+            }
+        } else {
+            McpKind kind = McpKind.valueOf(change.get("kind").asString(""));
+            Object current = support.records().get(kind, change.get("id").asLong(0));
+            Map<String, Object> fields = fields(kind, change);
+            if (!fields.isEmpty()) {
+                support.edit(tool, kind, current, fields, batchId);
+            }
+            work.touched.add(change.get(ITEM).asString(""));
+            if (change.has(ORDER)) {
+                McpKind parentKind = Objects.requireNonNull(McpPlanOps.parentKind(kind));
+                Long parentId = support.merge().value(current, McpPlanOps.parentField(kind)).asLong(0);
+                work.orders.computeIfAbsent(parentKind.name() + ":" + parentId, ignored -> new ArrayList<>()).add(change);
+            }
+        }
+    }
+
+    private void applyOrder(String parentKey, List<ObjectNode> children, String tool, @Nullable String batchId) {
+        McpKind parentKind = McpKind.valueOf(parentKey.substring(0, parentKey.indexOf(':')));
+        Long parentId = Long.valueOf(parentKey.substring(parentKey.indexOf(':') + 1));
+        Object parent = support.records().get(parentKind, parentId);
+        List<Long> order = ops.childIds(parentKind, parentId);
+        List<ObjectNode> byPlace = new ArrayList<>(children);
+        byPlace.sort(java.util.Comparator.comparingInt(change -> change.get(ORDER).asInt(0)));
+        for (ObjectNode change : byPlace) {
+            order = McpPlanOps.placed(order, change.get("id").asLong(0), change.get(ORDER).asInt(0));
+        }
+        ops.reorder(tool, parentKind, parent, order, batchId);
     }
 
     /** BR-72.1-05: dates that break the parent-child order are warnings, as on the Timeline. */
@@ -687,7 +731,7 @@ public class McpTimelineTools implements McpToolProvider {
         return fields;
     }
 
-    private Map<String, Object> add(ObjectNode change, String tool, @Nullable String batchId) {
+    private Object add(ObjectNode change, String tool, @Nullable String batchId) {
         McpKind kind = McpKind.valueOf(change.get("kind").asString(""));
         Long parentId = change.get("parent_id").asLong(0);
         String title = change.get("title").asString("");
@@ -712,16 +756,7 @@ public class McpTimelineTools implements McpToolProvider {
         };
         support.recordChange(tool, kind.name(), support.records().id(created), support.records().code(created),
                 "added", null, batchId);
-        if (created instanceof DreamResponse dream) {
-            return support.dreamSummary(dream);
-        }
-        if (created instanceof GoalResponse goal) {
-            return support.goalSummary(goal);
-        }
-        if (created instanceof VisionStepResponse step) {
-            return support.stepSummary(step);
-        }
-        return support.taskSummary((TaskItemResponse) created);
+        return created;
     }
 
     @Nullable

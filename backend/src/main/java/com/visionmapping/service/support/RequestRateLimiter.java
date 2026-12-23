@@ -52,6 +52,8 @@ public class RequestRateLimiter {
         // V72 NFR-72-03: the Claude connector. Tool calls per person per minute and per day; sign-in steps.
         CONNECTOR_CALL("Too many requests from Claude. Try again in a minute."),
         CONNECTOR_DAY("You have reached today's limit of requests from Claude. Try again tomorrow."),
+        // V90 (FR-90-32): asking how a batch goes has its own limit, so watching never uses up the calls above.
+        CONNECTOR_WATCH("Too many questions about batches from Claude. Try again in a minute."),
         CONNECTOR_AUTHORIZE("Too many attempts to connect an app from this network. Try again later."),
         CONNECTOR_TOKEN("Too many token requests from this app. Try again in a few minutes."),
         CONNECTOR_REGISTER("Too many app registrations from this network. Try again later."),
@@ -165,6 +167,7 @@ public class RequestRateLimiter {
                 Map.entry(Action.INVITATION, new Limit(20, Duration.ofMinutes(15))),
                 Map.entry(Action.CONNECTOR_CALL, new Limit(60, Duration.ofMinutes(1))),
                 Map.entry(Action.CONNECTOR_DAY, new Limit(2000, Duration.ofDays(1))),
+                Map.entry(Action.CONNECTOR_WATCH, new Limit(60, Duration.ofMinutes(1))),
                 Map.entry(Action.CONNECTOR_AUTHORIZE, new Limit(20, Duration.ofHours(1))),
                 Map.entry(Action.CONNECTOR_TOKEN, new Limit(300, Duration.ofMinutes(15))),
                 Map.entry(Action.CONNECTOR_REGISTER, new Limit(20, Duration.ofHours(1))),

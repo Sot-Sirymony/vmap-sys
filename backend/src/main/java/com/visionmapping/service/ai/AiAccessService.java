@@ -50,8 +50,10 @@ public class AiAccessService {
     public static final String ASSISTANT_RESUME_FEATURE = "ASSISTANT_TOOLS_RESUME";
     /** V84 (D-84-7): the later turns of one weekly review with the assistant count as its first message. */
     public static final String ASSISTANT_REVIEW_TURN_FEATURE = "ASSISTANT_REVIEW_TURN";
+    /** V90 (FR-90-25): the assistant's words when a batch ends; the person sent no message for them. */
+    public static final String ASSISTANT_BATCH_SUMMARY_FEATURE = "ASSISTANT_BATCH_SUMMARY";
     private static final Set<String> UNCOUNTED_FEATURES = java.util.stream.Stream.concat(STAFF_FEATURES.stream(),
-            java.util.stream.Stream.of(ASSISTANT_RESUME_FEATURE, ASSISTANT_REVIEW_TURN_FEATURE))
+            java.util.stream.Stream.of(ASSISTANT_RESUME_FEATURE, ASSISTANT_REVIEW_TURN_FEATURE, ASSISTANT_BATCH_SUMMARY_FEATURE))
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     private final EntityLookup lookup;

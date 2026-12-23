@@ -24,6 +24,6 @@ class TestTimersOffTests extends ReminderFlowSupport {
         // The nightly ones are still there, so this list is the real one.
         assertThat(timers).anyMatch(timer -> timer.contains("ReminderCleanupJob"));
         assertThat(timers).noneMatch(timer -> timer.contains("ReminderJob.") || timer.contains("AiBudgetWatch.")
-                || timer.contains("TaskRepeatJob."));
+                || timer.contains("TaskRepeatJob.") || timer.contains("PlanBatchWorker."));
     }
 }

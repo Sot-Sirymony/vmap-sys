@@ -69,6 +69,9 @@ class AssistantToolsFlowTests {
     @Autowired
     private com.visionmapping.service.ai.assistant.AssistantToolCatalog catalog;
 
+    @Autowired
+    private com.visionmapping.service.batch.PlanBatchWorker batchWorker;
+
     @MockitoBean
     private ClaudeClient claudeClient;
 
@@ -232,7 +235,7 @@ class AssistantToolsFlowTests {
         Plan plan = plan(user);
         when(session.next(any())).thenReturn(
                 step("", use("u1", "update_task", Map.of("task", plan.taskCode(), "priority", "LOW"))),
-                step("All right, I left it."));
+                step(""), step("All right, I left it."));
         JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Lower it", "language", "en")));
         JsonNode card = turn.get("assistant").get("approvals").get(0);
         assertThat(turn.get("reply").get("content").asString()).contains("Approve it, or choose Not this");
@@ -307,14 +310,16 @@ class AssistantToolsFlowTests {
                 step("", use("u1", "get_item", Map.of("code", "T-9999"))),
                 step("", use("u2", "update_task", Map.of("task", "T-9999", "priority", "LOW"))));
         JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Change T-9999", "language", "en")));
-        JsonNode card = turn.get("assistant").get("approvals").get(0);
-        assertThat(card.get("itemTitle").isNull()).isTrue();
         assertThat(turn.get("assistant").get("toolCalls").get(0).get("status").asString()).isEqualTo("REFUSED");
+        // V90 (FR-90-03): tried first, so there is no card that could only fail; the table says why.
+        assertThat(turn.get("assistant").get("approvals")).isEmpty();
+        JsonNode row = turn.at("/assistant/batch/rows/0");
+        assertThat(row.get("state").asString()).isEqualTo("UNTICKED");
+        assertThat(row.get("failureKind").asString()).isEqualTo("NOT_FOUND");
+        assertThat(row.get("message").asString()).contains("T-9999");
 
-        JsonNode result = read(send(post("/api/ai/conversations/" + turn.get("conversationId").asLong() + "/approvals/"
-                + card.get("callId").asLong() + "/approve"), user, Map.of()));
-        assertThat(result.get("status").asString()).isEqualTo("FAILED");
-        assertThat(result.get("message").asString()).isNotBlank();
+        send(post("/api/v1/assistant/batches/" + turn.at("/assistant/batch/id").asString() + "/approve"), user, Map.of())
+                .andExpect(status().isBadRequest());
         assertThat(jdbcTemplate.queryForObject("select priority from task_items where id = ?", String.class, plan.taskId()))
                 .isEqualTo("HIGH");
     }
@@ -340,7 +345,7 @@ class AssistantToolsFlowTests {
     }
 
     @Test
-    void theAssistantStopsAfterEightToolsAndAfterThreeDirectChanges() throws Exception {
+    void theAssistantStopsAfterEightLookupsAndChangesDoNotCount() throws Exception {
         String user = consented(email("limits"));
         Plan plan = plan(user);
         List<ClaudeClient.ToolUse> nine = new ArrayList<>();
@@ -360,37 +365,31 @@ class AssistantToolsFlowTests {
         }
         when(session.next(any())).thenReturn(step("", four.toArray(ClaudeClient.ToolUse[]::new)));
         JsonNode changes = read(send(post("/api/ai/chat"), user, Map.of("message", "Change it four times", "language", "en")));
-        assertThat(changes.get("assistant").get("approvals")).hasSize(3);
-        assertThat(changes.get("assistant").get("toolCalls").get(0).get("status").asString()).isEqualTo("REFUSED");
+        // V90 (AC-90-04): all four are in one table; none is refused or missing.
+        assertThat(changes.get("assistant").get("approvals")).isEmpty();
+        assertThat(changes.at("/assistant/batch/rows")).hasSize(4);
+        assertThat(changes.at("/assistant/batch/counts/ready").asInt()).isEqualTo(4);
     }
 
     @Test
-    void manyChangesGoThroughOnePreviewTable() throws Exception {
+    void manyChangesGoThroughOneTable() throws Exception {
         String user = consented(email("preview"));
         Plan plan = plan(user);
         String newDue = TODAY.plusDays(40).toString();
-        // The preview runs at once; its id comes back in the answer, which this stub reads from the captured result.
-        List<String> previewIds = new ArrayList<>();
         when(session.next(any())).thenReturn(
                 step("", use("p1", "preview_plan_changes", Map.of("changes",
-                        List.of(Map.of("item", plan.taskCode(), "due_date", newDue))))));
-        org.mockito.Mockito.doAnswer(invocation -> {
-            List<ClaudeClient.ToolAnswer> answered = invocation.getArgument(0);
-            previewIds.add(objectMapper.readTree(answered.get(0).content()).get("preview_id").asString());
-            when(session.next(any())).thenReturn(step("", use("a1", "apply_plan_changes", Map.of("preview_id", previewIds.get(0)))),
-                    step("Saved."));
-            return null;
-        }).when(session).answer(anyList());
+                        List.of(Map.of("item", plan.taskCode(), "due_date", newDue))))), step(""));
 
         JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Move my dates", "language", "en")));
-        JsonNode card = turn.get("assistant").get("approvals").get(0);
-        assertThat(card.get("kind").asString()).isEqualTo("PREVIEW");
-        assertThat(card.get("rows")).hasSize(1);
-        assertThat(turn.get("reply").get("content").asString()).contains("Apply all");
+        JsonNode table = turn.at("/assistant/batch");
+        assertThat(table.get("state").asString()).isEqualTo("PLANNED");
+        assertThat(table.get("rows")).hasSize(1);
+        assertThat(table.at("/rows/0/fields/0/after").asString()).isEqualTo(newDue);
+        assertThat(turn.get("reply").get("content").asString()).contains("Approve and run");
         assertThat(due(plan.taskId())).isEqualTo(plan.due().toString());
 
-        read(send(post("/api/ai/conversations/" + turn.get("conversationId").asLong() + "/approvals/"
-                + card.get("callId").asLong() + "/approve"), user, Map.of("language", "en")));
+        read(send(post("/api/v1/assistant/batches/" + table.get("id").asString() + "/approve"), user, Map.of("language", "en")));
+        batchWorker.drain();
         assertThat(due(plan.taskId())).isEqualTo(newDue);
     }
 

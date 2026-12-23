@@ -388,6 +388,9 @@ public class DreamCoachService {
         AiChatTurnResponse turn = complete(tooled, outcome.reply());
         var assistant = assistantLoop.record(prepared.user().getId(), outcome, turn, resume);
         assistant.approvals().forEach(approval -> onEvent.accept("approval", approval));
+        if (assistant.batch() != null) {
+            onEvent.accept("batch", assistant.batch());
+        }
         return turn.withAssistant(assistant);
     }
 
@@ -513,7 +516,10 @@ public class DreamCoachService {
         List<AiMessage> messages = messageRepository.findByConversation_IdOrderByIdAsc(conversationId);
         List<AiMessage> recent = messages.subList(Math.max(0, messages.size() - HISTORY_TURNS), messages.size());
         // The API expects the conversation to open with the participant.
-        int start = !recent.isEmpty() && recent.get(0).getRole() == AiMessageRole.ASSISTANT ? 1 : 0;
+        int start = 0;
+        while (start < recent.size() && recent.get(start).getRole() == AiMessageRole.ASSISTANT) {
+            start++;
+        }
         return recent.subList(start, recent.size()).stream()
                 .map(message -> new ClaudeClient.Turn(message.getRole() == AiMessageRole.USER, message.getContent()))
                 .toList();

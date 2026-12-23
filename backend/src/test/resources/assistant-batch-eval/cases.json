@@ -2341,7 +2341,7 @@
   {
    "id": "BE-16",
    "name": "4 milestones",
-   "message": "Add 4 milestones to dream {dream}.",
+   "message": "Record 4 milestones I reached on dream {dream}.",
    "asked": 4,
    "permissions": [
     "seePlan",
@@ -2356,7 +2356,7 @@
       "parent": "{dream}",
       "fields": {
        "title": "Milestone 1",
-       "targetDate": "{today+60}"
+       "achieved_on": "{today-60}"
       }
      }
     },
@@ -2366,7 +2366,7 @@
       "parent": "{dream}",
       "fields": {
        "title": "Milestone 2",
-       "targetDate": "{today+120}"
+       "achieved_on": "{today-120}"
       }
      }
     },
@@ -2376,7 +2376,7 @@
       "parent": "{dream}",
       "fields": {
        "title": "Milestone 3",
-       "targetDate": "{today+180}"
+       "achieved_on": "{today-180}"
       }
      }
     },
@@ -2386,7 +2386,7 @@
       "parent": "{dream}",
       "fields": {
        "title": "Milestone 4",
-       "targetDate": "{today+240}"
+       "achieved_on": "{today-240}"
       }
      }
     }

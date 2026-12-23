@@ -69,6 +69,10 @@ public class ConnectorChange extends BaseAuditableEntity {
     @Column(name = "batch_id", length = 40)
     private String batchId;
 
+    /** V90 (FR-90-17, FR-90-30): the batch item or Claude's request that made the change. */
+    @Column(name = "request_id", length = 80)
+    private String requestId;
+
     /** V83 (FR-83-13): the assistant conversation a change came from; null for a connected app. */
     @Column(name = "conversation_id")
     private Long conversationId;
