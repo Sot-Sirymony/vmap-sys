@@ -72,6 +72,7 @@ const DreamCoachPage = lazy(() => import('./pages/DreamCoachPage').then((m) => (
 const AiSettingsPage = lazy(() => import('./pages/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
 const SharedPlanPage = lazy(() => import('./pages/SharedPlanPage').then((m) => ({ default: m.SharedPlanPage })));
 const SharedReportPage = lazy(() => import('./pages/SharedReportPage').then((m) => ({ default: m.SharedReportPage })));
+const ReminderLinkPage = lazy(() => import('./pages/ReminderLinkPage').then((m) => ({ default: m.ReminderLinkPage })));
 const TwoFactorAdminPage = lazy(() => import('./pages/TwoFactorAdminPage').then((m) => ({ default: m.TwoFactorAdminPage })));
 const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 const RolesPage = lazy(() => import('./pages/RolesPage').then((m) => ({ default: m.RolesPage })));
@@ -115,6 +116,8 @@ export function App() {
         <Route path="/shared/:token" element={<SharedPlanPage />} />
         {/* Public: V19 RM-FR-47 a reviewer opens a shared final report without an account. */}
         <Route path="/shared-report/:token" element={<SharedReportPage />} />
+        {/* Public: V87 (FR-87-12) the page behind a reminder's Done, Move to tomorrow and Turn off links. */}
+        <Route path="/reminder" element={<ReminderLinkPage />} />
         <Route element={<ProtectedRoute />}>
           {/* V72 (FR-72-04): "Allow Claude?" stands alone, without the app's menus. */}
           <Route path="/connect" element={<ConnectPage />} />

@@ -54,7 +54,9 @@ public class RequestRateLimiter {
         CONNECTOR_DAY("You have reached today's limit of requests from Claude. Try again tomorrow."),
         CONNECTOR_AUTHORIZE("Too many attempts to connect an app from this network. Try again later."),
         CONNECTOR_TOKEN("Too many token requests from this app. Try again in a few minutes."),
-        CONNECTOR_REGISTER("Too many app registrations from this network. Try again later.");
+        CONNECTOR_REGISTER("Too many app registrations from this network. Try again later."),
+        // V87 (NFR-87-01): the links in a reminder, per network and per link.
+        REMINDER_LINK("Too many tries. Wait a minute and open the link again.");
 
         private final String message;
 
@@ -165,7 +167,8 @@ public class RequestRateLimiter {
                 Map.entry(Action.CONNECTOR_DAY, new Limit(2000, Duration.ofDays(1))),
                 Map.entry(Action.CONNECTOR_AUTHORIZE, new Limit(20, Duration.ofHours(1))),
                 Map.entry(Action.CONNECTOR_TOKEN, new Limit(300, Duration.ofMinutes(15))),
-                Map.entry(Action.CONNECTOR_REGISTER, new Limit(20, Duration.ofHours(1)))));
+                Map.entry(Action.CONNECTOR_REGISTER, new Limit(20, Duration.ofHours(1))),
+                Map.entry(Action.REMINDER_LINK, new Limit(30, Duration.ofMinutes(1)))));
     }
 
     /**

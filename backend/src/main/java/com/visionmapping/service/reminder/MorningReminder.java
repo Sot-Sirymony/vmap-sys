@@ -42,6 +42,7 @@ class MorningReminder {
 
     /** FR-87-06: at most five items; the rest is "and 4 more". */
     static final int MAX_ITEMS = 5;
+    static final int ITEMS_WITH_LINKS = 3;
     private static final String TITLE = "title";
     private static final Comparator<Item> LATE_FIRST = Comparator.comparing(Item::dueDate)
             .thenComparing(Comparator.comparing(Item::priority).reversed()).thenComparing(Item::title);
@@ -54,6 +55,7 @@ class MorningReminder {
     private final StreamlineNudges streamlineNudges;
     private final AiReminderService aiReminders;
     private final ReminderSite site;
+    private final ReminderLinkIssuer issuer;
 
     /** A sentence after the items, and the subject it gives the message when nothing is due. */
     private record Also(String subjectKey, Line line) {
@@ -109,7 +111,7 @@ class MorningReminder {
             return Optional.empty();
         }
         List<Section> sections = new ArrayList<>();
-        sections.addAll(workSections(work, today, words));
+        sections.addAll(workSections(user, work, today, words));
         if (!asked.isEmpty()) {
             sections.add(new Section(words.text("asked.heading"), asked.stream().limit(MAX_ITEMS)
                     .map(reminder -> Line.of(reminder.code() + " " + reminder.title())).toList()));
@@ -127,8 +129,7 @@ class MorningReminder {
         Line lead = alsoLeads ? also.get(0).line() : Line.of(lead(work, asked, words));
         return Optional.of(new ReminderMessage(words.language(), subject(work, asked, also, words),
                 words.text("hello", "name", user.getFullName()), lead, sections,
-                new Link(words.text("open.today"), site.today()), words.text("off.note"),
-                new Link(words.text("off.link"), site.account())));
+                new Link(words.text("open.today"), site.today()), words.text("off.note"), null));
     }
 
     private Work work(AppUser user, LocalDate today) {
@@ -138,15 +139,16 @@ class MorningReminder {
                 items.stream().filter(item -> !item.overdue()).sorted(BY_PRIORITY).toList());
     }
 
-    private List<Section> workSections(Work work, LocalDate today, Words words) {
+    private List<Section> workSections(AppUser user, Work work, LocalDate today, Words words) {
         List<Section> sections = new ArrayList<>();
         if (!work.focus().isEmpty()) {
-            sections.add(new Section(words.text("focus.heading"), work.focus().stream().map(item -> line(item, today, words)).toList()));
+            sections.add(new Section(words.text("focus.heading"), lines(user, work.focus(), 0, today, words)));
         }
         List<Item> rest = work.rest();
         if (!rest.isEmpty()) {
             int room = MAX_ITEMS - work.focus().size();
-            List<Line> lines = new ArrayList<>(rest.stream().limit(room).map(item -> line(item, today, words)).toList());
+            List<Line> lines = new ArrayList<>(
+                    lines(user, rest.stream().limit(room).toList(), work.focus().size(), today, words));
             if (rest.size() > room) {
                 lines.add(Line.of(words.text("items.more", "count", rest.size() - room), new Link(words.text("open.today"), site.today())));
             }
@@ -155,13 +157,23 @@ class MorningReminder {
         return sections;
     }
 
-    private static Line line(Item item, LocalDate today, Words words) {
+    /** FR-87-11: the first three items of the message can be acted on from it; before is how many items came earlier. */
+    private List<Line> lines(AppUser user, List<Item> items, int before, LocalDate today, Words words) {
+        List<Line> lines = new ArrayList<>();
+        for (Item item : items) {
+            boolean links = before + lines.size() < ITEMS_WITH_LINKS;
+            lines.add(new Line(text(item, today, words), links ? issuer.itemLinks(user, item, today, words) : List.of()));
+        }
+        return lines;
+    }
+
+    private static String text(Item item, LocalDate today, Words words) {
         LocalDate due = item.dueDate();
         if (due == null || due.isAfter(today)) {
-            return Line.of(item.title());
+            return item.title();
         }
-        return Line.of(item.title() + " (" + (due.isBefore(today)
-                ? words.counted("items.late", ChronoUnit.DAYS.between(due, today)) : words.text("items.today")) + ")");
+        return item.title() + " (" + (due.isBefore(today)
+                ? words.counted("items.late", ChronoUnit.DAYS.between(due, today)) : words.text("items.today")) + ")";
     }
 
     /** FR-87-05: the most useful thing, in one sentence. */

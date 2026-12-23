@@ -95,4 +95,7 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
     /** V81 (FR-81-02): open tasks due before a day (overdue, BR-9), oldest first. */
     List<TaskItem> findByUser_IdAndArchivedFalseAndDueDateBeforeAndStatusNotOrderByDueDateAscIdAsc(Long userId, LocalDate date,
             com.visionmapping.entity.enums.WorkStatus status);
+
+    /** V87 (NFR-87-10): a reminder's link reaches only its own person's record. */
+    java.util.Optional<TaskItem> findByIdAndUser_Id(Long id, Long userId);
 }

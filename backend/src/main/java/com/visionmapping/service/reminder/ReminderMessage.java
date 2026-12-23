@@ -12,6 +12,11 @@ public record ReminderMessage(String language, String subject, String greeting, 
         sections = Copies.list(sections);
     }
 
+    /** The same message with the link that turns the reminders off. */
+    ReminderMessage withOff(Link link) {
+        return new ReminderMessage(language, subject, greeting, lead, sections, main, note, link);
+    }
+
     public record Link(String label, String url) {
     }
 

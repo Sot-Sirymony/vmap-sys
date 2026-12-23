@@ -95,4 +95,7 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     /** V81 (FR-81-02): the user's steps in one status, for the review's "What is stuck". */
     List<VisionStep> findByUser_IdAndArchivedFalseAndStatus(Long userId, com.visionmapping.entity.enums.WorkStatus status);
+
+    /** V87 (NFR-87-10): a reminder's link reaches only its own person's record. */
+    java.util.Optional<VisionStep> findByIdAndUser_Id(Long id, Long userId);
 }

@@ -47,11 +47,11 @@ class ReminderTextsTest {
 
     @Test
     void linksStartAtTheSiteAndTheOlderSettingsStillWin() {
-        ReminderSite site = new ReminderSite("https://vms.example/, https://other.example", "", "", "");
+        ReminderSite site = new ReminderSite("https://vms.example/, https://other.example", "", "", "", "https://api.example/");
         assertThat(site.today()).isEqualTo("https://vms.example/today");
         assertThat(site.week()).isEqualTo("https://vms.example/tasks?view=week");
         assertThat(site.reports()).isEqualTo("https://vms.example/reports");
-        ReminderSite set = new ReminderSite("https://vms.example", "https://a.example/t", "https://a.example/w", "https://a.example/r");
+        ReminderSite set = new ReminderSite("https://vms.example", "https://a.example/t", "https://a.example/w", "https://a.example/r", "https://api.example");
         assertThat(List.of(set.today(), set.week(), set.reports()))
                 .containsExactly("https://a.example/t", "https://a.example/w", "https://a.example/r");
     }

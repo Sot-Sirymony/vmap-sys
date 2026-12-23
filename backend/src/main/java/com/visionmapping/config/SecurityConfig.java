@@ -196,6 +196,11 @@ public class SecurityConfig {
                         // V19 RM-FR-47: a reviewer opens a shared final report, and its
                         // PDF, without an account. Read-only; the token is the key.
                         .requestMatchers(HttpMethod.GET, ApiPaths.underBothPrefixes("/public/reports/*")).permitAll()
+                        // V87 (FR-87-10 to FR-87-15): the links in a reminder. The token is the key; a GET changes nothing.
+                        .requestMatchers(HttpMethod.GET, ApiPaths.underBothPrefixes("/public/reminder-links/*",
+                                "/public/reminder-links/*/unsubscribe")).permitAll()
+                        .requestMatchers(HttpMethod.POST, ApiPaths.underBothPrefixes("/public/reminder-links/*",
+                                "/public/reminder-links/*/undo", "/public/reminder-links/*/unsubscribe")).permitAll()
                         // V73 (FR-73-30): a one-time download link from Claude is its own proof.
                         .requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/connector/downloads/*").permitAll()
                         // V10 (SEC-01-03): role rules by path, checked before any

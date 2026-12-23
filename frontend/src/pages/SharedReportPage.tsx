@@ -9,31 +9,11 @@ import { BrandMark } from '../components/common/BrandMark';
 import { Button } from '../components/common/Button';
 import { Loading } from '../components/common/Loading';
 import { SharedReportView } from '../components/report/SharedReportView';
+import { usePrivatePage } from '../hooks/usePrivatePage';
 import { tr } from '../i18n/translate';
 import type { SharedReport } from '../types/vision';
 import { saveBlob } from '../utils/saveBlob';
 import { LOGO_SIZE } from '../design/sizes';
-
-/**
- * RM-FR-47: keeps the shared page out of search engines and stops the
- * browser sending its address (which holds the token) to other sites, while
- * the page is open.
- */
-function usePrivatePage() {
-  useEffect(() => {
-    const added = [
-      { name: 'robots', content: 'noindex, nofollow' },
-      { name: 'referrer', content: 'no-referrer' },
-    ].map(({ name, content }) => {
-      const meta = document.createElement('meta');
-      meta.name = name;
-      meta.content = content;
-      document.head.appendChild(meta);
-      return meta;
-    });
-    return () => added.forEach((meta) => meta.remove());
-  }, []);
-}
 
 /**
  * V19 (BRD 19.0.0, RM-FR-47, RM-FR-48): a final report shared by a read-only

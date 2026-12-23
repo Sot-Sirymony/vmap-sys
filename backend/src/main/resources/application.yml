@@ -263,6 +263,8 @@ app:
     inactive-after-days: ${REMINDERS_INACTIVE_AFTER_DAYS:3}
     # V87 (FR-87-03): the site address every reminder link starts with.
     site-url: ${FRONTEND_URL:http://localhost:5173}
+    # V87 (FR-87-10): this server's public address, for the unsubscribe button of mail programs.
+    api-url: ${CONNECTOR_ISSUER:http://localhost:8080}
     # Optional link to the Today page in the email. Blank uses the site address.
     today-url: ${REMINDERS_TODAY_URL:}
     # V19 (RM-FR-49): optional link to the Reports page in the report reminder. Blank uses the site address.

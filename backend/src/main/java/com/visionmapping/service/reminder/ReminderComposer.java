@@ -5,6 +5,7 @@ import com.visionmapping.entity.enums.ReminderKind;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.reminder.ReminderClaims.Claim;
+import com.visionmapping.service.reminder.ReminderMessage.Link;
 import com.visionmapping.service.reminder.ReminderTexts.Words;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,8 @@ class ReminderComposer {
     private final MorningReminder morning;
     private final EveningReminder evening;
     private final ReminderTexts texts;
+    private final ReminderLinkIssuer issuer;
+    private final ReminderSite site;
 
     @Transactional
     public Optional<Delivery> compose(Claim claim) {
@@ -33,6 +36,10 @@ class ReminderComposer {
         Words words = texts.in(user.getLanguage());
         Optional<ReminderMessage> message = claim.kind() == ReminderKind.EVENING
                 ? evening.compose(user, claim.day(), words) : morning.compose(user, claim.day(), words);
-        return message.map(found -> new Delivery(user.remindersGoTo(), ReminderMailLayout.render(found, null)));
+        return message.map(found -> {
+            String token = issuer.turnOffToken(user);
+            return new Delivery(user.remindersGoTo(), ReminderMailLayout.render(
+                    found.withOff(new Link(words.text("off.link"), site.action(token))), site.unsubscribe(token)));
+        });
     }
 }

@@ -34,7 +34,7 @@ class EveningReminder {
         Link main = plain ? new Link(words.text("open.close"), site.closeDay()) : new Link(words.text("open.log"), site.eveningLog());
         return Optional.of(new ReminderMessage(words.language(), words.text("subject.evening"),
                 words.text("hello", "name", user.getFullName()), Line.of(words.text(plain ? "evening.plain" : "evening.verse")),
-                List.of(), main, words.text("off.note"), new Link(words.text("off.link"), site.account())));
+                List.of(), main, words.text("off.note"), null));
     }
 
     private boolean answered(Long userId, LocalDate today) {
