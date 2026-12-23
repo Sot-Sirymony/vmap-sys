@@ -10,7 +10,8 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { MoreHorizontal } from 'lucide-react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { getAiStatus } from '../api/aiApi';
 import { addPlanDraft, discardPlanDraft, getPlanCapacity, getPlanDraft, savePlanDraft } from '../api/aiPlanApi';
 import { listDreams, updateDream } from '../api/dreamApi';
@@ -76,6 +77,24 @@ const ASSISTANT_SECTION: Record<BuilderStage, AssistantSection> = {
 /** V35 (D-35-5): the stages a link can open; V53 (FR-53-01) maps old names to the six. */
 const OPENABLE_STAGES: PlanStage[] = ['CLARIFY', 'INNER', 'GOALS', 'STEPS', 'DATES', 'DREAM', 'TASKS', 'WHEN', 'SCHEDULE', 'REVIEW'];
 
+const AI_NOTE_KEY = 'vms.build.aiOffNoteSeen';
+
+function aiNoteSeen(): boolean {
+  try {
+    return globalThis.sessionStorage?.getItem(AI_NOTE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markAiNoteSeen() {
+  try {
+    globalThis.sessionStorage?.setItem(AI_NOTE_KEY, '1');
+  } catch {
+    // Private mode: the note simply shows again.
+  }
+}
+
 export function PlanBuilderPage() {
   const { dreamId } = useParams();
   // V35 (D-35-5): the Plan checklist opens the builder at a stage; only the shown stage changes, never the draft.
@@ -108,6 +127,11 @@ export function PlanBuilderPage() {
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const isPhone = useMediaQuery('(max-width:599.95px)');
+  // V86 (FR-86-17): the "AI suggestions are off" note shows once per visit on a phone.
+  const [aiNoteOnce] = useState(() => !aiNoteSeen());
+  const [aiNoteWhy, setAiNoteWhy] = useState(false);
+  useEffect(() => markAiNoteSeen(), []);
   const [addedGoals, setAddedGoals] = useState<string[]>([]);
   const [resumed, setResumed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -471,11 +495,16 @@ export function PlanBuilderPage() {
         </>
       ) : undefined}
     >
-      <Breadcrumbs crumbs={[
-        { label: tr('All dreams'), to: '/vision-map' },
-        { label: dream.title, to: `/dreams/${dream.id}` },
-        { label: tr('Build my plan') },
-      ]} />
+      {/* V86 (FR-86-17): on a phone the breadcrumb is one line back; the dream's name is the subtitle. */}
+      {isPhone ? (
+        <Link className="crumbs-back" to="/vision-map"><span aria-hidden="true">‹ </span>{tr('All dreams')}</Link>
+      ) : (
+        <Breadcrumbs crumbs={[
+          { label: tr('All dreams'), to: '/vision-map' },
+          { label: dream.title, to: `/dreams/${dream.id}` },
+          { label: tr('Build my plan') },
+        ]} />
+      )}
       <PlanAssistantProvider token={token ?? ''} surface="BUILDER" dreamId={dream.id} current={currentTopic} version={savedVersion}
         onDraftChange={(assistantChange) => change((current) => applyAssistantChange(current, assistantChange))}
         onDreamSaved={setDream}>
@@ -489,7 +518,12 @@ export function PlanBuilderPage() {
             key: 'session',
             text: tr('This plan session has used its {limit} AI requests. Keep building with the questions at each stage, or add your plan to start a new session.', { limit: session.limit }),
           },
-          !aiAvailable && { key: 'ai-off', text: tr('AI suggestions are off. You can still build your plan step by step with the questions at each stage.') },
+          // V86 (FR-86-17): on a phone the note is one line with Why?, shown once per visit.
+          !aiAvailable && (!isPhone || aiNoteOnce) && {
+            key: 'ai-off',
+            text: isPhone && !aiNoteWhy ? tr('AI suggestions are off.') : tr('AI suggestions are off. You can still build your plan step by step with the questions at each stage.'),
+            action: isPhone && !aiNoteWhy ? <Button variant="text" onClick={() => setAiNoteWhy(true)}>{tr('Why?')}</Button> : undefined,
+          },
         ]} />
         <Box ref={stageTop} sx={{ scrollMarginTop: 80, display: 'grid', gap: 1 }}>
           <BuilderStepper stage={stage} marks={marks} onChoose={goTo} />

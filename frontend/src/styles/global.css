@@ -7560,6 +7560,23 @@ button.phone-card-title:focus-visible {
     min-height: 44px;
   }
 
+  /* FR-86-20: every control in the main area is 44 px; inline links in a sentence stay as they are. */
+  .page-section .MuiSelect-select.MuiSelect-select {
+    box-sizing: border-box;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .page-section .MuiChip-clickable {
+    height: 44px;
+    border-radius: var(--radius-pill);
+  }
+
+  .page-section button:not(.MuiButtonBase-root) {
+    min-height: 44px;
+  }
+
   .today-row-line {
     margin-top: -6px;
   }
@@ -7572,4 +7589,29 @@ button.phone-card-title:focus-visible {
   }
 
 
+}
+
+/* FR-86-16 to FR-86-18: Build my plan on a phone. */
+.crumbs-back > span {
+  margin-right: 4px;
+}
+
+.crumbs-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--font-body-sm);
+}
+
+.builder-dots {
+  scrollbar-width: none;
+}
+
+.builder-dots::-webkit-scrollbar {
+  display: none;
+}
+
+.builder-dots > li > .MuiButton-root {
+  min-height: 44px;
 }

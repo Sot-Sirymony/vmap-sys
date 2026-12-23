@@ -43,8 +43,10 @@ export function BuilderStepper({ stage, marks, onChoose }: {
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const index = STAGES.findIndex((item) => item.id === stage);
   return (
-    <Box component="nav" aria-label={tr('Stages')}>
-      <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', gap: phone ? 0.75 : 1, flexWrap: 'wrap', alignItems: 'stretch' }}>
+    <Box component="nav" aria-label={tr('Stages')} sx={{ minWidth: 0 }}>
+      {/* V86 (FR-86-16): seven 44 px dots on one line; at 320 px the line scrolls inside itself. */}
+      <Box component="ol" className={phone ? 'builder-dots' : undefined}
+        sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', gap: phone ? 0.25 : 1, flexWrap: phone ? 'nowrap' : 'wrap', alignItems: 'stretch', overflowX: phone ? 'auto' : undefined }}>
         {STAGES.map((item, position) => {
           const current = item.id === stage;
           const mark = marks[item.id];
@@ -54,7 +56,7 @@ export function BuilderStepper({ stage, marks, onChoose }: {
               {phone ? (
                 <MuiButton aria-current={current ? 'step' : undefined} aria-label={label} onClick={() => onChoose(item.id)}
                   variant={current ? 'contained' : 'outlined'} size="small"
-                  sx={{ minWidth: 36, width: 36, height: 36, borderRadius: '50%', p: 0, borderColor: markColor(mark) }}>
+                  sx={{ minWidth: 44, width: 44, height: 44, borderRadius: '50%', p: 0, borderColor: markColor(mark) }}>
                   {mark.state === 'done' && !current ? '✓' : position + 1}
                 </MuiButton>
               ) : (
