@@ -109,7 +109,7 @@ const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 /** The two actions a title joins with "and" ("Call the bank and book a visit"), or null. */
 export function twoActions(title: string): [string, string] | null {
-  for (const match of title.matchAll(/\s+(?:and then|and)\s+/giu)) {
+  for (const match of title.matchAll(/\s(?:and then|and)\s/giu)) {
     const [left, right] = [title.slice(0, match.index).trim(), title.slice(match.index + match[0].length).trim()];
     if (EN_ACTIONS.has(firstWord(left)) && EN_ACTIONS.has(firstWord(right))) {
       return [left, upperFirst(right)];

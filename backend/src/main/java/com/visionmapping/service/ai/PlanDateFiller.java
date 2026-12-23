@@ -199,7 +199,10 @@ final class PlanDateFiller {
         }
         LocalDate known = goalFloors.get(raise);
         goalFloors.put(raise, known == null || floor.isAfter(known) ? floor : known);
-        return set(raise, goalFloors.get(raise)) | set(item, floor);
+        // Both dates are set, whichever of them changes.
+        boolean goalMoved = set(raise, goalFloors.get(raise));
+        boolean itemMoved = set(item, floor);
+        return goalMoved || itemMoved;
     }
 
     private static boolean set(Node item, LocalDate date) {

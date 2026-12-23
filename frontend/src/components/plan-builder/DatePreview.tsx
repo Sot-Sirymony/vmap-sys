@@ -25,7 +25,7 @@ type Args = {
   saveDraft: () => Promise<void>;
 };
 
-type Confirm = { date: string; then?: DateProposal };
+type Confirm = { date: string; proposal?: DateProposal };
 
 /**
  * V76 (FR-76-32, FR-76-33, FR-76-38): dates the server proposes, shown old to
@@ -76,16 +76,16 @@ export function useDateProposal({ onChange, token, dreamId, dreamDate, onMoveDre
   function apply(answer: DateProposal) {
     setProposal(null);
     if (answer.dreamDate) {
-      setConfirm({ date: answer.dreamDate, then: answer });
+      setConfirm({ date: answer.dreamDate, proposal: answer });
     } else {
       put(answer.changes);
     }
   }
 
-  async function moveDream({ date, then }: Confirm) {
+  async function moveDream({ date, proposal: waiting }: Confirm) {
     setConfirm(null);
     if (await onMoveDreamDate(date)) {
-      put(then?.changes ?? [], dreamDate);
+      put(waiting?.changes ?? [], dreamDate);
     }
   }
 
