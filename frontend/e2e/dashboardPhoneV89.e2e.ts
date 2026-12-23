@@ -227,6 +227,19 @@ for (const interfaceStyle of ['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER']) {
   });
 }
 
+test('every link reads with the violet and teal accents, on a phone and with a mouse (NFR-89-02)', async ({ browser }) => {
+  for (const themeAccent of ['VIOLET', 'TEAL']) {
+    await api(seed.token, '/preferences/appearance', 'PUT', { interfaceStyle: 'MODERN', themeMode: 'LIGHT', themeAccent, reduceMotion: true });
+    for (const width of [360, 1280]) {
+      const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: width < 600, isMobile: width < 600 });
+      const page = await context.newPage();
+      await open(page);
+      await expectNoAccessibilityViolations(page);
+      await context.close();
+    }
+  }
+});
+
 // Last, because it changes the sample plan the tests above measure.
 test.describe('the tick', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });

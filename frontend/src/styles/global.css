@@ -7652,7 +7652,7 @@ button.phone-card-title:focus-visible {
   width: 20px;
   height: 20px;
   border: 1.5px solid var(--border-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   transition: border-color var(--motion-fast) var(--motion-ease);
 }
 
@@ -7678,11 +7678,9 @@ button.phone-card-title:focus-visible {
 }
 
 .dash-reminder-line b {
-  color: var(--primary);
+  /* Not the accent: teal is too light on the page background. */
+  color: var(--text-primary);
   font-weight: 600;
-}
-
-.dash-reminder-line:hover b {
   text-decoration: underline;
 }
 
