@@ -92,6 +92,19 @@ export function TodayRow({
   const details = item.details;
   const why = !done && group === 'focus' && showWhy ? whyLine(item) : '';
   const early = group === 'comingUp';
+  const blockedRow = !done && (group === 'stuck' || item.status === 'BLOCKED');
+  // V86 (FR-86-14): on a phone one line in words says when, how late, how important, and the state.
+  const dueWords = item.dueDate === today ? tr('Due today')
+    : item.dueDate && !late ? tr('Due {date}', { date: dayText(item.dueDate, 'short') }) : '';
+  const phoneLine = [
+    dueWords,
+    late,
+    tr(priorityLabels[item.priority]),
+    statusShown ? tr(workStatusLabels[item.status]) : '',
+    group === 'inProgress' ? tr('{percent}% done', { percent: Math.round(Number(item.progressPercent ?? 0)) }) : '',
+    group === 'waiting' && details?.followUpDate ? tr('Follow up {date}', { date: dayText(details.followUpDate, 'short') }) : '',
+    ownerShown ? item.owner : '',
+  ].filter(Boolean).join(' · ');
 
   const close = () => {
     setAnchor(null);
@@ -104,6 +117,13 @@ export function TodayRow({
     { key: 'week', label: tr('Move to next week'), run: () => onMove(item, nextMondayIso(today)) },
     { key: 'pick', label: tr('Move to… pick a date'), run: () => setPicking(true) },
     ...(!moveOnly && item.status !== 'BLOCKED' ? [{ key: 'blocked', label: tr("I'm blocked"), run: () => onBlocked(item) }] : []),
+    // V86 (FR-86-15): on a phone the row's buttons are in ⋮, so the row stays one line.
+    ...(phone && blockedRow ? [
+      ...(onGetHelp ? [{ key: 'help', label: tr(STUCK_ACTIONS.getHelp), run: () => onGetHelp(item) }] : []),
+      ...(onBreakDown && item.kind === 'TASK' ? [{ key: 'break', label: tr(STUCK_ACTIONS.breakDown), run: () => onBreakDown(item) }] : []),
+      ...(onUnblock ? [{ key: 'unblock', label: tr(STUCK_ACTIONS.unblock), run: () => onUnblock(item) }] : []),
+    ] : []),
+    ...(phone && !done && group === 'waiting' && onFollowUp ? [{ key: 'follow', label: tr('Follow up'), run: () => onFollowUp(item) }] : []),
     { key: 'open', label: tr('Open details'), run: () => onOpen(item) },
   ];
   const choose = (choice: Choice) => {
@@ -130,13 +150,14 @@ export function TodayRow({
           sx={{ width: 44, height: 44 }}
           slotProps={{ input: { 'aria-label': tr('Complete {title}', { title: item.title }) } }}
         />}
-        <Box sx={{ flex: 1, minWidth: 0, pt: 0.75 }}>
+        <Box sx={{ flex: 1, minWidth: 0, pt: phone ? 0 : 0.75 }}>
           <Box
             component="button"
             type="button"
             onClick={() => onOpen(item)}
             sx={{
               all: 'unset', cursor: 'pointer', fontWeight: 600, fontSize: 'var(--font-body-sm)', overflowWrap: 'anywhere',
+              ...(phone ? { display: 'flex', alignItems: 'center', minHeight: 44, boxSizing: 'border-box', py: 0.5 } : {}),
               textDecoration: done ? 'line-through' : 'none', color: done ? 'text.secondary' : 'text.primary',
               '&:hover': { textDecoration: 'underline' },
               '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
@@ -144,12 +165,15 @@ export function TodayRow({
           >
             {item.title}
           </Box>
-          <Typography variant="caption" color="text.secondary" component="div">
+          {phone && !done && (
+            <Typography variant="caption" color="text.secondary" component="div" className="today-row-line">{phoneLine}</Typography>
+          )}
+          {!phone && <Typography variant="caption" color="text.secondary" component="div">
             {item.kind === 'STEP' ? tr('Step') : tr('Task')} {item.code}
             {ownerShown ? ` · ${item.owner}` : ''}
             {item.dreamId ? <> · <Link to={`/dreams/${item.dreamId}`}>{item.dreamTitle}</Link></> : null}
-          </Typography>
-          {!done && (
+          </Typography>}
+          {!done && !phone && (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 0.5 }}>
               <PriorityBadge priority={tr(priorityLabels[item.priority])} />
               {late && <TintedChip label={late} hue={statusColors.WAITING} />}
@@ -168,29 +192,29 @@ export function TodayRow({
               )}
             </Box>
           )}
-          {why && (
+          {why && !phone && (
             <Typography variant="caption" component="div" sx={{ mt: 0.5, overflowWrap: 'anywhere' }} data-testid="why-line">
               <Link to={`/dreams/${item.dreamId}`}>{why}</Link>
             </Typography>
           )}
           {/* V71 (FR-71-14): every blocked row offers the same actions, in any group. */}
-          {!done && (group === 'stuck' || item.status === 'BLOCKED') && (
+          {blockedRow && (
             <Box sx={{ mt: 0.5 }} data-testid="stuck-actions">
               {details?.blockerReason && (
-                <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{details.blockerReason}</Typography>
+                <Typography variant="body2" className={phone ? 'today-row-clamp' : undefined} sx={{ overflowWrap: 'anywhere' }}>{details.blockerReason}</Typography>
               )}
               {details && details.helpers > 0 && (
                 <Typography variant="caption" color="text.secondary" component="div">
                   {tr(details.helpers === 1 ? '1 helper · {asked} asked' : '{count} helpers · {asked} asked', { count: details.helpers, asked: details.helpersAsked })}
                 </Typography>
               )}
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+              {!phone && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
                 {onGetHelp && <Button variant="secondary" disabled={busy} onClick={() => onGetHelp(item)}>{tr(STUCK_ACTIONS.getHelp)}</Button>}
                 {onBreakDown && item.kind === 'TASK' && (
                   <Button variant="text" disabled={busy} onClick={() => onBreakDown(item)}>{tr(STUCK_ACTIONS.breakDown)}</Button>
                 )}
                 {onUnblock && <Button variant="text" disabled={busy} onClick={() => onUnblock(item)}>{tr(STUCK_ACTIONS.unblock)}</Button>}
-              </Box>
+              </Box>}
             </Box>
           )}
           {!done && group === 'waiting' && (
@@ -198,13 +222,13 @@ export function TodayRow({
               {details?.nextAction && (
                 <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{tr('Next: {action}', { action: details.nextAction })}</Typography>
               )}
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+              {!phone && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
                 {onFollowUp && <Button variant="secondary" disabled={busy} onClick={() => onFollowUp(item)}>{tr('Follow up')}</Button>}
                 <Button variant="text" disabled={busy} onClick={openMenu}>{tr('Still waiting → Move')}</Button>
-              </Box>
+              </Box>}
             </Box>
           )}
-          {!done && early && !moveOnly && (
+          {!done && early && !moveOnly && !phone && (
             <Box sx={{ mt: 0.5 }}>
               <Button variant="text" disabled={busy} onClick={() => onStart(item)}>{tr('Start early')}</Button>
             </Box>

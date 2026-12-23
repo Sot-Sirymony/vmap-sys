@@ -7483,3 +7483,93 @@ button.phone-card-title:focus-visible {
     background: var(--style-inset-bg);
   }
 }
+
+/* FR-86-12 to FR-86-15: Today on a phone. */
+@media (max-width: 599.95px) {
+  .page-heading > div:first-child:has(> .page-heading-title-row) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+.page-heading-title-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 599.95px) {
+  .today-summary p {
+    column-gap: 2px !important;
+    align-items: center;
+  }
+
+  .today-summary p > button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  .today-summary p > button:first-child {
+    padding-left: 0;
+  }
+
+  .today-dream-head {
+    list-style: none;
+    margin: 4px 0 0;
+    font-size: var(--font-caption);
+    font-weight: 600;
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .today-dream-head a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+  }
+
+  /* Seven days fit at 44 px each on a 320 px screen. */
+  [data-testid='week-strip'] > .MuiCardContent-root {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  [data-testid='week-strip'] ul {
+    gap: 0 !important;
+  }
+
+  [data-testid='week-strip'] li > button {
+    min-width: 44px;
+  }
+
+  .page-section .MuiButton-root,
+  .page-section .MuiInputBase-root:not(.MuiInputBase-multiline) {
+    min-height: 44px;
+  }
+
+  .page-section .MuiInputBase-root:not(.MuiInputBase-multiline) > input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .today-row-line {
+    margin-top: -6px;
+  }
+
+  .today-row-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+
+}

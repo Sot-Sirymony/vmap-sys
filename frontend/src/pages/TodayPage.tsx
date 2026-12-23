@@ -38,6 +38,7 @@ import { DayLoad } from '../components/today/DayLoad';
 import { DayGroup } from '../components/today/DayGroup';
 import { DaySummary } from '../components/today/DaySummary';
 import { HabitsBlock } from '../components/today/HabitsBlock';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
 import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
@@ -46,8 +47,7 @@ import { TomorrowPanel } from '../components/today/TomorrowPanel';
 import {
   addDaysIso, catchUpItems, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf,
   offerCatchUp, planInviteHidden,
-  type DayGroupName,
-} from '../components/today/todayModel';
+  type DayGroupName, whyLine } from '../components/today/todayModel';
 import { WeekStrip } from '../components/today/WeekStrip';
 import { WeekTopThree } from '../components/today/WeekTopThree';
 import { useTodayDay } from '../components/today/useTodayDay';
@@ -93,6 +93,10 @@ export function TodayPage() {
   const followUps = useFollowUps(token);
   const drawer = usePlanRecordDrawer(() => void day.load());
   const [hidden, setHidden] = useState<string[]>(() => hiddenNotices(date));
+  // V86 (FR-86-12, D-86-3): on a phone the reminders fold into one line under Focus.
+  const isPhone = useMediaQuery('(max-width:599.95px)');
+  const [dailyLogShown, setDailyLogShown] = useState(false);
+  const [remindersOpen, setRemindersOpen] = useState(false);
   const [unreadComments, setUnreadComments] = useState(0);
   const [slipping, setSlipping] = useState(0);
   const [aiOn, setAiOn] = useState(false);
@@ -270,6 +274,24 @@ export function TodayPage() {
     onFollowUp: followUp,
     onBreakDown: breakDown,
   };
+  /**
+   * V86 (FR-86-14): on a phone the dream, and on Focus its why, show once as a heading
+   * over that dream's rows instead of on every row.
+   */
+  const renderRows = (items: DailyPlanItem[], group: DayGroupName) => {
+    if (!isPhone) return items.map((item) => renderRow(item, group));
+    return items.flatMap((item, index) => {
+      const row = renderRow(item, group);
+      if (!item.dreamId || !item.dreamTitle || items[index - 1]?.dreamId === item.dreamId) return [row];
+      const heading = (group === 'focus' && shows('WHY') && whyLine(item)) || item.dreamTitle;
+      return [
+        <li key={`dream-${item.dreamId}-${itemKey(item)}`} className="today-dream-head">
+          <Link to={`/dreams/${item.dreamId}`}>{heading}</Link>
+        </li>,
+        row,
+      ];
+    });
+  };
   const renderRow = (item: DailyPlanItem, group: DayGroupName) => (
     <TodayRow key={itemKey(item)} item={item} today={date} userName={user?.fullName} done={group === 'doneToday'}
       group={group} showWhy={shows('WHY')} highlighted={highlight === itemKey(item) && group !== 'doneToday'}
@@ -288,8 +310,39 @@ export function TodayPage() {
   // FR-55-06: the invitation, on the first visit of a day, until a Focus is saved or Not today.
   const invite = plan && !plan.focusPlanned && focusTotal === 0 && !inviteHidden && inMotion > 0;
 
+  const reminders = plan && token ? (
+    <>
+      <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
+      <DailyLogTodayCard token={token} visible={shows('DAILY_LOG')} onShown={setDailyLogShown} />
+    </>
+  ) : null;
+  const reminderCount = notices.length + (dailyLogShown ? 1 : 0);
+  // V86 (FR-86-12, D-86-3): one folded line under Focus; the Daily Log stays mounted so it can say it is there.
+  const reminderFold = (
+    <Box className="today-reminders" sx={{ mt: 1 }}>
+      {reminderCount > 0 && (
+        <Button variant="text" aria-expanded={remindersOpen} aria-controls="today-reminders" onClick={() => setRemindersOpen((open) => !open)}>
+          {reminderCount === 1 ? tr('1 reminder') : tr('{count} reminders', { count: reminderCount })}
+        </Button>
+      )}
+      <Stack id="today-reminders" spacing={1} hidden={!remindersOpen || reminderCount === 0} sx={{ mt: 1 }}>{reminders}</Stack>
+    </Box>
+  );
+  const dayExtras = plan && token ? (
+    <>
+      <WeekTopThree items={plan.weekTopItems ?? []} onOpen={openItem} />
+      {!nothingDue && (
+        <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
+          dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
+          onMove={day.move}
+          onHoursSaved={(dailyHours) => day.setPlan((current) => (current
+            ? { ...current, load: { plannedHours: load.plannedHours, unestimated: load.unestimated, dailyHours } } : current))} />
+      )}
+    </>
+  ) : null;
+
   return (
-    <PageSection title={t('Today')} subtitle={subtitle} actions={plan ? (
+    <PageSection title={t('Today')} subtitle={subtitle} titleActions={plan ? (
       <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
         <MoreHorizontal size={ICON_SIZE.nav} />
       </IconButton>
@@ -309,8 +362,7 @@ export function TodayPage() {
             </Box>
           </Box>
 
-          <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
-          <DailyLogTodayCard token={token} visible={shows('DAILY_LOG')} />
+          {!isPhone && reminders}
 
           <Card component="section" aria-labelledby="your-day-heading">
             <CardContent>
@@ -338,17 +390,11 @@ export function TodayPage() {
                   }}>{tr('Not today')}</Button>
                 </Box>
               )}
-              <WeekTopThree items={plan.weekTopItems ?? []} onOpen={openItem} />
-              {!nothingDue && (
-                <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
-                  dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
-                  onMove={day.move}
-                  onHoursSaved={(dailyHours) => day.setPlan((current) => (current
-                    ? { ...current, load: { plannedHours: load.plannedHours, unestimated: load.unestimated, dailyHours } } : current))} />
-              )}
+              {!isPhone && dayExtras}
               {nothingDue ? (
                 <Box sx={{ mt: 1 }} data-testid="today-empty">
                   <EmptyState>{tr('Nothing is due today.')}</EmptyState>
+                  {isPhone && reminderFold}
                   {plan.nextDue ? (
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
                       <Typography variant="body2">
@@ -381,36 +427,39 @@ export function TodayPage() {
                         <Button variant="text" onClick={() => setPlanning(true)}>{tr('Change')}</Button>
                       </>
                     ) : undefined}>
-                    {groups.focus.map((item) => renderRow(item, 'focus'))}
+                    {renderRows(groups.focus, 'focus')}
                   </DayGroup>
                   {focusTotal > 0 && groups.focus.length === 0 && day.focusDone === focusTotal && (
                     <Alert severity="success" sx={{ mt: 1 }} role="status">{tr('Focus done. Anything else is a bonus.')}</Alert>
                   )}
+                  {isPhone && reminderFold}
                   <DayGroup id="today-stuck" title={tr('Stuck')} count={groups.stuck.length}>
-                    {groups.stuck.map((item) => renderRow(item, 'stuck'))}
+                    {renderRows(groups.stuck, 'stuck')}
                   </DayGroup>
                   <DayGroup id="today-waiting" title={tr('Waiting on others')} count={groups.waiting.length}>
-                    {groups.waiting.map((item) => renderRow(item, 'waiting'))}
+                    {renderRows(groups.waiting, 'waiting')}
                   </DayGroup>
                   <DayGroup id="today-late" title={tr('Late')} count={groups.late.length}>
-                    {groups.late.map((item) => renderRow(item, 'late'))}
+                    {renderRows(groups.late, 'late')}
                   </DayGroup>
                   <DayGroup id="today-due" title={tr('Due today')} count={groups.dueToday.length}>
-                    {groups.dueToday.map((item) => renderRow(item, 'dueToday'))}
+                    {renderRows(groups.dueToday, 'dueToday')}
                   </DayGroup>
                   <DayGroup id="today-in-progress" title={tr('In progress')} count={groups.inProgress.length} collapsible
                     label={tr(groups.inProgress.length === 1 ? '1 in progress' : '{count} in progress', { count: groups.inProgress.length })}>
-                    {groups.inProgress.map((item) => renderRow(item, 'inProgress'))}
+                    {renderRows(groups.inProgress, 'inProgress')}
                   </DayGroup>
                   <DayGroup id="today-coming-up" title={tr('Coming up')} count={groups.comingUp.length} collapsible
                     label={tr('{count} coming up this week', { count: groups.comingUp.length })}>
-                    {groups.comingUp.map((item) => renderRow(item, 'comingUp'))}
+                    {renderRows(groups.comingUp, 'comingUp')}
                   </DayGroup>
                 </>
               )}
               <DayGroup id="today-done" title={tr('Done today')} count={groups.doneToday.length} collapsible>
-                {groups.doneToday.map((item) => renderRow(item, 'doneToday'))}
+                {renderRows(groups.doneToday, 'doneToday')}
               </DayGroup>
+              {/* V86 (FR-86-12): on a phone the week's top 3 and the day's hours come after the lists. */}
+              {isPhone && dayExtras}
             </CardContent>
           </Card>
 
