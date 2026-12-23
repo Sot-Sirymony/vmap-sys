@@ -69,6 +69,18 @@ public class AuthSession extends BaseAuditableEntity {
     @Column(name = "sign_in_method", length = 20)
     private com.visionmapping.entity.enums.SignInOrigin signInMethod;
 
+    /** V92 (FR-92-34): when the behaviour check asked this session to verify; empty when it is not waiting. */
+    @Column(name = "behaviour_check_required_at")
+    private Instant behaviourCheckRequiredAt;
+
+    /** V92 (FR-92-35): the behaviour check does not ask this session again before this time. */
+    @Column(name = "behaviour_quiet_until")
+    private Instant behaviourQuietUntil;
+
+    /** V92 (FR-92-28, FR-92-30): when the person last verified for the behaviour check in this session. */
+    @Column(name = "behaviour_verified_at")
+    private Instant behaviourVerifiedAt;
+
     public boolean isActive(Instant now) {
         return revokedAt == null && expiresAt.isAfter(now);
     }

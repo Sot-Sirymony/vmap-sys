@@ -57,7 +57,9 @@ public record AccountExportResponse(
         // V38: every helper, archived ones included; the links are on each obstacle.
         List<HelperResponse> helpers,
         // V66 (GS-NFR-07): the personal growth records.
-        GrowthResponses.GrowthExport growth
+        GrowthResponses.GrowthExport growth,
+        // V92 (FR-92-26): the behaviour check: consent history, states, dates and the profile numbers.
+        BehaviourExport behaviourCheck
 ) {
 
     /** V21 (TF-FR-41). */

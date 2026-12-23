@@ -44,4 +44,17 @@ public class SecuritySettings extends BaseAuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by_id")
     private AppUser updatedBy;
+
+    /** V92 (FR-92-01): switch 1, the behaviour check for the whole system. Off at first. */
+    @Column(name = "behaviour_check", nullable = false)
+    private boolean behaviourCheck;
+
+    /** V92 (FR-92-02, D-92-3): switch 2, people who are not Admins may use it. Off at first. */
+    @Column(name = "behaviour_for_users", nullable = false)
+    private boolean behaviourForUsers;
+
+    /** V92 (FR-92-05): RECORD (first state) or ASK. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "behaviour_action", nullable = false, length = 10)
+    private com.visionmapping.entity.enums.BehaviourAction behaviourAction = com.visionmapping.entity.enums.BehaviourAction.RECORD;
 }

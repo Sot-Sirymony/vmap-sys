@@ -23,6 +23,7 @@ import Typography from '@mui/material/Typography';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { getSecurityAccess, updateSecurityAccess } from '../api/securityAccessApi';
 import { ClaudeConnectorAdminCard } from '../components/admin/ClaudeConnectorAdminCard';
+import { BehaviourAccessCard } from '../components/admin/BehaviourAccessCard';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -198,6 +199,9 @@ export function SecurityAccessPage() {
         )}
 
         <ClaudeConnectorAdminCard token={token} canChange={can(user, 'MANAGE_ROLES')} />
+
+        {/* V92 (FR-92-01): the behaviour check, in its own section "Checks during a session". */}
+        <BehaviourAccessCard token={token} />
 
         <CatalogueReference />
       </Stack>

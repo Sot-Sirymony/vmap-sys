@@ -25,8 +25,9 @@
 > - `versions/BRD_V24.md` (D-24-1 to D-24-6) and
 >   [BRD V91](BRD_VisionMappingManagementSystem_v91.0.0.md) (draft)
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v92.0.0 · **Status:** Draft; decisions D-92-1 to D-92-9 waiting
-> for the product owner · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v92.0.0 · **Status:** Decisions D-92-1 to D-92-9 answered by the
+> product owner (each with the recommended option); phases 2, 3, 5 and 6 built on branch `mony69-agent-2` (see the build
+> note in section 9). Phases 1, 4 and 7 need people and are not done · **Date:** 23 Dec 2026
 
 ---
 
@@ -162,15 +163,15 @@ The numbers are **targets to confirm in phase 4**, not forecasts.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-92-1 | What is behaviour used for? | **A.** An extra check after sign-in. **B.** A way to sign in. | **A**: it is too uncertain to open an account. The US guideline NIST SP 800-63B-4 also lists typing rhythm under watching a session, not under ways to sign in | |
-| D-92-2 | Which kinds? | **A.** Typing on computers, with mouse as support; no gait. **B.** Typing only. **C.** All three. | **A**; **C** cannot be done by a website in any useful way | |
-| D-92-3 | How fine is switch 2? | **A.** One switch for all people who are not Admins. **B.** A list of roles. | **A**: the request, and the same as V91 | |
-| D-92-4 | Must each person agree? | **A.** Yes: off for each person until they turn it on. **B.** On for everyone the switches allow. | **A**: this is sensitive personal data, and in some countries **B** would break the law | |
-| D-92-5 | What happens when it looks unusual? | **A.** Ask "Verify it's you"; if it fails, end that session. **B.** Only record it. **C.** End the session at once. | **A** after the test period, **B** during it; **C** would punish people for mistakes the system makes | |
-| D-92-6 | When may it go from "Only record" to "Ask"? | **A.** Only if phase 4 meets BO-92-2 and BO-92-3 with at least 10 people over 4 weeks; otherwise stop or stay on "Only record". **B.** After 4 weeks, whatever the numbers. | **A** | |
-| D-92-7 | What happens to profiles when a switch is turned off? | **A.** Collecting and checking stop at once; profiles are deleted after 30 days off. **B.** Delete at once. **C.** Keep. | **A**: a short pause does not lose the learning, and data is not kept without a use | |
-| D-92-8 | Build or buy? | **A.** Build a simple comparison. **B.** Pay an outside service. | **A**: **B** may be more accurate, but costs money and sends behaviour data to another company | |
-| D-92-9 | Order with V91? | **A.** V91 first, then V92. **B.** V92 first. **C.** V91 only; keep V92 as an idea. | **A**, or **C** if time is short | |
+| D-92-1 | What is behaviour used for? | **A.** An extra check after sign-in. **B.** A way to sign in. | **A**: it is too uncertain to open an account. The US guideline NIST SP 800-63B-4 also lists typing rhythm under watching a session, not under ways to sign in || **A** (recommended; chosen by the product owner) |
+| D-92-2 | Which kinds? | **A.** Typing on computers, with mouse as support; no gait. **B.** Typing only. **C.** All three. | **A**; **C** cannot be done by a website in any useful way || **A** (recommended; chosen by the product owner) |
+| D-92-3 | How fine is switch 2? | **A.** One switch for all people who are not Admins. **B.** A list of roles. | **A**: the request, and the same as V91 || **A** (recommended; chosen by the product owner) |
+| D-92-4 | Must each person agree? | **A.** Yes: off for each person until they turn it on. **B.** On for everyone the switches allow. | **A**: this is sensitive personal data, and in some countries **B** would break the law || **A** (recommended; chosen by the product owner) |
+| D-92-5 | What happens when it looks unusual? | **A.** Ask "Verify it's you"; if it fails, end that session. **B.** Only record it. **C.** End the session at once. | **A** after the test period, **B** during it; **C** would punish people for mistakes the system makes || **B** during the test, **A** after it (recommended; chosen by the product owner). Built with "Only record" as the first state |
+| D-92-6 | When may it go from "Only record" to "Ask"? | **A.** Only if phase 4 meets BO-92-2 and BO-92-3 with at least 10 people over 4 weeks; otherwise stop or stay on "Only record". **B.** After 4 weeks, whatever the numbers. | **A** || **A** (recommended; chosen by the product owner). "Ask to verify" is built but stays marked as waiting for phase 4 |
+| D-92-7 | What happens to profiles when a switch is turned off? | **A.** Collecting and checking stop at once; profiles are deleted after 30 days off. **B.** Delete at once. **C.** Keep. | **A**: a short pause does not lose the learning, and data is not kept without a use || **A** (recommended; chosen by the product owner) |
+| D-92-8 | Build or buy? | **A.** Build a simple comparison. **B.** Pay an outside service. | **A**: **B** may be more accurate, but costs money and sends behaviour data to another company || **A** (recommended; chosen by the product owner) |
+| D-92-9 | Order with V91? | **A.** V91 first, then V92. **B.** V92 first. **C.** V91 only; keep V92 as an idea. | **A**, or **C** if time is short || **A** (recommended; chosen by the product owner). V92 was built alongside V91 on its own branch; see the build note |
 
 ## 6. Functional Requirements
 

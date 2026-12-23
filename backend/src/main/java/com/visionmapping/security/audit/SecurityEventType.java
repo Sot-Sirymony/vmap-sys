@@ -90,5 +90,10 @@ public enum SecurityEventType {
     /** V73 (FR-73-31): a file Claude made was downloaded through its one-time link. */
     CONNECTOR_FILE_DOWNLOADED,
     /** V73 (FR-73-27): the person stopped sharing private reflections with a connected app. */
-    CONNECTOR_SCOPE_CHANGED
+    CONNECTOR_SCOPE_CHANGED,
+    // V92 FR-92-40: the behaviour check. Never a measurement, a score or a result.
+    BEHAVIOUR_CONSENT_GIVEN,
+    BEHAVIOUR_CONSENT_WITHDRAWN,
+    BEHAVIOUR_VERIFY_ASKED,
+    BEHAVIOUR_SESSION_ENDED
 }
