@@ -1688,7 +1688,8 @@ button:focus-visible,
   }
 }
 
-.page-section {
+.page-section,
+.who-can-help-section {
   display: grid;
   /* 20px in Modern and Liquid Glass, 12px in Classic (BRD 26 §3.4). */
   gap: var(--style-card-pad);
@@ -1727,18 +1728,6 @@ button:focus-visible,
   background: var(--background-subtle);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
-}
-
-.filter-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 18px;
-  background: var(--info-bg);
-  border-color: var(--info-border);
-  color: var(--info-text);
-  font-size: var(--font-body);
 }
 
 .filter-bar {
@@ -1784,18 +1773,11 @@ button:focus-visible,
   justify-content: flex-end;
 }
 
-/* Quick-add and the view switch share one row: the entry field takes the
-   slack, the switch keeps to the right — one row of chrome instead of two. */
 .list-controls {
   display: flex;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-}
-
-.list-controls .quick-add-row {
-  flex: 1 1 480px;
-  min-width: 0;
 }
 
 /* FR-20.3 collapsible filter panel. The Card supplies the surface; the inner
@@ -1904,6 +1886,99 @@ button:focus-visible,
 
 .filter-panel--compact .filter-bar--collapsed {
   display: none;
+}
+
+/* V98 (FR-98-02): the filters in use, below the toolbar, each with a button to remove it. */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 12px;
+}
+
+.filter-chips ul {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter-chips li {
+  max-width: 100%;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 32px;
+  padding-left: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--foreground);
+  font-size: var(--font-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.filter-chip > button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.filter-chip > button:hover {
+  background: var(--border-soft);
+}
+
+@media (max-width: 599.95px) {
+  .filter-chip,
+  .filter-chips .MuiButton-root {
+    min-height: 44px;
+  }
+
+  .filter-chip > button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* V98 (FR-98-04): today's top 3 as one line above the task list. */
+.top-three-toggle.MuiButtonBase-root {
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--style-radius-control);
+  font: inherit;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.top-three-toggle .filter-panel-chevron--open {
+  transform: rotate(180deg);
+}
+
+/* V98 (FR-98-06): the drag hint shares the page line below the table. */
+.table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.table-foot > .MuiTablePagination-root {
+  flex: 1 0 auto;
 }
 
 .bulk-actions-bar {
@@ -2595,6 +2670,66 @@ button:focus-visible,
 
 .empty-state--page .empty-state-body {
   max-width: 440px;
+}
+
+/* V100: the message in the place of a page that could not be opened or drawn. */
+.page-problem {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 560px;
+  padding: 32px 0;
+}
+
+.page-problem h1 {
+  margin: 0;
+  font-size: var(--font-title-panel);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.page-problem h1:focus {
+  outline: none;
+}
+
+.page-problem p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.page-problem .MuiButton-root {
+  min-height: 44px;
+}
+
+.page-problem .page-problem-reference {
+  font-size: var(--font-meta);
+}
+
+.auth-card .page-problem {
+  padding: 0;
+}
+
+/* V100 (FR-100-05): the whole app failed, so nothing here needs the theme or another file. */
+.app-problem {
+  max-width: 480px;
+  margin: 15vh auto 0;
+  padding: 24px;
+}
+
+.app-problem h1 {
+  font-size: var(--font-title-panel);
+}
+
+.app-problem button {
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary-foreground, #fff);
+  background: var(--primary, #0f6cbd);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
 }
 
 /* V99 (FR-99-25): a helper box is quiet: the surface colour and a thin line. */
@@ -6366,23 +6501,9 @@ h4 {
   color: var(--muted-foreground);
 }
 
-.journey-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  background: var(--style-inset-bg);
-  border: var(--style-card-border);
-  border-radius: var(--style-radius-card);
-}
-
-.journey-header__purpose {
-  margin: 0;
-  color: var(--text-soft);
-  font-size: var(--font-body-sm);
+/* In a page heading the row keeps the height of the buttons beside it. */
+.page-heading-actions .journey-header__actions {
+  align-self: center;
 }
 
 .journey-header__actions {
@@ -6391,7 +6512,7 @@ h4 {
   gap: 12px;
 }
 
-.journey-header__due {
+.journey-header__due.MuiLink-root {
   font-size: var(--font-body-sm);
   white-space: nowrap;
 }
@@ -7550,6 +7671,12 @@ button.phone-card-title:focus-visible {
     gap: 12px;
   }
 
+  /* The count chips scroll inside the heading (below), so neither may grow with them. */
+  .page-section--phone-compact > .page-heading,
+  .page-section--phone-compact .page-heading-summary {
+    min-width: 0;
+  }
+
   .page-section--phone-compact > .page-heading > div:first-child {
     flex: 1 1 auto;
     min-width: 0;
@@ -7656,9 +7783,6 @@ button.phone-card-title:focus-visible {
     border-radius: var(--radius-pill);
   }
 
-  .page-section--phone-compact .list-controls input,
-  .page-section--phone-compact .list-controls .MuiInputBase-root,
-  .page-section--phone-compact .list-controls .MuiButton-root,
   .page-section--phone-compact .MuiToggleButton-root,
   .page-section--phone-compact .filter-panel-toggle {
     min-height: 44px;

@@ -1,11 +1,16 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router';
 import Box from '@mui/material/Box';
+import { Loading } from '../common/Loading';
+import { PageErrorBoundary } from '../common/PageErrorBoundary';
+import { PartErrorBoundary } from '../common/PartErrorBoundary';
 import { DreamCoachLauncher } from '../ai/DreamCoachLauncher';
 import { TwoFactorRequirementGate } from '../security/TwoFactorRequirementGate';
 import { BehaviourGate } from '../security/BehaviourGate';
 import { BottomNav } from './BottomNav';
 import { GlobalShortcuts } from './GlobalShortcuts';
 import { Header } from './Header';
+import { ReleaseWatcher } from './ReleaseWatcher';
 import { Sidebar } from './Sidebar';
 import { SidebarStateProvider } from './sidebar-context';
 import { CommandPaletteProvider } from './command-palette-context';
@@ -40,6 +45,8 @@ export function AppLayout() {
         <GlobalShortcuts />
         <SystemBannerWatchers />
         <NavAttentionLoader />
+        {/* V100 (FR-100-08): loads a new release at a change of page. */}
+        <ReleaseWatcher />
         {/* V91 (FR-91-24): the one-time offer after a password sign-in. */}
         <BiometricSignInOffer />
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
@@ -48,7 +55,10 @@ export function AppLayout() {
             <SystemBanner />
             <Header />
             <Box component="main" className="page-shell" sx={{ flexGrow: 1 }}>
-              <Outlet />
+              {/* V100 (BR-100-1): the menu and top bar stay while a page loads, and when it fails. */}
+              <PageErrorBoundary>
+                <Suspense fallback={<Loading />}><Outlet /></Suspense>
+              </PageErrorBoundary>
             </Box>
           </Box>
         </Box>
@@ -58,7 +68,7 @@ export function AppLayout() {
         {/* V92 (AN-F05): the behaviour check, for people who agreed. */}
         <BehaviourGate />
         {/* V9 (AI-FR-01): the Dream Coach on every screen. */}
-        <DreamCoachLauncher />
+        <PartErrorBoundary><DreamCoachLauncher /></PartErrorBoundary>
       </CommandPaletteProvider>
     </SidebarStateProvider>
     </NextActionPromptProvider>

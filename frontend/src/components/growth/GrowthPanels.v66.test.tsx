@@ -179,6 +179,10 @@ describe('TopThreeScores (GS-FR-15, GS-FR-17)', () => {
     vi.mocked(growthApi.scoreTopItem).mockResolvedValue(top);
     renderPage(<TopThreeScores token="token" />);
     expect(await screen.findByText('Task diligence this week: 50% (1 of 2 right things finished)')).toBeInTheDocument();
+    // V98 (FR-98-04): one line until the person opens the scores.
+    expect(screen.queryByRole('group', { name: 'Quality of Call the bank' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Score today' }));
+    expect(screen.getByRole('button', { name: 'Hide the scores' })).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(within(screen.getByRole('group', { name: 'Quality of Call the bank' })).getByRole('button', { name: '4' }));
     expect(growthApi.scoreTopItem).toHaveBeenLastCalledWith('token', '2026-12-16', {
       kind: 'TASK', itemId: 4, rightThing: true, quality: 4, finished: null,
@@ -194,6 +198,7 @@ describe('TopThreeScores (GS-FR-15, GS-FR-17)', () => {
     vi.mocked(growthApi.scoreTopItem).mockRejectedValue(new Error('Not in your top 3'));
     const { unmount } = renderPage(<TopThreeScores token="token" />);
     expect(await screen.findByText('Task diligence this week: not scored yet')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Score today' }));
     await userEvent.click(within(screen.getByRole('group', { name: 'Right thing?' })).getByRole('button', { name: 'Yes' }));
     expect(await screen.findByText('Not in your top 3')).toBeInTheDocument();
     unmount();

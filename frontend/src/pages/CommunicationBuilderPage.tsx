@@ -10,7 +10,6 @@ import { FollowUpsDueTab, type NewFollowUp } from '../components/communication/F
 import { MessageFormFields } from '../components/communication/MessageFormFields';
 import { useMessageForm, type MessageTextField } from '../components/communication/useMessageForm';
 import { progressLine } from '../utils/messageTemplates';
-import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import {
@@ -29,25 +28,24 @@ import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
-import { JourneyHeader } from '../components/support/JourneyHeader';
+import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { showDay } from '../components/support/storyLine';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
 import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, Dream, Goal, NewMessageDraft, Partner, TaskItem, VisionStep } from '../types/vision';
 import { communicationStatusLabels } from '../utils/enumLabels';
+import { idOf, oneOf } from '../utils/listFilters';
 import { PageSection } from './PageSection';
 import { currentLanguage, tr } from '../i18n/translate';
 import { draftOutreach } from '../api/aiDailyApi';
@@ -62,6 +60,9 @@ const LINK_FILL: [string, MessageTextField][] = [
   ['obstacleId', 'relatedObstacleId'], ['helperId', 'relatedHelperId'], ['subject', 'subject'],
 ];
 
+/** The columns the server can sort messages by. */
+const SORTABLE = ['subject', 'audience', 'status', 'followUpDate'];
+
 export function CommunicationBuilderPage() {
   const { token, user } = useAuth();
   // V38.10: the message a new task or step is being made for.
@@ -72,25 +73,25 @@ export function CommunicationBuilderPage() {
   const navigate = useNavigate();
   // Messages are paged and sorted by the server, so the table only renders what
   // the current request returned.
-  const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [sort, setSort] = useState('id,desc');
   const [totalRows, setTotalRows] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  // Search and the filters both run on the server, so they span every page.
-  const [searchTerm, setSearchTerm] = useState('');
-  const debouncedSearch = useDebouncedValue(searchTerm);
-  const [filterPartnerId, setFilterPartnerId] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  const [partners, setPartners] = useState<Partner[]>([]);
+  // V98: in the address. Search and the filters both run on the server, so they span every page.
+  const list = useListAddress({ partnerId: idOf(partners), status: oneOf(communicationStatusLabels) });
+  const { partnerId: filterPartnerId, status: filterStatus } = list.filters;
+  const { page } = list.table;
+  const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const crud = useCrudEntity<CommunicationMessage, CommunicationMessageRequest>({
     token,
     entityLabel: 'communication messages',
     list: async (currentToken, includeArchived) => {
       const result = await listCommunicationMessages(
-        currentToken, page, rowsPerPage, includeArchived, sort, debouncedSearch, { partnerId: filterPartnerId, status: filterStatus },
+        currentToken, page, rowsPerPage, includeArchived, sort, list.settledSearch, { partnerId: filterPartnerId, status: filterStatus },
       );
       setTotalRows(result.totalElements);
+      keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
     },
     create: createCommunicationMessage,
@@ -107,7 +108,6 @@ export function CommunicationBuilderPage() {
     await crud.reload();
     await followUps.reload();
   });
-  const [partners, setPartners] = useState<Partner[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -202,7 +202,7 @@ export function CommunicationBuilderPage() {
     }
     void crud.reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, rowsPerPage, sort, debouncedSearch, filterPartnerId, filterStatus]);
+  }, [token, page, rowsPerPage, sort, list.settledSearch, filterPartnerId, filterStatus]);
 
   useEffect(() => {
     if (!token) {
@@ -218,14 +218,6 @@ export function CommunicationBuilderPage() {
       },
     );
   }, [token]);
-
-  // A filter change can shrink the result below the current page.
-  function applyFilter(setFilter: (value: string) => void) {
-    return (value: string) => {
-      setFilter(value);
-      setPage(0);
-    };
-  }
 
   async function handleAiDraft() {
     if (!token) {
@@ -397,7 +389,6 @@ export function CommunicationBuilderPage() {
   const linkedGoal = goals.find((goal) => String(goal.id) === form.values.relatedGoalId);
   const progressText = linkedTask ? progressLine(linkedTask.title, linkedTask.progressPercent)
     : progressLine(linkedGoal?.title, linkedGoal?.progressPercent);
-  const hasFilters = Boolean(searchTerm || filterPartnerId || filterStatus);
 
   return (
     // V15 (AH-FR-01): the page assistant on the Communication page.
@@ -405,14 +396,15 @@ export function CommunicationBuilderPage() {
     <PageSection
       title={tr('Communication')}
       subtitle={tr('Prepare support requests and follow-up messages.')}
+      // V98 (FR-98-05): Get help and Follow-ups due sit in the heading, as on Obstacles.
       actions={(
         <>
+          <JourneyActions token={token} reloadKey={dueReload} />
           <PageHelpButton />
           <Button type="button" onClick={openWriting}>{tr('Write a message')}</Button>
         </>
       )}
     >
-      <JourneyHeader page="communication" token={token} reloadKey={dueReload} />
       <CrudModalForm
         creating={createOpen}
         onCreatingChange={setCreateOpen}
@@ -455,21 +447,21 @@ export function CommunicationBuilderPage() {
       )}
       {tab === 'messages' && (
       <>
-      {token && <Box sx={{ my: 2 }}><PitchCoachCard token={token} /></Box>}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      {token && <DraftPriorityCard token={token} />}
-      <FilterPanel activeCount={[searchTerm, filterPartnerId, filterStatus].filter(Boolean).length}>
-        <SearchBar value={searchTerm} onChange={(value) => { setSearchTerm(value); setPage(0); }} entityLabel="messages" />
-        <FilterSelect label={tr('Partner')} value={filterPartnerId} onChange={applyFilter(setFilterPartnerId)}
-          options={optionsFromEntities(partners, (partner) => partner.name)} />
-        <FilterSelect label={tr('Status')} value={filterStatus} onChange={applyFilter(setFilterStatus)} options={optionsFromLabels(communicationStatusLabels)} />
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Message view')} />
-        <HelpWithThis area="list" label={tr('your messages')} />
-      </div>
+      <ListToolbar list={list} entityLabel="messages" results={crud.loading ? undefined : totalRows}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'partnerId', label: tr('Partner'), kind: 'choice', options: optionsFromEntities(partners, (partner) => partner.name) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(communicationStatusLabels) },
+        ]}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Message view')} />
+            <HelpWithThis area="list" label={tr('your messages')} />
+          </>
+        )}
+      />
       {viewMode === 'board' && (
         // Messages are server-paged, so the board shows the currently loaded page.
         <StatusBoard
@@ -499,8 +491,8 @@ export function CommunicationBuilderPage() {
           rows={crud.items}
           columns={columns}
           // V48 (FR-48-17): an empty list says where messages come from, with the button.
-          emptyMessage={hasFilters ? tr('No messages match these filters.') : tr('No messages yet. Messages start from a helper or partner: Write a message.')}
-          emptyAction={hasFilters ? undefined : <Button type="button" variant="secondary" onClick={openWriting}>{tr('Write a message')}</Button>}
+          emptyMessage={list.hasFilters ? tr('No messages match these filters.') : tr('No messages yet. Messages start from a helper or partner: Write a message.')}
+          emptyAction={list.hasFilters ? undefined : <Button type="button" variant="secondary" onClick={openWriting}>{tr('Write a message')}</Button>}
           rowClassName={(message) => (message.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per message on a phone.
           mobileCard={(message) => (
@@ -517,11 +509,13 @@ export function CommunicationBuilderPage() {
               <div className="support-card__actions">{renderMessageActions(message)}</div>
             </div>
           )}
+          address={list.table}
           serverPaging={{
             page, rowsPerPage, totalRows,
-            onPageChange: setPage,
-            onRowsPerPageChange: (nextRowsPerPage) => { setRowsPerPage(nextRowsPerPage); setPage(0); },
-            onSortChange: (key, direction) => { setSort(`${key},${direction}`); setPage(0); },
+            onPageChange: list.table.onPage,
+            onRowsPerPageChange: (nextRowsPerPage) => { setRowsPerPage(nextRowsPerPage); list.table.onPage(0); },
+            // The address keeps the sorting, and its change loads the list again.
+            onSortChange: () => undefined,
           }}
           selection={{
             selectedIds,
@@ -543,6 +537,9 @@ export function CommunicationBuilderPage() {
         </CardContent>
       </Card>
       )}
+      {/* V98 (FR-98-05): under the list, so that the list starts high on the page. */}
+      {token && <DraftPriorityCard token={token} />}
+      {token && <PitchCoachCard token={token} />}
       </>
       )}
       {drawer.drawer}

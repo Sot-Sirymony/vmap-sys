@@ -2119,6 +2119,41 @@ are directly below it. If the table is wider than your screen, scroll it sideway
 - **Messages.** The helpers are in one line above the message; slide the line sideways to see the rest. With AI on, **More with AI** opens
   the AI helpers.
 
+## Lists, search and unsaved text (V98)
+
+**One toolbar on every list.** Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, Who can help and Requests have the same
+line above the list: the search box, **Filters**, and **Board** or **List**. The number on **Filters** says how many are in use.
+
+**You always see why a list is short.** Each filter in use is a chip below the search box, for example "Status: In progress".
+Press its **x** to remove one, or **Clear all** to remove them all.
+
+**Your list waits for you.** The search, the filters, the sorting and the page number are in the page's address:
+
+- Open a record and press **Back**: you see the same list, at the same place.
+- Reload the page, or save it as a bookmark: the same list opens again.
+- To start from the full list, press the page's name in the menu.
+
+Because of this, the words you search for in a list also appear in your browser's history. Keep that in mind on a computer
+that other people use.
+
+**Today's top 3** on Tasks is one line. Press **Score today** to score your three tasks.
+
+## When a page cannot be opened, and new versions (V100)
+
+VMS no longer turns white when something goes wrong. The menu stays, and the place of the page says what happened.
+
+- **You are offline.** The page opens by itself when the connection is back. You can also go to another page, or back.
+- **The connection was lost,** or the page's file could not be loaded: press **Try again**.
+- **Something went wrong on this page.** Press **Try again** or **Go to Today**. If it happens again, use **Report an issue** and give
+  the reference shown.
+- **This part could not be shown.** Only one chart, window or panel failed. Press **Retry**; the rest of the page works.
+
+What you saved is safe in each case.
+
+**New versions.** When a new version of VMS comes out while you have it open, the next page you open loads it. You do not need to do
+anything. If a form is open or you have text that is not saved, VMS leaves it alone and says "A new version is ready". Save your text,
+then press **Update**.
+
 ## Archive and restore (V102)
 
 **Archive** hides a record and everything under it. Nothing is deleted. **Undo** in the message, or **Restore** later, brings all

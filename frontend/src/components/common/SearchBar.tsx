@@ -10,10 +10,11 @@ type SearchBarProps = {
   onChange: (value: string) => void;
   /** Names what is being searched, e.g. "dreams". Used for the label and placeholder. */
   entityLabel: string;
+  onBlur?: () => void;
 };
 
 /** Free-text search box for a list page. */
-export function SearchBar({ value, onChange, entityLabel }: SearchBarProps) {
+export function SearchBar({ value, onChange, entityLabel, onBlur }: SearchBarProps) {
   return (
     <TextField
       className="search-bar"
@@ -22,6 +23,7 @@ export function SearchBar({ value, onChange, entityLabel }: SearchBarProps) {
       type="search"
       value={value}
       onChange={(event) => onChange(event.target.value)}
+      onBlur={onBlur}
       placeholder={tr('Search {items}...', { items: tr(entityLabel) })}
       slotProps={{
         // On the search box itself: on TextField it would land on the outer

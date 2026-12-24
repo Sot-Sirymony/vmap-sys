@@ -43,6 +43,27 @@ Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
 
 ---
 
+## 100.0.0 — An app people can rely on (in progress; phase 2 built and verified; Khmer review and UAT to do)
+
+Implements [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v100.0.0.md) on the answers to D-100-1 to D-100-5 (all option A). Frontend only: no migration, no new
+endpoint, no new library.
+
+- **Phase 2, never a blank page (FR-100-01 to FR-100-07):** a page whose file cannot be loaded, or that fails while it is drawn, shows a
+  message in its own place with **Try again**; the menu, the top bar, Back and every other page keep working. Without a connection the
+  page opens by itself when the connection is back. A chart, window or panel that fails shows the message only there. When everything
+  fails, a simple page with **Reload** is left; it needs no other file. Failures of signed-in people reach the existing log of failed
+  requests for Admins under `page-load`, `page-draw`, `part-draw` and `app-draw`, with the kind and place of the error, never its message.
+- **Phase 2, new releases (FR-100-08 to FR-100-11):** each build has a name, in `index.html` and in the new file `/version.json`
+  (never stored, see `render.yaml`). An open tab notices a new release from a missing file or from a small check when it is used
+  again after 5 minutes. The next change of page then loads the new version. With a form open, text not saved or a save still
+  running, nothing reloads; "A new version is ready" offers **Update**. VMS reloads by itself at most once for each page and build,
+  written down before the reload, and not at all when the browser refuses to remember it.
+- The page now loads inside the menu, so opening VMS by an address shows the menu first.
+- Tests: `utils/release.test.ts`, `utils/unsavedWork.test.ts`, `utils/pageFailures.test.ts`, `PageErrorBoundary.test.tsx`,
+  `ReleaseWatcher.test.tsx`, `e2e/neverBlankV100.e2e.ts`; `docs/UAT_V100.md`, `docs/km-review-v100.csv`.
+
+---
+
 ## 99.0.0 — Shorter forms and the first minutes (phase 2 built and verified; phase 3 and UAT to do)
 
 Implements [BRD 99.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v99.0.0.md) on the answers to D-99-1 to D-99-5 (all option A). No migration, no new
@@ -72,6 +93,23 @@ endpoint, no new library.
 | Task | 14 | 5 | 1,152 → 684 px | 1,584 → 835 px |
 | Message | – | 5 | 1,111 → 759 px | 1,248 → 835 px |
 | Obstacle | – | 5 | 665 → 717 px | 783 → 835 px |
+
+---
+
+## 98.0.0 — Lists, search and unsaved text (in progress: phase 2 built; phases 3 and 4 to come)
+
+Implements [BRD 98.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v98.0.0.md) on the answers to D-98-1 to D-98-6 (all option A).
+
+- **Phase 2, one toolbar on every list (FR-98-01 to FR-98-06):** search, **Filters** with the number in use, and the view are on
+  one line. Each filter in use is a chip below it, such as "Status: In progress", with a button to remove it, and **Clear all**.
+  At 1,280 x 800 the first record starts at 490 px on Tasks (was 881), 424 on Requests (723), 446 on Goals (633) and Steps
+  (611), and 344 on Dreams and Vision Areas (550).
+- **Phase 2, lists that are remembered (FR-98-07 to FR-98-12):** search, filters, sorting and page are in the page's address on
+  Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, People, Resources and Requests. Back, Forward and a reload bring back
+  the list and the place on the page. A filter that no longer exists is left out.
+- "Today's top 3" on Tasks is one line; **Score today** opens the scores. "Get help" and "Follow-ups due" are in the page heading.
+  The assistants below a list moved from above it.
+- People can no longer be sorted by stage: the server never knew that sorting, and answered with an error.
 
 ---
 
