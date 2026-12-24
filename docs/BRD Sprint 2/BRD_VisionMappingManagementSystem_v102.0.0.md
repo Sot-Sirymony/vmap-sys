@@ -14,12 +14,12 @@
 >
 > **Checked against** `main` at `48e778c`, by **using the running app** in a browser with an example plan (1 dream,
 > 4 goals, 10 steps, 29 tasks) at 1,280 × 800 px, by counting the records on the server before and after, and by reading
-> the code. Nothing is built yet.
+> the code. Points R-1 to R-7 come from the code alone. Nothing is built yet.
 >
 > **V97** is a draft. **V98** to **V101** are approved but not built. V102 needs none of them; see section 9.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v102.0.0 · **Status:** Decisions D-102-1 to D-102-5 answered by
-> the product owner (each with option A, 24 Dec 2026); phase 2 (Restore) approved for building ·
+> the product owner (each with option A, 24 Dec 2026); **not built**, waiting for the product owner's go-ahead ·
 > **Date:** 24 Dec 2026
 
 ---
@@ -29,7 +29,7 @@
 | # | Problem found | What V102 does |
 |---|---|---|
 | P-1 | **Restore brings back only a part.** Archiving a goal also archived its 2 steps and 6 tasks. The dialog promised "Everything can be restored later". **Restore** on the goal brought back the goal alone, said "Restored.", and left the 8 other records archived | Restore brings back what was archived together, and says how much |
-| P-2 | **Archiving more offers less help.** A single task: first a question, then Undo. A goal or step with everything under it: a question, but **no Undo** | Undo after every archive |
+| P-2 | **Archiving more offers less help.** A single task: first a question, then Undo. A goal or step with everything under it: in the lists a question, but **no Undo**. On the Timeline and the Vision Map there is an Undo, but by the code it brings back only the goal | A complete Undo after every archive |
 | P-3 | **The Dashboard says all is well, the report says the opposite.** On the same plan the Dashboard shows "Blocked Tasks: All clear" and "Your map holds together". The Management report shows a goal **Off track** because of a **critical blocker** | The Dashboard shows the critical blocker first |
 | P-4 | **The Dashboard is hard to read:** 14 headings, two of them "Insights", 112 numbers, 3,310 px. "Overall progress" is 6%, and the chart "Progress trend" shows 100% | The first screen answers three questions; the rest is folded by topic |
 | P-5 | **A wrong address opens the Dashboard without a word**, and the page of a missing goal has no way on | A page that says so, with ways on |
@@ -43,13 +43,14 @@ they are still archived, and can be restored one by one.
 |---|---|---|
 | Records back after Restore of the goal in the test (1 goal, 2 steps, 6 tasks) | 1 of 9 | **9 of 9** |
 | Actions to bring back all nine today | 6 (each task, which also brings back its step and goal) | **1** |
-| Undo after archiving a goal or step | No | **Yes** |
+| Undo after archiving a goal or step | None in the lists, incomplete on the Timeline | **Complete, everywhere** |
 | Critical blocker visible on the first screen of the Dashboard | No | **Yes** |
 | Height of the Dashboard on opening, computer | 3,310 px | **at most 1,600 px** |
 
 "After" is what the requirements ask for. It was not tried in the browser.
 
-**The product owner chose option A for every decision on 24 Dec 2026** and gave the go-ahead for phase 2 (Restore).
+**The product owner chose option A for every decision on 24 Dec 2026.** Building has not been approved yet. Phase 2
+(Restore) is recommended as the first to build.
 
 **About further documents:** V98 to V102 now hold 26 decisions and 14 building phases. V102 is meant as the **last one before
 building**. It is advised not to write a V103 before phase 2 of V100, V101 and V102 is in use.
@@ -68,14 +69,27 @@ Test: on Goals, archive "Learn two AI research tools…", show archived, choose 
 The goal came back with "0 of 0 steps" and the message "Restored.".
 
 In the code, restoring a step or task also brings back what stands **above** it (FR-PRG-05). Nothing brings back what
-stands **below**. V70 does not say that Restore leaves out the lower levels, and all dialogs say the opposite
+stands **below**. A note in the code of the tree (V38.15) and one in the lists (FR-29.3) show that this was known, but
+no page tells the person. V70 does not say that Restore leaves out the lower levels, and all dialogs say the opposite
 ("Everything can be restored later with 'Show archived'"). By the code, the same happens for vision areas, dreams and
 steps; only the goal was tried.
 
 VMS does not store which records were archived together. A record archived earlier for another reason can therefore not
 be told apart from the ones that went with the goal.
 
-Also seen:
+**More about Restore, from reading the code (not tried in the browser):**
+
+| ID | Found | Effect |
+|---|---|---|
+| R-1 | The **Undo** after archiving on the Timeline, and on the overview of dreams on the Vision Map, uses the same Restore | Undo looks complete, but the lower levels stay archived |
+| R-2 | A vision area or dream comes back as **Paused**, because its status before is not kept | An active dream is silently paused |
+| R-3 | Archiving a step can also archive the partner it created. Restore does not bring that partner back | The partner stays hidden |
+| R-4 | The reason for archiving is deleted on Restore | Right, but an Undo of the Restore cannot bring it back |
+| R-5 | `undo_change` and `restore_item` of the connector for Claude use the same Restore, while the answer to an archive says "restore_item brings it back" | Claude tells people that all is back |
+| R-6 | A Streamline review already brings back the tasks of a deleted step, with a list of its own | The right behaviour exists in one place; the new rule must not restore twice there |
+| R-7 | On Today, **Catch up** archives a step or task without naming its tasks | Must get the same message and Undo |
+
+Also seen in the browser:
 
 | Place | Result |
 |---|---|
@@ -180,8 +194,9 @@ cannot see these rules.
 ### Constraints
 
 - The stack does not change. No new library.
-- **One small migration is expected:** a mark on each archived record that says with which others it was archived. Its
-  number is the next free one at the time of merging.
+- **One small migration is expected**, with two optional columns: a mark on each archived record that says with which
+  others it was archived, and for vision areas and dreams the status before. Its number is the next free one at the time
+  of merging (V180 today).
 - Records archived before V102 have no such mark.
 - Existing calls of the API go on working (API version 1).
 - New-code coverage at least 80%.
@@ -210,11 +225,16 @@ The requirements are written for option A of every decision.
 | FR-102-04 | Restore on one step or task of a group brings back that record, what stood under it in the group, and the records above it, not the rest of the group. The message says how many are still archived, with **Restore all**. |
 | FR-102-05 | The message says what came back: "Restored: 1 goal, 2 steps, 6 tasks." |
 | FR-102-06 | "Archived." has **Undo** in every place, also for vision areas, dreams, goals, steps and a selection of several. Undo does the same as Restore on the whole group. |
-| FR-102-07 | Status, progress, dates, order, links to obstacles and partners, and the ideal partner profile are after Restore as before. Progress above is calculated again. |
+| FR-102-07 | Status, progress, dates, order, links to obstacles and partners, and the ideal partner profile are after Restore as before. Progress above is calculated again. A vision area or dream gets back its status from before; it comes back as Paused only when that status is not known (R-2). |
 | FR-102-08 | For records without a group mark, Restore asks as in D-102-3. The same question is offered once on an active goal, step or dream that has archived records under it: "6 archived tasks are under this step. Look at them". |
 | FR-102-09 | With one press on **Archive** a single task is archived without a question, because Undo exists. Records with others under them keep the question with the numbers. |
 | FR-102-10 | Delete permanently names the record and says how many goals, steps and tasks go with it, archived ones included. It stands apart from Restore in the menu. |
-| FR-102-11 | Restore through the connector for Claude follows the same rules and says the same numbers. |
+| FR-102-11 | Restore through the connector for Claude follows the same rules and says the same numbers. For records without a mark it does not decide: it answers with the numbers, and asks Claude to ask the person first. |
+| FR-102-26 | A partner that was archived together with the step that created it belongs to the group and comes back with it (R-3). |
+| FR-102-27 | "Restored: …" has **Undo**. It archives again exactly the records that came back, with the same groups and reasons, also those above. |
+| FR-102-28 | Every place uses the same way to archive, undo and restore: the lists, the tree and its selection, the Timeline, the overview of dreams, the page of a record, Catch up on Today, Streamline reviews and the connector (R-1, R-5 to R-7). |
+| FR-102-29 | When several records are archived at once, each keeps its own group, and Undo brings back all of them. |
+| FR-102-30 | When a record was moved to another parent, merged by Streamline or changed after it was archived, Restore keeps the later change and brings it back in its present place. |
 
 ### 6.2 WP2 One truth
 
@@ -270,8 +290,10 @@ The requirements are written for option A of every decision.
 
 | Item | Change |
 |---|---|
-| Database | One new, optional column for the group on vision areas, dreams, goals, steps and tasks. Existing rows stay empty |
-| Server | Restore of a group; numbers in the answer of archive and restore; one rule for blocked and off track |
+| Database | An optional column for the group on vision areas, dreams, goals, steps, tasks and partners; an optional column for the status before on vision areas and dreams. Existing rows stay empty; no data is changed |
+| Server, existing calls | Archive (`DELETE /{id}`, `POST /{id}/archive`) and Restore (`POST /{id}/restore`) keep their address and their empty answer (204). Restore brings back the group. For old records it brings back only the record, unless `includeBelow=true` is sent |
+| Server, new calls | `GET /{id}/restore-impact` for the five kinds: how many records come back with it, and how many others under it stay archived. It is the counterpart of `archive-impact` |
+| Server, rules | One rule for blocked and off track |
 | Browser | Messages, dialogs, Dashboard, not-found page |
 | Baselines | `openapi.json`, `mcp.json` and the contract snapshot are made again |
 
@@ -284,6 +306,17 @@ An older record without a mark:
 > **Restore "Learn two AI research tools…"**
 > 2 steps and 6 tasks under this goal are archived too. Restore them as well?
 > **[Restore all]** [Only the goal]
+
+### How the group works
+
+| Action | Group mark |
+|---|---|
+| Archive goal G with steps S1, S2 and their tasks | G, S1, S2 and all their open tasks get the same new mark |
+| Task T was archived last week | T keeps its own, older mark |
+| Restore G | Everything with the mark of G comes back; T stays archived |
+| Restore only a task of S1 | The task, S1 and G come back. S2 and the other tasks stay archived with their mark; **Restore all** brings them back |
+| Archive G again | A new mark for what is open; S2 and the other tasks keep the older one |
+| Restore G after that | What came with the new mark. For the rest VMS asks as in D-102-3 |
 
 ## 8. User Acceptance Criteria
 
@@ -302,6 +335,12 @@ An older record without a mark:
 | AC-102-11 | Every figure of today's Dashboard is still there, except the second trend chart. |
 | AC-102-12 | A wrong address tells me so and offers a way on. |
 | AC-102-13 | I read "1 goal" and "3 goals", never "goal(s)". |
+| AC-102-14 | I archive a goal on the Timeline and press Undo: its steps and tasks are back too. |
+| AC-102-15 | I archive an active dream and restore it: it is active, not paused. |
+| AC-102-16 | I archive a step together with the partner it created, and restore it: the partner is back. |
+| AC-102-17 | I restore a goal by mistake and press Undo: exactly the same records are archived again. |
+| AC-102-18 | I ask Claude to restore a goal: it tells me the right numbers, and VMS shows the same. |
+| AC-102-19 | Restoring a step inside a Streamline review works as before. |
 
 ## 9. Project Timeline and Deliverables
 
@@ -337,14 +376,17 @@ V97 is small and fits anywhere after its decisions. After order 3 a short round 
 
 | Phase | Files |
 |---|---|
-| 2 | A migration; the archive cascade and the `restore…` methods of `GoalService`, `VisionStepService`, the dream, vision area and task services; `tree/archiveMessages.ts`, `useTimelineActions.tsx`, and the pages with their own archive texts (Vision Areas, Dreams, Goals, Steps, dream page) |
+| 2, server | A migration; `ArchiveCascade.java`; the entities `VisionArea`, `Dream`, `Goal`, `VisionStep`, `TaskItem`, `Partner`; the archive and restore methods of `VisionAreaService`, `DreamService`, `GoalService`, `VisionStepService`, `TaskItemService` and their controllers; `StreamlineReviewService`, `StreamlineBatchService`; `McpArchiveTools`, `ConnectorUndoService` |
+| 2, browser | `useCrudEntity.ts`, `useTimelineActions.tsx`, `tree/useTreeMutations.ts`, `tree/TreeSelectionBar.tsx`, `tree/archiveMessages.ts`, `RecordDetail.tsx`, `TodayPage.tsx`; one shared text in place of the copies on Vision Areas, Dreams, Goals, Steps and the dream page |
 | 3 | `DashboardService`, `DashboardAttention` and the services of the report; `KpiCard.tsx`, `AttentionPanel.tsx`; `App.tsx` (wrong addresses); `i18n/formatDate.ts` and texts with "(s)" |
 | 4 | `DashboardPage.tsx` and `components/dashboard/*` |
 
 ### Tests to add
 
-- Backend: archive and restore on each level; a record archived earlier; restore of one task of a group; old records
-  without a mark; two people; everything or nothing on an error; the Dashboard and the report on the same example plans.
+- Backend: archive and restore on each level; each line of "How the group works"; the status before; the created partner;
+  old records without a mark, with and without `includeBelow`; two people; everything or nothing on an error; Streamline
+  and the connector; the Dashboard and the report on the same example plans. `ArchiveReasonFlowTests` and
+  `CoreResourceLifecycleFlowTests` must still pass.
 - Unit: messages with numbers, Undo, the question for old records, folded topics, plural words.
 - Browser: section 2.1 again on all levels; the first screen of the Dashboard with and without a critical obstacle; wrong
   addresses.
@@ -356,6 +398,7 @@ V97 is small and fits anywhere after its decisions. After order 3 a short round 
 | Risk | Mitigation |
 |---|---|
 | Restore brings back something unwanted | Only the group (BR-102-2); the message has Undo |
+| An app or script relies on Restore bringing back one record only | The address and the empty answer stay; the change is named in the CHANGELOG and in `docs/API.md` |
 | Two archives overlap | A record that is already archived keeps its own mark (FR-102-03), with a test |
 | Undo comes after other changes, for example a new step above | Undo restores only the archive mark and changes no other field |
 | "Blocked" suddenly shows a higher number | The CHANGELOG and "What is this?" explain the new rule |
@@ -391,4 +434,4 @@ V97 is small and fits anywhere after its decisions. After order 3 a short round 
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-102-1 to D-102-5: option A; phase 2 may be built | 24 Dec 2026 |
+| | Product owner | D-102-1 to D-102-5: option A; building not started yet | 24 Dec 2026 |
