@@ -17,6 +17,29 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 95.0.0 — The Vision Areas table, modelled on the Dreams table (built and verified; Khmer review and UAT to do)
+
+Implements [BRD 95.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v95.0.0.md) on the answers to D-95-1 to D-95-6 (all option A). Frontend only: no migration, no new endpoint, no
+new library. The Dreams page is unchanged.
+
+- **Phase 2, the table (FR-95-01 to FR-95-16):** the name opens the area's dreams, with the vision statement below it. New:
+  goals under the number of dreams, **Progress** (the same average and rounding as the Dashboard) and **Next target**. An
+  area without dreams offers **Add dream**. The numbers load beside the areas and again after every change; until they are
+  known the table shows a placeholder or "—", never 0, with **Retry** when they cannot load.
+- **Phase 3, chips and filters (FR-95-17 to FR-95-24):** summary chips that filter, **With overdue dreams** and **Without
+  dreams**, filters kept in the address, search in the vision statement, and **Clear filters** when nothing matches.
+- **Phase 4, phone, board and status (FR-95-25 to FR-95-31):** the short phone card with Move up and Move down; dreams,
+  progress and next target on the board card. "Archived" is no longer a status to choose: only the **Archive** action
+  archives. Areas that already have only the word "Archived" explain it in their form. A board move sends the status only,
+  through the existing `PATCH /vision-areas/{id}/status`. `StatusBoard` has a new optional `canMove`.
+- **Shared texts (FR-95-32, FR-95-33):** the board's "Drop … here", the table's "… selected", the default archive and delete
+  questions and the "Saved." messages now go through the translation on every page. English is unchanged, except that the
+  archive question of a vision area says "1 dream" or "3 dreams" instead of "dream(s)".
+- **Phase 5:** Khmer drafts in `docs/km-review-v95.csv`, `docs/UAT_V95.md`, a user guide section, and
+  `e2e/visionAreasV95.e2e.ts`.
+
+---
+
 ## 94.0.0 — Errors shown in the dialog they belong to (built on mony69-agent-1; awaiting UAT and Khmer review)
 
 Implements [BRD 94.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v94.0.0.md) on the answers to D-94-1 to D-94-6

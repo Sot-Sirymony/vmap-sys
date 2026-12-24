@@ -14,6 +14,8 @@ type BulkArchiveActionProps = {
   items: BulkItem[];
   /** Plural entity name for the confirmation text, e.g. "goals". */
   entityLabel: string;
+  /** V95 (FR-95-33): the word for one record, when `entityLabel` is a plain plural. */
+  singularLabel?: string;
   onArchive: (ids: number[]) => Promise<BulkResult>;
   onRestore?: (ids: number[]) => Promise<BulkResult>;
   onDeletePermanently?: (ids: number[]) => Promise<BulkResult>;
@@ -45,7 +47,7 @@ function nameOf(item: BulkItem) {
  * answered. When some fail it says how many worked, lists the rest with the
  * reason, and Try again repeats only those.
  */
-export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entityLabel, onArchive, onRestore, onDeletePermanently }: BulkArchiveActionProps) {
+export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entityLabel, singularLabel = entityLabel, onArchive, onRestore, onDeletePermanently }: BulkArchiveActionProps) {
   const [run, setRun] = useState<Run | null>(null);
   const [failed, setFailed] = useState(false);
   // The selection when an answer arrives, not when the question was asked.
@@ -82,21 +84,21 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
   const dialogs: Record<PendingAction, (count: number) => { title: string; message: string; confirmLabel: string; busyLabel: string; danger: boolean }> = {
     archive: (count) => ({
       title: tr('Archive selected'),
-      message: tr('Archive {count} {items}? They can be restored later with "Show archived".', { count, items: tr(entityLabel) }),
+      message: tr('Archive {count} {items}? They can be restored later with "Show archived".', { count, items: tr(count === 1 ? singularLabel : entityLabel) }),
       confirmLabel: tr('Archive'),
       busyLabel: tr('Archiving...'),
       danger: true,
     }),
     restore: (count) => ({
       title: tr('Restore selected'),
-      message: tr('Restore {count} archived {items}?', { count, items: tr(entityLabel) }),
+      message: tr('Restore {count} archived {items}?', { count, items: tr(count === 1 ? singularLabel : entityLabel) }),
       confirmLabel: tr('Restore'),
       busyLabel: tr('Restoring...'),
       danger: false,
     }),
     delete: (count) => ({
       title: tr('Delete permanently'),
-      message: tr('Permanently delete {count} archived {items} and everything under them? This cannot be undone.', { count, items: tr(entityLabel) }),
+      message: tr('Permanently delete {count} archived {items} and everything under them? This cannot be undone.', { count, items: tr(count === 1 ? singularLabel : entityLabel) }),
       confirmLabel: tr('Delete permanently'),
       busyLabel: tr('Deleting...'),
       danger: true,

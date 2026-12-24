@@ -42,6 +42,8 @@ type StatusBoardProps<T extends { id: number; archived: boolean }, S extends str
   cardActions?: (item: T) => ReactNode;
   /** Enables drag-and-drop between columns and the per-card status dropdown. */
   onMove?: (item: T, status: S) => void;
+  /** V95 (FR-95-29): closes a column to moves, by drag and by dropdown. Defaults to every move allowed. */
+  canMove?: (item: T, status: S) => boolean;
   /**
    * Enables ordering: drop a card onto another and it takes that card's
    * place (`items` must already be in that order). Dropped onto a card in
@@ -74,6 +76,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   cardClassName,
   cardActions,
   onMove,
+  canMove = () => true,
   onReorder,
   entityLabel,
   className,
@@ -185,6 +188,9 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     }
     const targetStatus = statusOf(target);
     if (onMove && statusOf(item) !== targetStatus) {
+      if (!canMove(item, targetStatus)) {
+        return;
+      }
       onMove(item, targetStatus);
       announceMove(targetStatus);
     }
@@ -192,7 +198,8 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   }
 
   function handleColumnDragOver(event: DragEvent<HTMLElement>, column: S) {
-    if (!onMove) {
+    const dragged = items.find((item) => item.id === draggedId);
+    if (!onMove || (dragged && !canMove(dragged, column))) {
       return;
     }
     event.preventDefault();
@@ -209,7 +216,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     setDragOverColumn(null);
     setDragOverCard(null);
     const item = items.find((candidate) => candidate.id === id);
-    if (!item || statusOf(item) === column || !onMove) {
+    if (!item || statusOf(item) === column || !onMove || !canMove(item, column)) {
       return;
     }
     onMove(item, column);
@@ -249,7 +256,14 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     canDrop: (_draggedItemId, targetId) => !items.find((item) => item.id === targetId)?.archived,
   });
 
+  /** Where this card may go; a card that may go nowhere has no dropdown. */
+  function movesOf(item: T) {
+    return moveOptions.filter((option) => option.value === statusOf(item) || canMove(item, option.value));
+  }
+
   function renderCardShell(item: T) {
+    const moves = movesOf(item);
+    const canChangeStatus = Boolean(onMove) && moves.some((option) => option.value !== statusOf(item));
     const handle = isNarrow ? pointerReorder.handle(item.id) : null;
     return (
       <article
@@ -259,7 +273,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
         data-nav-item=""
         tabIndex={-1}
         style={pointerReorder.cardStyle(item.id)}
-        draggable={!isNarrow && Boolean(onMove || onReorder) && !item.archived}
+        draggable={!isNarrow && (canChangeStatus || Boolean(onReorder)) && !item.archived}
         onDragStart={(event) => handleDragStart(event, item.id)}
         onDragEnd={handleDragEnd}
         onDragOver={(event) => handleCardDragOver(event, item)}
@@ -269,10 +283,10 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
         {handle && <div className="list-card-handle">{handle}</div>}
         {renderCard(item)}
         <div className="row-actions">
-          {onMove && !item.archived && (
+          {onMove && canChangeStatus && !item.archived && (
             <FormControl size="small">
               <Select
-                SelectDisplayProps={{ 'aria-label': 'Move to status' }}
+                SelectDisplayProps={{ 'aria-label': tr('Move to status') }}
                 value={statusOf(item)}
                 onChange={(event) => {
                   const next = event.target.value as S;
@@ -283,7 +297,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
                   announceMove(next);
                 }}
               >
-                {moveOptions.map((option) => (
+                {moves.map((option) => (
                   <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>
                 ))}
               </Select>
@@ -329,7 +343,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
               </div>
             ) : heading}
             {columnItems.length === 0 ? (
-              <EmptyState>{onMove ? `Drop ${entityLabel} here` : `No ${entityLabel}`}</EmptyState>
+              <EmptyState>{tr(onMove ? 'Drop {items} here' : 'No {items}', { items: entityLabel })}</EmptyState>
             ) : (
               <div className={`stack-list${pointerReorder.dragging ? ' stack-list--dragging' : ''}`} ref={isNarrow ? pointerReorder.listRef : undefined}>
                 {shown.map(renderCardShell)}

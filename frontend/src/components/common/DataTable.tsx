@@ -433,7 +433,7 @@ export function DataTable<T extends { id: number }>({
           sx={{ gap: 1.5, flexWrap: 'wrap', bgcolor: 'action.selected', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
         >
           <Typography className="bulk-count" variant="subtitle2" component="span">
-            {totalSelected} selected
+            {tr('{count} selected', { count: totalSelected })}
           </Typography>
           {selection.actions}
           <Button type="button" variant="secondary" onClick={() => selection.onChange(new Set())}>
@@ -451,7 +451,7 @@ export function DataTable<T extends { id: number }>({
                     checked={allVisibleSelected}
                     indeterminate={selectedCount > 0 && !allVisibleSelected}
                     onChange={toggleAllVisible}
-                    slotProps={{ input: { 'aria-label': 'Select all rows on this page' } }}
+                    slotProps={{ input: { 'aria-label': tr('Select all rows on this page') } }}
                   />
                 </TableCell>
               )}
@@ -489,7 +489,7 @@ export function DataTable<T extends { id: number }>({
                     <Checkbox
                       checked={selection.selectedIds.has(row.id)}
                       onChange={() => toggleRow(row.id)}
-                      slotProps={{ input: { 'aria-label': `Select ${selection.rowLabel(row)}` } }}
+                      slotProps={{ input: { 'aria-label': tr('Select {name}', { name: selection.rowLabel(row) }) } }}
                     />
                   </TableCell>
                 )}

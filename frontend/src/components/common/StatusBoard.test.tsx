@@ -187,6 +187,25 @@ describe('StatusBoard (CLAUDE.md page 7: Kanban columns)', () => {
       expect(onReorder).not.toHaveBeenCalled();
     });
 
+    it('takes no card into a column that canMove closes, even onto a card in it (V95, FR-95-29)', async () => {
+      const onMove = vi.fn();
+      const onReorder = vi.fn();
+      render(
+        <StatusBoard items={ordered} columns={columns} statusOf={(card) => card.status} renderCard={(card) => <h3>{card.title}</h3>}
+          onMove={onMove} canMove={(card, status) => card.id !== 1 && status !== 'NOT_STARTED'} onReorder={onReorder} entityLabel="tasks" />,
+      );
+      const transfer = dataTransfer();
+      fireEvent.dragStart(cardOf('Doing'), { dataTransfer: transfer });
+      fireEvent.drop(cardOf('Second'), { dataTransfer: transfer });
+      expect(onMove).not.toHaveBeenCalled();
+      expect(onReorder).not.toHaveBeenCalled();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      // A card that may go nowhere has no status menu; the others offer only what is allowed.
+      expect(within(cardOf('First')).queryByRole('combobox')).not.toBeInTheDocument();
+      await userEvent.click(within(cardOf('Doing')).getByRole('combobox', { name: 'Move to status' }));
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['In Progress', 'Blocked', 'Completed']);
+    });
+
     it('gives each card a drag handle on a phone, which moves it with the arrow keys', async () => {
       vi.stubGlobal('matchMedia', (query: string) => ({
         matches: query.includes('max-width:599.95px'), media: query, onchange: null,

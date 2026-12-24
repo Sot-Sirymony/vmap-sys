@@ -107,7 +107,7 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
       setEditingId((current) => (current === editingId ? null : current));
       // FR-94-05: saved is saved. A list that cannot load again is the page's own error.
       await reload();
-      showToast(saveMessage);
+      showToast(tr(saveMessage));
     }, unableTo('save'));
   }
 
@@ -121,14 +121,14 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
         await restore(token, id);
       }
       await reload();
-      showToast(restoreMessage);
+      showToast(tr(restoreMessage));
     } catch (error) {
       setActionError(toFailure(error, unableTo('restore'), { keepsText: false }).message);
     }
   }
 
   function confirmArchived(message: string, ids: number[]) {
-    showToast(message, undoableArchive ? { action: { label: 'Undo', onClick: () => void restoreAll(ids) } } : undefined);
+    showToast(message, undoableArchive ? { action: { label: tr('Undo'), onClick: () => void restoreAll(ids) } } : undefined);
   }
 
   /** V94: rejects with the reason, for the confirm dialog that started it. */
@@ -155,7 +155,7 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   }
 
   function countItems(verb: string, count: number) {
-    return `${verb} ${count} item${count === 1 ? '' : 's'}.`;
+    return tr(count === 1 ? `${verb} 1 item.` : `${verb} {count} items.`, { count });
   }
 
   async function restoreMany(ids: number[]) {
@@ -191,14 +191,14 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     toggleShowArchived,
     reload,
     save,
-    archive: (id: number) => runOne(id, archive, 'archive', () => confirmArchived(archiveMessage, [id])),
+    archive: (id: number) => runOne(id, archive, 'archive', () => confirmArchived(tr(archiveMessage), [id])),
     archiveMany: (ids: number[]) => runMany(ids, archive, 'archive',
       (done) => confirmArchived(countItems('Archived', done.length), done)),
     restore: (id: number) => restoreAll([id]),
     restoreMany,
     permanentlyDelete: async (id: number) => {
       if (permanentlyDelete) {
-        await runOne(id, permanentlyDelete, 'delete', () => showToast(deleteMessage));
+        await runOne(id, permanentlyDelete, 'delete', () => showToast(tr(deleteMessage)));
       }
     },
     permanentlyDeleteMany: destroyMany,

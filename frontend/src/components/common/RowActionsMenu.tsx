@@ -97,7 +97,7 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
       {confirmMessage !== null && (
         <ConfirmDialog
           title={tr('Confirm archive')}
-          message={confirmMessage}
+          message={tr(confirmMessage)}
           confirmLabel={tr('Archive')}
           busyLabel={tr('Archiving...')}
           onConfirm={onArchive}
@@ -107,7 +107,7 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
       {deleteMessage !== null && onDeletePermanently && (
         <ConfirmDialog
           title={tr('Delete permanently')}
-          message={deleteMessage}
+          message={tr(deleteMessage)}
           confirmLabel={tr('Delete permanently')}
           danger
           busyLabel={tr('Deleting...')}

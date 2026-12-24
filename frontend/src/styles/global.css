@@ -4367,6 +4367,61 @@ button:focus-visible,
   flex-shrink: 0;
 }
 
+/* V95 Vision Areas table: the vision statement and the goal count under a cell's first line. */
+/* Ten columns: tighter cells, so progress and dates are in view at 1,280px (D-95-3). */
+@media (min-width: 600px) {
+  .area-table .data-table .MuiTableCell-root {
+    padding-inline: 5px;
+  }
+}
+
+.area-statement {
+  display: block;
+  max-width: clamp(170px, calc(100vw - 1110px), 420px);
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: var(--font-caption);
+  font-weight: 400;
+  color: var(--text-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.area-cell-note {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-caption);
+  color: var(--text-label);
+  white-space: nowrap;
+}
+
+.area-cell-note a {
+  color: var(--primary);
+}
+
+.area-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 80px;
+  font-size: var(--font-meta);
+}
+
+.area-number-placeholder {
+  display: inline-block;
+}
+
+/* The phone card's title is plain text, so the area's dot is drawn before it (FR-95-25). */
+.area-phone-card .phone-card-title::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--area-dot-color);
+}
+
 /* Mobile bottom navigation. Hidden from the md breakpoint up, where the
    sidebar rail takes over; on phones the four core destinations sit one
    thumb-tap away instead of behind the hamburger. A floating layer, like

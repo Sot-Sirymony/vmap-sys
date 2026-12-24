@@ -2069,3 +2069,23 @@ a dream with goals, steps and tasks". The Assistant answers with **one table** o
 
 **For admins.** **AI settings → Batches of changes** shows counts by week: how many, how many were saved, and why the others
 were not. A week with fewer than 10 people is not shown.
+
+## The Vision Areas table (V95)
+
+**Vision Areas** shows what is happening in each area without opening anything else.
+
+- **Name.** Press it to see the dreams of that area. Your vision statement is on the line below; point at it, or move to it
+  with the Tab key, to read all of it.
+- **Dreams.** The number of dreams, with the number of goals below. An area without dreams offers **Add dream**.
+- **Progress.** The average of the area's goals, the same number as on the Dashboard. "—" means there are no goals yet.
+- **Next target.** The earliest target date of the dreams that are not completed. A late date is red and says how late it is.
+- **Chips above the table** count your areas. Press one, for example "1 with overdue dreams", to see only those; press it
+  again to see all. The filters stay in the page's address, so you can save a filtered list as a bookmark.
+- **On a phone** each area is a short card. Tap the name to open its dreams. The ⋮ menu has **Move up** and **Move down**.
+
+If you see "Dream and goal numbers could not be loaded.", your areas still work. Press **Retry**.
+
+**Archiving an area.** Use **Archive** in the row menu. It archives the area and everything under it. "Archived" is no
+longer in the **Status** field, because it changed only the word. If an area still has that status, its form says "This area
+is not fully archived": choose another status, or use **Archive**. On the board, turn on **Show archived** to see it.
+**Restore** brings back the area as Paused; restore its dreams on the Dreams page.
