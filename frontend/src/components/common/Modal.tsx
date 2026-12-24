@@ -49,7 +49,10 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
   // start immediately.
   useEffect(() => {
     const timer = setTimeout(() => {
-      content?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      // Not when the person, or a message of a refused save (V94), is already somewhere in the content.
+      if (!content?.contains(document.activeElement)) {
+        content?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      }
     }, 100);
     return () => clearTimeout(timer);
   }, [content]);

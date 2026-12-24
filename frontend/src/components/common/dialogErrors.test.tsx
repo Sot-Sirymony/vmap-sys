@@ -79,6 +79,28 @@ describe('CrudModalForm with a refused save (V94)', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Owner' })).toHaveFocus());
   });
 
+  it('has the section open before it moves the focus, however early that happens', async () => {
+    const realSetTimeout = globalThis.setTimeout;
+    // The worst order a busy browser can give: a timer of 0 runs before React's next task.
+    const timers = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, wait?: number) => {
+      if (wait === 0) {
+        queueMicrotask(run);
+        return 0;
+      }
+      return realSetTimeout(run, wait);
+    }) as typeof setTimeout);
+    const save = pending();
+    render(<Page save={() => save.promise} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Title' })).toHaveFocus());
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create goal' }));
+    save.reject(refusedFields({ field: 'owner', message: 'must not be blank', rule: 'NotBlank' }));
+    const owner = await screen.findByRole('textbox', { name: 'Owner' });
+    await new Promise((done) => { realSetTimeout(done, 50); });
+    timers.mockRestore();
+    expect(owner).toHaveFocus();
+  });
+
   it('names a field that is not in the form', async () => {
     render(<Page save={vi.fn().mockRejectedValue(hiddenRank)} />);
     await openAndSave();

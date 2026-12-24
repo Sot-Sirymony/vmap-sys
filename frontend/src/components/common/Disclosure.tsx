@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useId, useLayoutEffect, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ICON_SIZE } from '../../design/sizes';
 import { useFormErrorScope } from './formErrorScope';
@@ -20,7 +20,8 @@ export function Disclosure({ label, open, onToggle, hint, children, className, f
 }>) {
   const id = useId();
   const { failure } = useFormErrorScope();
-  useEffect(() => {
+  // Opened in the same step as the error appears, so the field is there when FormError moves the focus (FR-94-17).
+  useLayoutEffect(() => {
     if (!open && fieldNames?.some((name) => failure?.fields[name])) {
       onToggle(true);
     }
