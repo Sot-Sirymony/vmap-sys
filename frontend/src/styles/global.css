@@ -7622,6 +7622,13 @@ button.phone-card-title:focus-visible {
   min-height: 44px;
 }
 
+/* A board card's one column is as wide as the card, on a phone too. Without
+   this a long step name, kept on one line, widened everything in the card
+   past its edge. */
+.kanban .list-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ------------------------------------------------------------------------- */
 /* V88: boards from 600 px up. The phone board (V86) is not touched here.      */
 /* ------------------------------------------------------------------------- */
@@ -7649,10 +7656,7 @@ button.phone-card-title:focus-visible {
     scrollbar-width: thin;
   }
 
-  /* The card's one column is as wide as the card. Without this a long step
-     name, kept on one line, widened everything in the card past its edge. */
   .kanban .list-card {
-    grid-template-columns: minmax(0, 1fr);
     padding: 12px;
   }
 
