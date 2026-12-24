@@ -69,6 +69,20 @@ describe('the title column of dreams, goals and steps', () => {
     expect(cell?.parentElement?.querySelector('.date-col')).toBeInTheDocument();
   });
 
+  it('sorts the Vision Map table by target date, with dreams without a date last', async () => {
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([
+      aDream({ id: 1, code: 'D-001', visionAreaId: 1, title: 'No date yet', targetDate: undefined }),
+      aDream({ id: 2, code: 'D-002', visionAreaId: 1, title: 'Later', targetDate: '2028-05-01' }),
+      aDream({ id: 3, code: 'D-003', visionAreaId: 1, title: 'Sooner', targetDate: '2027-02-01' }),
+    ]);
+    renderPage(<DreamDetailPage />, { route: '/vision-map' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Table' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Target Date' }));
+    const text = (selector: string) => [...document.querySelectorAll(selector)].map((element) => element.textContent);
+    expect(text('td.title-col a')).toEqual(['Sooner', 'Later', 'No date yet']);
+    expect(text('td.date-col')).toEqual(['2027-02-01', '2028-05-01', '—']);
+  });
+
   it('keeps the chip outside the title', async () => {
     renderPage(<DreamsPage />, { route: '/dreams' });
     const chip = await screen.findByText('Current dream', { selector: 'td *' });
