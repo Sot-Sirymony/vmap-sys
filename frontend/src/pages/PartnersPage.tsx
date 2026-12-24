@@ -23,32 +23,32 @@ import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { PartnerFormFields } from '../components/partners/PartnerFormFields';
 import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
 import { SUPPORT_TYPES, partnerRequestFrom, usePartnerForm } from '../components/partners/usePartnerForm';
-import { JourneyHeader } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { useSearchParams } from 'react-router';
-import { useUrlFilter } from '../hooks/useUrlFilter';
 import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
+import { idOf, oneOf } from '../utils/listFilters';
 import { partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { personHelpStatus } from '../components/who-can-help/personHelpStatus';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { SectionShell } from '../components/who-can-help/SectionShell';
+
+/** The columns the server can sort partners by. */
+const SORTABLE = ['name', 'supportType'];
 
 /**
  * V80 (FR-80-11, FR-80-13): embedded is the People section of "Who can help", which owns the page title and the
@@ -61,32 +61,30 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   const navigate = useNavigate();
   // Partners are paged and sorted by the server, so the table only renders what
   // the current request returned.
-  const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [sort, setSort] = useState('id,desc');
   const [totalRows, setTotalRows] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  // Search and the filters both run on the server, so they span every page, not
-  // just the loaded one.
-  const [searchTerm, setSearchTerm] = useState('');
-  const debouncedSearch = useDebouncedValue(searchTerm);
-  // In the URL, not component state: the dashboard's partner pipeline links
+  const [dreams, setDreams] = useState<Dream[]>([]);
+  // In the address, not component state: the dashboard's partner pipeline links
   // straight into a status-filtered view, and a filtered list stays shareable
-  // and bookmarkable.
-  const [filterSupportType, setFilterSupportType] = useUrlFilter('supportType');
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
-  const [filterDreamId, setFilterDreamId] = useUrlFilter('dreamId');
+  // and bookmarkable. Search and the filters both run on the server, so they
+  // span every page, not just the loaded one.
+  const list = useListAddress({ dreamId: idOf(dreams), supportType: oneOf(partnerSupportTypeLabels), status: oneOf(partnerStatusLabels) });
+  const { dreamId: filterDreamId, supportType: filterSupportType, status: filterStatus } = list.filters;
+  const { page } = list.table;
+  const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const crud = useCrudEntity<Partner, PartnerRequest>({
     token,
     entityLabel: 'partners',
     list: async (currentToken, includeArchived) => {
-      const result = await listPartners(currentToken, page, rowsPerPage, includeArchived, sort, debouncedSearch, {
+      const result = await listPartners(currentToken, page, rowsPerPage, includeArchived, sort, list.settledSearch, {
         supportType: filterSupportType,
         status: filterStatus,
         dreamId: filterDreamId,
       });
       setTotalRows(result.totalElements);
+      keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
     },
     create: createPartner,
@@ -105,7 +103,6 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     await followUps.reload();
   });
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
-  const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -224,16 +221,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     );
     void listIdealPartnerProfiles(token).then(setProfiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, rowsPerPage, sort, debouncedSearch, filterSupportType, filterStatus, filterDreamId]);
-
-  // A filter change can shrink the result below the current page, which would
-  // otherwise leave the user staring at an empty page 3.
-  function applyFilter(setFilter: (value: string) => void) {
-    return (value: string) => {
-      setFilter(value);
-      setPage(0);
-    };
-  }
+  }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -331,7 +319,6 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       // V66 (GS-FR-21, D-66-5), FR-70-12 (D-70-2): the one progress column.
       key: 'stage',
       label: tr('Stage'),
-      sortValue: (partner) => partnerStage(partner.status),
       render: (partner) => tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)]),
     },
     {
@@ -363,8 +350,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   // A first-run page shows one clear invitation instead of an empty table;
   // once a search or filter is narrowing the list, the table's own "no
   // matches" row explains the emptiness better than this would.
-  const filtersNarrowing = Boolean(searchTerm || filterSupportType || filterStatus || filterDreamId);
-  const showFirstRun = !crud.loading && crud.items.length === 0 && !filtersNarrowing;
+  const showFirstRun = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     <SectionShell
@@ -373,7 +359,6 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       subtitle={tr('Track mentors, experts, advisors, and resources.')}
       actions={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Add partner')}</Button>}
     >
-      <JourneyHeader page="partners" token={token} />
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Add partner')}
@@ -393,46 +378,21 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       <SummaryStrip
         chips={[
           { key: 'total', label: crud.items.length === 1 ? 'partner' : 'partners', count: crud.items.length },
-          { key: 'to-contact', label: tr('to contact'), count: crud.items.filter((partner) => partner.status === 'TO_CONTACT').length, tone: 'warning', active: filterStatus === 'TO_CONTACT', onClick: () => setFilterStatus(filterStatus === 'TO_CONTACT' ? '' : 'TO_CONTACT') },
-          { key: 'active', label: 'active', count: crud.items.filter((partner) => partner.status === 'ACTIVE').length, tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => setFilterStatus(filterStatus === 'ACTIVE' ? '' : 'ACTIVE') },
-          { key: 'waiting', label: 'waiting', count: crud.items.filter((partner) => partner.status === 'WAITING').length, active: filterStatus === 'WAITING', onClick: () => setFilterStatus(filterStatus === 'WAITING' ? '' : 'WAITING') },
+          { key: 'to-contact', label: tr('to contact'), count: crud.items.filter((partner) => partner.status === 'TO_CONTACT').length, tone: 'warning', active: filterStatus === 'TO_CONTACT', onClick: () => list.toggleFilter('status', 'TO_CONTACT') },
+          { key: 'active', label: 'active', count: crud.items.filter((partner) => partner.status === 'ACTIVE').length, tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
+          { key: 'waiting', label: 'waiting', count: crud.items.filter((partner) => partner.status === 'WAITING').length, active: filterStatus === 'WAITING', onClick: () => list.toggleFilter('status', 'WAITING') },
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <FilterPanel activeCount={[filterSupportType, filterStatus, filterDreamId].filter(Boolean).length}
-        lead={(
-          <SearchBar
-            value={searchTerm}
-            onChange={(value) => {
-              setSearchTerm(value);
-              setPage(0);
-            }}
-            entityLabel="partners"
-          />
-        )}>
-        <FilterSelect
-          label={tr('Support Type')}
-          value={filterSupportType}
-          onChange={applyFilter(setFilterSupportType)}
-          options={optionsFromLabels(partnerSupportTypeLabels)}
-        />
-        <FilterSelect
-          label={tr('Status')}
-          value={filterStatus}
-          onChange={applyFilter(setFilterStatus)}
-          options={optionsFromLabels(partnerStatusLabels)}
-        />
-        <FilterSelect
-          label={tr('Dream')}
-          value={filterDreamId}
-          onChange={applyFilter(setFilterDreamId)}
-          options={optionsFromEntities(dreams, (dream) => dream.title)}
-        />
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Partner view')} />
-      </div>
+      <ListToolbar list={list} entityLabel="partners" results={crud.loading ? undefined : totalRows}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(partnerStatusLabels) },
+          { key: 'supportType', label: tr('Support Type'), kind: 'choice', options: optionsFromLabels(partnerSupportTypeLabels) },
+        ]}
+        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Partner view')} />}
+      />
       {showFirstRun && (
         <EmptyState
           headline={tr('No partners yet')}
@@ -471,7 +431,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           rows={crud.items}
           columns={columns}
           emptyMessage={
-            searchTerm || filterSupportType || filterStatus || filterDreamId
+            list.hasFilters
               ? tr('No partners match these filters.')
               : tr('No partners yet.')
           }
@@ -490,19 +450,18 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
               <div className="support-card__actions">{renderPartnerActions(partner)}</div>
             </div>
           )}
+          address={list.table}
           serverPaging={{
             page,
             rowsPerPage,
             totalRows,
-            onPageChange: setPage,
+            onPageChange: list.table.onPage,
             onRowsPerPageChange: (nextRowsPerPage) => {
               setRowsPerPage(nextRowsPerPage);
-              setPage(0);
+              list.table.onPage(0);
             },
-            onSortChange: (key, direction) => {
-              setSort(`${key},${direction}`);
-              setPage(0);
-            },
+            // The address keeps the sorting, and its change loads the list again.
+            onSortChange: () => undefined,
           }}
           selection={{
             selectedIds,

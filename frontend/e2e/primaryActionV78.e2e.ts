@@ -100,7 +100,7 @@ test('Steps shows the overdue step in words, in a date column, with no row colou
   await settle(page);
   expect(await page.locator('main .row-overdue').count()).toBeGreaterThan(0);
   await expect(page.getByRole('columnheader', { name: /^Target/ }).first()).toBeVisible();
-  await expect(page.locator('main').getByText(/overdue/i).first()).toBeVisible();
+  await expect(page.locator('main tbody').getByText(/overdue/i).first()).toBeVisible();
   expect(await colouredRows(page)).toBe(0);
 });
 

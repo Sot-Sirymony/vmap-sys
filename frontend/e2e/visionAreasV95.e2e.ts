@@ -130,6 +130,7 @@ test.describe('on a computer', () => {
     await openAreas(page);
     await page.getByRole('button', { name: 'Board' }).click();
     await expect(page.locator('[data-column=ARCHIVED]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('checkbox', { name: 'Show archived' }).check();
     await expect(page.locator('[data-column=ARCHIVED]')).toBeVisible();
     const card = page.locator('article').filter({ hasText: 'Health' });
@@ -150,6 +151,7 @@ test.describe('on a computer', () => {
     await expect(row(page, 'Health')).toHaveCount(0);
     await expect(page.getByText('2 vision areas', { exact: true })).toBeVisible();
 
+    await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('checkbox', { name: 'Show archived' }).check();
     await expect(row(page, 'Health')).toContainText('—');
     await expect(row(page, 'Health').getByRole('link')).toHaveCount(0);
