@@ -456,16 +456,9 @@ export function PlanBuilderPage() {
   const assistantSection = ASSISTANT_SECTION[stage];
   const currentTopic = { section: assistantSection };
   /** V31 v1 step 2 (DC-FR-42): a later target date on the dream itself, when its goals need it. */
-  const moveDreamDate = async (date: string) => {
-    try {
-      // When re-runs the rules when the dream's date changes.
-      setDream(await updateDream(token ?? '', dream.id, { ...dreamRequest(dream), targetDate: date }));
-      return true;
-    } catch (moveError) {
-      setActionError(moveError instanceof Error ? tr(moveError.message) : tr('Unable to save your dream.'));
-      return false;
-    }
-  };
+  // When re-runs the rules when the dream's date changes.
+  const moveDreamDate = async (date: string) => setDream(await updateDream(token ?? '', dream.id, { ...dreamRequest(dream), targetDate: date }));
+  const showMoveError = (moveError: unknown) => setActionError(moveError instanceof Error ? tr(moveError.message) : tr('Unable to save your dream.'));
   // PB-NFR-03: past the session's limit the guide carries on as a form.
   const sessionUsedUp = session !== null && session.used >= session.limit;
   const aiReady = aiAvailable && !sessionUsedUp;
@@ -567,7 +560,7 @@ export function PlanBuilderPage() {
                     onContinue={() => chooseInner('READY')} />
                 )}
                 {stage === 'GOALS' && (
-                  <GoalsStage {...stageArgs} planGoals={goals} planSteps={steps} onMoveDreamDate={(date) => void moveDreamDate(date)}
+                  <GoalsStage {...stageArgs} planGoals={goals} planSteps={steps} onMoveDreamDate={(date) => void moveDreamDate(date).catch(showMoveError)}
                     onEditDream={() => goTo('DREAM')} onAddSteps={(key) => {
                       setActiveGoal(key);
                       goTo('STEPS');

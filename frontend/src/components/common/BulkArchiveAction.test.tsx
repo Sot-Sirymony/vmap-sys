@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectErrorInDialog } from '../../test/dialogErrors';
 import { BulkArchiveAction } from './BulkArchiveAction';
 
 const items = [
@@ -78,5 +79,14 @@ describe('BulkArchiveAction', () => {
     expect(onArchive).toHaveBeenLastCalledWith([2]);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByText('Selected:')).toBeInTheDocument();
+  });
+
+  it('V94: says in the question why nothing was archived when the whole request fails', async () => {
+    const { onArchive, onSelectionChange } = renderAction([1]);
+    onArchive.mockRejectedValueOnce(new Error('Your account cannot do this.'));
+    await userEvent.click(screen.getByRole('button', { name: 'Archive selected (1)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    await expectErrorInDialog('Your account cannot do this.');
+    expect(onSelectionChange).not.toHaveBeenCalled();
   });
 });
