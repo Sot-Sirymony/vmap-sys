@@ -121,6 +121,8 @@ describe('Read a reply (V15, AH-FR-51)', () => {
           read={() => ({ subject: 'Concept note' })} apply={vi.fn()} onRebuildWithTemplate={vi.fn()} onNewMessage={onNew} />
       </MemoryRouter>,
     );
+    // V99 (FR-99-09): the AI helpers wait behind one button in the line of helpers.
+    await userEvent.click(await screen.findByRole('button', { name: 'More with AI' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Read a reply' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Paste the reply here (not saved)' }), 'Happy to help, Tuesday?');
     await userEvent.click(screen.getByRole('button', { name: 'Read it' }));

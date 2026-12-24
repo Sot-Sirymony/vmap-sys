@@ -170,7 +170,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
               </Select>
             </FormControl>
           </label>
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit" disabled={!title.trim() || !visionAreaId}>{tr('Continue')}</Button>
             {onSkip && <Button type="button" variant="secondary" onClick={onSkip}>{tr('Skip the guide')}</Button>}
           </div>
@@ -189,7 +189,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
             <Textarea value={successDefinition} onChange={(event) => setSuccessDefinition(event.target.value)} />
             <span className="field-hint">{tr('Describe the finish line so clearly you could recognize the day you cross it.')}</span>
           </label>
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit">{tr('Continue')}</Button>
             <Button type="button" variant="secondary" onClick={() => setStep(0)}>{tr('Back')}</Button>
           </div>
@@ -215,7 +215,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
             </FormControl>
           </label>
           <FormError failure={error} />
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit" disabled={saving}>{saving ? tr('Creating...') : tr('Create dream')}</Button>
             <Button type="button" variant="secondary" onClick={() => setStep(1)}>{tr('Back')}</Button>
           </div>
@@ -247,7 +247,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
           </form>
           <span className="field-full field-hint"><GoalsIcon size={ICON_SIZE.inline} /> {tr('Aim for 2–4 goals; each one becomes steps and tasks on the Vision Map.')}</span>
           <FormError failure={error} />
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="button" onClick={() => { finish(); navigate(`/dreams/${createdDream.id}`); }}>{tr('Open the Vision Map')}</Button>
             <Button type="button" variant="secondary" onClick={finish}>{tr('Done')}</Button>
           </div>

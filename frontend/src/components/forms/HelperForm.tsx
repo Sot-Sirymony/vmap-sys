@@ -170,7 +170,7 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
           </label>
         )}
         <FormError failure={error} />
-        <Stack direction="row" spacing={1}>
+        <Stack className="dialog-actions" direction="row" spacing={1}>
           <Button type="submit" disabled={saving || !name.trim()}>{helper ? tr('Save') : tr('Add helper')}</Button>
           <Button variant="secondary" onClick={onCancel}>{tr('Cancel')}</Button>
         </Stack>

@@ -2097,3 +2097,16 @@ full. The title column is wider and takes all the free space; a long title conti
 
 If a table has more columns than fit on your screen, scroll it sideways to see the rest. Closing the sidebar also gives the
 title more room.
+
+## Shorter forms (V99)
+
+- **Save is always there.** In every form the buttons **Save**, **Save & add another** and **Cancel** stay at the bottom while you scroll the
+  fields. If something could not be saved, the reason is just above them.
+- **Only the first fields.** A new dream asks for six things; a goal, a step and a task for five.
+- **More details.** Everything else is behind **More details**; the line below it names what is inside. It opens by itself when you edit
+  something that already uses one of those fields, or when one of them needs correcting. Progress and actual hours appear when you
+  edit a task.
+- **Rank.** Press **What is this?** for the explanation.
+- **A clear dream.** Below the fields of a dream stands a small question. It gets a tick when your answer is clear enough.
+- **Messages.** The helpers are in one line above the message; slide the line sideways to see the rest. With AI on, **More with AI** opens
+  the AI helpers.

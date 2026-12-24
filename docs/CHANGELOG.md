@@ -17,6 +17,38 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 99.0.0 — Shorter forms and the first minutes (phase 2 built and verified; phase 3 and UAT to do)
+
+Implements [BRD 99.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v99.0.0.md) on the answers to D-99-1 to D-99-5 (all option A). No migration, no new
+endpoint, no new library.
+
+**Phase 2, forms**
+
+- **Save in view (FR-99-01, FR-99-02):** Save, "Save & add another" and Cancel stand in a bar under the scrolling fields, with the error
+  of a refused save above them. On a phone the window ends above the keyboard. All forms built on `CrudModalForm` have it; the other
+  dialogs keep their buttons at the bottom edge (`.dialog-actions`), and `test/saveInView.test.ts` fails for a dialog that does not.
+- **Few fields first (FR-99-03 to FR-99-06):** a dream starts with 6 fields; a goal, step and task with 5. The rest stand behind
+  **More details**, which names them and is open when one of them is filled or refused. Progress and actual hours show only when a
+  task is edited.
+- **Hints (FR-99-07, FR-99-08):** Rank has one line and "What is this?". Each question that makes a dream clearer stands below its
+  field and is ticked there; the "Make this dream clearer" box is gone.
+- **Messages (FR-99-09):** smaller boxes that grow, and all helpers in one line. The AI helpers open from **More with AI**.
+- **Calm help (FR-99-24, FR-99-25):** hints are grey; helper boxes have the surface colour and a thin line, without a side stripe.
+- The fields moved to `components/forms/*FormFields.tsx`; nothing changed in what is saved.
+- Tests: `components/forms/shortForms.test.tsx`, `test/saveInView.test.ts`, `i18n/khmerV99.test.ts`, `e2e/formsV99.e2e.ts`;
+  `docs/UAT_V99.md`; Khmer drafts for review in `docs/km-review-v99.csv`.
+
+| Form | Fields before | Now | Bottom of Save at 1280 × 800, before → now | On a phone (390 × 844) |
+|---|---|---|---|---|
+| Dream | 14 | 6 | 1,476 → 759 px | 1,995 → 835 px |
+| Goal | 12 | 5 | 967 → 703 px | 1,306 → 835 px |
+| Step | 12 | 5 | 869 → 684 px | 1,251 → 835 px |
+| Task | 14 | 5 | 1,152 → 684 px | 1,584 → 835 px |
+| Message | – | 5 | 1,111 → 759 px | 1,248 → 835 px |
+| Obstacle | – | 5 | 665 → 717 px | 783 → 835 px |
+
+---
+
 ## 96.0.0 — Wider titles in the dream, goal and step tables (built and verified; UAT to do)
 
 Implements [BRD 96.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v96.0.0.md) on the answers to D-96-1 to D-96-5 (all option A). Frontend only: no migration, no new endpoint, no
