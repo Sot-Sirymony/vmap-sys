@@ -2177,3 +2177,12 @@ of it back as it was: status, progress, dates, order and links.
   archived." offers **Look at them**, **Restore all** and **Leave them archived**. It shows until you choose one.
 - **Delete permanently** is for archived records only and cannot be undone. The question names the record and says how many
   goals, steps and tasks go with it, archived ones included.
+
+## The same numbers everywhere (V102)
+
+- **Late, blocked, at risk and off track** mean the same on the Dashboard and in the Management report. **What is this?** next to
+  the figures gives each rule in one sentence.
+- **Blocked** counts blocked tasks, and steps with an open critical obstacle. Press it to see both, each with what holds it up.
+- **"All clear"** shows only while no goal is off track and no critical obstacle is open.
+- **A wrong address** shows "This page does not exist" with **Go to Today** and **Search**.
+- **Dates** in lists show the year only when it is not the present one.

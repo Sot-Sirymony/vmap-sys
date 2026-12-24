@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phase 2 built and verified; Khmer review and UAT to do)
+## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 and 3 built and verified; Khmer review and UAT to do)
 
 Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
 
@@ -40,6 +40,20 @@ Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
 - **Changed rule:** archiving or restoring no longer changes the status of what stands above. Before, archiving the last open
   task of a step marked the step, and sometimes its goal, as completed; Undo could then not bring back the plan as it was.
 - Everything in one archive, undo or restore is saved, or nothing (NFR-102-01).
+
+**Phase 3, one truth (WP2) and honest words (WP4).** No migration, no new library.
+
+- **The Dashboard and the Management report use the same rules (FR-102-12, FR-102-13)** for late, blocked, at risk and off track.
+  **"Blocked" may show a higher number than before:** it now also counts steps with an open critical obstacle on them or on one of
+  their tasks. A press shows the blocked steps and tasks, each with what holds it up. Files of the report keep "Blocked tasks".
+- **Nothing is called clear while something serious is open (FR-102-14):** "All clear" and "Your map holds together" never show
+  with a goal off track or an open critical obstacle.
+- **"What is this?" (FR-102-15)** gives the rule of each main figure in one sentence.
+- **A wrong address says so (FR-102-22)**, inside the menu, with **Go to Today** and **Search**. Before, it opened the Dashboard
+  without a word. A record that is missing or belongs to someone else keeps its text and gets a button to its list (FR-102-23).
+- **"1 goal", "3 goals" (FR-102-24):** no text shows "goal(s)" any more, in the app, the report files, the emails and the logs.
+- **One short date form (FR-102-25)** in lists and cards, with the year only when it is not the present one. A report and its
+  files always show the year, because they are kept and read later.
 
 ---
 
