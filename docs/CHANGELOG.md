@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 95.0.1 — Two corrections found while building V95
+
+Frontend only: no migration, no new endpoint.
+
+- **Overdue follows the person's own day.** It used the UTC day, so in Cambodia, between midnight and 07:00, a date could be
+  red ("1 day overdue") while the overdue chip, filter and card did not count it yet. All pages use the same check.
+- **"Archived" is no longer a move on the Dreams board.** It changed only the word: the goals stayed active and there was no
+  Restore. Only the **Archive** action archives, as on Vision Areas since V95. The column shows with **Show archived**, or
+  while a dream has only the word "Archived", so that it can be moved out.
+
+---
+
 ## 95.0.0 — The Vision Areas table, modelled on the Dreams table (built and verified; Khmer review and UAT to do)
 
 Implements [BRD 95.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v95.0.0.md) on the answers to D-95-1 to D-95-6 (all option A). Frontend only: no migration, no new endpoint, no
