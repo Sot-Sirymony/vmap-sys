@@ -20,12 +20,18 @@ public record AccountNotice(Kind kind, List<String> recipients, String fullName,
         // V23 (UM-FR-13): what the person's role allows was changed; detail is the role's name.
         ROLE_UPDATED,
         // V23 (UM-FR-37): a program admin permanently deleted the account.
-        ACCOUNT_DELETED_BY_ADMIN;
+        ACCOUNT_DELETED_BY_ADMIN,
+        // V91 (FR-91-22, FR-91-31, FR-91-37): a fingerprint or face device added or removed; detail is its name.
+        BIOMETRIC_DEVICE_ADDED, BIOMETRIC_DEVICE_REMOVED, BIOMETRIC_KEY_SUSPECT,
+        // V91 (FR-91-37): a program admin removed all of them; detail is how many.
+        BIOMETRIC_DEVICES_REMOVED_BY_ADMIN,
+        // V92 (FR-92-36): a session ended after the behaviour check asked and "Verify it's you" was not passed.
+        BEHAVIOUR_SESSION_ENDED;
 
         /** Made by a program admin, not the person: the notice names no browser and no reason (Q-04). */
         public boolean byAdmin() {
             return this == ROLE_CHANGED || this == ACCOUNT_BLOCKED || this == ACCOUNT_UNBLOCKED || this == ROLE_UPDATED
-                    || this == ACCOUNT_DELETED_BY_ADMIN;
+                    || this == ACCOUNT_DELETED_BY_ADMIN || this == BIOMETRIC_DEVICES_REMOVED_BY_ADMIN;
         }
     }
 

@@ -2,6 +2,7 @@ import { Outlet } from 'react-router';
 import Box from '@mui/material/Box';
 import { DreamCoachLauncher } from '../ai/DreamCoachLauncher';
 import { TwoFactorRequirementGate } from '../security/TwoFactorRequirementGate';
+import { BehaviourGate } from '../security/BehaviourGate';
 import { BottomNav } from './BottomNav';
 import { GlobalShortcuts } from './GlobalShortcuts';
 import { Header } from './Header';
@@ -13,6 +14,7 @@ import { NextActionPromptProvider } from '../../context/NextActionPromptContext'
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
 import { useNavAttentionLoader } from '../../hooks/useNavAttention';
 import { useAuth } from '../../context/AuthContext';
+import { BiometricSignInOffer } from '../security/BiometricSignInOffer';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
 function SystemBannerWatchers() {
@@ -38,6 +40,8 @@ export function AppLayout() {
         <GlobalShortcuts />
         <SystemBannerWatchers />
         <NavAttentionLoader />
+        {/* V91 (FR-91-24): the one-time offer after a password sign-in. */}
+        <BiometricSignInOffer />
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
           <Sidebar />
           <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -51,6 +55,8 @@ export function AppLayout() {
         <BottomNav />
         {/* V21 (D-21-2): admins and coaches without two-step sign-in. */}
         <TwoFactorRequirementGate />
+        {/* V92 (AN-F05): the behaviour check, for people who agreed. */}
+        <BehaviourGate />
         {/* V9 (AI-FR-01): the Dream Coach on every screen. */}
         <DreamCoachLauncher />
       </CommandPaletteProvider>

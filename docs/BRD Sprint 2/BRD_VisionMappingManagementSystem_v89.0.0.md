@@ -20,8 +20,8 @@
 > `components/growth/GrowthDashboardPanel.tsx`, `components/common/ReminderSettingsCard.tsx`, `pages/PageSection.tsx`,
 > and the V85/V86 parts to reuse (`BottomSheet.tsx`, the V86 compact page head).
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v89.0.0 · **Status:** Draft; decisions D-89-1 to D-89-6 waiting
-> for the product owner · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v89.0.0 · **Status:** Built, awaiting UAT and a Khmer
+> review; decisions D-89-1 to D-89-6 taken as recommended (option A) · **Date:** 23 Dec 2026
 
 ---
 
@@ -174,12 +174,12 @@ gratitude **Remove** (24 × 24), **All reviews** (66 × 20), a 26 × 28 **Open**
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-89-1 | The Reminders card on the Dashboard? | **A.** Replace it at every width with one line, "Reminders: morning at 08:00, evening off · Change", linking to Account settings. **B.** Only on a phone; desktop keeps the full card. **C.** Keep the full card everywhere. | **A**: the same settings already live on Account settings; a settings form does not belong on an overview, and **B** keeps two places to maintain | |
-| D-89-2 | The Vision Area and Period menus on a phone? | **A.** One **Filters** button (with a count when a filter is on) that opens a bottom sheet with both menus. **B.** Keep both menus, side by side on one row. | **A**: same as Tasks and Steps after V86; **B** still costs about 70 px | |
-| D-89-3 | Overall progress and the three numbers on a phone? | **A.** One **Summary** card: progress bar with "17% overall" and the plan counts on top, then Due, Overdue and Blocked in one row of three, short labels, each a link. **B.** Keep the progress card, put the three numbers in a 2 + 1 grid. | **A**: about 150 px instead of 330 px, nothing removed | |
-| D-89-4 | Growth, Energy, Gratitude, Objectives and Streamline on a phone? | **A.** Each folds behind a button that shows its one-line summary (for example "Energy: 0 charge · 5 neutral · 0 drain"). **B.** One "More insights" button for all five. **C.** Keep them open. | **A**: people still see each answer without opening it; **B** hides too much behind one tap | |
-| D-89-5 | Tablets (600 to 899 px)? | **A.** Two columns, and 44 px controls whenever the screen is touch, at any width. **B.** Leave tablets as they are. | **A** | |
-| D-89-6 | Where do **Start next task** and **New task** go on a phone? | **A.** **Start next task** moves into the Next up card, under its heading (the one primary); **New task** becomes a + button beside the greeting. **B.** Both stay in the header, side by side. | **A**: the action sits with the task it starts; saves about 100 px | |
+| D-89-1 | The Reminders card on the Dashboard? | **A.** Replace it at every width with one line, "Reminders: morning at 08:00, evening off · Change", linking to Account settings. **B.** Only on a phone; desktop keeps the full card. **C.** Keep the full card everywhere. | **A**: the same settings already live on Account settings; a settings form does not belong on an overview, and **B** keeps two places to maintain | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-89-2 | The Vision Area and Period menus on a phone? | **A.** One **Filters** button (with a count when a filter is on) that opens a bottom sheet with both menus. **B.** Keep both menus, side by side on one row. | **A**: same as Tasks and Steps after V86; **B** still costs about 70 px | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-89-3 | Overall progress and the three numbers on a phone? | **A.** One **Summary** card: progress bar with "17% overall" and the plan counts on top, then Due, Overdue and Blocked in one row of three, short labels, each a link. **B.** Keep the progress card, put the three numbers in a 2 + 1 grid. | **A**: about 150 px instead of 330 px, nothing removed | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-89-4 | Growth, Energy, Gratitude, Objectives and Streamline on a phone? | **A.** Each folds behind a button that shows its one-line summary (for example "Energy: 0 charge · 5 neutral · 0 drain"). **B.** One "More insights" button for all five. **C.** Keep them open. | **A**: people still see each answer without opening it; **B** hides too much behind one tap | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-89-5 | Tablets (600 to 899 px)? | **A.** Two columns, and 44 px controls whenever the screen is touch, at any width. **B.** Leave tablets as they are. | **A** | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
+| D-89-6 | Where do **Start next task** and **New task** go on a phone? | **A.** **Start next task** moves into the Next up card, under its heading (the one primary); **New task** becomes a + button beside the greeting. **B.** Both stay in the header, side by side. | **A**: the action sits with the task it starts; saves about 100 px | A (recommended option; built on the product owner's instruction to implement all phases, 23 Dec 2026) |
 
 ## 6. Functional Requirements
 
@@ -300,6 +300,47 @@ None. No table, column, endpoint or migration. The Reminder summary line reads t
 | 5 Checks and docs | FR-89-27, FR-89-28, Khmer drafts, guide, UAT script | AC-89-01 to AC-89-15 checked |
 
 Phase 2 alone fixes the worst of it (the first screen and the ovals) and can be released on its own.
+
+**Build note (Phases 2 to 5, built on `mony070-agent-2`):** built as proposed, with these differences.
+
+Measured in Chromium with the sample plan, 740 px high on phones. "Next up" is the top of its heading, not of the zone, so
+it is not the same point as in Section 2.
+
+| Width | Page height | Header | Next up heading | Controls under 44 px | Next up rows above the bottom bar |
+|---|---|---|---|---|---|
+| 320 px | 6,694 → 2,647 | 349 → 64 | 503 → 206 | 17 → 0 | 0 → 4 |
+| 360 px | 6,172 → 2,491 | 349 → 64 | 503 → 206 | 17 → 0 | 1 → 4 |
+| 390 px | 5,949 → 2,397 | 269 → 64 | 423 → 206 | 17 → 0 | 2 → 4 |
+| 600 px | 5,841 → 4,186 | 242 → 145 | 400 → 303 | 35 → 0 | 5 → 5 |
+| 768 px | 5,628 → 3,856 | 141 → 145 | 309 → 313 | 35 → 0 | 5 → 5 |
+| 1,024 px, touch | 4,783 → 4,072 | 64 → 68 | 228 → 232 | 35 → 0 | 5 → 5 |
+| 1,024 px, mouse | 4,783 → 3,818 | 64 → 64 | 228 → 228 | desktop sizes | 5 → 5 |
+| 1,280 px, mouse | 4,063 → 3,026 | 64 → 64 | 228 → 228 | desktop sizes | 5 → 5 |
+
+In Khmer: 360 px is 2,665 px tall with Next up at 208 px and 3 rows above the bar; 768 px is 3,929 px. No page scrolls
+sideways and no text is under 12 px. With a mouse the page is shorter only because the Reminders card is gone.
+
+- **Desktop with a mouse stays as it was (FR-89-05, FR-89-17, FR-89-19).** These three say "at every width", but AC-89-13
+  says the desktop must not change. The Growth card and the two-line area names are for screens below 900 px; the 24 px
+  tick is for those and for touch screens. A mouse keeps the 20 px circle.
+- **"Your objectives" loads when its button comes near the screen, not when it is opened (NFR-89-03).** "3 of 6 met"
+  (FR-89-13) can only be known from its own request. Streamline's suggestions wait until it is opened.
+- **What a screen reader hears.** "Overdue Tasks, 1 (Late)": the visible word is part of the name. A zero is "Blocked
+  Tasks, None".
+- **Folded Growth reads "Growth: Own a home, 0 of 1 goals done"**, with a comma, so there are not two colons in one line.
+- **The numbers' small notes** ("7 completed this month") are one line under the three numbers.
+- **"Change" is in the text colour, underlined,** not in the accent: teal is too light on the page background.
+- **The Reminders line** also names the week plan, the weekly review and the report reminder when they are on.
+- **The blocked reason and the task code** are in the record drawer; a phone row still shows the status.
+- **Largest contentful paint is about 0.2 s later (NFR-89-04, not met as written).** On a 360 px phone with "Slow 4G" and
+  a 4× slower CPU the median went from 10.6 to 10.8 s (two runs of five each). The largest thing on the first screen used
+  to be the greeting; it is now a Next up task, which waits for the data. The greeting itself shows about 0.1 s sooner
+  and the Dashboard's data is complete about 0.5 s sooner.
+- **Plan health starts at 1,049 px at 360 px** (2,447 before), so in the second screen (FR-89-16).
+- **Two densities, not three (NFR-89-01).** The app has Comfortable and Compact; both were checked.
+- **One axe finding stays at 1,024 px**, outside the Dashboard and older than V89: the avatar button in the app header has
+  a name that does not hold its visible initials. The check there covers the page content only.
+- **The saved pictures of `interface-styles.e2e.ts`** for the Dashboard must be made again on the Mac that made them.
 
 ### Tests to add
 

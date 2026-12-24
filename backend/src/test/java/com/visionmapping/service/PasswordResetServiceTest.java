@@ -77,7 +77,8 @@ class PasswordResetServiceTest {
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        service = new PasswordResetService(appUserRepository, org.mockito.Mockito.mock(com.visionmapping.service.twofactor.TrustedDeviceService.class), tokenRepository, passwordEncoder, mailer, rateLimiter, loginAttemptLimiter, authSessionService, securityEvents, new PasswordPolicy(), Clock.systemUTC());
+        service = new PasswordResetService(appUserRepository, org.mockito.Mockito.mock(com.visionmapping.service.twofactor.TrustedDeviceService.class), tokenRepository, passwordEncoder, mailer, rateLimiter, loginAttemptLimiter, authSessionService, securityEvents, new PasswordPolicy(), Clock.systemUTC(),
+                org.mockito.Mockito.mock(com.visionmapping.service.emailsignin.AddressProofService.class));
         ReflectionTestUtils.setField(service, "ttlMinutes", TTL_MINUTES);
         ReflectionTestUtils.setField(service, "resetUrl", "https://app.example.com/reset-password");
         user = AppUser.builder()
@@ -271,7 +272,8 @@ class PasswordResetServiceTest {
     void usesTheInjectedClock() {
         Instant now = Instant.parse("2026-11-01T09:00:00Z");
         PasswordResetService fixed = new PasswordResetService(appUserRepository, org.mockito.Mockito.mock(com.visionmapping.service.twofactor.TrustedDeviceService.class), tokenRepository, passwordEncoder, mailer,
-                rateLimiter, loginAttemptLimiter, authSessionService, securityEvents, new PasswordPolicy(), Clock.fixed(now, ZoneOffset.UTC));
+                rateLimiter, loginAttemptLimiter, authSessionService, securityEvents, new PasswordPolicy(), Clock.fixed(now, ZoneOffset.UTC),
+                org.mockito.Mockito.mock(com.visionmapping.service.emailsignin.AddressProofService.class));
         PasswordResetToken expiresNow = storedTokenFor("the-token", now);
         PasswordResetToken expiresLater = storedTokenFor("other-token", now.plusSeconds(1));
         when(tokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(expiresNow))

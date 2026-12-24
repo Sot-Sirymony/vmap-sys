@@ -901,6 +901,7 @@ export function DreamsPage() {
         </Card>
       ) : (
         <StatusBoard
+          boardKey="dreams"
           items={filteredDreams}
           columns={Object.entries(dreamStatusLabels).map(([value, label]) => ({ value: value as DreamStatus, label }))}
           statusOf={(dream) => dream.status}

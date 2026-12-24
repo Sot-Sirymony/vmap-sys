@@ -5,10 +5,13 @@ import * as accountApi from '../api/accountApi';
 import * as savedReportApi from '../api/savedReportApi';
 import * as dashboardApi from '../api/dashboardApi';
 import * as taskApi from '../api/taskApi';
+import * as growthApi from '../api/growthApi';
+import * as streamlineApi from '../api/streamlineApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
+import { stubScreen } from '../test/screenSize';
 import type { DashboardSummary } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
 import { DashboardPage } from './DashboardPage';
@@ -17,6 +20,9 @@ vi.mock('../api/accountApi');
 vi.mock('../api/savedReportApi');
 vi.mock('../api/dashboardApi');
 vi.mock('../api/gratitudeEntryApi');
+vi.mock('../api/growthApi');
+vi.mock('../api/streamlineApi');
+vi.mock('../components/record-detail/RecordDetail', () => ({ RecordDetail: ({ id }: { id: number }) => <p>Record {id}</p> }));
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 
@@ -73,6 +79,9 @@ describe('DashboardPage (BRD 25)', () => {
     // The account cards load on their own; they are tested with their components.
     vi.mocked(accountApi.getProgressMetrics).mockReturnValue(new Promise(() => undefined));
     vi.mocked(accountApi.getReminderSettings).mockReturnValue(new Promise(() => undefined));
+    vi.mocked(growthApi.getGrowthDashboard).mockReturnValue(new Promise(() => undefined));
+    vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: false });
+    vi.mocked(streamlineApi.listStreamlineCandidates).mockResolvedValue([]);
     vi.mocked(savedReportApi.getReportReminder).mockReturnValue(new Promise(() => undefined));
   });
   afterEach(() => {
@@ -350,5 +359,119 @@ describe('DashboardPage (BRD 25)', () => {
     renderPage(<DashboardPage />);
     expect(await screen.findByText('កិច្ចការហួសកំណត់')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'ថ្ងៃនេះ' })).toBeInTheDocument();
+  });
+
+  it('has one reminders line instead of the settings card, at every width (D-89-1)', async () => {
+    renderPage(<DashboardPage />);
+    expect(await screen.findByRole('link', { name: 'Reminders · Change' })).toHaveAttribute('href', '/settings/account#reminders');
+    expect(screen.queryByLabelText('Send reminders to')).not.toBeInTheDocument();
+  });
+
+  describe('on a phone and a tablet (V89)', () => {
+    const draft = aTask({ id: 3, code: 'T-003', title: 'Draft the questionnaire', dueDate: '2099-02-01', priority: 'MEDIUM', status: 'NOT_STARTED', progressPercent: 0 });
+    const streamline = { openReviews: 1, cutThisQuarter: 0, addedBackThisQuarter: 0, medianCycleDays: null, cycleTrend: [], nudge: null };
+
+    beforeEach(() => {
+      window.sessionStorage.clear();
+      stubScreen(360);
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({
+        ...known, nextUpTasks: [ethics, pubmed, draft], energyBudget: { charge: 0, neutral: 5, drain: 0, net: 0 }, gratitude: { countThisWeek: 1, recent: [] },
+        streamline: streamline as never,
+      });
+      vi.mocked(accountApi.getProgressMetrics).mockResolvedValue({ metrics: [
+        { id: 'a', label: 'Dreams written and ranked', value: '1', target: 'At least 1', met: true },
+        { id: 'b', label: 'Milestones reached', value: '0', target: 'At least 1', met: false },
+      ] } as never);
+    });
+
+    it('has one solid button, Start next task, inside Next up, named with its task (FR-89-06)', async () => {
+      const { container } = renderPage(<DashboardPage />);
+      const card = await screen.findByRole('region', { name: 'Next up' });
+      const start = await within(card).findByRole('button', { name: 'Start next task: Draft the questionnaire' });
+      expect([...container.querySelectorAll('.MuiButton-contained')]).toEqual([start]);
+      vi.mocked(taskApi.updateTaskStatus).mockResolvedValue({ ...draft, status: 'IN_PROGRESS' });
+      await userEvent.click(start);
+      expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 3, 'IN_PROGRESS');
+    });
+
+    it('has no solid button when no task waits, and + opens a new task (FR-89-01, FR-89-06)', async () => {
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue(known);
+      const { container } = renderPage(<DashboardPage />);
+      await screen.findByText('Submit ethics form');
+      expect(container.querySelector('.MuiButton-contained')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'New Task' }));
+      expect(currentLocation()).toBe('/tasks?new=true');
+    });
+
+    it('filters from a sheet: a count, a chip, the address, and Clear (AC-89-03)', async () => {
+      renderPage(<DashboardPage />);
+      await screen.findByText('Submit ethics form');
+      await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+      await userEvent.click(within(sheet).getByRole('combobox', { name: 'Vision Area' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Career' }));
+      await userEvent.click(within(sheet).getByRole('combobox', { name: 'Period' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'This quarter' }));
+      expect(currentLocation()).toBe('/?visionAreaId=1&period=quarter');
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+      const button = await screen.findByRole('button', { name: 'Filters, 2 on' });
+      await waitFor(() => expect(button).toHaveFocus());
+      expect(within(button).getByText('2')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Career · This quarter' }));
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Clear' }));
+      expect(currentLocation()).toBe('/');
+    });
+
+    it('opens the record of a Next up task from its title (FR-89-07)', async () => {
+      renderPage(<DashboardPage />);
+      await userEvent.click(await screen.findByRole('button', { name: /^Draft the questionnaire/ }));
+      expect(await screen.findByText('Record 3')).toBeInTheDocument();
+      expect(currentLocation()).toBe('/?open=3&openKind=task');
+    });
+
+    it('folds the lower cards behind their one-line answers, and remembers an open one for the visit (FR-89-13, FR-89-14)', async () => {
+      const { unmount } = renderPage(<DashboardPage />);
+      const energy = await screen.findByRole('button', { name: 'Energy: 0 charge · 5 neutral · 0 drain' });
+      expect(energy).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByRole('button', { name: 'Gratitude: 1 logged this week' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Streamline: 1 open review' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Your objectives: 1 of 2 met' })).toBeInTheDocument();
+      expect(streamlineApi.listStreamlineCandidates).not.toHaveBeenCalled();
+
+      await userEvent.click(energy);
+      expect(screen.getByText('Energy budget')).toBeInTheDocument();
+      unmount();
+      renderPage(<DashboardPage />);
+      expect(await screen.findByRole('button', { name: /^Energy:/ })).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.click(screen.getByRole('button', { name: /^Energy:/ }));
+      expect(screen.queryByText('Energy budget')).not.toBeInTheDocument();
+    });
+
+    it('asks what went well, with the text before the category (FR-89-21)', async () => {
+      renderPage(<DashboardPage />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Gratitude: 1 logged this week' }));
+      const text = screen.getByPlaceholderText('What went well?');
+      const category = screen.getByRole('combobox', { name: 'Category' });
+      expect(text.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('shows the Summary card and one link row to the tasks (FR-89-08, FR-89-09)', async () => {
+      renderPage(<DashboardPage />);
+      expect(await screen.findByRole('link', { name: 'Overdue Tasks, 2 (Late)' })).toHaveAttribute('href', '/tasks?overdue=true');
+      expect(screen.getByText('42% overall')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '1 Critical · 4 High open View all tasks' })).toHaveAttribute('href', '/tasks');
+    });
+
+    it('puts the menus back in the header and opens every card on a tablet (FR-89-04, FR-89-24)', async () => {
+      stubScreen(768);
+      renderPage(<DashboardPage />);
+      expect(await screen.findByRole('button', { name: 'Start next task' })).toHaveClass('MuiButton-contained');
+      expect(screen.getByRole('combobox', { name: 'Period' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Summary' })).toBeInTheDocument();
+      expect(screen.getByText('Energy budget')).toBeInTheDocument();
+      expect(screen.getAllByRole('tablist', { name: 'Insights' })).toHaveLength(1);
+    });
   });
 });

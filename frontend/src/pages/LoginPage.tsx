@@ -8,6 +8,9 @@ import { login } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { GoogleSignInSection } from '../components/common/GoogleSignInButton';
+import { EmailSignInEntry } from '../components/auth/EmailSignInEntry';
+import { BiometricSignInSection } from '../components/common/BiometricSignInSection';
+import { markBiometricOfferDue } from '../components/security/BiometricSignInOffer';
 import { useOfferedSignInMethods } from '../hooks/useOfferedSignInMethods';
 import { useAuth } from '../context/AuthContext';
 import { AuthLayout } from '../layouts/AuthLayout';
@@ -79,6 +82,8 @@ export function LoginPage() {
         localStorage.removeItem(REMEMBERED_EMAIL_KEY);
       }
 
+      // V91 (FR-91-24): after a password sign-in, offer fingerprint or face once (if the person may use it).
+      if (methods.biometric) markBiometricOfferDue();
       // V21 (TF-FR-10): the session, or the second step when two-factor sign-in is on.
       continueSignIn(response, { remember, from, navigate, setSession });
     } catch (error) {
@@ -91,6 +96,8 @@ export function LoginPage() {
   return (
     <AuthLayout subtitle={tr('Sign in to continue to your dashboard')}>
       {showNotice && notice && <MuiAlert severity={state?.sessionExpired ? 'info' : 'success'}>{notice}</MuiAlert>}
+      {/* V91 (FR-91-25): above the other ways in when everyone may use it. */}
+      {methods.biometric === 'EVERYONE' && <BiometricSignInSection remember={remember} from={from} divider={tr('or')} />}
       {/* V14 (GA-FR-22): "remember me" and the page to return to travel with the Google sign-in. */}
       <GoogleSignInSection
         onClick={() => navigate('/oauth/google', { state: { from, remember } })}
@@ -148,6 +155,10 @@ export function LoginPage() {
         </button>
       </form>
       )}
+      {/* V93 (FR-93-15): email sign-in, only when an Admin turned it on. */}
+      <EmailSignInEntry offer={methods.email} from={from} remember={remember} email={email} />
+      {/* V91 (FR-91-26): Admins only: a small link. */}
+      {methods.biometric === 'ADMINS' && <BiometricSignInSection remember={remember} from={from} />}
       <p className="auth-link" style={{ textAlign: 'center' }}>
         No account yet? <Link to="/register">{tr('Create one')}</Link>
       </p>

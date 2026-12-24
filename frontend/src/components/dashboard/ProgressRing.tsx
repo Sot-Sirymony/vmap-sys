@@ -58,7 +58,7 @@ export function ProgressRing({ value, label, size = 120, thickness = 10 }: Progr
       >
         <span>
           {formatNumber(shown)}
-          <Box component="small" sx={{ fontSize: '0.45em', fontWeight: 600, color: 'var(--text-secondary)', ml: '1px' }}>%</Box>
+          <Box component="small" sx={{ fontSize: 'max(0.45em, var(--font-caption))', fontWeight: 600, color: 'var(--text-secondary)', ml: '1px' }}>%</Box>
         </span>
       </Box>
     </Box>

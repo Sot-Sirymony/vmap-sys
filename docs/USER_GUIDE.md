@@ -705,7 +705,7 @@ archiving the report or leaving the cohort.
 *For coaches:* open a participant from **Coaching**; **Shared reports** lists what they shared with you. Each opens
 read-only, with only the sections they chose.
 
-**Report reminder.** On the reminder card (Dashboard or Account), choose **Remind me to prepare a report**: weekly on a
+**Report reminder.** On the **Reminders** card in **Account**, choose **Remind me to prepare a report**: weekly on a
 weekday you choose, or monthly on the last working day. On that day a notice appears on the Dashboard and the Saved
 reports page (with **New report from this** for your latest final report) and stays for a week or until you finalise a
 report. If the server can send mail, you also get an email that day, even with the daily reminder off.
@@ -1908,3 +1908,124 @@ devices** lists where reminders show and lets you remove one. Signing out or cha
 and 14, then nothing. Come back and your reminders start again the next day.
 
 **Stop them.** Every email has **Turn off these reminders** at the bottom: one press, no sign-in.
+
+## The Tasks board on a computer (V88)
+
+- **Titles show in full.** Point at a step name to see its goal and step.
+- **Fold a column** with the double arrow in its heading. It becomes a narrow strip with its name and count; press the
+  strip to open it. Folding only hides cards from view. **Completed** and **Paused** start folded. Your choice is kept on
+  this device, and each board (Goals, Steps, Obstacles and the others) keeps its own.
+- **Drop a card on a folded strip** to move it there.
+- **More columns to the side?** The edge of the board fades and a round arrow button appears. Press it to go one column
+  further, or swipe sideways, or hold Shift and turn the mouse wheel.
+- **Move a card with its status menu** and the board scrolls to it and highlights it for a moment.
+- **Completed** shows the 20 tasks you finished last. **Show all** shows the rest until you leave the page. A search, or
+  the completed filter, always looks at all of them.
+- **A blocked card** has **Get help** and **Break it down** next to each other. Break it down splits the task into smaller
+  tasks.
+
+On a phone the board has not changed: one column at a time, chosen by the tabs.
+
+## The Dashboard on a phone or tablet (V89)
+
+On a phone the Dashboard starts with your work.
+
+- **At the top:** your greeting, **Filters** and **+** (a new task). **Filters** holds the Vision Area and Period menus. When
+  one is on, the button shows how many, and a line under the date says what you see, such as "Career · This quarter". Tap
+  the line to change it, or **Clear** in the sheet to go back to everything this month.
+- **Next up:** **Start next task** starts the first task that waits. Tap a circle to complete a task, or a title to open it.
+- **Summary:** your overall progress, then **Due**, **Late** and **Blocked**. Tap a number for its list.
+- **Folded cards:** Growth, Energy, Gratitude, Your objectives and Streamline show their answer in one line, such as "Energy:
+  0 charge · 5 neutral · 0 drain". Tap to open one. It stays open until you close the browser tab.
+- **The Growth chart:** tap a line's name to hide or show it, or choose **View as table**.
+
+On a tablet the cards sit in two columns and nothing is folded. On every touch screen buttons are at least 44 px.
+
+**Reminders** are now one line on the Dashboard at every width, such as "Reminders: morning at 08:00 · Change". **Change**
+opens the settings in **Account**.
+
+## Fingerprint or face sign-in (V91)
+
+Your administrator decides whether you can sign in with the fingerprint, face or PIN you use to unlock your phone or
+computer. Vision Map never receives your fingerprint or your face: your device checks it and only tells Vision Map that
+it was you.
+
+**Add this device.** Go to **Settings → Security → Fingerprint or face sign-in** and press **Add this device**. Confirm
+it is you (a code or, if you already have a device, your finger or face), give the device a name and follow what your
+device asks. Add only a device that you alone use: anyone who can unlock it could sign in as you. You can save up to 10
+devices. A device marked **Saved in your cloud account** (Apple or Google) also works on your other devices signed in to
+that account. If the card is not there, your administrator has not turned it on for you; if it says "This device has no
+fingerprint or face sign-in", use another browser or device.
+
+**Sign in.** On the sign-in page press **Sign in with fingerprint or face**. You do not type your email: your device
+shows the accounts it holds. You are not asked for a two-step code. Your password and Google keep working.
+
+**Verify it's you.** When Vision Map asks you to confirm a risky change, press **Use fingerprint or face**, or **Send a
+code instead**.
+
+**Lost or replaced a device.** Sign in with your password or Google and **Remove** the device under **Settings →
+Security**. This also signs out the sessions it opened. If you cannot sign in at all, ask an administrator: they can
+remove all your devices (they can never add or use one). Changing your password does not remove your devices; the email
+about the new password says how many you have.
+
+**For administrators.** **Settings → Security access → Biometric sign-in** has two switches, both off at first.
+*Biometric sign-in* turns it on for Admins (and off for everybody, Admins included). *Let other users use it* adds
+everyone else. Turning either off signs out the people it covered; their devices are kept and work again when you turn
+it back on. The server must be set up first (`WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS`, see the README). **Two-step
+sign-in** shows how many devices each person has and lets you remove them all, with a reason.
+
+## Sign in by email (V93)
+
+When an Admin has turned it on, **Sign In** has **Email me a sign-in link** (or, for Admins only, a small link
+**Admin: sign in by email**). Type your address and press the button. Whatever the address, the page says an email is on
+its way if the address can use it.
+
+The email has a **Sign in** button and an 8-digit code. Both work once, for 10 minutes; a new email replaces the old one.
+
+- **The button** opens a page that shows part of your address. Press **Sign in** there; the browser where you press it is
+  signed in. On another device, tick **Remember me on this device** if you want to stay signed in.
+- **The code** works only in the browser where you asked for the email. Type it there.
+
+If you use an authenticator app, it asks for its code next, as after a password. Admins and coaches need an app before
+they can sign in by email; people whose second step is an email code cannot use it. Either way the email says what to do.
+
+**The first time.** If your account has a password that was never confirmed through your email, VMS asks once: "Did you
+create the password of this account?" Choose **Yes, keep it**, or **No, remove it** and set a new password; the old
+password, every other session and remembered device stop working.
+
+After a sign-in from a browser not used before, you get a short email. If it was not you, its **This was not me** link
+opens the password reset.
+
+**For Admins.** **Settings → Security access → Passwordless sign-in** has **Email sign-in** (Admins) and **Let other users
+use it**. Saving needs a reason and a "Verify it's you" code. Turning one off stops unused emails and ends email sessions.
+**Send me a test email** checks the mail server; **Turn all off** turns everything in the section off in one save.
+
+
+## Behaviour check (V92)
+
+An extra check that notices when someone else seems to be using your open session, from the rhythm of your typing and
+how your mouse moves. It never signs you in and never blocks your account. It is off until an Admin turns it on **and**
+you agree.
+
+**Turn it on.** **Settings → Security → Behaviour check → Read and turn on**. Read the five points, then **I agree, turn it
+on**. It works on a computer with a keyboard; on a phone nothing is measured.
+
+**What is measured:** how long you hold keys, the time between them, pauses, how often you press Backspace, and how fast
+and straight your mouse moves. **What is never collected:** what you type, which keys you press, passwords, codes or
+email fields, or where your mouse is on the screen. Only summary numbers for each 100 key presses leave the page.
+
+**Learning.** The card shows "Learning" with a percentage until it has seen 10 blocks on 3 different days. It learns only
+in a session where you used two-step sign-in or "Verify it's you", so nobody else can teach it.
+
+**When it looks unusual.** While your Admin has chosen "Only record", nothing is shown. With "Ask to verify", the page
+asks "Is it still you?". Press **Verify it's you** and type the code: your unsaved text stays and you can go on; you are
+not asked again in that session for 8 hours. **This was me, stop asking** pauses the check for 7 days. After five wrong
+codes that session ends and you get an email; sign in again as usual.
+
+**Your choice.** **Pause for 7 days**, **Start learning again**, or **Turn off and delete my data** at any time. Download
+all your data (**Settings → Account**) to see your consent history and the averages kept for you. Admins see counts
+only, never your numbers or results; coaches see nothing.
+
+**For Admins.** **Settings → Security access → Behaviour check**: switch 1 turns it on for Admins who agree, switch 2 lets
+other users agree, and "When it looks unusual" chooses **Only record (test)** or **Ask to verify**. Keep "Only record"
+until the 4-week test (BRD 92 phase 4) says go. Each change needs a reason and "Verify it's you".

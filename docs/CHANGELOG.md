@@ -17,6 +17,117 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 93.0.0 — Passwordless email sign-in (phases 2 to 6 built and verified; phase 1 mail, phase 7 roll-out and UAT to do)
+
+Implements [BRD 93.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v93.0.0.md) on the answers to D-93-1 to D-93-9
+(all option A); the differences are in the BRD's build note. No new library. Migration `V177`. **Both switches start
+off, so nothing changes for anyone until an Admin turns email sign-in on.**
+
+- **Phase 2, switches (FR-93-01 to FR-93-11):** a **Passwordless sign-in** section on Security access with the email
+  card: **Email sign-in** (Admins) and **Let other users use it**, saved the V24 way. Turning one off cancels unused links
+  and ends email sessions. It cannot be turned on without a mail server; **Send me a test email** checks it.
+- **Phase 3, address check (FR-93-33 to FR-93-37):** VMS records when an address is first proven. The first email
+  sign-in of an account with an unproven address, a password and no authenticator app asks the owner whether they made
+  the password; **No, remove it** sets their own new password and ends every other session and remembered device.
+- **Phase 4, sign in by email (FR-93-12 to FR-93-32):** a link (256-bit secret after `#`, SHA-256 stored) and an 8-digit
+  code (keyed hash stored), once, for 10 minutes, in the person's language. The same answer for every address. The code
+  works only in the browser that asked; the link signs in the browser where **Sign in** is pressed. An authenticator app
+  is still asked for. Limits per address, per network and per account; a notice for a new browser; a daily clean-up.
+- **Phase 5, admin view (FR-93-38 to FR-93-40):** email sign-in events in the security log, alerts for one network asking
+  for many addresses and for repeated mail failures, **Turn all off**, and AN-M03 shown as "Partly in VMS".
+- **Phase 6:** threat model, security notes, API and user guide sections, `docs/UAT_V93.md`, Khmer drafts in
+  `docs/km-review-v93.csv`, and an end-to-end script `e2e/emailSignInV93.e2e.ts` (not run in the build).
+
+---
+
+## 92.0.0 — Behaviour check (built on mony69-agent-2; phases 1, 4 and 7 not done, awaiting UAT and Khmer review)
+
+Implements phases 2, 3, 5 and 6 of [BRD 92.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v92.0.0.md) on the
+answers to D-92-1 to D-92-9 (the recommended option each time); the differences are in the BRD's build note. No new
+library. Migration `V178` (first merged as `V176`; renumbered because V93's `V177` was deployed first and Flyway refuses a
+lower number that arrives late). Both switches are off after the release, and each person's choice is off.
+
+- **Phase 2, switches and consent (FR-92-01 to FR-92-19, FR-92-26):** two Admin switches and "Only record" / "Ask to
+  verify" on **Security access**, each change with a reason and "Verify it's you". Each person agrees on **Settings →
+  Security** after five plain points; pause, start again, or turn off and delete. Export and account deletion include
+  the new data.
+- **Phase 3, measure and learn (FR-92-20 to FR-92-32, NFR-92-05, NFR-92-09):** the page sends only summary numbers of
+  each 100 key presses (never letters, keys or positions), at most once a minute; nothing in password, code or email
+  fields. Profiles per script (Khmer, other) are sealed, learn only from trusted sessions, and are ready after 10 blocks
+  on 3 days. Three unusual blocks in a row make one warning. A nightly job deletes blocks after 14 days and profiles 30
+  days after the check is turned off for a person.
+- **Phase 5, ask to verify (FR-92-33 to FR-92-38):** built, but "Only record" stays the default and the card marks "Ask
+  to verify" as waiting for the 4-week test. While asked, the server answers `BEHAVIOUR_CHECK_REQUIRED`; the page keeps
+  unsaved text and sends it again after the code. Five wrong codes end that one session and email the person.
+- **Phase 6 (FR-92-39 to FR-92-41):** counts by week, withheld below 10 people; AN-F05 and AN-M17 are "Partly in VMS".
+  Khmer drafts (`docs/km-review-v92.csv`), `e2e/behaviourCheckV92.e2e.ts` (not run here), `docs/UAT_V92.md` and the
+  threat model.
+- **OpenAPI baseline** regenerated: new `/api/v1/admin/security-access/behaviour-check` and
+  `/api/v1/account/behaviour-check/*`, `behaviourCheck` in the account export. Nothing was removed.
+
+---
+
+## 91.0.0 — Biometric sign-in: fingerprint or face with passkeys (phases 2 to 6 built; real devices, roll-out, UAT and Khmer review to do)
+
+Implements [BRD 91.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v91.0.0.md) on the answers to D-91-1 to D-91-8
+(each the recommended option). New library `spring-security-webauthn` (WebAuthn4J underneath). Migration `V175`. Both
+switches start **Off**.
+
+- **Phase 2, switches (FR-91-07 to FR-91-16):** *Biometric sign-in* and *Let other users use it* on Security access, with
+  counts, "Verify it's you" and a reason. Off ends the sessions it covered. Cannot be turned on until `WEBAUTHN_RP_ID`
+  and `WEBAUTHN_ORIGINS` are valid.
+- **Phase 3, devices (FR-91-17 to FR-91-23):** add (fresh code), rename and remove devices under Settings → Security; up
+  to 10; email notices; removing a device ends its sessions.
+- **Phase 4, sign-in (FR-91-24 to FR-91-32):** a button (everyone) or an Admin link on Sign In; no email and no two-step
+  code; copied devices refused; failed attempts never lock a password; one "Sign in faster next time?" offer.
+- **Phase 5, "Verify it's you" (FR-91-33 to FR-91-35):** a saved device instead of a code, tied to one action and session;
+  not for confirming a reminder address.
+- **Phase 6, admin help and catalogue (FR-91-36 to FR-91-42):** device counts and **Remove** on Two-step sign-in; a reset
+  removes devices too; the password notice counts devices; AN-F03 and AN-M03 partly, AN-M04 in VMS.
+
+---
+
+## 89.0.0 — A Dashboard made for phones and tablets (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 89.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v89.0.0.md) on option A for D-89-1 to D-89-6;
+the differences are in the BRD's build note. Frontend only: no new field, endpoint, migration or library. From 900 px with
+a mouse the Dashboard is as before, except the reminders line.
+
+- **Phase 2, the work first (FR-89-01 to FR-89-11):** on a phone the greeting shares its row with **Filters** (a bottom
+  sheet, a count and a chip) and **+**. **Start next task** is inside Next up, with at least three tasks on the first
+  screen. The ticks are round in a 44 px target, and a task's title opens its record. One **Summary** card has the
+  overall progress and Due, Late and Blocked on one row.
+- **Phase 3, a shorter page (FR-89-12 to FR-89-16):** the Reminders card is one line that opens Account settings at the
+  reminders. Growth, Energy, Gratitude, Your objectives and Streamline fold behind their one-line answers.
+- **Phase 4, sections and tablets (FR-89-17 to FR-89-26):** Growth sits in a card, its chart has chips for a legend and
+  **View as table**; long area names take two lines. From 600 to 899 px there are two columns, and every touch screen has
+  44 px controls.
+- **Phase 5:** `e2e/dashboardPhoneV89.e2e.ts`, `docs/UAT_V89.md` and the Khmer drafts (`docs/km-review-v89.csv`).
+- **Measured at 360 × 740:** the page went from 6,172 to 2,491 px, its header from 349 to 64 px, and controls under 44 px
+  from 17 to 0.
+
+---
+
+## 88.0.0 — A wider, calmer Tasks board (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 88.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v88.0.0.md) on the answers to D-88-1 to D-88-5
+(all option A); the measurements and differences are in the BRD's build note. Frontend only: no API change, no migration,
+no new library. The phone board (under 600 px) is as in V86.
+
+- **Phase 2, wider columns, full titles (FR-88-01 to FR-88-05):** on all eight boards an open column is at least 260 px
+  and a title shows in full. A long step name no longer pushes the card's content past its edge, which was what cut the
+  titles.
+- **Phase 3, calmer cards (FR-88-06 to FR-88-11):** status and ⋮ on one line; step and due date on one line with the
+  full Goal › Step path in a tooltip; **Get help** and **Break it down** side by side. A blocked card is 31% to 44%
+  shorter in Modern. The card is now `components/tasks/TaskBoardCard.tsx`.
+- **Phase 4, fold and reach (FR-88-12 to FR-88-21):** a column folds into a 44 px strip with its name and count and still
+  takes a dropped card; the choice is kept per board on the device. On Tasks, Completed and Paused start folded. A soft
+  edge and a round button show where more columns are. A card moved from its status menu is scrolled to and highlighted.
+- **Phase 5, a shorter Completed column (FR-88-22 to FR-88-25):** the 20 most recently completed tasks, then **Show all**.
+- Khmer drafts (`docs/km-review-v88.csv`), `e2e/taskBoardV88.e2e.ts` and `docs/UAT_V88.md`.
+
+---
+
 ## 87.0.0 — Reminders you can use: your language, one message, one press, and on your phone (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 87.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v87.0.0.md) on the answers to D-87-1 to D-87-7

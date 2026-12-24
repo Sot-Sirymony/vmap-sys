@@ -69,7 +69,7 @@ describe('MobileCollapse (BRD 25 §10)', () => {
   beforeEach(() => window.localStorage.clear());
 
   it('puts the card behind one tap on a phone', async () => {
-    stubMatchMedia((query) => query.includes('max-width: 599px'));
+    stubMatchMedia((query) => query.includes('max-width:599.95px'));
     render(<MobileCollapse label="Show the progress trend"><p>trend card</p></MobileCollapse>);
     const toggle = screen.getByRole('button', { name: 'Show the progress trend' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');

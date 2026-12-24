@@ -92,12 +92,15 @@ public class StepUpService {
     private final String secret;
     private final AuthenticatorCodeCheck authenticatorCodes;
     private final PermissionService permissions;
+    private final com.visionmapping.service.emailsignin.AddressProofService addressProof;
 
     public StepUpService(StepUpChallengeRepository repository, AuthSessionRepository sessions, StepUpMailer mailer,
                          SecurityEventService securityEvents, RequestRateLimiter rateLimiter, EntityLookup lookup, Clock clock,
                          @Value("${app.step-up.enabled:true}") boolean enabled,
                          @Value("${app.step-up.secret:${app.security.jwt-secret}}") String secret,
-                         AuthenticatorCodeCheck authenticatorCodes, PermissionService permissions) {
+                         AuthenticatorCodeCheck authenticatorCodes, PermissionService permissions,
+                         com.visionmapping.service.emailsignin.AddressProofService addressProof) {
+        this.addressProof = addressProof;
         this.authenticatorCodes = authenticatorCodes;
         this.permissions = permissions;
         this.repository = repository;
@@ -204,6 +207,10 @@ public class StepUpService {
             throw wrongTry(user, session, challenge, now);
         }
         challenge.setVerifiedAt(now);
+        // V93 (FR-93-33): a code emailed to the account's own address proves the address.
+        if (emailed && challenge.getTargetHash() == null && mailer.delivery() == Delivery.EMAIL) {
+            addressProof.proven(user, com.visionmapping.service.emailsignin.AddressProofService.Proof.VERIFY_CODE);
+        }
         Instant windowUntil = null;
         if (challenge.getAction().rule() == StepUpAction.Rule.WINDOW) {
             windowUntil = now.plus(WINDOW);
@@ -211,6 +218,38 @@ public class StepUpService {
         }
         securityEvents.record(SecurityEventType.STEP_UP_VERIFIED, SecurityOutcome.SUCCESS, TARGET, challenge.getId(),
                 challenge.getAction().name());
+        return new StepUpVerifyResponse(true, challenge.getId(), windowUntil);
+    }
+
+    /**
+     * V91 (FR-91-33, FR-91-34): the person proved who they are with a saved fingerprint or face device instead of
+     * a code. Records a verified proof for this person, session and action, which then follows the same rule as a
+     * typed code: used once, within the action's minutes, or the 10-minute window for settings actions. The code
+     * hash is random, so nobody can type it.
+     */
+    @Transactional
+    public StepUpVerifyResponse verifiedWithDevice(StepUpAction action) {
+        AppUser user = lookup.currentUser();
+        AuthSession session = currentSession();
+        Instant now = clock.instant();
+        repository.findBySession_IdAndActionAndUsedAtIsNullOrderByCreatedAtDesc(session.getId(), action)
+                .forEach(earlier -> earlier.setUsedAt(now));
+        StepUpChallenge challenge = repository.save(StepUpChallenge.builder()
+                .user(user)
+                .session(session)
+                .action(action)
+                .codeHash(StepUpCodes.hash(StepUpCodes.newCode() + StepUpCodes.newCode(), secret + now.toEpochMilli()))
+                .expiresAt(now.plus(CODE_LIFE))
+                .createdAt(now)
+                .verifiedAt(now)
+                .build());
+        Instant windowUntil = null;
+        if (action.rule() == StepUpAction.Rule.WINDOW) {
+            windowUntil = now.plus(WINDOW);
+            session.setVerifiedUntil(windowUntil);
+        }
+        securityEvents.record(SecurityEventType.STEP_UP_VERIFIED, SecurityOutcome.SUCCESS, TARGET, challenge.getId(),
+                action.name() + " (fingerprint or face)");
         return new StepUpVerifyResponse(true, challenge.getId(), windowUntil);
     }
 

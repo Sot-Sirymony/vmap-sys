@@ -214,6 +214,9 @@ the target record and the outcome. It never holds a password, token, API key,
 email address, or the text of a dream, journal or message: a failed sign-in for
 an email keeps only a SHA-256 of the address.
 
+V92: the behaviour check adds consent given and withdrawn, "asked to verify" and "session ended"; it never logs a
+measurement, a profile or a result.
+
 Admins read it under **Settings → Security log**. Nobody can change or delete a
 row through the app; rows older than `SECURITY_EVENTS_RETENTION_DAYS` (365) are
 removed by a daily job. When an account is deleted, its rows stay (only its
@@ -232,11 +235,38 @@ Raised at once, at most once an hour for the same thing:
 - a refresh token used again after it was replaced (likely theft);
 - the admin role granted;
 - the Claude API key changed or removed;
+- 10 email sign-in requests from one network, or 5 sign-in emails the mail server did not take, within 15 minutes (V93);
 - AI spending (checked every 15 minutes, each warning once): 80% and 100% of the monthly budget, and an hour costing
   at least $1 and 5 times the average hour of the week before (a bug, a stuck loop or abuse). Each is also an
   `AI_BUDGET_WARNING` row in the security log.
 
 The numbers are environment variables (`SECURITY_ALERT_*` and `AI_BUDGET_*`, see the README).
+
+## Biometric sign-in with passkeys (V91)
+
+- **Off by default.** Two switches on **Settings → Security access**: *Biometric sign-in* (switch 1, everybody, Admins
+  included) and *Let other users use it* (switch 2). Switch 1 cannot be turned on until `WEBAUTHN_RP_ID` and
+  `WEBAUTHN_ORIGINS` are set and valid. Turning a switch off ends the sessions it covered; saved devices are kept and
+  work again when it is turned back on (D-91-5).
+- **Configuration.** `WEBAUTHN_RP_ID` is the passkey address: the site's own domain, without `https://` or a port (for
+  example `vms.example.org`). Shared hosting suffixes (`onrender.com` and the like), IP addresses and names without a
+  dot (except `localhost`) are refused. `WEBAUTHN_ORIGINS` is a comma-separated list of the frontend's addresses
+  (`https://vms.example.org`), each on that domain or a subdomain; `http` only for `localhost`. `WEBAUTHN_RP_NAME` is the
+  name devices show (default "Vision Map"). **Passkeys are tied to the domain:** moving VMS to another domain makes every
+  saved device stop working, so choose the final domain before switch 2 is turned on (D-91-6).
+- **Privacy.** VMS never asks for, receives or stores a fingerprint, a face or a template. It keeps the device's public
+  key, its use counter, whether it is synced, the name the person gave it and when it was added and last used.
+  Attestation is `none`.
+- **Checks.** Every answer is checked for its signature, the one-time challenge (5 minutes, used once, kept only as a
+  SHA-256), the origin, the passkey address, that the device verified the person, and a use counter that does not go
+  backwards. Built on WebAuthn4J, the engine of Spring Security's WebAuthn module.
+- **Security log.** `BIOMETRIC_DEVICE_ADDED`, `BIOMETRIC_DEVICE_REMOVED`, `BIOMETRIC_DEVICE_REMOVED_BY_ADMIN`,
+  `BIOMETRIC_SIGN_IN_SUCCEEDED`, `BIOMETRIC_SIGN_IN_FAILED` and `BIOMETRIC_KEY_SUSPECT`. Never a key, a challenge or a
+  signature. The person gets an email when a device is added or removed, when a copied device is refused, and when an
+  Admin removes their devices.
+- **Lost device.** The person signs in with their password or Google and removes it under **Settings → Security**. An
+  Admin with "Reset two-step sign-in" can remove all of a person's devices (reason and fresh code needed); a two-step
+  sign-in reset removes them too.
 
 ## Incident response
 
@@ -314,3 +344,13 @@ and what they should do (for example, change a reused password).
 
 Within two weeks, write a short review: timeline, cause, what worked, what to
 change. Add a test or a control so the same thing cannot happen again.
+
+## Email sign-in (V93)
+
+Email sign-in is off until an Admin turns it on (**Settings → Security access → Passwordless sign-in**). Before turning it
+on, set up the mail service with SPF, DKIM and DMARC, turn off link rewriting and open or click tracking for these
+emails, and press **Send me a test email**. If the mail fails or abuse is suspected, turn **Email sign-in** off: every
+unused link and code stops and every email session ends at once; password and Google keep working. The alert thresholds
+are the properties `app.security.alerts.email-sign-in-requests-per-ip` (10) and
+`app.security.alerts.email-sign-in-mail-failures` (5).
+

@@ -264,7 +264,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Call the venue', { selector: 'td *, td' });
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
-    expect(await screen.findByRole('link', { name: 'Ideal partner profile defined for this step →' })).toHaveAttribute('href', '/partners');
+    expect(await screen.findByRole('link', { name: 'See the ideal partner' })).toHaveAttribute('href', '/partners');
   });
 
   it('starts with an explanation when there are no tasks', async () => {
@@ -354,6 +354,31 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
     expect(taskApi.archiveTask).toHaveBeenCalledWith('token', 11);
+  });
+
+  it('starts with Completed and Paused folded, and shows the 20 most recently completed (V88, AC-88-07, AC-88-12)', async () => {
+    const done = Array.from({ length: 35 }, (_, index) => aTask({
+      id: 100 + index, title: `Paper ${index + 1}`, status: 'COMPLETED', completedAt: `2026-01-${String((index % 28) + 1).padStart(2, '0')}T08:00:00Z`,
+      updatedAt: `2026-02-01T08:00:${String(index).padStart(2, '0')}Z`,
+    }));
+    vi.mocked(taskApi.listTasks).mockResolvedValue([pubmed, ...done]);
+    renderPage(<TasksBoardPage />, { auth: { user: ME } });
+    await screen.findByText('Search PubMed', { selector: 'td *, td' });
+    await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+    expect(screen.getByRole('heading', { name: 'Completed, 35 tasks, folded' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Paused, 0 tasks, folded' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open Completed column' }));
+    const cards = () => screen.getByRole('heading', { level: 2, name: /^Completed/ }).closest('section')!.querySelectorAll('article');
+    expect(cards()).toHaveLength(20);
+    // 28 January first; papers 1 and 29 share a day, so the last changed goes first.
+    expect(cards()[0]).toHaveTextContent('Paper 28');
+    // A search lifts the limit (FR-88-24).
+    await userEvent.type(screen.getByRole('searchbox'), 'Paper');
+    await waitFor(() => expect(cards()).toHaveLength(35));
+    await userEvent.clear(screen.getByRole('searchbox'));
+    await waitFor(() => expect(cards()).toHaveLength(20));
+    await userEvent.click(screen.getByRole('button', { name: 'Show all (35)' }));
+    expect(cards()).toHaveLength(35);
   });
 
   it('shows why a quick add or a bulk update failed', async () => {
