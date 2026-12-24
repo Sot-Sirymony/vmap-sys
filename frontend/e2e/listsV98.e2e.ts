@@ -169,6 +169,11 @@ test.describe('at 360 px', () => {
 
   for (const list of LISTS) {
     test(`${list.path}: the filter line fits the screen (NFR-98-06)`, async ({ page }) => {
+      await page.goto(list.path);
+      await settle(page);
+      // A phone browser zooms out to fit a page that is too wide, so the layout width is checked too.
+      await expectNoSidewaysScroll(page);
+      expect(await page.evaluate(() => window.innerWidth), 'width of the page').toBe(360);
       await page.goto(`${list.path}?${list.query}`);
       await settle(page);
       await expect(page.getByRole('list', { name: 'Filters in use' })).toContainText(list.chip);

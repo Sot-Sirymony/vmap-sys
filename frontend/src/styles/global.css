@@ -6334,25 +6334,6 @@ h4 {
   color: var(--muted-foreground);
 }
 
-.journey-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  background: var(--style-inset-bg);
-  border: var(--style-card-border);
-  border-radius: var(--style-radius-card);
-}
-
-.journey-header__purpose {
-  margin: 0;
-  color: var(--text-soft);
-  font-size: var(--font-body-sm);
-}
-
 /* In a page heading the row keeps the height of the buttons beside it. */
 .page-heading-actions .journey-header__actions {
   align-self: center;
@@ -7523,7 +7504,14 @@ button.phone-card-title:focus-visible {
     gap: 12px;
   }
 
+  /* The count chips scroll inside the heading (below), so neither may grow with them. */
+  .page-section--phone-compact > .page-heading,
+  .page-section--phone-compact .page-heading-summary {
+    min-width: 0;
+  }
+
   .page-section--phone-compact > .page-heading > div:first-child {
+    min-width: 0;
     flex: 1 1 auto;
     min-width: 0;
   }
