@@ -87,6 +87,13 @@ function renderPage() {
   return render(<MemoryRouter><ToastProvider><TodayPage /></ToastProvider></MemoryRouter>);
 }
 
+/** One task as the server keeps it, for Undo (V100), which reads it and compares. */
+function serverTask(start: Partial<TaskItem>) {
+  let task = start as TaskItem;
+  vi.mocked(getTask).mockImplementation(async () => task);
+  vi.mocked(updateTaskStatus).mockImplementation(async (_token, _id, status) => { task = { ...task, status: status as TaskItem['status'] }; return task; });
+}
+
 describe('TodayPage (V55)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -129,7 +136,7 @@ describe('TodayPage (V55)', () => {
 
   it('opens Get help with the obstacle, and Unblock offers Undo (FR-55-04)', async () => {
     vi.mocked(getObstacle).mockResolvedValue({ id: 55, title: 'Need a guarantor' } as never);
-    vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
+    serverTask({ id: 11, stepId: 2, title: 'Get the guarantor letter', status: 'BLOCKED', blockerReason: 'No guarantor' });
     renderPage();
 
     const stuckGroup = await screen.findByRole('region', { name: 'Stuck (1)' });
@@ -147,7 +154,7 @@ describe('TodayPage (V55)', () => {
   });
 
   it('starts a coming-up item early, moving it to In progress with Undo (FR-55-02, AC-55-04)', async () => {
-    vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
+    serverTask({ id: 14, stepId: 2, title: 'Order the forms', status: 'NOT_STARTED' });
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: '1 coming up this week' }));

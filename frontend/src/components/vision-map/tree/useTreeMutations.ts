@@ -10,9 +10,12 @@ import {
 import { archiveTask, permanentlyDeleteTask, reorderTasks, restoreTask, updateTask, updateTaskStatus } from '../../../api/taskApi';
 import type { useToast } from '../../../context/ToastContext';
 import { tr } from '../../../i18n/translate';
-import type { Dream, DreamStatus, Goal, TaskItem, VisionStep } from '../../../types/vision';
+import type { Dream, DreamStatus, Goal, TaskItem, VisionStep, WorkStatus } from '../../../types/vision';
 import { nudgeAfterTaskComplete } from '../../../utils/completionNudge';
 import { dreamRequest, goalRequest, stepRequest, taskRequest } from '../../../utils/entityRequests';
+import { workStatusLabels } from '../../../utils/enumLabels';
+import type { StatusChange } from '../../../utils/statusChange';
+import { useStatusUndo } from '../../../hooks/useStatusUndo';
 import { askServer } from '../../../utils/formErrors';
 import type { RowKind } from './treeModel';
 
@@ -46,6 +49,7 @@ type Options = {
  * Tree only ever shows what the server returned.
  */
 export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast }: Options) {
+  const offerUndo = useStatusUndo(token);
   const [feedback, setFeedback] = useState<Record<string, RowFeedback>>({});
   const [announcement, setAnnouncement] = useState('');
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -112,12 +116,35 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     }, tr('Unable to rename.'));
   }
 
+  /** V100 (FR-100-20): the change of a goal, step or task as Undo needs it; a dream has none. */
+  function changeOf(kind: RowKind, id: number, after: { status: WorkStatus }): StatusChange | null {
+    if (kind === 'goal') {
+      const before = goal(id);
+      return before ? { kind: 'GOAL', before, after: { ...before, ...after } } : null;
+    }
+    if (kind === 'step') {
+      const before = step(id);
+      return before ? { kind: 'STEP', before, after: { ...before, ...after }, parents: { goal: goal(before.goalId) } } : null;
+    }
+    const before = kind === 'task' ? task(id) : undefined;
+    const above = before && step(before.stepId);
+    return before ? { kind: 'TASK', before, after: { ...before, ...after }, parents: { step: above, goal: above && goal(above.goalId) } } : null;
+  }
+
+  function offerStatusUndo(kind: RowKind, id: number, after: { status: WorkStatus }) {
+    const change = changeOf(kind, id, after);
+    if (!change) return;
+    const { title, status } = change.after;
+    offerUndo(tr('"{title}" is now {status}.', { title, status: workStatusLabels[status] }), change, () => void onDataChange());
+  }
+
   async function applyStatus(kind: RowKind, id: number, status: string) {
     const saved = await run(keyOf(kind, id), async () => {
       if (kind === 'dream') await updateDream(token, dream.id, { ...dreamRequest(dream), status: status as DreamStatus });
-      else if (kind === 'goal') await updateGoalStatus(token, id, status);
-      else if (kind === 'step') await updateStepStatus(token, id, status);
-      else await updateTaskStatus(token, id, status);
+      else {
+        const send = { goal: updateGoalStatus, step: updateStepStatus, task: updateTaskStatus }[kind];
+        offerStatusUndo(kind, id, { ...await send(token, id, status), status: status as WorkStatus });
+      }
     }, tr('Unable to update status.'));
     if (saved && kind === 'task') afterTaskStatus(id, status);
   }
@@ -130,8 +157,10 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
 
   /** V17 BL-FR-27: a task leaving Blocked, with what changed. V94: its dialog shows a refusal. */
   async function leaveBlocked(id: number, status: string, changeNote?: string) {
-    await runAsked('task', id, () => (changeNote ? updateTaskStatus(token, id, status, changeNote) : updateTaskStatus(token, id, status)),
-      tr('Unable to update status.'));
+    await runAsked('task', id, async () => {
+      const after = await (changeNote ? updateTaskStatus(token, id, status, changeNote) : updateTaskStatus(token, id, status));
+      offerStatusUndo('task', id, { ...after, status: status as WorkStatus });
+    }, tr('Unable to update status.'));
     await onDataChange();
     markSaved(keyOf('task', id));
     afterTaskStatus(id, status);
@@ -226,7 +255,10 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
   async function blockWithReason(id: number, reason: string) {
     return run(keyOf('task', id), async () => {
       const found = task(id);
-      if (found) await updateTask(token, id, { ...taskRequest(found), status: 'BLOCKED', blockerReason: reason });
+      if (!found) return;
+      const blocked = { status: 'BLOCKED' as const, blockerReason: reason };
+      const after = await updateTask(token, id, { ...taskRequest(found), ...blocked });
+      offerStatusUndo('task', id, { ...blocked, ...after });
     }, tr('Unable to update status.'));
   }
 

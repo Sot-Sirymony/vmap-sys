@@ -6,6 +6,11 @@ export function listGoals(token: string, includeArchived = false) {
   return apiClient<Goal[]>(`/goals?includeArchived=${includeArchived}`, { token });
 }
 
+/** V100: one goal, for Undo of a change of status. */
+export function getGoal(token: string, id: number) {
+  return apiClient<Goal>(`/goals/${id}`, { token });
+}
+
 export function createGoal(token: string, request: GoalRequest) {
   return apiClient<Goal>('/goals', {
     method: 'POST',

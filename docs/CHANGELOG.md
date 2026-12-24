@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 100.0.0 — An app people can rely on (in progress; phases 2 and 3 built and verified; Khmer review and UAT to do)
+## 100.0.0 — An app people can rely on (all phases built and verified; Khmer review and UAT to do)
 
 Implements [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v100.0.0.md) on the answers to D-100-1 to D-100-5 (all option A). Frontend only: no migration, no new
 endpoint, no new library.
@@ -53,6 +53,18 @@ endpoint, no new library.
 | Sign-in page, Khmer, ready | not slower | 4.3 s | 3.7 s |
 | Today, Tasks and Goals by address, files already there: menu | – | 1.5 to 2.3 s | 0.8 to 1.1 s |
 | The same: title of the page | – | 1.6 to 2.6 s | 1.1 to 1.4 s |
+
+- **Phase 4, done and undone (FR-100-18 to FR-100-24):** in the lists of tasks, steps and goals on a computer the status is a button
+  with the choices of the phone's sheet (`StatusMenuButton`); Blocked on a task asks for the reason. After each change of status in
+  the lists, on the boards, the Dashboard, Today, This week's plan, the page of a record and the Vision Map tree, the message has **Undo**
+  until it is closed or the page changes (`useStatusUndo`).
+- Undo (`utils/statusChange.ts`) reads the record again and compares what a person can change. If it is as the change left it, the
+  status, progress and blocker reason go back through the present endpoints; if not, nothing changes and VMS says so. A step or goal that
+  the last task had completed opens again. Undo of "I'm blocked" on Today also archives the obstacle that press had made.
+- A changed row stays in its place, also under a filter or sorted by status, until the list is loaded again (`useCrudEntity.replace`).
+- Known limit: undoing a change away from Completed sets the time of completion to now; the first one is not kept by the server.
+- Tests of phase 4: `statusChange.test.ts`, `useStatusUndo.test.tsx`, `StatusMenuButton.test.tsx`, `listStatusV100.test.tsx`,
+  `e2e/statusUndoV100.e2e.ts`.
 
 ---
 

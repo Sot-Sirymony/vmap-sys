@@ -5,10 +5,12 @@ import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
-import { getWeekPlan, updateTaskStatus } from '../../api/taskApi';
+import { getWeekPlan } from '../../api/taskApi';
 import { tr } from '../../i18n/translate';
-import { useToast } from '../../context/ToastContext';
+import { useStatusUndo } from '../../hooks/useStatusUndo';
 import { addDays } from '../../utils/growthContent';
+import { workStatusLabels } from '../../utils/enumLabels';
+import { changeStatus } from '../../utils/statusChange';
 import type { WeekPlan, WeekPlanTask, WorkStatus } from '../../types/vision';
 import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
@@ -58,12 +60,12 @@ export function tasksDoneLine(planned: number, done: number, percent?: number | 
  * and Undo. Ticking never changes the step or goal status.
  */
 export function WeekPlanView({ token, onOpen, onCompleted, onChanged }: Props) {
-  const { showToast } = useToast();
+  const offerUndo = useStatusUndo(token);
   const [weekStart, setWeekStart] = useState<string | undefined>(undefined);
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
-  // The status each task had before it was ticked, for Undo and unticking.
+  // The status each task had before it was ticked, for unticking.
   const before = useRef(new Map<number, WorkStatus>());
 
   const load = useCallback(async (week?: string) => {
@@ -79,17 +81,22 @@ export function WeekPlanView({ token, onOpen, onCompleted, onChanged }: Props) {
     void load(weekStart);
   }, [load, weekStart]);
 
+  function reloadAll() {
+    void load(weekStart);
+    onChanged?.();
+  }
+
   async function setStatus(task: WeekPlanTask, next: WorkStatus) {
     setBusyId(task.id);
     setError('');
     try {
-      await updateTaskStatus(token, task.id, next);
+      const change = await changeStatus(token, 'TASK', task.id, next);
       await load(weekStart);
       onChanged?.();
-      return true;
+      return { change };
     } catch (statusError) {
       setError(statusError instanceof Error ? statusError.message : tr('Unable to update task status.'));
-      return false;
+      return null;
     } finally {
       setBusyId(null);
     }
@@ -98,15 +105,16 @@ export function WeekPlanView({ token, onOpen, onCompleted, onChanged }: Props) {
   async function toggle(task: WeekPlanTask, checked: boolean) {
     if (checked) {
       before.current.set(task.id, task.status);
-      if (await setStatus(task, 'COMPLETED')) {
-        showToast(tr('Marked "{title}" done.', { title: task.title }), {
-          action: { label: tr('Undo'), onClick: () => void setStatus(task, before.current.get(task.id) ?? 'IN_PROGRESS') },
-        });
+      const saved = await setStatus(task, 'COMPLETED');
+      if (saved) {
+        offerUndo(tr('Marked "{title}" done.', { title: task.title }), saved.change, reloadAll);
         onCompleted?.(task.id);
       }
     } else {
       const previous = before.current.get(task.id);
-      await setStatus(task, previous && previous !== 'COMPLETED' ? previous : 'IN_PROGRESS');
+      const next = previous && previous !== 'COMPLETED' ? previous : 'IN_PROGRESS';
+      const saved = await setStatus(task, next);
+      if (saved) offerUndo(tr('"{title}" is now {status}.', { title: task.title, status: workStatusLabels[next] }), saved.change, reloadAll);
     }
   }
 

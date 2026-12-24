@@ -59,6 +59,8 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const { showToast } = useToast();
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
+  // V100 (FR-100-24): records changed since the list was loaded, as they were then.
+  const [asItWas, setAsItWas] = useState<ReadonlyMap<number, T>>(new Map());
   // V94 (FR-94-06): three separate errors. The list did not load (shown on the
   // page, with Retry), the form was refused (`form.failure`, shown in the form),
   // and an action made on the page itself was refused (shown on the page).
@@ -80,6 +82,7 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     setLoading(true);
     try {
       setItems(await list(token, includeArchived));
+      setAsItWas(new Map());
       setLoadError('');
       setActionError('');
     } catch (error) {
@@ -88,6 +91,19 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
       setLoading(false);
     }
   }
+
+  /**
+   * V100 (FR-100-24): shows a changed record without loading the list again.
+   * Its row stays where it is when the page filters and sorts by `asLoaded`.
+   */
+  function replace(next: T) {
+    const before = items.find((item) => item.id === next.id);
+    if (!before) return;
+    setAsItWas((current) => (current.has(next.id) ? current : new Map(current).set(next.id, before)));
+    setItems((current) => current.map((item) => (item.id === next.id ? next : item)));
+  }
+
+  const asLoaded = (item: T) => asItWas.get(item.id) ?? item;
 
   function toggleShowArchived() {
     const next = !showArchived;
@@ -190,6 +206,8 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     showArchived,
     toggleShowArchived,
     reload,
+    replace,
+    asLoaded,
     save,
     archive: (id: number) => runOne(id, archive, 'archive', () => confirmArchived(tr(archiveMessage), [id])),
     archiveMany: (ids: number[]) => runMany(ids, archive, 'archive',

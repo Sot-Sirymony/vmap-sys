@@ -20,6 +20,8 @@ import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { Modal } from '../components/common/Modal';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { PhoneCard } from '../components/common/PhoneCard';
+import { StatusMenuButton } from '../components/common/StatusMenuButton';
+import { useStatusUndo } from '../hooks/useStatusUndo';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
 import { NEW_STEP, StepFormFields, stepFormValues, type StepFormValues } from '../components/forms/StepFormFields';
@@ -76,6 +78,7 @@ export function StepsPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('step', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
+  const offerUndo = useStatusUndo(token);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
@@ -312,8 +315,11 @@ export function StepsPage() {
       return;
     }
     try {
-      await updateStepStatus(token, step.id, nextStatus);
-      await crud.reload();
+      const after = { ...step, ...await updateStepStatus(token, step.id, nextStatus), status: nextStatus };
+      // V100 (FR-100-20, FR-100-24): the row shows its new status in its old place, and the message has Undo.
+      crud.replace(after);
+      offerUndo(tr('"{title}" is now {status}.', { title: step.title, status: workStatusLabels[nextStatus] }),
+        { kind: 'STEP', before: step, after, parents: { goal: goals.find((item) => item.id === step.goalId) } }, () => void crud.reload());
     } catch (moveError) {
       crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update step status.'));
     }
@@ -374,13 +380,15 @@ export function StepsPage() {
         return false;
       }
     }
-    if (filterStatus && step.status !== filterStatus) {
+    // V100 (FR-100-24): a row changed here stays until the list is loaded again.
+    const { status: statusLoaded } = crud.asLoaded(step);
+    if (filterStatus && statusLoaded !== filterStatus) {
       return false;
     }
     if (filterPriority && step.priority !== filterPriority) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(step.targetDate, step.status)) {
+    if (filterOverdueOnly && !isOverdue(step.targetDate, statusLoaded)) {
       return false;
     }
     if (filterComplexOnly && !step.complex) {
@@ -532,8 +540,10 @@ export function StepsPage() {
     {
       key: 'status',
       label: tr('Status'),
-      sortValue: (step) => workStatusRank(step.status),
-      render: (step) => <StatusBadge status={step.status} />,
+      sortValue: (step) => workStatusRank(crud.asLoaded(step).status),
+      render: (step) => (step.archived ? <StatusBadge status={step.status} /> : (
+        <StatusMenuButton status={step.status} title={step.title} onStatus={(next) => void handleMove(step, next)} />
+      )),
     },
     {
       key: 'progress',
