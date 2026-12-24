@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 import { browserName, pageFor, pageKey, shortTitle } from '../../config/pageNames';
-import { useRecordTitle } from '../../hooks/usePageTitle';
+import { useRecordTitle, useShownMessage } from '../../hooks/usePageTitle';
 import { useI18n } from '../../i18n/I18nContext';
 import { focusQuietly, keepsFocus, pageTarget, settlePage } from './pageFocus';
 
@@ -10,8 +10,10 @@ function useBrowserName() {
   const { pathname, search } = useLocation();
   const { t } = useI18n();
   const recordTitle = useRecordTitle();
+  const message = useShownMessage();
   const page = pageFor(pathname, search);
-  const name = browserName(page.ownTitle && recordTitle ? shortTitle(recordTitle) : t(page.name, page.params));
+  const ownName = page.ownTitle && recordTitle ? shortTitle(recordTitle) : t(page.name, page.params);
+  const name = browserName(message ?? ownName);
   useLayoutEffect(() => {
     document.title = name;
   }, [name]);

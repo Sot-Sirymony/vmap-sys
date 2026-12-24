@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePageTitle } from '../../hooks/usePageTitle';
+import { useMessageName, usePageTitle } from '../../hooks/usePageTitle';
 import { I18nProvider, useI18n } from '../../i18n/I18nContext';
 import { setCurrentLanguage } from '../../i18n/translate';
 import { PageNavigation } from './PageNavigation';
@@ -52,6 +52,12 @@ function OwnFocus() {
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
   return <main><h1>Journal</h1><input ref={field} aria-label="Fear" /></main>;
+}
+
+/** A page that was replaced by a message of the app (V100). */
+function Broken() {
+  useMessageName('This page could not be opened');
+  return <main><h1>This page could not be opened</h1></main>;
 }
 
 function LanguageButton() {
@@ -227,5 +233,16 @@ describe('the focus after a change of page (V101 FR-101-06, FR-101-07)', () => {
     expect(window.history.scrollRestoration).toBe('manual');
     unmount();
     expect(window.history.scrollRestoration).toBe('auto');
+  });
+
+  it('is named after the message that stands in the place of a page, until it is gone (with V100)', () => {
+    window.history.pushState(null, '', '/tasks');
+    const shell = (broken: boolean) => (
+      <I18nProvider><BrowserRouter><PageNavigation />{broken && <Broken />}</BrowserRouter></I18nProvider>
+    );
+    const { rerender } = render(shell(true));
+    expect(document.title).toBe('This page could not be opened | Vision Map');
+    rerender(shell(false));
+    expect(document.title).toBe('Tasks | Vision Map');
   });
 });
