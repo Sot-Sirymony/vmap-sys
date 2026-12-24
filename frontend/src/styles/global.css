@@ -845,6 +845,7 @@ html[data-style="tracker"] {
 :root:not([data-style]),
 :root[data-style="modern"] {
   --style-radius-control: 8px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 16px;
@@ -902,6 +903,7 @@ html[data-style="tracker"] {
 :root[data-theme="dark"]:not([data-style]),
 :root[data-theme="dark"][data-style="modern"] {
   --style-radius-control: 8px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 16px;
@@ -958,6 +960,7 @@ html[data-style="tracker"] {
 
 :root[data-style="classic"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 4px;
   --style-radius-chip: 4px;
   --style-radius-dialog: 4px;
@@ -1014,6 +1017,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="classic"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 4px;
   --style-radius-chip: 4px;
   --style-radius-dialog: 4px;
@@ -1070,6 +1074,7 @@ html[data-style="tracker"] {
 
 :root[data-style="glass"] {
   --style-radius-control: 12px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 24px;
@@ -1126,6 +1131,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="glass"] {
   --style-radius-control: 12px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 24px;
@@ -1185,6 +1191,7 @@ html[data-style="tracker"] {
  * no blur. The --lz-* variables are the status lozenge colours (§3.9). */
 :root[data-style="tracker"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: var(--style-radius-control);
   --style-radius-card: 8px;
   --style-radius-chip: 3px;
   --style-radius-dialog: 12px;
@@ -1265,6 +1272,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="tracker"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: var(--style-radius-control);
   --style-radius-card: 8px;
   --style-radius-chip: 3px;
   --style-radius-dialog: 12px;
@@ -4445,6 +4453,35 @@ button:focus-visible,
 
   .wide-title-table .data-table .date-col {
     white-space: nowrap;
+  }
+
+  /* V97 (D-97-3): Obstacles has more columns with sentences, so its title shares the free space. */
+  .wide-title-table--shared .data-table .title-col {
+    width: auto;
+  }
+
+  /* V97 (D-97-2): the next step on the first line, the help icon and the menu together below it.
+     Without a next step, the icons take the first line. */
+  .wide-title-table--shared .data-table td.row-actions {
+    max-width: 160px;
+    white-space: normal;
+  }
+
+  .wide-title-table--shared .data-table td.row-actions > :not(.row-action-icons) {
+    display: flex;
+    width: max-content;
+    max-width: 150px;
+    overflow-wrap: anywhere;
+  }
+
+  /* A long helper name takes several lines; half the height of one line keeps the corners clear of the text. */
+  .wide-title-table--shared .data-table td.row-actions > .MuiButton-root {
+    border-radius: var(--style-radius-button-lines);
+  }
+
+  .row-action-icons {
+    display: flex;
+    align-items: center;
   }
 }
 
