@@ -1,4 +1,4 @@
-import { km } from './km';
+import { khmerTexts } from './khmerTexts';
 
 export type Language = 'en' | 'km';
 
@@ -23,6 +23,19 @@ export function currentLanguage(): Language {
 
 export function setCurrentLanguage(language: Language) {
   current = language;
+}
+
+let khmerMissing = false;
+
+/** V100 (FR-100-14): Khmer was chosen but its texts could not be loaded, so this page view is in English. */
+export function openInEnglish() {
+  khmerMissing = true;
+  current = 'en';
+  overrides = storedOverrides('en');
+}
+
+export function khmerCouldNotLoad() {
+  return khmerMissing;
 }
 
 // Server text with numbers inside (PlanStatusService, ProgressMetricsService).
@@ -111,20 +124,20 @@ export function setOverrides(given: Record<string, string>): boolean {
   return changed;
 }
 
-/** The text to show for one key: an admin change first, then Khmer from km.ts, then the English itself. */
+/** The text to show for one key: an admin change first, then Khmer from km.ts (see khmerTexts.ts), then the English itself. */
 function textFor(language: Language, key: string): string | undefined {
   if (language === current && overrides[key] !== undefined) {
     return overrides[key];
   }
   if (language === 'km') {
-    return km[key];
+    return khmerTexts()[key];
   }
   return language === 'en' ? key : undefined;
 }
 
 function lookup(language: Language, text: string, values?: Record<string, string | number>): [string, Record<string, string | number> | undefined] {
   const direct = language === current ? overrides[text] : undefined;
-  if (direct !== undefined || (language === 'km' && km[text] !== undefined)) {
+  if (direct !== undefined || (language === 'km' && khmerTexts()[text] !== undefined)) {
     return [textFor(language, text) ?? text, values];
   }
   for (const [pattern, key, names] of SERVER_PATTERNS) {

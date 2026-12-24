@@ -4,14 +4,15 @@ import { Loading } from '../common/Loading';
 import { tr } from '../../i18n/translate';
 import { rememberConnectRequest } from '../../utils/connectRequest';
 
-export function ProtectedRoute() {
+/** `frameFirst`: the child shows its own frame while the session is renewed, and holds the page back itself. */
+export function ProtectedRoute({ frameFirst = false }: Readonly<{ frameFirst?: boolean }>) {
   const { isAuthenticated, sessionExpired, restoring } = useAuth();
   const location = useLocation();
 
   // V10: the access token is renewed from the stored session as the app
   // opens; wait for it rather than sending a signed-in user to the login page.
   if (restoring) {
-    return <Loading />;
+    return frameFirst ? <Outlet /> : <Loading />;
   }
 
   if (!isAuthenticated) {
