@@ -16,10 +16,11 @@
 > - V96 left Obstacles unchanged on purpose (AC-96-11). V97 replaces that one point for Obstacles.
 >
 > **Checked against** `main` at `48e778c`, by reading the code and by **measuring the running app** in a browser with
-> example obstacles (section 2). The proposed widths were tried on the same page with temporary styles. Nothing is
-> built yet.
+> example obstacles (section 2). The proposed widths were tried on the same page with temporary styles. What was
+> measured after building is in [CHANGELOG](../CHANGELOG.md), 97.0.0.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v97.0.0 · **Status:** Draft; decisions D-97-1 to D-97-4 are open ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v97.0.0 · **Status:** Built on option A of D-97-1 to D-97-4 (section 5.3);
+> UAT to do ·
 > **Date:** 24 Dec 2026
 
 ---
@@ -166,12 +167,15 @@ layout.
 
 ### 5.3 Decisions for the product owner
 
+The four questions were not answered one by one. On 24 Dec 2026 the user asked to implement all phases of this BRD
+without waiting for approval, so the recommended option A was built for each. Any of them can still be changed.
+
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-97-1 | How wide is the Title column? | **A.** At least 320 px, as in V96. **B.** At least 280 px. **C.** At least 400 px. | **A**: the same as the other tables. **B** fits a 1,280 px screen without scrolling sideways, but the longest titles take 6 lines and long Khmer titles 3. **C** saves one line on the longest titles, and at 1,280 px the table is about 110 px wider than its frame | Open |
-| D-97-2 | Where does the room come from? | **A.** Smaller gaps, and the Action column in two lines: the button first, the icons below. **B.** Smaller gaps only. **C.** Move **Where** to the Columns button, so that it is hidden until a person chooses it. | **A**: nothing is lost and rows do not get taller. With **B**, at 1,280 px the table is 1,071 px wide, and about half of the Action column is out of view. **C** hides which step is blocked | Open |
-| D-97-3 | Who gets the free space on a larger screen? | **A.** Title, Where and Next action share it. **B.** The title takes all of it, as in V96. | **A**: at 1,920 px the title still has 709 px and rows are at most 99 px high. With **B** the title is wider, but Where and Next action stay narrow and rows reach 177 px | Open |
-| D-97-4 | And on a phone? There each obstacle is a card, and a title is cut after 3 lines (V86). | **A.** Leave the cards as they are. **B.** Show the whole title on the card. | **A**: the request is about the table, and a tap opens the obstacle. It is also the answer given for V96 (D-96-5) | Open |
+| D-97-1 | How wide is the Title column? | **A.** At least 320 px, as in V96. **B.** At least 280 px. **C.** At least 400 px. | **A**: the same as the other tables. **B** fits a 1,280 px screen without scrolling sideways, but the longest titles take 6 lines and long Khmer titles 3. **C** saves one line on the longest titles, and at 1,280 px the table is about 110 px wider than its frame | **A** built, as the recommended option, under the go-ahead of 24 Dec 2026 to implement all phases |
+| D-97-2 | Where does the room come from? | **A.** Smaller gaps, and the Action column in two lines: the button first, the icons below. **B.** Smaller gaps only. **C.** Move **Where** to the Columns button, so that it is hidden until a person chooses it. | **A**: nothing is lost and rows do not get taller. With **B**, at 1,280 px the table is 1,071 px wide, and about half of the Action column is out of view. **C** hides which step is blocked | **A** built, as the recommended option, under the go-ahead of 24 Dec 2026 to implement all phases |
+| D-97-3 | Who gets the free space on a larger screen? | **A.** Title, Where and Next action share it. **B.** The title takes all of it, as in V96. | **A**: at 1,920 px the title still has 709 px and rows are at most 99 px high. With **B** the title is wider, but Where and Next action stay narrow and rows reach 177 px | **A** built, as the recommended option, under the go-ahead of 24 Dec 2026 to implement all phases |
+| D-97-4 | And on a phone? There each obstacle is a card, and a title is cut after 3 lines (V86). | **A.** Leave the cards as they are. **B.** Show the whole title on the card. | **A**: the request is about the table, and a tap opens the obstacle. It is also the answer given for V96 (D-96-5) | **A** built, as the recommended option, under the go-ahead of 24 Dec 2026 to implement all phases |
 
 ## 6. Functional Requirements
 
@@ -331,4 +335,4 @@ The change is small, so it is built in one pull request to `main` after the deci
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-97-1 to D-97-4: open | |
+| | Product owner | D-97-1 to D-97-4: option A built under the go-ahead of 24 Dec 2026 to implement all phases; not answered one by one | |
