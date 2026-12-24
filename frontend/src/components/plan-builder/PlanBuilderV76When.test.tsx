@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getReminderSettings } from '../../api/accountApi';
 import { getPlanCapacity, getPlanLoad, proposePlanDates, savePlanCapacity } from '../../api/aiPlanApi';
 import { getReviewRhythm } from '../../api/reviewApi';
+import { expectErrorInDialog } from '../../test/dialogErrors';
 import type { Dream, PlanCapacity, PlanDraftContent, PlanLoad, ReviewRhythmChoice, TaskItem, VisionStep } from '../../types/vision';
 import { PlanHoursCard } from '../common/PlanHoursCard';
 import { type DraftUpdate, applyDateChanges, dateRows, emptyGoal, emptyStep, emptyTask, itemsWithoutHours, nextReviews } from './draftModel';
@@ -98,6 +99,19 @@ describe('Build my plan, V76 When', () => {
     expect(moveDream).toHaveBeenCalledWith('2027-08-01');
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(moveDream).toHaveBeenLastCalledWith('2027-06-30');
+  });
+
+  it('V94: a refused new dream date is said in the question, and no goal changes', async () => {
+    const moveDream = vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Offline again'));
+    render(<Harness initial={{ goals: [goal({ targetDate: '2027-08-01' })] }} moveDream={moveDream} />);
+    await click('Move the dream to Aug 1, 2027');
+    await click('Move the date');
+    const question = await expectErrorInDialog('Offline');
+    expect(screen.queryByText("Your dream's date was moved.")).not.toBeInTheDocument();
+    await userEvent.click(question.getByRole('button', { name: 'Move the date' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    // Undo has no dialog, so its refusal is said on the page.
+    expect(await screen.findByText('Offline again')).toBeInTheDocument();
   });
 
   it('never offers to move a dream with a fixed deadline', () => {

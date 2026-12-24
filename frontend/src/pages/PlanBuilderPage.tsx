@@ -52,6 +52,7 @@ import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/p
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
+import { askServer } from '../utils/formErrors';
 import { localDateIso } from '../utils/localDate';
 import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanStage, TaskItem, VisionStep } from '../types/vision';
 import { dreamRequest } from '../utils/entityRequests';
@@ -409,26 +410,21 @@ export function PlanBuilderPage() {
   }
 
   async function discard() {
-    setConfirmDiscard(false);
     if (!token) {
       return;
     }
-    try {
-      await discardPlanDraft(token, id);
-      dirty.current = false;
-      setContent(syncWithPlan({ goals: [] }, id, goals));
-      setStage('DREAM');
-      setFurthest(0);
-      setResumed(false);
-      setSession(null);
-      setSaveState('idle');
-      before.forget();
-      aiReview.clear();
-      setFromReview(false);
-      setNotice(tr('Draft discarded.'));
-    } catch (discardError) {
-      setActionError(discardError instanceof Error ? tr(discardError.message) : tr('Unable to discard the draft.'));
-    }
+    await askServer(() => discardPlanDraft(token, id), tr('Unable to discard the draft.'));
+    dirty.current = false;
+    setContent(syncWithPlan({ goals: [] }, id, goals));
+    setStage('DREAM');
+    setFurthest(0);
+    setResumed(false);
+    setSession(null);
+    setSaveState('idle');
+    before.forget();
+    aiReview.clear();
+    setFromReview(false);
+    setNotice(tr('Draft discarded.'));
   }
 
   const saveNow = useCallback(async () => {
@@ -460,16 +456,9 @@ export function PlanBuilderPage() {
   const assistantSection = ASSISTANT_SECTION[stage];
   const currentTopic = { section: assistantSection };
   /** V31 v1 step 2 (DC-FR-42): a later target date on the dream itself, when its goals need it. */
-  const moveDreamDate = async (date: string) => {
-    try {
-      // When re-runs the rules when the dream's date changes.
-      setDream(await updateDream(token ?? '', dream.id, { ...dreamRequest(dream), targetDate: date }));
-      return true;
-    } catch (moveError) {
-      setActionError(moveError instanceof Error ? tr(moveError.message) : tr('Unable to save your dream.'));
-      return false;
-    }
-  };
+  // When re-runs the rules when the dream's date changes.
+  const moveDreamDate = async (date: string) => setDream(await updateDream(token ?? '', dream.id, { ...dreamRequest(dream), targetDate: date }));
+  const showMoveError = (moveError: unknown) => setActionError(moveError instanceof Error ? tr(moveError.message) : tr('Unable to save your dream.'));
   // PB-NFR-03: past the session's limit the guide carries on as a form.
   const sessionUsedUp = session !== null && session.used >= session.limit;
   const aiReady = aiAvailable && !sessionUsedUp;
@@ -571,7 +560,7 @@ export function PlanBuilderPage() {
                     onContinue={() => chooseInner('READY')} />
                 )}
                 {stage === 'GOALS' && (
-                  <GoalsStage {...stageArgs} planGoals={goals} planSteps={steps} onMoveDreamDate={(date) => void moveDreamDate(date)}
+                  <GoalsStage {...stageArgs} planGoals={goals} planSteps={steps} onMoveDreamDate={(date) => void moveDreamDate(date).catch(showMoveError)}
                     onEditDream={() => goTo('DREAM')} onAddSteps={(key) => {
                       setActiveGoal(key);
                       goTo('STEPS');
@@ -657,7 +646,7 @@ export function PlanBuilderPage() {
           })}
           confirmLabel={tr('Discard draft')}
           danger
-          onConfirm={() => void discard()}
+          onConfirm={discard}
           onClose={() => setConfirmDiscard(false)}
         />
       )}

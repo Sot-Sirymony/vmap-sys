@@ -18,10 +18,11 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
+import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
 import { SearchBar } from '../components/common/SearchBar';
 import { Loading } from '../components/common/Loading';
@@ -72,6 +73,7 @@ import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { fieldFailure } from '../utils/formErrors';
 import { byStepOrder } from '../utils/taskOrder';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -364,6 +366,7 @@ export function TasksBoardPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!stepId) {
+      crud.form.setFailure(fieldFailure({ stepId: tr('Choose one from the list.') }));
       return false;
     }
     const success = await crud.save({
@@ -424,25 +427,30 @@ export function TasksBoardPage() {
     void moveTask(id, nextStatus);
   }
 
-  async function moveTask(id: number, nextStatus: WorkStatus, note?: string) {
+  /** Rejects with the reason: the "No longer blocked" dialog shows it, a drag on the board shows it on the page. */
+  async function saveMove(id: number, nextStatus: WorkStatus, note?: string) {
     if (!token) {
       return;
     }
+    await (note ? updateTaskStatus(token, id, nextStatus, note) : updateTaskStatus(token, id, nextStatus));
+    await crud.reload();
+    if (nextStatus === 'COMPLETED') {
+      nextActionPrompts.afterComplete(followUps.byRecord.get(followUpKey('TASK', id)));
+      nudgeAfterTaskComplete({
+        token,
+        completedTaskId: id,
+        tasks: crud.items,
+        steps,
+        goals,
+        showToast,
+        onApplied: () => void crud.reload(),
+      });
+    }
+  }
+
+  async function moveTask(id: number, nextStatus: WorkStatus) {
     try {
-      await (note ? updateTaskStatus(token, id, nextStatus, note) : updateTaskStatus(token, id, nextStatus));
-      await crud.reload();
-      if (nextStatus === 'COMPLETED') {
-        nextActionPrompts.afterComplete(followUps.byRecord.get(followUpKey('TASK', id)));
-        nudgeAfterTaskComplete({
-          token,
-          completedTaskId: id,
-          tasks: crud.items,
-          steps,
-          goals,
-          showToast,
-          onApplied: () => void crud.reload(),
-        });
-      }
+      await saveMove(id, nextStatus);
     } catch (moveError) {
       crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update task status.'));
     }
@@ -710,9 +718,9 @@ export function TasksBoardPage() {
       render: (task) => (
         <RowActionsMenu
           onEdit={() => startEdit(task)}
-          onArchive={() => void crud.archive(task.id)}
+          onArchive={() => crud.archive(task.id)}
           onRestore={() => void crud.restore(task.id)}
-          onDeletePermanently={() => void crud.permanentlyDelete(task.id)}
+          onDeletePermanently={() => crud.permanentlyDelete(task.id)}
           archived={task.archived}
           extraActions={breakDownActions(task)}
           label={tr('Task actions')}
@@ -740,9 +748,9 @@ export function TasksBoardPage() {
         menu={(
           <RowActionsMenu
             onEdit={() => startEdit(task)}
-            onArchive={() => void crud.archive(task.id)}
+            onArchive={() => crud.archive(task.id)}
             onRestore={() => void crud.restore(task.id)}
-            onDeletePermanently={() => void crud.permanentlyDelete(task.id)}
+            onDeletePermanently={() => crud.permanentlyDelete(task.id)}
             archived={task.archived}
             extraActions={[...breakDownActions(task), ...(task.archived ? [] : tools.moveActions)]}
             label={tr('Task actions')}
@@ -808,24 +816,24 @@ export function TasksBoardPage() {
           <FollowUpSourceLink followUp={editingFrom} />
         </div>
       )}
-      <label>
+      <Field name="stepId">
         {tr('Step')}
         <FormControl fullWidth size="small" required>
           <Select SelectDisplayProps={{ 'aria-label': "Step" }} value={stepId} onChange={(event) => setStepId(event.target.value)}>
             {steps.map((step) => <MenuItem value={String(step.id)} key={step.id}>{step.title}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="title">
         {tr('Title')}
         <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </label>
+      </Field>
       <div className="field-full form-section">{tr('Ownership & priority')}</div>
-      <label>
+      <Field name="owner">
         {tr('Owner')}
         <Input value={owner} onChange={(event) => setOwner(event.target.value)} required />
-      </label>
-      <label>
+      </Field>
+      <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
@@ -835,8 +843,8 @@ export function TasksBoardPage() {
             <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="letterRank">
         {tr('Rank')}
         <Input
           value={letterRank}
@@ -847,15 +855,15 @@ export function TasksBoardPage() {
         <span className="field-hint">
           {tr('Optional. A, B, C… — assigned after listing everything, to mark which tasks under this step come first. Ties are fine; nothing enforces a unique order.')}
         </span>
-      </label>
-      <label>
+      </Field>
+      <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as WorkStatus)}>
             {columns.map((column) => <MenuItem value={column} key={column}>{workStatusLabels[column]}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
+      </Field>
       {status === 'BLOCKED' && (
         <label>
           {tr('What\'s missing?')}
@@ -878,10 +886,10 @@ export function TasksBoardPage() {
         </label>
       )}
       {editingLeavesBlocked && (
-        <label className="field-full">
+        <Field name="changeNote" className="field-full">
           {tr('What changed, or what will you do differently?')}
           <Input value={changeNote} maxLength={1000} placeholder={tr('Optional')} onChange={(event) => setChangeNote(event.target.value)} />
-        </label>
+        </Field>
       )}
       {editingTask && canBreakDown(editingTask) && (
         <div className="field-full">
@@ -891,38 +899,38 @@ export function TasksBoardPage() {
         </div>
       )}
       {status === 'BLOCKED' && (
-        <label className="field-full">
+        <Field name="blockerReason" className="field-full">
           {tr('Blocker Reason')}
           <Textarea value={blockerReason} onChange={(event) => setBlockerReason(event.target.value)} required />
-        </label>
+        </Field>
       )}
       <div className="field-full form-section">{tr('Dates')}</div>
-      <label>
+      <Field name="startDate">
         {tr('Start Date')}
         <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-      </label>
-      <label>
+      </Field>
+      <Field name="dueDate">
         {tr('Due Date')}
         <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
-      </label>
+      </Field>
       <div className="field-full" role="group" aria-label={tr('Planned week (optional)')}>
         {tr('Planned week (optional)')}
         <PlannedWeekField value={plannedWeek} dueDate={dueDate} onChange={setPlannedWeek} />
       </div>
       <div className="field-full form-section">{tr('Details')}</div>
-      <label>
+      <Field name="progressPercent">
         {tr('Progress')}
         <Input type="number" min="0" max="100" value={progressPercent} onChange={(event) => setProgressPercent(Number(event.target.value))} required />
-      </label>
-      <label>
+      </Field>
+      <Field name="estimatedHours">
         {tr('Estimated Hours')}
         <Input type="number" min="0" step="0.5" value={estimatedHours} onChange={(event) => setEstimatedHours(event.target.value)} />
-      </label>
-      <label>
+      </Field>
+      <Field name="actualHours">
         {tr('Actual Hours')}
         <Input type="number" min="0" step="0.5" value={actualHours} onChange={(event) => setActualHours(event.target.value)} />
-      </label>
-      <label>
+      </Field>
+      <Field name="energyDemand">
         {tr('Energy')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Energy' }} value={energyDemand} onChange={(event) => setEnergyDemand(event.target.value as EnergyDemand)}>
@@ -931,15 +939,15 @@ export function TasksBoardPage() {
             ))}
           </Select>
         </FormControl>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="nextAction" className="field-full">
         {tr('Next Action')}
         <Textarea value={nextAction} onChange={(event) => setNextAction(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="description" className="field-full">
         Description
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </label>
+      </Field>
     </>
   );
 
@@ -957,7 +965,7 @@ export function TasksBoardPage() {
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}
         editTitle="Edit Task"
-        saving={crud.saving}
+        form={crud.form}
         disabled={steps.length === 0}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen}
@@ -970,7 +978,7 @@ export function TasksBoardPage() {
       </CrudModalForm>
       {energyNudge.dialog}
       {crud.loading && <Loading variant="cards" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
           { key: 'total', label: crud.items.length === 1 ? 'task' : 'tasks', count: crud.items.length },
@@ -1152,20 +1160,12 @@ export function TasksBoardPage() {
                     </Button>
                     <BulkArchiveAction
                       selectedIds={selectedIds}
+                      onSelectionChange={setSelectedIds}
                       items={crud.items}
                       entityLabel={tr('task(s)')}
-                      onArchive={async (ids) => {
-                        await crud.archiveMany(ids);
-                        setSelectedIds(new Set());
-                      }}
-                      onRestore={async (ids) => {
-                        await crud.restoreMany(ids);
-                        setSelectedIds(new Set());
-                      }}
-                      onDeletePermanently={async (ids) => {
-                        await crud.permanentlyDeleteMany(ids);
-                        setSelectedIds(new Set());
-                      }}
+                      onArchive={crud.archiveMany}
+                      onRestore={crud.restoreMany}
+                      onDeletePermanently={crud.permanentlyDeleteMany}
                     />
                   </>
                 ),
@@ -1212,9 +1212,9 @@ export function TasksBoardPage() {
           cardActions={(task) => (
             <RowActionsMenu
               onEdit={() => startEdit(task)}
-              onArchive={() => void crud.archive(task.id)}
+              onArchive={() => crud.archive(task.id)}
               onRestore={() => void crud.restore(task.id)}
-              onDeletePermanently={() => void crud.permanentlyDelete(task.id)}
+              onDeletePermanently={() => crud.permanentlyDelete(task.id)}
               archived={task.archived}
               extraActions={breakDownActions(task)}
               label={tr('Task actions')}
@@ -1242,11 +1242,7 @@ export function TasksBoardPage() {
         <WhatChangedDialog
           taskTitle={pendingMove.task.title}
           onCancel={() => setPendingMove(null)}
-          onSubmit={(note) => {
-            const move = pendingMove;
-            setPendingMove(null);
-            void moveTask(move.task.id, move.nextStatus, note);
-          }}
+          onSubmit={(note) => saveMove(pendingMove.task.id, pendingMove.nextStatus, note).then(() => setPendingMove(null))}
         />
       )}
       {recordDrawer.drawer}

@@ -15,6 +15,7 @@ import { createReportShare, listReportShares, revokeReportShare } from '../../ap
 import { tr } from '../../i18n/translate';
 import type { ReportSection, ReportShare } from '../../types/vision';
 import { ALL_SECTIONS, SECTION_LABELS, reportDate } from '../../utils/managementReport';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
@@ -195,10 +196,10 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
               </Alert>
               {/* V51 FR-51-14: the once-only rule is said before the link is made. */}
               <Alert severity="warning">{tr('You can copy this link only once, now. If you lose it, stop it and make a new one.')}</Alert>
-              {error && <Alert severity="error">{error}</Alert>}
             </>
           )}
         </DialogContent>
+        <div className="dialog-error"><FormError failure={error} /></div>
         <DialogActions>
           {created?.token ? (
             <>

@@ -114,7 +114,7 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     await screen.findByText('Career', { selector: '.area-dot-label' });
     await openRowMenu('Career');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/Archiving "Career" also archives 2 dream\(s\), 3 goal\(s\), 4 step\(s\), and 5 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Archiving "Career" also archives 2 dreams, 3 goals, 4 steps and 5 tasks/)).toBeInTheDocument();
     expect(visionAreaApi.archiveVisionArea).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(visionAreaApi.archiveVisionArea).toHaveBeenCalledWith('token', 1);

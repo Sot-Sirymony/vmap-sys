@@ -7,6 +7,7 @@ import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import { Button } from '../components/common/Button';
 import { aGoal, aStep, aTask } from '../test/builders';
+import { expectErrorInDialog } from '../test/dialogErrors';
 import { renderPage } from '../test/render';
 import { useTimelineActions, type TimelineActionTarget } from './useTimelineActions';
 
@@ -150,6 +151,18 @@ describe('useTimelineActions', () => {
     expect(taskApi.archiveTask).toHaveBeenCalledWith('token', 31);
     await userEvent.click(screen.getByRole('button', { name: 'restore step' }));
     expect(stepApi.restoreStep).toHaveBeenCalledWith('token', 20);
+  });
+
+  it('V94: says in the question why a record was not archived, and archives it on the next try', async () => {
+    const onChanged = setup();
+    vi.mocked(stepApi.archiveStep).mockRejectedValueOnce(new Error('Step has open tasks.')).mockResolvedValueOnce(undefined as never);
+    await userEvent.click(screen.getByRole('button', { name: 'archive step' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    const question = await expectErrorInDialog('Step has open tasks.');
+    expect(onChanged).not.toHaveBeenCalled();
+    await userEvent.click(question.getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onChanged).toHaveBeenCalled();
   });
 
   it('does not archive when cancelled', async () => {

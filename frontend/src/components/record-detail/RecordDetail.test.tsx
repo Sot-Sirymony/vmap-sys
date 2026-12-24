@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectErrorInDialog } from '../../test/dialogErrors';
 import * as cohortApi from '../../api/cohortApi';
 import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
@@ -105,10 +106,25 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
     expect(taskApi.updateTaskStatus).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('dialog', { name: 'What is blocking this task?' });
     await user.click(within(dialog).getByRole('button', { name: 'Mark blocked' }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('A blocked task needs a blocker reason.');
+    expect(within(dialog).getByLabelText('Blocker reason')).toHaveAccessibleDescription('A blocked task needs a blocker reason.');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Check the marked fields.');
     await user.type(within(dialog).getByLabelText('Blocker reason'), 'No library access');
     await user.click(within(dialog).getByRole('button', { name: 'Mark blocked' }));
     expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ status: 'BLOCKED', blockerReason: 'No library access' }));
+  });
+
+  it('V94 (AC-94-10): keeps the reason when marking a task Blocked fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(taskApi.updateTask).mockRejectedValueOnce(new Error('The server is busy.'));
+    openTask();
+    await user.click(await screen.findByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Blocked' }));
+    await user.type(await screen.findByLabelText('Blocker reason'), 'No library access');
+    await user.click(screen.getByRole('button', { name: 'Mark blocked' }));
+    const dialog = await expectErrorInDialog('The server is busy.');
+    expect(dialog.getByLabelText('Blocker reason')).toHaveValue('No library access');
+    await user.click(dialog.getByRole('button', { name: 'Mark blocked' }));
+    await waitFor(() => expect(screen.queryByLabelText('Blocker reason')).not.toBeInTheDocument());
   });
 
   it('changes another status through the status endpoint', async () => {

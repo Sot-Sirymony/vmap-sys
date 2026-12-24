@@ -2106,6 +2106,47 @@ button:focus-visible,
   color: var(--hint);
 }
 
+/* V94 (FR-94-12, FR-94-13): a failed action, shown in the window it was started in. */
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: var(--font-meta);
+  font-weight: 500;
+  color: var(--destructive);
+}
+
+.field-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.field--invalid .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline,
+.field--invalid select.field {
+  border-color: var(--destructive);
+}
+
+.form-error {
+  /* Brought into view together with the buttons below it. */
+  scroll-margin-bottom: 6rem;
+  /* A fixed bar of buttons wraps, so the message has its own line above them. */
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.form-error-items {
+  max-height: 220px;
+  margin: 4px 0 0;
+  padding-left: 20px;
+  overflow-y: auto;
+}
+
+.dialog-error {
+  padding: 0 24px;
+}
+
 .diligence-checklist {
   display: grid;
   gap: 10px;

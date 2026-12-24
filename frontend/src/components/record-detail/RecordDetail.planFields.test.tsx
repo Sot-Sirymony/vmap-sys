@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectErrorInDialog } from '../../test/dialogErrors';
 import * as cohortApi from '../../api/cohortApi';
 import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
@@ -119,8 +120,11 @@ describe('RecordDetail: the fields the Tree\'s forms had (BRD 47, A-02)', () => 
     await user.click(await screen.findByRole('button', { name: /^Status: Blocked/ }));
     await user.click(screen.getByRole('menuitem', { name: 'In Progress' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Skip' }));
-    expect(await screen.findByText('The server is busy.')).toBeInTheDocument();
+    // V94: said in the dialog, which stays open.
+    const dialog = await expectErrorInDialog('The server is busy.');
     expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 5, 'IN_PROGRESS');
+    await user.click(dialog.getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: /^Status: Blocked/ }));
     await user.click(screen.getByRole('menuitem', { name: 'Waiting' }));

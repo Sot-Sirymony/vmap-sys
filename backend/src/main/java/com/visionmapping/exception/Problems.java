@@ -1,16 +1,21 @@
 package com.visionmapping.exception;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.ConstraintViolation;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 
 /**
  * V33 (D-33-13): every error answer is an RFC 9457 {@link ProblemDetail}, sent
@@ -46,8 +51,45 @@ public final class Problems {
     private Problems() {
     }
 
-    /** A field that failed validation, as listed in {@code errors}. */
-    public record FieldProblem(String field, String message) {
+    /**
+     * A field that failed validation, as listed in {@code errors}. V94 (FR-94-20): {@code rule} is the broken rule
+     * (for example {@code Size}), with its limits when it has any, so the page can write the sentence in the person's
+     * language. Empty parts are left out, and the rejected value is never sent back.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record FieldProblem(String field, @Nullable String message, @Nullable String rule,
+                               @Nullable Number min, @Nullable Number max) {
+
+        public FieldProblem(String field, @Nullable String message) {
+            this(field, message, null, null, null);
+        }
+
+        /** The problem for one failed field, with the rule and limits read from the constraint that refused it. */
+        static FieldProblem from(FieldError error) {
+            Map<String, Object> limits = Map.of();
+            if (error.contains(ConstraintViolation.class)) {
+                ConstraintViolation<?> violation = error.unwrap(ConstraintViolation.class);
+                limits = violation.getConstraintDescriptor().getAttributes();
+            }
+            String rule = error.getCode();
+            return new FieldProblem(error.getField(), error.getDefaultMessage(), rule,
+                    limit(rule, limits, "min", "Min"), limit(rule, limits, "max", "Max"));
+        }
+
+        /**
+         * The limit called {@code name}: its own attribute (Size, Length), or the value of a Min, Max, DecimalMin or
+         * DecimalMax rule. A limit that limits nothing (at least 0, at most the largest int) is left out.
+         */
+        @Nullable
+        private static Number limit(@Nullable String rule, Map<String, Object> limits, String name, String ruleEnding) {
+            Object value = rule != null && rule.endsWith(ruleEnding) ? limits.get("value") : limits.get(name);
+            if (value instanceof String text) {
+                return new BigDecimal(text);
+            }
+            boolean limitsNothing = "Size".equals(rule)
+                    && (Integer.valueOf(0).equals(value) || Integer.valueOf(Integer.MAX_VALUE).equals(value));
+            return value instanceof Number number && !limitsNothing ? number : null;
+        }
     }
 
     /** A problem with no VMS code. */

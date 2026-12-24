@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import Alert from '@mui/material/Alert';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import { createVisionArea } from '../../api/visionAreaApi';
 import { tr } from '../../i18n/translate';
 import type { VisionArea } from '../../types/vision';
+import { askServer } from '../../utils/formErrors';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
 /** V67 (D-67-3): the Wisdom BRD's five life areas, offered, never forced. */
@@ -43,21 +43,18 @@ type Props = {
 export function LifeAreaSelect({ token, areas, value, onChange, onAreasAdded, label, emptyLabel }: Readonly<Props>) {
   const missing = missingWisdomAreas(areas);
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState('');
   const have = WISDOM_AREAS.filter((name) => !missing.includes(name));
 
   async function add() {
     if (!token) return;
-    setConfirming(false);
-    setError('');
+    const added: VisionArea[] = [];
     try {
-      const added: VisionArea[] = [];
       for (const name of missing) {
-        added.push(await createVisionArea(token, { name, priority: 'MEDIUM', status: 'ACTIVE' }));
+        added.push(await askServer(() => createVisionArea(token, { name, priority: 'MEDIUM', status: 'ACTIVE' }), tr('Unable to add the life areas.')));
       }
-      onAreasAdded(added);
-    } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : tr('Unable to add the life areas.'));
+    } finally {
+      // V94: the ones made before a failure are kept, so trying again adds only the rest.
+      if (added.length > 0) onAreasAdded(added);
     }
   }
 
@@ -71,7 +68,6 @@ export function LifeAreaSelect({ token, areas, value, onChange, onAreasAdded, la
           <MenuItem value={ADD_WISDOM} sx={{ fontStyle: 'italic' }}>{tr('+ Add the five wisdom life areas')}</MenuItem>
         )}
       </TextField>
-      {error && <Alert severity="error">{error}</Alert>}
       {confirming && (
         <ConfirmDialog
           title={tr('Add the five wisdom life areas')}
@@ -80,7 +76,8 @@ export function LifeAreaSelect({ token, areas, value, onChange, onAreasAdded, la
             : tr('Add {missing} as life areas?', { missing: listNames(missing) })}
           confirmLabel={tr('Add')}
           cancelLabel={tr('Cancel')}
-          onConfirm={() => void add()}
+          busyLabel={tr('Adding...')}
+          onConfirm={add}
           onClose={() => setConfirming(false)}
         />
       )}

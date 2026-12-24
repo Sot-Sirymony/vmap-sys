@@ -15,6 +15,7 @@ import { getCoachShare, shareReportWithCoach, unshareReportWithCoach } from '../
 import { tr } from '../../i18n/translate';
 import type { CoachShareStatus, ReportSection } from '../../types/vision';
 import { ALL_SECTIONS, SECTION_LABELS, reportDate } from '../../utils/managementReport';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { DEFAULT_SHARE_SECTIONS } from './ReportShareCard';
 
@@ -122,8 +123,8 @@ export function ReportCoachShareCard({ token, reportId, disabledReason, onShared
           <Alert severity="info" role="status">
             {tr('{coach} will see: {parts}. Read-only, until you stop sharing.', { coach, parts: seen.join(', ') })}
           </Alert>
-          {error && <Alert severity="error">{error}</Alert>}
         </DialogContent>
+        <div className="dialog-error"><FormError failure={error} /></div>
         <DialogActions>
           <Button variant="secondary" onClick={() => setDialog(false)}>{tr('Cancel')}</Button>
           <Button onClick={() => void act(() => shareReportWithCoach(token, reportId, sections))} disabled={busy}>

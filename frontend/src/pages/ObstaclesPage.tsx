@@ -30,8 +30,8 @@ import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { ColumnsChooser } from '../components/common/ColumnsChooser';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable } from '../components/common/DataTable';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
@@ -62,6 +62,7 @@ import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { tr } from '../i18n/translate';
+import { toFailure } from '../utils/formErrors';
 import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import type { ObstacleTextField } from '../components/obstacles/useObstacleForm';
@@ -292,7 +293,7 @@ export function ObstaclesPage() {
       const updated = await releaseExpectation(token, crud.editingId);
       form.setExpectationReleasedAt(updated.expectationReleasedAt ?? null);
     } catch (releaseError) {
-      crud.setError(releaseError instanceof Error ? releaseError.message : tr('Unable to release this expectation.'));
+      crud.form.setFailure(toFailure(releaseError, tr('Unable to release this expectation.')));
     } finally {
       setReleasing(false);
     }
@@ -380,9 +381,9 @@ export function ObstaclesPage() {
           ...(needsPlacing(obstacle) ? [{ label: tr('Move to a step'), onClick: () => startEdit(obstacle) }] : []),
           ...(canTurnIntoStep(obstacle) ? [{ label: tr('Turn into a step'), onClick: () => setConvertObstacle(obstacle) }] : []),
         ]}
-        onArchive={() => void crud.archive(obstacle.id)}
+        onArchive={() => crud.archive(obstacle.id)}
         onRestore={() => void crud.restore(obstacle.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(obstacle.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(obstacle.id)}
         archived={obstacle.archived}
         label={tr('Obstacle actions')}
       />
@@ -478,7 +479,7 @@ export function ObstaclesPage() {
         createLabel={tr('Add obstacle')}
         createTitle={tr('Add obstacle')}
         editTitle={tr('Edit obstacle')}
-        saving={crud.saving}
+        form={crud.form}
         creating={createOpen}
         onCreatingChange={setCreateOpen}
         hideTrigger
@@ -519,7 +520,7 @@ export function ObstaclesPage() {
         </Alert>
       )}
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
         <ObstacleNotices token={token} reloadKey={crud.items.length} unplacedCount={unplacedCount}
@@ -590,11 +591,12 @@ export function ObstaclesPage() {
             actions: (
               <BulkArchiveAction
                 selectedIds={selectedIds}
+                onSelectionChange={setSelectedIds}
                 items={crud.items}
                 entityLabel={tr('obstacle(s)')}
-                onArchive={async (ids) => { await crud.archiveMany(ids); setSelectedIds(new Set()); }}
-                onRestore={async (ids) => { await crud.restoreMany(ids); setSelectedIds(new Set()); }}
-                onDeletePermanently={async (ids) => { await crud.permanentlyDeleteMany(ids); setSelectedIds(new Set()); }}
+                onArchive={crud.archiveMany}
+                onRestore={crud.restoreMany}
+                onDeletePermanently={crud.permanentlyDeleteMany}
               />
             ),
           }}

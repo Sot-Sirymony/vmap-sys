@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Modal } from './Modal';
@@ -69,5 +69,22 @@ describe('Modal', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts in the marked field, but never takes the focus from another one', async () => {
+    const form = (
+      <Modal title="Edit Thing" onClose={vi.fn()}>
+        <input aria-label="First" data-autofocus />
+        <input aria-label="Second" />
+      </Modal>
+    );
+    const { unmount } = render(form);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'First' })).toHaveFocus());
+    unmount();
+
+    render(form);
+    screen.getByRole('textbox', { name: 'Second' }).focus();
+    await new Promise((done) => { setTimeout(done, 200); });
+    expect(screen.getByRole('textbox', { name: 'Second' })).toHaveFocus();
   });
 });

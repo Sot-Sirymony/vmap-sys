@@ -151,6 +151,7 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - **Status chips:** state words on a tint of their own colour. Never colour alone.
 - **Notices:** a tinted strip with a bold first phrase and one sentence. One notice area per page; several messages share it.
 - **Inputs:** visible label above, hint below; errors say what is wrong and how to fix it, in red text under the field.
+- **Dialogs:** An action started in a dialog shows its error in that dialog; the dialog closes only on success.
 - **Empty states:** one sentence on what is missing and a link to where to start. No empty chart axes.
 
 ## Do's and Don'ts
@@ -188,3 +189,4 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-20 | V77.1: concept icons app-wide, four icon sizes, seven type tokens, Nunito Sans default, 12px minimum (13px Khmer) | D-77.1-3 to D-77.1-8; enforced in no-hardcoded-style.test.ts. |
 | 2026-12-22 | V78: one solid button per page, the top bar included; Export is an outline button | BRD V78.0.0 FR-78-08; `e2e/primaryActionV78.e2e.ts` checks every main page. |
 | 2026-12-22 | V78: standing notices share one `PageNotices` area above the content; errors stay by their cause | FR-78-05, FR-78-06. |
+| 2026-12-24 | V94: a dialog shows the error of its own action and closes only on success; one look, `FormError` | BRD V94.0.0; `src/test/dialogErrorsList.test.ts` fails when a dialog is not listed. |

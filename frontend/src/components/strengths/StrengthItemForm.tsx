@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, type ReactNode, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -40,6 +40,10 @@ type StrengthItemFormProps = {
   initial: StrengthFormValues;
   editing: boolean;
   saving: boolean;
+  /** V94: a save is running, so Cancel waits too. */
+  locked?: boolean;
+  /** V94: the reason the save was refused, shown above the buttons. */
+  error?: ReactNode;
   onSubmit: (request: SelfAssessmentItemRequest) => void;
   onCancel: () => void;
 };
@@ -49,7 +53,7 @@ type StrengthItemFormProps = {
  * needed. The real example is optional, relevance is one "Matters a lot" tick, and someone else's view is folded
  * away; when given, it asks whether the user agrees so a difference can be flagged.
  */
-export function StrengthItemForm({ dreamId, initial, editing, saving, onSubmit, onCancel }: StrengthItemFormProps) {
+export function StrengthItemForm({ dreamId, initial, editing, saving, locked = false, error, onSubmit, onCancel }: StrengthItemFormProps) {
   const { t } = useI18n();
   const [values, setValues] = useState<StrengthFormValues>(initial);
   const [viewOpen, setViewOpen] = useState(Boolean(initial.outsideView));
@@ -138,9 +142,10 @@ export function StrengthItemForm({ dreamId, initial, editing, saving, onSubmit, 
           </Box>
         )}
       </Disclosure>
+      {error}
       <Box sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" disabled={saving || !ready}>{saving ? t('Saving…') : editing ? t('Save changes') : t('Add')}</Button>
-        <Button variant="secondary" onClick={onCancel}>{t('Cancel')}</Button>
+        <Button variant="secondary" disabled={locked} onClick={onCancel}>{t('Cancel')}</Button>
       </Box>
     </Box>
   );

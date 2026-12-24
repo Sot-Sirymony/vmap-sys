@@ -6,6 +6,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
 import { askForHelp } from '../../api/obstacleApi';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Disclosure } from '../common/Disclosure';
 import { Input } from '../common/Input';
@@ -16,6 +17,7 @@ import type { Obstacle } from '../../types/vision';
 import { addDays } from '../../utils/growthContent';
 import { formatDay } from '../../utils/formatDay';
 import { localDateIso } from '../../utils/localDate';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 /** FR-80-17: a follow-up a week after asking, unless changed. */
 const FOLLOW_UP_DAYS = 7;
@@ -63,7 +65,7 @@ export function AskForHelpDialog({ token, obstacle, mode, helperId, stepTitle, g
   const [followUpDate, setFollowUpDate] = useState(() => addDays(localDateIso(), FOLLOW_UP_DAYS));
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [copied, setCopied] = useState(false);
 
   const personName = who === SOMEONE_ELSE ? name : people.find((helper) => String(helper.helperId) === who)?.name ?? '';
@@ -96,7 +98,7 @@ export function AskForHelpDialog({ token, obstacle, mode, helperId, stepTitle, g
       });
       onDone(result.obstacle, true);
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : tr('Unable to save this request.'));
+      setError(toFailure(sendError, tr('Unable to save this request.')));
     } finally {
       setSaving(false);
     }
@@ -147,7 +149,7 @@ export function AskForHelpDialog({ token, obstacle, mode, helperId, stepTitle, g
           </label>
         </Disclosure>
         {copied && <Alert severity="success">{tr('Copied. Send it, then press Mark as sent.')}</Alert>}
-        {error && <Alert severity="error">{tr(error)}</Alert>}
+        <FormError failure={error} />
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Button type="submit" disabled={saving || !ready}>{saving ? tr('Saving…') : tr('Mark as sent')}</Button>
           <Button variant="secondary" disabled={!message.trim()} onClick={() => void copy()}>{tr('Copy message')}</Button>

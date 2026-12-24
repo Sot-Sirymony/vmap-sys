@@ -11,12 +11,13 @@ import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { VisionAreasIcon } from '../components/common/concept-icons';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
 import { DataTable, type PhoneCardTools } from '../components/common/DataTable';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
+import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
@@ -210,10 +211,17 @@ export function VisionAreasPage() {
 
   async function archiveImpactMessage(area: VisionArea) {
     if (!token) {
-      return 'Archive this vision area?';
+      return tr('Archive this vision area?');
     }
     const impact = await getVisionAreaArchiveImpact(token, area.id);
-    return tr('Archiving "{title}" also archives {dreams} dream(s), {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".', { title: area.name, dreams: impact.dreams, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
+    // FR-95-33: "1 dream", "3 dreams", never "dream(s)".
+    return tr('Archiving "{title}" also archives {dreams}, {goals}, {steps} and {tasks}. Everything can be restored later with "Show archived".', {
+      title: area.name,
+      dreams: impact.dreams === 1 ? tr('1 dream') : tr('{count} dreams', { count: impact.dreams }),
+      goals: impact.goals === 1 ? tr('1 goal') : tr('{count} goals', { count: impact.goals }),
+      steps: impact.steps === 1 ? tr('1 step') : tr('{count} steps', { count: impact.steps }),
+      tasks: impact.tasks === 1 ? tr('1 task') : tr('{count} tasks', { count: impact.tasks }),
+    });
   }
 
   const hasOverdueDreams = (area: VisionArea) => (knownNumbers(numbersOf(area))?.overdueDreams ?? 0) > 0;
@@ -266,9 +274,9 @@ export function VisionAreasPage() {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(area)}
-        onArchive={() => void crud.archive(area.id)}
+        onArchive={() => crud.archive(area.id)}
         onRestore={() => void crud.restore(area.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(area.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(area.id)}
         archived={area.archived}
         confirmArchive={() => archiveImpactMessage(area)}
         extraActions={[
@@ -289,11 +297,11 @@ export function VisionAreasPage() {
 
   const formFields = (
     <>
-      <label>
+      <Field name="name">
         {tr('Name')}
         <Input value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
-      </label>
-      <label>
+      </Field>
+      <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
@@ -303,8 +311,8 @@ export function VisionAreasPage() {
             <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="letterRank">
         {tr('Rank')}
         <Input
           value={letterRank}
@@ -315,8 +323,8 @@ export function VisionAreasPage() {
         <span className="field-hint">
           {tr('Optional. A, B, C… — assigned after listing everything, to mark which areas come first. Ties are fine; nothing enforces a unique order.')}
         </span>
-      </label>
-      <label>
+      </Field>
+      <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={status} onChange={(event) => setStatus(event.target.value as LifecycleStatus)}>
@@ -328,18 +336,18 @@ export function VisionAreasPage() {
         {editsHalfArchived && (
           <span className="field-hint">{tr('This area is not fully archived. Choose another status, or use Archive in the row menu.')}</span>
         )}
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="visionStatement" className="field-full">
         {tr('Vision Statement')}
         <Textarea value={visionStatement} onChange={(event) => setVisionStatement(event.target.value)} />
         <span className="field-hint">
           {tr('What does this area look like when it\'s going well? Optional, but writing it down first makes the dreams underneath it easier to judge.')}
         </span>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="description" className="field-full">
         {tr('Description')}
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </label>
+      </Field>
     </>
   );
 
@@ -355,7 +363,7 @@ export function VisionAreasPage() {
         createLabel={tr('Create vision area')}
         editTitle={tr('Edit Vision Area')}
         createTitle={tr('Create Vision Area')}
-        saving={crud.saving}
+        form={crud.form}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
         hideTrigger
@@ -377,7 +385,7 @@ export function VisionAreasPage() {
         />
       )}
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
       <SummaryStrip
         chips={[
@@ -473,20 +481,13 @@ export function VisionAreasPage() {
                 actions: (
                   <BulkArchiveAction
                     selectedIds={selectedIds}
+                    onSelectionChange={setSelectedIds}
                     items={crud.items}
-                    entityLabel={tr('vision area(s)')}
-                    onArchive={async (ids) => {
-                      await crud.archiveMany(ids);
-                      setSelectedIds(new Set());
-                    }}
-                    onRestore={async (ids) => {
-                      await crud.restoreMany(ids);
-                      setSelectedIds(new Set());
-                    }}
-                    onDeletePermanently={async (ids) => {
-                      await crud.permanentlyDeleteMany(ids);
-                      setSelectedIds(new Set());
-                    }}
+                    entityLabel={tr('vision areas')}
+                    singularLabel={tr('vision area')}
+                    onArchive={crud.archiveMany}
+                    onRestore={crud.restoreMany}
+                    onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 ),
               }}

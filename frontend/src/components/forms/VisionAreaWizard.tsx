@@ -8,14 +8,15 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { createVisionArea } from '../../api/visionAreaApi';
 import { createDream } from '../../api/dreamApi';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
-import { ErrorMessage } from '../common/ErrorMessage';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import type { Priority, VisionArea } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 // FR-58.1: this product's own already-established category vocabulary
 // (CLAUDE.md's own Vision Area examples), reused here as starter
@@ -49,7 +50,7 @@ type VisionAreaWizardProps = {
 export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNames = [] }: VisionAreaWizardProps) {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
   const [priority, setPriority] = useState<Priority>('HIGH');
@@ -72,7 +73,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
       setCreatedArea(area);
       setStep(2);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Unable to create the vision area.'));
+      setError(toFailure(saveError, tr('Unable to create the vision area.')));
     } finally {
       setSaving(false);
     }
@@ -109,7 +110,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
       setAddedDreams((dreams) => [...dreams, dreamTitle.trim()]);
       setDreamTitle('');
     } catch (dreamError) {
-      setError(dreamError instanceof Error ? dreamError.message : tr('Unable to add the dream.'));
+      setError(toFailure(dreamError, tr('Unable to add the dream.')));
     } finally {
       setAddingDream(false);
     }
@@ -130,7 +131,6 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
   return (
     <Modal title={stepTitles[step]} onClose={handleClose}>
       {step < 2 && <p className="wizard-progress">Step {step + 1} of 2</p>}
-      {error && <ErrorMessage message={error} />}
 
       {step === 0 && (
         <form className="form-grid" onSubmit={handleStepSubmit}>
@@ -187,6 +187,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
               {tr('Optional, but writing this down first makes every dream you add underneath easier to judge — does it actually move you toward this, or not?')}
             </span>
           </label>
+          <FormError failure={error} />
           <div className="field-full row-actions">
             <Button type="submit" disabled={saving}>{saving ? tr('Creating...') : tr('Create vision area')}</Button>
             <Button type="button" variant="secondary" onClick={() => setStep(0)}>{tr('Back')}</Button>
@@ -218,6 +219,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
             </Button>
           </form>
           <span className="field-full field-hint"><DreamsIcon size={ICON_SIZE.inline} /> {tr('A dream added here can be fleshed out with its own why and success definition any time.')}</span>
+          <FormError failure={error} />
           <div className="field-full row-actions">
             <Button type="button" onClick={() => { finish(); navigate('/dreams'); }}>{tr('View Dreams')}</Button>
             <Button type="button" variant="secondary" onClick={finish}>{tr('Done')}</Button>

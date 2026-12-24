@@ -8,7 +8,8 @@ import { tr } from '../../../i18n/translate';
 import type { TaskItem, VisionStep } from '../../../types/vision';
 import { Button } from '../../common/Button';
 import { ConfirmDialog } from '../../common/ConfirmDialog';
-import { everySelected, topLevelSelection } from '../selectionArchive';
+import { bulkFailure, runForEach } from '../../../utils/bulkResult';
+import { everySelected, topLevelSelection, type SelectedItem } from '../selectionArchive';
 
 /** Visible to screen readers only. */
 export const SCREEN_READER_ONLY = {
@@ -27,9 +28,28 @@ type Props = {
   onLeaveSelect: () => void;
   onDataChange: () => Promise<void>;
   onDreamPermanentlyDeleted?: () => void;
+  /** V94: a row's code and title, for the list of rows that could not be changed. */
+  nameOf: (item: SelectedItem) => string;
   /** Errors that belong to no single row go above the Tree (FR-47-13). */
   onError: (message: string) => void;
 };
+
+/** V94: one question about the ticked rows, from asking to the last row done. */
+type Asked = {
+  action: 'archive' | 'delete';
+  /** The ticked rows; `total` leaves out rows that go with a ticked row above them. */
+  count: number;
+  total: number;
+  left: { item: SelectedItem; name: string }[];
+  failed: boolean;
+};
+
+const SEND = {
+  archive: { dream: archiveDream, goal: archiveGoal, step: archiveStep, task: archiveTask },
+  delete: { dream: permanentlyDeleteDream, goal: permanentlyDeleteGoal, step: permanentlyDeleteStep, task: permanentlyDeleteTask },
+};
+
+const rowKey = ({ kind, id }: SelectedItem) => `${kind[0]}${id}`;
 
 /**
  * V29 AR-FR-07/08, V38.15 and FR-47-08: the bar for ticked rows. It shows
@@ -38,30 +58,42 @@ type Props = {
  * The confirms are the ones BRD 29 set.
  */
 export function TreeSelectionBar({
-  token, selected, setSelected, rowArchived, steps, tasks, selectMode, onLeaveSelect, onDataChange, onDreamPermanentlyDeleted, onError,
+  token, selected, setSelected, rowArchived, steps, tasks, selectMode, onLeaveSelect, onDataChange, onDreamPermanentlyDeleted, nameOf, onError,
 }: Props) {
-  const [confirmArchive, setConfirmArchive] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [asked, setAsked] = useState<Asked | null>(null);
   const active = selected.filter((key) => rowArchived.get(key) === false);
   const archived = selected.filter((key) => rowArchived.get(key) === true);
 
-  async function archiveSelection() {
-    setConfirmArchive(false);
-    const items = topLevelSelection(active, steps, tasks);
-    let done = 0;
-    try {
-      for (const item of items) {
-        if (item.kind === 'dream') await archiveDream(token, item.id);
-        else if (item.kind === 'goal') await archiveGoal(token, item.id);
-        else if (item.kind === 'step') await archiveStep(token, item.id);
-        else await archiveTask(token, item.id);
-        done += 1;
-      }
-    } catch {
-      onError(tr('Archived {done} of {total}. The rest could not be archived.', { done, total: items.length }));
+  function ask(action: Asked['action'], ticked: string[]) {
+    const items = topLevelSelection(ticked, steps, tasks);
+    setAsked({ action, count: ticked.length, total: items.length, left: items.map((item) => ({ item, name: nameOf(item) })), failed: false });
+  }
+
+  /**
+   * V94 (FR-94-27 to FR-94-30): the question waits for every row. Rows that
+   * worked are no longer ticked; the rest are listed with the reason, stay
+   * ticked, and Try again repeats only those.
+   */
+  async function confirm({ action, count, total, left }: Asked) {
+    const result = await runForEach(left.map((_row, index) => index), (index) => SEND[action][left[index].item.kind](token, left[index].item.id),
+      tr('Something went wrong. Please try again.'));
+    const kept = result.failed.map(({ id }) => rowKey(left[id].item));
+    // A row under a kept row goes with it, so it stays ticked too.
+    const staysTicked = (key: string) => kept.length > 0 && topLevelSelection([...kept, key], steps, tasks).length === kept.length;
+    const ticked = action === 'archive' ? active : archived;
+    if (action === 'delete' && left[0]?.item.kind === 'dream' && kept.length === 0) {
+      setSelected(() => []);
+      onDreamPermanentlyDeleted?.();
+      return;
     }
-    setSelected((current) => current.filter((key) => !active.includes(key)));
+    setSelected((current) => current.filter((key) => !ticked.includes(key) || staysTicked(key)));
     await onDataChange();
+    if (kept.length > 0) {
+      setAsked({ action, count, total, left: result.failed.map(({ id }) => left[id]), failed: true });
+      const counts = { done: total - kept.length, total };
+      const summary = action === 'archive' ? tr('{done} of {total} archived.', counts) : tr('{done} of {total} deleted.', counts);
+      throw bulkFailure(summary, result.failed, (index) => left[index].name);
+    }
   }
 
   /** V38.15: restores every ticked archived row, parents first (restoring does not cascade down). */
@@ -83,31 +115,6 @@ export function TreeSelectionBar({
     await onDataChange();
   }
 
-  /** V38.15: deletes every ticked archived row for good; a row under a ticked row goes with it. */
-  async function deleteSelection() {
-    setConfirmDelete(false);
-    const items = topLevelSelection(archived, steps, tasks);
-    let done = 0;
-    try {
-      for (const item of items) {
-        if (item.kind === 'dream') {
-          await permanentlyDeleteDream(token, item.id);
-          setSelected(() => []);
-          onDreamPermanentlyDeleted?.();
-          return;
-        }
-        if (item.kind === 'goal') await permanentlyDeleteGoal(token, item.id);
-        else if (item.kind === 'step') await permanentlyDeleteStep(token, item.id);
-        else await permanentlyDeleteTask(token, item.id);
-        done += 1;
-      }
-    } catch {
-      onError(tr('Deleted {done} of {total}. The rest could not be deleted.', { done, total: items.length }));
-    }
-    setSelected((current) => current.filter((key) => !archived.includes(key)));
-    await onDataChange();
-  }
-
   const showBar = selectMode || selected.length > 0;
   return (
     <>
@@ -121,7 +128,7 @@ export function TreeSelectionBar({
             {selected.length > 0 ? tr('{count} selected', { count: selected.length }) : tr('Tick the rows to archive, restore or delete.')}
           </span>
           {active.length > 0 && (
-            <Button type="button" variant="danger" onClick={() => setConfirmArchive(true)}>
+            <Button type="button" variant="danger" onClick={() => ask('archive', active)}>
               {tr('Archive selected ({count})', { count: active.length })}
             </Button>
           )}
@@ -130,7 +137,7 @@ export function TreeSelectionBar({
               <Button type="button" onClick={() => void restoreSelection()}>
                 {tr('Restore selected ({count})', { count: archived.length })}
               </Button>
-              <Button type="button" variant="danger" onClick={() => setConfirmDelete(true)}>
+              <Button type="button" variant="danger" onClick={() => ask('delete', archived)}>
                 {tr('Delete permanently ({count})', { count: archived.length })}
               </Button>
             </>
@@ -141,24 +148,19 @@ export function TreeSelectionBar({
           {selectMode && <Button type="button" variant="secondary" onClick={onLeaveSelect}>{tr('Done')}</Button>}
         </Box>
       )}
-      {confirmArchive && (
+      {asked && (
         <ConfirmDialog
-          title={tr('Archive selected')}
-          message={tr('Archive {count} item(s)? Everything under them is archived too. Everything can be restored later with "Show archived".', { count: active.length })}
-          confirmLabel={tr('Archive')}
+          title={asked.action === 'archive' ? tr('Archive selected') : tr('Delete permanently')}
+          message={asked.action === 'archive'
+            ? tr('Archive {count} item(s)? Everything under them is archived too. Everything can be restored later with "Show archived".', { count: asked.count })
+            : tr('Delete {count} archived item(s) for good? Everything under them is deleted too. This cannot be undone.', { count: asked.count })}
+          confirmLabel={asked.action === 'archive' ? tr('Archive') : tr('Delete permanently')}
+          busyLabel={asked.action === 'archive' ? tr('Archiving...') : tr('Deleting...')}
+          retryLabel={tr('Try again')}
+          cancelLabel={asked.failed ? tr('Close') : undefined}
           danger
-          onConfirm={() => void archiveSelection()}
-          onClose={() => setConfirmArchive(false)}
-        />
-      )}
-      {confirmDelete && (
-        <ConfirmDialog
-          title={tr('Delete permanently')}
-          message={tr('Delete {count} archived item(s) for good? Everything under them is deleted too. This cannot be undone.', { count: archived.length })}
-          confirmLabel={tr('Delete permanently')}
-          danger
-          onConfirm={() => void deleteSelection()}
-          onClose={() => setConfirmDelete(false)}
+          onConfirm={() => confirm(asked)}
+          onClose={() => setAsked(null)}
         />
       )}
     </>

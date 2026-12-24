@@ -53,6 +53,19 @@ Every error is an RFC 9457 problem, sent as `application/problem+json`:
   sent only when they apply.
 - `message`, `error` and `path` repeat `detail`, `title` and `instance`. They are kept for all of API version 1.
 
+### Which rule a field broke (V94)
+
+Each entry of `errors` may also say the rule and its limits, so the app can write its own sentence in the person's
+language ("Use at most 220 characters."). `min` and `max` are left out when the rule has none. The rejected value is
+never sent back.
+
+```json
+{ "field": "title", "message": "size must be between 0 and 220", "rule": "Size", "max": 220 }
+```
+
+`rule` is the name of the check, for example `NotBlank`, `NotNull`, `Size`, `Min`, `Max`, `Positive` or `Email`. Nothing
+else in the answer changed, so an older app keeps working.
+
 ### Version 1 paths (V33)
 
 The API is moving to `/api/v1/...` (BRD 33). A controller that has moved answers on `/api/v1/...`. For 30 days

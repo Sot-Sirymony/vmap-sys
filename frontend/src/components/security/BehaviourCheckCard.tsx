@@ -12,12 +12,14 @@ import Typography from '@mui/material/Typography';
 import {
   agreeToBehaviourCheck, getBehaviourStatus, pauseBehaviourCheck, restartBehaviourCheck, withdrawBehaviourCheck,
 } from '../../api/behaviourCheckApi';
+import { useDialogAction } from '../../hooks/useDialogAction';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { BehaviourStatus } from '../../types/behaviourCheck';
 import { hasKeyboardAndMouse } from '../../utils/rhythm/device';
 import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
+import { FormError } from '../common/FormError';
 
 /** FR-92-15: the five points, read before anything is turned on. */
 export const BEHAVIOUR_CONSENT_POINTS = [
@@ -58,6 +60,7 @@ export function BehaviourCheckCard({ token }: Readonly<{ token: string | null }>
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const deletion = useDialogAction({ keepsText: false });
 
   const load = useCallback(() => {
     if (!token) return;
@@ -76,11 +79,24 @@ export function BehaviourCheckCard({ token }: Readonly<{ token: string | null }>
     try {
       setStatus(await action(token));
       setReading(false);
-      setConfirmDelete(false);
     } catch (caught) {
       setError(caught instanceof Error ? tr(caught.message) : tr('Something went wrong. Try again.'));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const closeDelete = () => {
+    deletion.close();
+    setConfirmDelete(false);
+  };
+
+  /** V94: the dialog shows a refusal and closes only once the data is gone. */
+  const deleteData = async () => {
+    if (await deletion.run(async () => setStatus(await withdrawBehaviourCheck(token)), tr('Something went wrong. Try again.'))) {
+      setError('');
+      setReading(false);
+      setConfirmDelete(false);
     }
   };
 
@@ -144,16 +160,17 @@ export function BehaviourCheckCard({ token }: Readonly<{ token: string | null }>
       </CardContent>
 
       {confirmDelete && (
-        <Dialog open onClose={() => setConfirmDelete(false)} aria-labelledby="behaviour-delete-title">
+        <Dialog open onClose={deletion.locked ? undefined : closeDelete} aria-labelledby="behaviour-delete-title">
           <DialogTitle id="behaviour-delete-title">{tr('Turn off and delete your data?')}</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
               {tr('Your usual rhythm and every saved block are deleted now. You can turn it on again later and it starts learning from the beginning.')}
             </Typography>
           </DialogContent>
+          <div className="dialog-error"><FormError failure={deletion.failure} slow={deletion.slow} /></div>
           <DialogActions>
-            <Button variant="danger" disabled={busy} onClick={() => void run(withdrawBehaviourCheck)}>{tr('Delete')}</Button>
-            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>{tr('Cancel')}</Button>
+            <Button variant="danger" disabled={deletion.running} onClick={() => void deleteData()}>{deletion.running ? tr('Deleting...') : tr('Delete')}</Button>
+            <Button variant="secondary" disabled={deletion.locked} onClick={closeDelete}>{tr('Cancel')}</Button>
           </DialogActions>
         </Dialog>
       )}

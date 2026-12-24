@@ -13,10 +13,12 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { archiveHabit, createHabit, restoreHabit, setHabitChecked } from '../../api/habitApi';
 import { useToast } from '../../context/ToastContext';
+import { useDialogAction } from '../../hooks/useDialogAction';
 import { tr } from '../../i18n/translate';
 import type { Habit } from '../../types/vision';
 import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
+import { FormError } from '../common/FormError';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { addDaysIso, dayText } from './todayModel';
@@ -54,6 +56,7 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
   const [error, setError] = useState('');
   const [menu, setMenu] = useState<{ anchor: HTMLElement; habit: Habit } | null>(null);
   const [confirm, setConfirm] = useState<Habit | null>(null);
+  const dialog = useDialogAction({ keepsText: false });
   const [checked, setChecked] = useState<Record<number, boolean>>({});
 
   async function run(action: () => Promise<unknown>) {
@@ -75,10 +78,16 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
     });
   }
 
-  function archive(habit: Habit) {
+  function closeConfirm() {
+    dialog.close();
     setConfirm(null);
-    void run(async () => {
-      await archiveHabit(token, habit.id);
+  }
+
+  function archive(habit: Habit) {
+    void dialog.run(() => archiveHabit(token, habit.id), tr('Unable to save this.')).then((archived) => {
+      if (!archived) return;
+      setConfirm(null);
+      onChanged();
       showToast(tr('Archived {name}.', { name: habit.name }), {
         duration: UNDO_MS,
         action: { label: tr('Undo'), onClick: () => void run(() => restoreHabit(token, habit.id)) },
@@ -144,12 +153,13 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
         }}>{tr('Archive')}</MenuItem>
       </Menu>
       {confirm && (
-        <Modal title={tr('Archive {name}?', { name: confirm.name })} onClose={() => setConfirm(null)}>
+        <Modal title={tr('Archive {name}?', { name: confirm.name })} locked={dialog.locked} onClose={closeConfirm}>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography variant="body2">{tr('Its history is kept.')}</Typography>
+            <FormError failure={dialog.failure} slow={dialog.slow} />
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-              <Button variant="secondary" onClick={() => setConfirm(null)}>{tr('Cancel')}</Button>
-              <Button onClick={() => archive(confirm)}>{tr('Archive')}</Button>
+              <Button variant="secondary" disabled={dialog.locked} onClick={closeConfirm}>{tr('Cancel')}</Button>
+              <Button disabled={dialog.running} onClick={() => archive(confirm)}>{dialog.running ? tr('Archiving...') : tr('Archive')}</Button>
             </Stack>
           </Stack>
         </Modal>

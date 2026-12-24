@@ -2030,6 +2030,22 @@ only, never your numbers or results; coaches see nothing.
 other users agree, and "When it looks unusual" chooses **Only record (test)** or **Ask to verify**. Keep "Only record"
 until the 4-week test (BRD 92 phase 4) says go. Each change needs a reason and "Verify it's you".
 
+## When something could not be saved (V94)
+
+If a save, archive or delete is refused, the window you were working in stays open and tells you why. Everything you typed
+is still there.
+
+- **In a form,** the message is above the buttons. Fields that need a change are marked, with a sentence under them such as
+  "Use at most 220 characters.". Correct them and press the same button again.
+- **In a question** such as "Archive this record?", the reason is shown there. Try again, or press **Cancel**.
+- **For many records at once,** you see how many worked ("3 of 5 archived.") and which did not, with the reason. **Try
+  again** repeats only those. **Close** leaves them selected.
+- **Without internet,** the form says VMS could not be reached and keeps your text. Try again when you are back online.
+- **While it is saving,** the window cannot be closed. If it takes longer than 30 seconds you can close it; check the list
+  before you try again, because it may still have been saved.
+
+A message on the page itself, with **Retry**, means only that the list could not be loaded.
+
 ## Many changes at once with the assistant (V90)
 
 Ask for everything in one message: "Add 5 vision areas: Career, Health, Family, Finance, Learning", or "Plan my marathon:

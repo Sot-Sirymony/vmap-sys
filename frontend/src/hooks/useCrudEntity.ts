@@ -1,6 +1,21 @@
 import { useState } from 'react';
 import { useToast } from '../context/ToastContext';
+import { tr } from '../i18n/translate';
+import { runForEach, type BulkResult } from '../utils/bulkResult';
+import { askServer, toFailure } from '../utils/formErrors';
+import { useDialogAction } from './useDialogAction';
 import { useStoredState } from './useStoredState';
+
+const noRequest = () => Promise.resolve();
+
+/** What to say when the server gave no reason. */
+const UNABLE_TO = {
+  load: 'Unable to load {items}.',
+  save: 'Unable to save {items}.',
+  archive: 'Unable to archive {items}.',
+  restore: 'Unable to restore {items}.',
+  delete: 'Unable to delete {items}.',
+} as const;
 
 type UseCrudEntityConfig<T, TRequest> = {
   token: string | null;
@@ -25,7 +40,7 @@ type UseCrudEntityConfig<T, TRequest> = {
 
 /**
  * Owns the load/save/archive/restore/edit state machine shared by every CRUD
- * page: list state, loading/saving/error flags, which record (if any) is
+ * page: list state, loading and saving flags, the load, form and page errors, which record (if any) is
  * being edited, the create-vs-update branching on submit, and the
  * show-archived toggle (the list function receives it as `includeArchived`).
  *
@@ -44,11 +59,19 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const { showToast } = useToast();
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  // V94 (FR-94-06): three separate errors. The list did not load (shown on the
+  // page, with Retry), the form was refused (`form.failure`, shown in the form),
+  // and an action made on the page itself was refused (shown on the page).
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const form = useDialogAction();
   const [editingId, setEditingId] = useState<number | null>(null);
   // FR-23.3: the show-archived choice is remembered per entity per browser.
   const [showArchived, setShowArchived] = useStoredState(`vms-show-archived-${entityLabel}`, false);
+
+  function unableTo(action: keyof typeof UNABLE_TO) {
+    return tr(UNABLE_TO[action], { items: tr(entityLabel) });
+  }
 
   async function reload(includeArchived = showArchived) {
     if (!token) {
@@ -57,9 +80,10 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     setLoading(true);
     try {
       setItems(await list(token, includeArchived));
-      setError('');
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : `Unable to load ${entityLabel}.`);
+      setLoadError('');
+      setActionError('');
+    } catch (error) {
+      setLoadError(toFailure(error, unableTo('load'), { keepsText: false }).message);
     } finally {
       setLoading(false);
     }
@@ -71,30 +95,24 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     void reload(next);
   }
 
+  /** Whether it was saved. A refusal is in `form.failure`, and the form stays open. */
   async function save(request: TRequest) {
     if (!token) {
       return false;
     }
-    setSaving(true);
-    try {
-      if (editingId !== null) {
-        await update(token, editingId, request);
-        setEditingId(null);
-      } else {
-        await create(token, request);
-      }
+    return form.run(async () => {
+      await askServer(() => (editingId === null ? create(token, request) : update(token, editingId, request)), unableTo('save'),
+        { keepsText: true, onGone: () => void reload() });
+      // Only this record's form: another may have been opened after a long wait.
+      setEditingId((current) => (current === editingId ? null : current));
+      // FR-94-05: saved is saved. A list that cannot load again is the page's own error.
       await reload();
-      showToast(saveMessage);
-      return true;
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : `Unable to save ${entityLabel}.`);
-      return false;
-    } finally {
-      setSaving(false);
-    }
+      showToast(tr(saveMessage));
+    }, unableTo('save'));
   }
 
-  async function undoArchive(ids: number[]) {
+  /** Restore has no window (FR-94-26), so its failure is shown on the page. */
+  async function restoreAll(ids: number[]) {
     if (!token || !restore) {
       return;
     }
@@ -103,130 +121,86 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
         await restore(token, id);
       }
       await reload();
-      showToast(restoreMessage);
-    } catch (restoreError) {
-      setError(restoreError instanceof Error ? restoreError.message : `Unable to restore ${entityLabel}.`);
+      showToast(tr(restoreMessage));
+    } catch (error) {
+      setActionError(toFailure(error, unableTo('restore'), { keepsText: false }).message);
     }
   }
 
-  async function remove(id: number) {
+  function confirmArchived(message: string, ids: number[]) {
+    showToast(message, undoableArchive ? { action: { label: tr('Undo'), onClick: () => void restoreAll(ids) } } : undefined);
+  }
+
+  /** V94: rejects with the reason, for the confirm dialog that started it. */
+  async function runOne(id: number, request: (token: string, id: number) => Promise<void>, action: 'archive' | 'delete', done: () => void) {
     if (!token) {
       return;
     }
-    try {
-      await archive(token, id);
-      await reload();
-      if (undoableArchive) {
-        showToast(archiveMessage, { action: { label: 'Undo', onClick: () => void undoArchive([id]) } });
-      } else {
-        showToast(archiveMessage);
-      }
-    } catch (archiveError) {
-      setError(archiveError instanceof Error ? archiveError.message : `Unable to archive ${entityLabel}.`);
-    }
-  }
-
-  async function removeMany(ids: number[]) {
-    if (!token || ids.length === 0) {
-      return;
-    }
-    try {
-      await Promise.all(ids.map((id) => archive(token, id)));
-      await reload();
-      if (undoableArchive) {
-        showToast(`Archived ${ids.length} item${ids.length === 1 ? '' : 's'}.`, { action: { label: 'Undo', onClick: () => void undoArchive(ids) } });
-      } else {
-        showToast(`Archived ${ids.length} item${ids.length === 1 ? '' : 's'}.`);
-      }
-    } catch (archiveError) {
-      setError(archiveError instanceof Error ? archiveError.message : `Unable to archive ${entityLabel}.`);
-    }
-  }
-
-  async function restoreItem(id: number) {
-    if (!token || !restore) {
-      return;
-    }
-    try {
-      await restore(token, id);
-      await reload();
-      showToast(restoreMessage);
-    } catch (restoreError) {
-      setError(restoreError instanceof Error ? restoreError.message : `Unable to restore ${entityLabel}.`);
-    }
-  }
-
-  /**
-   * Runs one per-id request for each selected row. Unlike archiveMany, a
-   * single failure does not hide the rest: the successes still land, the list
-   * reloads, and the error names how many failed.
-   */
-  async function runForEach(ids: number[], request: (token: string, id: number) => Promise<void>, doneLabel: string, actionLabel: string) {
-    if (!token || ids.length === 0) {
-      return;
-    }
-    const results = await Promise.allSettled(ids.map((id) => request(token, id)));
-    const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
-    const succeeded = ids.length - failures.length;
+    await askServer(() => request(token, id), unableTo(action), { onGone: () => void reload() });
     await reload();
-    if (succeeded > 0) {
-      showToast(`${doneLabel} ${succeeded} item${succeeded === 1 ? '' : 's'}.`);
+    done();
+  }
+
+  /** V94 (FR-94-29): the records that worked are kept, and the ones that failed are reported with their reason. */
+  async function runMany(ids: number[], request: (token: string, id: number) => Promise<void>, action: 'archive' | 'restore' | 'delete', done: (ids: number[]) => void): Promise<BulkResult> {
+    if (!token || ids.length === 0) {
+      return { done: [], failed: [] };
     }
-    if (failures.length > 0) {
-      const reason = failures[0].reason instanceof Error ? ` ${failures[0].reason.message}` : '';
-      setError(`Unable to ${actionLabel} ${failures.length} of ${ids.length} ${entityLabel}.${reason}`);
+    const result = await runForEach(ids, (id) => request(token, id), unableTo(action));
+    await reload();
+    if (result.done.length > 0) {
+      done(result.done);
     }
+    return result;
+  }
+
+  function countItems(verb: string, count: number) {
+    return tr(count === 1 ? `${verb} 1 item.` : `${verb} {count} items.`, { count });
   }
 
   async function restoreMany(ids: number[]) {
-    if (restore) {
-      await runForEach(ids, restore, 'Restored', 'restore');
-    }
+    return runMany(restore ? ids : [], restore ?? noRequest, 'restore', (done) => showToast(countItems('Restored', done.length)));
   }
 
   async function destroyMany(ids: number[]) {
-    if (permanentlyDelete) {
-      await runForEach(ids, permanentlyDelete, 'Permanently deleted', 'permanently delete');
-    }
-  }
-
-  async function destroy(id: number) {
-    if (!token || !permanentlyDelete) {
-      return;
-    }
-    try {
-      await permanentlyDelete(token, id);
-      await reload();
-      showToast(deleteMessage);
-    } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : `Unable to delete ${entityLabel}.`);
-    }
+    return runMany(permanentlyDelete ? ids : [], permanentlyDelete ?? noRequest, 'delete',
+      (done) => showToast(countItems('Permanently deleted', done.length)));
   }
 
   function startEdit(id: number) {
+    form.reset();
     setEditingId(id);
   }
 
   function cancelEdit() {
+    form.close();
     setEditingId(null);
   }
 
   return {
     items,
     loading,
-    saving,
-    error,
-    setError,
+    /** V94: the state of the create and edit form; give it to CrudModalForm. */
+    form,
+    loadError,
+    /** An action made on the page itself, such as a move or a quick add, that was refused. */
+    actionError,
+    setError: setActionError,
     editingId,
     showArchived,
     toggleShowArchived,
     reload,
     save,
-    archive: remove,
-    archiveMany: removeMany,
-    restore: restoreItem,
+    archive: (id: number) => runOne(id, archive, 'archive', () => confirmArchived(tr(archiveMessage), [id])),
+    archiveMany: (ids: number[]) => runMany(ids, archive, 'archive',
+      (done) => confirmArchived(countItems('Archived', done.length), done)),
+    restore: (id: number) => restoreAll([id]),
     restoreMany,
-    permanentlyDelete: destroy,
+    permanentlyDelete: async (id: number) => {
+      if (permanentlyDelete) {
+        await runOne(id, permanentlyDelete, 'delete', () => showToast(tr(deleteMessage)));
+      }
+    },
     permanentlyDeleteMany: destroyMany,
     startEdit,
     cancelEdit,

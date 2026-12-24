@@ -12,6 +12,7 @@ import { groupStepsForPicker, placementOf, stepContext } from '../../utils/obsta
 import { suggestPartnerFor } from '../../utils/partnerSuggestion';
 import { HelpWithThis } from '../ai/page-assistant/PageAssistant';
 import { Disclosure } from '../common/Disclosure';
+import { Field } from '../common/Field';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { obstacleTypeHint } from '../../utils/obstacleTypeHints';
@@ -88,10 +89,10 @@ export function ObstacleFormFields(props: Readonly<Props>) {
       <div className="field-full">
         <HelpWithThis area="form" itemId={editingId} title={text.title || tr('New obstacle')} />
       </div>
-      <label className="field-full">
+      <Field name="title" className="field-full">
         {tr('What is blocking you?')}
         <Input value={text.title} onChange={(event) => set('title')(event.target.value)} required autoFocus />
-      </label>
+      </Field>
       {/* V80 (FR-80-10): how a past one of the same type was solved, once, under the title. */}
       {props.relatedObstacles.length > 0 && (
         <div className="field-full coaching-panel">
@@ -107,7 +108,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
           </ul>
         </div>
       )}
-      <label>
+      <Field name="obstacleType">
         {tr('What kind of blocker is it?')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('What kind of blocker is it?') }} value={form.obstacleType}
@@ -117,17 +118,17 @@ export function ObstacleFormFields(props: Readonly<Props>) {
         </FormControl>
         <span className="field-hint">{obstacleTypeHint(form.obstacleType)}</span>
         {partnerSuggestion && <span className="field-hint">{tr('Suggested support: {partner}', { partner: partnerSuggestion.label })}</span>}
-      </label>
-      <label>
+      </Field>
+      <Field name="severity">
         {tr('How serious is it?')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('How serious is it?') }} value={form.severity} onChange={(event) => form.setSeverity(event.target.value as Severity)}>
             {SEVERITIES.map((value) => <MenuItem value={value} key={value}>{priorityLabels[value]}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
+      </Field>
       {/* V17 BL-FR-03: one step picker (FR-70-05: Get help's words). The goal and dream follow from the step. */}
-      <label>
+      <Field name="relatedStepId">
         {tr('Which step does it block?')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('Which step does it block?') }} displayEmpty value={text.relatedStepId}
@@ -148,8 +149,8 @@ export function ObstacleFormFields(props: Readonly<Props>) {
           // V17 BL-FR-16: with no steps yet, the first move is to add one.
           <Link component={RouterLink} to="/steps?create=step" className="field-hint">{tr('Add a step first')}</Link>
         )}
-      </label>
-      <label>
+      </Field>
+      <Field name="relatedTaskId">
         {tr('Task (optional)')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('Task (optional)') }} displayEmpty value={text.relatedTaskId}
@@ -158,7 +159,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
             {stepTasks.map((task) => <MenuItem value={String(task.id)} key={task.id}>{task.title}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
+      </Field>
       {!text.relatedStepId && !text.relatedTaskId && unplacedContext && (
         // BL-FR-06: an older obstacle keeps its dream or goal until it is moved.
         <p className="field-full field-hint placement-missing-hint">
@@ -167,7 +168,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
       )}
       {!text.relatedStepId && form.obstacleType === 'PARTNER' && (
         // BL-FR-04: a partner conflict may stay off the steps, with a dream for context.
-        <label>
+        <Field name="relatedDreamId">
           {tr('Dream (for a partner conflict)')}
           <FormControl fullWidth size="small">
             <Select SelectDisplayProps={{ 'aria-label': tr('Dream (for a partner conflict)') }} displayEmpty value={text.relatedDreamId}
@@ -177,11 +178,11 @@ export function ObstacleFormFields(props: Readonly<Props>) {
             </Select>
           </FormControl>
           <span className="field-hint">{tr('A conflict with a person can stay off the steps once you fill in the conflict or criticism questions below.')}</span>
-        </label>
+        </Field>
       )}
 
       <Disclosure label={tr('More details')} open={moreOpen} onToggle={setMoreOpen}
-        hint={tr('Helpers, description, solution, order to tackle, status')}>
+        hint={tr('Helpers, description, solution, order to tackle, status')} fieldNames={[...MORE_DETAIL_FIELDS, 'helpers', 'status']}>
         {token && (
           // V15 Phase 2 (AH-FR-31 to AH-FR-37): helpers that fill this form or open another normal form.
           <ObstacleHelpers token={token} obstacleId={editingId} obstacleType={form.obstacleType} read={form.read} apply={form.apply}
@@ -197,23 +198,23 @@ export function ObstacleFormFields(props: Readonly<Props>) {
             savedObstacle={editing ?? null} defaultOwner={props.ownerName} severity={form.severity}
             onActionCreated={props.onActionCreated} partners={props.partners} />
         )}
-        <label className="field-full">
+        <Field name="description" className="field-full">
           {tr('Description')}
           <Textarea value={text.description} onChange={(event) => set('description')(event.target.value)} />
-        </label>
-        <label className="field-full">
+        </Field>
+        <Field name="solution" className="field-full">
           {tr('Solution')}
           <Textarea value={text.solution} onChange={(event) => set('solution')(event.target.value)} />
-        </label>
+        </Field>
         {/* V80 (FR-80-08): the closing questions show only while closing here; Close on the row asks them too. */}
         {closing && (
           <>
-            <label className="field-full">
+            <Field name="rootCause" className="field-full">
               {tr('Real cause')}
               <Textarea value={text.rootCause} onChange={(event) => set('rootCause')(event.target.value)} required={form.status === 'RESOLVED'} />
               <span className="field-hint">{tr('Why it happened, not only how you got around it. You need it to mark the obstacle Resolved.')}</span>
-            </label>
-            <label className="field-full">
+            </Field>
+            <Field name="creativeAlternatives" className="field-full">
               {tr('Other ways forward')}
               <Textarea value={text.creativeAlternatives} onChange={(event) => set('creativeAlternatives')(event.target.value)}
                 required={form.status === 'ACCEPTED'} />
@@ -221,29 +222,29 @@ export function ObstacleFormFields(props: Readonly<Props>) {
                 {tr('One per line. Three are needed to mark it Accepted, so giving up is never the first choice. {count} of 3 so far.',
                   { count: alternativeCount })}
               </span>
-            </label>
+            </Field>
           </>
         )}
-        <label>
+        <Field name="letterRank">
           {tr('Order to tackle')}
           <Input value={text.letterRank} placeholder={tr('e.g. A')} maxLength={1}
             onChange={(event) => set('letterRank')(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))} />
           <span className="field-hint">{tr('Optional. A, B, C… given after you list everything. Ties are fine.')}</span>
-        </label>
+        </Field>
         {/* V80 (FR-80-09): the status lives here; Close on the row is the usual way to finish an obstacle. */}
-        <label>
+        <Field name="status">
           {tr('Status')}
           <FormControl fullWidth size="small">
             <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={form.status} onChange={(event) => form.setStatus(event.target.value as ObstacleStatus)}>
               {OBSTACLE_STATUSES.map((value) => <MenuItem value={value} key={value}>{obstacleStatusLabels[value]}</MenuItem>)}
             </Select>
           </FormControl>
-        </label>
+        </Field>
       </Disclosure>
 
       {form.obstacleType === 'PARTNER' && (
         <Disclosure label={tr('Questions for a conflict with a person')} open={conflictOpen} onToggle={setConflictOpen}
-          hint={tr('Work through a conflict with a person, and check yourself before resolving it')}>
+          hint={tr('Work through a conflict with a person, and check yourself before resolving it')} fieldNames={CONFLICT_FIELDS}>
           <ObstacleConflictSection form={form} token={token} obstacleId={editingId} releasing={props.releasing}
             onRelease={props.onRelease} onTurnCriticismIntoTask={props.onTurnCriticismIntoTask} />
         </Disclosure>

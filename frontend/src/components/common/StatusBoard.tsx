@@ -286,7 +286,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
           {onMove && canChangeStatus && !item.archived && (
             <FormControl size="small">
               <Select
-                SelectDisplayProps={{ 'aria-label': 'Move to status' }}
+                SelectDisplayProps={{ 'aria-label': tr('Move to status') }}
                 value={statusOf(item)}
                 onChange={(event) => {
                   const next = event.target.value as S;
@@ -343,7 +343,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
               </div>
             ) : heading}
             {columnItems.length === 0 ? (
-              <EmptyState>{onMove ? `Drop ${entityLabel} here` : `No ${entityLabel}`}</EmptyState>
+              <EmptyState>{tr(onMove ? 'Drop {items} here' : 'No {items}', { items: entityLabel })}</EmptyState>
             ) : (
               <div className={`stack-list${pointerReorder.dragging ? ' stack-list--dragging' : ''}`} ref={isNarrow ? pointerReorder.listRef : undefined}>
                 {shown.map(renderCardShell)}

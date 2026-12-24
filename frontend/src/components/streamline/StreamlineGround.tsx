@@ -12,10 +12,12 @@ import {
   updateStreamlineOption, updateStreamlinePart,
 } from '../../api/streamlineApi';
 import { useToast } from '../../context/ToastContext';
+import { useDialogAction } from '../../hooks/useDialogAction';
 import { surface } from '../../design/surface';
 import { tr } from '../../i18n/translate';
 import type { CostUnit, StreamlineGround as Ground, StreamlineOption, StreamlinePart, StreamlineReview } from '../../types/streamline';
 import { Button } from '../common/Button';
+import { FormError } from '../common/FormError';
 import { Modal } from '../common/Modal';
 import { statusLabel } from '../common/StatusChip';
 import { beliefInput, GroundBeliefs, type BeliefActions } from './GroundBeliefs';
@@ -78,6 +80,7 @@ export function StreamlineGround({ token, review, readOnly, onReview, onFinished
   const [doneError, setDoneError] = useState('');
   const [skipOpen, setSkipOpen] = useState(false);
   const [skipReason, setSkipReason] = useState('');
+  const skipAction = useDialogAction();
   const [drafts, setDraft] = useDrafts(review.id);
   const heading = useRef<HTMLHeadingElement | null>(null);
   const first = useRef(true);
@@ -122,6 +125,11 @@ export function StreamlineGround({ token, review, readOnly, onReview, onFinished
     completeStreamlineGround(token, review.id)
       .then((updated) => { onReview(updated); onFinished(); })
       .catch((refusal: unknown) => setDoneError(refusal instanceof Error ? tr(refusal.message) : tr('That did not work. Try again.')));
+  }
+
+  function closeSkip() {
+    skipAction.close();
+    setSkipOpen(false);
   }
 
   const titles = PART_TITLES();
@@ -174,7 +182,7 @@ export function StreamlineGround({ token, review, readOnly, onReview, onFinished
           onAdd={(text) => run(() => addStreamlineOption(token, review.id, { text, nobodyUses: false }))}
           onUpdate={(item, text, nobodyUses) => run(() => updateStreamlineOption(token, review.id, item.id, { text, nobodyUses }))}
           onRemove={(item) => remove('options', item.id, tr('Answer'))}
-          onTest={(item, dueDate, stepId) => run(() => testStreamlineOption(token, review.id, item.id, { dueDate, stepId }))} />
+          onTest={async (item, dueDate, stepId) => onReview(await testStreamlineOption(token, review.id, item.id, { dueDate, stepId }))} />
       )}
 
       {/* NFR-82-01: one solid button, Next on parts 1 to 3 and Done on part 4. */}
@@ -189,17 +197,22 @@ export function StreamlineGround({ token, review, readOnly, onReview, onFinished
       </Box>
 
       {skipOpen && (
-        <Modal onClose={() => setSkipOpen(false)} title={tr('Why skip Boil it down?')}>
+        <Modal onClose={closeSkip} locked={skipAction.locked} title={tr('Why skip Boil it down?')}>
           <Box component="form" sx={{ display: 'grid', gap: 2 }} onSubmit={(event) => {
             event.preventDefault();
-            setSkipOpen(false);
-            void run(() => skipStreamlineGround(token, review.id, skipReason.trim())).then((saved) => saved && onFinished());
+            void skipAction.run(async () => onReview(await skipStreamlineGround(token, review.id, skipReason.trim())), tr('That did not work. Try again.'))
+              .then((skipped) => {
+                if (!skipped) return;
+                setSkipOpen(false);
+                onFinished();
+              });
           }}>
             <TextField multiline minRows={2} label={tr('Reason (at least 10 characters)')} value={skipReason}
               onChange={(event) => setSkipReason(event.target.value)} autoFocus />
+            <FormError failure={skipAction.failure} slow={skipAction.slow} />
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button type="submit" disabled={skipReason.trim().length < 10}>{tr('Skip Boil it down')}</Button>
-              <Button variant="secondary" onClick={() => setSkipOpen(false)}>{tr('Cancel')}</Button>
+              <Button type="submit" disabled={skipAction.running || skipReason.trim().length < 10}>{tr('Skip Boil it down')}</Button>
+              <Button variant="secondary" disabled={skipAction.locked} onClick={closeSkip}>{tr('Cancel')}</Button>
             </Box>
           </Box>
         </Modal>
@@ -335,7 +348,8 @@ function OptionsPart({ ground, review, editable, draft, onDraft, onAdd, onUpdate
   onAdd: (text: string) => Promise<boolean>;
   onUpdate: (option: StreamlineOption, text: string, nobodyUses: boolean) => Promise<boolean>;
   onRemove: (option: StreamlineOption) => void;
-  onTest: (option: StreamlineOption, dueDate: string, stepId?: number) => Promise<boolean>;
+  /** V94: rejects with the reason, for the dialog. */
+  onTest: (option: StreamlineOption, dueDate: string, stepId?: number) => Promise<void>;
 }) {
   const [testing, setTesting] = useState<StreamlineOption | null>(null);
   const full = ground.options.length >= MAX_OPTIONS;
@@ -364,7 +378,7 @@ function OptionsPart({ ground, review, editable, draft, onDraft, onAdd, onUpdate
       )}
       {testing && (
         <TestDialog option={testing} review={review} onClose={() => setTesting(null)}
-          onTest={(dueDate, stepId) => onTest(testing, dueDate, stepId).then((saved) => { if (saved) setTesting(null); })} />
+          onTest={(dueDate, stepId) => onTest(testing, dueDate, stepId)} />
       )}
     </Box>
   );
@@ -412,12 +426,13 @@ function TestDialog({ option, review, onClose, onTest }: {
 }) {
   const [dueDate, setDueDate] = useState('');
   const [stepId, setStepId] = useState<number | ''>('');
+  const action = useDialogAction();
   const steps = review.items.filter((item) => item.kind === 'STEP' && !item.archived && item.status !== 'COMPLETED');
   return (
-    <Modal title={tr('Test it small')} onClose={onClose}>
+    <Modal title={tr('Test it small')} onClose={onClose} locked={action.locked}>
       <Box component="form" sx={{ display: 'grid', gap: 2 }} onSubmit={(event) => {
         event.preventDefault();
-        void onTest(dueDate, stepId === '' ? undefined : stepId);
+        void action.run(() => onTest(dueDate, stepId === '' ? undefined : stepId), tr('That did not work. Try again.')).then((added) => added && onClose());
       }}>
         <Typography variant="body2">{tr('This adds "{text}" to your plan as a trial, with you as the owner.', { text: option.text })}</Typography>
         <TextField type="date" label={tr('Due date')} value={dueDate} onChange={(event) => setDueDate(event.target.value)}
@@ -428,9 +443,10 @@ function TestDialog({ option, review, onClose, onTest }: {
             {steps.map((item) => <MenuItem key={item.id} value={item.stepId ?? item.id}>{item.code} · {item.title}</MenuItem>)}
           </TextField>
         )}
+        <FormError failure={action.failure} slow={action.slow} />
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button type="submit" disabled={!dueDate}>{tr('Add the trial')}</Button>
-          <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
+          <Button type="submit" disabled={action.running || !dueDate}>{tr('Add the trial')}</Button>
+          <Button variant="secondary" disabled={action.locked} onClick={onClose}>{tr('Cancel')}</Button>
         </Box>
       </Box>
     </Modal>
