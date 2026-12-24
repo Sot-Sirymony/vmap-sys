@@ -17,6 +17,25 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 101.0.0 — Know where you are, and get to work sooner (phase 2 built; Khmer review, screen reader and UAT to do)
+
+Implements [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v101.0.0.md) on the answers to D-101-1 to D-101-5 (all option A). Frontend only: no migration, no new endpoint, no
+new library.
+
+- **Phase 2, names and keyboard (FR-101-01 to FR-101-07):** every page has its own name in the browser tab, the history and
+  bookmarks: "Tasks | Vision Map". A dream, goal, step or task shows its title, cut after 60 letters. All names stand in one
+  list, `config/pageNames.ts`; a test fails when a route has no name of its own (BR-101-2). Only those four pages may use a
+  title, so partners, participants, journals, logs, reviews and reports never show one (BR-101-1).
+- **Skip to the page** is the first stop of the keyboard on every page. After a change of page the focus goes to the main
+  heading and the page starts at the top; going back returns to the same place. A filter, a search word, a tab inside a page
+  and the dream picker never move the focus.
+- **Two defects of the Daily Log (FR-101-13, FR-101-14):** a screen reader now reads the verse, not only "Verse 1", and the
+  verses use the full width of their box, at 16 px with 12 px numbers.
+- Tests: `config/pageNames.test.ts`, `components/layout/PageNavigation.test.tsx`, `e2e/pageNamesV101.e2e.ts`;
+  `docs/UAT_V101.md`, `docs/km-review-v101.csv`.
+
+---
+
 ## 96.0.0 — Wider titles in the dream, goal and step tables (built and verified; UAT to do)
 
 Implements [BRD 96.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v96.0.0.md) on the answers to D-96-1 to D-96-5 (all option A). Frontend only: no migration, no new endpoint, no

@@ -18,6 +18,7 @@ import Link from '@mui/material/Link';
 import { createVerse, getDailyLog, getTopThree, saveDailyLog, saveTimeZone, scoreTopItem } from '../api/growthApi';
 import { getDailyPlan, saveDailyFocus } from '../api/dailyPlanApi';
 import { updateStepStatus } from '../api/stepApi';
+import { ChapterVerses } from '../components/daily-log/ChapterVerses';
 import { LifeAreaSelect } from '../components/growth/LifeAreaSelect';
 import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { useSessionDraft } from '../hooks/useSessionDraft';
@@ -184,38 +185,21 @@ function ReadCard({ log, picked, onPick, onRead }: {
       <CardContent>
         <Disclosure label={t('Show the chapter')} open={open} onToggle={setOpen}>
           {!log.verseOfDay && (
-            <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+            <Typography className="field-full" variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
               {t('Tap a verse to capture it as your verse of the day.')}
             </Typography>
           )}
-          <Stack spacing={0.5} sx={{ maxHeight: 360, overflowY: 'auto' }}>
-            {log.chapterText.map((line) => {
-              const chosen = picked?.chapter === log.chapter && picked.verse === line.verse;
-              return log.verseOfDay ? (
-                <Typography key={line.verse} variant="body2">
-                  <sup>{line.verse}</sup> {line.text}
-                </Typography>
-              ) : (
-                <Box key={line.verse} component="button" type="button" onClick={() => toggle(line)}
-                  aria-pressed={chosen} aria-label={t('Verse {number}', { number: line.verse })}
-                  sx={{
-                    textAlign: 'left', font: 'inherit', fontSize: 'var(--font-body-sm)', color: 'inherit', cursor: 'pointer', minHeight: 44,
-                    border: 1, borderRadius: 'var(--style-radius-control)', px: 1, py: 0.5,
-                    borderColor: chosen ? 'primary.main' : 'transparent',
-                    bgcolor: chosen ? 'action.selected' : 'transparent',
-                  }}>
-                  <sup>{line.verse}</sup> {line.text}
-                </Box>
-              );
-            })}
-          </Stack>
+          <Box className="field-full" sx={{ maxHeight: 360, overflowY: 'auto' }}>
+            <ChapterVerses lines={log.chapterText} chosen={picked?.chapter === log.chapter ? picked.verse : undefined}
+              onPick={log.verseOfDay ? undefined : toggle} />
+          </Box>
         </Disclosure>
         {/* V67 (GW-FR-01, BR-67-1): only on the last day of a short month; nothing is stored. */}
         {extra.length > 0 && (
           <Box sx={{ mt: 2 }}>
             <Disclosure label={t('Extra reading (optional)')} open={extraOpen} onToggle={setExtraOpen}
               hint={t('This month is short, so these chapters have no day of their own.')}>
-              <Stack spacing={1}>
+              <Stack className="field-full" spacing={1}>
                 {extra.map((chapter) => (
                   <ExtraChapterBlock key={chapter.chapter} chapter={chapter.chapter} lines={chapter.lines} />
                 ))}
@@ -236,11 +220,7 @@ function ExtraChapterBlock({ chapter, lines }: { chapter: number; lines: Proverb
   const [open, setOpen] = useState(false);
   return (
     <Disclosure label={t('Proverbs {chapter}', { chapter })} open={open} onToggle={setOpen}>
-      <Stack spacing={0.5}>
-        {lines.map((line) => (
-          <Typography key={line.verse} variant="body2"><sup>{line.verse}</sup> {line.text}</Typography>
-        ))}
-      </Stack>
+      <ChapterVerses lines={lines} />
     </Disclosure>
   );
 }

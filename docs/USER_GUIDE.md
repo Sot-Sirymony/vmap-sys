@@ -2097,3 +2097,19 @@ full. The title column is wider and takes all the free space; a long title conti
 
 If a table has more columns than fit on your screen, scroll it sideways to see the rest. Closing the sidebar also gives the
 title more room.
+
+## Names, keyboard, Daily Log and the page of a dream (V101)
+
+### Page names
+
+Each page has its own name in the browser tab, the history and your bookmarks, for example "Tasks | Vision Map". The page of a
+dream, goal, step or task shows its title. Other people who use the same computer can read these titles in the browser
+history. Partners, journals, logs, reviews and messages are never named there.
+
+### Using VMS with the keyboard
+
+- **Skip to the page** appears when you press **Tab** once on a page. Press **Enter** to go past the menu; the next **Tab** is
+  the first button of the page.
+- **After you open another page,** you are at its heading, and a screen reader reads it. The next **Tab** goes to the first
+  button of that page.
+- **Going back** in the browser returns you to the place on the page where you were.

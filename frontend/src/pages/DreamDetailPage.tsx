@@ -40,6 +40,7 @@ import { VisionMapTimeline } from '../components/vision-map/VisionMapTimeline';
 import { VisionMapTree } from '../components/vision-map/VisionMapTree';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useStoredState } from '../hooks/useStoredState';
 import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
@@ -60,6 +61,7 @@ import { progressTone } from '../utils/progressTone';
 import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
+import { KEEP_FOCUS } from '../components/layout/pageFocus';
 import { ICON_SIZE } from '../design/sizes';
 
 /** V16 (TL-FR-01): how one dream is shown. */
@@ -194,6 +196,8 @@ export function DreamDetailPage() {
     () => (dreamId ? dreams.find((dream) => dream.id === Number(dreamId)) : undefined),
     [dreamId, dreams],
   );
+  // V101 (FR-101-02): the browser tab says which dream this is.
+  usePageTitle(selectedDream?.title);
 
   // Rollups for the overview cards. Dream progress follows the business rule
   // the tree uses: the average of its goals' progress (BR-10).
@@ -230,7 +234,7 @@ export function DreamDetailPage() {
     }
     const first = areaDreams[0];
     if (first && first.id !== current?.id) {
-      navigate(`/dreams/${first.id}${location.search}`, { replace: true });
+      navigate(`/dreams/${first.id}${location.search}`, { replace: true, state: KEEP_FOCUS });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterVisionAreaId, dreamId, dreams]);
@@ -466,7 +470,7 @@ export function DreamDetailPage() {
                       SelectDisplayProps={{ 'aria-label': 'Dream' }}
                       value={areaDreams.some((dream) => String(dream.id) === String(selectedDream?.id)) ? String(selectedDream?.id ?? '') : ''}
                       displayEmpty
-                      onChange={(event) => event.target.value && navigate(`/dreams/${event.target.value}${location.search}`)}
+                      onChange={(event) => event.target.value && navigate(`/dreams/${event.target.value}${location.search}`, { state: KEEP_FOCUS })}
                     >
                       {areaDreams.length === 0 && <MenuItem value="" disabled><em>{tr('No dreams in this area')}</em></MenuItem>}
                       {areaDreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ' (archived)' : ''}</MenuItem>)}

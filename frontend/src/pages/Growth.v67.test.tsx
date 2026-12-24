@@ -90,7 +90,7 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.createVerse).mockResolvedValue({} as never);
     renderPage(<DailyLogPage />);
     expect(await screen.findByRole('button', { name: 'Show the chapter' })).toHaveAttribute('aria-expanded', 'true');
-    const verse = screen.getByRole('button', { name: 'Verse 2' });
+    const verse = screen.getByRole('button', { name: /^2 / });
     await userEvent.click(verse);
     expect(verse).toHaveAttribute('aria-pressed', 'true');
     const form = screen.getByRole('form', { name: 'Verse of the day' });
@@ -108,12 +108,12 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.createVerse).mockResolvedValue({} as never);
     renderPage(<DailyLogPage />);
     expect(await screen.findByRole('button', { name: 'Show the chapter' })).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Verse 1' }));
+    await userEvent.click(screen.getByRole('button', { name: /^1 / }));
     const form = screen.getByRole('form', { name: 'Verse of the day' });
     const reference = within(form).getByRole('textbox', { name: 'Reference' });
     await userEvent.clear(reference);
     await userEvent.type(reference, 'Proverbs 3:5');
-    expect(screen.getByRole('button', { name: 'Verse 1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^1 / })).toHaveAttribute('aria-pressed', 'false');
     await userEvent.type(within(form).getByRole('textbox', { name: 'In my own words' }), 'Trust');
     await userEvent.click(within(form).getByRole('button', { name: 'Save verse' }));
     const request = vi.mocked(growthApi.createVerse).mock.calls[0][1];

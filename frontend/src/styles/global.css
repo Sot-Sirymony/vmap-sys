@@ -1620,6 +1620,32 @@ button:focus-visible,
   border-radius: var(--radius-sm);
 }
 
+/* V101 (FR-101-05): the first stop of the keyboard on every page; out of sight until it has the focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1400;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--primary);
+  font-size: var(--font-body);
+  font-weight: 700;
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
 .page-heading h1 {
   margin: 0;
   line-height: 1.2;

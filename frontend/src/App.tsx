@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/layout/AppLayout';
 import { Loading } from './components/common/Loading';
 import { LanguageSync } from './components/layout/LanguageSync';
+import { PageNavigation } from './components/layout/PageNavigation';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { StartOnToday } from './components/today/StartOnToday';
 import { LoginPage } from './pages/LoginPage';
@@ -99,6 +100,7 @@ const BuildMyPlanPage = lazy(() => import('./pages/BuildMyPlanPage').then((m) =>
 export function App() {
   return (
     <Suspense fallback={<Loading />}>
+      <PageNavigation />
       <LanguageSync />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
