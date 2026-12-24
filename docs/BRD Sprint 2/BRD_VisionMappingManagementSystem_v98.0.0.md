@@ -18,7 +18,8 @@
 >
 > **V97** (wider titles on Obstacles) is still a draft. V98 does not depend on it, and the two can be built in any order.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v98.0.0 · **Status:** Draft; decisions D-98-1 to D-98-6 are open ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v98.0.0 · **Status:** Decisions D-98-1 to D-98-6 answered by the
+> product owner (each with option A, 24 Dec 2026); not built, waiting for the product owner's go-ahead ·
 > **Date:** 24 Dec 2026
 
 ---
@@ -51,7 +52,7 @@ The first row of the list, on a 1,280 × 800 px screen:
 | Dreams | 550 px | **412 px** | Tried with temporary styles |
 | Vision Areas | 550 px | **412 px** | Tried with temporary styles |
 
-**Recommendation:** approve option A for every decision, and build phase 2 first. It has the largest effect for the
+**The product owner chose option A for every decision on 24 Dec 2026.** Phase 2 is recommended as the first to build. It has the largest effect for the
 least work.
 
 ## 2. Project Background
@@ -189,12 +190,12 @@ For comparison, Goals and Steps start at 379 px and Tasks at 437 px since V86.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-98-1 | How much of this to build? | **A.** All, in four phases, each with its own pull request. **B.** Phases 2 and 3 only (P-1 to P-3). **C.** Phase 2 only (P-1 and P-2). | **A**: each phase is useful alone, so work can stop after any of them | Open |
-| D-98-2 | Where do the filters go on a computer? | **A.** Behind a **Filters** button with a count; the search stays in view; filters in use show as chips. **B.** They stay open, as today. | **A**: it is how Obstacles and Who can help already work, and it saves 83 to 160 px. The cost is one more click to reach a filter | Open |
-| D-98-3 | How long is a search remembered? | **A.** In the page address: Back, reload and bookmarks bring it back; the menu link opens the full list. **B.** Until the tab is closed, also from the menu. | **A**: nobody is surprised by an old filter that hides records. With **B** a list can look too short days later | Open |
-| D-98-4 | How does Search find records? | **A.** The server searches all kinds with one request. **B.** The browser loads all lists when Search opens. | **A**: fast with a large plan. **B** needs no server change but loads up to seven lists | Open |
-| D-98-5 | What happens when a half-typed form is closed? | **A.** It closes at once, the text is kept, and the form offers it next time. **B.** It asks "Discard what you typed?" first. | **A**: no extra question, and nothing is lost. This extends D-94-5 to every form | Open |
-| D-98-6 | Which names? | **A.** Page titles follow the menu: **Requests** and **Tasks**. **B.** The menu follows the page titles. | **A**: the menu was named by the product owner in V77, and both words are shorter | Open |
+| D-98-1 | How much of this to build? | **A.** All, in four phases, each with its own pull request. **B.** Phases 2 and 3 only (P-1 to P-3). **C.** Phase 2 only (P-1 and P-2). | **A**: each phase is useful alone, so work can stop after any of them | **A** (recommended; chosen by the product owner) |
+| D-98-2 | Where do the filters go on a computer? | **A.** Behind a **Filters** button with a count; the search stays in view; filters in use show as chips. **B.** They stay open, as today. | **A**: it is how Obstacles and Who can help already work, and it saves 83 to 160 px. The cost is one more click to reach a filter | **A** (recommended; chosen by the product owner) |
+| D-98-3 | How long is a search remembered? | **A.** In the page address: Back, reload and bookmarks bring it back; the menu link opens the full list. **B.** Until the tab is closed, also from the menu. | **A**: nobody is surprised by an old filter that hides records. With **B** a list can look too short days later | **A** (recommended; chosen by the product owner) |
+| D-98-4 | How does Search find records? | **A.** The server searches all kinds with one request. **B.** The browser loads all lists when Search opens. | **A**: fast with a large plan. **B** needs no server change but loads up to seven lists | **A** (recommended; chosen by the product owner) |
+| D-98-5 | What happens when a half-typed form is closed? | **A.** It closes at once, the text is kept, and the form offers it next time. **B.** It asks "Discard what you typed?" first. | **A**: no extra question, and nothing is lost. This extends D-94-5 to every form | **A** (recommended; chosen by the product owner) |
+| D-98-6 | Which names? | **A.** Page titles follow the menu: **Requests** and **Tasks**. **B.** The menu follows the page titles. | **A**: the menu was named by the product owner in V77, and both words are shorter | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -391,4 +392,4 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-98-1 to D-98-6: open | |
+| | Product owner | D-98-1 to D-98-6: option A; building not started yet | 24 Dec 2026 |
