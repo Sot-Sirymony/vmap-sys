@@ -294,6 +294,7 @@ export function DreamDetailPage() {
       key: 'title',
       label: tr('Dream'),
       sortValue: (dream) => dream.title.toLowerCase(),
+      className: 'title-col',
       render: (dream) => (
         <>
           <Link component={RouterLink} to={dreamLink(dream)}>{dream.title}</Link>
@@ -315,7 +316,7 @@ export function DreamDetailPage() {
       sortValue: (dream) => PRIORITY_ORDER[dream.priority] ?? 0,
       render: (dream) => <PriorityBadge priority={dream.priority} />,
     },
-    { key: 'targetDate', label: tr('Target Date'), sortValue: (dream) => dream.targetDate ?? '', render: (dream) => dream.targetDate || '—' },
+    { key: 'targetDate', label: tr('Target Date'), className: 'date-col', sortValue: (dream) => dream.targetDate ?? '', render: (dream) => dream.targetDate || '—' },
     {
       key: 'progress',
       label: tr('Progress'),
@@ -533,7 +534,7 @@ export function DreamDetailPage() {
         </Alert>
       )}
       {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'table' && (
-        <Card className="dreams-table">
+        <Card className="dreams-table wide-title-table">
           <CardContent>
             <DataTable rows={areaDreams} columns={dreamColumns}
               emptyMessage={tr('No dreams in this vision area yet.')}

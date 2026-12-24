@@ -2089,3 +2089,11 @@ If you see "Dream and goal numbers could not be loaded.", your areas still work.
 longer in the **Status** field, because it changed only the word. If an area still has that status, its form says "This area
 is not fully archived": choose another status, or use **Archive**. On the board, turn on **Show archived** to see it.
 **Restore** brings back the area as Paused; restore its dreams on the Dreams page.
+
+## Long titles in tables (V96)
+
+On a computer, the tables of **Dreams**, **Goals** and **Steps**, and the table view of the **Vision Map**, show every title in
+full. The title column is wider and takes all the free space; a long title continues on the next line.
+
+If a table has more columns than fit on your screen, scroll it sideways to see the rest. Closing the sidebar also gives the
+title more room.

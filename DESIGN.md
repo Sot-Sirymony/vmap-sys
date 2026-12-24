@@ -190,3 +190,4 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-22 | V78: one solid button per page, the top bar included; Export is an outline button | BRD V78.0.0 FR-78-08; `e2e/primaryActionV78.e2e.ts` checks every main page. |
 | 2026-12-22 | V78: standing notices share one `PageNotices` area above the content; errors stay by their cause | FR-78-05, FR-78-06. |
 | 2026-12-24 | V94: a dialog shows the error of its own action and closes only on success; one look, `FormError` | BRD V94.0.0; `src/test/dialogErrorsList.test.ts` fails when a dialog is not listed. |
+| 2026-12-24 | V96: in the dream, goal and step tables the title is never cut and its column is at least 320 px; cells have 5 px at the sides | BRD V96.0.0; `.wide-title-table` and `.title-col` in `global.css`, checked by `e2e/titleColumnV96.e2e.ts`. |

@@ -530,6 +530,7 @@ export function StepsPage() {
       key: 'title',
       label: tr('Step'),
       sortValue: (step) => step.title,
+      className: 'title-col',
       sx: { fontWeight: 500 },
       render: (step) => (
         <>
@@ -567,6 +568,7 @@ export function StepsPage() {
       // V78 (FR-78-12): the date says "overdue" in words, so the row needs no colour wash.
       key: 'targetDate',
       label: tr('Target'),
+      className: 'date-col',
       sortValue: (step) => step.targetDate ?? '',
       render: (step) => <RelativeDate date={step.targetDate ?? undefined} completed={step.status === 'COMPLETED'} />,
     },
@@ -818,7 +820,7 @@ export function StepsPage() {
         />
       )}
       {crud.items.length > 0 && viewMode === 'list' && (
-      <Card>
+      <Card className="wide-title-table">
         <CardContent>
           <DataTable
             mobileCard={stepMobileCard}
