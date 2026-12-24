@@ -275,7 +275,7 @@ export function PlanPage() {
               </Button>
               {draft && draft.dreamId === dreamId && (
                 <Typography variant="caption" color="text.secondary">
-                  {t('Draft saved {date}', { date: formatDate(new Date(draft.updatedAt), { year: true }) })}
+                  {t('Draft saved {date}', { date: formatDate(new Date(draft.updatedAt)) })}
                 </Typography>
               )}
             </Box>

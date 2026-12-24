@@ -47,10 +47,13 @@ function stubPointerEvent() {
 
 describe('Timeline UX (BRD 49.0.0)', () => {
   beforeEach(() => {
+    // Only the date: the year shows when it is not the present one.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 15) });
     localStorage.clear();
     sessionStorage.clear();
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -162,9 +165,9 @@ describe('Timeline UX (BRD 49.0.0)', () => {
 
     await userEvent.click(panel.getByRole('button', { name: 'Move to Thu, Dec 31' }));
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'step', id: 20, targetDate: '2026-12-31' });
-    await userEvent.click(panel.getByRole('button', { name: 'Extend Prepare a concept note to Fri, Jan 15' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Extend Prepare a concept note to Fri, Jan 15, 2027' }));
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'goal', id: 10, targetDate: '2027-01-15' });
-    await userEvent.click(panel.getByRole('button', { name: 'Move to Fri, Jan 15' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Move to Fri, Jan 15, 2027' }));
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'step', id: 21, targetDate: '2027-01-15' });
 
     // A late task moves to the day chosen, keeping its length.

@@ -14,6 +14,8 @@ import { StatusChip } from '../components/common/StatusChip';
 import { AccountCards } from '../components/dashboard/AccountCards';
 import { AttentionPanel } from '../components/dashboard/AttentionPanel';
 import { rememberCompletedGoals, shouldCelebrate } from '../components/dashboard/Celebration';
+import { BlockedDialog } from '../components/dashboard/BlockedDialog';
+import { blockedCount, isCalm } from '../components/dashboard/planSignals';
 import { ChartCard } from '../components/dashboard/ChartCard';
 import { ProgressTrendChart } from '../components/dashboard/charts';
 import { GettingStarted } from '../components/dashboard/GettingStarted';
@@ -43,6 +45,7 @@ import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
 import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import type { DashboardSummary as DashboardSummaryData, TaskItem, VisionArea } from '../types/vision';
+import { listCounts } from '../utils/plural';
 import { formatNumber, formatPercent } from '../utils/format';
 import { PageSection } from './PageSection';
 
@@ -56,6 +59,9 @@ const fadeRise = keyframes`
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 `;
+
+/** V102 (FR-102-13): ?show=blocked opens the list behind the number Blocked. */
+const SHOW = 'show';
 
 const SLOW_LOAD_MS = 10_000;
 
@@ -253,6 +259,14 @@ export function DashboardPage() {
     });
   }
 
+  const withBlocked = new URLSearchParams(searchParams);
+  withBlocked.set(SHOW, 'blocked');
+  const closeBlocked = () => setSearchParams((current) => {
+    const next = new URLSearchParams(current);
+    next.delete(SHOW);
+    return next;
+  }, { replace: true });
+
   const filters: DashboardFilters = {
     areaId: filterVisionAreaId,
     areas: optionsFromEntities(visionAreas, (area) => area.name),
@@ -282,7 +296,7 @@ export function DashboardPage() {
     <div className="dash">
     <PageSection
       title={greeting(user?.fullName)}
-      subtitle={`${formatDate(new Date(), { year: true })} · ${tr('{n} tasks due this week', { n: formatNumber(summary?.tasksDueThisWeek ?? 0) })}`}
+      subtitle={`${formatDate(new Date())} · ${tr('{n} tasks due this week', { n: formatNumber(summary?.tasksDueThisWeek ?? 0) })}`}
       // V89 (FR-89-01, FR-89-02, D-89-6 A): on a phone, Filters and + sit beside the greeting; Start next task is in Next up.
       summary={isPhone ? phoneFilters.chip : undefined}
       titleActions={isPhone ? phoneFilters.button : undefined}
@@ -316,6 +330,7 @@ export function DashboardPage() {
           visionAreas={visionAreas}
           periodLabel={periodLabel}
           dueLink={`/tasks?dueFrom=${from}&dueTo=${to}${scopeSuffix}`}
+          blockedLink={`/?${withBlocked}`}
           scopeSuffix={scopeSuffix}
           scoped={scoped}
           onComplete={completeTask}
@@ -334,10 +349,13 @@ export function DashboardPage() {
             </>
           }
           accountCards={<AccountCards token={token} summary={summary} onChanged={() => reloadSummary(false)} />}
-          attention={<PartErrorBoundary><AttentionPanel attention={summary?.attention} visionAreaId={filterVisionAreaId} /></PartErrorBoundary>}
+          attention={<PartErrorBoundary><AttentionPanel attention={summary?.attention} signals={summary?.signals} visionAreaId={filterVisionAreaId} /></PartErrorBoundary>}
           // V66 (GS-FR-32) growth view; V78 (FR-78-02) moved it under Today, so Next up comes first.
           growth={token ? <PartErrorBoundary><GrowthDashboardPanel token={token} /></PartErrorBoundary> : null}
         />
+      )}
+      {searchParams.get(SHOW) === 'blocked' && summary?.signals && (
+        <BlockedDialog signals={summary.signals} tasksLink={scoped('/tasks?status=BLOCKED')} onClose={closeBlocked} />
       )}
       {searchParams.has('open') && <PartErrorBoundary><Suspense fallback={null}><NextUpDrawer onChanged={() => reloadSummary(false)} /></Suspense></PartErrorBoundary>}
     </PageSection>
@@ -351,6 +369,8 @@ type ZonesProps = {
   visionAreas: VisionArea[];
   periodLabel: string;
   dueLink: string;
+  /** V102 (FR-102-13): opens the list of blocked tasks and steps on this page. */
+  blockedLink: string;
   scopeSuffix: string;
   scoped: (base: string) => string;
   onComplete: (task: NextUpTask) => void;
@@ -368,7 +388,7 @@ type ZonesProps = {
   growth?: ReactNode;
 };
 
-function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, scopeSuffix, scoped, onComplete, onOpen, startNext, sourceOf, celebration, before, attention, accountCards, growth }: ZonesProps) {
+function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, blockedLink, scopeSuffix, scoped, onComplete, onOpen, startNext, sourceOf, celebration, before, attention, accountCards, growth }: ZonesProps) {
   const reduced = useReducedMotion();
   const phone = useIsPhone();
   const compact = useIsCompact();
@@ -380,7 +400,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
 
   // Delta over the trend window: the last weekly point against the first.
   const trend = (summary?.progressTrend ?? []).map((point) => ({
-    label: formatDate(new Date(`${point.weekEnd}T00:00:00`)),
+    label: formatDate(new Date(`${point.weekEnd}T00:00:00`), { year: false }),
     progress: Number(point.progress),
   }));
   const delta = trend.length >= 2 ? trend[trend.length - 1].progress - trend[0].progress : null;
@@ -429,6 +449,12 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
   let blockedNote: string | undefined;
   if (obstaclesWithoutNextAction > 0) blockedNote = tr('{n} with no next action', { n: formatNumber(obstaclesWithoutNextAction) });
   else if (blockedWithoutPartner > 0) blockedNote = tr('{n} need a partner', { n: formatNumber(blockedWithoutPartner) });
+  // V102 (FR-102-13): with blocked steps the number is more than its tasks, so the line says what it holds.
+  const { blockedSteps = [], blockedTasks: blockedTaskItems = [] } = summary?.signals ?? {};
+  if (blockedSteps.length > 0) {
+    blockedNote = [listCounts({ steps: blockedSteps.length, tasks: blockedTaskItems.length }), blockedNote].filter(Boolean).join(' · ');
+  }
+  const calm = isCalm(summary);
   const planSummary: PlanSummary = {
     loading: cardState === 'loading',
     progress: Number(summary?.averageProgress ?? 0),
@@ -441,8 +467,8 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
         key: 'due', short: tr('Due'), full: tr('Due {period}', { period: periodLabel }), value: summary?.tasksDueInPeriod ?? 0, to: dueLink,
         caption: tr('{n} completed {period}', { n: formatNumber(summary?.completedTasksInPeriod ?? 0), period: periodLabel }),
       },
-      { key: 'overdue', short: tr('Late'), full: tr('Overdue Tasks'), value: summary?.overdueTasks ?? 0, calmWhenZero: true, to: scoped('/tasks?overdue=true') },
-      { key: 'blocked', short: tr('Blocked'), full: tr('Blocked Tasks'), value: summary?.blockedTasks ?? 0, calmWhenZero: true, to: scoped('/tasks?status=BLOCKED'), caption: blockedNote },
+      { key: 'overdue', short: tr('Late'), full: tr('Overdue Tasks'), value: summary?.overdueTasks ?? 0, calmWhenZero: calm, to: scoped('/tasks?overdue=true') },
+      { key: 'blocked', short: tr('Blocked'), full: tr('Blocked'), value: blockedCount(summary), calmWhenZero: calm, to: blockedLink, caption: blockedNote },
     ],
   };
 

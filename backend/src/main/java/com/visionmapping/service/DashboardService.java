@@ -29,8 +29,8 @@ import com.visionmapping.repository.ReviewRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.service.report.PlanSignals;
 import com.visionmapping.service.support.EntityLookup;
-import com.visionmapping.service.support.ProgressCalculator;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -72,7 +72,6 @@ public class DashboardService {
     private static final int AREA_PROGRESS_SCALE = 0;
 
     private final EntityLookup lookup;
-    private final ProgressCalculator progress;
     private final VisionMappingMapper mapper;
     private final VisionAreaRepository visionAreaRepository;
     private final DreamRepository dreamRepository;
@@ -124,14 +123,16 @@ public class DashboardService {
         LocalDate periodFrom = periodStart != null ? periodStart : today.withDayOfMonth(1);
         LocalDate periodTo = periodEnd != null ? periodEnd : today.withDayOfMonth(today.lengthOfMonth());
 
+        PlanSignals signals = PlanSignals.of(data.goals(), data.steps(), data.tasks(), data.obstacles(), today, clock.getZone());
+
         return DashboardSummaryResponse.builder()
                 .totalVisionAreas(data.areas().size())
                 .activeDreams(data.dreams().stream().filter(dream -> dream.getStatus() == DreamStatus.ACTIVE).count())
                 .activeGoals(data.goals().stream().filter(DashboardService::isOpenGoal).count())
                 .activeTasks(data.tasks().stream().filter(task -> task.getStatus() != WorkStatus.COMPLETED).count())
                 .completedTasks(data.tasks().stream().filter(task -> task.getStatus() == WorkStatus.COMPLETED).count())
-                .overdueTasks(data.tasks().stream().filter(task -> progress.isOverdue(task, today)).count())
-                .blockedTasks(data.tasks().stream().filter(task -> task.getStatus() == WorkStatus.BLOCKED).count())
+                .overdueTasks(signals.lateTasks().size())
+                .blockedTasks(signals.blockedTasks().size())
                 .averageProgress(averageGoalProgress(data.goals(), KPI_PROGRESS_SCALE))
                 .tasksDueThisWeek(countTasksDueBetween(data.tasks(), today, weekEnd))
                 .tasksDueInPeriod(countTasksDueBetween(data.tasks(), periodFrom, periodTo))
@@ -154,6 +155,7 @@ public class DashboardService {
                 .energyBudget(buildEnergyBudget(data.tasks(), today))
                 .gratitude(buildGratitude(today))
                 .streamline(streamlineDashboard == null ? null : streamlineDashboard.build(lookup.userId(), data.tasks()))
+                .signals(DashboardAttention.signals(signals))
                 .build();
     }
 

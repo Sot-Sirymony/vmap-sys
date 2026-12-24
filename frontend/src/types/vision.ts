@@ -1498,6 +1498,22 @@ export type DashboardSummary = {
   gratitude: DashboardGratitude;
   // V27 SR-FR-13: the Streamline card.
   streamline?: import('./streamline').StreamlineDashboard | null;
+  /** V102: late, blocked and off track by the rules of the Management report. */
+  signals?: DashboardSignals;
+};
+
+/** V102: one task, step or obstacle, where it stands and what holds it up. */
+export type SignalItem = { id: number; title: string; where: string | null; reason: string | null };
+
+export type DashboardSignals = {
+  /** Blocked tasks and blocked steps together. */
+  blocked: number;
+  blockedTasks: SignalItem[];
+  blockedSteps: SignalItem[];
+  goalsOffTrack: number;
+  goalsAtRisk: number;
+  /** Every open critical obstacle, also one that is not on a step yet. */
+  criticalObstacles: SignalItem[];
 };
 
 /** FR-59.2: a rolling 7-day count plus the 2-3 most recent entries. */
@@ -2740,6 +2756,8 @@ export type ManagementReport = {
     blockedTasks: number;
     openBlockers: number;
     dueSoonTasks: number;
+    /** V102: steps with an open critical blocker; missing in a report saved before V102. */
+    blockedSteps?: number | null;
   };
   tasksByStatus: Record<WorkStatus, number>;
   openTasksByPriority: { priority: Priority; onTrack: number; overdue: number }[];

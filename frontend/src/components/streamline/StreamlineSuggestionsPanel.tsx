@@ -433,7 +433,7 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
       </Typography>
       {savedAt && (
         <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }} data-testid="suggested-on">
-          {tr('Suggested on {date}.', { date: formatDate(new Date(savedAt), { year: true }) })}
+          {tr('Suggested on {date}.', { date: formatDate(new Date(savedAt)) })}
         </Typography>
       )}
       {showDraftAll && draftAllReason && !aiOff && (

@@ -47,7 +47,7 @@ export function rowDetail(stage: PlanStatusStage): string {
   const numbers = stage.numbers;
   const state = stateOf(stage);
   if (state === 'NOTHING_NEEDED') {
-    const on = stage.nothingNeededOn ? formatDate(new Date(`${stage.nothingNeededOn}T00:00:00`), { year: true }) : '';
+    const on = stage.nothingNeededOn ? formatDate(new Date(`${stage.nothingNeededOn}T00:00:00`)) : '';
     return on ? tr('Nothing needed for now · {date}', { date: on }) : tr('Nothing needed for now');
   }
   if (!numbers && !['STATEMENT', 'RESOURCES', 'PEOPLE'].includes(stage.key)) {

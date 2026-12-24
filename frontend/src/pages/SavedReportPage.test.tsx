@@ -9,6 +9,7 @@ import { currentLocation, renderPage } from '../test/render';
 import { saveBlob } from '../utils/saveBlob';
 import type { ManagementReport, SavedReport } from '../types/vision';
 import { SavedReportPage, commentaryGoals, filterOf } from './SavedReportPage';
+import { ApiError } from '../api/apiClient';
 
 vi.mock('../api/savedReportApi');
 vi.mock('../api/aiApi');
@@ -139,7 +140,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Finalise and fix the figures' }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(/The figures will be fixed on Nov 17, 2026/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/The figures will be fixed on Nov 17/)).toBeInTheDocument();
     // FR-51-13: not previewed yet, so the check warns; Finalise anyway still freezes.
     expect(within(dialog).getByText('You have not previewed it as your reader will see it.')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise anyway' }));
@@ -306,7 +307,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     // FR-51-17: language names in the user's language, with the time.
     const history = await screen.findByRole('region', { name: 'Download history' });
     expect((await within(history).findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/^PDF · Khmer · Nov 18, 2026 \d\d:\d\d$/), expect.stringMatching(/^Excel · English · Nov 17, 2026/)]);
+      expect.stringMatching(/^PDF · Khmer · Nov 18(, 2026)? \d\d:\d\d$/), expect.stringMatching(/^Excel · English · Nov 17/)]);
     await userEvent.click(within(who).getByRole('button', { name: 'Finalise' }));
     expect(screen.getByRole('dialog', { name: 'Finalise and fix the figures?' })).toBeInTheDocument();
     unmount();
@@ -398,6 +399,13 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
     await userEvent.click(within(panel).getByRole('button', { name: 'Preview as reader' }));
     expect(await within(screen.getByRole('dialog')).findByText('Report not found.')).toBeInTheDocument();
+  });
+
+  it('says a missing or foreign report was not found, with a way to the list (V102, FR-102-23)', async () => {
+    vi.mocked(savedReportApi.getSavedReport).mockRejectedValue(new ApiError('Report not found: 7', 404));
+    open();
+    expect(await screen.findByText('This record was not found. It may belong to someone else or have been deleted.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to Reports' })).toBeInTheDocument();
   });
 
   it('shows why a report could not open, and maps saved settings back to the controls', async () => {

@@ -1,6 +1,8 @@
 package com.visionmapping.service;
 
 import com.visionmapping.dto.response.DashboardSummaryResponse;
+import com.visionmapping.dto.response.DashboardSummaryResponse.SignalItem;
+import com.visionmapping.dto.response.DashboardSummaryResponse.Signals;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
@@ -8,6 +10,7 @@ import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
+import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.PlanLinked;
 import com.visionmapping.entity.TaskItem;
@@ -16,12 +19,16 @@ import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.LifecycleStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.mapper.VisionMappingMapper;
+import com.visionmapping.service.report.PlanSignals;
+import com.visionmapping.service.report.ReportRules;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The "needs attention" part of the dashboard: the method's own rules checked
@@ -132,6 +139,28 @@ final class DashboardAttention {
                         .map(partner -> new DashboardSummaryResponse.NextActionItem(partner.getId(), partner.getName(),
                                 partner.getStatus().name(), null, partner.getLastContactOn()))
                         .toList());
+    }
+
+    /** V102 (FR-102-13): the lists behind Blocked and "Needs attention". */
+    static Signals signals(PlanSignals signals) {
+        List<SignalItem> tasks = signals.blockedTasks().stream()
+                .map(task -> new SignalItem(task.getId(), task.getTitle(), where(task.getStep()), task.getBlockerReason())).toList();
+        List<SignalItem> steps = signals.blockedSteps().stream()
+                .map(blocked -> new SignalItem(blocked.step().getId(), blocked.step().getTitle(), blocked.step().getGoal().getTitle(),
+                        blocked.obstacle())).toList();
+        List<SignalItem> critical = signals.criticalObstacles().stream()
+                .sorted(Comparator.comparing(Obstacle::getId))
+                .map(obstacle -> new SignalItem(obstacle.getId(), obstacle.getTitle(), where(stepOf(obstacle)), null)).toList();
+        return new Signals((long) tasks.size() + steps.size(), tasks, steps, signals.goals(ReportRules.Health.RED),
+                signals.goals(ReportRules.Health.AMBER), critical);
+    }
+
+    private static @Nullable VisionStep stepOf(Obstacle obstacle) {
+        return obstacle.getRelatedTask() != null ? obstacle.getRelatedTask().getStep() : obstacle.getRelatedStep();
+    }
+
+    private static @Nullable String where(@Nullable VisionStep step) {
+        return step == null ? null : step.getGoal().getTitle() + " › " + step.getTitle();
     }
 
     /** V44: how many obstacles and partners the dashboard lists with their actions. */

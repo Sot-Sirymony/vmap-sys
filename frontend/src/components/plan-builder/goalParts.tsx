@@ -16,7 +16,7 @@ import { CHANGE_CHOICES } from './goalStep';
 import { Disclosure } from './parts';
 
 /** A YYYY-MM-DD date in the user's language, with the year. */
-export const dayText = (date: string) => formatDate(new Date(`${date.slice(0, 10)}T00:00:00`), { year: true });
+export const dayText = (date: string) => formatDate(new Date(`${date.slice(0, 10)}T00:00:00`));
 
 /**
  * FR-58-01: the dream in view while choosing goals, sticky at the top of the

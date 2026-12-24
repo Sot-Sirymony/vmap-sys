@@ -14,6 +14,7 @@ import { aDream, aReview, aVisionArea } from '../test/builders';
 import { renderPage } from '../test/render';
 import { localToday } from '../components/reviews/weeklyReviewModel';
 import { ReviewsHistoryPage } from './ReviewsHistoryPage';
+import { shortDate } from '../i18n/formatDate';
 
 vi.mock('../api/aiApi');
 vi.mock('../api/aiDailyApi');
@@ -76,7 +77,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     renderPage(<ReviewsHistoryPage />);
     expect(await screen.findByText('A steady week', { selector: 'td, td *' })).toBeInTheDocument();
     const dates = screen.getAllByRole('row').slice(1).map((tableRow) => within(tableRow).queryAllByRole('cell')[2]?.textContent);
-    expect(dates).toEqual(['Nov 6, 2026', 'Nov 1, 2026', 'Oct 31, 2026']);
+    expect(dates).toEqual(['2026-11-06', '2026-11-01', '2026-10-31'].map(shortDate));
     expect(within(row('A steady week')).getByText('Done (80%)')).toBeInTheDocument();
     expect(within(row('Wrote two pages')).getByText('DAILY')).toBeInTheDocument();
   });
@@ -213,8 +214,8 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
   it('archives several reviews at once, and restores an archived one', async () => {
     renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Weekly review Nov 1, 2026' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Daily review Nov 6, 2026' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: `Select Weekly review ${shortDate('2026-11-01')}` }));
+    await userEvent.click(screen.getByRole('checkbox', { name: `Select Daily review ${shortDate('2026-11-06')}` }));
     await userEvent.click(screen.getByRole('button', { name: 'Archive selected (2)' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(reviewApi.archiveReview).toHaveBeenCalledTimes(2));

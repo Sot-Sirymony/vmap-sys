@@ -9,7 +9,7 @@ import { acceptedGaps } from './draftModel';
 import { rhythmWords } from './rhythmWords';
 import { gapLine } from './StepNeeds';
 
-const day = (value: string) => formatDate(new Date(`${value}T00:00:00`), { year: true });
+const day = (value: string) => formatDate(new Date(`${value}T00:00:00`));
 
 /**
  * V31 v1 step 3 (DC-FR-51): the whole plan as a tree, dream to goals, steps

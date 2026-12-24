@@ -103,7 +103,7 @@ describe('DashboardPage (BRD 25)', () => {
     expect(within(pressure()).getByText('7 completed this month')).toBeInTheDocument();
     expect(within(kpi('Overdue Tasks')).getByTestId('kpi-number')).toHaveTextContent('2');
     expect(within(pressure()).getByText('Overdue Tasks').closest('a')).toHaveAttribute('href', '/tasks?overdue=true');
-    expect(within(pressure()).getByText('Blocked Tasks').closest('a')).toHaveAttribute('href', '/tasks?status=BLOCKED');
+    expect(within(pressure()).getByText('Blocked').closest('a')).toHaveAttribute('href', '/?show=blocked');
   });
 
   it('turns a zero into "All clear" (DA-FR-05)', async () => {
@@ -111,6 +111,52 @@ describe('DashboardPage (BRD 25)', () => {
     renderPage(<DashboardPage />);
     await screen.findByText('Overdue Tasks');
     expect(within(pressure()).getAllByText('All clear')).toHaveLength(2);
+  });
+
+  describe('one truth (V102)', () => {
+    const signals = {
+      blocked: 2, goalsOffTrack: 1, goalsAtRisk: 0,
+      blockedTasks: [{ id: 1, title: 'Submit ethics form', where: 'Get approval', reason: 'Waiting for the faculty form' }],
+      blockedSteps: [{ id: 9, title: 'Hire a nurse', where: 'Open the clinic', reason: 'No money for a nurse' }],
+      criticalObstacles: [{ id: 3, title: 'No money for a nurse', where: 'Hire a nurse', reason: null }],
+    };
+
+    it('counts blocked steps with the tasks, and lists both with what holds them up (FR-102-13, AC-102-08)', async () => {
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, signals });
+      renderPage(<DashboardPage />);
+      await screen.findByText('Overdue Tasks');
+      expect(within(kpi('Blocked')).getByTestId('kpi-number')).toHaveTextContent('2');
+      expect(within(pressure()).getByText(/1 step, 1 task/)).toBeInTheDocument();
+      await userEvent.click(within(pressure()).getByText('Blocked'));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Blocked' }));
+      expect(dialog.getByRole('link', { name: /Hire a nurse.*No money for a nurse/ })).toHaveAttribute('href', '/steps/9');
+      expect(dialog.getByRole('link', { name: /Submit ethics form.*Waiting for the faculty form/ })).toHaveAttribute('href', '/tasks/1');
+      expect(dialog.getByRole('link', { name: 'Show the blocked tasks on Tasks' })).toHaveAttribute('href', '/tasks?status=BLOCKED');
+      await userEvent.click(dialog.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(currentLocation()).toBe('/'));
+    });
+
+    it('says nothing green with a goal off track or a critical obstacle (FR-102-14, AC-102-09)', async () => {
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, overdueTasks: 0, blockedTasks: 0,
+        signals: { ...signals, blocked: 0, blockedTasks: [], blockedSteps: [] } });
+      renderPage(<DashboardPage />);
+      await screen.findByText('Overdue Tasks');
+      expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+      expect(screen.queryByText('Your map holds together')).not.toBeInTheDocument();
+      expect(screen.getByText('Goals off track')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Solve them/ })).toHaveAttribute('href', '/obstacles?severity=CRITICAL');
+    });
+
+    it('explains each figure behind "What is this?" (FR-102-15)', async () => {
+      renderPage(<DashboardPage />);
+      await screen.findByText('Overdue Tasks');
+      const button = within(pressure()).getByRole('button', { name: 'What is this?' });
+      expect(screen.queryByText('The average progress of your goals.')).not.toBeInTheDocument();
+      await userEvent.click(button);
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText('The average progress of your goals.')).toBeInTheDocument();
+      expect(screen.getByText(/^Tasks with the status Blocked, and steps with/)).toBeInTheDocument();
+    });
   });
 
   it('shows overall progress as a ring, with the portfolio counts', async () => {

@@ -14,7 +14,7 @@ import type { DraftTask, Partner, Priority } from '../../types/vision';
 import { nameKey } from './draftModel';
 import { fieldId } from './problems';
 
-export const day = (value: string) => formatDate(new Date(`${value}T00:00:00`), { year: true });
+export const day = (value: string) => formatDate(new Date(`${value}T00:00:00`));
 
 const HOURS: [number, string][] = [[0.25, '15 min'], [0.5, '30 min'], [1, '1 h'], [2, '2 h'], [4, 'Half day (4 h)']];
 const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];

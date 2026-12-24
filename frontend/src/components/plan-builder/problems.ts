@@ -137,7 +137,7 @@ export function localProblems(content: PlanDraftContent): Problem[] {
         // V76 (FR-76-22): a Must at once, as on the server. A saved step's own date is the server's to check.
         if (step.existingId == null && isAfterStep(task, step.targetDate)) {
           add('WHEN', "This task is due after its step's date ({date}).", taskTitle, { goalKey: goal.key, itemKey: task.key, field: 'conflict' },
-            { date: formatDate(new Date(`${step.targetDate}T00:00:00`), { year: true }) });
+            { date: formatDate(new Date(`${step.targetDate}T00:00:00`)) });
         }
         if (task.gap && !task.gap.note.trim()) {
           add('TASKS', "This task can't start yet but does not say why.", taskTitle, { goalKey: goal.key, itemKey: task.key, field: 'gap' });

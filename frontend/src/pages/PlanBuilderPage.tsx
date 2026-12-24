@@ -24,6 +24,7 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { isMissing, MissingRecord } from '../components/common/MissingRecord';
 import { Loading } from '../components/common/Loading';
 import { BuilderStepper, ProgressLine, type SaveState, ThingsToFix } from '../components/plan-builder/BuilderNav';
 import { ClarifyStage } from '../components/plan-builder/ClarifyStage';
@@ -137,6 +138,7 @@ export function PlanBuilderPage() {
   const [resumed, setResumed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -214,9 +216,11 @@ export function PlanBuilderPage() {
         }
         setResumed(draft !== null);
         setSession(draft ? { used: draft.aiRequestsUsed ?? 0, limit: draft.aiRequestLimit ?? 15 } : null);
-        setError(plan.found ? '' : tr('Dream not found.'));
+        setError('');
+        setMissing(!plan.found);
       } catch (loadError) {
         if (!cancelled) {
+          setMissing(isMissing(loadError));
           setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load your plan.'));
         }
       } finally {
@@ -446,6 +450,9 @@ export function PlanBuilderPage() {
 
   if (loading) {
     return <PageSection title={tr('Build my plan')} subtitle=""><Loading /></PageSection>;
+  }
+  if (missing) {
+    return <PageSection title={tr('Build my plan')} subtitle=""><MissingRecord kind="dream" /></PageSection>;
   }
   if (error || !dream) {
     return <PageSection title={tr('Build my plan')} subtitle=""><ErrorMessage message={error || tr('Dream not found.')} /></PageSection>;

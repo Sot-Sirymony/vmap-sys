@@ -11,6 +11,7 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { getAssistantEvalStatus } from '../../../api/assistantApi';
 import { tr } from '../../../i18n/translate';
+import { shortDate } from '../../../i18n/formatDate';
 import type { AssistantEvalStatus, AssistantWarning } from '../../../types/assistant';
 import { Loading } from '../../common/Loading';
 
@@ -77,7 +78,7 @@ export function AssistantAccuracyCard({ token }: Readonly<{ token: string }>) {
             <Typography variant="body2">
               {tr('{passed} of {cases} cases passed ({score}) with {model} on {date}.', {
                 passed: run.passed, cases: run.cases, score: percent(run.overall), model: run.model,
-                date: new Date(run.ranAt).toLocaleDateString(),
+                date: shortDate(run.ranAt),
               })}
             </Typography>
             <Box sx={{ overflowX: 'auto' }}>

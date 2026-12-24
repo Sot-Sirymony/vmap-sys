@@ -119,8 +119,8 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
                     ? tr('Can read, change and archive in your plan')
                     : app.scopes.includes('plan.write') ? tr('Can read and change your plan') : tr('Can read your plan')}
                   {' · '}
-                  {tr('Connected {date}', { date: formatDate(new Date(app.connectedAt), { year: true }) })}
-                  {app.lastUsedAt && ` · ${tr('Last used {date}', { date: formatDate(new Date(app.lastUsedAt), { year: true }) })}`}
+                  {tr('Connected {date}', { date: formatDate(new Date(app.connectedAt)) })}
+                  {app.lastUsedAt && ` · ${tr('Last used {date}', { date: formatDate(new Date(app.lastUsedAt)) })}`}
                 </Typography>
                 {app.scopes.includes('reflections') && (
                   <Typography variant="body2" color="text.secondary">
@@ -172,7 +172,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
                         {path ? <Link component={RouterLink} to={`${path}${change.recordId}`}>{line}</Link> : line}
                         {' · '}
                         <Typography component="span" variant="body2" color="text.secondary">
-                          {formatDate(new Date(change.changedAt), { year: true })}
+                          {formatDate(new Date(change.changedAt))}
                           {change.undoneAt && ` · ${tr('undone')}`}
                         </Typography>
                         {change.canUndo && !change.undoneAt && (

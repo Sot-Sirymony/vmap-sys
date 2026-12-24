@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage } from '../test/render';
 import type { StreamlineItem, StreamlineReview } from '../types/streamline';
+import { ApiError } from '../api/apiClient';
 
 vi.mock('../api/streamlineApi');
 vi.mock('../api/partnerApi', () => ({ listPartners: vi.fn().mockResolvedValue({ content: [] }) }));
@@ -107,7 +108,6 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     const user = userEvent.setup();
     const atStage2 = review({ currentStage: 2 });
     vi.mocked(api.getStreamlineReview).mockResolvedValue(atStage2);
-    const { ApiError } = await import('../api/apiClient');
     vi.mocked(api.deleteStreamlineItem)
       .mockRejectedValueOnce(new ApiError('This would leave the goal with no open steps. Confirm that the goal is finished or no longer needed.', 400))
       .mockResolvedValueOnce(atStage2);
@@ -116,6 +116,13 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     await user.click(within(await screen.findByTestId('delete-S-001')).getByRole('button', { name: 'Delete' }));
     await user.click(await screen.findByRole('button', { name: 'Yes, it is finished or not needed' }));
     await waitFor(() => expect(api.deleteStreamlineItem).toHaveBeenLastCalledWith('token', 9, 1, true));
+  });
+
+  it('says a missing or foreign review was not found, with a way to the list (V102, FR-102-23)', async () => {
+    vi.mocked(api.getStreamlineReview).mockRejectedValue(new ApiError('Streamline review not found: 9', 404));
+    renderReview();
+    expect(await screen.findByText('This record was not found. It may belong to someone else or have been deleted.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to Streamline' })).toBeInTheDocument();
   });
 
   it('needs a reason of at least 10 characters to skip a stage (V46 FR-46-12)', async () => {

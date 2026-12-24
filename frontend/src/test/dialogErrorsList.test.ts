@@ -91,7 +91,7 @@ const NO_REQUEST = [
   'components/ai/DreamCoachLauncher.tsx', 'components/ai/page-assistant/PageAssistant.tsx',
   'components/ai/plan-assistant/PlanAssistant.tsx', 'components/common/BottomSheet.tsx', 'components/common/CommandPalette.tsx',
   'components/common/EnergyOvercommitDialog.tsx', 'components/common/Modal.tsx', 'components/common/ShortcutHelp.tsx',
-  'components/dashboard/PhoneFilters.tsx', 'components/follow-ups/FollowUpHistory.tsx', 'components/layout/CustomiseSidebarDialog.tsx',
+  'components/dashboard/BlockedDialog.tsx', 'components/dashboard/PhoneFilters.tsx', 'components/follow-ups/FollowUpHistory.tsx', 'components/layout/CustomiseSidebarDialog.tsx',
   'components/layout/Sidebar.tsx', 'components/plan-builder/BuilderNav.tsx',
   'components/plan-builder/GapSheet.tsx', 'components/plan-builder/Sheet.tsx', 'components/plan-builder/StepNeeds.tsx',
   'components/plan-builder/parts.tsx', 'components/plan-checklist/NothingNeededDialog.tsx', 'components/record-detail/usePlanRecordDrawer.tsx',
