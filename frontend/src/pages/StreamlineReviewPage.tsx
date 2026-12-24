@@ -512,7 +512,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         }}>
           <TextField multiline minRows={2} label={tr('Reason (at least 10 characters)')} value={skipReason} onChange={(event) => setSkipReason(event.target.value)} autoFocus />
           <FormError failure={skipAction.failure} slow={skipAction.slow} />
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box className="dialog-actions" sx={{ display: 'flex', gap: 1 }}>
             <Button type="submit" disabled={skipAction.running || skipReason.trim().length < 10}>{tr('Skip this stage')}</Button>
             <Button variant="secondary" disabled={skipAction.locked} onClick={closeSkip}>{tr('Cancel')}</Button>
           </Box>

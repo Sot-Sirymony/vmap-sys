@@ -136,6 +136,13 @@ through a pull request. Current branches: `mony070` and `mony69`. Never commit o
    (`npx vitest run src/api/apiContract.test.ts -u`).
 8. **Merge only when green.** Merge a pull request only when every CI check passes, Sonar included, on a branch that
    already contains the latest `main`. Use squash merge.
+9. **Do not wait for approval.** The user has given standing approval to commit, push to your own branch, open the pull
+   request, and squash merge it into `main`. Do all of it automatically, then report back once, when it is done: the
+   pull request link, the check results, and anything skipped. Rules 1 to 8 still apply. This covers only your own work
+   and pull requests, never a direct or forced push to `main`. Stop and report instead of merging when a check still
+   fails after you tried to fix it, or when a conflict cannot be resolved without dropping another agent's work. The
+   stop at the end of each phase is about starting the next phase; it does not hold back the push, pull request or merge
+   of the phase just finished.
 
 ---
 

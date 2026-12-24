@@ -22,7 +22,7 @@ import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
 import { FilterPanel } from '../components/common/FilterPanel';
-import { Field } from '../components/common/Field';
+import { NEW_TASK, TaskFormFields, taskFormValues, type TaskFormValues } from '../components/forms/TaskFormFields';
 import { Input } from '../components/common/Input';
 import { SearchBar } from '../components/common/SearchBar';
 import { Loading } from '../components/common/Loading';
@@ -41,8 +41,7 @@ import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type TaskViewMode, type ViewMode } from '../components/common/ViewToggle';
 import { TaskBoardCard } from '../components/tasks/TaskBoardCard';
 import { WeekPlanView } from '../components/tasks/WeekPlanView';
-import { Textarea } from '../components/common/Textarea';
-import { PlannedWeekField, thisMonday } from '../components/tasks/PlannedWeekField';
+import { thisMonday } from '../components/tasks/PlannedWeekField';
 import { deleteQuestion } from '../utils/archiveTexts';
 import { addDays } from '../utils/growthContent';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -50,6 +49,7 @@ import { useAuth } from '../context/AuthContext';
 import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useFormValues } from '../hooks/useFormValues';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
@@ -59,13 +59,12 @@ import { useNextActionPrompts } from '../context/NextActionPromptContext';
 import { listChecklistCounts } from '../api/checklistApi';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
-import type { ChecklistCount, Dream, EnergyDemand, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
+import type { ChecklistCount, Dream, Goal, IdealPartnerProfile, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
 import { nudgeAfterTaskComplete } from '../utils/completionNudge';
 import { taskRequest } from '../utils/entityRequests';
 import { localDateIso } from '../utils/localDate';
 import { isOverdue } from '../utils/overdue';
-import { suggestPartnerFor } from '../utils/partnerSuggestion';
-import { energyDemandLabels, obstacleTypeLabels, priorityLabels, workStatusLabels } from '../utils/enumLabels';
+import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
@@ -84,7 +83,6 @@ const columns: WorkStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING', 'BLOCKED
 const FOLDED_AT_FIRST: WorkStatus[] = ['COMPLETED', 'PAUSED'];
 /** V88 (D-88-4): the Completed column starts with this many, the most recent first. */
 const COMPLETED_SHOWN = 20;
-const blockerCategories: ObstacleType[] = ['KNOWLEDGE', 'SKILL', 'TIME', 'MONEY', 'DECISION', 'PARTNER', 'MOTIVATION'];
 
 export function TasksBoardPage() {
   const { token, user } = useAuth();
@@ -129,30 +127,9 @@ export function TasksBoardPage() {
   // Ideal partner profiles by step (FR-15.5): a blocked task whose step has one
   // points at it, so the fix is one click away instead of a memory exercise.
   const [profiles, setProfiles] = useState<IdealPartnerProfile[]>([]);
-  const [stepId, setStepId] = useState('');
   const [quickParentId, setQuickParentId] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  // FR-22.2: owner defaults to the signed-in user; still editable.
-  const [owner, setOwner] = useState(user?.fullName ?? '');
-  const [priority, setPriority] = useState<Priority>('HIGH');
-  const [letterRank, setLetterRank] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  // V68 GM-FR-02: the planned week (a Monday), or '' for none.
-  const [plannedWeek, setPlannedWeek] = useState('');
-  const [status, setStatus] = useState<WorkStatus>('NOT_STARTED');
-  const [progressPercent, setProgressPercent] = useState(0);
-  // Kept as strings so the inputs can be empty (hours are optional).
-  const [estimatedHours, setEstimatedHours] = useState('');
-  const [actualHours, setActualHours] = useState('');
-  const [blockerReason, setBlockerReason] = useState('');
-  const [blockerCategory, setBlockerCategory] = useState<ObstacleType | ''>('');
-  const [nextAction, setNextAction] = useState('');
-  // FR-34.1: optional energy tag; defaults to NEUTRAL for a new task.
-  const [energyDemand, setEnergyDemand] = useState<EnergyDemand>('NEUTRAL');
-  // V17 BL-FR-27: "What changed?" for a task leaving Blocked, in the form or on a move.
-  const [changeNote, setChangeNote] = useState('');
+  // V99: the fields live in TaskFormFields; the values stay here. FR-22.2: the owner starts as the signed-in user.
+  const { values: form, change: changeForm, replace: setForm } = useFormValues<TaskFormValues>({ ...NEW_TASK, owner: user?.fullName ?? '' });
   const [pendingMove, setPendingMove] = useState<{ task: TaskItem; nextStatus: WorkStatus } | null>(null);
   // V17 BL-FR-24, BL-FR-25: the task being broken into smaller tasks.
   const [breakTask, setBreakTask] = useState<TaskItem | null>(null);
@@ -280,31 +257,18 @@ export function TasksBoardPage() {
     if (searchParams.get('create') !== 'task') {
       return;
     }
-    const parent = searchParams.get('parent');
-    if (parent) {
-      setStepId(parent);
-    }
-    const prefillTitle = searchParams.get('title');
-    if (prefillTitle) {
-      setTitle(prefillTitle);
-    }
     // V15 (AH-FR-37): an obstacle's suggested next task also brings its description, owner, due date and priority.
-    const prefillDescription = searchParams.get('description');
-    if (prefillDescription) {
-      setDescription(prefillDescription);
-    }
-    const prefillOwner = searchParams.get('owner');
-    if (prefillOwner) {
-      setOwner(prefillOwner);
-    }
-    const prefillDue = searchParams.get('dueDate');
-    if (prefillDue && /^\d{4}-\d{2}-\d{2}$/.test(prefillDue)) {
-      setDueDate(prefillDue);
-    }
-    const prefillPriority = searchParams.get('priority');
-    if (prefillPriority && ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(prefillPriority)) {
-      setPriority(prefillPriority as Priority);
-    }
+    const asked = (key: string) => searchParams.get(key) ?? '';
+    const priority = asked('priority');
+    const dueDate = asked('dueDate');
+    changeForm({
+      ...(asked('parent') && { stepId: asked('parent') }),
+      ...(asked('title') && { title: asked('title') }),
+      ...(asked('description') && { description: asked('description') }),
+      ...(asked('owner') && { owner: asked('owner') }),
+      ...(/^\d{4}-\d{2}-\d{2}$/.test(dueDate) && { dueDate }),
+      ...(priority in priorityLabels && { priority: priority as Priority }),
+    });
     setAutoOpenCreate(true);
     const next = new URLSearchParams(searchParams);
     for (const key of ['create', 'parent', 'title', 'description', 'owner', 'dueDate', 'priority']) {
@@ -321,7 +285,7 @@ export function TasksBoardPage() {
     void crud.reload();
     void listSteps(token).then((stepData) => {
       setSteps(stepData);
-      setStepId((current) => current || filterStepId || String(stepData[0]?.id ?? ''));
+      setForm((current) => ({ ...current, stepId: current.stepId || filterStepId || String(stepData[0]?.id ?? '') }));
       setQuickParentId((current) => current || filterStepId || String(stepData[0]?.id ?? ''));
     });
     void listGoals(token).then(setGoals);
@@ -335,7 +299,7 @@ export function TasksBoardPage() {
   // belongs under.
   function openCreateTask() {
     if (filterStepId) {
-      setStepId(filterStepId);
+      changeForm({ stepId: filterStepId });
     }
     setCreateOpen(true);
   }
@@ -365,32 +329,23 @@ export function TasksBoardPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!stepId) {
+    if (!form.stepId) {
       crud.form.setFailure(fieldFailure({ stepId: tr('Choose one from the list.') }));
       return false;
     }
+    const { blockerCategory: _suggestionOnly, changeNote, estimatedHours, actualHours, ...values } = form;
     const success = await crud.save({
-      stepId: Number(stepId),
-      title,
-      description,
-      owner,
-      priority,
-      letterRank: letterRank || undefined,
-      startDate: startDate || undefined,
-      dueDate,
-      plannedWeek,
-      status,
-      progressPercent,
+      ...values,
+      stepId: Number(form.stepId),
+      letterRank: form.letterRank || undefined,
+      startDate: form.startDate || undefined,
       estimatedHours: estimatedHours ? Number(estimatedHours) : undefined,
       actualHours: actualHours ? Number(actualHours) : undefined,
-      blockerReason: blockerReason || undefined,
-      nextAction,
-      energyDemand,
+      blockerReason: form.blockerReason || undefined,
       changeNote: editingLeavesBlocked && changeNote.trim() ? changeNote.trim() : undefined,
     });
     if (success) {
-      setChangeNote('');
-      if (token && crud.editingId !== null && status === 'COMPLETED') {
+      if (token && crud.editingId !== null && form.status === 'COMPLETED') {
         nudgeAfterTaskComplete({
           token,
           completedTaskId: crud.editingId,
@@ -403,16 +358,12 @@ export function TasksBoardPage() {
       }
       // FR-34.4: coaching prompt when this DRAIN task tips its week over the
       // threshold. Fires whether creating or editing; never blocks the save.
-      energyNudge.maybeNudge(dueDate, energyDemand, crud.editingId, crud.items);
-      setTitle('');
-      setDescription('');
-      setLetterRank('');
-      setBlockerReason('');
-      setBlockerCategory('');
-      setNextAction('');
-      setProgressPercent(0);
-      setEstimatedHours('');
-      setActualHours('');
+      energyNudge.maybeNudge(form.dueDate, form.energyDemand, crud.editingId, crud.items);
+      // The next one starts with the same step, owner, date and priority; the fields behind More details start again.
+      setForm((current) => ({
+        ...NEW_TASK, stepId: current.stepId, owner: user?.fullName ?? '',
+        ...(crud.editingId === null && { owner: current.owner, dueDate: current.dueDate, priority: current.priority }),
+      }));
     }
     return success;
   }
@@ -458,24 +409,7 @@ export function TasksBoardPage() {
 
   function startEdit(task: TaskItem) {
     crud.startEdit(task.id);
-    setStepId(String(task.stepId));
-    setTitle(task.title);
-    setDescription(task.description ?? '');
-    setOwner(task.owner);
-    setPriority(task.priority);
-    setLetterRank(task.letterRank ?? '');
-    setStartDate(task.startDate ?? '');
-    setDueDate(task.dueDate);
-    setPlannedWeek(task.plannedWeek ?? '');
-    setStatus(task.status);
-    setProgressPercent(task.progressPercent);
-    setEstimatedHours(task.estimatedHours != null ? String(task.estimatedHours) : '');
-    setActualHours(task.actualHours != null ? String(task.actualHours) : '');
-    setBlockerReason(task.blockerReason ?? '');
-    setBlockerCategory('');
-    setNextAction(task.nextAction ?? '');
-    setEnergyDemand(task.energyDemand ?? 'NEUTRAL');
-    setChangeNote('');
+    setForm(taskFormValues(task));
   }
 
   // V17 BL-FR-24: "Break into smaller tasks" for a Blocked or overdue task.
@@ -507,26 +441,11 @@ export function TasksBoardPage() {
 
   function cancelEdit() {
     crud.cancelEdit();
-    setTitle('');
-    setDescription('');
-    setOwner(user?.fullName ?? '');
-    setPriority('HIGH');
-    setLetterRank('');
-    setStartDate('');
-    setDueDate('');
-    setPlannedWeek('');
-    setStatus('NOT_STARTED');
-    setProgressPercent(0);
-    setEstimatedHours('');
-    setActualHours('');
-    setBlockerReason('');
-    setBlockerCategory('');
-    setNextAction('');
-    setEnergyDemand('NEUTRAL');
+    setForm((current) => ({ ...NEW_TASK, stepId: current.stepId, owner: user?.fullName ?? '' }));
   }
 
   const editingTask = crud.editingId === null ? undefined : crud.items.find((item) => item.id === crud.editingId);
-  const editingLeavesBlocked = !!editingTask && leavesBlocked(editingTask.status, status);
+  const editingLeavesBlocked = !!editingTask && leavesBlocked(editingTask.status, form.status);
   const stepById = new Map(steps.map((step) => [step.id, step]));
   const goalById = new Map(goals.map((goal) => [goal.id, goal]));
   const profileByStepId = new Map(profiles.map((profile) => [profile.stepId, profile]));
@@ -808,8 +727,6 @@ export function TasksBoardPage() {
     }
   }
 
-  // FR-22.4 field order: identity -> classification -> dates -> details,
-  // with labeled dividers so the 14-field form scans as four short groups.
   // V44 (UX "Task form"): a follow-up task shows what it acts on, read-only.
   const editingFrom = crud.editingId !== null ? followUps.byRecord.get(followUpKey('TASK', crud.editingId)) : undefined;
   const formFields = (
@@ -820,138 +737,16 @@ export function TasksBoardPage() {
           <FollowUpSourceLink followUp={editingFrom} />
         </div>
       )}
-      <Field name="stepId">
-        {tr('Step')}
-        <FormControl fullWidth size="small" required>
-          <Select SelectDisplayProps={{ 'aria-label': "Step" }} value={stepId} onChange={(event) => setStepId(event.target.value)}>
-            {steps.map((step) => <MenuItem value={String(step.id)} key={step.id}>{step.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="title">
-        {tr('Title')}
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </Field>
-      <div className="field-full form-section">{tr('Ownership & priority')}</div>
-      <Field name="owner">
-        {tr('Owner')}
-        <Input value={owner} onChange={(event) => setOwner(event.target.value)} required />
-      </Field>
-      <Field name="priority">
-        {tr('Priority')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
-            <MenuItem value="LOW">{tr('Low')}</MenuItem>
-            <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-            <MenuItem value="HIGH">{tr('High')}</MenuItem>
-            <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="letterRank">
-        {tr('Rank')}
-        <Input
-          value={letterRank}
-          onChange={(event) => setLetterRank(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))}
-          placeholder={tr('e.g. A')}
-          maxLength={1}
-        />
-        <span className="field-hint">
-          {tr('Optional. A, B, C… — assigned after listing everything, to mark which tasks under this step come first. Ties are fine; nothing enforces a unique order.')}
-        </span>
-      </Field>
-      <Field name="status">
-        {tr('Status')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as WorkStatus)}>
-            {columns.map((column) => <MenuItem value={column} key={column}>{workStatusLabels[column]}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      {status === 'BLOCKED' && (
-        <label>
-          {tr('What\'s missing?')}
-          <FormControl fullWidth size="small">
-            <Select SelectDisplayProps={{ 'aria-label': "What's missing?" }} displayEmpty value={blockerCategory} onChange={(event) => setBlockerCategory(event.target.value as ObstacleType)}>
-              <MenuItem value="" disabled><em>{tr('Select a category...')}</em></MenuItem>
-              {blockerCategories.map((category) => <MenuItem value={category} key={category}>{obstacleTypeLabels[category]}</MenuItem>)}
-            </Select>
-          </FormControl>
-          {blockerCategory && (
-            <span className="field-hint">
-              {suggestPartnerFor(blockerCategory)?.label ?? tr('Look for a partner or connector who can help directly.')}
-            </span>
-          )}
-          {profileByStepId.has(Number(stepId)) && (
-            <span className="field-hint">
-              {tr('This step already has an ideal partner profile — see the Partners page for who to recruit.')}
-            </span>
-          )}
-        </label>
-      )}
-      {editingLeavesBlocked && (
-        <Field name="changeNote" className="field-full">
-          {tr('What changed, or what will you do differently?')}
-          <Input value={changeNote} maxLength={1000} placeholder={tr('Optional')} onChange={(event) => setChangeNote(event.target.value)} />
-        </Field>
-      )}
-      {editingTask && canBreakDown(editingTask) && (
-        <div className="field-full">
-          <Button type="button" variant="secondary" onClick={() => { const task = editingTask; cancelEdit(); setBreakTask(task); }}>
-            {tr(STUCK_ACTIONS.breakDown)}
-          </Button>
-        </div>
-      )}
-      {status === 'BLOCKED' && (
-        <Field name="blockerReason" className="field-full">
-          {tr('Blocker Reason')}
-          <Textarea value={blockerReason} onChange={(event) => setBlockerReason(event.target.value)} required />
-        </Field>
-      )}
-      <div className="field-full form-section">{tr('Dates')}</div>
-      <Field name="startDate">
-        {tr('Start Date')}
-        <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-      </Field>
-      <Field name="dueDate">
-        {tr('Due Date')}
-        <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
-      </Field>
-      <div className="field-full" role="group" aria-label={tr('Planned week (optional)')}>
-        {tr('Planned week (optional)')}
-        <PlannedWeekField value={plannedWeek} dueDate={dueDate} onChange={setPlannedWeek} />
-      </div>
-      <div className="field-full form-section">{tr('Details')}</div>
-      <Field name="progressPercent">
-        {tr('Progress')}
-        <Input type="number" min="0" max="100" value={progressPercent} onChange={(event) => setProgressPercent(Number(event.target.value))} required />
-      </Field>
-      <Field name="estimatedHours">
-        {tr('Estimated Hours')}
-        <Input type="number" min="0" step="0.5" value={estimatedHours} onChange={(event) => setEstimatedHours(event.target.value)} />
-      </Field>
-      <Field name="actualHours">
-        {tr('Actual Hours')}
-        <Input type="number" min="0" step="0.5" value={actualHours} onChange={(event) => setActualHours(event.target.value)} />
-      </Field>
-      <Field name="energyDemand">
-        {tr('Energy')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Energy' }} value={energyDemand} onChange={(event) => setEnergyDemand(event.target.value as EnergyDemand)}>
-            {(Object.keys(energyDemandLabels) as EnergyDemand[]).map((value) => (
-              <MenuItem value={value} key={value}>{energyDemandLabels[value]}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="nextAction" className="field-full">
-        {tr('Next Action')}
-        <Textarea value={nextAction} onChange={(event) => setNextAction(event.target.value)} />
-      </Field>
-      <Field name="description" className="field-full">
-        Description
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </Field>
+      <TaskFormFields values={form} change={changeForm} steps={steps} editing={crud.editingId !== null}
+        leavesBlocked={editingLeavesBlocked} hasPartnerProfile={profileByStepId.has(Number(form.stepId))}>
+        {editingTask && canBreakDown(editingTask) && (
+          <div className="field-full">
+            <Button type="button" variant="secondary" onClick={() => { const task = editingTask; cancelEdit(); setBreakTask(task); }}>
+              {tr(STUCK_ACTIONS.breakDown)}
+            </Button>
+          </div>
+        )}
+      </TaskFormFields>
     </>
   );
 

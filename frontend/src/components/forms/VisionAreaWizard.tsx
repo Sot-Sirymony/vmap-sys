@@ -171,7 +171,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
               </Select>
             </FormControl>
           </label>
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit" disabled={!name.trim()}>{tr('Continue')}</Button>
             <Button type="button" variant="secondary" onClick={onSkip}>{tr('Skip the guide')}</Button>
           </div>
@@ -188,7 +188,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
             </span>
           </label>
           <FormError failure={error} />
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit" disabled={saving}>{saving ? tr('Creating...') : tr('Create vision area')}</Button>
             <Button type="button" variant="secondary" onClick={() => setStep(0)}>{tr('Back')}</Button>
           </div>
@@ -220,7 +220,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
           </form>
           <span className="field-full field-hint"><DreamsIcon size={ICON_SIZE.inline} /> {tr('A dream added here can be fleshed out with its own why and success definition any time.')}</span>
           <FormError failure={error} />
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="button" onClick={() => { finish(); navigate('/dreams'); }}>{tr('View Dreams')}</Button>
             <Button type="button" variant="secondary" onClick={finish}>{tr('Done')}</Button>
           </div>

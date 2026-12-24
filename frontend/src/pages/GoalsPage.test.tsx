@@ -88,6 +88,8 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Goal' });
     expect(within(dialog).getByRole('textbox', { name: /^Title/ })).toHaveValue('Learn AI research tools');
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /Moonshot goal/ }));
     await userEvent.type(within(dialog).getByRole('textbox', { name: /Moonshot vision/ }), 'Publish in a top journal');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -252,6 +254,8 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await userEvent.click(within(row('Learn AI research tools')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     let dialog = await screen.findByRole('dialog', { name: 'Edit Goal' });
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Completed' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));

@@ -106,6 +106,8 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     expect(within(dialog).queryByText(/^Blocker Reason/)).not.toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Buy a statistics licence');
     await userEvent.type(within(dialog).getByLabelText(/^Due Date/), '2027-02-15');
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Blocked' }));
 
@@ -162,6 +164,8 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Task' });
     expect(within(dialog).getByRole('textbox', { name: /^Title/ })).toHaveValue('Search PubMed');
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Completed' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));

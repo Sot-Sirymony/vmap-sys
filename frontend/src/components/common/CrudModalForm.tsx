@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { FormError } from './FormError';
@@ -15,7 +15,6 @@ type CrudModalFormProps = {
   /** V94 (FR-94-09): the save's state and the reason it failed, from `useCrudEntity().form` or `useDialogAction()`. */
   form: DialogAction;
   disabled?: boolean;
-  extraActions?: ReactNode;
   /**
    * Open the create modal on arrival, without a button click. Set by a page that
    * was linked to with "create the child now" intent (e.g. a dream's "Add goal"
@@ -43,15 +42,17 @@ type CrudModalFormProps = {
 /**
  * The create-button/edit-modal scaffold repeated across every CRUD page:
  * a "Create X" button that opens the fields in a Modal, or the same fields
- * in a Modal with Save/Cancel when editing an existing record. `extraActions`
- * renders before the submit button, for pages with an extra action (e.g.
- * Communication's "Generate message").
+ * in a Modal with Save/Cancel when editing an existing record.
  *
  * `onSubmit` may return the save's success boolean (every page's handler
  * already gets this back from `crud.save()`) so the create modal can close
  * itself only once the record actually saved, instead of staying open on
  * a validation error. V94: a refused save is shown here, above the buttons and
  * beside the fields it names, and nothing closes the form while it saves.
+ *
+ * V99 (FR-99-01, FR-99-02): the buttons, with the error above them, stand in
+ * the window's own bar under the scrolling fields, so Save is always in view.
+ * They belong to the form by its id.
  */
 export function CrudModalForm({
   editing,
@@ -60,7 +61,6 @@ export function CrudModalForm({
   createTitle,
   form,
   disabled,
-  extraActions,
   autoOpenCreate = false,
   creating: creatingProp,
   onCreatingChange,
@@ -76,6 +76,7 @@ export function CrudModalForm({
   const [formKey, setFormKey] = useState(0);
   const addAnotherRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const formId = useId();
   const creating = creatingProp ?? creatingInternal;
   const { running, locked, slow, failure } = form;
   // FR-94-31: a second press or Enter before the first is answered is ignored.
@@ -152,19 +153,18 @@ export function CrudModalForm({
 
   if (editing) {
     return (
-      <Modal title={editTitle} onClose={onCancelEdit} locked={locked}>
-        <FormErrorScope failure={failure}>
-          <form className="form-grid" onSubmit={(event) => void submitOnce(event)}>
+      <FormErrorScope failure={failure}>
+        <Modal title={editTitle} onClose={onCancelEdit} locked={locked} fullScreenOnPhone footer={(
+          <FormActions failure={failure} slow={slow}>
+            <Button type="submit" form={formId} disabled={running}>{running ? tr('Saving...') : tr('Save changes')}</Button>
+            <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>
+          </FormActions>
+        )}>
+          <form className="form-grid" id={formId} onSubmit={(event) => void submitOnce(event)}>
             {children}
-            <FormError failure={failure} slow={slow} />
-            <div className="field-full row-actions">
-              {extraActions}
-              <Button type="submit" disabled={running}>{running ? tr('Saving...') : tr('Save changes')}</Button>
-              <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>
-            </div>
           </form>
-        </FormErrorScope>
-      </Modal>
+        </Modal>
+      </FormErrorScope>
     );
   }
 
@@ -174,23 +174,31 @@ export function CrudModalForm({
         <Button type="button" className="create-trigger" onClick={() => setCreating(true)} disabled={disabled}>{createLabel}</Button>
       )}
       {creating && (
-        <Modal title={createTitle ?? editTitle.replace('Edit', 'Create')} onClose={closeCreate} locked={locked}>
-          <FormErrorScope failure={failure}>
-            <form className="form-grid" key={formKey} ref={formRef} onSubmit={(event) => void handleCreateSubmit(event)}>
+        <FormErrorScope failure={failure}>
+          <Modal title={createTitle ?? editTitle.replace('Edit', 'Create')} onClose={closeCreate} locked={locked} fullScreenOnPhone footer={(
+            <FormActions failure={failure} slow={slow}>
+              <Button type="submit" form={formId} disabled={running} onClick={() => { addAnotherRef.current = false; }}>{running ? tr('Saving...') : createLabel}</Button>
+              <Button type="submit" form={formId} variant="secondary" disabled={running} onClick={() => { addAnotherRef.current = true; }}>
+                {tr('Save & add another')}
+              </Button>
+              <Button type="button" variant="secondary" disabled={locked} onClick={closeCreate}>{tr('Cancel')}</Button>
+            </FormActions>
+          )}>
+            <form className="form-grid" id={formId} key={formKey} ref={formRef} onSubmit={(event) => void handleCreateSubmit(event)}>
               {children}
-              <FormError failure={failure} slow={slow} />
-              <div className="field-full row-actions">
-                {extraActions}
-                <Button type="submit" disabled={running} onClick={() => { addAnotherRef.current = false; }}>{running ? tr('Saving...') : createLabel}</Button>
-                <Button type="submit" variant="secondary" disabled={running} onClick={() => { addAnotherRef.current = true; }}>
-                  {tr('Save & add another')}
-                </Button>
-                <Button type="button" variant="secondary" disabled={locked} onClick={closeCreate}>{tr('Cancel')}</Button>
-              </div>
             </form>
-          </FormErrorScope>
-        </Modal>
+          </Modal>
+        </FormErrorScope>
       )}
     </>
+  );
+}
+
+function FormActions({ failure, slow, children }: Readonly<{ failure: DialogAction['failure']; slow: boolean; children: ReactNode }>) {
+  return (
+    <div className="form-actions">
+      <FormError failure={failure} slow={slow} />
+      <div className="row-actions">{children}</div>
+    </div>
   );
 }

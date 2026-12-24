@@ -107,6 +107,9 @@ describe('Communication helpers without AI (V15 Phase 3)', () => {
   });
 });
 
+/** V99 (FR-99-09): the AI helpers wait behind one button in the line of helpers. */
+const openAiHelpers = async () => userEvent.click(await screen.findByRole('button', { name: 'More with AI' }));
+
 describe('Communication helpers with AI (V15 Phase 3)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -116,6 +119,7 @@ describe('Communication helpers with AI (V15 Phase 3)', () => {
 
   it('practises the ask with the request and benefit filled in (AH-FR-54)', async () => {
     render(<Form />);
+    await openAiHelpers();
     await userEvent.click(await screen.findByRole('button', { name: 'Practise this ask' }));
     expect(screen.getByRole('textbox', { name: 'Your pitch' })).toHaveValue('Twenty minutes of feedback Early data');
   });
@@ -123,6 +127,7 @@ describe('Communication helpers with AI (V15 Phase 3)', () => {
   it('fills empty fields from one sentence, as cards that only fill the form (AH-FR-44)', async () => {
     vi.mocked(communicationHelp).mockResolvedValue({ ...empty, changes: [{ field: 'hook', value: 'Your talk stayed with me.', reason: '' }] });
     render(<Form />);
+    await openAiHelpers();
     await userEvent.type(await screen.findByRole('textbox', { name: 'What do you want to ask, in one sentence?' }), 'ask for a review');
     await userEvent.click(screen.getByRole('button', { name: 'Fill the empty fields' }));
     expect(communicationHelp).toHaveBeenCalledWith('token', 'en', expect.objectContaining({ mode: 'FILL', intent: 'ask for a review', messageId: 8 }));
@@ -141,6 +146,7 @@ describe('Communication helpers with AI (V15 Phase 3)', () => {
       ],
     });
     render(<Form />);
+    await openAiHelpers();
     await userEvent.click(await screen.findByRole('button', { name: 'Check my message' }));
     expect(await screen.findByText('The tone sounds demanding.')).toBeInTheDocument();
     await userEvent.click(within(screen.getByRole('region', { name: 'Suggestion for Request' })).getByRole('button', { name: 'Apply to the form' }));
@@ -151,6 +157,7 @@ describe('Communication helpers with AI (V15 Phase 3)', () => {
   it('changes the tone with one card for the body (AH-FR-47)', async () => {
     vi.mocked(communicationHelp).mockResolvedValue({ ...empty, mode: 'TONE', changes: [{ field: 'messageBody', value: 'Short.', reason: '' }] });
     render(<Form />);
+    await openAiHelpers();
     await userEvent.click(await screen.findByRole('button', { name: 'In Khmer' }));
     expect(communicationHelp).toHaveBeenCalledWith('token', 'en', expect.objectContaining({ mode: 'TONE', tone: 'KHMER' }));
     expect(await screen.findByRole('region', { name: 'Suggestion for Message' })).toBeInTheDocument();
@@ -161,6 +168,7 @@ describe('Communication helpers with AI (V15 Phase 3)', () => {
     vi.mocked(communicationHelp).mockResolvedValue({ ...empty, mode: 'FOLLOW_UP', message: draft });
     const onNew = vi.fn();
     render(<Form status="FOLLOWED_UP" onNew={onNew} />);
+    await openAiHelpers();
     await userEvent.click(await screen.findByRole('button', { name: 'Draft a follow-up' }));
     await vi.waitFor(() => expect(onNew).toHaveBeenCalledWith(draft));
     expect(recordPageOutcome).toHaveBeenCalledWith('token', 5, 1, 0);
@@ -171,6 +179,7 @@ describe('Communication helpers with AI (V15 Phase 3)', () => {
       ...empty, mode: 'MEETING_PREP', task: { title: 'Meet Research lead', description: 'Outcome: Agree the method', owner: 'Me' },
     });
     render(<Form status="REPLIED" />);
+    await openAiHelpers();
     await userEvent.click(await screen.findByRole('checkbox', { name: 'A meeting or call was agreed' }));
     await userEvent.click(screen.getByRole('button', { name: 'Prepare for the meeting' }));
     const card = await screen.findByRole('region', { name: 'Meeting plan' });

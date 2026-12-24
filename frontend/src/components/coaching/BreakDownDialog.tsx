@@ -157,7 +157,7 @@ export function BreakDownDialog({ token, task, onClose, onSaved }: {
           </RadioGroup>
         </fieldset>
         <FormError failure={error} />
-        <div className="row-actions">
+        <div className="row-actions dialog-actions">
           <Button type="submit" disabled={saving}>{saving ? tr('Saving...') : tr('Save smaller tasks')}</Button>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
         </div>

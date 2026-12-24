@@ -13,9 +13,6 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
-import FormControl from '@mui/material/FormControl';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
@@ -27,9 +24,8 @@ import { PhoneCard } from '../components/common/PhoneCard';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
 import { FilterPanel } from '../components/common/FilterPanel';
-import { Field } from '../components/common/Field';
+import { NEW_STEP, StepFormFields, stepFormValues, type StepFormValues } from '../components/forms/StepFormFields';
 import { FormError } from '../components/common/FormError';
-import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
 import { QuickAddRow } from '../components/common/QuickAddRow';
@@ -48,15 +44,14 @@ import { useAuth } from '../context/AuthContext';
 import Chip from '@mui/material/Chip';
 import { StepPathDialog } from '../components/growth/StepPathDialog';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useFormValues } from '../hooks/useFormValues';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
-import type { Dream, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, VisionArea, VisionStep, VisionStepRequest, WorkStatus, WorkStyleArchetype } from '../types/vision';
+import type { Dream, Goal, IdealPartnerProfile, TaskItem, VisionArea, VisionStep, VisionStepRequest, WorkStatus, WorkStyleArchetype } from '../types/vision';
+import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
-import { obstacleTypeLabels, priorityLabels, workStatusLabels } from '../utils/enumLabels';
-import { GAP_KINDS } from '../utils/gapStep';
-import { suggestPartnerFor } from '../utils/partnerSuggestion';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { isOverdue } from '../utils/overdue';
 import { matchesSearch } from '../utils/search';
@@ -88,21 +83,9 @@ export function StepsPage() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
-  const [goalId, setGoalId] = useState('');
   const [quickParentId, setQuickParentId] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [owner, setOwner] = useState(user?.fullName ?? '');
-  const [sequenceNumber, setSequenceNumber] = useState(1);
-  const [complex, setComplex] = useState(false);
-  const [priority, setPriority] = useState<Priority>('HIGH');
-  const [targetDate, setTargetDate] = useState('');
-  // V72.1 (FR-72.1-35): optional start date.
-  const [startDate, setStartDate] = useState('');
-  const [status, setStatus] = useState<WorkStatus>('NOT_STARTED');
-  const [resources, setResources] = useState('');
-  // V17 BL-FR-18: the kind of gap the resources text describes.
-  const [gapKind, setGapKind] = useState<ObstacleType | ''>('');
+  // V99: the fields live in StepFormFields; the values stay here.
+  const { values: form, change: changeForm, replace: setForm } = useFormValues<StepFormValues>({ ...NEW_STEP, owner: user?.fullName ?? '' });
   // V17 BL-FR-19: the step whose gap is being turned into a "find help" step.
   const [gapSourceStep, setGapSourceStep] = useState<VisionStep | null>(null);
   // V66 (GS-FR-06): the step whose backup path is being written.
@@ -148,7 +131,7 @@ export function StepsPage() {
     }
     const parent = searchParams.get('parent');
     if (parent) {
-      setGoalId(parent);
+      changeForm({ goalId: parent });
     }
     setAutoOpenCreate(true);
     const next = new URLSearchParams(searchParams);
@@ -169,7 +152,7 @@ export function StepsPage() {
         setTasks(taskData);
         setDreams(dreamData);
         setVisionAreas(areaData);
-        setGoalId((current) => current || String(goalData[0]?.id ?? ''));
+        setForm((current) => ({ ...current, goalId: current.goalId || String(goalData[0]?.id ?? '') }));
         setQuickParentId((current) => current || String(goalData[0]?.id ?? ''));
       },
     );
@@ -237,64 +220,35 @@ export function StepsPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!goalId) {
+    if (!form.goalId) {
       crud.form.setFailure(fieldFailure({ goalId: tr('Choose one from the list.') }));
       return false;
     }
     const wasCreating = crud.editingId === null;
     const success = await crud.save({
-      goalId: Number(goalId),
-      title,
-      description,
-      owner: owner.trim(),
-      sequenceNumber,
-      complex,
-      priority,
-      startDate: startDate || null,
-      targetDate,
-      status,
-      resources,
-      gapKind,
+      ...form,
+      goalId: Number(form.goalId),
+      owner: form.owner.trim(),
+      startDate: form.startDate || null,
     });
     if (success) {
-      setTitle('');
-      setDescription('');
-      setResources('');
-      setGapKind('');
-      if (wasCreating) {
-        setSequenceNumber(sequenceNumber + 1);
-      }
+      // The next one starts with the same goal, owner, date and priority; the fields behind More details start again.
+      setForm((current) => ({
+        ...NEW_STEP, goalId: current.goalId, owner: user?.fullName ?? '', sequenceNumber: current.sequenceNumber + (wasCreating ? 1 : 0),
+        ...(wasCreating && { owner: current.owner, targetDate: current.targetDate, priority: current.priority }),
+      }));
     }
     return success;
   }
 
   function startEdit(step: VisionStep) {
     crud.startEdit(step.id);
-    setGoalId(String(step.goalId));
-    setTitle(step.title);
-    setDescription(step.description ?? '');
-    setOwner(step.owner);
-    setSequenceNumber(step.sequenceNumber);
-    setComplex(step.complex);
-    setPriority(step.priority);
-    setTargetDate(step.targetDate ?? '');
-    setStartDate(step.startDate ?? '');
-    setStatus(step.status);
-    setResources(step.resources ?? '');
-    setGapKind(step.gapKind ?? '');
+    setForm(stepFormValues(step));
   }
 
   function cancelEdit() {
     crud.cancelEdit();
-    setTitle('');
-    setDescription('');
-    setComplex(false);
-    setPriority('HIGH');
-    setTargetDate('');
-    setStartDate('');
-    setStatus('NOT_STARTED');
-    setResources('');
-    setGapKind('');
+    setForm((current) => ({ ...NEW_STEP, goalId: current.goalId, owner: user?.fullName ?? '', sequenceNumber: current.sequenceNumber }));
   }
 
   // V17 BL-FR-21: archiving a "find help" step that created a partner asks
@@ -316,7 +270,7 @@ export function StepsPage() {
   // hint of which goal the next step belongs under.
   function openCreateStep() {
     if (filterGoalId) {
-      setGoalId(filterGoalId);
+      changeForm({ goalId: filterGoalId });
     }
     setCreateOpen(true);
   }
@@ -600,96 +554,6 @@ export function StepsPage() {
     },
   ];
 
-  const formFields = (
-    <>
-      <Field name="goalId">
-        {tr('Goal')}
-        <FormControl fullWidth size="small" required>
-          <Select SelectDisplayProps={{ 'aria-label': "Goal" }} value={goalId} onChange={(event) => setGoalId(event.target.value)}>
-            {goals.map((goal) => <MenuItem value={String(goal.id)} key={goal.id}>{goal.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="title">
-        {tr('Title')}
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </Field>
-      <Field name="sequenceNumber">
-        Sequence
-        <Input type="number" min="0" value={sequenceNumber} onChange={(event) => setSequenceNumber(Number(event.target.value))} required />
-      </Field>
-      <Field name="owner">
-        {tr('Owner')}
-        <Input value={owner} onChange={(event) => setOwner(event.target.value)} required />
-      </Field>
-      <Field name="startDate">
-        {tr('Start Date')}
-        <Input type="date" value={startDate} max={targetDate || undefined}
-          onChange={(event) => setStartDate(event.target.value)} />
-      </Field>
-      <Field name="targetDate">
-        {tr('Target Date')}
-        <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} required />
-      </Field>
-      <Field name="priority">
-        {tr('Priority')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
-            <MenuItem value="LOW">{tr('Low')}</MenuItem>
-            <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-            <MenuItem value="HIGH">{tr('High')}</MenuItem>
-            <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="status">
-        {tr('Status')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as WorkStatus)}>
-            <MenuItem value="NOT_STARTED">{tr('Not Started')}</MenuItem>
-            <MenuItem value="IN_PROGRESS">{tr('In Progress')}</MenuItem>
-            <MenuItem value="WAITING">{tr('Waiting')}</MenuItem>
-            <MenuItem value="BLOCKED">{tr('Blocked')}</MenuItem>
-            <MenuItem value="PAUSED">{tr('Paused')}</MenuItem>
-            <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <label className="field-full">
-        <span className="inline-meta">
-          <Checkbox checked={complex} onChange={(event) => setComplex(event.target.checked)} />
-          {tr('Complex step')}
-        </span>
-      </label>
-      <Field name="description" className="field-full">
-        Description
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </Field>
-      <Field name="resources" className="field-full">
-        {tr('What is missing, and who or what could supply it?')}
-        <Textarea
-          value={resources}
-          placeholder={tr('Money, tools, skills, information, and who could help')}
-          onChange={(event) => setResources(event.target.value)}
-        />
-        <span className="field-hint">{tr("Skill, money, time or knowledge you don't have yet.")}</span>
-      </Field>
-      <Field name="gapKind">
-        {tr('Kind of gap')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Kind of gap') }} value={gapKind} displayEmpty
-            onChange={(event) => setGapKind(event.target.value as ObstacleType | '')}>
-            <MenuItem value="">{tr('None')}</MenuItem>
-            {GAP_KINDS.map((kind) => <MenuItem value={kind} key={kind}>{obstacleTypeLabels[kind]}</MenuItem>)}
-          </Select>
-        </FormControl>
-        {gapKind && suggestPartnerFor(gapKind) && (
-          <span className="field-hint">{tr('Suggested helper: {helper}', { helper: suggestPartnerFor(gapKind)?.label ?? '' })}</span>
-        )}
-      </Field>
-    </>
-  );
-
   return (
     <PageSection
       title={tr('Steps')}
@@ -710,7 +574,7 @@ export function StepsPage() {
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
       >
-        {formFields}
+        <StepFormFields values={form} change={changeForm} goals={goals} />
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
@@ -873,7 +737,7 @@ export function StepsPage() {
           <div className="stack-list">
             <p>{tr('This step created a partner to contact. Archive that partner too?')}</p>
             <FormError failure={archiveAction.failure} slow={archiveAction.slow} />
-            <div className="row-actions">
+            <div className="row-actions dialog-actions">
               <Button type="button" disabled={archiveAction.running} onClick={() => void archiveStepAnswer(archiveAsk, true)}>{tr('Archive step and partner')}</Button>
               <Button type="button" variant="secondary" disabled={archiveAction.running} onClick={() => void archiveStepAnswer(archiveAsk, false)}>{tr('Archive the step only')}</Button>
             </div>
@@ -921,7 +785,7 @@ export function StepsPage() {
               <Textarea value={profileOffer} onChange={(event) => setProfileOffer(event.target.value)} />
             </label>
             <FormError failure={profileAction.failure} slow={profileAction.slow} />
-            <div className="row-actions">
+            <div className="row-actions dialog-actions">
               <Button type="button" onClick={() => void handleProfileSave()} disabled={profileSaving}>
                 {profileSaving ? tr('Saving...') : tr('Save profile')}
               </Button>

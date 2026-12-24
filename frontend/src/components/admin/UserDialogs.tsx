@@ -69,7 +69,7 @@ function DialogButtons({ busy, label, variant = 'primary', disabled, onCancel }:
   busy: boolean; label: string; variant?: 'primary' | 'danger'; disabled?: boolean; onCancel: () => void;
 }>) {
   return (
-    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+    <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
       <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>{tr('Cancel')}</Button>
       <Button type="submit" variant={variant} disabled={busy || disabled}>{busy ? tr('Saving...') : label}</Button>
     </Stack>

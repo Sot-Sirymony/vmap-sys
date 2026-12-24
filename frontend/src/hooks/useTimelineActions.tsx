@@ -232,7 +232,7 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
               )}
             </Field>
             <FormError failure={addFailure} slow={addAction.slow} />
-            <div className="field-full row-actions">
+            <div className="field-full row-actions dialog-actions">
               <Button type="submit" disabled={saving || !title.trim() || (needsOwner && !owner.trim())}>
                 {saving ? tr('Saving...') : ADD_TITLE[adding.kind]}
               </Button>
