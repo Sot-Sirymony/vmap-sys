@@ -345,8 +345,6 @@ Implements [BRD 86.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v86.0
 - **Phase 6:** `e2e/phonePagesV86.e2e.ts` (320, 360 and 390 px, 18 checks), phone unit tests for each page and the
   Today row, Khmer drafts for every new string (`docs/km-review-v86.csv`) and the user guide. No backend change.
 
----
-
 ## 85.0.0 — The Vision Map Tree made for phones (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 85.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v85.0.0.md) on the answers to D-85-1 to D-85-5
@@ -405,8 +403,6 @@ Implements [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0
   The changed steps were checked at 360 px in every style, light and dark, English and Khmer.
 - Older drafts open with their risks and resources as gaps, and Blocked tasks as Can't start yet. Migrations V167 (working days) and V168 (undo record). `draftModel.ts` is split by subject.
 
----
-
 ## 84.0.0 — The assistant for everyone (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0.0.md) on the answers to D-84-1 to D-84-8
@@ -443,8 +439,6 @@ Implements [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0
 - **Admins get the Assistant tools:** on their own plan, whenever the tools are on, even when only some cohorts
   get them. Coaches still keep the Dream Coach without tools.
 
----
-
 ## 83.0.0 — The assistant uses the MCP tools (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 83.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v83.0.0.md) on the answers to D-83-1 to D-83-8
@@ -475,8 +469,6 @@ Implements [BRD 83.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v83.0
   `ClaudeToolSessionTest` against a local stand-in for the Claude API, frontend tests for the cards, the
   permissions and the admin cards, and the UAT script [UAT_V83.md](UAT_V83.md).
 - Coaches and admins get no tools (D-83-8). Outside MCP servers are not part of V83 (D-83-6).
-
----
 
 ## 82.0.0 — First principles in the Streamline review (built and verified; awaiting UAT and Khmer review)
 
@@ -516,8 +508,6 @@ Implements [BRD 82.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v82.0
   sidebar and bottom bar now give their due counts as hidden link text instead of an `aria-label`, so the visible
   name matches what a screen reader hears (axe label-content-name-mismatch).
 - Backend 1551 tests (3 skipped); frontend 265 files, 2601 tests; Streamline e2e 14 tests pass.
-
----
 
 ## 81.0.0 — Weekly and monthly review made short (built and verified; awaiting UAT and Khmer review)
 
@@ -572,8 +562,6 @@ D-81-1 to D-81-6 (all option A).
 - **Not yet:** UAT and the Khmer review (`docs/km-review-v81.csv`, 101 strings). Open question 2 (the top three in the
   Claude connector's `get_today`) is not answered, so the connector is unchanged.
 
----
-
 ## 80.0.0 — Get unstuck made easy (built; awaiting UAT and Khmer review)
 
 Implements [BRD 80.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v80.0.0.md), phases 2 to 6, on the
@@ -597,8 +585,6 @@ answers to D-80-1 to D-80-5. Differences are in the BRD's build note.
   then Copy message or Mark as sent. Follow up uses the same dialog with a short follow-up draft.
 - **Khmer:** 61 first drafts, for review in [km-review-v80.csv](km-review-v80.csv).
 
----
-
 ## 79.0.0 — Strengths and gaps made easy (built; awaiting UAT and Khmer review)
 
 Implements [BRD 79.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v79.0.0.md), phases 2 and 3, on the
@@ -621,8 +607,6 @@ answers to D-79-1 to D-79-4.
   Learn starts on the first goal and 30 days ahead.
 - **Khmer:** 59 first drafts, for review in [km-review-v79.csv](km-review-v79.csv).
 
----
-
 ## 78.0.0 — Calmer pages: today's work first, one action, fewer colours (built; awaiting the usability tests, UAT and Khmer review)
 
 Implements [BRD 78.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v78.0.0.md), FR-78-01 to FR-78-12. Most of it
@@ -643,8 +627,6 @@ real participants and are not done.
   `aria-controls` on the dream page, and 10 px of sideways scroll there on phones.
 - **Checks:** `e2e/primaryActionV78.e2e.ts` covers AC-78-01 to 03, 05 and 06.
 
----
-
 ## 77.1.0 — Icons, logo and type sizes (built; awaiting UAT and Khmer review)
 
 Implements [BRD 77.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.1.0.md), phases 1 to 3, on the proposed
@@ -664,8 +646,6 @@ answers to D-77.1-1 to D-77.1-10. Differences are in the BRD's build note. The m
   `global.css` uses a token; uppercase and letter-spaced labels are gone (18 CSS rules, 5 components).
   `no-hardcoded-style.test.ts` now fails on a literal font size, a font size outside the tokens in `global.css`, a
   token under 12 px, a numeric icon size, or a lucide import of a replaced concept icon.
-
----
 
 ## 77.0.0 — Sidebar UX (built; awaiting UAT and Khmer review)
 
@@ -691,8 +671,6 @@ answers to D-77-1 to D-77-10 (Option A). Differences are in the BRD's build note
 - **API:** `GET` and `PUT /api/v1/nav/preferences`, `GET /api/v1/nav/attention`.
 - **Tests:** `NavFlowTests` (4), nav-items (9), AppLayout (sidebar, Customise, signals, rail flyout, rail memory),
   BottomNav, CommandPalette, Khmer V77.
-
----
 
 ## 75.0.0 — Spring Boot 4 (built; awaiting deploy, UAT and sign-off)
 
@@ -773,8 +751,6 @@ answers to Q-74-01 to Q-74-12. No migration. Still 54 tools (D-74-01); the MCP s
 - Tests: `ClaudeConnectorV74FlowTests`, access sweep cases for the two new endpoints, Khmer test `khmerV74.test.ts`.
   Khmer drafts for review in [km-review-v74.csv](km-review-v74.csv). UAT: [UAT_V74.md](UAT_V74.md).
 
----
-
 ## 73.0.0 — Claude can use all of VMS: a record catalogue, Today and Close the day, guided work, private reflections and one-time downloads (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 73.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v73.0.0.md), phases 1 to 7, on the proposed
@@ -803,8 +779,6 @@ answers to Q-73-01 to Q-73-07. Migration `V157__connector_downloads.sql` adds th
 Decisions taken while building: **D-73-04** undo of an added record with no archive uses the app's own removal;
 **D-73-05** one `set_today` with the full ordered list replaces `remove_from_today` and `reorder_today`;
 **D-73-06** Catch up is the `catch_up` view of `get_insight`, so the tool list stays at 54 (NFR-73-02).
-
----
 
 ## 72.1.0 — Claude can change everything: edits, start dates, a 12-month timeline, archive and undo (built; awaiting UAT, the Khmer review and sign-off)
 
@@ -839,8 +813,6 @@ and the `connector_previews` table.
 - **Tests**: `ClaudeConnectorEditFlowTests` (8 flows), `McpRecordMergeTest`, an access sweep entry for the undo
   endpoint; frontend tests for the consent page, Connected apps Undo, the help page, timeline start dates and Khmer
   entries (`khmerV72_1.test.ts`). UAT: [UAT_V72_1.md](UAT_V72_1.md). Khmer review: [km-review-v72-1.csv](km-review-v72-1.csv).
-
----
 
 ## 72.0.0 — Use VMS in Claude: a custom connector with Sign in with VMS (built; awaiting UAT, the Khmer review and sign-off)
 
@@ -892,8 +864,6 @@ adds new tables only. VMS makes no AI call for this feature (NFR-72-06).
   - `ConnectPage.test.tsx`, `ConnectedAppsCard.test.tsx` and `khmerV72.test.ts`.
 - UAT: [`UAT_V72.md`](UAT_V72.md).
 
----
-
 ## 71.0.0 — One daily flow, Catch up, the same stuck actions everywhere, safer forms (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 71.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v71.0.0.md), FR-71-01 to FR-71-23. It uses
@@ -931,8 +901,6 @@ the proposed answers to Q-71-01 to Q-71-05. No migration, no new endpoint and no
   - Today preferences accept the `DAILY_LOG` block.
   - New accounts have Start on Today on (Q-71-01).
 - **Docs:** [`UAT_V71.md`](UAT_V71.md), [`km-review-v71.csv`](km-review-v71.csv), the User Guide's "Today, V71" section.
-
----
 
 ## 66.0.0 — Personal growth system: fill the gaps, keep everything (built; awaiting UAT, the content review, the Khmer review and sign-off)
 
@@ -1050,8 +1018,6 @@ are unchanged (BR-56-02, BR-56-04). No migration.
 - **Tests:** `DreamClarityTest`, `DreamClarityFlowTests`, `PlanRuleServiceTest` (vague dream), `PlanBuilderV56.test.tsx`;
   `PlanBuilderPhase3`, `PlanBuilderV31Step2` and `PlanBuilderPage` tests moved to the new card.
 
----
-
 ## 55.0.0 — Today, part two: plan the day, see what is in motion, and keep going (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 55.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to the open questions: Q-55-2
@@ -1085,8 +1051,6 @@ and coach rules and D-23-3 are unchanged (BR-55-02); Focus never changes an item
 - **Docs**: [UAT_V55.md](UAT_V55.md), [UX_TEST_TODAY_2.md](UX_TEST_TODAY_2.md), the user guide (Today, part two),
   [API.md](API.md) and [km-review-v55.csv](km-review-v55.csv) (71 new Khmer strings, drafts awaiting review).
 
----
-
 ## 54.0.0 — Plan checklist: see what your plan has, what it still needs, and fix it in one tap (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 54.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the product owner's answer to Q-54-3 ("Nothing
@@ -1113,8 +1077,6 @@ needs work). What makes the core rows done, `planReady`, inner blocker privacy a
 - **Links**: Build my plan opens the goal named by `?goalId=`; the vision map folds to `?fold=goalsOnly|downToSteps`.
 - **Docs** (FR-54-18, 19): `UAT_V54.md`, `UX_TEST_PLAN_CHECKLIST.md`, the user guide, API.md and `km-review-v54.csv`
   (46 Khmer drafts).
-
----
 
 ## 53.0.0 — Build my plan: from dream to a plan you trust (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
@@ -1143,8 +1105,6 @@ amend the stage list; V53 is built as written. No plan rule, save-gate rule, AI 
   confirmed.
 - **Docs** (FR-53-22, 23): `UAT_V53.md`, `UX_TEST_PLAN_BUILDER.md`, the user guide, API.md and `km-review-v53.csv`
   (76 Khmer drafts).
-
----
 
 ## 52.0.0 — Today: a calm, quick daily page (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
@@ -1175,8 +1135,6 @@ rule or D-23-3 changed (BR-52-02).
 - **Docs**: `UAT_V52.md`, `UX_TEST_TODAY.md`, user guide (Today), API (daily plan), `km-review-v52.csv` (65 strings).
 - **Tests**: `TodayUxFlowTests`, `TodayUxEntityRulesTest`, `TodayPage.test.tsx` (18 cases); the API contract test
   pins TZ to UTC; e2e Today flows updated.
-
----
 
 ## 51.0.0 — Saved reports: write, finalise, share and look back with ease (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
@@ -1344,8 +1302,6 @@ Q-47-6. No business rule changed; no migration and no backend change.
 - **Still to do:** round 1 of the usability test on a 46.0.0 build (the baseline); round 2 on this build; UAT; Khmer
   review; named product owner (Q-47-1) and KPI targets (Q-47-4).
 
----
-
 ## 46.0.0 — Streamline: an easier, faster, clearer review (built; awaiting the usability tests, UAT, the Khmer review and sign-off)
 
 Implements [BRD 46.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases, with the proposed answers to Q-46-2, Q-46-3, Q-46-5 and
@@ -1371,8 +1327,6 @@ Q-46-6. No stage rule changed (BR-46-02).
 - **Still to do:** round 1 of the usability test must be run on a 45.0.0 build (the baseline, BR-46-03); round 2 on
   this build; UAT; Khmer review; named product owner (Q-46-1) and KPI targets (Q-46-4).
 
----
-
 ## 45.0.0 — Streamline: prove the impact, follow the method more closely (built; awaiting UAT, the Khmer review and sign-off)
 
 Implements [BRD 45.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), with the proposed answers to Q-45-2, Q-45-3, Q-45-5 and Q-45-6.
@@ -1391,8 +1345,6 @@ Implements [BRD 45.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0
   "Name needed"; the add-back hint reworded with counts.
 - **Docs:** BRD 45 build notes, [`UAT_STREAMLINE.md`](UAT_STREAMLINE.md) (one script for V27, V30, V32 and V45),
   `km-review-v45.csv`, user guide, API.
-
----
 
 ## 44.0.0 — Convert to next action: checklists, undo, contact log, close the loop (built; awaiting deploy, UAT and the Khmer review)
 
@@ -1416,8 +1368,6 @@ Missing item.
   action) and the "Log how the contact went?" prompt; "From obstacle: …" in Next up.
 - **Docs:** BRD 44.0.1, `UAT_V44.md`, `km-review-v44.csv` (76 drafts), user guide, API.
 
----
-
 ## 43.0.0 — 100 popular fonts in Appearance (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 43.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all four phases.
@@ -1432,8 +1382,6 @@ Implements [BRD 43.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0
   plus the current font and a "More fonts…" link.
 - **Backend:** `FontFamily` enum gains the 93 values; no migration (longest name 18 characters, column VARCHAR(20)).
 - **Docs:** `UAT_V43.md`, `km-review-v43.csv` (14 drafts), user guide.
-
----
 
 ## 42.0.0 — Follow-up actions (built; awaiting deploy, UAT and the Khmer review)
 
@@ -1453,8 +1401,6 @@ Implements [BRD 42.0.2](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0
   on Tasks board cards and list rows; a **Follow-ups only** filter on Tasks; **Follow-ups due** on Today; a flag
   asking whether the obstacle is resolved when its action is completed.
 - **Docs:** `UAT_V42.md`, `km-review-v42.csv` (19 drafts), user guide, API.
-
----
 
 ## 41.0.0 — Tracker interface style and record detail (built; awaiting deploy, UAT and the Khmer review)
 
@@ -1482,8 +1428,6 @@ Implements [BRD 41.0.1](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0
 - **Data:** V113 documents the `TRACKER` value on `app_users.interface_style` (comment only).
 - **Docs:** `UAT_V41.md`, `km-review-v41.csv` (65 drafts), user guide, API.
 
----
-
 ## 40.0.0 — Get help assistant: accurate AI suggestions in every step (built; awaiting deploy, UAT, the evaluation run and the Khmer review)
 
 Implements [BRD 40.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases.
@@ -1505,8 +1449,6 @@ Implements [BRD 40.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0
   `GetHelpEvalRunTests` for the release targets (needs `GET_HELP_EVAL_ANTHROPIC_KEY`; not run yet).
 - Khmer strings added; review file `docs/km-review-v40.csv`.
 
----
-
 ## 39.0.0 — Get help: one guided flow from obstacle to follow-up (built; awaiting deploy, UAT and the Khmer review)
 
 Implements [BRD 39.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md), all three phases. Frontend only: no migration, endpoint or permission
@@ -1526,8 +1468,6 @@ change; it uses the existing obstacle, helper, partner and message APIs.
 - Tests: `GetHelpDialog.test.tsx` (10), entry points in `ObstaclesPage.test.tsx` and `TasksBoardPage.test.tsx`.
 - Docs: user guide "When you're stuck: Get help (V39)"; its Helpers page paragraph now describes the V38 filter card.
 - Khmer entries for every new string (review pending).
-
----
 
 ## 38.1.0 — One Helpers page (built; awaiting deploy and the Khmer review)
 
@@ -1808,8 +1748,6 @@ only when nothing saved still fits. Saved cards stay usable without AI, with the
 Dismissing a card also removes it from the saved set. The AI settings page has **Model for Streamline suggestions**.
 Khmer drafts are in `km-review-v32.csv`.
 
----
-
 ## 31.0.0 — Dream Coach: v2 step 1, owner roles, coach indicator, language retry (built; awaiting deploy, UAT and the Khmer review)
 
 **Backend.** Migration **V98** adds `ai_settings.owner_roles`; `PUT /api/admin/ai-settings` takes `ownerRoles` (left out
@@ -1819,8 +1757,6 @@ answers in the wrong language are retried once with a firmer instruction.
 
 **Frontend.** AI settings: "Extra owner roles". Coach participant page: "Planned with the Dream Coach on …" beside each
 dream planned with the guide. 3 more Khmer drafts.
-
----
 
 ## 31.0.0 — Dream Coach: v1 step 3, schedule, review rhythm and plan tree (built; awaiting deploy, UAT and the Khmer review)
 
@@ -1838,8 +1774,6 @@ this review". 23 more Khmer drafts.
 
 The shared answer envelope of BRD §4.1 is not built (Q-31-7), so DCM-08 is still unmeasured.
 
----
-
 ## 31.0.0 — Dream Coach: v1 step 2, inner blockers, merged helpers and a Dates stage (built; awaiting deploy, UAT and the Khmer review)
 
 **Backend.** The draft gains `innerBlockers` (READY or SKIPPED). Rule R-05 adds a SHOULD line `INNER_SKIPPED` when the
@@ -1854,8 +1788,6 @@ check, with the program's practice, and offers the 2-minute check when there is 
 forward" and, when possible, "Move the parent" or "Move the dream". Clarify can edit the dream in place. The live rule
 check is shared by Dates and Check and add (`useRuleCheck`), and re-runs when the dream's date changes. 25 more Khmer
 drafts.
-
----
 
 ## 31.0.0 — Dream Coach: v1 step 1, start without a saved dream (built; awaiting deploy, UAT and the Khmer review)
 
@@ -1872,8 +1804,6 @@ needed and the dream as an Idea, then opens Build my plan at the goals. Everythi
 after Save my plan also archives the dream the coach saved. 28 more Khmer drafts in `km-review-v31.csv`.
 
 D-31-2 amended by the product owner on 25 Nov 2026: the dream is saved when the participant confirms it at stage 2.
-
----
 
 ## 31.0.0 — Dream Coach accuracy check, MVP (built; awaiting deploy, UAT and the Khmer review)
 
@@ -2211,8 +2141,6 @@ drafts), `USER_GUIDE.md`, `THREAT_MODEL.md` section 7, `ASVS_L2_CHECK.md` (two r
 
 Tests: backend 1094, frontend 1302, all passing.
 
----
-
 ## 23.0.0 — User, role and permission management (all 7 phases built; awaiting deploy, UAT and the Khmer review)
 
 BRD [BRD 23.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md). Product owner answers on 22 Nov 2026: custom roles with editable
@@ -2296,8 +2224,6 @@ for review. Backend: cohorts answer `coachBlocked`; the account detail's `coache
 and Roles for admins), `THREAT_MODEL.md` section 6, `ASVS_L2_CHECK.md` V8 rows, and business rule 14 in `CLAUDE.md`
 gains the D-23-3 sentence (Q-08). A test was added for abuse case 19 (more than 5 blocks in an hour raise an alert),
 which had no automated check.
-
----
 
 ## 21.0.0 — Two-factor sign-in (live 22 Nov 2026; awaiting UAT, sign-off of F-02 to F-04 and Q-09, and the Khmer review)
 
