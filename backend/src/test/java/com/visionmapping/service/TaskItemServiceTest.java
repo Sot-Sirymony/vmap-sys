@@ -37,6 +37,7 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.PermanentDeleteCascade;
 import com.visionmapping.service.support.ProgressCalculator;
@@ -88,10 +89,13 @@ class TaskItemServiceTest {
         ProgressCalculator progress = new ProgressCalculator(visionStepRepository, taskItemRepository);
         ArchiveCascade archiveCascade = new ArchiveCascade(lookup, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, idealPartnerProfileRepository);
+        ArchiveRestorer archiveRestorer = new ArchiveRestorer(lookup, visionAreaRepository, dreamRepository, goalRepository,
+                visionStepRepository, taskItemRepository, partnerRepository, archiveCascade,
+                new ProgressCalculator(visionStepRepository, taskItemRepository));
         PermanentDeleteCascade permanentDeleteCascade = new PermanentDeleteCascade(lookup, visionAreaRepository,
                 dreamRepository, goalRepository, visionStepRepository, taskItemRepository, partnerRepository,
                 communicationMessageRepository, reviewRepository, obstacleRepository, progressLogRepository, gratitudeEntryRepository, idealPartnerProfileRepository);
-        service = new TaskItemService(lookup, progress, archiveCascade, permanentDeleteCascade,
+        service = new TaskItemService(lookup, progress, archiveCascade, archiveRestorer, permanentDeleteCascade,
                 new VisionMappingMapper(), taskItemRepository, progressLogRepository, Clock.systemDefaultZone(),
                 new com.visionmapping.service.support.ObstacleAnchorSync(org.mockito.Mockito.mock(com.visionmapping.repository.ObstacleRepository.class)),
                 new com.visionmapping.service.support.TaskStatusHistory(org.mockito.Mockito.mock(com.visionmapping.repository.TaskStatusChangeRepository.class), Clock.systemDefaultZone()));
@@ -207,9 +211,9 @@ class TaskItemServiceTest {
         assertThat(goal.isArchived()).isFalse();
         assertThat(dream.isArchived()).isFalse();
         assertThat(area.isArchived()).isFalse();
-        // The pre-archive status is unknown, so restored parents come back Paused.
-        assertThat(dream.getStatus()).isEqualTo(DreamStatus.PAUSED);
-        assertThat(area.getStatus()).isEqualTo(LifecycleStatus.PAUSED);
+        // V102 (FR-102-07): restored parents come back with the status they had.
+        assertThat(dream.getStatus()).isEqualTo(DreamStatus.ACTIVE);
+        assertThat(area.getStatus()).isEqualTo(LifecycleStatus.ACTIVE);
     }
 
     @Test

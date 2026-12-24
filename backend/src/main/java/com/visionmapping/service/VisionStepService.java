@@ -7,11 +7,13 @@ import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -19,6 +21,7 @@ import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ObstacleAnchorSync;
@@ -55,6 +58,7 @@ public class VisionStepService {
     private final EntityLookup lookup;
     private final ProgressCalculator progress;
     private final ArchiveCascade archiveCascade;
+    private final ArchiveRestorer archiveRestorer;
     private final PermanentDeleteCascade permanentDeleteCascade;
     private final VisionMappingMapper mapper;
     private final VisionStepRepository visionStepRepository;
@@ -256,12 +260,8 @@ public class VisionStepService {
     /** V29 AR-FR-04, AR-FR-05: archives with an optional reason, copied to what the cascade newly archives. */
     public void archiveStep(Long id, boolean removeCreatedPartner, @Nullable String reason) {
         VisionStep entity = lookup.step(id);
-        if (removeCreatedPartner && entity.getCreatedPartner() != null && !entity.getCreatedPartner().isArchived()) {
-            entity.getCreatedPartner().setArchived(true);
-        }
-        entity.archive(reason);
-        archiveCascade.archiveTasksUnder(entity.getId(), reason);
-        progress.recalculateGoal(entity.getGoal());
+        archiveCascade.archiveStep(entity, reason, removeCreatedPartner);
+        progress.refreshAfterArchiveChange(List.of(), List.of(entity.getGoal()));
     }
 
     @Transactional(readOnly = true)
@@ -270,12 +270,18 @@ public class VisionStepService {
     }
 
     public void restoreStep(Long id) {
-        VisionStep entity = lookup.step(id);
-        archiveCascade.unarchiveGoalChain(entity.getGoal());
-        entity.restore();
-        // BR-13: the step's ideal partner profile follows the step back.
-        archiveCascade.setProfileArchived(entity.getId(), false);
-        progress.recalculateGoal(entity.getGoal());
+        restoreStep(id, false);
+    }
+
+    /** V102 (FR-102-02): brings back what was archived with it; {@code includeBelow} also what else is archived under it. */
+    public void restoreStep(Long id, boolean includeBelow) {
+        archiveRestorer.restore(ArchivedKind.STEP, id, includeBelow);
+    }
+
+    /** V102: what restoring it would bring back, and what would stay archived. */
+    @Transactional(readOnly = true)
+    public RestoreImpactResponse stepRestoreImpact(Long id) {
+        return archiveRestorer.impact(ArchivedKind.STEP, id);
     }
 
     public void permanentlyDeleteStep(Long id) {

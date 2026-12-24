@@ -124,4 +124,7 @@ public interface PartnerRepository extends JpaRepository<Partner, Long>, CodedRe
 
     /** V66 (BR-16): partners changed in a period, for the weekly summary. */
     long countByUser_IdAndArchivedFalseAndUpdatedAtBetween(Long userId, java.time.Instant from, java.time.Instant to);
+
+    /** V102 (FR-102-02): the records of this user that one action archived together. */
+    java.util.List<com.visionmapping.entity.Partner> findByUser_IdAndArchiveGroup(Long userId, String archiveGroup);
 }

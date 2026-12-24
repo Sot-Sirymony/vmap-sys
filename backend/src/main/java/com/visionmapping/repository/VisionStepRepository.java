@@ -98,4 +98,10 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     /** V87 (NFR-87-10): a reminder's link reaches only its own person's record. */
     java.util.Optional<VisionStep> findByIdAndUser_Id(Long id, Long userId);
+
+    /** V102 (FR-102-02): the records of this user that one action archived together. */
+    java.util.List<com.visionmapping.entity.VisionStep> findByUser_IdAndArchiveGroup(Long userId, String archiveGroup);
+
+    /** V102: every step under these parents, archived ones included, in one query. */
+    java.util.List<com.visionmapping.entity.VisionStep> findByGoal_IdInAndUser_Id(java.util.Collection<Long> parentIds, Long userId);
 }

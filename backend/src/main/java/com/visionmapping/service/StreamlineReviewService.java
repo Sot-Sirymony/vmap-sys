@@ -447,7 +447,9 @@ public class StreamlineReviewService {
             }
             for (StreamlineItem child : items.findByReview_IdOrderByIdAsc(review.getId())) {
                 if (child.isArchivedWithParent() && !child.isStep() && child.getTask().getStep().getId().equals(item.getStep().getId())) {
-                    if (child.getTask().isArchived()) {
+                    // V102 (R-6): restoreStep brought back what was archived with the step; this is only for
+                    // steps deleted before V102. A task the person archived on its own since then stays archived.
+                    if (child.getTask().isArchived() && child.getTask().getArchiveGroup() == null) {
                         taskService.restoreTask(child.getTask().getId());
                     }
                     child.setArchivedWithParent(false);
