@@ -2097,3 +2097,22 @@ full. The title column is wider and takes all the free space; a long title conti
 
 If a table has more columns than fit on your screen, scroll it sideways to see the rest. Closing the sidebar also gives the
 title more room.
+
+## Lists, search and unsaved text (V98)
+
+**One toolbar on every list.** Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, Who can help and Requests have the same
+line above the list: the search box, **Filters**, and **Board** or **List**. The number on **Filters** says how many are in use.
+
+**You always see why a list is short.** Each filter in use is a chip below the search box, for example "Status: In progress".
+Press its **x** to remove one, or **Clear all** to remove them all.
+
+**Your list waits for you.** The search, the filters, the sorting and the page number are in the page's address:
+
+- Open a record and press **Back**: you see the same list, at the same place.
+- Reload the page, or save it as a bookmark: the same list opens again.
+- To start from the full list, press the page's name in the menu.
+
+Because of this, the words you search for in a list also appear in your browser's history. Keep that in mind on a computer
+that other people use.
+
+**Today's top 3** on Tasks is one line. Press **Score today** to score your three tasks.

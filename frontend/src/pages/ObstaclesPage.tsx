@@ -32,12 +32,10 @@ import { ColumnsChooser } from '../components/common/ColumnsChooser';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable } from '../components/common/DataTable';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
@@ -51,11 +49,12 @@ import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { suggestForObstacle } from '../utils/nextActionSuggestion';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useListAddress } from '../hooks/useListAddress';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useUrlFilter } from '../hooks/useUrlFilter';
 import type { BlockedTask, Dream, Goal, Helper, Obstacle, ObstacleRequest, ObstacleStatus, Partner, TaskItem, VisionStep } from '../types/vision';
 import { whoCouldHelp } from '../utils/helperCategories';
 import { obstacleStatusLabels, obstacleTypeLabels, severityLabels } from '../utils/enumLabels';
+import { idOf, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { canTurnIntoStep, needsPlacing, placementText } from '../utils/obstaclePlacement';
 import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
@@ -200,19 +199,20 @@ export function ObstaclesPage() {
   }
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [searchTerm, setSearchTerm] = useState('');
-  // In the URL, so the dashboard links straight into a filtered view and a filtered list stays shareable.
-  const [filterObstacleType, setFilterObstacleType] = useUrlFilter('type');
-  const [filterSeverity, setFilterSeverity] = useUrlFilter('severity');
-  const [filterLetterRank, setFilterLetterRank] = useUrlFilter('letterRank');
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
-  const [filterDreamId, setFilterDreamId] = useUrlFilter('dreamId');
-  // V17 BL-FR-15: a goal's blocker count links here filtered to that goal.
-  const [filterGoalId, setFilterGoalId] = useUrlFilter('goalId');
-  // V17 BL-FR-05: "unplaced" shows the obstacles that still need a step (BL-FR-07 links straight to it).
-  const [filterPlacement, setFilterPlacement] = useUrlFilter('placement');
-  // V44 (FR-33): only obstacles nothing is acting on yet (?nextAction=none).
-  const [filterNextAction, setFilterNextAction] = useUrlFilter('nextAction');
+  // In the address, so the dashboard links straight into a filtered view and a filtered list stays shareable.
+  const list = useListAddress({
+    type: oneOf(obstacleTypeLabels), severity: oneOf(severityLabels), letterRank: isLetter, status: oneOf(obstacleStatusLabels), dreamId: idOf(dreams),
+    // V17 BL-FR-15: a goal's blocker count links here filtered to that goal.
+    goalId: idOf(goals),
+    // V17 BL-FR-05: "unplaced" shows the obstacles that still need a step (BL-FR-07 links straight to it).
+    placement: oneOf(['unplaced']),
+    // V44 (FR-33): only obstacles nothing is acting on yet (?nextAction=none).
+    nextAction: oneOf(['none']),
+  });
+  const {
+    type: filterObstacleType, severity: filterSeverity, letterRank: filterLetterRank, status: filterStatus, dreamId: filterDreamId,
+    goalId: filterGoalId, placement: filterPlacement, nextAction: filterNextAction,
+  } = list.filters;
   const [viewMode, setViewMode] = useState<ViewMode>('list');
 
   useEffect(() => {
@@ -393,26 +393,21 @@ export function ObstaclesPage() {
   const filteredObstacles = crud.items.filter((obstacle) => {
     const checks: [string, boolean][] = [
       [filterObstacleType, obstacle.obstacleType === filterObstacleType],
-      [filterNextAction === 'none' ? 'none' : '', hasNoNextAction(obstacle)],
+      [filterNextAction, hasNoNextAction(obstacle)],
       [filterSeverity, obstacle.severity === filterSeverity],
       [filterLetterRank, obstacle.letterRank === filterLetterRank],
       [filterStatus, obstacle.status === filterStatus],
       [filterDreamId, String(obstacle.relatedDreamId ?? '') === filterDreamId],
       [filterGoalId, String(obstacle.relatedGoalId ?? '') === filterGoalId],
-      [filterPlacement === 'unplaced' ? 'unplaced' : '', needsPlacing(obstacle)],
+      [filterPlacement, needsPlacing(obstacle)],
     ];
     return checks.every(([active, passes]) => !active || passes)
-      && matchesSearch(searchTerm, obstacle.title, obstacle.description, obstacle.solution, obstacleTypeLabels[obstacle.obstacleType]);
+      && matchesSearch(list.search, obstacle.title, obstacle.description, obstacle.solution, obstacleTypeLabels[obstacle.obstacleType]);
   })
     // The most severe first, whether or not the Severity column is shown.
     .sort((left, right) => severityRank(right.severity) - severityRank(left.severity));
 
-  const hasFilters = Boolean(
-    searchTerm || filterObstacleType || filterSeverity || filterLetterRank || filterStatus || filterDreamId || filterGoalId || filterPlacement,
-  );
   const unplacedCount = crud.items.filter(needsPlacing).length;
-  // FR-57.4-style: only letters actually in use are offered.
-  const letterRankOptions = letterRankFilterOptions(crud.items);
   const openInDrawer = (obstacle: Obstacle) => drawer.open('obstacle', obstacle.id);
   // FR-70-10: an open obstacle with no helpers points to the helpers already kept for its kind.
   const fitsFor = (obstacle: Obstacle) => (isOpenObstacle(obstacle) && !obstacle.archived
@@ -446,10 +441,10 @@ export function ObstaclesPage() {
         <SummaryStrip
           chips={[
             { key: 'total', label: crud.items.length === 1 ? 'obstacle' : 'obstacles', count: crud.items.length },
-            { key: 'open', label: 'open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => setFilterStatus(filterStatus === 'OPEN' ? '' : 'OPEN') },
-            { key: 'critical', label: 'critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => setFilterSeverity(filterSeverity === 'CRITICAL' ? '' : 'CRITICAL') },
-            { key: 'unplaced', label: 'not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => setFilterPlacement(filterPlacement === 'unplaced' ? '' : 'unplaced') },
-            { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => setFilterStatus(filterStatus === 'RESOLVED' ? '' : 'RESOLVED') },
+            { key: 'open', label: 'open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => list.toggleFilter('status', 'OPEN') },
+            { key: 'critical', label: 'critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => list.toggleFilter('severity', 'CRITICAL') },
+            { key: 'unplaced', label: 'not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => list.toggleFilter('placement', 'unplaced') },
+            { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => list.toggleFilter('status', 'RESOLVED') },
           ]}
         />
       )}
@@ -524,31 +519,30 @@ export function ObstaclesPage() {
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
         <ObstacleNotices token={token} reloadKey={crud.items.length} unplacedCount={unplacedCount}
-          showUnplacedLine={filterPlacement !== 'unplaced'} onShowUnplaced={() => setFilterPlacement('unplaced')}
+          showUnplacedLine={filterPlacement !== 'unplaced'} onShowUnplaced={() => list.setFilters({ placement: 'unplaced' })}
           onMakeObstacle={makeObstacleFromTask} />
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <FilterPanel activeCount={[filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length + (crud.showArchived ? 1 : 0)}
-        lead={<SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />}
-        tail={(
-          <div className="view-toggle-row">
+      <ListToolbar list={list} entityLabel="obstacles" results={filteredObstacles.length}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
+          { key: 'goalId', label: tr('Goal'), kind: 'choice', options: optionsFromEntities(goals, (goal) => goal.title) },
+          { key: 'type', label: tr('Kind'), kind: 'choice', options: optionsFromLabels(obstacleTypeLabels) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(obstacleStatusLabels) },
+          { key: 'severity', label: tr('Severity'), kind: 'choice', options: optionsFromLabels(severityLabels) },
+          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
+          { key: 'nextAction', label: tr('Next action'), kind: 'choice', options: [{ value: 'none', label: tr('No next action') }] },
+          { key: 'placement', label: tr('Place'), kind: 'choice', options: [{ value: 'unplaced', label: tr('not on a step yet') }] },
+        ]}
+        view={(
+          <>
             <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Obstacle view')} />
             {viewMode === 'list' && <ColumnsChooser options={OPTIONAL_OBSTACLE_COLUMNS} shown={shownColumns} onChange={setShownColumns} />}
             <HelpWithThis area="list" label={tr('your obstacles')} />
-          </div>
-        )}>
-        <FilterSelect label={tr('Kind')} value={filterObstacleType} onChange={setFilterObstacleType} options={optionsFromLabels(obstacleTypeLabels)} />
-        <FilterSelect label={tr('Severity')} value={filterSeverity} onChange={setFilterSeverity} options={optionsFromLabels(severityLabels)} />
-        {letterRankOptions.length > 0 && (
-          <FilterSelect label={tr('Rank')} value={filterLetterRank} onChange={setFilterLetterRank} options={letterRankOptions} />
+          </>
         )}
-        <FilterSelect label={tr('Status')} value={filterStatus} onChange={setFilterStatus} options={optionsFromLabels(obstacleStatusLabels)} />
-        <FilterSelect label={tr('Dream')} value={filterDreamId} onChange={setFilterDreamId} options={optionsFromEntities(dreams, (dream) => dream.title)} />
-        <FilterSelect label={tr('Goal')} value={filterGoalId} onChange={setFilterGoalId} options={optionsFromEntities(goals, (goal) => goal.title)} />
-        <FilterSelect label={tr('Next action')} value={filterNextAction} onChange={setFilterNextAction}
-          options={[{ value: 'none', label: tr('No next action') }]} />
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
+      />
       {viewMode === 'board' && (
         <StatusBoard
           boardKey="obstacles"
@@ -577,12 +571,12 @@ export function ObstaclesPage() {
           rows={filteredObstacles}
           columns={columns}
           // V48 (FR-48-17): an empty list says what to do next.
-          emptyMessage={hasFilters ? tr('No obstacles match these filters.') : tr('Nothing in your way right now. When something blocks a step, use Get help.')}
+          emptyMessage={list.hasFilters ? tr('No obstacles match these filters.') : tr('Nothing in your way right now. When something blocks a step, use Get help.')}
           mobileCard={(obstacle) => (
             <ObstacleCard obstacle={obstacle} followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} onOpen={openInDrawer}
               menu={renderObstacleMenu(obstacle)} nextStep={renderNextStep(obstacle)} place={needsPlacing(obstacle) ? undefined : placementText(obstacle, steps, tasks)} />
           )}
-          pageResetKey={`${searchTerm}|${filterObstacleType}|${filterSeverity}|${filterLetterRank}|${filterStatus}|${filterDreamId}|${filterGoalId}|${filterPlacement}`}
+          address={list.table}
           rowClassName={(obstacle) => (obstacle.archived ? 'row-archived' : '')}
           selection={{
             selectedIds,

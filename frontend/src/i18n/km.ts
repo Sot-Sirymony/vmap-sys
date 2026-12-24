@@ -8023,4 +8023,12 @@ export const km: Record<string, string> = {
   'Archive this vision area?': 'ទុកផ្នែកចក្ខុវិស័យនេះក្នុងបណ្ណសារឬ?',
   'Archive this record? You can bring it back later with "Show archived".': 'ទុកកំណត់ត្រានេះក្នុងបណ្ណសារឬ? អ្នកអាចយកវាមកវិញពេលក្រោយតាម «បង្ហាញអ្វីដែលក្នុងបណ្ណសារ»។',
   'Permanently delete this record and everything under it? This cannot be undone.': 'លុបកំណត់ត្រានេះ និងអ្វីៗទាំងអស់ក្រោមវាជាអចិន្ត្រៃយ៍ឬ? មិនអាចត្រឡប់វិញបានទេ។',
+  // V98 (BRD V98.0.0): lists, unsaved text, search and phone pages (docs/km-review-v98.csv).
+  'Remove filter {name}': 'ដកតម្រង {name}',
+  'Clear all': 'សម្អាតទាំងអស់',
+  '1 result': 'លទ្ធផល 1',
+  '{count} results': 'លទ្ធផល {count}',
+  'Place': 'ទីតាំង',
+  'Score today': 'ដាក់ពិន្ទុថ្ងៃនេះ',
+  'Hide the scores': 'លាក់ពិន្ទុ',
 };
