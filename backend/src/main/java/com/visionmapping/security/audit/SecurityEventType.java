@@ -107,5 +107,10 @@ public enum SecurityEventType {
     /** V93 (FR-93-39): the mail server did not take a sign-in email. */
     EMAIL_SIGN_IN_MAIL_FAILED,
     EMAIL_ADDRESS_PROVEN,
-    PASSWORD_REMOVED_BY_OWNER
+    PASSWORD_REMOVED_BY_OWNER,
+    // V92 FR-92-40: the behaviour check. Never a measurement, a score or a result.
+    BEHAVIOUR_CONSENT_GIVEN,
+    BEHAVIOUR_CONSENT_WITHDRAWN,
+    BEHAVIOUR_VERIFY_ASKED,
+    BEHAVIOUR_SESSION_ENDED
 }

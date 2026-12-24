@@ -1999,3 +1999,33 @@ opens the password reset.
 **For Admins.** **Settings → Security access → Passwordless sign-in** has **Email sign-in** (Admins) and **Let other users
 use it**. Saving needs a reason and a "Verify it's you" code. Turning one off stops unused emails and ends email sessions.
 **Send me a test email** checks the mail server; **Turn all off** turns everything in the section off in one save.
+
+
+## Behaviour check (V92)
+
+An extra check that notices when someone else seems to be using your open session, from the rhythm of your typing and
+how your mouse moves. It never signs you in and never blocks your account. It is off until an Admin turns it on **and**
+you agree.
+
+**Turn it on.** **Settings → Security → Behaviour check → Read and turn on**. Read the five points, then **I agree, turn it
+on**. It works on a computer with a keyboard; on a phone nothing is measured.
+
+**What is measured:** how long you hold keys, the time between them, pauses, how often you press Backspace, and how fast
+and straight your mouse moves. **What is never collected:** what you type, which keys you press, passwords, codes or
+email fields, or where your mouse is on the screen. Only summary numbers for each 100 key presses leave the page.
+
+**Learning.** The card shows "Learning" with a percentage until it has seen 10 blocks on 3 different days. It learns only
+in a session where you used two-step sign-in or "Verify it's you", so nobody else can teach it.
+
+**When it looks unusual.** While your Admin has chosen "Only record", nothing is shown. With "Ask to verify", the page
+asks "Is it still you?". Press **Verify it's you** and type the code: your unsaved text stays and you can go on; you are
+not asked again in that session for 8 hours. **This was me, stop asking** pauses the check for 7 days. After five wrong
+codes that session ends and you get an email; sign in again as usual.
+
+**Your choice.** **Pause for 7 days**, **Start learning again**, or **Turn off and delete my data** at any time. Download
+all your data (**Settings → Account**) to see your consent history and the averages kept for you. Admins see counts
+only, never your numbers or results; coaches see nothing.
+
+**For Admins.** **Settings → Security access → Behaviour check**: switch 1 turns it on for Admins who agree, switch 2 lets
+other users agree, and "When it looks unusual" chooses **Only record (test)** or **Ask to verify**. Keep "Only record"
+until the 4-week test (BRD 92 phase 4) says go. Each change needs a reason and "Verify it's you".

@@ -303,6 +303,27 @@ authenticator app's code when one is set up → session (`sign_in_method = EMAIL
 **Abuse cases.** A stranger tries to: sign in with a code from another browser (refused); use a link after the switch
 went off (refused); ask for 4 emails for one address (429); learn if an address exists (same answer).
 
+## 13. Behaviour check (V92)
+
+**Data flow.** The browser keeps single key and mouse timings in memory → every 100 key presses it sends summary numbers
+to `POST /api/v1/account/behaviour-check/blocks` → the server compares them with the person's sealed profile and answers
+only "go on", "stop" or "verify" → with "Ask to verify", the session is held until "Verify it's you".
+
+| Threat | Control |
+| --- | --- |
+| I: typed text, passwords or codes leaving the page | Only timings are measured; no letter, key name, order or position is kept or sent; password, code, email and `data-rhythm-off` fields, input methods, repeats and shortcuts are skipped |
+| I: the database or a backup read by someone else | Profiles and blocks are sealed with AES-256-GCM (`SecretCipher`); blocks are deleted after 14 days, profiles 30 days after the check is off for a person |
+| I: an Admin or coach watching a person | Admins see counts only, withheld below 10 people; coaches see nothing; the security log holds consent changes, "asked to verify" and "session ended", never numbers |
+| S: a stranger teaching the profile their own rhythm | Learning only in a session with two-step sign-in or "Verify it's you", and only from usual blocks |
+| S: skipping the request by closing the window or calling the API | The server refuses that session's other calls with `BEHAVIOUR_CHECK_REQUIRED` until verified |
+| D: a wrong warning locking someone out | Warnings never sign anyone in or block an account; three unusual blocks in a row are needed; five wrong codes end only that session; "Only record" is the default until the 4-week test |
+| D: floods of blocks | At most one a minute from the page; 120 a session an hour kept; a fault counts as "no data" |
+| E: measuring someone who did not agree | Both switches and the person's own choice are checked on every block; the switches are off after the release |
+
+**Abuse cases.** A user tries to: send blocks without agreeing (`STOP`, nothing stored); send text in a block (unknown
+fields are ignored and never stored); read another person's status (only their own exists); turn the switches on without
+`MANAGE_ROLES` or a fresh code (refused and logged).
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |
@@ -313,4 +334,5 @@ went off (refused); ask for 4 emails for one address (429); learn if an address 
 | Database and Redis connections inside Render have no TLS of their own | Traffic stays on Render's private network, which is not reachable from the internet. Rate-limit and lockout counts moved to Redis on 22 Nov 2026, so they now survive restarts; while Redis is down they fall back to memory (ASVS F-04) | Product owner to accept |
 | A passkey synced by Apple or Google can be used on the person's other devices | That is how passkeys work; the device list says "Saved in your cloud account", and removing it in VMS stops all its copies (V91) | Product owner accepted in D-91-3 |
 | A device's PIN can stand in for a finger or face | A website cannot tell which was used; the page says so (V91, D-91-3) | Product owner accepted in D-91-3 |
+| The behaviour check can be wrong, and is unfair if it warns some groups more | Built as an extra check only, never to sign in or block; "Only record" until the 4-week test (BRD 92 phase 4) compares Khmer and English typing and assistive tools (NFR-92-06); a written privacy review comes first (NFR-92-01) | Product owner, at phase 1 and phase 4 |
 | Email is not confirmed at sign-up | Planned in a separate small BRD (BRD 20 Q-06) (ASVS F-01) | Follow-up BRD |

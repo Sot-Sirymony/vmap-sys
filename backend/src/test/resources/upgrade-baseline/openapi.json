@@ -123,6 +123,9 @@
     "name" : "Issue reports",
     "description" : "Problems and ideas reported by users"
   }, {
+    "name" : "Behaviour check",
+    "description" : "Your own behaviour check: agree, pause, start again or turn off and delete"
+  }, {
     "name" : "Milestones",
     "description" : "Milestones reached on the way to a dream"
   }, {
@@ -215,6 +218,9 @@
   }, {
     "name" : "Admin: Growth metrics",
     "description" : "The growth objectives as anonymous figures for one month"
+  }, {
+    "name" : "Admin: behaviour check",
+    "description" : "Switch the behaviour check on or off, for Admins or everyone, and see counts"
   }, {
     "name" : "Self-assessment items",
     "description" : "Strengths and gaps for a dream"
@@ -11741,6 +11747,161 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SecurityAccessResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/security-access/behaviour-check" : {
+      "get" : {
+        "tags" : [ "Admin: behaviour check" ],
+        "summary" : "Get the behaviour check switches and counts",
+        "operationId" : "viewBehaviourCheck",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourAccessResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Admin: behaviour check" ],
+        "summary" : "Change the behaviour check switches",
+        "operationId" : "updateBehaviourCheck",
+        "parameters" : [ {
+          "name" : "X-Step-Up",
+          "in" : "header",
+          "description" : "The id of a verified \"Verify it's you\" code. Without it the answer is 403 with code STEP_UP_REQUIRED.",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BehaviourAccessUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourAccessResponse"
                 }
               }
             }
@@ -36213,6 +36374,370 @@
         }
       }
     },
+    "/api/v1/account/behaviour-check/verify" : {
+      "post" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Go on in this session after the behaviour check asked",
+        "operationId" : "verifyBehaviourCheck",
+        "parameters" : [ {
+          "name" : "X-Step-Up",
+          "in" : "header",
+          "description" : "The id of a verified \"Verify it's you\" code. Without it the answer is 403 with code STEP_UP_REQUIRED.",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourStatusResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/behaviour-check/restart" : {
+      "post" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Delete what was learned and start learning again",
+        "operationId" : "restartBehaviourCheck",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourStatusResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/behaviour-check/pause" : {
+      "post" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Pause your behaviour check for 7 days",
+        "operationId" : "pauseBehaviourCheck",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourStatusResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/behaviour-check/blocks" : {
+      "post" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Send one block of typing and mouse summary numbers",
+        "operationId" : "sendBehaviourBlock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BehaviourBlockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourBlockResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/behaviour-check/agree" : {
+      "post" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Agree and turn your behaviour check on",
+        "operationId" : "agreeToBehaviourCheck",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourStatusResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vision-areas/{id}/status" : {
       "patch" : {
         "tags" : [ "Vision areas" ],
@@ -47854,7 +48379,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "REGISTERED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGIN_LOCKED", "LOGGED_OUT", "PASSWORD_CHANGED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET_COMPLETED", "REFRESH_TOKEN_REUSED", "INVALID_TOKEN", "GOOGLE_SIGN_IN_SUCCEEDED", "GOOGLE_SIGN_IN_FAILED", "GOOGLE_LINKED", "BIOMETRIC_DEVICE_ADDED", "BIOMETRIC_DEVICE_REMOVED", "BIOMETRIC_DEVICE_REMOVED_BY_ADMIN", "BIOMETRIC_SIGN_IN_SUCCEEDED", "BIOMETRIC_SIGN_IN_FAILED", "BIOMETRIC_KEY_SUSPECT", "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED", "TWO_FACTOR_METHOD_CHANGED", "TWO_FACTOR_CHALLENGE_STARTED", "TWO_FACTOR_VERIFIED", "TWO_FACTOR_FAILED", "TWO_FACTOR_LOCKED", "RECOVERY_CODE_USED", "RECOVERY_CODES_REGENERATED", "TRUSTED_DEVICE_ADDED", "TRUSTED_DEVICE_REMOVED", "TWO_FACTOR_RESET_BY_ADMIN", "TWO_FACTOR_SETUP_SKIPPED", "STEP_UP_CODE_SENT", "STEP_UP_VERIFIED", "STEP_UP_FAILED", "STEP_UP_LOCKED", "STEP_UP_SKIPPED_NO_MAIL", "ACCESS_DENIED", "NOT_OWNER", "RATE_LIMITED", "ROLE_CHANGED", "COACH_VIEWED_PARTICIPANT", "SHARE_LINK_CREATED", "SHARE_LINK_OPENED", "SHARE_LINK_REVOKED", "EXCEL_IMPORTED", "EXCEL_EXPORTED", "ACCOUNT_EXPORTED", "ACCOUNT_DELETED", "AI_SETTINGS_CHANGED", "AI_KEY_CHANGED", "AI_KEY_REMOVED", "AI_BUDGET_WARNING", "ADMIN_BOOTSTRAPPED", "USER_BLOCKED", "USER_UNBLOCKED", "ROLE_CREATED", "ROLE_UPDATED", "ROLE_DELETED", "SECURITY_ACCESS_CHANGED", "USER_CREATED_BY_ADMIN", "USER_UPDATED", "USER_DELETED_BY_ADMIN", "INVITATION_SENT", "INVITATION_ACCEPTED", "APPROVED_RESOURCE_CHANGED", "MODULE_CONTENT_CHANGED", "INTERFACE_TEXT_CHANGED", "COHORT_CHANGED", "COHORT_MEMBER_CHANGED", "ISSUE_REPORT_TRIAGED", "CONNECTOR_CLIENT_REGISTERED", "CONNECTOR_CONNECTED", "CONNECTOR_DISCONNECTED", "CONNECTOR_TOKEN_REUSED", "CONNECTOR_SETTINGS_CHANGED", "CONNECTOR_TOOL_CALLED", "CONNECTOR_FILE_DOWNLOADED", "CONNECTOR_SCOPE_CHANGED", "EMAIL_SIGN_IN_REQUESTED", "EMAIL_SIGN_IN_SENT", "EMAIL_SIGN_IN_REFUSED", "EMAIL_SIGN_IN_SUCCEEDED", "EMAIL_SIGN_IN_FAILED", "EMAIL_SIGN_IN_MAIL_FAILED", "EMAIL_ADDRESS_PROVEN", "PASSWORD_REMOVED_BY_OWNER" ]
+            "enum" : [ "REGISTERED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGIN_LOCKED", "LOGGED_OUT", "PASSWORD_CHANGED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET_COMPLETED", "REFRESH_TOKEN_REUSED", "INVALID_TOKEN", "GOOGLE_SIGN_IN_SUCCEEDED", "GOOGLE_SIGN_IN_FAILED", "GOOGLE_LINKED", "BIOMETRIC_DEVICE_ADDED", "BIOMETRIC_DEVICE_REMOVED", "BIOMETRIC_DEVICE_REMOVED_BY_ADMIN", "BIOMETRIC_SIGN_IN_SUCCEEDED", "BIOMETRIC_SIGN_IN_FAILED", "BIOMETRIC_KEY_SUSPECT", "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED", "TWO_FACTOR_METHOD_CHANGED", "TWO_FACTOR_CHALLENGE_STARTED", "TWO_FACTOR_VERIFIED", "TWO_FACTOR_FAILED", "TWO_FACTOR_LOCKED", "RECOVERY_CODE_USED", "RECOVERY_CODES_REGENERATED", "TRUSTED_DEVICE_ADDED", "TRUSTED_DEVICE_REMOVED", "TWO_FACTOR_RESET_BY_ADMIN", "TWO_FACTOR_SETUP_SKIPPED", "STEP_UP_CODE_SENT", "STEP_UP_VERIFIED", "STEP_UP_FAILED", "STEP_UP_LOCKED", "STEP_UP_SKIPPED_NO_MAIL", "ACCESS_DENIED", "NOT_OWNER", "RATE_LIMITED", "ROLE_CHANGED", "COACH_VIEWED_PARTICIPANT", "SHARE_LINK_CREATED", "SHARE_LINK_OPENED", "SHARE_LINK_REVOKED", "EXCEL_IMPORTED", "EXCEL_EXPORTED", "ACCOUNT_EXPORTED", "ACCOUNT_DELETED", "AI_SETTINGS_CHANGED", "AI_KEY_CHANGED", "AI_KEY_REMOVED", "AI_BUDGET_WARNING", "ADMIN_BOOTSTRAPPED", "USER_BLOCKED", "USER_UNBLOCKED", "ROLE_CREATED", "ROLE_UPDATED", "ROLE_DELETED", "SECURITY_ACCESS_CHANGED", "USER_CREATED_BY_ADMIN", "USER_UPDATED", "USER_DELETED_BY_ADMIN", "INVITATION_SENT", "INVITATION_ACCEPTED", "APPROVED_RESOURCE_CHANGED", "MODULE_CONTENT_CHANGED", "INTERFACE_TEXT_CHANGED", "COHORT_CHANGED", "COHORT_MEMBER_CHANGED", "ISSUE_REPORT_TRIAGED", "CONNECTOR_CLIENT_REGISTERED", "CONNECTOR_CONNECTED", "CONNECTOR_DISCONNECTED", "CONNECTOR_TOKEN_REUSED", "CONNECTOR_SETTINGS_CHANGED", "CONNECTOR_TOOL_CALLED", "CONNECTOR_FILE_DOWNLOADED", "CONNECTOR_SCOPE_CHANGED", "EMAIL_SIGN_IN_REQUESTED", "EMAIL_SIGN_IN_SENT", "EMAIL_SIGN_IN_REFUSED", "EMAIL_SIGN_IN_SUCCEEDED", "EMAIL_SIGN_IN_FAILED", "EMAIL_SIGN_IN_MAIL_FAILED", "EMAIL_ADDRESS_PROVEN", "PASSWORD_REMOVED_BY_OWNER", "BEHAVIOUR_CONSENT_GIVEN", "BEHAVIOUR_CONSENT_WITHDRAWN", "BEHAVIOUR_VERIFY_ASKED", "BEHAVIOUR_SESSION_ENDED" ]
           }
         }, {
           "name" : "outcome",
@@ -48908,6 +49433,142 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AccountExportResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/behaviour-check" : {
+      "get" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Get your behaviour check, in words",
+        "operationId" : "behaviourStatus",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourStatusResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Behaviour check" ],
+        "summary" : "Turn your behaviour check off and delete its data",
+        "operationId" : "withdrawBehaviourCheck",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BehaviourStatusResponse"
                 }
               }
             }
@@ -58585,6 +59246,108 @@
           }
         }
       },
+      "BehaviourAccessUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "behaviourCheck" : {
+            "type" : "boolean"
+          },
+          "forUsers" : {
+            "type" : "boolean"
+          },
+          "action" : {
+            "type" : "string",
+            "pattern" : "RECORD|ASK"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 10
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "BehaviourAccessResponse" : {
+        "type" : "object",
+        "properties" : {
+          "behaviourCheck" : {
+            "type" : "boolean"
+          },
+          "forUsers" : {
+            "type" : "boolean"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "whoCanUse" : {
+            "type" : "string"
+          },
+          "canChange" : {
+            "type" : "boolean"
+          },
+          "waitingForTest" : {
+            "type" : "boolean"
+          },
+          "verifyAvailable" : {
+            "type" : "boolean"
+          },
+          "counts" : {
+            "$ref" : "#/components/schemas/Counts"
+          },
+          "weeks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Week"
+            }
+          }
+        }
+      },
+      "Counts" : {
+        "type" : "object",
+        "properties" : {
+          "agreed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "learning" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "ready" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "warnedLast7Days" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "Week" : {
+        "type" : "object",
+        "properties" : {
+          "weekStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "warnings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "verifyAsked" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "verified" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "RoleRequest" : {
         "type" : "object",
         "properties" : {
@@ -65627,7 +66390,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE" ]
+            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE", "BEHAVIOUR_CHECK" ]
           },
           "target" : {
             "type" : "string",
@@ -65692,7 +66455,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE" ]
+            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE", "BEHAVIOUR_CHECK" ]
           },
           "credential" : {
             "$ref" : "#/components/schemas/PasskeyCredentialRequest"
@@ -65705,7 +66468,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE" ]
+            "enum" : [ "CHANGE_PASSWORD", "EXPORT_DATA", "CHANGE_REMINDER_EMAIL", "CONFIRM_REMINDER_EMAIL", "DELETE_ACCOUNT", "TWO_FACTOR_SETTINGS", "ADMIN_ROLE_CHANGE", "ADMIN_AI_KEY", "ADMIN_TWO_FACTOR_RESET", "ADMIN_COHORT_COACH", "ADMIN_USER_BLOCK", "ADMIN_ROLE_EDIT", "ADMIN_USER_DELETE", "ADMIN_SECURITY_ACCESS", "BIOMETRIC_SETTINGS", "ADMIN_BIOMETRIC_REMOVE", "BEHAVIOUR_CHECK" ]
           }
         },
         "required" : [ "action" ]
@@ -65835,6 +66598,182 @@
             "type" : "string"
           },
           "displayName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BehaviourStatusResponse" : {
+        "type" : "object",
+        "properties" : {
+          "visible" : {
+            "type" : "boolean"
+          },
+          "available" : {
+            "type" : "boolean"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "learningPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "collect" : {
+            "type" : "boolean"
+          },
+          "sessionLearns" : {
+            "type" : "boolean"
+          },
+          "verifyRequired" : {
+            "type" : "boolean"
+          },
+          "textVersion" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BehaviourBlockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "script" : {
+            "type" : "string",
+            "pattern" : "KHMER|OTHER"
+          },
+          "typing" : {
+            "$ref" : "#/components/schemas/Typing"
+          },
+          "mouse" : {
+            "$ref" : "#/components/schemas/Mouse"
+          }
+        },
+        "required" : [ "script", "typing" ]
+      },
+      "Mouse" : {
+        "type" : "object",
+        "properties" : {
+          "moves" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0
+          },
+          "speedMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "speedSd" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "straightness" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0
+          },
+          "clicks" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0
+          },
+          "clickHoldMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "prePauseMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 60000,
+            "minimum" : 0
+          }
+        }
+      },
+      "Typing" : {
+        "type" : "object",
+        "properties" : {
+          "keys" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 400,
+            "minimum" : 50
+          },
+          "holdMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "holdSd" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "holdMedian" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightMean" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightSd" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightP10" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightMedian" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "flightP90" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 5000,
+            "minimum" : 0
+          },
+          "pauseRate" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0
+          },
+          "backspaceRate" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0
+          }
+        }
+      },
+      "BehaviourBlockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "next" : {
             "type" : "string"
           }
         }
@@ -70957,6 +71896,9 @@
           },
           "growth" : {
             "$ref" : "#/components/schemas/GrowthExport"
+          },
+          "behaviourCheck" : {
+            "$ref" : "#/components/schemas/BehaviourExport"
           }
         }
       },
@@ -71034,6 +71976,69 @@
           "persistence" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "Average" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "average" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "spread" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "BehaviourExport" : {
+        "type" : "object",
+        "properties" : {
+          "agreed" : {
+            "type" : "boolean"
+          },
+          "textVersion" : {
+            "type" : "string"
+          },
+          "agreedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "consentHistory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConsentEvent"
+            }
+          },
+          "profiles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Profile"
+            }
+          }
+        }
+      },
+      "ConsentEvent" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "textVersion" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -71345,6 +72350,42 @@
           "viewCount" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "Profile" : {
+        "type" : "object",
+        "properties" : {
+          "script" : {
+            "type" : "string"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "blocks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "numbers" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Average"
+            }
           }
         }
       },

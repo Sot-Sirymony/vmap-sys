@@ -40,6 +40,32 @@ off, so nothing changes for anyone until an Admin turns email sign-in on.**
 
 ---
 
+## 92.0.0 — Behaviour check (built on mony69-agent-2; phases 1, 4 and 7 not done, awaiting UAT and Khmer review)
+
+Implements phases 2, 3, 5 and 6 of [BRD 92.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v92.0.0.md) on the
+answers to D-92-1 to D-92-9 (the recommended option each time); the differences are in the BRD's build note. No new
+library. Migration `V176`. Both switches are off after the release, and each person's choice is off.
+
+- **Phase 2, switches and consent (FR-92-01 to FR-92-19, FR-92-26):** two Admin switches and "Only record" / "Ask to
+  verify" on **Security access**, each change with a reason and "Verify it's you". Each person agrees on **Settings →
+  Security** after five plain points; pause, start again, or turn off and delete. Export and account deletion include
+  the new data.
+- **Phase 3, measure and learn (FR-92-20 to FR-92-32, NFR-92-05, NFR-92-09):** the page sends only summary numbers of
+  each 100 key presses (never letters, keys or positions), at most once a minute; nothing in password, code or email
+  fields. Profiles per script (Khmer, other) are sealed, learn only from trusted sessions, and are ready after 10 blocks
+  on 3 days. Three unusual blocks in a row make one warning. A nightly job deletes blocks after 14 days and profiles 30
+  days after the check is turned off for a person.
+- **Phase 5, ask to verify (FR-92-33 to FR-92-38):** built, but "Only record" stays the default and the card marks "Ask
+  to verify" as waiting for the 4-week test. While asked, the server answers `BEHAVIOUR_CHECK_REQUIRED`; the page keeps
+  unsaved text and sends it again after the code. Five wrong codes end that one session and email the person.
+- **Phase 6 (FR-92-39 to FR-92-41):** counts by week, withheld below 10 people; AN-F05 and AN-M17 are "Partly in VMS".
+  Khmer drafts (`docs/km-review-v92.csv`), `e2e/behaviourCheckV92.e2e.ts` (not run here), `docs/UAT_V92.md` and the
+  threat model.
+- **OpenAPI baseline** regenerated: new `/api/v1/admin/security-access/behaviour-check` and
+  `/api/v1/account/behaviour-check/*`, `behaviourCheck` in the account export. Nothing was removed.
+
+---
+
 ## 91.0.0 — Biometric sign-in: fingerprint or face with passkeys (phases 2 to 6 built; real devices, roll-out, UAT and Khmer review to do)
 
 Implements [BRD 91.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v91.0.0.md) on the answers to D-91-1 to D-91-8
