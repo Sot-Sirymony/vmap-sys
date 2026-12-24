@@ -8031,4 +8031,19 @@ export const km: Record<string, string> = {
   'Place': 'ទីតាំង',
   'Score today': 'ដាក់ពិន្ទុថ្ងៃនេះ',
   'Hide the scores': 'លាក់ពិន្ទុ',
+
+  // V99 (BRD V99.0.0): shorter forms and the first minutes (docs/km-review-v99.csv).
+  'Description, type, start date, rank, status, moonshot, picture, scheduling': 'ការពិពណ៌នា ប្រភេទ ថ្ងៃចាប់ផ្តើម ចំណាត់ថ្នាក់ ស្ថានភាព គោលបំណងធំ រូបភាព របៀបកំណត់កាលវិភាគ',
+  'Visual anchor (image link)': 'រូបភាពរំលឹក (តំណរូបភាព)',
+  'This dream\'s target date must be on or after its goals\' target dates — set from the bottom up.': 'ថ្ងៃគោលដៅនៃក្តីស្រមៃនេះត្រូវស្មើ ឬក្រោយថ្ងៃគោលដៅនៃគោលដៅរបស់វា — កំណត់ពីក្រោមឡើងលើ។',
+  'Description, life area, start date, rank, status, moonshot, scheduling': 'ការពិពណ៌នា ផ្នែកជីវិត ថ្ងៃចាប់ផ្តើម ចំណាត់ថ្នាក់ ស្ថានភាព គោលបំណងធំ របៀបកំណត់កាលវិភាគ',
+  'This goal\'s target date must be on or after its steps\' target dates — set from the bottom up.': 'ថ្ងៃគោលដៅនៃគោលដៅនេះត្រូវស្មើ ឬក្រោយថ្ងៃគោលដៅនៃជំហានរបស់វា — កំណត់ពីក្រោមឡើងលើ។',
+  'Complex step, what is missing, description, sequence, start date, status': 'ជំហានស្មុគស្មាញ អ្វីដែលខ្វះ ការពិពណ៌នា លំដាប់ ថ្ងៃចាប់ផ្តើម ស្ថានភាព',
+  'Description, next action, start date, planned week, rank, status, progress, hours, energy': 'ការពិពណ៌នា សកម្មភាពបន្ទាប់ ថ្ងៃចាប់ផ្តើម សប្តាហ៍គ្រោងទុក ចំណាត់ថ្នាក់ ស្ថានភាព វឌ្ឍនភាព ម៉ោង ថាមពល',
+  'Description, next action, start date, planned week, rank, status, estimated hours, energy': 'ការពិពណ៌នា សកម្មភាពបន្ទាប់ ថ្ងៃចាប់ផ្តើម សប្តាហ៍គ្រោងទុក ចំណាត់ថ្នាក់ ស្ថានភាព ម៉ោងប៉ាន់ស្មាន ថាមពល',
+  'Optional. A comes first.': 'មិនចាំបាច់។ A មកមុនគេ។',
+  'What is this?': 'នេះជាអ្វី?',
+  'Answered': 'បានឆ្លើយ',
+  'Not answered yet': 'មិនទាន់ឆ្លើយ',
+  'More with AI': 'ជំនួយបន្ថែមពី AI',
 };

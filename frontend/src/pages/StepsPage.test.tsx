@@ -80,6 +80,8 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('textbox', { name: /^Owner/ })).toHaveValue('Sok Dara');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Define research gap');
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     const sequence = within(dialog).getByRole('spinbutton');
     await userEvent.clear(sequence);
     await userEvent.type(sequence, '4');
@@ -90,7 +92,11 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 1, title: 'Define research gap', owner: 'Sok Dara', sequenceNumber: 4, targetDate: '2027-03-15', complex: true, resources: 'Library access',
     })));
-    await waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('spinbutton')).toHaveValue(5));
+    // The next one starts short again (FR-99-04).
+    await waitFor(() => expect(within(dialog).queryByRole('spinbutton')).not.toBeInTheDocument());
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
+    expect(within(dialog).getByRole('spinbutton')).toHaveValue(5);
+    expect(within(dialog).getByRole('checkbox', { name: /Complex step/ })).not.toBeChecked();
   });
 
   it('opens a new step under a goal from a link', async () => {

@@ -8,6 +8,7 @@ import IconButton from '@mui/material/IconButton';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 
 type ModalProps = {
   title: string;
@@ -32,6 +33,7 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
   const [scrolls, setScrolls] = useState(false);
+  const keyboardInset = useKeyboardInset();
 
   useEffect(() => {
     if (!content || typeof ResizeObserver === 'undefined') {
@@ -58,7 +60,8 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
   }, [content]);
 
   return (
-    <Dialog open onClose={locked ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreenOnPhone && phone}>
+    <Dialog open onClose={locked ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreenOnPhone && phone}
+      sx={keyboardInset > 0 ? { bottom: `${keyboardInset}px` } : undefined}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         {title}
         <IconButton aria-label={tr('Close')} onClick={onClose} disabled={locked} size="small" sx={{ minWidth: 44, minHeight: 44 }}>

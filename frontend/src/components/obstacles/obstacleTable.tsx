@@ -109,7 +109,7 @@ type ColumnContext = {
 export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, renderActions, fitsFor, onFindHelp }: ColumnContext): DataTableColumn<Obstacle>[] {
   const all: (DataTableColumn<Obstacle> & { optional?: boolean })[] = [
     {
-      key: 'title', label: tr('Title'), sortValue: (obstacle) => obstacle.title, sx: { fontWeight: 500 },
+      key: 'title', label: tr('Title'), className: 'title-col', sortValue: (obstacle) => obstacle.title, sx: { fontWeight: 500 },
       render: (obstacle) => <button type="button" className="link-button row-title-link" onClick={() => onOpen(obstacle)}>{obstacle.title}</button>,
     },
     {

@@ -86,7 +86,7 @@ export function MarkBlockedDialog({ token, target, onClose, onSaved, types = TYP
             {SEVERITIES.map((value) => <MenuItem key={value} value={value}>{tr(severityLabels[value])}</MenuItem>)}
           </TextField>
           <FormError failure={error} />
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             <Button variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
             <Button type="submit" disabled={saving || !ready}>{tr('Mark as blocked')}</Button>
           </Stack>

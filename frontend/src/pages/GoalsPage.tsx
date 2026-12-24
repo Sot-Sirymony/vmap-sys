@@ -4,7 +4,6 @@ import { listObstacles } from '../api/obstacleApi';
 import { listTasks } from '../api/taskApi';
 import { BlockerRollupLink, blockerRollupText } from '../components/coaching/BlockerRollupLink';
 import { computeBlockerRollup, rollupFor, type BlockerCount } from '../utils/blockerRollup';
-import { OutcomeOnlyHint } from '../components/coaching/OutcomeOnlyHint';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Rocket, TriangleAlert } from 'lucide-react';
 import { GoalsIcon } from '../components/common/concept-icons';
@@ -15,7 +14,6 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import Tooltip from '@mui/material/Tooltip';
 import Select from '@mui/material/Select';
@@ -29,8 +27,7 @@ import { DataTable, type DataTableColumn, type PhoneCardTools } from '../compone
 import { PhoneCard } from '../components/common/PhoneCard';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
-import { Field } from '../components/common/Field';
-import { Input } from '../components/common/Input';
+import { GoalFormFields, goalFormValues, NEW_GOAL } from '../components/forms/GoalFormFields';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
@@ -44,19 +41,19 @@ import { GoalSynergyDialog } from '../components/common/GoalSynergyDialog';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
-import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { useListAddress } from '../hooks/useListAddress';
+import { useFormValues } from '../hooks/useFormValues';
 import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import type { Dream, Goal, GoalRequest, Priority, ScheduleMode, VisionArea, WorkStatus } from '../types/vision';
+import type { Dream, Goal, GoalRequest, Priority, VisionArea, WorkStatus } from '../types/vision';
+import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
 import { nudgeContributionForGoal } from '../utils/contributionNudge';
 import { goalRequest } from '../utils/entityRequests';
-import { priorityLabels, scheduleModeLabels } from '../utils/enumLabels';
+import { priorityLabels } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
 import { idOf, isDate, isFlag, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
@@ -102,21 +99,8 @@ export function GoalsPage() {
   const [stepCounts, setStepCounts] = useState<Map<number, number>>(new Map());
   // V66 (GS-FR-05): completed steps per goal, for "x of y steps".
   const [stepsDone, setStepsDone] = useState<Map<number, number>>(new Map());
-  // V66 (GS-FR-05): the goal's life area; blank uses the dream's.
-  const [goalAreaId, setGoalAreaId] = useState('');
-  const [dreamId, setDreamId] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [successCriteria, setSuccessCriteria] = useState('');
-  const [priority, setPriority] = useState<Priority>('HIGH');
-  const [letterRank, setLetterRank] = useState('');
-  const [targetDate, setTargetDate] = useState('');
-  // V72.1 (FR-72.1-35): optional start date.
-  const [startDate, setStartDate] = useState('');
-  const [status, setStatus] = useState<WorkStatus>('NOT_STARTED');
-  const [moonshot, setMoonshot] = useState(false);
-  const [moonshotVision, setMoonshotVision] = useState('');
-  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('BOTTOM_UP');
+  // V99: the fields live in GoalFormFields; the values stay here.
+  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_GOAL);
   // In the address, not component state: the dashboard links straight into a
   // filtered view, and a filtered list stays shareable and bookmarkable.
   // The target-date range (BRD C-6) is inclusive on both ends; either bound may be
@@ -149,7 +133,7 @@ export function GoalsPage() {
     }
     const parent = searchParams.get('parent');
     if (parent) {
-      setDreamId(parent);
+      changeForm({ dreamId: parent });
     }
     setAutoOpenCreate(true);
     const next = new URLSearchParams(searchParams);
@@ -167,7 +151,7 @@ export function GoalsPage() {
     void Promise.all([listDreams(token), listVisionAreas(token)]).then(([dreamData, areaData]) => {
       setDreams(dreamData.filter((dream) => dream.status !== 'ARCHIVED'));
       setVisionAreas(areaData);
-      setDreamId((current) => current || String(dreamData[0]?.id ?? ''));
+      setForm((current) => ({ ...current, dreamId: current.dreamId || String(dreamData[0]?.id ?? '') }));
       setQuickParentId((current) => current || String(dreamData[0]?.id ?? ''));
     });
     void listSteps(token).then((steps) => {
@@ -196,7 +180,7 @@ export function GoalsPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!dreamId) {
+    if (!form.dreamId) {
       crud.form.setFailure(fieldFailure({ dreamId: tr('Choose one from the list.') }));
       return false;
     }
@@ -205,30 +189,18 @@ export function GoalsPage() {
     const editingId = crud.editingId;
     const previousStatus = editingId != null ? crud.items.find((item) => item.id === editingId)?.status : undefined;
     const success = await crud.save({
-      dreamId: Number(dreamId),
-      title,
-      description,
-      successCriteria,
-      priority,
-      letterRank: letterRank || undefined,
-      startDate: startDate || null,
-      targetDate: targetDate || undefined,
-      status,
-      moonshot,
-      moonshotVision: moonshot ? moonshotVision : undefined,
-      scheduleMode,
-      visionAreaId: goalAreaId ? Number(goalAreaId) : undefined,
+      ...form,
+      dreamId: Number(form.dreamId),
+      letterRank: form.letterRank || undefined,
+      startDate: form.startDate || null,
+      targetDate: form.targetDate || undefined,
+      moonshotVision: form.moonshot ? form.moonshotVision : undefined,
+      visionAreaId: form.visionAreaId ? Number(form.visionAreaId) : undefined,
     });
     if (success) {
-      setGoalAreaId('');
-      setTitle('');
-      setDescription('');
-      setSuccessCriteria('');
-      setLetterRank('');
-      setMoonshot(false);
-      setMoonshotVision('');
-      setScheduleMode('BOTTOM_UP');
-      if (token && editingId != null && previousStatus !== 'COMPLETED' && status === 'COMPLETED') {
+      // The next one starts with the same dream, date and priority; the fields behind More details start again.
+      setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
+      if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
         void nudgeContributionForGoal({ token, goalId: editingId, showToast, navigate });
       }
     }
@@ -237,35 +209,12 @@ export function GoalsPage() {
 
   function startEdit(goal: Goal) {
     crud.startEdit(goal.id);
-    setDreamId(String(goal.dreamId));
-    setGoalAreaId(goal.visionAreaId ? String(goal.visionAreaId) : '');
-    setTitle(goal.title);
-    setDescription(goal.description ?? '');
-    setSuccessCriteria(goal.successCriteria ?? '');
-    setPriority(goal.priority);
-    setLetterRank(goal.letterRank ?? '');
-    setTargetDate(goal.targetDate ?? '');
-    setStartDate(goal.startDate ?? '');
-    setStatus(goal.status);
-    setMoonshot(goal.moonshot);
-    setMoonshotVision(goal.moonshotVision ?? '');
-    setScheduleMode(goal.scheduleMode);
+    setForm(goalFormValues(goal));
   }
 
   function cancelEdit() {
     crud.cancelEdit();
-    setGoalAreaId('');
-    setTitle('');
-    setDescription('');
-    setSuccessCriteria('');
-    setPriority('HIGH');
-    setLetterRank('');
-    setTargetDate('');
-    setStartDate('');
-    setStatus('NOT_STARTED');
-    setMoonshot(false);
-    setMoonshotVision('');
-    setScheduleMode('BOTTOM_UP');
+    setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId }));
   }
 
   // Drag-and-drop reorder (List view only, see DataTableReorder): siblings
@@ -351,7 +300,7 @@ export function GoalsPage() {
   // hint of which dream the next goal belongs under.
   function openCreateGoal() {
     if (filterDreamId) {
-      setDreamId(filterDreamId);
+      changeForm({ dreamId: filterDreamId });
     }
     setCreateOpen(true);
   }
@@ -608,117 +557,6 @@ export function GoalsPage() {
     },
   ];
 
-  const formFields = (
-    <>
-      <Field name="dreamId">
-        {tr('Dream')}
-        <FormControl fullWidth size="small" required>
-          <Select SelectDisplayProps={{ 'aria-label': "Dream" }} value={dreamId} onChange={(event) => setDreamId(event.target.value)}>
-            {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="visionAreaId">
-        {tr('Life area')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Life area') }} displayEmpty value={goalAreaId} onChange={(event) => setGoalAreaId(event.target.value)}>
-            <MenuItem value="">{tr('Same as the dream')}</MenuItem>
-            {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="title">
-        {tr('Title')}
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </Field>
-      <Field name="priority">
-        {tr('Priority')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
-            <MenuItem value="LOW">{tr('Low')}</MenuItem>
-            <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-            <MenuItem value="HIGH">{tr('High')}</MenuItem>
-            <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="letterRank">
-        {tr('Rank')}
-        <Input
-          value={letterRank}
-          onChange={(event) => setLetterRank(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))}
-          placeholder={tr('e.g. A')}
-          maxLength={1}
-        />
-        <span className="field-hint">
-          {tr('Optional. A, B, C… — assigned after listing everything, to mark which goals under this dream come first. Ties are fine; nothing enforces a unique order.')}
-        </span>
-      </Field>
-      <Field name="status">
-        {tr('Status')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as WorkStatus)}>
-            <MenuItem value="NOT_STARTED">{tr('Not Started')}</MenuItem>
-            <MenuItem value="IN_PROGRESS">{tr('In Progress')}</MenuItem>
-            <MenuItem value="WAITING">{tr('Waiting')}</MenuItem>
-            <MenuItem value="BLOCKED">{tr('Blocked')}</MenuItem>
-            <MenuItem value="PAUSED">{tr('Paused')}</MenuItem>
-            <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="startDate">
-        {tr('Start Date')}
-        <Input type="date" value={startDate} max={targetDate || undefined}
-          onChange={(event) => setStartDate(event.target.value)} />
-      </Field>
-      <Field name="targetDate">
-        {tr('Target Date')}
-        <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
-      </Field>
-      {/* V17 BL-FR-12, BL-FR-13: the goal is the result only. */}
-      <OutcomeOnlyHint level="goal" texts={[title, description, successCriteria]}
-        recordKey={crud.editingId != null ? `goal-${crud.editingId}` : undefined} />
-      <Field name="successCriteria" className="field-full">
-        {tr("How you'll know it's done")}
-        <Textarea value={successCriteria} onChange={(event) => setSuccessCriteria(event.target.value)} />
-      </Field>
-      <label className="field-full">
-        <span className="inline-meta">
-          <Checkbox checked={moonshot} onChange={(event) => setMoonshot(event.target.checked)} />
-          {tr('Moonshot goal')}
-        </span>
-      </label>
-      {moonshot && (
-        <Field name="moonshotVision" className="field-full">
-          {tr('Moonshot vision')}
-          <Textarea value={moonshotVision} onChange={(event) => setMoonshotVision(event.target.value)} />
-          <span className="field-hint">
-            {tr('If resources were no limit, what would the ideal result look like? Aim beyond what feels achievable — this is aspirational only and never changes the goal\'s progress or completion.')}
-          </span>
-        </Field>
-      )}
-      <Field name="scheduleMode" className="field-full">
-        {tr('Target date scheduling')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Target date scheduling' }} value={scheduleMode} onChange={(event) => setScheduleMode(event.target.value as ScheduleMode)}>
-            <MenuItem value="BOTTOM_UP">{scheduleModeLabels.BOTTOM_UP}</MenuItem>
-            <MenuItem value="TOP_DOWN_FIXED">{scheduleModeLabels.TOP_DOWN_FIXED}</MenuItem>
-          </Select>
-        </FormControl>
-        <span className="field-hint">
-          {scheduleMode === 'BOTTOM_UP'
-            ? "This goal's target date must be on or after its steps' target dates — set from the bottom up."
-            : tr('A real external deadline that cannot move. Steps running past it are flagged, not blocked.')}
-        </span>
-      </Field>
-      <Field name="description" className="field-full">
-        Description
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </Field>
-    </>
-  );
-
   return (
     <PageSection
       title={tr('Goals')}
@@ -749,7 +587,7 @@ export function GoalsPage() {
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
       >
-        {formFields}
+        <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
       </CrudModalForm>
       {synergyGoal && token && (
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />

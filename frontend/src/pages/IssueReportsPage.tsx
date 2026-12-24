@@ -391,7 +391,7 @@ function TriageModal({ report, onClose, onSaved }: { report: IssueReport; onClos
           )}
         </label>
         <FormError failure={error} />
-        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }} className="field-full">
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }} className="field-full dialog-actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
           <Button type="submit" disabled={saving}>{saving ? tr('Saving…') : tr('Save')}</Button>
         </Stack>
