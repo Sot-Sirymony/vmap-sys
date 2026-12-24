@@ -2128,6 +2128,8 @@ button:focus-visible,
 }
 
 .form-error {
+  /* Brought into view together with the buttons below it. */
+  scroll-margin-bottom: 6rem;
   /* A fixed bar of buttons wraps, so the message has its own line above them. */
   flex: 1 1 100%;
   min-width: 0;

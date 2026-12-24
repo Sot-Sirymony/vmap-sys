@@ -17,6 +17,31 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 94.0.0 — Errors shown in the dialog they belong to (built on mony69-agent-1; awaiting UAT and Khmer review)
+
+Implements [BRD 94.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v94.0.0.md) on the answers to D-94-1 to D-94-6
+(all option A). No new library and no migration.
+
+- **Phase 2, shared parts (FR-94-06 to FR-94-23, FR-94-31 to FR-94-33):** a refused save says in the form what is wrong:
+  one message above the buttons, and one under each field that needs a change, with the first of them in focus. Sentences
+  such as "Use at most 220 characters." replace the server's own words, in English and Khmer. The server adds `rule`, `min`
+  and `max` to each entry of `errors`; this is an addition, so the upgrade baseline `openapi.json` is regenerated. While a
+  request runs, the window cannot be closed and a second press sends nothing; after 30 seconds it can be closed again.
+- **Phase 3, the nine main pages (A-1 to A-9):** the form keeps its error, the page keeps only the errors of loading its
+  list, with **Retry**. A save that worked while the list could not be read again closes the form and reports the save.
+- **Phase 4, questions (FR-94-24 to FR-94-30, B-1 to B-5):** archive and delete questions wait for the answer and show a
+  refusal themselves. Bulk actions say "3 of 5 archived.", list what failed and why, and **Try again** repeats only those.
+- **Phase 5, all other dialogs (A-10 to A-13, B-6 to B-17, C-1, group D):** reports, Streamline, habits, Today, strengths,
+  connected apps, plan undo, issue reports and "What is blocking this task?" follow the same rule and one look. Also
+  covered, though not in the BRD's list: archiving a step with its partner, "What changed?", moving the dream's date in
+  Build my plan, moving a whole step or goal on the timeline, discarding a draft plan and deleting behaviour check data.
+- **Phase 6:** the rule in DESIGN.md, `src/test/dialogErrorsList.test.ts` (a dialog that is not listed fails the check),
+  `e2e/dialogErrorsV94.e2e.ts`, `docs/UAT_V94.md` and Khmer drafts in `docs/km-review-v94.csv`, which also lists the
+  server messages that have no Khmer text.
+- **Not changed:** questions the browser itself asks (`window.confirm`), and the phone sheets for moving a card.
+
+---
+
 ## 93.0.0 — Passwordless email sign-in (phases 2 to 6 built and verified; phase 1 mail, phase 7 roll-out and UAT to do)
 
 Implements [BRD 93.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v93.0.0.md) on the answers to D-93-1 to D-93-9
