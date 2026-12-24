@@ -20,7 +20,8 @@
 >
 > **V97** is a draft. **V98**, **V99** and **V100** are approved but not built. V101 needs none of them; see section 9.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v101.0.0 · **Status:** Draft; decisions D-101-1 to D-101-5 are open ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v101.0.0 · **Status:** Decisions D-101-1 to D-101-5 answered by
+> the product owner (each with option A, 24 Dec 2026); not built, waiting for the product owner's go-ahead ·
 > **Date:** 24 Dec 2026
 
 ---
@@ -49,7 +50,7 @@
 
 "After" is what the requirements ask for. It was not tried in the browser.
 
-**Recommendation:** approve option A for every decision. Phase 2 (names and keyboard) is small and helps on every page.
+**The product owner chose option A for every decision on 24 Dec 2026.** Phase 2 (names and keyboard) is small and helps on every page.
 
 **The advice of V100 still stands, more strongly:** this is the fifth document in a row without building. The findings are
 getting smaller, and the approved versions will change many of the pages checked here. Please **build V100 phase 2 and
@@ -172,11 +173,11 @@ covered by V98 (S-5).
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-101-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only names and keyboard (phase 2) and the two defects of the Daily Log. | **A** | Open |
-| D-101-2 | May the title of a dream, goal, step or task stand in the browser tab? | **A.** Yes: "Prepare one concept note \| Vision Map". **B.** No: only "Goal \| Vision Map". | **A**: it is what people look for. On a shared computer others can read it in the history, so partners, journals and logs never show a title | Open |
-| D-101-3 | How does the Daily Log open? | **A.** The next step not yet done is open; the others show one line and open with a press. **B.** All open, as today, but with one blue button. | **A** | Open |
-| D-101-4 | When does Reflect open by itself? | **A.** From 5 p.m. in the person's time zone, or when all other steps are done. **B.** As soon as the steps before it are done. | **A**: "Did I live it out today?" makes no sense at 8 in the morning. It can always be opened by hand | Open |
-| D-101-5 | How far is the tree open on the first visit to a dream? | **A.** Up to 15 tasks: all open. More: goals and steps, tasks closed with their number. **B.** Always all open, as today. | **A**: the plan fits on one or two screens. After that the tree remembers each person's choice, as today | Open |
+| D-101-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only names and keyboard (phase 2) and the two defects of the Daily Log. | **A** | **A** (recommended; chosen by the product owner) |
+| D-101-2 | May the title of a dream, goal, step or task stand in the browser tab? | **A.** Yes: "Prepare one concept note \| Vision Map". **B.** No: only "Goal \| Vision Map". | **A**: it is what people look for. On a shared computer others can read it in the history, so partners, journals and logs never show a title | **A** (recommended; chosen by the product owner) |
+| D-101-3 | How does the Daily Log open? | **A.** The next step not yet done is open; the others show one line and open with a press. **B.** All open, as today, but with one blue button. | **A** | **A** (recommended; chosen by the product owner) |
+| D-101-4 | When does Reflect open by itself? | **A.** From 5 p.m. in the person's time zone, or when all other steps are done. **B.** As soon as the steps before it are done. | **A**: "Did I live it out today?" makes no sense at 8 in the morning. It can always be opened by hand | **A** (recommended; chosen by the product owner) |
+| D-101-5 | How far is the tree open on the first visit to a dream? | **A.** Up to 15 tasks: all open. More: goals and steps, tasks closed with their number. **B.** Always all open, as today. | **A**: the plan fits on one or two screens. After that the tree remembers each person's choice, as today | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -359,4 +360,4 @@ V97 is small and fits anywhere after its decisions.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-101-1 to D-101-5: open | |
+| | Product owner | D-101-1 to D-101-5: option A; building not started yet | 24 Dec 2026 |
