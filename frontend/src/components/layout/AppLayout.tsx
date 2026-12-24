@@ -35,6 +35,7 @@ function NavAttentionLoader() {
 }
 
 export function AppLayout() {
+  const { restoring } = useAuth();
   return (
     <BannerProvider>
     <NextActionPromptProvider>
@@ -57,7 +58,8 @@ export function AppLayout() {
             <Box component="main" className="page-shell" sx={{ flexGrow: 1 }}>
               {/* V100 (BR-100-1): the menu and top bar stay while a page loads, and when it fails. */}
               <PageErrorBoundary>
-                <Suspense fallback={<Loading />}><Outlet /></Suspense>
+                {/* V100 (FR-100-17): no page before the session is renewed; its questions would be refused. */}
+                {restoring ? <Loading /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}
               </PageErrorBoundary>
             </Box>
           </Box>

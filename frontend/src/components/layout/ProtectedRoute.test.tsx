@@ -18,6 +18,13 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('Login Page')).toBeInTheDocument();
   });
 
+  it('V100 (FR-100-17): with frameFirst the frame shows while the session is renewed', () => {
+    localStorage.setItem('visionMappingAuth', JSON.stringify({ refreshToken: 'refresh-1', user: USER }));
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => undefined));
+    renderRoute(<ProtectedRoute frameFirst />);
+    expect(screen.getByText('Protected Page')).toBeInTheDocument();
+  });
+
   it('waits for a stored session to be renewed, then renders the child route', async () => {
     localStorage.setItem('visionMappingAuth', JSON.stringify({ refreshToken: 'refresh-1', user: USER }));
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
@@ -33,13 +40,13 @@ describe('ProtectedRoute', () => {
   });
 });
 
-function renderRoute() {
+function renderRoute(route = <ProtectedRoute />) {
   render(
     <AuthProvider>
       <MemoryRouter initialEntries={['/protected']}>
         <Routes>
           <Route path="/login" element={<div>Login Page</div>} />
-          <Route element={<ProtectedRoute />}>
+          <Route element={route}>
             <Route path="/protected" element={<div>Protected Page</div>} />
           </Route>
         </Routes>

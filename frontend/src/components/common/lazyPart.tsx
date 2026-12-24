@@ -1,4 +1,4 @@
-import { lazy, type ComponentProps, type ComponentType } from 'react';
+import { lazy, useState, type ComponentProps, type ComponentType } from 'react';
 
 /** V100 (FR-100-01): the file of a page or part could not be loaded, as opposed to an error while drawing it. */
 export class FileLoadError extends Error {
@@ -22,8 +22,15 @@ export function allowNewAttempt() {
  */
 // `any` as in React's own lazy(): the props are those of whichever component is loaded.
 export function lazyPart<C extends ComponentType<any>>(load: () => Promise<{ default: C }>) {
+  /** The part itself, once its file is there. */
+  let loaded: C | null = null;
+  const fetchPart = () => load().then((file) => {
+    loaded = file.default;
+    return file;
+  });
+
   function attempt() {
-    const state = { round, failed: false, Part: lazy(() => load().catch((error: unknown) => {
+    const state = { round, failed: false, Part: lazy(() => fetchPart().catch((error: unknown) => {
       state.failed = true;
       throw new FileLoadError(error);
     })) };
@@ -31,11 +38,16 @@ export function lazyPart<C extends ComponentType<any>>(load: () => Promise<{ def
   }
   let current = attempt();
 
-  return function LazyPart(props: ComponentProps<C>) {
+  function LazyPart(props: ComponentProps<C>) {
     if (current.failed && current.round !== round) {
       current = attempt();
     }
-    const { Part } = current;
+    // V100 (FR-100-17): a file that is already there is drawn at once. Through lazy() React would first show the loading
+    // sign, and then keep it for 300 ms. Decided once for each time the part opens, so that it never starts afresh.
+    const [Part] = useState<ComponentType<any>>(() => loaded ?? current.Part);
     return <Part {...props} />;
-  };
+  }
+  /** V100 (FR-100-16): fetches the file in advance. A failure is left for when the part is opened. */
+  LazyPart.preload = () => fetchPart().then(() => undefined, () => undefined);
+  return LazyPart;
 }
