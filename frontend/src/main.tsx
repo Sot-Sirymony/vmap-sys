@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeModeProvider } from './context/ThemeModeContext';
 import { I18nProvider } from './i18n/I18nContext';
@@ -15,6 +16,7 @@ import './styles/global.css';
 // localStorage until somebody signs in.
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
+    <AppErrorBoundary>
     <AuthProvider>
       <ThemeModeProvider>
         <I18nProvider>
@@ -26,5 +28,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </I18nProvider>
       </ThemeModeProvider>
     </AuthProvider>
+    </AppErrorBoundary>
   </React.StrictMode>,
 );

@@ -8023,4 +8023,17 @@ export const km: Record<string, string> = {
   'Archive this vision area?': 'ទុកផ្នែកចក្ខុវិស័យនេះក្នុងបណ្ណសារឬ?',
   'Archive this record? You can bring it back later with "Show archived".': 'ទុកកំណត់ត្រានេះក្នុងបណ្ណសារឬ? អ្នកអាចយកវាមកវិញពេលក្រោយតាម «បង្ហាញអ្វីដែលក្នុងបណ្ណសារ»។',
   'Permanently delete this record and everything under it? This cannot be undone.': 'លុបកំណត់ត្រានេះ និងអ្វីៗទាំងអស់ក្រោមវាជាអចិន្ត្រៃយ៍ឬ? មិនអាចត្រឡប់វិញបានទេ។',
+  // V100 (BRD V100.0.0): an app people can rely on (docs/km-review-v100.csv).
+  'This page could not be opened': 'មិនអាចបើកទំព័រនេះបានទេ',
+  'You are offline. This page opens when the connection is back.': 'អ្នកគ្មានអ៊ីនធឺណិតទេ។ ទំព័រនេះនឹងបើកនៅពេលមានអ៊ីនធឺណិតវិញ។',
+  'The connection was lost. Your saved work is safe.': 'អ៊ីនធឺណិតបានដាច់។ ការងារដែលអ្នកបានរក្សាទុកនៅមានសុវត្ថិភាព។',
+  'A new version is ready. Update to open this page.': 'កំណែថ្មីរួចរាល់ហើយ។ សូមធ្វើបច្ចុប្បន្នភាព ដើម្បីបើកទំព័រនេះ។',
+  'Its file could not be loaded. Your saved work is safe.': 'មិនអាចផ្ទុកឯកសាររបស់ទំព័រនេះបានទេ។ ការងារដែលអ្នកបានរក្សាទុកនៅមានសុវត្ថិភាព។',
+  'Something went wrong on this page': 'មានបញ្ហាកើតឡើងនៅលើទំព័រនេះ',
+  'Your saved work is safe.': 'ការងារដែលអ្នកបានរក្សាទុកនៅមានសុវត្ថិភាព។',
+  'This part could not be shown.': 'មិនអាចបង្ហាញផ្នែកនេះបានទេ។',
+  'Vision Map could not be shown': 'មិនអាចបង្ហាញ Vision Map បានទេ',
+  'Reload': 'ផ្ទុកឡើងវិញ',
+  'A new version is ready': 'កំណែថ្មីរួចរាល់ហើយ',
+  'Text you have not saved will be lost. Update now?': 'អត្ថបទដែលមិនទាន់រក្សាទុកនឹងបាត់បង់។ ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះឬ?',
 };

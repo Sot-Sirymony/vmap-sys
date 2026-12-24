@@ -8,6 +8,7 @@ import IconButton from '@mui/material/IconButton';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { PartErrorBoundary } from './PartErrorBoundary';
 
 type ModalProps = {
   title: string;
@@ -66,7 +67,7 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
         </IconButton>
       </DialogTitle>
       {/* A long sheet with no field inside still scrolls from the keyboard. */}
-      <DialogContent ref={setContent} tabIndex={scrolls ? 0 : undefined}>{children}</DialogContent>
+      <DialogContent ref={setContent} tabIndex={scrolls ? 0 : undefined}><PartErrorBoundary>{children}</PartErrorBoundary></DialogContent>
       {footer && (
         <DialogActions data-testid="modal-footer"
           sx={{

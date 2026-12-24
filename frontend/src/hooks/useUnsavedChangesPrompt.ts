@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { claimUnsaved } from '../utils/unsavedWork';
 
 /**
  * V51 FR-51-12, NFR-51-02: while `dirty`, closing or reloading the tab asks
@@ -31,7 +32,10 @@ export function useUnsavedChangesPrompt(dirty: boolean, message: string) {
     }
     window.addEventListener('beforeunload', beforeUnload);
     document.addEventListener('click', click, true);
+    // V100 (BR-100-2): a new release does not reload the page either.
+    const endClaim = claimUnsaved(() => state.current.dirty);
     return () => {
+      endClaim();
       window.removeEventListener('beforeunload', beforeUnload);
       document.removeEventListener('click', click, true);
     };
