@@ -18,7 +18,8 @@
 >
 > **V97** is a draft. **V98** to **V101** are approved but not built. V102 needs none of them; see section 9.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v102.0.0 · **Status:** Draft; decisions D-102-1 to D-102-5 are open ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v102.0.0 · **Status:** Decisions D-102-1 to D-102-5 answered by
+> the product owner (each with option A, 24 Dec 2026); phase 2 (Restore) approved for building ·
 > **Date:** 24 Dec 2026
 
 ---
@@ -48,8 +49,7 @@ they are still archived, and can be restored one by one.
 
 "After" is what the requirements ask for. It was not tried in the browser.
 
-**Recommendation:** approve option A for every decision, and **let phase 2 (Restore) be built now**, together with the
-blank page of V100. Both can cost people their trust in VMS.
+**The product owner chose option A for every decision on 24 Dec 2026** and gave the go-ahead for phase 2 (Restore).
 
 **About further documents:** V98 to V102 now hold 26 decisions and 14 building phases. V102 is meant as the **last one before
 building**. It is advised not to write a V103 before phase 2 of V100, V101 and V102 is in use.
@@ -190,11 +190,11 @@ cannot see these rules.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-102-1 | How much of this to build? | **A.** All, in three building phases, with Restore first. **B.** Only Restore and Undo (phase 2). | **A** | Open |
-| D-102-2 | What does Restore bring back? | **A.** The record and all that was archived **with** it. Records archived on their own before stay archived. **B.** The record and everything under it, also what was archived earlier. | **A**: exactly the state before | Open |
-| D-102-3 | And records archived before V102? | **A.** VMS asks: "2 steps and 6 tasks under this goal are archived too. Restore them as well?" **B.** Only the record, as today. | **A**: nobody can know which belong together, so the person decides | Open |
-| D-102-4 | How is the Dashboard shortened? | **A.** First screen as today with a "Needs attention" block; below it three folded topics: **Progress**, **Habits and growth**, **Plan quality**. Nothing is removed except the second trend chart. **B.** All stays open, in a better order. | **A** | Open |
-| D-102-5 | Which progress chart stays? | **A.** "Progress" with steps and tasks done for each week. **B.** "Progress trend", with its rule corrected to all open and finished tasks. | **A**: it answers "am I moving?", and its rule is easy to explain | Open |
+| D-102-1 | How much of this to build? | **A.** All, in three building phases, with Restore first. **B.** Only Restore and Undo (phase 2). | **A** | **A** (recommended; chosen by the product owner) |
+| D-102-2 | What does Restore bring back? | **A.** The record and all that was archived **with** it. Records archived on their own before stay archived. **B.** The record and everything under it, also what was archived earlier. | **A**: exactly the state before | **A** (recommended; chosen by the product owner) |
+| D-102-3 | And records archived before V102? | **A.** VMS asks: "2 steps and 6 tasks under this goal are archived too. Restore them as well?" **B.** Only the record, as today. | **A**: nobody can know which belong together, so the person decides | **A** (recommended; chosen by the product owner) |
+| D-102-4 | How is the Dashboard shortened? | **A.** First screen as today with a "Needs attention" block; below it three folded topics: **Progress**, **Habits and growth**, **Plan quality**. Nothing is removed except the second trend chart. **B.** All stays open, in a better order. | **A** | **A** (recommended; chosen by the product owner) |
+| D-102-5 | Which progress chart stays? | **A.** "Progress" with steps and tasks done for each week. **B.** "Progress trend", with its rule corrected to all open and finished tasks. | **A**: it answers "am I moving?", and its rule is easy to explain | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -391,4 +391,4 @@ V97 is small and fits anywhere after its decisions. After order 3 a short round 
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-102-1 to D-102-5: open | |
+| | Product owner | D-102-1 to D-102-5: option A; phase 2 may be built | 24 Dec 2026 |
