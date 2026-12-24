@@ -210,7 +210,7 @@ export function StreamlineGround({ token, review, readOnly, onReview, onFinished
             <TextField multiline minRows={2} label={tr('Reason (at least 10 characters)')} value={skipReason}
               onChange={(event) => setSkipReason(event.target.value)} autoFocus />
             <FormError failure={skipAction.failure} slow={skipAction.slow} />
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box className="dialog-actions" sx={{ display: 'flex', gap: 1 }}>
               <Button type="submit" disabled={skipAction.running || skipReason.trim().length < 10}>{tr('Skip Boil it down')}</Button>
               <Button variant="secondary" disabled={skipAction.locked} onClick={closeSkip}>{tr('Cancel')}</Button>
             </Box>
@@ -444,7 +444,7 @@ function TestDialog({ option, review, onClose, onTest }: {
           </TextField>
         )}
         <FormError failure={action.failure} slow={action.slow} />
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box className="dialog-actions" sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={action.running || !dueDate}>{tr('Add the trial')}</Button>
           <Button variant="secondary" disabled={action.locked} onClick={onClose}>{tr('Cancel')}</Button>
         </Box>

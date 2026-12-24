@@ -120,11 +120,11 @@
   --text-faint: #57606A;         /* codes, empty-state hints — grey-700 (FR-26.4/FR-44) */
   /* FR-43: informational banners now use the info ramp's documented roles —
      lighter as the wash, light as the rule, darker as the text (10.81:1). */
-  --info-bg: #CAFDF5;            /* informational banners / coaching panels */
+  --info-bg: #CAFDF5;            /* informational banners */
   --info-border: #61F3F3;
   --info-text: #003768;
   --info-strong: #006C9C;
-  --done-text: #065E49;          /* answered coaching questions — success.darker, AA on --info-bg */
+  --done-text: #065E49;          /* answered coaching questions — success.darker, AA on the surface */
   --danger-bg: #FFE9D5;          /* error.lighter */
   /* Progress colours (Vision Map): the status palette's Fluent hues, so a
      finished bar is the same green as a Completed badge. -text variants are
@@ -137,7 +137,7 @@
   --progress-mid-text: #7A4100;  /* warning.darker: amber text needs it for 4.5:1 */
   --progress-high-text: #0B5A9E;
   --progress-done-text: #0B5E0B;
-  --hint: #0d7d70;               /* field hints */
+  --hint: var(--muted-foreground); /* field hints: muted, in every mode (V99 FR-99-24) */
   --moonshot-fg: #6b21a8;        /* moonshot text; light-legible violet */
   /* FR-47 — the palette as plain CSS variables, for styles that cannot reach
      into theme.ts (hand-written CSS, and components ported from a design that
@@ -338,7 +338,6 @@
   --progress-mid-text: #f5d38a;
   --progress-high-text: #9ec9ec;
   --progress-done-text: #a4d7a6;
-  --hint: #6ccdc2;
   --moonshot-fg: #cdbce6;
   /* BRD 25 V25 tokens, dark values — generated from design/tokens.ts. */
   --surface-raised: #1E2228;
@@ -763,7 +762,6 @@
   --info-text: #00265e;
   --info-strong: #00378a;
   --danger-bg: #fdeceb;
-  --hint: #00504a;
   --moonshot-fg: #4a1173;
 }
 
@@ -795,7 +793,6 @@
   --info-text: #cbe6f9;
   --info-strong: #7cc0f0;
   --danger-bg: #2e0b0d;
-  --hint: #7fe0d5;
   --moonshot-fg: #dcc9f5;
 }
 
@@ -2564,8 +2561,9 @@ button:focus-visible,
 
 /* FR-22.4 one required-field standard: any control carrying the required
    attribute (or MUI's aria-required) gets a quiet "Required" caption — no
-   per-form markup needed. */
-.form-grid > label:has([required], [aria-required='true'])::after {
+   per-form markup needed. A field with something of its own below it stands in a slot (V99). */
+.form-grid > label:has([required], [aria-required='true'])::after,
+.form-grid > .field-slot > label:has([required], [aria-required='true'])::after {
   content: 'Required';
   font-size: var(--font-caption);
   font-weight: 400;
@@ -2625,10 +2623,10 @@ button:focus-visible,
   max-width: 440px;
 }
 
+/* V99 (FR-99-25): a helper box is quiet: the surface colour and a thin line. */
 .coaching-panel {
-  background: var(--info-bg);
-  border: 1px solid var(--info-border);
-  border-left: 4px solid #3b82f6;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 14px 16px;
 }
@@ -2636,7 +2634,7 @@ button:focus-visible,
 .coaching-panel strong {
   display: block;
   margin-bottom: 4px;
-  color: var(--info-text);
+  color: var(--foreground);
 }
 
 .coaching-panel p {
@@ -2663,7 +2661,68 @@ button:focus-visible,
 .coaching-panel li.coaching-item-done {
   color: var(--done-text);
   text-decoration: line-through;
-  text-decoration-color: #86efac;
+}
+
+/* V99 (FR-99-08): the question a dream field answers, below that field. */
+.clarity-question {
+  margin: 4px 0 0;
+  font-size: var(--font-meta);
+  color: var(--hint);
+}
+
+.clarity-question--answered {
+  color: var(--done-text);
+}
+
+.form-grid p.field-hint {
+  margin-bottom: 0;
+}
+
+/* V99 (FR-99-01, FR-99-02): the buttons of a form, with its error above them,
+   in the window's own bar under the scrolling fields. */
+.form-actions {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.form-actions .form-error {
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+/* The same for the other dialogs: their buttons stay at the bottom edge while
+   the content scrolls behind them, and never cover the field with the focus. */
+.MuiDialogContent-root .dialog-actions,
+.MuiDrawer-paper .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 8px;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border);
+}
+
+.MuiDialogContent-root:has(.dialog-actions),
+.MuiDrawer-paper:has(.dialog-actions) {
+  scroll-padding-bottom: 8rem;
+}
+
+/* V99 (FR-99-09): the helpers of a message in one line; it scrolls inside its own frame when they do not fit. */
+.helper-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  /* Room for the focus ring inside the frame. */
+  margin: -4px;
+  padding: 4px;
+}
+
+.helper-line > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .coaching-panel.step-needs-tasks {
@@ -3188,7 +3247,7 @@ button:focus-visible,
   .metric-grid,
   .two-column,
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -3784,9 +3843,9 @@ button:focus-visible,
 }
 
 .map-nudge--strong {
-  color: var(--info-text);
-  background: var(--info-bg);
-  border: 1px solid var(--info-border);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
 .map-nudge--strong svg {
@@ -5065,7 +5124,7 @@ button:focus-visible,
   justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
-  border-left-color: var(--palette-warning-main);
+  border-color: var(--palette-warning-main);
 }
 
 .outcome-only-hint .limit-note p {
@@ -6226,16 +6285,16 @@ h4 {
   gap: 8px;
   margin: 4px 0;
   padding: 8px 10px;
-  border: 1px solid var(--info-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--info-bg);
+  background: var(--card);
 }
 
 .map-add-many > p {
   flex: 1 1 100%;
   margin: 0;
   font-weight: 600;
-  color: var(--info-text);
+  color: var(--foreground);
 }
 
 .map-add-many-list {

@@ -80,7 +80,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
           <Typography variant="body2">{tr('A book, course, tool, process or other resource. It opens the resource form.')}</Typography>
         )}
         <FormError failure={error} />
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Box className="dialog-actions" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Button type="submit" disabled={saving || (kind === 'PERSON' && !name.trim())}>
             {kind === 'PERSON' ? (saving ? tr('Saving…') : tr('Add')) : tr('Continue')}
           </Button>

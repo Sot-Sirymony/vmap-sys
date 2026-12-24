@@ -197,7 +197,7 @@ export function RoleEditor({ token, role, roles, catalogue, onSave, onClose }: R
             required fullWidth slotProps={{ htmlInput: { maxLength: MAX_REASON } }}
             helperText={tr('{min} to {max} characters. Kept in the security log.', { min: MIN_REASON, max: MAX_REASON })} />
           <FormError failure={error} />
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr('Cancel')}</Button>
             <Button type="submit" disabled={busy || name.trim().length < 3 || reason.trim().length < MIN_REASON || (Boolean(role) && !change && name === role?.name && description === (role?.description ?? ''))}>
               {busy ? tr('Saving...') : role ? tr('Save role') : tr('Create role')}
@@ -257,7 +257,7 @@ export function DeleteRoleDialog({ role, roles, onSave, onClose }: Readonly<{
             required fullWidth slotProps={{ htmlInput: { maxLength: MAX_REASON } }}
             helperText={tr('{min} to {max} characters. Kept in the security log.', { min: MIN_REASON, max: MAX_REASON })} />
           <FormError failure={error} />
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr('Cancel')}</Button>
             <Button type="submit" variant="danger" disabled={busy || reason.trim().length < MIN_REASON}>
               {busy ? tr('Saving...') : tr('Delete role')}

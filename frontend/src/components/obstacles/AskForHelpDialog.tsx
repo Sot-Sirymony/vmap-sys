@@ -150,7 +150,7 @@ export function AskForHelpDialog({ token, obstacle, mode, helperId, stepTitle, g
         </Disclosure>
         {copied && <Alert severity="success">{tr('Copied. Send it, then press Mark as sent.')}</Alert>}
         <FormError failure={error} />
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Box className="dialog-actions" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Button type="submit" disabled={saving || !ready}>{saving ? tr('Saving…') : tr('Mark as sent')}</Button>
           <Button variant="secondary" disabled={!message.trim()} onClick={() => void copy()}>{tr('Copy message')}</Button>
           <Button variant="text" onClick={onClose}>{tr('Cancel')}</Button>

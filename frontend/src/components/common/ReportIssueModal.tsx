@@ -119,7 +119,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
           </span>
         </label>
         <FormError failure={error} />
-        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 1 }}>
+        <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 1 }}>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
           <Button type="submit" disabled={saving}>{saving ? tr('Sending…') : tr('Send report')}</Button>
         </Stack>

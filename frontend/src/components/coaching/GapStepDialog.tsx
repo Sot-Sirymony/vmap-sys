@@ -176,7 +176,7 @@ export function GapStepDialog({ token, source, goals, ownerName, onClose, onSave
           <p className="field-hint">{tr('The blocker will sit on the new step and move to In Progress.')}</p>
         )}
         <FormError failure={error} />
-        <div className="row-actions">
+        <div className="row-actions dialog-actions">
           <Button type="submit" disabled={saving}>{saving ? tr('Saving...') : tr('Save step')}</Button>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
         </div>

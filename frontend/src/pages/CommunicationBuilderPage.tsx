@@ -424,17 +424,6 @@ export function CommunicationBuilderPage() {
         form={crud.form}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
-        extraActions={
-          <>
-            <Button type="button" variant="secondary" onClick={form.regenerate}>{tr('Generate message')}</Button>
-            {/* AI-NFR-02: no AI controls while AI is off. */}
-            <WhenAiOn token={token}>
-              <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void handleAiDraft()}>
-                {aiDrafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
-              </Button>
-            </WhenAiOn>
-          </>
-        }
       >
         {messageDraft.offer && <DraftRestoreBar onRestore={restoreMessageDraft} onDiscard={messageDraft.discard} />}
         <MessageFormFields
@@ -442,6 +431,17 @@ export function CommunicationBuilderPage() {
           form={form} token={token} editingId={crud.editingId} partners={partners} dreams={dreams} goals={goals} tasks={tasks}
           progressText={progressText} strongerOpen={strongerOpen} onStrongerChange={setStrongerOpen}
           onNewMessage={openNewMessage} aiDraftError={aiDraftError}
+          helpers={(
+            <>
+              <Button type="button" variant="secondary" onClick={form.regenerate}>{tr('Generate message')}</Button>
+              {/* AI-NFR-02: no AI controls while AI is off. */}
+              <WhenAiOn token={token}>
+                <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void handleAiDraft()}>
+                  {aiDrafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
+                </Button>
+              </WhenAiOn>
+            </>
+          )}
         />
       </CrudModalForm>
       <Tabs value={tab} onChange={(_event, next: 'messages' | 'follow-ups') => setTab(next)} aria-label={tr('Communication views')} sx={{ mb: 2 }}>
