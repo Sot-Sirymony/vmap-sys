@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as dreamApi from '../api/dreamApi';
+import * as goalApi from '../api/goalApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aVisionArea } from '../test/builders';
@@ -13,6 +14,7 @@ import { VisionAreasPage } from './VisionAreasPage';
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/dreamApi');
+vi.mock('../api/goalApi');
 vi.mock('../api/visionAreaApi');
 
 const career = aVisionArea({ id: 1, code: 'VA-001', name: 'Career', priority: 'HIGH', letterRank: 'A', sortOrder: 0 });
@@ -29,12 +31,13 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    answerEmptyLists([aiPlanApi, dreamApi, visionAreaApi]);
+    answerEmptyLists([aiPlanApi, dreamApi, goalApi, visionAreaApi]);
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
     vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([career, health, family]);
     vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 1, visionAreaId: 1 }), aDream({ id: 2, visionAreaId: 1 }), aDream({ id: 3, visionAreaId: 2 })]);
     vi.mocked(visionAreaApi.createVisionArea).mockResolvedValue(career);
     vi.mocked(visionAreaApi.updateVisionArea).mockResolvedValue(career);
+    vi.mocked(visionAreaApi.updateVisionAreaStatus).mockResolvedValue(career);
     vi.mocked(visionAreaApi.archiveVisionArea).mockResolvedValue(undefined);
     vi.mocked(visionAreaApi.restoreVisionArea).mockResolvedValue(undefined);
     vi.mocked(visionAreaApi.reorderVisionAreas).mockResolvedValue(undefined as never);
@@ -47,7 +50,9 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     const careerRow = within(row('Career'));
     expect(careerRow.getByText('VA-001')).toBeInTheDocument();
     expect(careerRow.getByText('A')).toBeInTheDocument();
-    expect(careerRow.getByText('2')).toBeInTheDocument();
+    // V95 (FR-95-03): the name opens the area's dreams.
+    expect(careerRow.getByRole('link', { name: 'Career' })).toHaveAttribute('href', '/dreams?visionAreaId=1');
+    expect(await careerRow.findByText('2')).toBeInTheDocument();
     expect(within(row('Health')).getByText('1')).toBeInTheDocument();
     expect(within(row('Family')).getAllByText('0').length).toBeGreaterThan(0);
     const names = screen.getAllByText(/^(Career|Health|Family)$/, { selector: '.area-dot-label' }).map((cell) => cell.textContent);
@@ -151,7 +156,9 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     const [firstMove] = screen.getAllByRole('combobox', { name: 'Move to status' });
     await userEvent.click(firstMove);
     await userEvent.click(await screen.findByRole('option', { name: 'Completed' }));
-    expect(visionAreaApi.updateVisionArea).toHaveBeenCalledWith('token', expect.any(Number), expect.objectContaining({ status: 'COMPLETED' }));
+    // V95 (FR-95-31): only the status is sent.
+    expect(visionAreaApi.updateVisionAreaStatus).toHaveBeenCalledWith('token', expect.any(Number), 'COMPLETED');
+    expect(visionAreaApi.updateVisionArea).not.toHaveBeenCalled();
     expect(localStorage.getItem('vms-view-vision-areas')).toContain('board');
   });
 
@@ -232,7 +239,7 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
   });
 
   it('shows why a board move or a reorder failed', async () => {
-    vi.mocked(visionAreaApi.updateVisionArea).mockRejectedValue(new Error('Area has active dreams.'));
+    vi.mocked(visionAreaApi.updateVisionAreaStatus).mockRejectedValue(new Error('Area has active dreams.'));
     vi.mocked(visionAreaApi.reorderVisionAreas).mockRejectedValue(new Error('Order changed elsewhere.'));
     renderPage(<VisionAreasPage />);
     await screen.findByText('Career', { selector: '.area-dot-label' });

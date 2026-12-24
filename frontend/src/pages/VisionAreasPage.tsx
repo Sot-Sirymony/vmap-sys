@@ -1,10 +1,9 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { RecordCode } from '../components/common/RecordCode';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { listDreams } from '../api/dreamApi';
-import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, getVisionAreaArchiveImpact, listVisionAreas, reorderVisionAreas, restoreVisionArea, updateVisionArea } from '../api/visionAreaApi';
+import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, getVisionAreaArchiveImpact, listVisionAreas, reorderVisionAreas, restoreVisionArea, updateVisionArea, updateVisionAreaStatus } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
@@ -14,39 +13,67 @@ import { VisionAreasIcon } from '../components/common/concept-icons';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
-import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { DataTable, type PhoneCardTools } from '../components/common/DataTable';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
-import { PriorityBadge } from '../components/common/PriorityBadge';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
-import { StatusBadge } from '../components/common/StatusBadge';
 import { StatusBoard } from '../components/common/StatusBoard';
+import { SummaryStrip } from '../components/common/SummaryStrip';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { AiVisionAreaAssistant } from '../components/ai/AiStartAssistant';
+import { areaColumns } from '../components/vision-areas/areaColumns';
+import { AreaNumbersError } from '../components/vision-areas/AreaNumberParts';
+import { VisionAreaBoardCard } from '../components/vision-areas/VisionAreaBoardCard';
+import { areaDreamsPath } from '../components/vision-areas/VisionAreaNameCell';
+import { VisionAreaPhoneCard } from '../components/vision-areas/VisionAreaPhoneCard';
 import { useAuth } from '../context/AuthContext';
-import { visionAreaDotColor } from '../theme';
+import { knownNumbers, useAreaNumbers } from '../hooks/useAreaNumbers';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useStoredState } from '../hooks/useStoredState';
+import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
 import type { LifecycleStatus, Priority, VisionArea, VisionAreaRequest } from '../types/vision';
 import { lifecycleStatusLabels, priorityLabels } from '../utils/enumLabels';
 import { matchesSearch } from '../utils/search';
-import { priorityRank, letterRankFilterOptions } from '../utils/sortRank';
+import { letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+
+// FR-95-28, FR-95-29: "Archived" is not a status to choose. Only the Archive action archives.
+const chosenStatuses = Object.entries(lifecycleStatusLabels)
+  .filter(([value]) => value !== 'ARCHIVED')
+  .map(([value, label]) => ({ value: value as LifecycleStatus, label }));
+const archivedColumn = { value: 'ARCHIVED' as LifecycleStatus, label: lifecycleStatusLabels.ARCHIVED };
+
+/** The board neither archives nor restores (FR-95-29). */
+function canMoveOnBoard(area: VisionArea, nextStatus: LifecycleStatus) {
+  return area.status !== 'ARCHIVED' && nextStatus !== 'ARCHIVED';
+}
+
+/** The word "Archived" without the archiving: set by hand before V95 (L-3, FR-95-30). */
+function isHalfArchived(area: VisionArea) {
+  return !area.archived && area.status === 'ARCHIVED';
+}
 
 export function VisionAreasPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
+  const areaNumbers = useAreaNumbers(token);
+  const { numbersOf } = areaNumbers;
   const crud = useCrudEntity<VisionArea, VisionAreaRequest>({
     token,
     entityLabel: 'vision areas',
-    list: listVisionAreas,
+    // FR-95-14: every action on this page loads the areas again, and the numbers with them.
+    list: (activeToken, includeArchived) => {
+      const areas = listVisionAreas(activeToken, includeArchived);
+      void areaNumbers.load(areas);
+      return areas;
+    },
     create: createVisionArea,
     update: updateVisionArea,
     archive: archiveVisionArea,
@@ -91,35 +118,24 @@ export function VisionAreasPage() {
   const [status, setStatus] = useState<LifecycleStatus>('ACTIVE');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterPriority, setFilterPriority] = useState('');
-  const [filterLetterRank, setFilterLetterRank] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  // FR-95-21: in the address, as on Dreams, so a filtered list survives a reload and can be saved.
+  const [filterPriority, setFilterPriority] = useUrlFilter('priority');
+  const [filterLetterRank, setFilterLetterRank] = useUrlFilter('letterRank');
+  const [filterStatus, setFilterStatus] = useUrlFilter('status');
+  const [filterOverdue, setFilterOverdue] = useUrlFlag('overdue');
+  const [filterEmpty, setFilterEmpty] = useUrlFlag('empty');
+  const setFilters = useUrlFilterBatch();
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-vision-areas', 'list');
-  // Count of live dreams per area, for the Dreams column. Loaded here rather than
-  // added to the vision-area response, which the shared mapper builds in several
-  // places that have no count to hand.
-  const [dreamCounts, setDreamCounts] = useState<Map<number, number>>(new Map());
-
   useEffect(() => {
     void crud.reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  async function reloadDreamCounts(activeToken: string) {
-    const dreams = await listDreams(activeToken);
-    const counts = new Map<number, number>();
-    for (const dream of dreams) {
-      counts.set(dream.visionAreaId, (counts.get(dream.visionAreaId) ?? 0) + 1);
-    }
-    setDreamCounts(counts);
-  }
-
+  // The newest list, for a reorder that is undone from a toast after the list has changed.
+  const areasRef = useRef(crud.items);
   useEffect(() => {
-    if (!token) {
-      return;
-    }
-    void reloadDreamCounts(token);
-  }, [token]);
+    areasRef.current = crud.items;
+  }, [crud.items]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -153,21 +169,13 @@ export function VisionAreasPage() {
     setStatus('ACTIVE');
   }
 
-  // Board drag/dropdown move. There is no status PATCH endpoint for vision
-  // areas, so the move sends a full update built from the loaded entity.
+  // Board drag/dropdown move (FR-95-31): only the status is sent.
   async function handleMove(area: VisionArea, nextStatus: LifecycleStatus) {
-    if (!token || area.status === nextStatus) {
+    if (!token || area.status === nextStatus || !canMoveOnBoard(area, nextStatus)) {
       return;
     }
     try {
-      await updateVisionArea(token, area.id, {
-        name: area.name,
-        description: area.description,
-        visionStatement: area.visionStatement,
-        priority: area.priority,
-        letterRank: area.letterRank ?? undefined,
-        status: nextStatus,
-      });
+      await updateVisionAreaStatus(token, area.id, nextStatus);
       await crud.reload();
     } catch (moveError) {
       crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update vision area status.'));
@@ -180,7 +188,7 @@ export function VisionAreasPage() {
     if (!token) {
       return;
     }
-    const orderedIds = crud.items
+    const orderedIds = areasRef.current
       .filter((area) => !area.archived)
       .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
       .map((area) => area.id);
@@ -208,6 +216,9 @@ export function VisionAreasPage() {
     return tr('Archiving "{title}" also archives {dreams} dream(s), {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".', { title: area.name, dreams: impact.dreams, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
   }
 
+  const hasOverdueDreams = (area: VisionArea) => (knownNumbers(numbersOf(area))?.overdueDreams ?? 0) > 0;
+  const hasNoDreams = (area: VisionArea) => knownNumbers(numbersOf(area))?.dreams === 0;
+
   const filteredAreas = crud.items.filter((area) => {
     if (filterPriority && area.priority !== filterPriority) {
       return false;
@@ -218,18 +229,40 @@ export function VisionAreasPage() {
     if (filterStatus && area.status !== filterStatus) {
       return false;
     }
-    return matchesSearch(searchTerm, area.code, area.name, area.description);
+    // FR-95-22: numbers that are not known match neither filter.
+    if (filterOverdue && !hasOverdueDreams(area)) {
+      return false;
+    }
+    if (filterEmpty && !hasNoDreams(area)) {
+      return false;
+    }
+    return matchesSearch(searchTerm, area.code, area.name, area.description, area.visionStatement);
   });
 
-  const hasFilters = Boolean(searchTerm || filterPriority || filterLetterRank || filterStatus);
+  const activeFilters = [searchTerm, filterPriority, filterLetterRank, filterStatus, filterOverdue, filterEmpty].filter(Boolean).length;
+  const hasFilters = activeFilters > 0;
+  // "Nothing matches" would be a guess while the numbers these filters need are on their way.
+  const waitingForNumbers = (filterOverdue || filterEmpty) && areaNumbers.loading && filteredAreas.length === 0;
+
+  function clearFilters() {
+    setSearchTerm('');
+    setFilters({ priority: '', letterRank: '', status: '', overdue: '', empty: '' });
+  }
+
+  // FR-95-19: the chips never count archived areas.
+  const liveAreas = crud.items.filter((area) => !area.archived);
+  const countStatus = (value: LifecycleStatus) => liveAreas.filter((area) => area.status === value).length;
+  const toggleStatus = (value: LifecycleStatus) => setFilterStatus(filterStatus === value ? '' : value);
 
   // FR-57.4-style: only letters actually in use are offered, so the dropdown
   // doesn't show 26 mostly-empty options.
+  const isLive = (id: number) => liveAreas.some((area) => area.id === id);
+
   const letterRankOptions = letterRankFilterOptions(crud.items);
 
-  // Shared by the table's action column and the list view's cards, so both
-  // offer the same row actions.
-  function renderAreaActions(area: VisionArea) {
+  // Shared by the table, the phone cards and the board, so all offer the same
+  // row actions. A phone card adds Move up and Move down (FR-95-26).
+  function renderAreaActions(area: VisionArea, moveActions: PhoneCardTools['moveActions'] = []) {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(area)}
@@ -239,67 +272,20 @@ export function VisionAreasPage() {
         archived={area.archived}
         confirmArchive={() => archiveImpactMessage(area)}
         extraActions={[
-          { label: tr('View dreams'), onClick: () => navigate(`/dreams?visionAreaId=${area.id}`) },
+          { label: tr('View dreams'), onClick: () => navigate(areaDreamsPath(area.id)) },
           { label: tr('Add dream'), onClick: () => navigate(`/dreams?create=dream&parent=${area.id}`) },
           // V31 v1 (DC-FR-02): the Dream Coach with this area already chosen.
           { label: tr('Plan a dream in this area'), onClick: () => navigate(`/plan/new?areaId=${area.id}`) },
+          ...moveActions,
         ]}
         label={tr('Vision area actions')}
       />
     );
   }
 
-  const columns: DataTableColumn<VisionArea>[] = [
-    {
-      key: 'position',
-      label: tr('Order'),
-      sortValue: (area) => area.sortOrder ?? Number.MAX_SAFE_INTEGER,
-      render: (area) => (area.sortOrder != null ? area.sortOrder + 1 : '—'),
-    },
-    { key: 'code', label: tr('Code'), sortValue: (area) => area.code, render: (area) => <RecordCode code={area.code} /> },
-    {
-      key: 'name',
-      label: tr('Name'),
-      sortValue: (area) => area.name,
-      sx: { fontWeight: 500 },
-      render: (area) => (
-        <span className="area-dot-label">
-          <span className="area-dot" style={{ backgroundColor: visionAreaDotColor(area.id) }} aria-hidden="true" />
-          {area.name}
-        </span>
-      ),
-    },
-    {
-      key: 'priority',
-      label: tr('Priority'),
-      sortValue: (area) => priorityRank(area.priority),
-      render: (area) => <PriorityBadge priority={area.priority} />,
-    },
-    {
-      key: 'letterRank',
-      label: tr('Rank'),
-      sortValue: (area) => area.letterRank ?? '',
-      render: (area) => area.letterRank ?? '—',
-    },
-    {
-      key: 'status',
-      label: tr('Status'),
-      sortValue: (area) => area.status,
-      render: (area) => <StatusBadge status={area.status} />,
-    },
-    {
-      key: 'dreams',
-      label: tr('Dreams'),
-      sortValue: (area) => dreamCounts.get(area.id) ?? 0,
-      render: (area) => dreamCounts.get(area.id) ?? 0,
-    },
-    {
-      key: 'actions',
-      label: tr('Action'),
-      className: 'row-actions',
-      render: (area) => renderAreaActions(area),
-    },
-  ];
+  const editedArea = crud.items.find((area) => area.id === crud.editingId);
+  const editsHalfArchived = editedArea !== undefined && isHalfArchived(editedArea);
+  const hiddenOnBoard = crud.showArchived ? 0 : filteredAreas.filter(isHalfArchived).length;
 
   const formFields = (
     <>
@@ -310,7 +296,7 @@ export function VisionAreasPage() {
       <label>
         {tr('Priority')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
             <MenuItem value="LOW">{tr('Low')}</MenuItem>
             <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
             <MenuItem value="HIGH">{tr('High')}</MenuItem>
@@ -333,13 +319,15 @@ export function VisionAreasPage() {
       <label>
         {tr('Status')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as LifecycleStatus)}>
-            <MenuItem value="ACTIVE">{tr('Active')}</MenuItem>
-            <MenuItem value="PAUSED">{tr('Paused')}</MenuItem>
-            <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
-            <MenuItem value="ARCHIVED">{tr('Archived')}</MenuItem>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={status} onChange={(event) => setStatus(event.target.value as LifecycleStatus)}>
+            {chosenStatuses.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
+            {/* FR-95-30: shown as the current value of a half-archived area, never offered. */}
+            {editsHalfArchived && <MenuItem value="ARCHIVED" disabled>{archivedColumn.label}</MenuItem>}
           </Select>
         </FormControl>
+        {editsHalfArchived && (
+          <span className="field-hint">{tr('This area is not fully archived. Choose another status, or use Archive in the row menu.')}</span>
+        )}
       </label>
       <label className="field-full">
         {tr('Vision Statement')}
@@ -349,7 +337,7 @@ export function VisionAreasPage() {
         </span>
       </label>
       <label className="field-full">
-        Description
+        {tr('Description')}
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
       </label>
     </>
@@ -360,11 +348,13 @@ export function VisionAreasPage() {
       title={tr('Vision Areas')}
       subtitle={tr('Organize the major areas of life or work.')}
       actions={<Button type="button" onClick={openCreateFlow}>{tr('Create vision area')}</Button>}
+      phoneCompact
     >
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create vision area')}
-        editTitle="Edit Vision Area"
+        editTitle={tr('Edit Vision Area')}
+        createTitle={tr('Create Vision Area')}
         saving={crud.saving}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
@@ -383,18 +373,22 @@ export function VisionAreasPage() {
             setWizardOpen(false);
             setFlatCreateOpen(true);
           }}
-          onCreated={() => {
-            void crud.reload();
-            if (token) {
-              void reloadDreamCounts(token);
-            }
-          }}
+          onCreated={() => void crud.reload()}
         />
       )}
       {crud.loading && <Loading variant="table" />}
       {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
-      <FilterPanel activeCount={[searchTerm, filterPriority, filterLetterRank, filterStatus].filter(Boolean).length}>
+      <SummaryStrip
+        chips={[
+          { key: 'total', label: liveAreas.length === 1 ? 'vision area' : 'vision areas', count: liveAreas.length },
+          { key: 'overdue', label: 'with overdue dreams', count: liveAreas.filter(hasOverdueDreams).length, tone: 'critical', active: filterOverdue, onClick: () => setFilterOverdue(!filterOverdue) },
+          { key: 'empty', label: 'without dreams', count: liveAreas.filter(hasNoDreams).length, tone: 'warning', active: filterEmpty, onClick: () => setFilterEmpty(!filterEmpty) },
+          { key: 'active', label: 'active', count: countStatus('ACTIVE'), active: filterStatus === 'ACTIVE', onClick: () => toggleStatus('ACTIVE') },
+          { key: 'completed', label: 'completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
+        ]}
+      />
+      <FilterPanel activeCount={activeFilters}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel={tr('vision areas')} />
         <FilterSelect
           label={tr('Priority')}
@@ -420,12 +414,21 @@ export function VisionAreasPage() {
             (option) => crud.showArchived || option.value !== 'ARCHIVED',
           )}
         />
+        <label className="checkbox-field">
+          <Checkbox checked={filterOverdue} onChange={(event) => setFilterOverdue(event.target.checked)} />
+          {tr('With overdue dreams')}
+        </label>
+        <label className="checkbox-field">
+          <Checkbox checked={filterEmpty} onChange={(event) => setFilterEmpty(event.target.checked)} />
+          {tr('Without dreams')}
+        </label>
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
       <div className="view-toggle-row">
         <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} />
       </div>
-      {!crud.loading && crud.items.length === 0 && !searchTerm && !filterPriority && !filterLetterRank && !filterStatus ? (
+      {areaNumbers.failed && crud.items.length > 0 && <AreaNumbersError onRetry={() => void areaNumbers.retry()} />}
+      {!crud.loading && crud.items.length === 0 && !hasFilters ? (
         <EmptyState
           headline={tr('No vision areas yet')}
           icon={VisionAreasIcon}
@@ -433,18 +436,35 @@ export function VisionAreasPage() {
         >
           {tr('A vision area is a major part of your life or work — like Career, Health, or Family. Everything else builds under it.')}
         </EmptyState>
+      ) : waitingForNumbers ? (
+        <Loading variant="table" />
       ) : viewMode === 'list' ? (
         <Card>
           <CardContent>
             <DataTable
               storageKey="vision-areas"
               rows={filteredAreas}
-              columns={columns}
+              columns={areaColumns({ numbersOf, renderActions: (area) => renderAreaActions(area) })}
+              mobileCard={(area, tools) => (
+                <VisionAreaPhoneCard
+                  area={area}
+                  numbers={numbersOf(area)}
+                  menu={renderAreaActions(area, tools.moveActions)}
+                  onOpen={() => navigate(areaDreamsPath(area.id))}
+                />
+              )}
               emptyMessage={hasFilters ? tr('No vision areas match these filters.') : tr('No vision areas yet.')}
+              emptyAction={hasFilters && <Button type="button" variant="secondary" onClick={clearFilters}>{tr('Clear filters')}</Button>}
               defaultSortKey="position"
               defaultSortDirection="asc"
-              reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderAreas(draggedId, targetId) }}
-              pageResetKey={`${searchTerm}|${filterPriority}|${filterLetterRank}|${filterStatus}`}
+              reorder={{
+                columnKey: 'position',
+                onReorder: (draggedId, targetId) => void handleReorderAreas(draggedId, targetId),
+                // An archived area has no place in the order.
+                canDrag: isLive,
+                canDrop: (_draggedId, targetId) => isLive(targetId),
+              }}
+              pageResetKey={`${searchTerm}|${filterPriority}|${filterLetterRank}|${filterStatus}|${filterOverdue}|${filterEmpty}`}
               rowClassName={(area) => (area.archived ? 'row-archived' : '')}
               selection={{
                 selectedIds,
@@ -474,24 +494,27 @@ export function VisionAreasPage() {
           </CardContent>
         </Card>
       ) : (
+        <>
+        {hiddenOnBoard > 0 && (
+          <p className="field-hint">
+            {tr(hiddenOnBoard === 1
+              ? '1 area has the status Archived but is not fully archived. Turn on "Show archived" to see it here.'
+              : '{count} areas have the status Archived but are not fully archived. Turn on "Show archived" to see them here.', { count: hiddenOnBoard })}
+          </p>
+        )}
         <StatusBoard
           boardKey="vision-areas"
           items={filteredAreas}
-          columns={Object.entries(lifecycleStatusLabels).map(([value, label]) => ({ value: value as LifecycleStatus, label }))}
+          columns={crud.showArchived ? [...chosenStatuses, archivedColumn] : chosenStatuses}
           statusOf={(area) => area.status}
           entityLabel={tr('vision areas')}
           onMove={(area, nextStatus) => void handleMove(area, nextStatus)}
-          renderCard={(area) => (
-            <>
-              <strong>{area.name}</strong>
-              <p><RecordCode code={area.code} /> · {dreamCounts.get(area.id) ?? 0} dream(s)</p>
-              <div className="inline-meta">
-                <PriorityBadge priority={area.priority} />
-              </div>
-            </>
-          )}
+          canMove={canMoveOnBoard}
+          cardClassName={(area) => (hasOverdueDreams(area) ? 'list-card--overdue' : '')}
+          renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} />}
           cardActions={(area) => renderAreaActions(area)}
         />
+        </>
       )}
     </PageSection>
   );
