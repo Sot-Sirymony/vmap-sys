@@ -23,6 +23,14 @@ For the acceptance criteria in [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingM
 | AC-101-06 | Type in a search box and change a filter | The focus stays where you are | ☐ |
 | AC-101-07 | On the Daily Log, move to a verse with a screen reader | It reads the number and the text of the verse | ☐ |
 
+### Daily Log (phase 3)
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-101-08 | Open the Daily Log in the morning, then again after the first step | It opens at the first step that is not done, with one blue button | ☐ |
+| AC-101-09 | Do the whole Daily Log | Each saved step closes and the next one opens; you never look for it | ☐ |
+| AC-101-10 | In the morning, look at Reflect, then press its line | It is closed, and opens when you press it | ☐ |
+
 ## With a real screen reader (NFR-101-02)
 
 | Way | Expect | Pass |

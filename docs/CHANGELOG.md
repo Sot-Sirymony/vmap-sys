@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 101.0.0 — Know where you are, and get to work sooner (phase 2 built; Khmer review, screen reader and UAT to do)
+## 101.0.0 — Know where you are, and get to work sooner (phases 2 and 3 built; Khmer review, screen reader and UAT to do)
 
 Implements [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v101.0.0.md) on the answers to D-101-1 to D-101-5 (all option A). Frontend only: no migration, no new endpoint, no
 new library.
@@ -31,7 +31,14 @@ new library.
   and the dream picker never move the focus.
 - **Two defects of the Daily Log (FR-101-13, FR-101-14):** a screen reader now reads the verse, not only "Verse 1", and the
   verses use the full width of their box, at 16 px with 12 px numbers.
-- Tests: `config/pageNames.test.ts`, `components/layout/PageNavigation.test.tsx`, `e2e/pageNamesV101.e2e.ts`;
+- **Phase 3, Daily Log (FR-101-08 to FR-101-16):** the five steps stand in order, one open and the others one line each with
+  their state and result. A saved step closes and the next opens with the focus on its heading, never while someone types.
+  Reflect opens by itself from 5 p.m. or when the other four are done; Execute is passed over without a top 3. There is one
+  blue button. The chapter has no scroll box; its buttons stay in view. What makes a day complete and the streak did not change.
+- **Not reached:** the Daily Log on opening is longer than the 1,200 px asked for while a whole chapter is shown: 34 verses of
+  at least 44 px each are already 1,496 px. The other steps are shorter than 1,200 px.
+- Tests: `config/pageNames.test.ts`, `components/layout/PageNavigation.test.tsx`, `components/daily-log/*.test.*`,
+  `e2e/pageNamesV101.e2e.ts`, `e2e/dailyLogV101.e2e.ts`;
   `docs/UAT_V101.md`, `docs/km-review-v101.csv`.
 
 ---

@@ -1731,14 +1731,20 @@ Goals can have a **life area**, and each goal shows how many of its steps are do
 
 ### Daily Log (a few minutes, morning and evening)
 
-1. **Read**: the chapter of Proverbs for today's date (day 16 → chapter 16). Tick **I have read it**.
+The page opens at the next step that is not done. The other steps are one line each, with what you did. When you save a step
+it closes and the next one opens. Press the line of any step to open it yourself, also one that is done.
+
+1. **Read**: the chapter of Proverbs for today's date (day 16 → chapter 16). Press **I have read it**, or choose a verse and
+   press **Capture this verse**.
 2. **Capture**: write one verse of the day in your own words, with a life area and why it matters. More verses go to the
    **Verse Library**.
-3. **Plan**: one action for today from the verse, and one dream step. The log suggests the next open step planned for
-   this week; use it or choose another. Mark it done and log your minutes.
-4. **Reflect** (evening): did you live it out today? **Yes**, **Partly** or **No**, and one lesson.
+3. **Plan**: one action for today from the verse, one dream step and your top 3. The log suggests the next open step planned
+   for this week; use it or choose another. Mark it done and log your minutes.
+4. **Execute** (optional): score your top 3, then press **Done scoring**. Without a top 3 there is nothing to score.
+5. **Reflect** (evening): did you live it out today? **Yes**, **Partly** or **No**, and one lesson. It opens by itself from
+   5 p.m., or once the four other steps are done.
 
-A day with all four is **complete**; complete days in a row make your **streak**. Today does not break the streak until
+A day with Read, Capture, Plan and Reflect is **complete**; complete days in a row make your **streak**. Today does not break the streak until
 it is over. **Today** shows a short Daily Log card.
 
 ### Today's top 3 and task diligence

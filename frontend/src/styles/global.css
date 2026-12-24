@@ -8619,3 +8619,109 @@ html[lang='km'] .next-row-title {
     padding: 2px 12px;
   }
 }
+
+/* V101 (FR-101-08 to FR-101-13): the Daily Log as five steps, separated by lines and space, not by cards. */
+.daily-step {
+  border-top: 1px solid var(--border);
+}
+
+.daily-step:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+
+.daily-step__heading {
+  margin: 0;
+  /* Below the sticky header when the step opens. */
+  scroll-margin-top: 72px;
+}
+
+.daily-step__toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.daily-step__toggle:hover {
+  background: var(--style-hover-bg);
+}
+
+.daily-step__toggle > svg {
+  flex-shrink: 0;
+}
+
+.daily-step__title {
+  font-size: var(--font-title-card);
+  font-weight: 700;
+}
+
+.daily-step__state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--font-body-sm);
+  font-weight: 400;
+}
+
+.daily-step__state--done svg {
+  flex-shrink: 0;
+  color: var(--progress-done-text);
+}
+
+.daily-step__result {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-step__body {
+  padding: 4px 0 24px 24px;
+}
+
+.daily-step__bar {
+  position: sticky;
+  bottom: var(--bottom-nav-height, 0);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  background: var(--page);
+}
+
+@media (max-width: 599.95px) {
+  .daily-step__toggle {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .daily-step__title {
+    flex: 1;
+  }
+
+  .daily-step__state {
+    flex: 1 0 100%;
+    padding-left: 24px;
+  }
+
+  .daily-step__body {
+    padding-left: 0;
+  }
+
+  /* Room for the coach button in the corner. */
+  .daily-step__bar {
+    padding-right: 72px;
+  }
+}

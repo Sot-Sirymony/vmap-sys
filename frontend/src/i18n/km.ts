@@ -8057,4 +8057,13 @@ export const km: Record<string, string> = {
   'Report of a participant': 'របាយការណ៍របស់អ្នកចូលរួម',
   'Streamline review of a participant': 'ការពិនិត្យសម្រួលរបស់អ្នកចូលរួម',
   'Page not found': 'រកមិនឃើញទំព័រ',
+  'Capture this verse': 'កត់ត្រាខនេះ',
+  '1 day in a row': 'ជាប់គ្នា 1 ថ្ងៃ',
+  '{count} days in a row': 'ជាប់គ្នា {count} ថ្ងៃ',
+  '{done} of 4 done': 'បានធ្វើ {done} ក្នុងចំណោម 4',
+  '3. Plan: one action for today': '3. រៀបផែនការ៖ សកម្មភាពមួយសម្រាប់ថ្ងៃនេះ',
+  'Nothing to score: no top 3 today': 'គ្មានអ្វីត្រូវដាក់ពិន្ទុ៖ ថ្ងៃនេះគ្មានកិច្ចការសំខាន់ទាំង 3',
+  '{done} of {total} scored': 'បានដាក់ពិន្ទុ {done} ក្នុងចំណោម {total}',
+  'Done: {result}': 'រួចរាល់៖ {result}',
+  'Done scoring': 'ដាក់ពិន្ទុរួចហើយ',
 };

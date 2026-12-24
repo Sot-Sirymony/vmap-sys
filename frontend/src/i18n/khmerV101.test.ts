@@ -7,6 +7,14 @@ import { km } from './km';
 /** V101 (BRD V101.0.0, NFR-101-06): every text of the changed screens has a Khmer entry. */
 const CHANGED = [
   'components/layout/PageNavigation.tsx',
+  'components/daily-log/CaptureStep.tsx',
+  'components/daily-log/DailyStep.tsx',
+  'components/daily-log/DailySteps.tsx',
+  'components/daily-log/ExecuteStep.tsx',
+  'components/daily-log/PlanStep.tsx',
+  'components/daily-log/ReadStep.tsx',
+  'components/daily-log/ReflectStep.tsx',
+  'pages/DailyLogPage.tsx',
 ];
 
 describe('V101 Khmer entries (NFR-101-06)', () => {
