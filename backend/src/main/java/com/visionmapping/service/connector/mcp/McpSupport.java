@@ -102,7 +102,7 @@ public class McpSupport {
             return found.get(0);
         }
         if (found.isEmpty()) {
-            throw new McpToolException("No dream matches \"" + ref + "\". Use list_dreams to see the user's dreams.");
+            throw McpToolException.notFound("No dream matches \"" + ref + "\". Use list_dreams to see the user's dreams.");
         }
         throw new McpToolException("More than one dream matches \"" + ref + "\": "
                 + String.join(", ", found.stream().map(DreamResponse::code).toList()) + ". Use the code.");
@@ -126,13 +126,13 @@ public class McpSupport {
         return all.stream()
                 .filter(item -> upper.equals(code.apply(item)) || (wanted != null && wanted.equals(id.apply(item))))
                 .findFirst()
-                .orElseThrow(() -> new McpToolException("No open " + label + " matches \"" + ref
+                .orElseThrow(() -> McpToolException.notFound("No open " + label + " matches \"" + ref
                         + "\". Use find_items to look it up."));
     }
 
     static <T> T byCode(List<T> all, Function<T, String> code, String wanted, String label) {
         return all.stream().filter(item -> wanted.equals(code.apply(item))).findFirst()
-                .orElseThrow(() -> new McpToolException("No " + label + " has the code " + wanted + "."));
+                .orElseThrow(() -> McpToolException.notFound("No " + label + " has the code " + wanted + "."));
     }
 
     // ------------------------------------------------------------------ editing
@@ -372,7 +372,9 @@ public class McpSupport {
             appName = connector.access().grant().getClient().getName();
         }
         evictCaches();
-        return changes.save(ConnectorChange.builder()
+        // V90 (FR-90-17, FR-90-30): the batch item or Claude's request this change belongs to.
+        BatchCallContext.Call batch = BatchCallContext.current();
+        ConnectorChange saved = changes.save(ConnectorChange.builder()
                 .userId(lookup.userId())
                 .grantId(grantId)
                 .appName(appName.length() <= 120 ? appName : appName.substring(0, 120))
@@ -384,10 +386,15 @@ public class McpSupport {
                 .changedAt(clock.instant())
                 .beforeValues(diff == null ? null : merge.write(diff.before()))
                 .afterValues(diff == null ? null : merge.write(diff.after()))
-                .batchId(batchId)
+                .batchId(batch == null || batch.batchKey() == null ? batchId : batch.batchKey())
+                .requestId(batch == null ? null : batch.requestId())
                 .conversationId(conversationId)
                 .messageId(messageId)
                 .build());
+        if (batch != null) {
+            batch.made().accept(saved);
+        }
+        return saved;
     }
 
     /** Later reads in this call see its writes, and nothing read in a rolled-back try stays cached. */

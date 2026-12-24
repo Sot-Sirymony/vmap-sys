@@ -11,6 +11,7 @@ import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.NumberSchema;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
@@ -163,6 +164,10 @@ public class OpenApiConfig {
         ObjectSchema field = new ObjectSchema();
         field.addProperty("field", new StringSchema());
         field.addProperty("message", new StringSchema());
+        // V94 (FR-94-20): the broken rule and its limits; left out when there are none.
+        field.addProperty("rule", new StringSchema().description("The broken rule, for example NotBlank or Size"));
+        field.addProperty("min", new NumberSchema().description("The lowest value or length allowed"));
+        field.addProperty("max", new NumberSchema().description("The highest value or length allowed"));
         ObjectSchema problem = new ObjectSchema();
         problem.description("An RFC 9457 problem, sent as application/problem+json.");
         problem.addProperty("type", new StringSchema().format("uri")

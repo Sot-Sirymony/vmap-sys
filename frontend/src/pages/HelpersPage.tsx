@@ -41,6 +41,8 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useStoredState } from '../hooks/useStoredState';
 import { tr } from '../i18n/translate';
+import { runForEach } from '../utils/bulkResult';
+import { askServer } from '../utils/formErrors';
 import { SectionShell } from '../components/who-can-help/SectionShell';
 import type { HelpStatus, Helper, HelperRequest, ObstacleType, Partner } from '../types/vision';
 import {
@@ -251,29 +253,20 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     });
   }
 
-  /** V38.11: one request per ticked helper; any that fail are named, the rest still go through. */
+  /** V38.11: one request per ticked helper; V94: any that fail are listed with their reason in the question. */
   async function runMany(ids: number[], action: (id: number) => Promise<void>, done: (count: number) => string) {
-    if (!token || ids.length === 0) {
-      return;
-    }
-    setError('');
-    const results = await Promise.allSettled(ids.map((id) => action(id)));
-    const failed = results.filter((result) => result.status === 'rejected').length;
-    const succeeded = ids.length - failed;
-    if (succeeded > 0) {
-      showToast(done(succeeded));
-    }
-    setSelectedIds(new Set());
+    const result = await runForEach(ids, action, tr('Something went wrong. Please try again.'));
     await load();
-    // After the reload, which clears the page's error.
-    if (failed > 0) {
-      setError(tr('{count} helper(s) could not be changed. Please try again.', { count: failed }));
+    if (result.done.length > 0) {
+      showToast(done(result.done.length));
     }
+    return result;
   }
 
   const bulkActions = (
     <BulkArchiveAction
       selectedIds={selectedIds}
+      onSelectionChange={setSelectedIds}
       items={shown ?? []}
       entityLabel={tr('helper(s)')}
       onArchive={(ids) => runMany(ids, (id) => archiveHelper(token ?? '', id), (count) => tr('{count} helper(s) archived.', { count }))}
@@ -282,6 +275,13 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         (count) => tr('{count} helper(s) deleted.', { count }))}
     />
   );
+
+  /** V94: a question about one helper; a refusal is thrown for the question to show. */
+  async function runAsked(action: () => Promise<void>, done: string) {
+    await askServer(action, tr('Something went wrong. Please try again.'), { onGone: () => void load() });
+    showToast(done);
+    await load();
+  }
 
   async function run(action: () => Promise<void>, done: string) {
     setError('');
@@ -301,7 +301,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   }
 
   function archive(helper: Helper) {
-    void run(() => archiveHelper(token ?? '', helper.id), tr('{name} was archived.', { name: helper.name }));
+    return runAsked(() => archiveHelper(token ?? '', helper.id), tr('{name} was archived.', { name: helper.name }));
   }
 
   function restore(helper: Helper) {
@@ -410,7 +410,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       onEdit={() => setEditing({ kind: 'edit', helper })}
       onArchive={() => archive(helper)}
       onRestore={() => restore(helper)}
-      onDeletePermanently={() => void run(() => permanentlyDeleteHelper(token ?? '', helper.id), tr('{name} was deleted.', { name: helper.name }))}
+      onDeletePermanently={() => runAsked(() => permanentlyDeleteHelper(token ?? '', helper.id), tr('{name} was deleted.', { name: helper.name }))}
       confirmDelete={tr('The helper is removed from every obstacle. The obstacles stay. This cannot be undone.')}
     />
   );
@@ -621,11 +621,8 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           confirmLabel={tr('Delete permanently')}
           danger
           onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            const doomed = deleting;
-            setDeleting(null);
-            void run(() => permanentlyDeleteHelper(token ?? '', doomed.id), tr('{name} was deleted.', { name: doomed.name }));
-          }}
+          busyLabel={tr('Deleting...')}
+          onConfirm={() => runAsked(() => permanentlyDeleteHelper(token ?? '', deleting.id), tr('{name} was deleted.', { name: deleting.name }))}
         />
       )}
     </SectionShell>

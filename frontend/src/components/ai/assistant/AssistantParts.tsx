@@ -15,9 +15,7 @@ import type {
   AssistantAnswered, AssistantApproval, AssistantChangeDone, AssistantToolLine, AssistantTurn,
 } from '../../../types/assistant';
 import { Button } from '../../common/Button';
-
-/** Where the person chooses what the assistant may do (D-83-5). */
-export const ASSISTANT_SETTINGS_PATH = '/settings/account#assistant';
+import { ASSISTANT_SETTINGS_PATH } from './assistantPaths';
 
 /** FR-83-17: the Account → AI box for each scope. */
 const BOXES: Record<string, string> = {

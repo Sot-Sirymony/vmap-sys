@@ -35,6 +35,7 @@ import { Button } from '../components/common/Button';
 import { Disclosure } from '../components/common/Disclosure';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { FormError } from '../components/common/FormError';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
@@ -49,6 +50,7 @@ import { EMPTY_STRENGTH_FORM, StrengthFormValues, StrengthItemForm } from '../co
 import { useAuth } from '../context/AuthContext';
 import { ICON_SIZE } from '../design/sizes';
 import { useClientErrorLog } from '../hooks/useClientErrorLog';
+import { useDialogAction } from '../hooks/useDialogAction';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
 import type {
@@ -168,6 +170,10 @@ export function StrengthsPage() {
   const quickInput = useRef<HTMLInputElement>(null);
   // FR-79-07: the item open in the edit dialog.
   const [editing, setEditing] = useState<SelfAssessmentItem | null>(null);
+  // Kept while the dialog is open: a new object would put the form back to the saved text.
+  const editInitial = useMemo(() => (editing ? editValues(editing) : null), [editing]);
+  // V94: Edit this item, and Remove this item?; only one is open at a time.
+  const dialog = useDialogAction();
   const [covering, setCovering] = useState<SelfAssessmentItem | null>(null);
   const [coverError, setCoverError] = useState('');
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
@@ -276,11 +282,10 @@ export function StrengthsPage() {
     if (!token || !editing) {
       return;
     }
-    setSaving(true);
-    const saved = await run(() => updateSelfAssessmentItem(token, editing.id, request), t('Unable to save this item.'));
-    setSaving(false);
-    if (saved) {
+    if (await dialog.run(() => updateSelfAssessmentItem(token, editing.id, request), t('Unable to save this item.'))) {
       setEditing(null);
+      setNotice('');
+      await load();
     }
   }
 
@@ -301,6 +306,12 @@ export function StrengthsPage() {
     }
   }
 
+  function closeDialog() {
+    dialog.close();
+    setEditing(null);
+    setPendingRemoval(null);
+  }
+
   /** Asks about the linked record only when there is one (AC-10). */
   function requestRemoval(item: SelfAssessmentItem, action: PendingRemoval['action']) {
     if (item.coverMethod && LINKED_RECORD[item.coverMethod]) {
@@ -314,14 +325,24 @@ export function StrengthsPage() {
     if (!token) {
       return;
     }
-    setPendingRemoval(null);
     let note: string | null | undefined;
-    await run(async () => {
+    const send = async () => {
       const result = removal.action === 'archive'
         ? await archiveSelfAssessmentItem(token, removal.item.id, removeLinked)
         : await removeGapCover(token, removal.item.id, removeLinked);
       note = result.note;
-    }, t('Unable to remove this.'));
+    };
+    if (pendingRemoval) {
+      // V94: asked in a dialog, which shows a refusal and closes only once it is done.
+      if (!(await dialog.run(send, t('Unable to remove this.')))) {
+        return;
+      }
+      setPendingRemoval(null);
+      setNotice('');
+      await load();
+    } else {
+      await run(send, t('Unable to remove this.'));
+    }
     if (note) {
       setNotice(t(note));
     }
@@ -648,17 +669,19 @@ export function StrengthsPage() {
         </Box>
       )}
 
-      {editing && dreamId && (
+      {editing && editInitial && dreamId && (
         // FR-79-07: edit in a dialog, so the list keeps its place.
-        <Modal title={t('Edit this item')} onClose={() => setEditing(null)}>
+        <Modal title={t('Edit this item')} onClose={closeDialog} locked={dialog.locked}>
           <Box sx={{ pt: 1 }}>
             <StrengthItemForm
               dreamId={editing.dreamId}
-              initial={editValues(editing)}
+              initial={editInitial}
               editing
-              saving={saving}
+              saving={dialog.running}
+              locked={dialog.locked}
+              error={<FormError failure={dialog.failure} slow={dialog.slow} />}
               onSubmit={(request) => void handleEdit(request)}
-              onCancel={() => setEditing(null)}
+              onCancel={closeDialog}
             />
           </Box>
         </Modal>
@@ -680,16 +703,18 @@ export function StrengthsPage() {
       {pendingRemoval && pendingRemoval.item.coverMethod && (
         <Modal
           title={pendingRemoval.action === 'archive' ? t('Remove this item?') : t('Change how this gap is covered?')}
-          onClose={() => setPendingRemoval(null)}
+          onClose={closeDialog}
+          locked={dialog.locked}
         >
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography variant="body2">
               {t('Do you also want to remove {what}?', { what: t(LINKED_RECORD[pendingRemoval.item.coverMethod] ?? '') })}
             </Typography>
+            <FormError failure={dialog.failure} slow={dialog.slow} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              <Button variant="danger" onClick={() => void finishRemoval(pendingRemoval, true)}>{t('Remove it too')}</Button>
-              <Button variant="secondary" onClick={() => void finishRemoval(pendingRemoval, false)}>{t('Keep it')}</Button>
-              <Button variant="text" onClick={() => setPendingRemoval(null)}>{t('Cancel')}</Button>
+              <Button variant="danger" disabled={dialog.running} onClick={() => void finishRemoval(pendingRemoval, true)}>{t('Remove it too')}</Button>
+              <Button variant="secondary" disabled={dialog.running} onClick={() => void finishRemoval(pendingRemoval, false)}>{t('Keep it')}</Button>
+              <Button variant="text" disabled={dialog.locked} onClick={closeDialog}>{t('Cancel')}</Button>
             </Box>
           </Stack>
         </Modal>

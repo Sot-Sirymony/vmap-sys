@@ -286,6 +286,7 @@ export function TodayPage() {
     onDone: day.complete,
     onStart: day.start,
     onMove: day.move,
+    onMoveInDialog: day.moveInDialog,
     onBlocked: (item: DailyPlanItem) => setBlocking(item),
     onOpen: openItem,
     onUnblock: day.unblock,

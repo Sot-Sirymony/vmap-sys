@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, ThumbsDown, ThumbsUp } from 'lucide-react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -13,11 +13,13 @@ import { undoConnectorChange } from '../../api/connectorApi';
 import type {
   AssistantApproval, AssistantApprovalResult, AssistantChangeDone, AssistantFill, AssistantToolLine, AssistantTurn,
 } from '../../types/assistant';
+import { PlanBatchCard } from './assistant/batch/PlanBatchCard';
 import { AssistantExtras, AssistantIntro, LinkedText, LiveToolLine } from './assistant/AssistantParts';
 import { WorkWithPlanSwitch } from './assistant/WorkWithPlanSwitch';
 import { useWorkWithPlan } from './assistant/workWithPlan';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
+import type { PlanBatch } from '../../types/planBatch';
 import type { AiChatTurn, AiFocus, AiMessage, AiStatus } from '../../types/vision';
 import { Button } from '../common/Button';
 import { basedOn } from './aiFocus';
@@ -82,6 +84,9 @@ export function DreamCoachChat({
   const assistant = hasTools && (!toolsSwitch || workWithPlan);
   // The conversation this component just created; no need to reload it.
   const createdHere = useRef<number | null>(null);
+  // V90 (FR-90-25): the end message of a batch, waiting to be read from the server.
+  const [awaited, setAwaited] = useState<number | null>(null);
+  const handleSummary = useCallback((messageId: number) => setAwaited(messageId), []);
 
   useEffect(() => {
     setError('');
@@ -100,6 +105,23 @@ export function DreamCoachChat({
       })
       .catch((loadError: unknown) => setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to open this conversation.')));
   }, [token, conversationId]);
+
+  useEffect(() => {
+    if (awaited === null || sending || conversationId === null || messages.length === 0) {
+      return;
+    }
+    setAwaited(null);
+    if (messages.some((message) => message.id === awaited)) {
+      return;
+    }
+    // The conversation again, with the message the assistant wrote when the batch ended.
+    getAiConversation(token, conversationId)
+      .then((conversation) => {
+        setMessages(conversation.messages ?? []);
+        setExtras((current) => ({ ...current, ...extrasFrom(conversation.assistant) }));
+      })
+      .catch(() => undefined);
+  }, [token, conversationId, awaited, sending, messages]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
@@ -133,6 +155,9 @@ export function DreamCoachChat({
           onFill?.(payload as AssistantFill);
         } else if (event === 'approval') {
           streamed.approvals.push(payload as AssistantApproval);
+          setExtras((current) => ({ ...current, [STREAMING_ID]: { ...streamed } }));
+        } else if (event === 'batch') {
+          streamed.batch = payload as PlanBatch;
           setExtras((current) => ({ ...current, [STREAMING_ID]: { ...streamed } }));
         }
       }, stop.signal);
@@ -280,7 +305,7 @@ export function DreamCoachChat({
               <MessageBubble
                 message={message}
                 links={turn?.links ?? {}}
-                usedTools={(turn?.toolCalls.length ?? 0) > 0 || (turn?.changes.length ?? 0) > 0}
+                usedTools={(turn?.toolCalls.length ?? 0) > 0 || (turn?.changes.length ?? 0) > 0 || Boolean(turn?.batch)}
                 onRate={(rating, comment) => void handleRate(message, rating, comment)}
               />
               {turn && (
@@ -292,6 +317,17 @@ export function DreamCoachChat({
                     onUndo={handleUndo}
                     onApproveAll={(approvals) => handleApproveAll(message.id, approvals)}
                   />
+                  {turn.batch && (
+                    <Box sx={{ mt: 1 }}>
+                      <PlanBatchCard
+                        token={token}
+                        batch={turn.batch}
+                        onFix={canSend ? (text) => void send(text) : undefined}
+                        busyChat={sending}
+                        onSummary={handleSummary}
+                      />
+                    </Box>
+                  )}
                 </Box>
               )}
             </Box>
@@ -395,7 +431,8 @@ function MessageBubble({ message, links, usedTools, onRate }: BubbleProps) {
         }}
       >
         <Typography variant="body2">
-          {message.content ? <LinkedText text={message.content} links={links} /> : (streaming ? tr('The Dream Coach is thinking…') : '')}
+          {/* The app's own fixed replies have a Khmer entry; anything Claude or the person wrote stays as it is. */}
+          {message.content ? <LinkedText text={mine ? message.content : tr(message.content)} links={links} /> : (streaming ? tr('The Dream Coach is thinking…') : '')}
         </Typography>
       </Box>
       {!mine && message.id > 0 && (

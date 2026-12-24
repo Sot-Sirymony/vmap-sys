@@ -20,13 +20,15 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { Modal } from '../components/common/Modal';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
+import { Field } from '../components/common/Field';
+import { FormError } from '../components/common/FormError';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
@@ -46,6 +48,7 @@ import { useAuth } from '../context/AuthContext';
 import Chip from '@mui/material/Chip';
 import { StepPathDialog } from '../components/growth/StepPathDialog';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
@@ -61,6 +64,7 @@ import { ARCHETYPE_GUIDANCE, getComplementarySuggestion, workStyleArchetypeLabel
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { askServer, fieldFailure, toFailure } from '../utils/formErrors';
 
 export function StepsPage() {
   const { token, user } = useAuth();
@@ -104,6 +108,7 @@ export function StepsPage() {
   const [pathStep, setPathStep] = useState<VisionStep | null>(null);
   // V17 BL-FR-21: a "find help" step being archived, which created a partner.
   const [archiveAsk, setArchiveAsk] = useState<VisionStep | null>(null);
+  const archiveAction = useDialogAction({ keepsText: false });
   // In the URL, not component state: the dashboard links straight into a
   // filtered view, and a filtered list stays shareable and bookmarkable.
   const [filterVisionAreaId] = useUrlFilter('visionAreaId');
@@ -128,7 +133,8 @@ export function StepsPage() {
   const [profileTraits, setProfileTraits] = useState('');
   const [profileMotivation, setProfileMotivation] = useState('');
   const [profileOffer, setProfileOffer] = useState('');
-  const [profileSaving, setProfileSaving] = useState(false);
+  const profileAction = useDialogAction();
+  const profileSaving = profileAction.running;
   // FR-49.4: the current user's own dominant archetype, used only to derive
   // a complementary-partner suggestion in the Ideal Partner Profile modal.
   const [myWorkStyleDominant, setMyWorkStyleDominant] = useState<WorkStyleArchetype | null>(null);
@@ -182,11 +188,15 @@ export function StepsPage() {
     setProfileStep(step);
   }
 
+  function closeProfile() {
+    profileAction.close();
+    setProfileStep(null);
+  }
+
   async function handleProfileSave() {
     if (!token || !profileStep) {
       return;
     }
-    setProfileSaving(true);
     const request = {
       stepId: profileStep.id,
       requiredExperience: profileExperience,
@@ -194,46 +204,40 @@ export function StepsPage() {
       motivation: profileMotivation,
       offerInReturn: profileOffer,
     };
-    try {
-      const existing = profileByStepId.get(profileStep.id);
-      if (existing) {
-        await updateIdealPartnerProfile(token, existing.id, request);
-      } else {
-        await createIdealPartnerProfile(token, request);
-      }
-      setProfiles(await listIdealPartnerProfiles(token));
+    const existing = profileByStepId.get(profileStep.id);
+    if (await profileAction.run(() => (existing
+      ? updateIdealPartnerProfile(token, existing.id, request)
+      : createIdealPartnerProfile(token, request)), tr('Unable to save the ideal partner profile.'))) {
       setProfileStep(null);
-    } catch (profileError) {
-      crud.setError(profileError instanceof Error ? profileError.message : tr('Unable to save the ideal partner profile.'));
-    } finally {
-      setProfileSaving(false);
+      await reloadProfiles();
     }
   }
 
   async function handleProfileArchive() {
-    if (!token || !profileStep) {
+    const existing = profileStep && profileByStepId.get(profileStep.id);
+    if (!token || !existing) {
+      closeProfile();
       return;
     }
-    const existing = profileByStepId.get(profileStep.id);
-    if (!existing) {
+    if (await profileAction.run(() => archiveIdealPartnerProfile(token, existing.id), tr('Unable to remove the ideal partner profile.'))) {
       setProfileStep(null);
-      return;
+      await reloadProfiles();
     }
-    setProfileSaving(true);
+  }
+
+  /** V94 (FR-94-05): saved is saved, so a list that cannot load again is the page's own error. */
+  async function reloadProfiles() {
     try {
-      await archiveIdealPartnerProfile(token, existing.id);
-      setProfiles(await listIdealPartnerProfiles(token));
-      setProfileStep(null);
-    } catch (profileError) {
-      crud.setError(profileError instanceof Error ? profileError.message : tr('Unable to remove the ideal partner profile.'));
-    } finally {
-      setProfileSaving(false);
+      setProfiles(await listIdealPartnerProfiles(token ?? ''));
+    } catch (error) {
+      crud.setError(toFailure(error, tr('Unable to load the ideal partner profiles.'), { keepsText: false }).message);
     }
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!goalId) {
+      crud.form.setFailure(fieldFailure({ goalId: tr('Choose one from the list.') }));
       return false;
     }
     const wasCreating = crud.editingId === null;
@@ -298,12 +302,10 @@ export function StepsPage() {
     if (!token) {
       return;
     }
-    setArchiveAsk(null);
-    try {
-      await archiveStep(token, step.id, removePartner);
+    if (await archiveAction.run(() => askServer(() => archiveStep(token, step.id, removePartner), tr('Unable to archive step.'),
+      { onGone: () => void crud.reload() }), tr('Unable to archive step.'))) {
+      setArchiveAsk(null);
       await crud.reload();
-    } catch (archiveError) {
-      crud.setError(archiveError instanceof Error ? archiveError.message : tr('Unable to archive step.'));
     }
   }
 
@@ -449,9 +451,9 @@ export function StepsPage() {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(step)}
-        onArchive={() => (step.createdPartnerId ? setArchiveAsk(step) : void crud.archive(step.id))}
+        onArchive={() => (step.createdPartnerId ? Promise.resolve(setArchiveAsk(step)) : crud.archive(step.id))}
         onRestore={() => void crud.restore(step.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(step.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(step.id)}
         archived={step.archived}
         confirmArchive={step.createdPartnerId ? undefined : () => archiveImpactMessage(step)}
         extraActions={[
@@ -528,6 +530,7 @@ export function StepsPage() {
       key: 'title',
       label: tr('Step'),
       sortValue: (step) => step.title,
+      className: 'title-col',
       sx: { fontWeight: 500 },
       render: (step) => (
         <>
@@ -565,6 +568,7 @@ export function StepsPage() {
       // V78 (FR-78-12): the date says "overdue" in words, so the row needs no colour wash.
       key: 'targetDate',
       label: tr('Target'),
+      className: 'date-col',
       sortValue: (step) => step.targetDate ?? '',
       render: (step) => <RelativeDate date={step.targetDate ?? undefined} completed={step.status === 'COMPLETED'} />,
     },
@@ -602,36 +606,36 @@ export function StepsPage() {
 
   const formFields = (
     <>
-      <label>
+      <Field name="goalId">
         {tr('Goal')}
         <FormControl fullWidth size="small" required>
           <Select SelectDisplayProps={{ 'aria-label': "Goal" }} value={goalId} onChange={(event) => setGoalId(event.target.value)}>
             {goals.map((goal) => <MenuItem value={String(goal.id)} key={goal.id}>{goal.title}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="title">
         {tr('Title')}
         <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </label>
-      <label>
+      </Field>
+      <Field name="sequenceNumber">
         Sequence
         <Input type="number" min="0" value={sequenceNumber} onChange={(event) => setSequenceNumber(Number(event.target.value))} required />
-      </label>
-      <label>
+      </Field>
+      <Field name="owner">
         {tr('Owner')}
         <Input value={owner} onChange={(event) => setOwner(event.target.value)} required />
-      </label>
-      <label>
+      </Field>
+      <Field name="startDate">
         {tr('Start Date')}
         <Input type="date" value={startDate} max={targetDate || undefined}
           onChange={(event) => setStartDate(event.target.value)} />
-      </label>
-      <label>
+      </Field>
+      <Field name="targetDate">
         {tr('Target Date')}
         <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} required />
-      </label>
-      <label>
+      </Field>
+      <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
@@ -641,8 +645,8 @@ export function StepsPage() {
             <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as WorkStatus)}>
@@ -654,18 +658,18 @@ export function StepsPage() {
             <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
+      </Field>
       <label className="field-full">
         <span className="inline-meta">
           <Checkbox checked={complex} onChange={(event) => setComplex(event.target.checked)} />
           {tr('Complex step')}
         </span>
       </label>
-      <label className="field-full">
+      <Field name="description" className="field-full">
         Description
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="resources" className="field-full">
         {tr('What is missing, and who or what could supply it?')}
         <Textarea
           value={resources}
@@ -673,8 +677,8 @@ export function StepsPage() {
           onChange={(event) => setResources(event.target.value)}
         />
         <span className="field-hint">{tr("Skill, money, time or knowledge you don't have yet.")}</span>
-      </label>
-      <label>
+      </Field>
+      <Field name="gapKind">
         {tr('Kind of gap')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('Kind of gap') }} value={gapKind} displayEmpty
@@ -686,7 +690,7 @@ export function StepsPage() {
         {gapKind && suggestPartnerFor(gapKind) && (
           <span className="field-hint">{tr('Suggested helper: {helper}', { helper: suggestPartnerFor(gapKind)?.label ?? '' })}</span>
         )}
-      </label>
+      </Field>
     </>
   );
 
@@ -701,7 +705,7 @@ export function StepsPage() {
         editing={crud.editingId !== null}
         createLabel={tr('Create step')}
         editTitle="Edit Step"
-        saving={crud.saving}
+        form={crud.form}
         disabled={goals.length === 0}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen}
@@ -713,7 +717,7 @@ export function StepsPage() {
         {formFields}
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
           { key: 'total', label: crud.items.length === 1 ? 'step' : 'steps', count: crud.items.length },
@@ -816,7 +820,7 @@ export function StepsPage() {
         />
       )}
       {crud.items.length > 0 && viewMode === 'list' && (
-      <Card>
+      <Card className="wide-title-table">
         <CardContent>
           <DataTable
             mobileCard={stepMobileCard}
@@ -836,20 +840,12 @@ export function StepsPage() {
               actions: (
                 <BulkArchiveAction
                   selectedIds={selectedIds}
+                  onSelectionChange={setSelectedIds}
                   items={crud.items}
                   entityLabel={tr('step(s)')}
-                  onArchive={async (ids) => {
-                    await crud.archiveMany(ids);
-                    setSelectedIds(new Set());
-                  }}
-                  onRestore={async (ids) => {
-                    await crud.restoreMany(ids);
-                    setSelectedIds(new Set());
-                  }}
-                  onDeletePermanently={async (ids) => {
-                    await crud.permanentlyDeleteMany(ids);
-                    setSelectedIds(new Set());
-                  }}
+                  onArchive={crud.archiveMany}
+                  onRestore={crud.restoreMany}
+                  onDeletePermanently={crud.permanentlyDeleteMany}
                 />
               ),
             }}
@@ -874,18 +870,20 @@ export function StepsPage() {
         />
       )}
       {archiveAsk && (
-        <Modal title={tr('Archive "{title}"?', { title: archiveAsk.title })} onClose={() => setArchiveAsk(null)}>
+        <Modal title={tr('Archive "{title}"?', { title: archiveAsk.title })} locked={archiveAction.locked}
+          onClose={() => { archiveAction.close(); setArchiveAsk(null); }}>
           <div className="stack-list">
             <p>{tr('This step created a partner to contact. Archive that partner too?')}</p>
+            <FormError failure={archiveAction.failure} slow={archiveAction.slow} />
             <div className="row-actions">
-              <Button type="button" onClick={() => void archiveStepAnswer(archiveAsk, true)}>{tr('Archive step and partner')}</Button>
-              <Button type="button" variant="secondary" onClick={() => void archiveStepAnswer(archiveAsk, false)}>{tr('Archive the step only')}</Button>
+              <Button type="button" disabled={archiveAction.running} onClick={() => void archiveStepAnswer(archiveAsk, true)}>{tr('Archive step and partner')}</Button>
+              <Button type="button" variant="secondary" disabled={archiveAction.running} onClick={() => void archiveStepAnswer(archiveAsk, false)}>{tr('Archive the step only')}</Button>
             </div>
           </div>
         </Modal>
       )}
       {profileStep && (
-        <Modal title={tr('Ideal partner for: {title}', { title: profileStep.title })} onClose={() => setProfileStep(null)}>
+        <Modal title={tr('Ideal partner for: {title}', { title: profileStep.title })} onClose={closeProfile} locked={profileAction.locked}>
           <div className="stack-list">
             <p className="field-hint">
               {tr('Describe the person this step needs before looking for them — it turns recruiting from "who do I know?" into "who fits this?".')}
@@ -924,6 +922,7 @@ export function StepsPage() {
               {tr('What you can offer in return')}
               <Textarea value={profileOffer} onChange={(event) => setProfileOffer(event.target.value)} />
             </label>
+            <FormError failure={profileAction.failure} slow={profileAction.slow} />
             <div className="row-actions">
               <Button type="button" onClick={() => void handleProfileSave()} disabled={profileSaving}>
                 {profileSaving ? tr('Saving...') : tr('Save profile')}

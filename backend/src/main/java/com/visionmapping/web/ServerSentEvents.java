@@ -22,6 +22,11 @@ public final class ServerSentEvents {
         this.objectMapper = objectMapper;
     }
 
+    /** False once the browser has gone away; known only after a send. */
+    public boolean isOpen() {
+        return open;
+    }
+
     public void send(String event, Object data) {
         if (!open) {
             return;

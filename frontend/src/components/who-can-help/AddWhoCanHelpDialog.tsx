@@ -1,15 +1,16 @@
 import { FormEvent, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { createPartner, listPartners } from '../../api/partnerApi';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { tr } from '../../i18n/translate';
 import type { Partner } from '../../types/vision';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 export type WhoKind = 'PERSON' | 'RESOURCE';
 
@@ -32,7 +33,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
   const [kind, setKind] = useState<WhoKind>(initialKind);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -55,7 +56,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
       }
       onAdded(await createPartner(token, { name: trimmed, supportType: 'OTHER', status: 'TO_CONTACT' }));
     } catch (addError) {
-      setError(addError instanceof Error ? addError.message : tr('Unable to add this person.'));
+      setError(toFailure(addError, tr('Unable to add this person.')));
     } finally {
       setSaving(false);
     }
@@ -78,7 +79,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
         ) : (
           <Typography variant="body2">{tr('A book, course, tool, process or other resource. It opens the resource form.')}</Typography>
         )}
-        {error && <Alert severity="error">{error}</Alert>}
+        <FormError failure={error} />
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Button type="submit" disabled={saving || (kind === 'PERSON' && !name.trim())}>
             {kind === 'PERSON' ? (saving ? tr('Saving…') : tr('Add')) : tr('Continue')}

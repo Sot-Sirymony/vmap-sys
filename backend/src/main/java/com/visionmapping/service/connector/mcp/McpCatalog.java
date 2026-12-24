@@ -108,16 +108,16 @@ public class McpCatalog {
         }
         if (kind.reflection()) {
             if (!hasScope(ConnectorScopes.REFLECTIONS)) {
-                throw new McpToolException(assistant ? AssistantNotices.needs(ConnectorScopes.REFLECTIONS) : NEEDS_REFLECTIONS);
+                throw McpToolException.notAllowed(assistant ? AssistantNotices.needs(ConnectorScopes.REFLECTIONS) : NEEDS_REFLECTIONS);
             }
             if (kind.extraScope() != null && !hasScope(kind.extraScope())) {
-                throw new McpToolException(assistant ? AssistantNotices.needs(kind.extraScope()) : NEEDS_CRITICISM);
+                throw McpToolException.notAllowed(assistant ? AssistantNotices.needs(kind.extraScope()) : NEEDS_CRITICISM);
             }
             if (lookup.currentUser().getAiConsentAt() == null) {
-                throw new McpToolException(NEEDS_CONSENT);
+                throw McpToolException.notAllowed(NEEDS_CONSENT);
             }
         } else if (write && !hasScope(ConnectorScopes.PLAN_WRITE)) {
-            throw new McpToolException(assistant ? AssistantNotices.needs(ConnectorScopes.PLAN_WRITE) : NEEDS_WRITE);
+            throw McpToolException.notAllowed(assistant ? AssistantNotices.needs(ConnectorScopes.PLAN_WRITE) : NEEDS_WRITE);
         }
     }
 
@@ -188,14 +188,14 @@ public class McpCatalog {
                 return node.path("id").asLong(0);
             }
         }
-        throw new McpToolException("No " + kind.label() + " matches \"" + ref + "\". Use list_records to see them.");
+        throw McpToolException.notFound("No " + kind.label() + " matches \"" + ref + "\". Use list_records to see them.");
     }
 
     /** One record; a refusal names list_records when it is not found. */
     public Object get(McpCatalogKind kind, Long id) {
         Object found = find(kind, id);
         if (found == null) {
-            throw new McpToolException("No " + kind.label() + " has the id " + idText(kind, id) + ". Use list_records to see them.");
+            throw McpToolException.notFound("No " + kind.label() + " has the id " + idText(kind, id) + ". Use list_records to see them.");
         }
         return found;
     }

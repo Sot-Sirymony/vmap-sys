@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import type { ArchiveImpact } from '../types/vision';
-import type { VisionArea, VisionAreaRequest } from '../types/vision';
+import type { LifecycleStatus, VisionArea, VisionAreaRequest } from '../types/vision';
 
 export function listVisionAreas(token: string, includeArchived = false) {
   return apiClient<VisionArea[]>(`/vision-areas?includeArchived=${includeArchived}`, { token });
@@ -19,6 +19,15 @@ export function updateVisionArea(token: string, id: number, request: VisionAreaR
     method: 'PUT',
     token,
     body: JSON.stringify(request),
+  });
+}
+
+/** V95 (FR-95-31): changes the status only, so text edited in another tab is not overwritten. */
+export function updateVisionAreaStatus(token: string, id: number, status: LifecycleStatus) {
+  return apiClient<VisionArea>(`/vision-areas/${id}/status`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ status }),
   });
 }
 

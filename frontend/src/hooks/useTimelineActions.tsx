@@ -6,14 +6,19 @@ import { archiveTask, createTask, restoreTask } from '../api/taskApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { Field } from '../components/common/Field';
+import { FormError } from '../components/common/FormError';
+import { FormErrorScope } from '../components/common/formErrorScope';
 import { Input } from '../components/common/Input';
 import { Modal } from '../components/common/Modal';
 import { Select } from '../components/common/Select';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useDialogAction } from './useDialogAction';
 import { tr } from '../i18n/translate';
 import type { Dream, Goal, Priority, VisionStep } from '../types/vision';
 import { formatDate } from '../i18n/formatDate';
+import { askServer, fieldFailure } from '../utils/formErrors';
 import type { TimelineKind } from '../utils/timeline';
 
 /** A timeline row the actions work on: enough to find the record and say its name. */
@@ -67,8 +72,8 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
   const [priority, setPriority] = useState<Priority>('MEDIUM');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [addError, setAddError] = useState('');
+  const addAction = useDialogAction();
+  const { running: saving, failure: addFailure } = addAction;
   const [archiving, setArchiving] = useState<{ target: TimelineActionTarget; message: string } | null>(null);
   const [actionError, setActionError] = useState('');
 
@@ -80,7 +85,12 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
     setPriority('MEDIUM');
     setStartDate('');
     setEndDate('');
-    setAddError('');
+    addAction.reset();
+  }
+
+  function closeAdd() {
+    addAction.close();
+    setAdding(null);
   }
 
   /** V38.17: the date a new task under this step takes when its own is left blank: the step's, goal's, then dream's. */
@@ -99,12 +109,10 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
     const { parent, kind } = adding;
     const taskDue = kind === 'task' ? endDate || dueFallback(parent.id)?.date || '' : '';
     if (kind === 'task' && !taskDue) {
-      setAddError(tr('Its step, goal and dream have no date, so choose a due date.'));
+      addAction.setFailure(fieldFailure({ dueDate: tr('Its step, goal and dream have no date, so choose a due date.') }));
       return;
     }
-    setSaving(true);
-    setAddError('');
-    try {
+    const added = await addAction.run(async () => {
       if (kind === 'goal') {
         await createGoal(token, {
           dreamId: parent.id, title: title.trim(), priority, status: 'NOT_STARTED',
@@ -123,13 +131,11 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
           startDate: startDate || undefined, dueDate: taskDue, status: 'NOT_STARTED', progressPercent: 0,
         });
       }
+    }, tr('Unable to add.'));
+    if (added) {
       setAdding(null);
       showToast(tr('Added "{title}".', { title: title.trim() }));
       await onChanged();
-    } catch (saveError) {
-      setAddError(saveError instanceof Error ? saveError.message : tr('Unable to add.'));
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -163,22 +169,16 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
     setArchiving((current) => (current && current.target === target ? { target, message } : current));
   }
 
+  /** V94: a refusal is thrown for the question to show; it closes only once the item is archived. */
   async function confirmArchive(target: TimelineActionTarget) {
-    setArchiving(null);
     if (!token) return;
-    try {
-      if (target.kind === 'dream') await archiveDream(token, target.id);
-      else if (target.kind === 'goal') await archiveGoal(token, target.id);
-      else if (target.kind === 'step') await archiveStep(token, target.id);
-      else await archiveTask(token, target.id);
-      showToast(tr('Archived "{title}".', { title: target.title }), {
-        action: { label: tr('Undo'), onClick: () => void restore(target) },
-      });
-      await onChanged();
-      if (target.kind === 'dream') onDreamArchived?.(target.id);
-    } catch (archiveError) {
-      setActionError(archiveError instanceof Error ? archiveError.message : tr('Unable to archive.'));
-    }
+    const send = { dream: archiveDream, goal: archiveGoal, step: archiveStep, task: archiveTask }[target.kind];
+    await askServer(() => send(token, target.id), tr('Unable to archive.'), { onGone: () => void onChanged() });
+    showToast(tr('Archived "{title}".', { title: target.title }), {
+      action: { label: tr('Undo'), onClick: () => void restore(target) },
+    });
+    await onChanged();
+    if (target.kind === 'dream') onDreamArchived?.(target.id);
   }
 
   async function restore(target: TimelineActionTarget) {
@@ -210,30 +210,30 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
     <>
       {actionError && <ErrorMessage message={actionError} />}
       {adding && (
-        <Modal title={`${ADD_TITLE[adding.kind]} · ${adding.parent.title}`} onClose={() => setAdding(null)}>
+        <Modal title={`${ADD_TITLE[adding.kind]} · ${adding.parent.title}`} onClose={closeAdd} locked={addAction.locked}>
+          <FormErrorScope failure={addFailure}>
           <form className="form-grid" onSubmit={(event) => void submitAdd(event)}>
-            {addError && <div className="field-full"><ErrorMessage message={addError} /></div>}
-            <label className="field-full">
+            <Field name="title" className="field-full">
               {tr('Title')}
               <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-            </label>
+            </Field>
             {needsOwner && (
-              <label>
+              <Field name="owner">
                 {tr('Owner')}
                 <Input value={owner} onChange={(event) => setOwner(event.target.value)} required />
-              </label>
+              </Field>
             )}
-            <label>
+            <Field name="priority">
               {tr('Priority')}
               <Select aria-label={tr('Priority')} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
                 {PRIORITIES.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
               </Select>
-            </label>
-            <label>
+            </Field>
+            <Field name="startDate">
               {tr('Start Date')}
               <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-            </label>
-            <label>
+            </Field>
+            <Field name={adding.kind === 'task' ? 'dueDate' : 'targetDate'}>
               {endLabel}
               <Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
               {adding.kind === 'task' && !endDate && (
@@ -243,14 +243,16 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
                     : tr('Its step, goal and dream have no date, so choose a due date.')}
                 </span>
               )}
-            </label>
+            </Field>
+            <FormError failure={addFailure} slow={addAction.slow} />
             <div className="field-full row-actions">
               <Button type="submit" disabled={saving || !title.trim() || (needsOwner && !owner.trim())}>
                 {saving ? tr('Saving...') : ADD_TITLE[adding.kind]}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setAdding(null)}>{tr('Cancel')}</Button>
+              <Button type="button" variant="secondary" disabled={addAction.locked} onClick={closeAdd}>{tr('Cancel')}</Button>
             </div>
           </form>
+          </FormErrorScope>
         </Modal>
       )}
       {archiving && (
@@ -258,7 +260,8 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
           title={tr('Confirm archive')}
           message={archiving.message}
           confirmLabel={tr('Archive')}
-          onConfirm={() => void confirmArchive(archiving.target)}
+          busyLabel={tr('Archiving...')}
+          onConfirm={() => confirmArchive(archiving.target)}
           onClose={() => setArchiving(null)}
         />
       )}

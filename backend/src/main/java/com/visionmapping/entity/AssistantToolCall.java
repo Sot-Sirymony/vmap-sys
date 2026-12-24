@@ -30,7 +30,9 @@ import lombok.Setter;
 @Table(name = "assistant_tool_calls")
 public class AssistantToolCall extends BaseAuditableEntity {
 
-    public enum Status { RAN, REFUSED, PENDING, APPROVED, DECLINED, EXPIRED }
+    public enum Status { RAN, REFUSED, PENDING, APPROVED, DECLINED, EXPIRED,
+        /** V90 (FR-90-01): a change that went into the batch of its reply. */
+        BATCHED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

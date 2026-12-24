@@ -245,6 +245,42 @@ export function useTodayDay(token: string | null | undefined, date: string) {
       .finally(() => release(key));
   }, [token, date, showToast]);
 
+  /** Saves the new date; resolves with how to put the old one back. */
+  const saveMove = useCallback(async (item: DailyPlanItem, to: string, wasFocus: boolean, focusBefore: DayGroups['focus']): Promise<() => Promise<unknown>> => {
+    if (!token) return () => Promise.resolve();
+    // FR-55-07: a moved Focus item leaves Focus; Undo puts it back.
+    const refocus = wasFocus ? await saveFocusWithout(itemKey(item)).then(() => () => saveDailyFocus(token, date, focusBefore)) : null;
+    const withFocus = (revert: () => Promise<unknown>) => (refocus ? () => revert().then(refocus) : revert);
+    if (item.kind === 'TASK') {
+      const before = taskRequest(await getTask(token, item.id));
+      const startDate = before.startDate && before.startDate > to ? to : before.startDate;
+      await updateTask(token, item.id, { ...before, startDate, dueDate: to });
+      return withFocus(() => updateTask(token, item.id, before));
+    }
+    const before = stepRequest(await getStep(token, item.id));
+    await updateStep(token, item.id, { ...before, targetDate: to });
+    return withFocus(() => updateStep(token, item.id, before));
+  }, [token, date, saveFocusWithout]);
+
+  const announceMove = useCallback((item: DailyPlanItem, to: string, place: NonNullable<ReturnType<typeof findItem>>, revert: () => Promise<unknown>) => {
+    setMovedOrStarted((current) => [...current, tr('Moved: {title} to {date}', { title: item.title, date: dayText(to) })]);
+    if (to <= date) void load();
+    showToast(tr('Moved to {date}.', { date: dayText(to, 'short') }), {
+      duration: UNDO_MS,
+      action: {
+        label: tr('Undo'),
+        onClick: () => {
+          revert()
+            .then(() => {
+              restore(itemKey(item), place);
+              setMovedOrStarted((current) => current.slice(0, -1));
+            })
+            .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
+        },
+      },
+    });
+  }, [date, showToast, load]);
+
   /** FR-52-07: Move to another day changes the due date (task) or target date (step); Undo puts it back. */
   const move = useCallback(function move(item: DailyPlanItem, to: string) {
     if (!token) return;
@@ -257,45 +293,33 @@ export function useTodayDay(token: string | null | undefined, date: string) {
     if (to > date) {
       setGroups((current) => withoutItem(current, key));
     }
-    const save = async (): Promise<() => Promise<unknown>> => {
-      // FR-55-07: a moved Focus item leaves Focus; Undo puts it back.
-      const refocus = wasFocus ? await saveFocusWithout(key).then(() => () => saveDailyFocus(token, date, focusBefore)) : null;
-      const withFocus = (revert: () => Promise<unknown>) => (refocus ? () => revert().then(refocus) : revert);
-      if (item.kind === 'TASK') {
-        const before = taskRequest(await getTask(token, item.id));
-        const startDate = before.startDate && before.startDate > to ? to : before.startDate;
-        await updateTask(token, item.id, { ...before, startDate, dueDate: to });
-        return withFocus(() => updateTask(token, item.id, before));
-      }
-      const before = stepRequest(await getStep(token, item.id));
-      await updateStep(token, item.id, { ...before, targetDate: to });
-      return withFocus(() => updateStep(token, item.id, before));
-    };
-    save()
-      .then((revert) => {
-        setMovedOrStarted((current) => [...current, tr('Moved: {title} to {date}', { title: item.title, date: dayText(to) })]);
-        if (to <= date) void load();
-        showToast(tr('Moved to {date}.', { date: dayText(to, 'short') }), {
-          duration: UNDO_MS,
-          action: {
-            label: tr('Undo'),
-            onClick: () => {
-              revert()
-                .then(() => {
-                  restore(key, place);
-                  setMovedOrStarted((current) => current.slice(0, -1));
-                })
-                .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
-            },
-          },
-        });
-      })
+    saveMove(item, to, wasFocus, focusBefore)
+      .then((revert) => announceMove(item, to, place, revert))
       .catch((error: unknown) => {
         restore(key, place);
         setRowErrors((current) => ({ ...current, [key]: { message: errorText(error, 'That date could not be saved.'), retry: () => move(item, to) } }));
       })
       .finally(() => release(key));
-  }, [token, date, showToast, load, saveFocusWithout]);
+  }, [token, date, saveMove, announceMove]);
+
+  /** V94: Move to… from its dialog. The row stays until the date is saved, and a refusal is thrown for the dialog. */
+  const moveInDialog = useCallback(async (item: DailyPlanItem, to: string) => {
+    const key = itemKey(item);
+    const place = findItem(groupsRef.current, key);
+    if (!token || !place || !claim(key)) {
+      throw new Error('That date could not be saved.');
+    }
+    clearError(key);
+    try {
+      const revert = await saveMove(item, to, place.group === 'focus', groupsRef.current.focus);
+      if (to > date) {
+        setGroups((current) => withoutItem(current, key));
+      }
+      announceMove(item, to, place, revert);
+    } finally {
+      release(key);
+    }
+  }, [token, date, saveMove, announceMove]);
 
   /**
    * FR-52-08: after I'm blocked saved, the row shows Blocked at once.
@@ -343,6 +367,6 @@ export function useTodayDay(token: string | null | undefined, date: string) {
 
   return {
     plan, setPlan, startEarly, groups, focusDone, loadError, rowErrors, busy, movedOrStarted,
-    load, complete, start, unblock, move, markedBlocked, completeRecord, saveFocus,
+    load, complete, start, unblock, move, moveInDialog, markedBlocked, completeRecord, saveFocus,
   };
 }

@@ -23,7 +23,15 @@ type ApiErrorResponse = {
   action?: string;
   // V46 (FR-46-03): the open Streamline review that stopped a new one from starting.
   openReviewId?: number;
+  // V94 (FR-94-19): the fields that failed validation.
+  errors?: unknown;
 };
+
+/** V94 (FR-94-20): one field the server refused, with the broken rule and its limits when it sent them. */
+export type FieldError = { field: string; message: string; rule?: string; min?: number; max?: number };
+
+/** V94 (FR-94-19): what else the server said about a refusal. */
+type ErrorDetails = { fieldErrors?: FieldError[]; reference?: string };
 
 /** A request the server refused. `status` lets callers tell 401, 409 and the rest apart. */
 export class ApiError extends Error {
@@ -36,8 +44,12 @@ export class ApiError extends Error {
   readonly action?: string;
   /** V46 (FR-46-03): the open Streamline review that stopped a new one from starting. */
   readonly openReviewId?: number;
+  /** V94 (FR-94-19): the fields the server refused; empty when it named none. */
+  readonly fieldErrors: FieldError[];
+  /** V94 (FR-94-19): matches the server log line for this error. */
+  readonly reference?: string;
 
-  constructor(message: string, status: number, code?: string, triesLeft?: number, action?: string, openReviewId?: number) {
+  constructor(message: string, status: number, code?: string, triesLeft?: number, action?: string, openReviewId?: number, details: ErrorDetails = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -45,6 +57,8 @@ export class ApiError extends Error {
     this.triesLeft = triesLeft;
     this.action = action;
     this.openReviewId = openReviewId;
+    this.fieldErrors = details.fieldErrors ?? [];
+    this.reference = details.reference;
   }
 }
 
@@ -69,8 +83,8 @@ export function behaviourCheckSettled(verified: boolean) {
 
 /** V20: the ApiError for a refused file download, so pages can act on its code like any other request. */
 export async function apiErrorFrom(response: Response): Promise<ApiError> {
-  const { message, code, triesLeft, action, openReviewId } = await readError(response);
-  return new ApiError(message, response.status, code, triesLeft, action, openReviewId);
+  const { message, code, triesLeft, action, openReviewId, fieldErrors, reference } = await readError(response);
+  return new ApiError(message, response.status, code, triesLeft, action, openReviewId, { fieldErrors, reference });
 }
 
 /**
@@ -292,7 +306,7 @@ async function sendRequest<T>(path: string, options: RequestOptions = {}, behavi
 
   if (!response.ok) {
     reportSessionEnded(response, retryToken ?? options.token);
-    const { message, reference, code, triesLeft, action, openReviewId } = await readError(response);
+    const { message, reference, code, triesLeft, action, openReviewId, fieldErrors } = await readError(response);
     if (code === BEHAVIOUR_CHECK_REQUIRED && !behaviourRetried) {
       // V92 (FR-92-34): wait for "Verify it's you", then send the same call once more.
       const settled = new Promise<boolean>((resolve) => { behaviourWaiters.push(resolve); });
@@ -304,7 +318,7 @@ async function sendRequest<T>(path: string, options: RequestOptions = {}, behavi
       // V21 (TF-FR-34): an admin or coach past their date; the app opens the setup page.
       window.dispatchEvent(new Event(TWO_FACTOR_SETUP_REQUIRED));
     }
-    throw new ApiError(message, response.status, code, triesLeft, action, openReviewId);
+    throw new ApiError(message, response.status, code, triesLeft, action, openReviewId, { fieldErrors, reference });
   }
 
   if (response.status === 204) {
@@ -346,8 +360,15 @@ export function problemMessage(body: { detail?: string; message?: string; title?
   return body.detail || body.message || body.title || body.error || undefined;
 }
 
+/** V94: the `errors` list of a refusal, without entries that name no field. */
+function fieldErrorsOf(errors: unknown): FieldError[] {
+  return Array.isArray(errors)
+    ? errors.filter((entry): entry is FieldError => typeof entry?.field === 'string' && typeof entry?.message === 'string')
+    : [];
+}
+
 /** The message to show, and the server's reference for this error when it sent one. */
-async function readError(response: Response): Promise<{ message: string; reference?: string; code?: string; triesLeft?: number; action?: string; openReviewId?: number }> {
+async function readError(response: Response): Promise<{ message: string; reference?: string; code?: string; triesLeft?: number; action?: string; openReviewId?: number; fieldErrors?: FieldError[] }> {
   const fallback = `Request failed with status ${response.status}`;
   const text = await response.text();
   if (!text) {
@@ -367,6 +388,7 @@ async function readError(response: Response): Promise<{ message: string; referen
       triesLeft: error.triesLeft,
       action: error.action,
       openReviewId: error.openReviewId,
+      fieldErrors: fieldErrorsOf(error.errors),
     };
   } catch {
     return { message: text };

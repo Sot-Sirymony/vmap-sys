@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectErrorInDialog } from '../../test/dialogErrors';
 import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
 import * as stepApi from '../../api/stepApi';
@@ -443,7 +444,9 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search literature' }));
     await userEvent.click(screen.getByRole('button', { name: 'Archive selected (2)' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archive' }));
-    expect(await screen.findByText('Archived 1 of 2. The rest could not be archived.')).toBeInTheDocument();
+    // V94 (FR-94-27): the question stays open and names the one that failed.
+    const dialog = await expectErrorInDialog('1 of 2 archived.');
+    expect(dialog.getByRole('listitem')).toHaveTextContent('Search literature: Server error');
   });
 
   it('restores or permanently deletes archived goals, steps and tasks', async () => {
@@ -600,8 +603,10 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await menu('Search literature', 'Step actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
-    // FR-47-13: on the row, not above the Tree.
-    expect(within(item('Search literature')).getByRole('alert')).toHaveTextContent('Step is in use.');
+    // V94 (B-1): in the question that was asked, not on the row behind it.
+    const question = await expectErrorInDialog('Step is in use.');
+    await userEvent.click(question.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     await openAdd('step', 'Prepare one concept note');
     const stepTitle = screen.getByRole('textbox', { name: 'New step title' });

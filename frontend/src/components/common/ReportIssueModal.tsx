@@ -4,8 +4,8 @@ import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
+import { FormError } from './FormError';
 import { Button } from './Button';
-import { ErrorMessage } from './ErrorMessage';
 import { Input } from './Input';
 import { Modal } from './Modal';
 import { Textarea } from './Textarea';
@@ -16,6 +16,7 @@ import { useToast } from '../../context/ToastContext';
 import type { ReportType, Severity } from '../../types/vision';
 import { reportTypeLabels, severityLabels } from '../../utils/enumLabels';
 import { tr } from '../../i18n/translate';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 const reportTypes: ReportType[] = ['BUG', 'IMPROVEMENT', 'QUESTION', 'OTHER'];
 const severities: Severity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -41,7 +42,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState<Severity>('MEDIUM');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -63,7 +64,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
       onSubmitted?.();
       onClose();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : tr('Unable to submit your report.'));
+      setError(toFailure(submitError, tr('Unable to submit your report.')));
     } finally {
       setSaving(false);
     }
@@ -72,7 +73,6 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
   return (
     <Modal title={tr('Report an issue')} onClose={onClose}>
       <form className="form-grid" onSubmit={handleSubmit}>
-        {error && <ErrorMessage message={error} />}
         <label>
           {tr('Type')}
           <FormControl fullWidth size="small">
@@ -118,6 +118,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
             The page you're on ({location.pathname}) and app version ({APP_VERSION}) are attached automatically.
           </span>
         </label>
+        <FormError failure={error} />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 1 }}>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
           <Button type="submit" disabled={saving}>{saving ? tr('Sending…') : tr('Send report')}</Button>

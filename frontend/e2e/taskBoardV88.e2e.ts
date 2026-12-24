@@ -257,4 +257,21 @@ test.describe('phone board (AC-88-14)', () => {
     await page.getByRole('tab', { name: /Completed/ }).click();
     await expect(page.locator('.list-card')).toHaveCount(35);
   });
+
+  test('a long step name or a pasted link never pushes a card past its edge', async ({ page }) => {
+    await openBoard(page);
+    for (const tab of [/Not Started/, /In Progress/, /Blocked/]) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expect(page.locator('.list-card').first()).toBeVisible();
+      const outside = await page.locator('.list-card').evaluateAll((cards) => cards.flatMap((item) => {
+        const style = getComputedStyle(item);
+        const edge = item.getBoundingClientRect().right - parseFloat(style.paddingRight) + 1;
+        return [...item.children].filter((part) => part.getBoundingClientRect().right > edge).map((part) => part.className);
+      }));
+      expect(outside, `parts past the card's edge, ${tab}`).toEqual([]);
+      const cutSideways = await page.locator('.board-card-title').evaluateAll((titles) => titles
+        .filter((title) => title.scrollWidth > title.clientWidth + 1).map((title) => title.textContent));
+      expect(cutSideways, `titles cut at the side, ${tab}`).toEqual([]);
+    }
+  });
 });

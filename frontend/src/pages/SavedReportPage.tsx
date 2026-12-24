@@ -26,21 +26,25 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { Field } from '../components/common/Field';
+import { FormError } from '../components/common/FormError';
+import { FormErrorScope } from '../components/common/formErrorScope';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
-import { Select } from '../components/common/Select';
 import {
   ReportCommentaryCard, SECTION_LABELS, type CommentaryGoal, type CommentarySection, type SaveState, type SuggestMode,
 } from '../components/report/ReportCommentaryCard';
 import { ReportComparePicker, comparableReports } from '../components/report/ReportComparePicker';
 import { ReportControls } from '../components/report/ReportControls';
 import { FinaliseCheckDialog } from '../components/report/FinaliseCheckDialog';
+import { MoveToSeriesDialog } from '../components/report/MoveToSeriesDialog';
 import { PrepareReportPanel, type PrepareSteps } from '../components/report/PrepareReportPanel';
 import { ReportPreviewDialog } from '../components/report/ReportPreviewDialog';
 import { ReportScopeLine } from '../components/report/ReportScopeLine';
 import { WhoCanSeeThisPanel } from '../components/report/WhoCanSeeThisPanel';
 import { timeOf } from '../components/report/ReportExportHistory';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
+import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
 import { saveBlob } from '../utils/saveBlob';
@@ -152,6 +156,8 @@ export function SavedReportPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
+  // V94: the rename, move and finalise dialogs; only one is open at a time.
+  const dialog = useDialogAction();
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [name, setName] = useState('');
   const [moveTo, setMoveTo] = useState('');
@@ -258,16 +264,20 @@ export function SavedReportPage() {
    * RM-FR-18, RM-FR-32: a draft's settings; a comparison holds only within one scope, so a new scope drops it.
    * V51 FR-51-07: when a comparison is set, a new scope asks first.
    */
-  function changeSettings(next: ReportFilter, compareToReportId = saved?.compareToReportId, confirmed = false) {
+  function changeSettings(next: ReportFilter, compareToReportId = saved?.compareToReportId) {
     if (!token || !saved) return;
-    if (!sameScope(next) && saved.compareToReportId && !confirmed) {
+    if (!sameScope(next) && saved.compareToReportId) {
       setScopeChange(next);
       return;
     }
-    setScopeChange(null);
-    void run(async () => show(await updateSavedReport(token, id, {
+    void run(() => applySettings(next, compareToReportId));
+  }
+
+  async function applySettings(next: ReportFilter, compareToReportId = saved?.compareToReportId) {
+    if (!token || !saved) return;
+    show(await updateSavedReport(token, id, {
       ...next, name: saved.name, compareToReportId: sameScope(next) ? compareToReportId : null,
-    })));
+    }));
   }
 
   /** RM-FR-39: remembered for the next download; a failure only means the choice is not kept. */
@@ -276,24 +286,37 @@ export function SavedReportPage() {
     void saveReportSections(token, id, sections).catch(() => undefined);
   }
 
-  function rename() {
-    if (!token || !name.trim()) return;
+  function closeDialog() {
+    dialog.close();
     setPending(null);
-    void run(async () => show(await renameSavedReport(token, id, name.trim())));
+    setSendAfterFinalise(null);
   }
 
-  function finalize() {
+  /** V94: the dialog waits for the answer, shows a refusal and closes only once the change is made. */
+  async function runInDialog(action: () => Promise<unknown>) {
+    const done = await dialog.run(action, tr('Something went wrong. Please try again.'));
+    if (done) setPending(null);
+    return done;
+  }
+
+  function rename() {
+    if (!token || !name.trim()) return;
+    void runInDialog(async () => show(await renameSavedReport(token, id, name.trim())));
+  }
+
+  async function finalize() {
     if (!token || !commentary) return;
-    setPending(null);
     const then = sendAfterFinalise;
-    setSendAfterFinalise(null);
-    void run(async () => {
+    let finalised: SavedReport | null = null;
+    if (await runInDialog(async () => {
       await saveCommentary(commentary);
-      const finalised = await finalizeSavedReport(token, id, language);
+      finalised = await finalizeSavedReport(token, id, language);
       show(finalised);
+    })) {
+      setSendAfterFinalise(null);
       // AC-50-05: the file asked for before finalising downloads once the figures are fixed.
       if (then) await download(then, finalised);
-    });
+    }
   }
 
   /** V50 FR-50-09 step 4: a file with the report's sections and language; a report in progress is finalised first (AC-50-05). */
@@ -364,30 +387,29 @@ export function SavedReportPage() {
   }
 
   /** RM-FR-51, V51 FR-51-19: archiving says what stops and that the report stays in its series. */
-  function archive(confirmed = false) {
+  function archiveOrRestore() {
     if (!token || !saved) return;
-    if (!saved.archived && !confirmed) {
+    if (!saved.archived) {
       setPending('archive');
       return;
     }
-    setPending(null);
-    void run(async () => show(await (saved.archived ? restoreSavedReport(token, id) : archiveSavedReport(token, id))));
+    void run(async () => show(await restoreSavedReport(token, id)));
   }
 
-  function remove() {
+  async function archive() {
+    if (token) show(await archiveSavedReport(token, id));
+  }
+
+  async function remove() {
     if (!token) return;
-    setPending(null);
+    await deleteSavedReport(token, id);
     lastSaved.current = JSON.stringify(commentary);
-    void run(async () => {
-      await deleteSavedReport(token, id);
-      navigate('/vision-map/reports');
-    });
+    navigate('/vision-map/reports');
   }
 
   function move() {
     if (!token) return;
-    setPending(null);
-    void run(async () => {
+    void runInDialog(async () => {
       show(await moveReportToSeries(token, id, moveTo === 'NEW' ? null : Number(moveTo)));
       setNotice(tr('Moved to another series.'));
     });
@@ -589,7 +611,7 @@ export function SavedReportPage() {
               setPending('move');
             })}>{tr('Move to series')}</MenuItem>
             <Divider />
-            <MenuItem onClick={menuAction(() => archive())}>{saved.archived ? tr('Restore') : tr('Archive')}</MenuItem>
+            <MenuItem onClick={menuAction(archiveOrRestore)}>{saved.archived ? tr('Restore') : tr('Archive')}</MenuItem>
             {isDraft && (
               <MenuItem onClick={menuAction(() => setPending('delete'))} sx={{ color: 'error.main' }}>{tr('Delete report in progress')}</MenuItem>
             )}
@@ -695,21 +717,19 @@ export function SavedReportPage() {
           checks={{ words: hasWords(commentary), comparison: seriesHasFinal ? Boolean(report?.comparison) : null, previewed: steps.checked }}
           fixedOn={reportDate(report?.asOf ?? new Date().toISOString().slice(0, 10))}
           sendAfter={Boolean(sendAfterFinalise)}
-          onFinalise={finalize}
-          onClose={() => {
-            setPending(null);
-            setSendAfterFinalise(null);
-          }}
+          action={dialog}
+          onFinalise={() => void finalize()}
+          onClose={closeDialog}
           onWrite={() => {
-            setPending(null);
+            closeDialog();
             reveal('report-commentary', 'commentary');
           }}
           onCompare={() => {
-            setPending(null);
+            closeDialog();
             reveal('report-scope-line');
           }}
           onPreview={() => {
-            setPending(null);
+            closeDialog();
             setPreviewing(true);
             markStep({ checked: true });
           }}
@@ -717,49 +737,35 @@ export function SavedReportPage() {
       )}
       {pending === 'rename' && (
         // FR-51-06: rename in a small dialog; a final report can still be renamed.
-        <Dialog open onClose={() => setPending(null)} aria-labelledby="rename-title" maxWidth="xs" fullWidth>
+        <Dialog open onClose={dialog.locked ? undefined : closeDialog} aria-labelledby="rename-title" maxWidth="xs" fullWidth>
+          <FormErrorScope failure={dialog.failure}>
           <Box component="form" onSubmit={(event) => { event.preventDefault(); rename(); }}>
             <DialogTitle id="rename-title">{tr('Rename report')}</DialogTitle>
             <DialogContent>
-              <label>
+              <Field name="name">
                 {tr('Report name')}
                 <Input value={name} maxLength={120} autoFocus onChange={(event) => setName(event.target.value)} />
-              </label>
+              </Field>
             </DialogContent>
+            <div className="dialog-error"><FormError failure={dialog.failure} slow={dialog.slow} /></div>
             <DialogActions sx={{ px: 3, pb: 2 }}>
-              <Button type="submit" disabled={!name.trim() || name.trim() === saved.name}>{tr('Save')}</Button>
-              <Button variant="secondary" onClick={() => setPending(null)}>{tr('Cancel')}</Button>
+              <Button type="submit" disabled={dialog.running || !name.trim() || name.trim() === saved.name}>{dialog.running ? tr('Saving...') : tr('Save')}</Button>
+              <Button variant="secondary" disabled={dialog.locked} onClick={closeDialog}>{tr('Cancel')}</Button>
             </DialogActions>
           </Box>
+          </FormErrorScope>
         </Dialog>
       )}
       {pending === 'move' && (
-        // R-01, Q-51-2: grouping never changes the report itself.
-        <Dialog open onClose={() => setPending(null)} aria-labelledby="move-title" maxWidth="xs" fullWidth>
-          <DialogTitle id="move-title">{tr('Move to series')}</DialogTitle>
-          <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
-            <Typography variant="body2">{tr('Reports on the same scope are grouped into a series. Moving changes only the grouping, never the report.')}</Typography>
-            <label>
-              {tr('Series')}
-              <Select value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
-                <option value="">{tr('Choose a series')}</option>
-                {seriesChoices.map((choice) => <option key={choice.seriesId} value={choice.seriesId}>{choice.label}</option>)}
-                <option value="NEW">{tr('A new series of its own')}</option>
-              </Select>
-            </label>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={move} disabled={!moveTo}>{tr('Move')}</Button>
-            <Button variant="secondary" onClick={() => setPending(null)}>{tr('Cancel')}</Button>
-          </DialogActions>
-        </Dialog>
+        <MoveToSeriesDialog choices={seriesChoices} value={moveTo} onChange={setMoveTo} action={dialog} onMove={move} onClose={closeDialog} />
       )}
       {scopeChange && (
         <ConfirmDialog
           title={tr('Change what this report covers?')}
           message={tr('This drops the comparison with {name}. Change anyway?', { name: comparedName })}
           confirmLabel={tr('Change anyway')}
-          onConfirm={() => changeSettings(scopeChange, saved.compareToReportId, true)}
+          busyLabel={tr('Saving...')}
+          onConfirm={() => applySettings(scopeChange)}
           onClose={() => setScopeChange(null)}
         />
       )}
@@ -768,7 +774,8 @@ export function SavedReportPage() {
           title={tr('Archive this report?')}
           message={archiveMessage}
           confirmLabel={tr('Archive')}
-          onConfirm={() => archive(true)}
+          busyLabel={tr('Archiving...')}
+          onConfirm={archive}
           onClose={() => setPending(null)}
         />
       )}
@@ -778,6 +785,7 @@ export function SavedReportPage() {
           message={tr('The report and its commentary are removed for good. Other reports in its series are not affected. This cannot be undone.')}
           confirmLabel={tr('Delete')}
           danger
+          busyLabel={tr('Deleting...')}
           onConfirm={remove}
           onClose={() => setPending(null)}
         />

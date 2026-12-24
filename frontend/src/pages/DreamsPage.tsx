@@ -21,13 +21,14 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { DreamWizard } from '../components/forms/DreamWizard';
 import { PreDreamCard } from '../components/coaching/PreDreamCard';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
@@ -61,6 +62,7 @@ import { matchesSearch } from '../utils/search';
 import { priorityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
 import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { useSessionDraft } from '../hooks/useSessionDraft';
@@ -184,7 +186,7 @@ export function DreamsPage() {
   // set), it never re-fires, matching BR-44's "does not re-apply" behavior.
   // Gate B (two linked Advisor/Mentor partners) isn't checked here since the
   // frontend doesn't have that count cheaply on hand; the backend enforces
-  // the real either/or rule and its message surfaces via crud.error on save.
+  // the real either/or rule and shows its message in the form on save.
   const showDecisionChecklist = !editingDecisionGateClearedAt
     && moonshot
     && (priority === 'HIGH' || priority === 'CRITICAL')
@@ -199,6 +201,7 @@ export function DreamsPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!visionAreaId) {
+      crud.form.setFailure(fieldFailure({ visionAreaId: tr('Choose one from the list.') }));
       return false;
     }
     // FR-59.4: captured before the save so we know whether this is actually
@@ -367,6 +370,13 @@ export function DreamsPage() {
     return tr('Archiving "{title}" also archives {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".', { title: dream.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
   }
 
+  // Only the Archive action archives, so no card can be moved into "Archived". The column shows with
+  // "Show archived", or while a dream has only the word (set on the board before) and can be moved out.
+  const showsArchivedColumn = crud.showArchived || crud.items.some((dream) => dream.status === 'ARCHIVED');
+  const boardColumns = Object.entries(dreamStatusLabels)
+    .filter(([value]) => value !== 'ARCHIVED' || showsArchivedColumn)
+    .map(([value, label]) => ({ value: value as DreamStatus, label }));
+
   const filteredDreams = crud.items.filter((dream) => {
     if (filterVisionAreaId && String(dream.visionAreaId) !== filterVisionAreaId) {
       return false;
@@ -426,9 +436,9 @@ export function DreamsPage() {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(dream)}
-        onArchive={() => void crud.archive(dream.id)}
+        onArchive={() => crud.archive(dream.id)}
         onRestore={() => void crud.restore(dream.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(dream.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(dream.id)}
         archived={dream.archived}
         confirmArchive={() => archiveImpactMessage(dream)}
         extraActions={[
@@ -455,11 +465,12 @@ export function DreamsPage() {
       key: 'title',
       label: tr('Dream'),
       sortValue: (dream) => dream.title,
+      className: 'title-col',
       sx: { fontWeight: 500 },
       // FR-24.4: the map is a dream's landing surface — its title goes there.
       render: (dream) => (
         <>
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+          <span className="title-line">
             {safeHttpUrl(dream.imageUrl) && (
               <Box
                 component="img"
@@ -487,7 +498,7 @@ export function DreamsPage() {
             )}
             <Link className="table-title-link" to={`/dreams/${dream.id}`}>{dream.title}</Link>
             {dream.current && <Chip size="small" color="primary" label={tr('Current dream')} />}
-          </Box>
+          </span>
           <Breadcrumbs crumbs={dreamCrumbs(dream)} />
         </>
       ),
@@ -519,6 +530,7 @@ export function DreamsPage() {
     {
       key: 'targetDate',
       label: tr('Target'),
+      className: 'date-col',
       sortValue: (dream) => dream.targetDate,
       render: (dream) => <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} />,
     },
@@ -553,7 +565,7 @@ export function DreamsPage() {
           }}
           onDiscard={dreamDraft.discard} />
       )}
-      <label>
+      <Field name="visionAreaId">
         {tr('Vision Area')}
         <FormControl fullWidth size="small" required>
           <Select SelectDisplayProps={{ 'aria-label': "Vision Area" }} displayEmpty value={visionAreaId} onChange={(event) => setVisionAreaId(event.target.value)}>
@@ -561,12 +573,12 @@ export function DreamsPage() {
             {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="title">
         {tr('Title')}
         <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </label>
-      <label>
+      </Field>
+      <Field name="dreamType">
         {tr('Type')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Type" }} value={dreamType} onChange={(event) => setDreamType(event.target.value as DreamType)}>
@@ -575,17 +587,17 @@ export function DreamsPage() {
             <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="startDate">
         {tr('Start Date')}
         <Input type="date" value={startDate} max={targetDate || undefined}
           onChange={(event) => setStartDate(event.target.value)} />
-      </label>
-      <label>
+      </Field>
+      <Field name="targetDate">
         {tr('Target Date')}
         <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
-      </label>
-      <label>
+      </Field>
+      <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
@@ -595,8 +607,8 @@ export function DreamsPage() {
             <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="letterRank">
         {tr('Rank within this area')}
         <Input
           value={letterRank}
@@ -607,8 +619,8 @@ export function DreamsPage() {
         <span className="field-hint">
           {tr('Optional. A, B, C… — assigned after listing everything, to mark which dreams in this area come first. Ties are fine; nothing enforces a unique order.')}
         </span>
-      </label>
-      <label>
+      </Field>
+      <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as DreamStatus)}>
@@ -618,7 +630,7 @@ export function DreamsPage() {
             <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
+      </Field>
       {isVague && (
         <div className="field-full coaching-panel">
           <strong>{tr('Make this dream clearer')}</strong>
@@ -635,16 +647,16 @@ export function DreamsPage() {
       {/* V17 BL-FR-11, BL-FR-13: the dream is the outcome only. */}
       <OutcomeOnlyHint level="dream" texts={[title, description, successDefinition]}
         recordKey={crud.editingId != null ? `dream-${crud.editingId}` : undefined} />
-      <label className="field-full">
+      <Field name="whyImportant" className="field-full">
         {tr('Why Important')}
         <Textarea value={whyImportant} onChange={(event) => setWhyImportant(event.target.value)} />
         {/* V66 (GS-FR-03): needed to leave Idea, and kept once written. */}
         <span className="field-hint">{tr('Needed before this dream leaves Idea. It keeps you going when it gets hard.')}</span>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="successDefinition" className="field-full">
         {tr('Success Definition')}
         <Textarea value={successDefinition} onChange={(event) => setSuccessDefinition(event.target.value)} />
-      </label>
+      </Field>
       <label className="field-full">
         <span className="inline-meta">
           <Checkbox checked={moonshot} onChange={(event) => setMoonshot(event.target.checked)} />
@@ -652,15 +664,15 @@ export function DreamsPage() {
         </span>
       </label>
       {moonshot && (
-        <label className="field-full">
+        <Field name="moonshotVision" className="field-full">
           {tr('Moonshot vision')}
           <Textarea value={moonshotVision} onChange={(event) => setMoonshotVision(event.target.value)} />
           <span className="field-hint">
             {tr('If resources were no limit, what would the ideal result look like? Aim beyond what feels achievable — this is aspirational only and never changes the dream\'s progress or completion.')}
           </span>
-        </label>
+        </Field>
       )}
-      <label className="field-full">
+      <Field name="imageUrl" className="field-full">
         Visual anchor (image link)
         <Input
           type="url"
@@ -671,8 +683,8 @@ export function DreamsPage() {
         <span className="field-hint">
           {tr('Optional. A link to a picture of what achieving this dream looks like — no upload, just paste a link to an image hosted elsewhere.')}
         </span>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="scheduleMode" className="field-full">
         {tr('Target date scheduling')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Target date scheduling' }} value={scheduleMode} onChange={(event) => setScheduleMode(event.target.value as ScheduleMode)}>
@@ -685,7 +697,7 @@ export function DreamsPage() {
             ? "This dream's target date must be on or after its goals' target dates — set from the bottom up."
             : tr('A real external deadline that cannot move. Goals running past it are flagged, not blocked.')}
         </span>
-      </label>
+      </Field>
       {showDecisionChecklist && (
         <div className="field-full diligence-checklist">
           <strong>{tr('Before you move this moonshot dream to Active…')}</strong>
@@ -719,10 +731,10 @@ export function DreamsPage() {
           </span>
         </div>
       )}
-      <label className="field-full">
+      <Field name="description" className="field-full">
         Description
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </label>
+      </Field>
     </>
   );
 
@@ -744,7 +756,7 @@ export function DreamsPage() {
         editing={crud.editingId !== null}
         createLabel={tr('Create dream')}
         editTitle="Edit Dream"
-        saving={crud.saving}
+        form={crud.form}
         disabled={visionAreas.length === 0}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
@@ -774,7 +786,7 @@ export function DreamsPage() {
         />
       )}
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       {token && (
         <AiDreamAssistant
           key={filterVisionAreaId}
@@ -860,7 +872,7 @@ export function DreamsPage() {
           {tr('A dream is a meaningful outcome you want to reach — the guide asks a few questions to make it clear enough to plan.')}
         </EmptyState>
       ) : viewMode === 'list' ? (
-        <Card>
+        <Card className="wide-title-table">
           <CardContent>
           <DataTable
             storageKey="dreams"
@@ -879,20 +891,12 @@ export function DreamsPage() {
               actions: (
                 <BulkArchiveAction
                   selectedIds={selectedIds}
+                  onSelectionChange={setSelectedIds}
                   items={crud.items}
                   entityLabel={tr('dream(s)')}
-                  onArchive={async (ids) => {
-                    await crud.archiveMany(ids);
-                    setSelectedIds(new Set());
-                  }}
-                  onRestore={async (ids) => {
-                    await crud.restoreMany(ids);
-                    setSelectedIds(new Set());
-                  }}
-                  onDeletePermanently={async (ids) => {
-                    await crud.permanentlyDeleteMany(ids);
-                    setSelectedIds(new Set());
-                  }}
+                  onArchive={crud.archiveMany}
+                  onRestore={crud.restoreMany}
+                  onDeletePermanently={crud.permanentlyDeleteMany}
                 />
               ),
             }}
@@ -903,7 +907,8 @@ export function DreamsPage() {
         <StatusBoard
           boardKey="dreams"
           items={filteredDreams}
-          columns={Object.entries(dreamStatusLabels).map(([value, label]) => ({ value: value as DreamStatus, label }))}
+          columns={boardColumns}
+          canMove={(_dream, nextStatus) => nextStatus !== 'ARCHIVED'}
           statusOf={(dream) => dream.status}
           entityLabel="dreams"
           onMove={(dream, nextStatus) => void handleMove(dream, nextStatus)}

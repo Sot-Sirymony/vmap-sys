@@ -13,6 +13,7 @@ import { deleteAccount, exportAccountData, exportAccountFile } from '../api/acco
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { AiConsentCard } from '../components/common/AiConsentCard';
+import { PlanBatchesCard } from '../components/ai/assistant/batch/PlanBatchesCard';
 import { AssistantPermissionsCard } from '../components/ai/assistant/AssistantPermissionsCard';
 import { CohortCard } from '../components/common/CohortCard';
 import { ConnectedAppsCard } from '../components/common/ConnectedAppsCard';
@@ -130,6 +131,8 @@ export function AccountSettingsPage() {
         <AiConsentCard token={token} />
 
         <AssistantPermissionsCard token={token} />
+
+        <PlanBatchesCard token={token} />
 
         <ConnectedAppsCard token={token} />
 

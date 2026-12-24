@@ -5,14 +5,15 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { createGapStep } from '../../api/stepApi';
 import { convertObstacleToStep } from '../../api/obstacleApi';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
-import { ErrorMessage } from '../common/ErrorMessage';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import type { GapStepResult, Goal, Obstacle, ObstacleType, PartnerSupportType, Priority, VisionStep } from '../../types/vision';
 import { obstacleTypeLabels, partnerSupportTypeLabels } from '../../utils/enumLabels';
 import { GAP_KINDS, gapStepDate, gapStepTitle, partnerByDefault, supportTypeFor } from '../../utils/gapStep';
 import { tr } from '../../i18n/translate';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 export type GapSource =
   | { kind: 'step'; step: VisionStep }
@@ -52,7 +53,7 @@ export function GapStepDialog({ token, source, goals, ownerName, onClose, onSave
   const [partnerName, setPartnerName] = useState('');
   const [supportType, setSupportType] = useState<PartnerSupportType>(supportTypeFor(initialKind || null));
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
 
   function changeKind(next: ObstacleType | '') {
     setGapKind(next);
@@ -88,7 +89,7 @@ export function GapStepDialog({ token, source, goals, ownerName, onClose, onSave
         : await convertObstacleToStep(token, source.obstacle.id, request);
       onSaved(result);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Unable to create the step.'));
+      setError(toFailure(saveError, tr('Unable to create the step.')));
     } finally {
       setSaving(false);
     }
@@ -174,7 +175,7 @@ export function GapStepDialog({ token, source, goals, ownerName, onClose, onSave
         {!fromStep && (
           <p className="field-hint">{tr('The blocker will sit on the new step and move to In Progress.')}</p>
         )}
-        {error && <ErrorMessage message={error} />}
+        <FormError failure={error} />
         <div className="row-actions">
           <Button type="submit" disabled={saving}>{saving ? tr('Saving...') : tr('Save step')}</Button>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>

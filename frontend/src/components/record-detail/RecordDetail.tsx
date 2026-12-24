@@ -36,6 +36,9 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
 import { Lozenge } from '../common/Lozenge';
+import { Field } from '../common/Field';
+import { FormError } from '../common/FormError';
+import { FormErrorScope } from '../common/formErrorScope';
 import { Modal } from '../common/Modal';
 import { OwnerInitials } from '../common/OwnerInitials';
 import { PriorityBadge } from '../common/PriorityBadge';
@@ -46,6 +49,8 @@ import { StatusBadge } from '../common/StatusBadge';
 import { Textarea } from '../common/Textarea';
 import { InlineEditText } from './InlineEditText';
 import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
+import { useDialogAction } from '../../hooks/useDialogAction';
+import { askServer, fieldFailure } from '../../utils/formErrors';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
 import { GetHelpDialog } from '../obstacles/GetHelpDialog';
@@ -281,7 +286,7 @@ export function RecordDetail({
         await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
       }
     } catch (caught) {
-      showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'));
+      showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'), { kind: 'error' });
     }
   }
 
@@ -300,34 +305,21 @@ export function RecordDetail({
   }
 
   async function leaveBlocked(next: WorkStatus, note: string | undefined) {
+    await saveTaskStatus(next, note);
     setLeavingBlocked(null);
-    try {
-      await saveTaskStatus(next, note);
-    } catch (caught) {
-      showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'));
-    }
   }
 
   async function saveBlocked(reason: string) {
     if (!task) return;
-    try {
-      await updateTask(token, task.id, taskRequest({ ...task, status: 'BLOCKED', blockerReason: reason }));
-      setBlockerFor(null);
-      await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.BLOCKED }));
-    } catch (caught) {
-      showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'));
-    }
+    await updateTask(token, task.id, taskRequest({ ...task, status: 'BLOCKED', blockerReason: reason }));
+    setBlockerFor(null);
+    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.BLOCKED }));
   }
 
   async function completeGoalAnyway() {
     if (!goal) return;
-    setConfirmGoalComplete(false);
-    try {
-      await updateGoalStatus(token, goal.id, 'COMPLETED');
-      await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.COMPLETED }));
-    } catch (caught) {
-      showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'));
-    }
+    await askServer(() => updateGoalStatus(token, goal.id, 'COMPLETED'), tr('Could not change the status.'));
+    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.COMPLETED }));
   }
 
   async function archiveOrRestore() {
@@ -346,7 +338,7 @@ export function RecordDetail({
         await afterSave(tr('Archived.'));
       }
     } catch (caught) {
-      showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'));
+      showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' });
     }
   }
 
@@ -485,7 +477,7 @@ export function RecordDetail({
     />
   );
   const save = (fn: () => Promise<void>) => () => {
-    fn().catch((caught) => showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.')));
+    fn().catch((caught) => showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' }));
   };
 
   if (kind === 'task' && task) {
@@ -934,11 +926,11 @@ export function RecordDetail({
       </div>
 
       {blockerFor !== null && (
-        <BlockerReasonDialog initial={blockerFor} onCancel={() => setBlockerFor(null)} onSave={(reason) => void saveBlocked(reason)} />
+        <BlockerReasonDialog initial={blockerFor} onCancel={() => setBlockerFor(null)} onSave={saveBlocked} />
       )}
       {leavingBlocked && task && (
         <WhatChangedDialog taskTitle={task.title} onCancel={() => setLeavingBlocked(null)}
-          onSubmit={(note) => void leaveBlocked(leavingBlocked, note)} />
+          onSubmit={(note) => leaveBlocked(leavingBlocked, note)} />
       )}
       {breakingDown && task && (
         <BreakDownDialog token={token} task={task} onClose={() => setBreakingDown(false)}
@@ -954,7 +946,8 @@ export function RecordDetail({
           title={tr('Complete this goal anyway?')}
           message={tr('Some steps of this goal are not completed yet. Mark the goal completed anyway? This is a manual override.')}
           confirmLabel={tr('Complete anyway')}
-          onConfirm={() => void completeGoalAnyway()}
+          busyLabel={tr('Saving...')}
+          onConfirm={completeGoalAnyway}
           onClose={() => setConfirmGoalComplete(false)}
         />
       )}
@@ -963,31 +956,33 @@ export function RecordDetail({
 }
 
 /** Rule 6: a blocked task needs a blocker reason, asked before the status changes. */
-function BlockerReasonDialog({ initial, onCancel, onSave }: { initial: string; onCancel: () => void; onSave: (reason: string) => void }) {
+function BlockerReasonDialog({ initial, onCancel, onSave }: { initial: string; onCancel: () => void; onSave: (reason: string) => Promise<void> }) {
   const [reason, setReason] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
+  const action = useDialogAction();
   return (
-    <Modal title={tr('What is blocking this task?')} onClose={onCancel}>
+    <Modal title={tr('What is blocking this task?')} onClose={onCancel} locked={action.locked}>
+      <FormErrorScope failure={action.failure}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           if (!reason.trim()) {
-            setError(tr('A blocked task needs a blocker reason.'));
+            action.setFailure(fieldFailure({ blockerReason: tr('A blocked task needs a blocker reason.') }));
             return;
           }
-          onSave(reason.trim());
+          void action.run(() => onSave(reason.trim()), tr('Could not change the status.'));
         }}
       >
-        <label>
+        <Field name="blockerReason">
           {tr('Blocker reason')}
           <Textarea value={reason} onChange={(event) => setReason(event.target.value)} autoFocus aria-label={tr('Blocker reason')} />
-        </label>
-        {error && <p className="inline-edit-error" role="alert">{error}</p>}
+        </Field>
+        <FormError failure={action.failure} slow={action.slow} />
         <div className="inline-edit-actions">
-          <Button type="submit">{tr('Mark blocked')}</Button>
-          <Button type="button" variant="secondary" onClick={onCancel}>{tr('Cancel')}</Button>
+          <Button type="submit" disabled={action.running}>{action.running ? tr('Saving...') : tr('Mark blocked')}</Button>
+          <Button type="button" variant="secondary" disabled={action.locked} onClick={onCancel}>{tr('Cancel')}</Button>
         </div>
       </form>
+      </FormErrorScope>
     </Modal>
   );
 }

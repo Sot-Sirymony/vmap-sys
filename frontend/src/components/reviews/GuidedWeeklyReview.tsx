@@ -13,6 +13,7 @@ import { currentLanguage, tr } from '../../i18n/translate';
 import type { WeeklySummary } from '../../types/growth';
 import type { AiStatus, Review, ReviewPeriod } from '../../types/vision';
 import { WhenAiOn } from '../ai/WhenAiOn';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Disclosure } from '../common/Disclosure';
@@ -27,6 +28,7 @@ import {
   diligenceComplete, initialAnswers, isLive, localToday, requestFrom, SECTION_COUNT, topCandidates,
   type TopCandidate, type WeeklyAnswers,
 } from './weeklyReviewModel';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 type Props = {
   token: string;
@@ -56,7 +58,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
   const [answers, setAnswers] = useState<WeeklyAnswers | null>(null);
   const [checkins, setCheckins] = useState<CheckinAnswers>({});
   const [loadError, setLoadError] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -137,7 +139,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
       onSaved(saved, finish);
     } catch (failure) {
       // FR-81-23-style: the refusal is shown here and every answer stays as typed.
-      setError(failure instanceof Error ? tr(failure.message) : tr('The review could not be saved. Try again.'));
+      setError(toFailure(failure, tr('The review could not be saved. Try again.')));
     } finally {
       setSaving(false);
     }
@@ -157,7 +159,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
         nextActions: ai.nextActions ?? '',
       });
     } catch (failure) {
-      setError(failure instanceof Error ? tr(failure.message) : tr('AI help is temporarily unavailable.'));
+      setError(toFailure(failure, tr('AI help is temporarily unavailable.')));
     } finally {
       setAiDrafting(false);
     }
@@ -174,6 +176,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
   const last = section === SECTION_COUNT - 1;
   const footer = answers && period ? (
     <>
+      <FormError failure={error} />
       {section > 0 && <Button variant="text" onClick={() => setSection(section - 1)} disabled={saving}>{tr('Back')}</Button>}
       {(draft || reviewId === null) && (
         <Button variant="secondary" onClick={() => void save(false)} disabled={saving}>{tr('Save and finish later')}</Button>
@@ -244,7 +247,6 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
               <GoDeeperSection token={token} reviewId={reviewId} answers={answers} update={update} verses={week?.verses ?? []}
                 sundayOpen={Boolean(week?.sundayOpen)} checkins={checkins} onCheckins={changeCheckins} />
             )}
-            {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         )}
       </Modal>

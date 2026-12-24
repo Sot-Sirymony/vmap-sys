@@ -237,20 +237,28 @@ class ClaudeConnectorEditFlowTests {
                 + "on u.id = c.user_id where u.email = ? and batch_id is not null", Long.class, user.email())).isEqualTo(1);
         assertError(tool(token, "apply_plan_changes", Map.of("preview_id", table.get("preview_id").asString())), "already saved");
 
-        // A preview lists refusals, and apply then saves nothing.
+        // A preview lists refusals; V90 (FR-90-29): apply saves the other rows and says which were not saved.
         JsonNode bad = tool(token, "preview_plan_changes", Map.of("changes", List.of(
                 Map.of("item", plan.goalCode(), "start_date", d(100), "target_date", d(10)),
                 Map.of("item", plan.dreamCode(), "title", "Lead a platform team"))));
         assertThat(result(bad).at("/would_be_refused/0").asString()).contains(plan.goalCode()).contains("start date");
-        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(bad).get("preview_id").asString())), "Nothing was saved");
-        assertThat(api(user, "/api/dreams/" + plan.dreamId()).get("title").asString()).isEqualTo("Lead a backend team");
+        JsonNode partly = tool(token, "apply_plan_changes", Map.of("preview_id", result(bad).get("preview_id").asString()));
+        assertOk(partly);
+        assertThat(result(partly).get("saved").asInt()).isEqualTo(1);
+        assertThat(result(partly).at("/not_saved/0/code").asString()).isEqualTo(plan.goalCode());
+        assertThat(result(partly).at("/not_saved/0/reason").asString()).contains("start date");
+        assertThat(api(user, "/api/dreams/" + plan.dreamId()).get("title").asString()).isEqualTo("Lead a platform team");
+        JsonNode onlyBad = tool(token, "preview_plan_changes", Map.of("changes", List.of(
+                Map.of("item", plan.goalCode(), "start_date", d(100), "target_date", d(10)))));
+        assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(onlyBad).get("preview_id").asString())), "Nothing was saved");
 
-        // AC-72.1-11: an item changed in the app after the preview stops the whole apply.
+        // AC-72.1-11: a value changed in the app after the preview is never overwritten.
         JsonNode stale = tool(token, "preview_plan_changes", Map.of("changes", List.of(Map.of("item", plan.stepCode(), "priority", "LOW"))));
-        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/steps/" + plan.stepId() + "/status"),
-                user.token(), Map.of("status", "IN_PROGRESS")).andExpect(status().isOk());
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/steps/" + plan.stepId()),
+                user.token(), Map.of("goalId", plan.goalId(), "title", "A step", "owner", "Me", "sequenceNumber", 1, "priority", "HIGH", "status", "NOT_STARTED",
+                        "complex", false)).andExpect(status().isOk());
         assertError(tool(token, "apply_plan_changes", Map.of("preview_id", result(stale).get("preview_id").asString())),
-                plan.stepCode() + " changed since the preview");
+                plan.stepCode() + ": Changed since you approved");
 
         // An expired preview is refused; a made-up one is not found.
         JsonNode old = tool(token, "preview_plan_changes", Map.of("changes", List.of(Map.of("item", plan.dreamCode(), "priority", "LOW"))));

@@ -3,6 +3,7 @@ import { Link as RouterLink, useLocation } from 'react-router';
 import { X } from 'lucide-react';
 import { CoachIcon } from '../common/concept-icons';
 import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
 import Drawer from '@mui/material/Drawer';
 import Fab from '@mui/material/Fab';
 import IconButton from '@mui/material/IconButton';
@@ -15,6 +16,8 @@ import type { AiStatus } from '../../types/vision';
 import { AiConsentCard } from '../common/AiConsentCard';
 import { Button } from '../common/Button';
 import { AiStatusNotice } from './AiStatusNotice';
+import { listPlanBatches } from '../../api/planBatchApi';
+import { isActive, progressOf, putBatch, useFollowBatches, useRunningBatch } from './assistant/batch/planBatchStore';
 import { useWorkWithPlan } from './assistant/workWithPlan';
 import { DreamCoachChat } from './DreamCoachChat';
 import { assistantPageFor, focusFor, quickActionsFor } from './aiFocus';
@@ -51,6 +54,16 @@ export function DreamCoachLauncher() {
     getAiStatus(token).then(setStatus).catch(() => setStatus(null));
   }, [token, open]);
 
+  // V90 (FR-90-27): a batch goes on without the page that started it; the button shows how far it is.
+  const running = useRunningBatch();
+  const followToken = status?.assistantTools === true ? token : null;
+  useFollowBatches(followToken);
+  useEffect(() => {
+    if (followToken) {
+      listPlanBatches(followToken).then((all) => all.filter(isActive).forEach(putBatch)).catch(() => undefined);
+    }
+  }, [followToken]);
+
   async function handleClear() {
     if (!token || conversationId === null || !window.confirm(tr('Delete this conversation? This cannot be undone.'))) {
       return;
@@ -74,6 +87,8 @@ export function DreamCoachLauncher() {
 
   // V83 (FR-83-21): with tools on, the Dream Coach is the Assistant.
   const withPlan = status.assistantTools === true && workWithPlan;
+  const saved = running ? progressOf(running).percent : null;
+  const buttonName = withPlan ? tr('Open the assistant') : tr('Open the Dream Coach');
   const name = withPlan ? tr('Assistant') : tr('Dream Coach');
 
   return (
@@ -81,12 +96,23 @@ export function DreamCoachLauncher() {
       <Fab
         color="primary"
         className="dream-coach-fab"
-        aria-label={withPlan ? tr('Open the assistant') : tr('Open the Dream Coach')}
+        aria-label={saved === null ? buttonName : `${buttonName}. ${tr('{percent}% saved', { percent: saved })}`}
         onClick={() => setOpen(true)}
         // Above dialogs, so the coach can be opened while a form is open: ask, copy a reply, paste it into the form.
         sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (theme) => theme.zIndex.modal + 1 }}
       >
         <CoachIcon size={ICON_SIZE.bar} />
+        {saved !== null && (
+          <CircularProgress
+            aria-hidden="true"
+            variant="determinate"
+            value={Math.max(4, saved)}
+            size="100%"
+            thickness={3}
+            color="inherit"
+            sx={{ position: 'absolute', inset: 0 }}
+          />
+        )}
       </Fab>
       <Drawer
         anchor="right"

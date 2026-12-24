@@ -2106,6 +2106,47 @@ button:focus-visible,
   color: var(--hint);
 }
 
+/* V94 (FR-94-12, FR-94-13): a failed action, shown in the window it was started in. */
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: var(--font-meta);
+  font-weight: 500;
+  color: var(--destructive);
+}
+
+.field-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.field--invalid .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline,
+.field--invalid select.field {
+  border-color: var(--destructive);
+}
+
+.form-error {
+  /* Brought into view together with the buttons below it. */
+  scroll-margin-bottom: 6rem;
+  /* A fixed bar of buttons wraps, so the message has its own line above them. */
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.form-error-items {
+  max-height: 220px;
+  margin: 4px 0 0;
+  padding-left: 20px;
+  overflow-y: auto;
+}
+
+.dialog-error {
+  padding: 0 24px;
+}
+
 .diligence-checklist {
   display: grid;
   gap: 10px;
@@ -4324,6 +4365,112 @@ button:focus-visible,
   height: 10px;
   border-radius: 3px;
   flex-shrink: 0;
+}
+
+/* V95 Vision Areas table: the vision statement and the goal count under a cell's first line. */
+/* Many columns: tighter cells, so progress and dates are in view at 1,280px (D-95-3), and the
+   title gets the room (V96, D-96-2). */
+@media (min-width: 600px) {
+  .area-table .data-table .MuiTableCell-root,
+  .wide-title-table .data-table .MuiTableCell-root {
+    padding-inline: 5px;
+  }
+
+  /* V96: the title of a dream, goal or step is read in full. It has at least 320px and all the
+     free space; only a word longer than the column, such as a web address, breaks inside. */
+  .wide-title-table .data-table .title-col {
+    width: 100%;
+    min-width: 320px;
+    overflow-wrap: anywhere;
+  }
+
+  .wide-title-table .data-table .date-col {
+    white-space: nowrap;
+  }
+}
+
+/* Signs, title and chips flow like text: a chip that does not fit goes to the next line. */
+.title-line > :not(:last-child) {
+  margin-right: 6px;
+}
+
+.title-line > :not(a) {
+  vertical-align: middle;
+}
+
+/* A browser draws a button as one box, so its signs stand beside that box, at the first line. */
+.title-line--button {
+  display: inline-flex;
+  align-items: flex-start;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.title-line--button > :not(button) {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.title-col > svg {
+  display: inline-block;
+  margin-right: 6px;
+}
+
+/* The gap stands after the title, so a chip on a line of its own starts at the left edge. */
+.title-col .record-open,
+.title-col > a:has(+ .MuiChip-root) {
+  margin-right: 6px;
+}
+
+.title-col .MuiChip-root {
+  margin: 1px 6px 1px 0;
+}
+
+.area-statement {
+  display: block;
+  max-width: clamp(170px, calc(100vw - 1110px), 420px);
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: var(--font-caption);
+  font-weight: 400;
+  color: var(--text-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.area-cell-note {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-caption);
+  color: var(--text-label);
+  white-space: nowrap;
+}
+
+.area-cell-note a {
+  color: var(--primary);
+}
+
+.area-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 80px;
+  font-size: var(--font-meta);
+}
+
+.area-number-placeholder {
+  display: inline-block;
+}
+
+/* The phone card's title is plain text, so the area's dot is drawn before it (FR-95-25). */
+.area-phone-card .phone-card-title::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--area-dot-color);
 }
 
 /* Mobile bottom navigation. Hidden from the md breakpoint up, where the
@@ -7622,6 +7769,13 @@ button.phone-card-title:focus-visible {
   min-height: 44px;
 }
 
+/* A board card's one column is as wide as the card, on a phone too. Without
+   this a long step name, kept on one line, widened everything in the card
+   past its edge. */
+.kanban .list-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ------------------------------------------------------------------------- */
 /* V88: boards from 600 px up. The phone board (V86) is not touched here.      */
 /* ------------------------------------------------------------------------- */
@@ -7649,10 +7803,7 @@ button.phone-card-title:focus-visible {
     scrollbar-width: thin;
   }
 
-  /* The card's one column is as wide as the card. Without this a long step
-     name, kept on one line, widened everything in the card past its edge. */
   .kanban .list-card {
-    grid-template-columns: minmax(0, 1fr);
     padding: 12px;
   }
 
@@ -7922,6 +8073,19 @@ button.phone-card-title:focus-visible {
   .kanban-edge > button:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+/* V90 (NFR-90-06): the batch card, its rows and the list under Account → AI are easy to tap on a phone. */
+@media (pointer: coarse), (max-width: 599.95px) {
+  .plan-batch .MuiButton-root,
+  #assistant-batches .MuiButton-root {
+    min-height: 44px;
+  }
+
+  .plan-batch .MuiCheckbox-root {
+    width: 44px;
+    height: 44px;
   }
 }
 

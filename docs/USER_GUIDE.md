@@ -2029,3 +2029,71 @@ only, never your numbers or results; coaches see nothing.
 **For Admins.** **Settings → Security access → Behaviour check**: switch 1 turns it on for Admins who agree, switch 2 lets
 other users agree, and "When it looks unusual" chooses **Only record (test)** or **Ask to verify**. Keep "Only record"
 until the 4-week test (BRD 92 phase 4) says go. Each change needs a reason and "Verify it's you".
+
+## When something could not be saved (V94)
+
+If a save, archive or delete is refused, the window you were working in stays open and tells you why. Everything you typed
+is still there.
+
+- **In a form,** the message is above the buttons. Fields that need a change are marked, with a sentence under them such as
+  "Use at most 220 characters.". Correct them and press the same button again.
+- **In a question** such as "Archive this record?", the reason is shown there. Try again, or press **Cancel**.
+- **For many records at once,** you see how many worked ("3 of 5 archived.") and which did not, with the reason. **Try
+  again** repeats only those. **Close** leaves them selected.
+- **Without internet,** the form says VMS could not be reached and keeps your text. Try again when you are back online.
+- **While it is saving,** the window cannot be closed. If it takes longer than 30 seconds you can close it; check the list
+  before you try again, because it may still have been saved.
+
+A message on the page itself, with **Retry**, means only that the list could not be loaded.
+
+## Many changes at once with the assistant (V90)
+
+Ask for everything in one message: "Add 5 vision areas: Career, Health, Family, Finance, Learning", or "Plan my marathon:
+a dream with goals, steps and tasks". The Assistant answers with **one table** of up to 200 changes.
+
+- **Choose.** Every row is ticked. Untick what you do not want; what belongs under it goes too. Rows that break a rule are
+  not ticked and say why. Rows already in your plan are skipped. Changes to an item show the old and the new value.
+- **Approve and run** saves the ticked rows. Nothing is saved before that. **Not now** drops the table. A table you leave
+  for 24 hours expires.
+- **Watch, or leave.** The card shows each row as it is saved, with a link to the new item. You may close the page: the work
+  goes on. A ring on the Assistant button shows how far it is. If reminders reach your devices, one message says when it is done.
+- **If something is not saved,** the rest still is. A short problem on the server is tried again by itself. Then choose
+  **Retry failed**, or **Fix with the assistant** to get a corrected table for rows with a wrong value. Nothing is added twice.
+- **Stop the rest** stops the rows that have not started.
+- **Undo all** puts back everything the table changed, for 7 days. It tells you what it could not undo, for example an item
+  you changed later.
+
+**Account → Changes made together** lists the tables of the last 30 days, also the ones you approved in Claude.
+
+**In Claude (claude.ai).** Ask for many changes in the same way. Claude shows them, asks you once, and tells you how it goes.
+
+**For admins.** **AI settings → Batches of changes** shows counts by week: how many, how many were saved, and why the others
+were not. A week with fewer than 10 people is not shown.
+
+## The Vision Areas table (V95)
+
+**Vision Areas** shows what is happening in each area without opening anything else.
+
+- **Name.** Press it to see the dreams of that area. Your vision statement is on the line below; point at it, or move to it
+  with the Tab key, to read all of it.
+- **Dreams.** The number of dreams, with the number of goals below. An area without dreams offers **Add dream**.
+- **Progress.** The average of the area's goals, the same number as on the Dashboard. "—" means there are no goals yet.
+- **Next target.** The earliest target date of the dreams that are not completed. A late date is red and says how late it is.
+- **Chips above the table** count your areas. Press one, for example "1 with overdue dreams", to see only those; press it
+  again to see all. The filters stay in the page's address, so you can save a filtered list as a bookmark.
+- **On a phone** each area is a short card. Tap the name to open its dreams. The ⋮ menu has **Move up** and **Move down**.
+
+If you see "Dream and goal numbers could not be loaded.", your areas still work. Press **Retry**.
+
+**Archiving an area.** Use **Archive** in the row menu. It archives the area and everything under it. "Archived" is no
+longer in the **Status** field, because it changed only the word. If an area still has that status, its form says "This area
+is not fully archived": choose another status, or use **Archive**. On the board, turn on **Show archived** to see it.
+**Restore** brings back the area as Paused; restore its dreams on the Dreams page.
+
+## Long titles in tables (V96)
+
+On a computer, the tables of **Dreams**, **Goals** and **Steps**, and the table view of the **Vision Map**, show every title in
+full. The title column is wider and takes all the free space; a long title continues on the next line.
+
+If a table has more columns than fit on your screen, scroll it sideways to see the rest. Closing the sidebar also gives the
+title more room.

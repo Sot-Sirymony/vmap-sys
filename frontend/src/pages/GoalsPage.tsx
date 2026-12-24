@@ -24,12 +24,13 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
+import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
@@ -64,6 +65,7 @@ import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { fieldFailure } from '../utils/formErrors';
 import { ICON_SIZE } from '../design/sizes';
 
 const statusOptions: { value: WorkStatus; label: string }[] = [
@@ -198,6 +200,7 @@ export function GoalsPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!dreamId) {
+      crud.form.setFailure(fieldFailure({ dreamId: tr('Choose one from the list.') }));
       return false;
     }
     // FR-59.4: captured before the save so we know whether this is actually
@@ -458,9 +461,9 @@ export function GoalsPage() {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(goal)}
-        onArchive={() => void crud.archive(goal.id)}
+        onArchive={() => crud.archive(goal.id)}
         onRestore={() => void crud.restore(goal.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(goal.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(goal.id)}
         archived={goal.archived}
         confirmArchive={() => archiveImpactMessage(goal)}
         extraActions={[
@@ -517,10 +520,11 @@ export function GoalsPage() {
       key: 'title',
       label: tr('Goal'),
       sortValue: (goal) => goal.title,
+      className: 'title-col',
       sx: { fontWeight: 500 },
       render: (goal) => (
         <>
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+          <span className="title-line title-line--button">
             {goal.moonshot && (
               <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
                 <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet }} role="img" aria-label={tr('Moonshot goal')}>
@@ -536,9 +540,9 @@ export function GoalsPage() {
               </Tooltip>
             )}
             <button type="button" className="record-open" onClick={() => recordDrawer.open(goal.id)}>{goal.title}</button>
-            {/* V27: the latest Streamline review of this goal. */}
-            <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
-          </Box>
+          </span>
+          {/* V27: the latest Streamline review of this goal. */}
+          <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
           <Breadcrumbs crumbs={goalCrumbs(goal)} />
         </>
       ),
@@ -547,6 +551,7 @@ export function GoalsPage() {
       // V78 (FR-78-12): the date says "overdue" in words, so the row needs no colour wash.
       key: 'targetDate',
       label: tr('Target'),
+      className: 'date-col',
       sortValue: (goal) => goal.targetDate ?? '',
       render: (goal) => <RelativeDate date={goal.targetDate ?? undefined} completed={goal.status === 'COMPLETED'} />,
     },
@@ -609,15 +614,15 @@ export function GoalsPage() {
 
   const formFields = (
     <>
-      <label>
+      <Field name="dreamId">
         {tr('Dream')}
         <FormControl fullWidth size="small" required>
           <Select SelectDisplayProps={{ 'aria-label': "Dream" }} value={dreamId} onChange={(event) => setDreamId(event.target.value)}>
             {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="visionAreaId">
         {tr('Life area')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': tr('Life area') }} displayEmpty value={goalAreaId} onChange={(event) => setGoalAreaId(event.target.value)}>
@@ -625,12 +630,12 @@ export function GoalsPage() {
             {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="title">
         {tr('Title')}
         <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </label>
-      <label>
+      </Field>
+      <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
@@ -640,8 +645,8 @@ export function GoalsPage() {
             <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="letterRank">
         {tr('Rank')}
         <Input
           value={letterRank}
@@ -652,8 +657,8 @@ export function GoalsPage() {
         <span className="field-hint">
           {tr('Optional. A, B, C… — assigned after listing everything, to mark which goals under this dream come first. Ties are fine; nothing enforces a unique order.')}
         </span>
-      </label>
-      <label>
+      </Field>
+      <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as WorkStatus)}>
@@ -665,23 +670,23 @@ export function GoalsPage() {
             <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="startDate">
         {tr('Start Date')}
         <Input type="date" value={startDate} max={targetDate || undefined}
           onChange={(event) => setStartDate(event.target.value)} />
-      </label>
-      <label>
+      </Field>
+      <Field name="targetDate">
         {tr('Target Date')}
         <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
-      </label>
+      </Field>
       {/* V17 BL-FR-12, BL-FR-13: the goal is the result only. */}
       <OutcomeOnlyHint level="goal" texts={[title, description, successCriteria]}
         recordKey={crud.editingId != null ? `goal-${crud.editingId}` : undefined} />
-      <label className="field-full">
+      <Field name="successCriteria" className="field-full">
         {tr("How you'll know it's done")}
         <Textarea value={successCriteria} onChange={(event) => setSuccessCriteria(event.target.value)} />
-      </label>
+      </Field>
       <label className="field-full">
         <span className="inline-meta">
           <Checkbox checked={moonshot} onChange={(event) => setMoonshot(event.target.checked)} />
@@ -689,15 +694,15 @@ export function GoalsPage() {
         </span>
       </label>
       {moonshot && (
-        <label className="field-full">
+        <Field name="moonshotVision" className="field-full">
           {tr('Moonshot vision')}
           <Textarea value={moonshotVision} onChange={(event) => setMoonshotVision(event.target.value)} />
           <span className="field-hint">
             {tr('If resources were no limit, what would the ideal result look like? Aim beyond what feels achievable — this is aspirational only and never changes the goal\'s progress or completion.')}
           </span>
-        </label>
+        </Field>
       )}
-      <label className="field-full">
+      <Field name="scheduleMode" className="field-full">
         {tr('Target date scheduling')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Target date scheduling' }} value={scheduleMode} onChange={(event) => setScheduleMode(event.target.value as ScheduleMode)}>
@@ -710,11 +715,11 @@ export function GoalsPage() {
             ? "This goal's target date must be on or after its steps' target dates — set from the bottom up."
             : tr('A real external deadline that cannot move. Steps running past it are flagged, not blocked.')}
         </span>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="description" className="field-full">
         Description
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </label>
+      </Field>
     </>
   );
 
@@ -729,7 +734,7 @@ export function GoalsPage() {
         editing={crud.editingId !== null}
         createLabel={tr('Create goal')}
         editTitle="Edit Goal"
-        saving={crud.saving}
+        form={crud.form}
         disabled={dreams.length === 0}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen}
@@ -744,7 +749,7 @@ export function GoalsPage() {
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
       )}
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
           { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
@@ -873,7 +878,7 @@ export function GoalsPage() {
         />
       )}
       {crud.items.length > 0 && viewMode === 'list' && (
-      <Card>
+      <Card className="wide-title-table">
         <CardContent>
           <DataTable
             mobileCard={goalMobileCard}
@@ -917,20 +922,12 @@ export function GoalsPage() {
                   <Button type="button" variant="secondary" onClick={() => void handleBulkPriority()} disabled={bulkApplying}>{tr('Apply')}</Button>
                   <BulkArchiveAction
                     selectedIds={selectedIds}
+                    onSelectionChange={setSelectedIds}
                     items={crud.items}
                     entityLabel={tr('goal(s)')}
-                    onArchive={async (ids) => {
-                      await crud.archiveMany(ids);
-                      setSelectedIds(new Set());
-                    }}
-                    onRestore={async (ids) => {
-                      await crud.restoreMany(ids);
-                      setSelectedIds(new Set());
-                    }}
-                    onDeletePermanently={async (ids) => {
-                      await crud.permanentlyDeleteMany(ids);
-                      setSelectedIds(new Set());
-                    }}
+                    onArchive={crud.archiveMany}
+                    onRestore={crud.restoreMany}
+                    onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 </>
               ),

@@ -167,7 +167,11 @@ class ApiVersionFlowTests {
                 .andExpect(jsonPath("$.type").value("about:blank"))
                 .andExpect(jsonPath("$.detail").value(startsWith("name: ")))
                 .andExpect(jsonPath("$.errors[0].field").value("name"))
-                .andExpect(jsonPath("$.errors[0].message").isNotEmpty());
+                .andExpect(jsonPath("$.errors[0].message").isNotEmpty())
+                // V94 (FR-94-20): the broken rule; a rule without limits has no min or max.
+                .andExpect(jsonPath("$.errors[0].rule").value("NotBlank"))
+                .andExpect(jsonPath("$.errors[0].min").doesNotExist())
+                .andExpect(jsonPath("$.errors[0].max").doesNotExist());
     }
 
     /**

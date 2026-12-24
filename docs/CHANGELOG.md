@@ -17,6 +17,85 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 96.0.0 — Wider titles in the dream, goal and step tables (built and verified; UAT to do)
+
+Implements [BRD 96.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v96.0.0.md) on the answers to D-96-1 to D-96-5 (all option A). Frontend only: no migration, no new endpoint, no
+new library, no new text on the screen.
+
+- **Title column (FR-96-01 to FR-96-05):** at least 320 px and all the free space, on Dreams, Goals, Steps and the table view of the
+  Vision Map. Titles are never cut; a long web address breaks inside its column. At 1,280 px a 207-character title on Goals takes
+  5 lines instead of 20.
+- **Room for it (FR-96-06 to FR-96-09):** 5 px beside each cell, one style rule shared with Vision Areas. At 1,280 px Dreams, Goals and
+  Steps are not wider than before. Target dates stay on one line.
+- **Signs and chips (FR-96-10 to FR-96-12):** a chip that does not fit goes to the next line and no longer narrows the title. On Goals a
+  title with a moonshot or schedule sign starts beside the sign on every line, because a browser draws a button as one box.
+- On a phone the Goals and Steps cards are unchanged. The Dreams card shows the same title cell as the table, so there too a chip
+  now goes to the next line.
+- Tests: `pages/titleColumn.test.tsx`, `e2e/titleColumnV96.e2e.ts`; `docs/UAT_V96.md`.
+
+---
+
+## 95.0.1 — Three corrections found while building V95
+
+Frontend only: no migration, no new endpoint.
+
+- **Overdue follows the person's own day.** It used the UTC day, so in Cambodia, between midnight and 07:00, a date could be
+  red ("1 day overdue") while the overdue chip, filter and card did not count it yet. All pages use the same check.
+- **"Due this week" on the Tasks board starts on the person's own day** too, so its list matches the number on its chip.
+- **"Archived" is no longer a move on the Dreams board.** It changed only the word: the goals stayed active and there was no
+  Restore. Only the **Archive** action archives, as on Vision Areas since V95. The column shows with **Show archived**, or
+  while a dream has only the word "Archived", so that it can be moved out.
+
+---
+
+## 95.0.0 — The Vision Areas table, modelled on the Dreams table (built and verified; Khmer review and UAT to do)
+
+Implements [BRD 95.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v95.0.0.md) on the answers to D-95-1 to D-95-6 (all option A). Frontend only: no migration, no new endpoint, no
+new library. The Dreams page is unchanged.
+
+- **Phase 2, the table (FR-95-01 to FR-95-16):** the name opens the area's dreams, with the vision statement below it. New:
+  goals under the number of dreams, **Progress** (the same average and rounding as the Dashboard) and **Next target**. An
+  area without dreams offers **Add dream**. The numbers load beside the areas and again after every change; until they are
+  known the table shows a placeholder or "—", never 0, with **Retry** when they cannot load.
+- **Phase 3, chips and filters (FR-95-17 to FR-95-24):** summary chips that filter, **With overdue dreams** and **Without
+  dreams**, filters kept in the address, search in the vision statement, and **Clear filters** when nothing matches.
+- **Phase 4, phone, board and status (FR-95-25 to FR-95-31):** the short phone card with Move up and Move down; dreams,
+  progress and next target on the board card. "Archived" is no longer a status to choose: only the **Archive** action
+  archives. Areas that already have only the word "Archived" explain it in their form. A board move sends the status only,
+  through the existing `PATCH /vision-areas/{id}/status`. `StatusBoard` has a new optional `canMove`.
+- **Shared texts (FR-95-32, FR-95-33):** the board's "Drop … here", the table's "… selected", the default archive and delete
+  questions and the "Saved." messages now go through the translation on every page. English is unchanged, except that the
+  archive question of a vision area says "1 dream" or "3 dreams" instead of "dream(s)".
+- **Phase 5:** Khmer drafts in `docs/km-review-v95.csv`, `docs/UAT_V95.md`, a user guide section, and
+  `e2e/visionAreasV95.e2e.ts`.
+
+---
+
+## 94.0.0 — Errors shown in the dialog they belong to (built on mony69-agent-1; awaiting UAT and Khmer review)
+
+Implements [BRD 94.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v94.0.0.md) on the answers to D-94-1 to D-94-6
+(all option A). No new library and no migration.
+
+- **Phase 2, shared parts (FR-94-06 to FR-94-23, FR-94-31 to FR-94-33):** a refused save says in the form what is wrong:
+  one message above the buttons, and one under each field that needs a change, with the first of them in focus. Sentences
+  such as "Use at most 220 characters." replace the server's own words, in English and Khmer. The server adds `rule`, `min`
+  and `max` to each entry of `errors`; this is an addition, so the upgrade baseline `openapi.json` is regenerated. While a
+  request runs, the window cannot be closed and a second press sends nothing; after 30 seconds it can be closed again.
+- **Phase 3, the nine main pages (A-1 to A-9):** the form keeps its error, the page keeps only the errors of loading its
+  list, with **Retry**. A save that worked while the list could not be read again closes the form and reports the save.
+- **Phase 4, questions (FR-94-24 to FR-94-30, B-1 to B-5):** archive and delete questions wait for the answer and show a
+  refusal themselves. Bulk actions say "3 of 5 archived.", list what failed and why, and **Try again** repeats only those.
+- **Phase 5, all other dialogs (A-10 to A-13, B-6 to B-17, C-1, group D):** reports, Streamline, habits, Today, strengths,
+  connected apps, plan undo, issue reports and "What is blocking this task?" follow the same rule and one look. Also
+  covered, though not in the BRD's list: archiving a step with its partner, "What changed?", moving the dream's date in
+  Build my plan, moving a whole step or goal on the timeline, discarding a draft plan and deleting behaviour check data.
+- **Phase 6:** the rule in DESIGN.md, `src/test/dialogErrorsList.test.ts` (a dialog that is not listed fails the check),
+  `e2e/dialogErrorsV94.e2e.ts`, `docs/UAT_V94.md` and Khmer drafts in `docs/km-review-v94.csv`, which also lists the
+  server messages that have no Khmer text.
+- **Not changed:** questions the browser itself asks (`window.confirm`), and the phone sheets for moving a card.
+
+---
+
 ## 93.0.0 — Passwordless email sign-in (phases 2 to 6 built and verified; phase 1 mail, phase 7 roll-out and UAT to do)
 
 Implements [BRD 93.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v93.0.0.md) on the answers to D-93-1 to D-93-9
@@ -87,6 +166,25 @@ switches start **Off**.
 
 ---
 
+## 90.0.0 — Many changes at once: one table, saved in the background, tried again, never twice (built; awaiting UAT, a run with the real Claude and Khmer review)
+
+Implements [BRD 90.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v90.0.0.md) on option A of D-90-1 to D-90-7;
+the differences are in the BRD's build note. No new library or service. Migration `V179`.
+
+- **Phase 1, measured:** 24 batch cases with a stand-in for Claude. Before: 111 of 363 items saved (31%). After: 351 of
+  363, which is every valid item, with one approval each.
+- **Phase 2, the assistant's loop:** refusals always reach Claude, a step cut off at the length limit goes on in smaller
+  calls, lookups run 4 at a time, and an overloaded AI service is tried again.
+- **Phase 3, the batch engine:** each item is saved on its own, at most 3 at once, parents first. Only temporary errors are
+  tried again, up to 5 times. A request id on every item means nothing is added twice, also after a restart.
+- **Phase 4, in the app:** all changes of a message are one table to tick and approve once; live progress; **Retry failed**,
+  **Fix with the assistant** and **Undo all**; one end message; a ring on the Assistant button; a list under Account → AI.
+- **Phase 5, from Claude:** `start_plan_batch`, `get_plan_batch`, `retry_plan_batch` and `cancel_plan_batch`; `request_id` on
+  every change; every error says if it is worth trying again, and when.
+- **Phase 6, watching it:** weekly counts for the admin, withheld below 10 people.
+
+---
+
 ## 89.0.0 — A Dashboard made for phones and tablets (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 89.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v89.0.0.md) on option A for D-89-1 to D-89-6;
@@ -125,6 +223,8 @@ no new library. The phone board (under 600 px) is as in V86.
   edge and a round button show where more columns are. A card moved from its status menu is scrolled to and highlighted.
 - **Phase 5, a shorter Completed column (FR-88-22 to FR-88-25):** the 20 most recently completed tasks, then **Show all**.
 - Khmer drafts (`docs/km-review-v88.csv`), `e2e/taskBoardV88.e2e.ts` and `docs/UAT_V88.md`.
+- **Fixed afterwards, on a phone:** a long step name no longer pushes the title, progress, buttons and menu past the
+  card's edge (all boards).
 
 ---
 

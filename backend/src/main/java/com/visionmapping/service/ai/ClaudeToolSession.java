@@ -15,6 +15,7 @@ import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaRawMessageStreamEvent;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.BetaTextBlock;
+import com.anthropic.models.beta.messages.BetaTextBlockParam;
 import com.anthropic.models.beta.messages.BetaTool;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
 import com.anthropic.models.beta.messages.BetaToolSearchToolBm25_20251119;
@@ -28,6 +29,9 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * V83 (FR-83-01, D-83-2): one person's message to the assistant with tools, as
@@ -42,6 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 final class ClaudeToolSession implements ClaudeClient.ToolSession {
 
     static final int TOOL_SEARCH_ABOVE = 20;
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final AnthropicClient client;
     private final String model;
@@ -50,6 +55,7 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
     private final List<BetaMessageParam> messages = new ArrayList<>();
     private final StringBuilder allText = new StringBuilder();
     private BetaMessage last;
+    private boolean cutTool;
 
     ClaudeToolSession(AnthropicClient client, String model, String system, List<ClaudeClient.Turn> turns,
                       List<ClaudeClient.ToolDef> tools, List<String> alwaysLoaded, String check) {
@@ -58,7 +64,7 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
         this.check = check;
         this.base = MessageCreateParams.builder()
                 .model(model)
-                .maxTokens(ClaudeClient.MAX_TOKENS)
+                .maxTokens(ClaudeClient.TOOL_MAX_TOKENS)
                 .system(ClaudeClient.withCheck(system, check))
                 // Automatic caching: the tools and system prompt stay the same across the loop.
                 .cacheControl(BetaCacheControlEphemeral.builder().build())
@@ -104,32 +110,17 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
 
     @Override
     public ClaudeClient.ToolStep next(Consumer<String> onText) {
-        BetaMessageAccumulator accumulator = BetaMessageAccumulator.create();
-        StringBuilder seen = new StringBuilder(allText);
-        boolean[] leaked = {false};
         MessageCreateParams params = base.messages(List.copyOf(messages)).build();
-        try (StreamResponse<BetaRawMessageStreamEvent> response = client.beta().messages().createStreaming(params)) {
-            response.stream().forEach(event -> {
-                accumulator.accumulate(event);
-                event.contentBlockDelta().flatMap(delta -> delta.delta().text()).ifPresent(text -> {
-                    seen.append(text.text());
-                    // SEC-05-08: stop passing text on once the check value shows.
-                    leaked[0] = leaked[0] || seen.indexOf(check) >= 0;
-                    if (!leaked[0] && seen.indexOf(ClaudeClient.CHECK_PREFIX) < 0) {
-                        onText.accept(text.text());
-                    }
-                });
-            });
-            last = accumulator.message();
-        } catch (AnthropicServiceException exception) {
-            log.warn("Claude API answered {} for model {} (assistant tools)", exception.statusCode(), model);
-            throw new AiUnavailableException();
-        } catch (AnthropicIoException exception) {
-            log.warn("Lost the Claude API stream (assistant tools): {}", exception.getMessage());
-            throw new AiUnavailableException();
-        } catch (AnthropicInvalidDataException | IllegalStateException exception) {
-            log.error("Could not read the Claude stream for model {} (assistant tools)", model, exception);
-            throw new AiUnavailableException();
+        try {
+            read(params, onText);
+        } catch (LostStream lost) {
+            // FR-90-34: once more from the last completed step; the words already shown are not sent twice.
+            log.warn("Lost the Claude stream mid-step for model {} (assistant tools); trying once more", model);
+            try {
+                read(params, lost.shownText ? ignored -> { } : onText);
+            } catch (LostStream again) {
+                throw new AiUnavailableException();
+            }
         }
         String text = last.content().stream()
                 .flatMap(block -> block.text().stream())
@@ -140,7 +131,8 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
         BetaStopReason stop = last.stopReason().orElse(null);
         boolean refused = BetaStopReason.REFUSAL.equals(stop) || allText.indexOf(check) >= 0;
         List<ClaudeClient.ToolUse> uses = new ArrayList<>();
-        if (!refused && BetaStopReason.TOOL_USE.equals(stop)) {
+        boolean atLimit = BetaStopReason.MAX_TOKENS.equals(stop);
+        if (!refused && (atLimit || BetaStopReason.TOOL_USE.equals(stop))) {
             last.content().forEach(block -> block.toolUse().ifPresent(use -> uses.add(
                     new ClaudeClient.ToolUse(use.id(), use.name(), input(use._input())))));
         }
@@ -148,7 +140,96 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
             log.warn("Withheld an assistant reply that repeated its instructions (model {})", model);
         }
         return new ClaudeClient.ToolStep(refused ? "" : text, uses, last.model().asString(),
-                last.usage().inputTokens(), last.usage().outputTokens(), refused, BetaStopReason.MAX_TOKENS.equals(stop));
+                last.usage().inputTokens(), last.usage().outputTokens(), refused, atLimit, atLimit && !refused && (cutTool || !uses.isEmpty()));
+    }
+
+    /** A stream that stopped after it had started. */
+    private static final class LostStream extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        private final boolean shownText;
+
+        LostStream(boolean shownText, Throwable cause) {
+            super(cause);
+            this.shownText = shownText;
+        }
+    }
+
+    /** Reads one whole reply into {@link #last}, passing its text on as it arrives. */
+    private void read(MessageCreateParams params, Consumer<String> onText) {
+        List<BetaRawMessageStreamEvent> events = new ArrayList<>();
+        StringBuilder seen = new StringBuilder(allText);
+        boolean[] leaked = {false};
+        boolean[] shown = {false};
+        try (StreamResponse<BetaRawMessageStreamEvent> response = client.beta().messages().createStreaming(params)) {
+            response.stream().forEach(event -> {
+                events.add(event);
+                event.contentBlockDelta().flatMap(delta -> delta.delta().text()).ifPresent(text -> {
+                    seen.append(text.text());
+                    // SEC-05-08: stop passing text on once the check value shows.
+                    leaked[0] = leaked[0] || seen.indexOf(check) >= 0;
+                    if (!leaked[0] && seen.indexOf(ClaudeClient.CHECK_PREFIX) < 0) {
+                        shown[0] = true;
+                        onText.accept(text.text());
+                    }
+                });
+            });
+            last = whole(events);
+        } catch (AnthropicServiceException exception) {
+            log.warn("Claude API answered {} for model {} (assistant tools)", exception.statusCode(), model);
+            throw events.isEmpty() ? new AiUnavailableException() : new LostStream(shown[0], exception);
+        } catch (AnthropicIoException exception) {
+            log.warn("Lost the Claude API stream (assistant tools): {}", exception.getMessage());
+            throw events.isEmpty() ? new AiUnavailableException() : new LostStream(shown[0], exception);
+        } catch (AnthropicInvalidDataException | IllegalStateException exception) {
+            if (!events.isEmpty()) {
+                throw new LostStream(shown[0], exception);
+            }
+            log.error("Could not read the Claude stream for model {} (assistant tools)", model, exception);
+            throw new AiUnavailableException();
+        }
+    }
+
+    /**
+     * FR-90-05: the reply, without a tool call the token limit cut off in the middle of its input, which could
+     * neither run nor be sent back.
+     */
+    private BetaMessage whole(List<BetaRawMessageStreamEvent> events) {
+        boolean atLimit = events.stream().flatMap(event -> event.messageDelta().stream())
+                .anyMatch(delta -> delta.delta().stopReason().filter(BetaStopReason.MAX_TOKENS::equals).isPresent());
+        Long lastTool = null;
+        StringBuilder input = new StringBuilder();
+        for (BetaRawMessageStreamEvent event : events) {
+            if (event.isContentBlockStart()) {
+                lastTool = event.asContentBlockStart().contentBlock().isToolUse() ? event.asContentBlockStart().index() : null;
+                input.setLength(0);
+            } else if (lastTool != null) {
+                event.contentBlockDelta().flatMap(delta -> delta.delta().inputJson()).ifPresent(json -> input.append(json.partialJson()));
+            }
+        }
+        Long cut = atLimit && lastTool != null && !isObject(input.toString()) ? lastTool : null;
+        cutTool = cut != null;
+        BetaMessageAccumulator accumulator = BetaMessageAccumulator.create();
+        events.stream().filter(event -> cut == null || !cut.equals(blockOf(event))).forEach(accumulator::accumulate);
+        return accumulator.message();
+    }
+
+    @Nullable
+    private static Long blockOf(BetaRawMessageStreamEvent event) {
+        if (event.isContentBlockStart()) {
+            return event.asContentBlockStart().index();
+        }
+        if (event.isContentBlockDelta()) {
+            return event.asContentBlockDelta().index();
+        }
+        return event.isContentBlockStop() ? event.asContentBlockStop().index() : null;
+    }
+
+    private static boolean isObject(String json) {
+        try {
+            return JSON.readTree(json).isObject();
+        } catch (JacksonException incomplete) {
+            return false;
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -163,10 +244,17 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
 
     @Override
     public void answer(List<ClaudeClient.ToolAnswer> answers) {
+        answer(answers, "");
+    }
+
+    @Override
+    public void answer(List<ClaudeClient.ToolAnswer> answers, String note) {
         if (last == null) {
             throw new IllegalStateException("No tool call to answer.");
         }
-        messages.add(last.toParam());
+        if (!last.content().isEmpty()) {
+            messages.add(last.toParam());
+        }
         List<BetaContentBlockParam> results = new ArrayList<>();
         for (ClaudeClient.ToolAnswer answer : answers) {
             results.add(BetaContentBlockParam.ofToolResult(BetaToolResultBlockParam.builder()
@@ -174,6 +262,9 @@ final class ClaudeToolSession implements ClaudeClient.ToolSession {
                     .content(answer.content())
                     .isError(answer.error())
                     .build()));
+        }
+        if (!note.isBlank()) {
+            results.add(BetaContentBlockParam.ofText(BetaTextBlockParam.builder().text(note).build()));
         }
         // Every tool result of one reply goes back in one message.
         messages.add(BetaMessageParam.ofUserOfContentBlockParams(results));

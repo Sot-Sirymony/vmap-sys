@@ -97,15 +97,16 @@ class AssistantV84FlowTests {
         Plan plan = plan(user);
         String first = TODAY.plusDays(20).toString();
         when(session.next(any())).thenReturn(
-                step("Two changes.", use("u1", "update_task", Map.of("task", plan.taskCode(), "due_date", first)),
-                        use("u2", "update_task", Map.of("task", plan.taskCode(), "priority", "LOW"))),
-                step("Both done."));
-        JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Move and lower the bank task", "language", "en"))
+                step("One change.", use("u1", "update_task", Map.of("task", plan.taskCode(), "due_date", first))), step(""));
+        JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Move the bank task", "language", "en"))
                 .andExpect(status().isOk()));
         long conversationId = turn.get("conversationId").asLong();
         long replyId = turn.get("reply").get("id").asLong();
-        assertThat(turn.get("assistant").get("approvals")).hasSize(2);
+        assertThat(turn.get("assistant").get("approvals")).hasSize(1);
         assertThat(turn.get("assistant").get("approvals").get(0).get("canApproveAll").asBoolean()).isTrue();
+        // V90: one message now makes one card or one table, so the second card stands for one shown before V90.
+        secondCard(replyId, "update_task", "{\"task\":\"" + plan.taskCode() + "\",\"priority\":\"LOW\"}");
+        when(session.next(any())).thenReturn(step("Both done."));
 
         // FR-84-07: the cards come back, as they were shown, after a reload.
         JsonNode reloaded = read(send(get("/api/ai/conversations/" + conversationId), user, null).andExpect(status().isOk()));
@@ -152,11 +153,13 @@ class AssistantV84FlowTests {
                 "reflections", false, "sharing", false, "criticism", false)).andExpect(status().isOk());
         when(session.next(any())).thenReturn(
                 step("", use("a1", "archive_item", Map.of("item", plan.taskCode(), "confirmed", true)),
-                        use("a2", "update_task", Map.of("task", plan.taskCode(), "priority", "LOW"))),
+                        use("a1b", "archive_item", Map.of("item", plan.taskCode(), "confirmed", true))),
                 step("Noted."));
         JsonNode turn = read(send(post("/api/ai/chat"), user, Map.of("message", "Archive it", "language", "en")));
         long conversationId = turn.get("conversationId").asLong();
-        JsonNode cards = turn.get("assistant").get("approvals");
+        secondCard(turn.get("reply").get("id").asLong(), "update_task", "{\"task\":\"" + plan.taskCode() + "\",\"priority\":\"LOW\"}");
+        JsonNode cards = read(send(get("/api/ai/conversations/" + conversationId), user, null)).get("assistant")
+                .get(String.valueOf(turn.get("reply").get("id").asLong())).get("approvals");
         assertThat(cards.get(0).get("canApproveAll").asBoolean()).isFalse();
 
         // FR-84-11: an archive is always approved on its own.
@@ -376,7 +379,7 @@ class AssistantV84FlowTests {
         // The instructions put a clear request before the coaching questions, and say a vision is a vision area.
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).toolSession(anyString(), anyString(), system.capture(), anyList(), anyList(), anyList());
-        assertThat(system.getValue()).contains("call that tool at once so they get a card to approve")
+        assertThat(system.getValue()).contains("call that tool at once so they can approve it")
                 .contains("\"a new vision\" and \"a vision area\" all mean a vision area")
                 .contains("A clear request to add, change, archive or restore one item is not a draft.");
         JsonNode card = turn.get("assistant").get("approvals").get(0);
@@ -488,6 +491,15 @@ class AssistantV84FlowTests {
             body.put("assistantToolGroups", groups);
         }
         send(put("/api/admin/ai-settings"), admin, body).andExpect(status().isOk());
+    }
+
+    /** A copy of the reply's card with another tool and input. */
+    private void secondCard(long replyId, String tool, String input) {
+        List<String> columns = jdbcTemplate.queryForList("select lower(column_name) from information_schema.columns "
+                + "where lower(table_name) = 'assistant_tool_calls' and lower(column_name) not in ('id', 'tool', 'pending_input')", String.class);
+        String same = String.join(", ", columns);
+        jdbcTemplate.update("insert into assistant_tool_calls (tool, pending_input, " + same + ") select ?, ?, " + same
+                + " from assistant_tool_calls where message_id = ? and status = 'PENDING'", tool, input, replyId);
     }
 
     private static ClaudeClient.ToolStep step(String text, ClaudeClient.ToolUse... uses) {

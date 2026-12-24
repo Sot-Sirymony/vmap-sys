@@ -80,9 +80,9 @@ class ClaudeConnectorV73FlowTests {
         consent(user);
         String token = connect(user, List.of("plan.read", "plan.write", "plan.archive", "reflections"), ALL).access();
 
-        // NFR-73-02: with every permission the tool list stays under 55, and every kind together answers in under 8 KB.
+        // NFR-73-02: with every permission the tool list stays under 60 (55 before the four batch tools of V90), and every kind together answers in under 8 KB.
         JsonNode tools = rpc(token, "tools/list", Map.of()).at("/result/tools");
-        assertThat(tools.size()).isLessThan(55);
+        assertThat(tools.size()).isLessThan(60);
         assertThat(text(tool(token, "describe_kinds", Map.of())).getBytes(StandardCharsets.UTF_8)).hasSizeLessThan(8 * 1024);
         JsonNode described = result(tool(token, "describe_kinds", Map.of()));
         assertThat(described.has("not_shown")).isFalse();

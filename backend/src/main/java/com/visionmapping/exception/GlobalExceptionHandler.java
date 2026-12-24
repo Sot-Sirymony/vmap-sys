@@ -56,7 +56,7 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .orElse("Validation failed");
         List<Problems.FieldProblem> errors = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> new Problems.FieldProblem(error.getField(), error.getDefaultMessage()))
+                .map(Problems.FieldProblem::from)
                 .toList();
         return Problems.answer(Problems.invalid(message, request.getRequestURI(), errors));
     }

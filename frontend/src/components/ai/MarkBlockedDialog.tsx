@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import Alert from '@mui/material/Alert';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -9,8 +8,10 @@ import { tr } from '../../i18n/translate';
 import type { MarkBlockedResult, ObstacleType, Severity } from '../../types/vision';
 import { obstacleTypeLabels, severityLabels } from '../../utils/enumLabels';
 import { suggestPartnerFor } from '../../utils/partnerSuggestion';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 export type BlockTarget = {
   itemType: 'TASK' | 'STEP';
@@ -42,7 +43,7 @@ export function MarkBlockedDialog({ token, target, onClose, onSaved, types = TYP
   const [reason, setReason] = useState(target.reason ?? '');
   const [severity, setSeverity] = useState<Severity>('MEDIUM');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const suggestion = obstacleType ? suggestPartnerFor(obstacleType) : null;
   const ready = obstacleType !== '' && reason.trim().length > 0;
 
@@ -56,7 +57,7 @@ export function MarkBlockedDialog({ token, target, onClose, onSaved, types = TYP
         itemType: target.itemType, itemId: target.itemId, obstacleType, reason: reason.trim(), severity,
       }));
     } catch (saveError) {
-      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to mark as blocked.'));
+      setError(toFailure(saveError, tr('Unable to mark as blocked.')));
       setSaving(false);
     }
   }
@@ -84,7 +85,7 @@ export function MarkBlockedDialog({ token, target, onClose, onSaved, types = TYP
             onChange={(event) => setSeverity(event.target.value as Severity)}>
             {SEVERITIES.map((value) => <MenuItem key={value} value={value}>{tr(severityLabels[value])}</MenuItem>)}
           </TextField>
-          {error && <Alert severity="error">{error}</Alert>}
+          <FormError failure={error} />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             <Button variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
             <Button type="submit" disabled={saving || !ready}>{tr('Mark as blocked')}</Button>

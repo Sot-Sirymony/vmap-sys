@@ -21,7 +21,7 @@
         "name" : "vision-mapping",
         "title" : "Vision Mapping"
       },
-      "instructions" : "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once (for example a 12-month timeline), call preview_plan_changes, show the user the table it returns, and call apply_plan_changes only after they agree. Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, step or task against the app's rules; changes_since says what changed; calendar lists dated items. The method, coaching and review questions and the growth content are resources (vms://...)."
+      "instructions" : "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once, show the user everything you will do, ask once, and call start_plan_batch with all of it: it takes new items of every kind, edits, moves and archives, up to 200 rows, saves them in the background and answers a batch_id for get_plan_batch. For old and new dates side by side (for example a 12-month timeline), call preview_plan_changes, show the table it returns, and call apply_plan_changes only after they agree. An error says whether to try again (Temporary) or not (Do not retry). Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, step or task against the app's rules; changes_since says what changed; calendar lists dated items. The method, coaching and review questions and the growth content are resources (vms://...)."
     }
   },
   "tools/list" : {
@@ -222,8 +222,8 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "Default Medium."
             },
             "start_date" : {
@@ -240,6 +240,10 @@
             },
             "title" : {
               "description" : "The goal, as a result to reach.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -265,10 +269,9 @@
               "type" : "string"
             },
             "steps" : {
-              "description" : "The steps in order.",
-              "type" : "array",
               "minItems" : 1,
-              "maxItems" : 20,
+              "type" : "array",
+              "description" : "The steps in order.",
               "items" : {
                 "type" : "object",
                 "properties" : {
@@ -291,7 +294,12 @@
                 },
                 "required" : [ "title" ],
                 "additionalProperties" : false
-              }
+              },
+              "maxItems" : 20
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "goal", "steps" ],
@@ -320,8 +328,8 @@
               "type" : "string"
             },
             "energy" : {
-              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
               "type" : "string",
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
               "description" : "Optional energy demand, counted in the dashboard's Energy budget."
             },
             "next_action" : {
@@ -333,8 +341,8 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "Default Medium."
             },
             "start_date" : {
@@ -347,6 +355,10 @@
             },
             "title" : {
               "description" : "A small action.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -384,8 +396,8 @@
               "type" : "string"
             },
             "energy" : {
-              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
               "type" : "string",
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
               "description" : "Energy demand, counted in the dashboard's Energy budget."
             },
             "estimated_hours" : {
@@ -405,8 +417,8 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "New priority."
             },
             "progress" : {
@@ -418,8 +430,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "description" : "New status."
             },
             "task" : {
@@ -428,6 +440,10 @@
             },
             "title" : {
               "description" : "New title.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -449,12 +465,16 @@
           "type" : "object",
           "properties" : {
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "description" : "New status."
             },
             "step" : {
               "description" : "Step code such as S-007, or its id.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -480,8 +500,8 @@
               "type" : "string"
             },
             "severity" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "Default Medium."
             },
             "solution" : {
@@ -501,9 +521,13 @@
               "type" : "string"
             },
             "type" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "description" : "What is missing."
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "title", "type" ],
@@ -524,13 +548,17 @@
           "type" : "object",
           "properties" : {
             "items" : {
-              "description" : "Step or task codes, such as T-004 or S-007.",
-              "type" : "array",
               "minItems" : 1,
-              "maxItems" : 3,
+              "type" : "array",
+              "description" : "Step or task codes, such as T-004 or S-007.",
               "items" : {
                 "type" : "string"
-              }
+              },
+              "maxItems" : 3
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "items" ],
@@ -559,9 +587,13 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "Default Medium."
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "name" ],
@@ -598,17 +630,21 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "New priority."
             },
             "status" : {
-              "enum" : [ "ACTIVE", "PAUSED", "COMPLETED" ],
               "type" : "string",
+              "enum" : [ "ACTIVE", "PAUSED", "COMPLETED" ],
               "description" : "New status. To archive, use archive_item."
             },
             "vision_statement" : {
               "description" : "New vision statement; \"\" clears it.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -634,13 +670,13 @@
               "type" : "string"
             },
             "dream_type" : {
-              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
               "type" : "string",
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
               "description" : "Default LONG_TERM."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "How important."
             },
             "start_date" : {
@@ -648,8 +684,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "IDEA", "ACTIVE", "PAUSED" ],
               "type" : "string",
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED" ],
               "description" : "Default ACTIVE."
             },
             "success_definition" : {
@@ -670,6 +706,10 @@
             },
             "why_important" : {
               "description" : "Why it matters to the user.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -703,8 +743,8 @@
               "type" : "string"
             },
             "dream_type" : {
-              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
               "type" : "string",
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
               "description" : "New type."
             },
             "letter_rank" : {
@@ -720,13 +760,13 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "New priority."
             },
             "schedule_mode" : {
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
               "type" : "string",
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
               "description" : "How dates are planned."
             },
             "start_date" : {
@@ -734,8 +774,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "IDEA", "ACTIVE", "PAUSED", "COMPLETED" ],
               "type" : "string",
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED", "COMPLETED" ],
               "description" : "New status. To archive, use archive_item."
             },
             "success_definition" : {
@@ -752,6 +792,10 @@
             },
             "why_important" : {
               "description" : "Why it matters.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -789,13 +833,13 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "New priority."
             },
             "schedule_mode" : {
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
               "type" : "string",
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
               "description" : "How dates are planned."
             },
             "start_date" : {
@@ -803,8 +847,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "description" : "New status."
             },
             "success_criteria" : {
@@ -817,6 +861,10 @@
             },
             "title" : {
               "description" : "New title.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -838,8 +886,8 @@
           "type" : "object",
           "properties" : {
             "active_path" : {
-              "enum" : [ "MAIN", "BACKUP" ],
               "type" : "string",
+              "enum" : [ "MAIN", "BACKUP" ],
               "description" : "The path in use: MAIN or BACKUP."
             },
             "backup_path" : {
@@ -863,8 +911,8 @@
               "type" : "string"
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "New priority."
             },
             "sequence_number" : {
@@ -876,8 +924,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
               "description" : "New status."
             },
             "step" : {
@@ -894,6 +942,10 @@
             },
             "title" : {
               "description" : "New title.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -925,6 +977,10 @@
             "percent" : {
               "description" : "0 to 100.",
               "type" : "number"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "item" ],
@@ -945,16 +1001,20 @@
           "type" : "object",
           "properties" : {
             "items" : {
-              "description" : "Every child code, in the new order.",
-              "type" : "array",
               "minItems" : 1,
-              "maxItems" : 1000,
+              "type" : "array",
+              "description" : "Every child code, in the new order.",
               "items" : {
                 "type" : "string"
-              }
+              },
+              "maxItems" : 1000
             },
             "parent" : {
               "description" : "Parent code, such as D-001.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -982,6 +1042,10 @@
             "to" : {
               "description" : "Code of the new parent, such as G-020.",
               "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "item", "to" ],
@@ -1002,10 +1066,9 @@
           "type" : "object",
           "properties" : {
             "changes" : {
-              "description" : "The changes, in order.",
-              "type" : "array",
               "minItems" : 1,
-              "maxItems" : 200,
+              "type" : "array",
+              "description" : "The changes, in order.",
               "items" : {
                 "type" : "object",
                 "properties" : {
@@ -1034,8 +1097,8 @@
                     "type" : "string"
                   },
                   "energy" : {
-                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
                     "type" : "string",
+                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
                     "description" : "Energy demand of a task, counted in the dashboard's Energy budget."
                   },
                   "item" : {
@@ -1047,8 +1110,8 @@
                     "type" : "integer"
                   },
                   "priority" : {
-                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
                     "type" : "string",
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
                     "description" : "New priority."
                   },
                   "ref" : {
@@ -1073,7 +1136,8 @@
                   }
                 },
                 "additionalProperties" : false
-              }
+              },
+              "maxItems" : 200
             }
           },
           "required" : [ "changes" ],
@@ -1089,7 +1153,7 @@
       }, {
         "name" : "apply_plan_changes",
         "title" : "Save a previewed plan",
-        "description" : "Saves every change of one preview in one go, or none. Call it only after the user saw the preview table and agreed. Refused if the preview expired, was made by another connection, or an item changed since.",
+        "description" : "Saves the changes of one preview. Call it only after the user saw the preview table and agreed. Each change is saved on its own: the answer lists the rows that were not saved and why. Refused if the preview expired or was made by another connection.",
         "inputSchema" : {
           "type" : "object",
           "properties" : {
@@ -1166,8 +1230,8 @@
               "type" : "integer"
             },
             "severity" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
               "description" : "How serious."
             },
             "solution" : {
@@ -1175,8 +1239,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ],
               "type" : "string",
+              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ],
               "description" : "New status."
             },
             "title" : {
@@ -1184,9 +1248,13 @@
               "type" : "string"
             },
             "type" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "description" : "What is missing."
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "obstacle_id" ],
@@ -1207,8 +1275,8 @@
           "type" : "object",
           "properties" : {
             "category" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "description" : "The kind of obstacle it helps with."
             },
             "details" : {
@@ -1216,8 +1284,8 @@
               "type" : "string"
             },
             "kind" : {
-              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
               "type" : "string",
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
               "description" : "What it is."
             },
             "link_url" : {
@@ -1234,6 +1302,10 @@
             },
             "partner" : {
               "description" : "Optional partner code (P-001) or id, for a person or organization.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1255,8 +1327,8 @@
           "type" : "object",
           "properties" : {
             "category" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
               "description" : "The kind of obstacle it helps with."
             },
             "details" : {
@@ -1268,8 +1340,8 @@
               "type" : "string"
             },
             "kind" : {
-              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
               "type" : "string",
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
               "description" : "What it is."
             },
             "link_url" : {
@@ -1282,6 +1354,10 @@
             },
             "partner" : {
               "description" : "Partner code or id; \"\" removes the partner.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1303,8 +1379,8 @@
           "type" : "object",
           "properties" : {
             "help_status" : {
-              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ],
               "type" : "string",
+              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ],
               "description" : "Default TO_ASK."
             },
             "helper" : {
@@ -1322,6 +1398,10 @@
             "unlink" : {
               "description" : "true removes the helper from the obstacle.",
               "type" : "boolean"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "obstacle_id", "helper" ],
@@ -1378,8 +1458,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
               "type" : "string",
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
               "description" : "Default TO_CONTACT."
             },
             "strength" : {
@@ -1387,9 +1467,13 @@
               "type" : "string"
             },
             "support_type" : {
-              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
               "type" : "string",
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
               "description" : "How they can help."
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "name", "support_type" ],
@@ -1450,8 +1534,8 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
               "type" : "string",
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
               "description" : "New status."
             },
             "strength" : {
@@ -1459,9 +1543,13 @@
               "type" : "string"
             },
             "support_type" : {
-              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
               "type" : "string",
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
               "description" : "How they can help."
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "partner" ],
@@ -1542,8 +1630,8 @@
               "type" : "string"
             },
             "template" : {
-              "enum" : [ "standard", "pitch", "request" ],
               "type" : "string",
+              "enum" : [ "standard", "pitch", "request" ],
               "description" : "standard (default), pitch or request."
             },
             "their_benefit" : {
@@ -1568,6 +1656,10 @@
             },
             "who" : {
               "description" : "For a pitch or request: who.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1637,12 +1729,16 @@
               "type" : "string"
             },
             "status" : {
-              "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ],
               "type" : "string",
+              "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ],
               "description" : "New status."
             },
             "subject" : {
               "description" : "subject.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1670,6 +1766,10 @@
             "message_id" : {
               "description" : "The message's id.",
               "type" : "integer"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "message_id" ],
@@ -1718,12 +1818,16 @@
               "type" : "string"
             },
             "review_type" : {
-              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
               "type" : "string",
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
               "description" : "Which review."
             },
             "summary" : {
               "description" : "summary.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1777,12 +1881,16 @@
               "type" : "integer"
             },
             "review_type" : {
-              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
               "type" : "string",
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
               "description" : "Which review."
             },
             "summary" : {
               "description" : "summary.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1813,6 +1921,10 @@
             },
             "task" : {
               "description" : "Task code such as T-004, or its id.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1846,8 +1958,8 @@
               "type" : "string"
             },
             "kind" : {
-              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
               "type" : "string",
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
               "description" : "Instead of a code: the kind of item, with id."
             },
             "reason" : {
@@ -1856,6 +1968,10 @@
             },
             "record_kind" : {
               "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1884,12 +2000,16 @@
               "type" : "string"
             },
             "kind" : {
-              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
               "type" : "string",
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
               "description" : "Instead of a code: the kind of item, with id."
             },
             "record_kind" : {
               "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -1912,6 +2032,10 @@
             "change_id" : {
               "description" : "The change id from list_my_changes.",
               "type" : "integer"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "change_id" ],
@@ -1941,6 +2065,179 @@
           "openWorldHint" : false
         }
       }, {
+        "name" : "start_plan_batch",
+        "title" : "Start a batch of changes",
+        "description" : "Saves up to 200 changes in the background, each on its own: use it for more than 3 changes. First show the user everything it will do and ask them once. It answers at once with a batch_id and the rows it refused. One bad row does not stop the others, and temporary errors are tried again by themselves. Each row is one change. A row is either a row of preview_plan_changes (item, or add_dream_to, add_goal_to, add_step_to, add_task_to or add_record), or {tool, input} with any tool that adds, changes, moves, archives or restores, such as add_vision_area, add_obstacle, add_helper, add_partner, draft_message or add_review. Give a new item a ref; later rows name it with new:<ref> wherever a code or id goes, such as add_goal_to new:d1 or obstacle_id new:o1.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "changes" : {
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "Each row is one change. A row is either a row of preview_plan_changes (item, or add_dream_to, add_goal_to, add_step_to, add_task_to or add_record), or {tool, input} with any tool that adds, changes, moves, archives or restores, such as add_vision_area, add_obstacle, add_helper, add_partner, draft_message or add_review. Give a new item a ref; later rows name it with new:<ref> wherever a code or id goes, such as add_goal_to new:d1 or obstacle_id new:o1.",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "add_dream_to" : {
+                    "description" : "Instead of item: a vision area code (VA-), to add a new dream under it.",
+                    "type" : "string"
+                  },
+                  "add_goal_to" : {
+                    "description" : "Instead of item: a dream code, to add a new goal under it.",
+                    "type" : "string"
+                  },
+                  "add_record" : {
+                    "description" : "Instead of item: a new record of a kind marked bulk in describe_kinds (milestone, habit, verse, …): {kind, parent, fields}.",
+                    "type" : "object"
+                  },
+                  "add_step_to" : {
+                    "description" : "Instead of item: a goal code, to add a new step under it.",
+                    "type" : "string"
+                  },
+                  "add_task_to" : {
+                    "description" : "Instead of item: a step code, to add a new task under it (needs due_date).",
+                    "type" : "string"
+                  },
+                  "due_date" : {
+                    "description" : "Due date of a task, YYYY-MM-DD.",
+                    "type" : "string"
+                  },
+                  "energy" : {
+                    "type" : "string",
+                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+                    "description" : "Energy demand of a task, counted in the dashboard's Energy budget."
+                  },
+                  "input" : {
+                    "description" : "With tool: what that tool takes. new:<ref> may stand for the code or id of an earlier row.",
+                    "type" : "object"
+                  },
+                  "item" : {
+                    "description" : "Code of an item to change: D-, G-, S- or T-.",
+                    "type" : "string"
+                  },
+                  "order" : {
+                    "description" : "New place among its siblings, 1 = first.",
+                    "type" : "integer"
+                  },
+                  "priority" : {
+                    "type" : "string",
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+                    "description" : "New priority."
+                  },
+                  "ref" : {
+                    "description" : "A short name for a new item, so later rows can add under it with new:<ref>, such as add_step_to new:g1.",
+                    "type" : "string"
+                  },
+                  "start_date" : {
+                    "description" : "Start date, YYYY-MM-DD; \"\" clears it.",
+                    "type" : "string"
+                  },
+                  "status" : {
+                    "description" : "New status: the app's values for that kind of item.",
+                    "type" : "string"
+                  },
+                  "target_date" : {
+                    "description" : "Target date of a dream, goal or step, YYYY-MM-DD; \"\" clears it.",
+                    "type" : "string"
+                  },
+                  "title" : {
+                    "description" : "New title, or the title of a new item.",
+                    "type" : "string"
+                  },
+                  "tool" : {
+                    "description" : "Instead of the other keys: the name of a tool that changes the plan.",
+                    "type" : "string"
+                  }
+                },
+                "additionalProperties" : false
+              },
+              "maxItems" : 200
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this request. Sending it again starts nothing twice.",
+              "type" : "string"
+            }
+          },
+          "required" : [ "changes" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Start a batch of changes",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "get_plan_batch",
+        "title" : "See a batch of changes",
+        "description" : "How a batch is going: the state of each row, new codes, and why a row was not saved. It does not count toward the limit of the other tools.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "batch_id" : {
+              "description" : "The batch_id from start_plan_batch.",
+              "type" : "string"
+            }
+          },
+          "required" : [ "batch_id" ],
+          "additionalProperties" : false
+        },
+        "outputSchema" : {
+          "type" : "object"
+        },
+        "annotations" : {
+          "title" : "See a batch of changes",
+          "readOnlyHint" : true,
+          "destructiveHint" : false,
+          "idempotentHint" : true,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "retry_plan_batch",
+        "title" : "Retry a batch of changes",
+        "description" : "Tries the rows of an ended batch again that failed for a passing reason, or were left out because their parent failed. Rows with a wrong value need a new batch. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "batch_id" : {
+              "description" : "The batch_id from start_plan_batch.",
+              "type" : "string"
+            }
+          },
+          "required" : [ "batch_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Retry a batch of changes",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
+        "name" : "cancel_plan_batch",
+        "title" : "Stop a batch of changes",
+        "description" : "Stops the rows that have not started. Rows already saved stay and can be undone with undo_change.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "batch_id" : {
+              "description" : "The batch_id from start_plan_batch.",
+              "type" : "string"
+            }
+          },
+          "required" : [ "batch_id" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Stop a batch of changes",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
         "name" : "set_today",
         "title" : "Set today's focus",
         "description" : "Replaces today's Focus with up to three steps or tasks, in this order. An empty list clears it. Ask the user before calling.",
@@ -1952,13 +2249,17 @@
               "type" : "string"
             },
             "items" : {
-              "description" : "Step or task codes in order, such as T-004 or S-007.",
-              "type" : "array",
               "minItems" : 1,
-              "maxItems" : 3,
+              "type" : "array",
+              "description" : "Step or task codes in order, such as T-004 or S-007.",
               "items" : {
                 "type" : "string"
-              }
+              },
+              "maxItems" : 3
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "items" ],
@@ -1979,8 +2280,8 @@
           "type" : "object",
           "properties" : {
             "applied" : {
-              "enum" : [ "YES", "PARTLY", "NO" ],
               "type" : "string",
+              "enum" : [ "YES", "PARTLY", "NO" ],
               "description" : "Private reflection: did the user put today's lesson into practice?"
             },
             "blocked" : {
@@ -2021,6 +2322,10 @@
             },
             "what_happened" : {
               "description" : "Private reflection: what happened, for the Daily Log.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -2138,6 +2443,10 @@
             "parent" : {
               "description" : "The parent's code or id, when the kind has one.",
               "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
+              "type" : "string"
             }
           },
           "required" : [ "kind" ],
@@ -2167,6 +2476,10 @@
             },
             "kind" : {
               "description" : "The kind, from describe_kinds, such as milestone or habit.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -2201,6 +2514,10 @@
             },
             "kind" : {
               "description" : "The kind, from describe_kinds, such as milestone or habit.",
+              "type" : "string"
+            },
+            "request_id" : {
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
               "type" : "string"
             }
           },
@@ -2266,8 +2583,8 @@
               "type" : "string"
             },
             "view" : {
-              "enum" : [ "catch_up", "dashboard", "progress", "insights", "streamline_results", "management_report", "work_style", "partner_balance", "weekly_summary", "monthly_summary", "growth_dashboard", "plan_status", "profile_assessment", "chain_full_check", "chain_plans", "learning_journey", "next_module", "check_item", "support_match", "priorities", "changes_since", "calendar", "daily_routine", "growth_settings", "time_check" ],
               "type" : "string",
+              "enum" : [ "catch_up", "dashboard", "progress", "insights", "streamline_results", "management_report", "work_style", "partner_balance", "weekly_summary", "monthly_summary", "growth_dashboard", "plan_status", "profile_assessment", "chain_full_check", "chain_plans", "learning_journey", "next_module", "check_item", "support_match", "priorities", "changes_since", "calendar", "daily_routine", "growth_settings", "time_check" ],
               "description" : "Which view."
             }
           },
@@ -2296,8 +2613,8 @@
               "type" : "string"
             },
             "format" : {
-              "enum" : [ "pdf", "excel", "csv" ],
               "type" : "string",
+              "enum" : [ "pdf", "excel", "csv" ],
               "description" : "For a report: pdf (default) or excel. For account: csv (default) or pdf."
             },
             "from" : {
@@ -2313,8 +2630,8 @@
               "type" : "string"
             },
             "what" : {
-              "enum" : [ "workbook", "report", "calendar", "account" ],
               "type" : "string",
+              "enum" : [ "workbook", "report", "calendar", "account" ],
               "description" : "Which file."
             }
           },

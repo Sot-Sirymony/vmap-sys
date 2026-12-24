@@ -10,10 +10,11 @@ import { archiveReview, createReview, listReviews, permanentlyDeleteReview, rest
 import { listVisionAreas } from '../api/visionAreaApi';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
@@ -272,9 +273,9 @@ export function ReviewsHistoryPage() {
       render: (review) => (
         <RowActionsMenu
           onEdit={() => startEdit(review)}
-          onArchive={() => void crud.archive(review.id)}
+          onArchive={() => crud.archive(review.id)}
           onRestore={() => void crud.restore(review.id)}
-          onDeletePermanently={() => void crud.permanentlyDelete(review.id)}
+          onDeletePermanently={() => crud.permanentlyDelete(review.id)}
           archived={review.archived}
           label={tr('Review actions')}
         />
@@ -298,7 +299,7 @@ export function ReviewsHistoryPage() {
 
   const formFields = (
     <>
-      <label>
+      <Field name="reviewType">
         {tr('Type')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Type' }} value={reviewType} disabled={crud.editingId !== null}
@@ -309,12 +310,12 @@ export function ReviewsHistoryPage() {
           </Select>
         </FormControl>
         <span className="field-hint">{tr('Weekly and monthly reviews are written on their own pages, from the sidebar.')}</span>
-      </label>
-      <label>
+      </Field>
+      <Field name="reviewDate">
         {tr('Date')}
         <Input type="datetime-local" step={1} value={reviewDate} onChange={(event) => setReviewDate(event.target.value)} required />
-      </label>
-      <label>
+      </Field>
+      <Field name="letterRank">
         {tr('Rank')}
         <Input
           value={letterRank}
@@ -325,8 +326,8 @@ export function ReviewsHistoryPage() {
         <span className="field-hint">
           Optional. A, B, C… — assigned after listing everything. Ties are fine; nothing enforces a unique order.
         </span>
-      </label>
-      <label>
+      </Field>
+      <Field name="relatedVisionAreaId">
         {tr('Vision Area')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Vision Area' }} displayEmpty value={relatedVisionAreaId} onChange={(event) => handleVisionAreaChange(event.target.value)}>
@@ -334,8 +335,8 @@ export function ReviewsHistoryPage() {
             {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="relatedDreamId">
         {tr('Dream')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Dream' }} displayEmpty value={relatedDreamId} onChange={(event) => setRelatedDreamId(event.target.value)}>
@@ -343,7 +344,7 @@ export function ReviewsHistoryPage() {
             {formDreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
           </Select>
         </FormControl>
-      </label>
+      </Field>
       <div className="field-full coaching-panel">
         <strong>{reviewTypeLabels[reviewType]} review questions</strong>
         <ul>
@@ -352,33 +353,33 @@ export function ReviewsHistoryPage() {
           ))}
         </ul>
       </div>
-      <label className="field-full">
+      <Field name="summary" className="field-full">
         {tr('Summary')}
         <Textarea value={summary} onChange={(event) => setSummary(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="completedTasks" className="field-full">
         {tr('Completed Tasks')}
         <Textarea value={completedTasks} onChange={(event) => setCompletedTasks(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="blockedTasks" className="field-full">
         {tr('Blocked Tasks')}
         <Textarea value={blockedTasks} onChange={(event) => setBlockedTasks(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="lessonsLearned" className="field-full">
         {tr('Lessons Learned')}
         <Textarea value={lessonsLearned} onChange={(event) => setLessonsLearned(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="nextActions" className="field-full">
         {tr('Next Actions')}
         <Textarea value={nextActions} onChange={(event) => setNextActions(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="gratitudeNote" className="field-full">
         {tr('What\'s something you\'re grateful for this period?')}
         <Textarea value={gratitudeNote} onChange={(event) => setGratitudeNote(event.target.value)} />
         <span className="field-hint">
           Optional. Answering logs it to your gratitude list; leaving it blank changes nothing about this review.
         </span>
-      </label>
+      </Field>
     </>
   );
 
@@ -392,14 +393,14 @@ export function ReviewsHistoryPage() {
         editing={crud.editingId !== null}
         createLabel={tr('Create review')}
         editTitle="Edit Review"
-        saving={crud.saving}
+        form={crud.form}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
       >
         {formFields}
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       <FilterPanel activeCount={[searchTerm, filterReviewType, filterLetterRank, filterVisionAreaId, filterDreamId].filter(Boolean).length}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="reviews" />
         <FilterSelect
@@ -447,20 +448,12 @@ export function ReviewsHistoryPage() {
               actions: (
                 <BulkArchiveAction
                   selectedIds={selectedIds}
+                  onSelectionChange={setSelectedIds}
                   items={crud.items}
                   entityLabel={tr('review(s)')}
-                  onArchive={async (ids) => {
-                    await crud.archiveMany(ids);
-                    setSelectedIds(new Set());
-                  }}
-                  onRestore={async (ids) => {
-                    await crud.restoreMany(ids);
-                    setSelectedIds(new Set());
-                  }}
-                  onDeletePermanently={async (ids) => {
-                    await crud.permanentlyDeleteMany(ids);
-                    setSelectedIds(new Set());
-                  }}
+                  onArchive={crud.archiveMany}
+                  onRestore={crud.restoreMany}
+                  onDeletePermanently={crud.permanentlyDeleteMany}
                 />
               ),
             }}

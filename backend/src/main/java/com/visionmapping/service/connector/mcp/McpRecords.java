@@ -172,7 +172,7 @@ public class McpRecords {
                 .filter(item -> wanted.equals(merge.value(item, "code").asString(null))
                         || (kind == McpKind.HELPER && wanted.equalsIgnoreCase(merge.value(item, "referenceCode").asString("-"))))
                 .findFirst()
-                .orElseThrow(() -> new McpToolException("No " + kind.label() + " has the code " + wanted
+                .orElseThrow(() -> McpToolException.notFound("No " + kind.label() + " has the code " + wanted
                         + ". Use find_items or get_plan to look it up."));
     }
 

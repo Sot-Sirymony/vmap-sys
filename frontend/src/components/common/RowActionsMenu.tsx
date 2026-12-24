@@ -12,14 +12,15 @@ const DEFAULT_DELETE_MESSAGE = 'Permanently delete this record and everything un
 
 type RowActionsMenuProps = {
   onEdit: () => void;
-  onArchive: () => void;
+  /** V94: resolves when it is archived, or rejects with the reason, which the question then shows. */
+  onArchive: () => Promise<unknown>;
   /** When set and `archived` is true, the menu offers Restore instead of Edit/Archive. */
   onRestore?: () => void;
   /**
    * When set and `archived` is true, the menu also offers "Delete permanently",
    * gated behind a strong confirmation. Only archived records can be deleted.
    */
-  onDeletePermanently?: () => void;
+  onDeletePermanently?: () => Promise<unknown>;
   archived?: boolean;
   /**
    * Confirmation text shown before archiving. A function may fetch it lazily
@@ -96,19 +97,21 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
       {confirmMessage !== null && (
         <ConfirmDialog
           title={tr('Confirm archive')}
-          message={confirmMessage}
+          message={tr(confirmMessage)}
           confirmLabel={tr('Archive')}
-          onConfirm={() => { setConfirmMessage(null); onArchive(); }}
+          busyLabel={tr('Archiving...')}
+          onConfirm={onArchive}
           onClose={() => setConfirmMessage(null)}
         />
       )}
       {deleteMessage !== null && onDeletePermanently && (
         <ConfirmDialog
           title={tr('Delete permanently')}
-          message={deleteMessage}
+          message={tr(deleteMessage)}
           confirmLabel={tr('Delete permanently')}
           danger
-          onConfirm={() => { setDeleteMessage(null); onDeletePermanently(); }}
+          busyLabel={tr('Deleting...')}
+          onConfirm={onDeletePermanently}
           onClose={() => setDeleteMessage(null)}
         />
       )}
