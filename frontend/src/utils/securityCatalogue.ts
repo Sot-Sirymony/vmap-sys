@@ -48,8 +48,8 @@ export const SECURITY_CATALOGUE: SecurityItem[] = [
   ...rows('AUTHN', 'By method', [
     [PASSWORD_BASED_ID, 'Password-based', 'Username plus password', true, 'yes'],
     [MFA_ID, 'Multi-factor (MFA / 2FA)', 'Two or more factors', true, 'yes'],
-    // V91 (FR-91-42): passkeys are in VMS; magic links are not.
-    ['AN-M03', 'Passwordless', 'Magic links, one-time codes, passkeys', false, 'partly'],
+    // V91 (FR-91-42) and V93 (FR-93-40): passkeys and email sign-in are both in VMS.
+    ['AN-M03', 'Passwordless', 'Magic links, one-time codes, passkeys', false, 'yes'],
     ['AN-M04', 'Passkeys / FIDO2 / WebAuthn', 'Public-key login tied to a device', false, 'yes'],
     ['AN-M05', 'Certificate-based', 'X.509 client certificates, mutual TLS', false, 'no'],
     ['AN-M06', 'Token-based', 'JWTs, opaque bearer tokens, session tokens', false, 'yes'],

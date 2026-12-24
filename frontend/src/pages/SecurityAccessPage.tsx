@@ -24,6 +24,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { getSecurityAccess, updateSecurityAccess } from '../api/securityAccessApi';
 import { ClaudeConnectorAdminCard } from '../components/admin/ClaudeConnectorAdminCard';
 import { BehaviourAccessCard } from '../components/admin/BehaviourAccessCard';
+import { PasswordlessSection, describePasswordlessChanges, passwordlessDraftOf, passwordlessInput, type PasswordlessDraft } from '../components/admin/PasswordlessSection';
 import { BiometricAccessCard, biometricDraftOf, biometricInput, describeBiometricChanges, type BiometricDraft } from '../components/admin/BiometricAccessCard';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -84,6 +85,8 @@ export function SecurityAccessPage() {
   const stepUp = useStepUp(token);
   const [settings, setSettings] = useState<SecurityAccess | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // V93 (BRD V93.0.0): the email sign-in switches, saved with the rest in one change.
+  const [passwordless, setPasswordless] = useState<PasswordlessDraft | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -97,6 +100,7 @@ export function SecurityAccessPage() {
       const next = await getSecurityAccess(token);
       setSettings(next);
       setDraft(draftOf(next));
+      setPasswordless(passwordlessDraftOf(next));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('Could not load the sign-in methods.'));
     } finally {
@@ -108,7 +112,8 @@ export function SecurityAccessPage() {
     void load();
   }, [load]);
 
-  const changes = useMemo(() => (settings && draft ? describeChanges(settings, draft) : []), [settings, draft]);
+  const changes = useMemo(() => (settings && draft ? [...describeChanges(settings, draft),
+    ...(passwordless ? describePasswordlessChanges(settings, passwordless) : [])] : []), [settings, draft, passwordless]);
 
   // Closing or reloading the tab with unsaved changes asks first.
   useEffect(() => {
@@ -178,7 +183,16 @@ export function SecurityAccessPage() {
               </CardContent>
             </Card>
 
-            {settings.biometric && (
+            {/* V93 (D-93-1 A): one Passwordless section, with V91's passkeys card inside it (FR-93-06). */}
+            {passwordless && settings.emailSignIn !== undefined ? (
+              <PasswordlessSection settings={settings} draft={passwordless} readOnly={readOnly} token={token} onChange={setPasswordless}
+                passkeysOn={draft.biometricSignIn}
+                onTurnAllOff={() => { setDraft({ ...draft, biometricSignIn: false }); setPasswordless({ ...passwordless, emailSignIn: false }); }}
+                passkeys={settings.biometric && (
+                  <BiometricAccessCard saved={settings} draft={draft} readOnly={readOnly}
+                    onChange={(biometric) => setDraft({ ...draft, ...biometric })} />
+                )} />
+            ) : settings.biometric && (
               <BiometricAccessCard saved={settings} draft={draft} readOnly={readOnly}
                 onChange={(biometric) => setDraft({ ...draft, ...biometric })} />
             )}
@@ -224,7 +238,7 @@ export function SecurityAccessPage() {
         >
           <Typography>{tr('{count} unsaved change(s)', { count: changes.length })}</Typography>
           <Stack direction="row" spacing={1}>
-            <Button variant="secondary" onClick={() => setDraft(draftOf(settings))}>{tr('Discard')}</Button>
+            <Button variant="secondary" onClick={() => { setDraft(draftOf(settings)); setPasswordless(passwordlessDraftOf(settings)); }}>{tr('Discard')}</Button>
             <Button onClick={() => setSaving(true)} disabled={bothOff}>{tr('Save changes')}</Button>
           </Stack>
         </Paper>
@@ -236,10 +250,12 @@ export function SecurityAccessPage() {
           onClose={() => setSaving(false)}
           onSave={async (reason) => {
             const { biometricSignIn: _switch1, biometricForUsers: _switch2, ...methods } = draft;
-            const input = { ...methods, ...biometricInput(settings, draft), reason };
+            const email = passwordless ? passwordlessInput(settings, passwordless) : {};
+            const input = { ...methods, ...biometricInput(settings, draft), ...email, reason };
             const saved = await stepUp.protect('ADMIN_SECURITY_ACCESS', (code) => updateSecurityAccess(token, input, code));
             setSettings(saved);
             setDraft(draftOf(saved));
+            setPasswordless(passwordlessDraftOf(saved));
             setSaving(false);
             showToast(tr('Sign-in methods saved.'));
           }}

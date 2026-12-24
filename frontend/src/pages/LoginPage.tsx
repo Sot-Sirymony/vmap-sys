@@ -8,6 +8,7 @@ import { login } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { GoogleSignInSection } from '../components/common/GoogleSignInButton';
+import { EmailSignInEntry } from '../components/auth/EmailSignInEntry';
 import { BiometricSignInSection } from '../components/common/BiometricSignInSection';
 import { markBiometricOfferDue } from '../components/security/BiometricSignInOffer';
 import { useOfferedSignInMethods } from '../hooks/useOfferedSignInMethods';
@@ -154,6 +155,8 @@ export function LoginPage() {
         </button>
       </form>
       )}
+      {/* V93 (FR-93-15): email sign-in, only when an Admin turned it on. */}
+      <EmailSignInEntry offer={methods.email} from={from} remember={remember} email={email} />
       {/* V91 (FR-91-26): Admins only: a small link. */}
       {methods.biometric === 'ADMINS' && <BiometricSignInSection remember={remember} from={from} />}
       <p className="auth-link" style={{ textAlign: 'center' }}>

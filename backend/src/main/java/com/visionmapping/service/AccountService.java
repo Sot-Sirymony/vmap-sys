@@ -124,6 +124,9 @@ public class AccountService {
             "coach_comments",
             "plan_shares",
             "password_reset_tokens",
+            // V93 (BRD V93.0.0): email sign-in requests and the browsers that used them.
+            "email_sign_in_requests",
+            "email_sign_in_browsers",
             // V23 (UM-FR-24): invitations an admin sent this account.
             "user_invitations",
             // V21 (TF-FR-42): two-factor settings, recovery codes, challenges and devices.

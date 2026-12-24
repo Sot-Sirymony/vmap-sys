@@ -29,8 +29,9 @@
 > - `pages/LoginPage.tsx` (156 lines), `pages/ResetPasswordPage.tsx`, `pages/SecurityAccessPage.tsx`,
 >   `utils/securityCatalogue.ts`; `versions/BRD_V24.md` (D-24-1 to D-24-6)
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v93.0.0 · **Status:** Draft; decisions D-93-1 to D-93-9 waiting
-> for the product owner · **Date:** 23 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v93.0.0 · **Status:** Decisions D-93-1 to D-93-9 answered by the
+> product owner (each with the recommended option); phases 2 to 6 built on branch `mony69-agent-3` (see the build note
+> at the end). Phase 1 (production mail) and phase 7 (roll-out) are still to do · **Date:** 23 Dec 2026
 
 ---
 
@@ -166,15 +167,15 @@ Numbers marked * are targets to confirm in UAT, not forecasts.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-93-1 | How do the switches of AN-M03 and V91 fit together? | **A.** One "Passwordless" section with two cards: email (V93) and passkeys (V91), each with its own two switches, and one **Turn all off**. **B.** One pair of switches for both. | **A**: passkeys are strong and email is weaker, so an Admin must be able to allow one without the other. **Turn all off** still gives one global stop | |
-| D-93-2 | Link, code or both? | **A.** Both, in one email. **B.** Link only. **C.** Code only. | **A**: the link is easiest on one device; the code works when the email is on another, or when a mail system breaks the link | |
-| D-93-3 | How fine is switch 2? | **A.** One switch for all people who are not Admins. **B.** A list of roles. | **A**: the request, and the same as V91 and V92 | |
-| D-93-4 | Admins, coaches and other privileged roles? | **A.** Email sign-in works for them only once they have an authenticator app, which is then asked for. **B.** Email alone is enough. **C.** Never for them. | **A**: these accounts can change other people's access, or read a coach's participants | |
-| D-93-5 | Participants whose second step is an email code? | **A.** No email sign-in until they change to an authenticator app or turn two-step sign-in off. **B.** Allow it, with a second email code. | **A**: **B** looks like two steps but is one mailbox | |
-| D-93-6 | May email sign-in count as a person's only way in? | **A.** No; password or Google must stay. **B.** Yes, so password sign-in could be turned off for everyone. | **A**: with **B**, a mail fault would lock everyone out | |
-| D-93-7 | How long do the link and code work? | **A.** 10 minutes. **B.** 30 minutes, like a password reset. | **A**: this opens an account directly, so shorter is safer | |
-| D-93-8 | Who is affected when switch 1 is turned off? | **A.** Everybody, Admins included; they use password or Google. **B.** Admins keep it. | **A**: the same as D-91-8 | |
-| D-93-9 | Order with V91? | **A.** V91 first. **B.** V93 first. **C.** V91 only. | **A** | |
+| D-93-1 | How do the switches of AN-M03 and V91 fit together? | **A.** One "Passwordless" section with two cards: email (V93) and passkeys (V91), each with its own two switches, and one **Turn all off**. **B.** One pair of switches for both. | **A**: passkeys are strong and email is weaker, so an Admin must be able to allow one without the other. **Turn all off** still gives one global stop || **A** (recommended; chosen by the product owner) |
+| D-93-2 | Link, code or both? | **A.** Both, in one email. **B.** Link only. **C.** Code only. | **A**: the link is easiest on one device; the code works when the email is on another, or when a mail system breaks the link || **A** (recommended; chosen by the product owner) |
+| D-93-3 | How fine is switch 2? | **A.** One switch for all people who are not Admins. **B.** A list of roles. | **A**: the request, and the same as V91 and V92 || **A** (recommended; chosen by the product owner) |
+| D-93-4 | Admins, coaches and other privileged roles? | **A.** Email sign-in works for them only once they have an authenticator app, which is then asked for. **B.** Email alone is enough. **C.** Never for them. | **A**: these accounts can change other people's access, or read a coach's participants || **A** (recommended; chosen by the product owner) |
+| D-93-5 | Participants whose second step is an email code? | **A.** No email sign-in until they change to an authenticator app or turn two-step sign-in off. **B.** Allow it, with a second email code. | **A**: **B** looks like two steps but is one mailbox || **A** (recommended; chosen by the product owner) |
+| D-93-6 | May email sign-in count as a person's only way in? | **A.** No; password or Google must stay. **B.** Yes, so password sign-in could be turned off for everyone. | **A**: with **B**, a mail fault would lock everyone out || **A** (recommended; chosen by the product owner) |
+| D-93-7 | How long do the link and code work? | **A.** 10 minutes. **B.** 30 minutes, like a password reset. | **A**: this opens an account directly, so shorter is safer || **A** (recommended; chosen by the product owner) |
+| D-93-8 | Who is affected when switch 1 is turned off? | **A.** Everybody, Admins included; they use password or Google. **B.** Admins keep it. | **A**: the same as D-91-8 || **A** (recommended; chosen by the product owner) |
+| D-93-9 | Order with V91? | **A.** V91 first. **B.** V93 first. **C.** V91 only. | **A** || **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -420,3 +421,60 @@ Phase 3 comes before phase 4 on purpose: email sign-in must not reach people wit
 | Name | Role | Decision | Date |
 |---|---|---|---|
 | | Product owner | D-93-1 to D-93-9 | |
+
+## Build note (phases 2 to 6, branch `mony69-agent-3`)
+
+Decisions D-93-1 to D-93-9 were answered with the recommended option (all **A**). Migration `V177__email_sign_in.sql`
+(V175 and V176 are taken by parallel work). Both switches start **off**: nothing changes for anyone until an Admin turns
+email sign-in on.
+
+| Phase | Built | Where |
+|---|---|---|
+| 2 Switches | Passwordless section with the email card; the two switches saved the V24 way; off cancels emails and ends email sessions; no switch 1 without mail; test email; usage counts | `SecurityAccessService`, `service/emailsignin/EmailSignInSwitches`, `EmailSignInRules`, `PasswordlessSection.tsx` |
+| 3 Address check | `email_proven_at` set by reset, invitation, emailed "Verify it's you" code, Google with the same address, email sign-in; the owner's question | `AddressProofService`, `EmailFirstQuestionService`, `EmailFirstQuestionPage.tsx` |
+| 4 Email and sign-in | Request, code, link check, link; limits; new-browser notice; daily clean-up | `EmailSignInService`, `EmailSignInLimiter`, `EmailSignInMailer`, `EmailSignInPage.tsx`, `EmailSignInLinkPage.tsx` |
+| 5 Admin view | Log events, two alerts, **Turn all off**, AN-M03 "Partly in VMS" | `SecurityAlertService`, `SecurityLogPage.tsx`, `securityCatalogue.ts` |
+| 6 Finish | Threat model 11, SECURITY, API, USER_GUIDE, CHANGELOG, `UAT_V93.md`, `km-review-v93.csv`, `e2e/emailSignInV93.e2e.ts` (written, not run in the build) | `docs/`, `frontend/e2e/` |
+
+### Differences from the BRD, and why
+
+1. **Own limiter.** The limits live in `EmailSignInLimiter` (Redis when set up, else a bounded table), not in
+   `RequestRateLimiter`, so the shared limiter file is untouched by this branch.
+2. **Extra endpoint `/auth/email/link/check`.** The link page needs the masked address before **Sign in** (FR-93-25);
+   it reads and uses nothing.
+3. **The browser key.** "The browser that asked" is a random key kept in the browser's local storage; only its SHA-256 is
+   stored (`email_sign_in_requests.browser_hash`, `email_sign_in_browsers`). Clearing storage makes the browser "new".
+4. **One answer for code failures.** Wrong, expired, other browser and locked codes all say "That code did not work",
+   without tries left, so the page reveals nothing about an account.
+5. **No logging of links or codes anywhere**, not even on a local or test run (unlike the password reset). Trying email
+   sign-in locally needs an SMTP server (for example a local test mail server).
+6. **"No, remove it"** asks for the new password on the same page. Linking Google instead (FR-93-36 "or links Google") is
+   not built; the person can link Google later from Account.
+7. **Test email** answers 200 with `sent: false` and a reason, so the card can say what went wrong.
+8. **New API file** `api/emailSignInApi.ts` instead of adding to `authApi.ts`, to keep the shared file unchanged.
+9. **NFR-93-07 "not stored by the browser"** is met for the API answers (`no-store`); the static link page is served by
+   the web host, whose headers this build does not change.
+
+### When V91 (passkeys) is merged
+
+- Put the passkeys card in `PasswordlessSection.tsx` where the comment marks it (FR-93-06), and let **Turn all off** set
+  its switch 1 off as well in the same draft.
+- Add "Fingerprint or face sign-in is safer." to the email card's warning (FR-93-05).
+- In `EmailFirstQuestionService.removeStrangersPassword`, remove the account's passkeys saved before now (FR-93-36).
+- Change AN-M03 in `securityCatalogue.ts` to `'yes'` (FR-93-40).
+
+### Phase 1 checklist (production mail; not done by the build)
+
+- [ ] Mail service chosen and `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` set on the backend.
+- [ ] SPF, DKIM and DMARC records published for the sending domain; DMARC passes.
+- [ ] Link rewriting and open or click tracking turned off for these emails (NFR-93-05).
+- [ ] Delivery tested to Gmail, Outlook and Yahoo: inbox, not spam; the link and code arrive intact.
+- [ ] 95 of 100 emails handed over within 10 seconds (NFR-93-06).
+- [ ] **Send me a test email** works on production.
+
+### Phase 7 checklist (roll-out; not done by the build)
+
+- [ ] Security review of phases 3 and 4 signed off; Khmer review of the emails and `docs/km-review-v93.csv` done.
+- [ ] UAT (`docs/UAT_V93.md`) passed on the test server.
+- [ ] **Email sign-in** (switch 1) on for Admins only; watch delivery, the security log and questions for 2 weeks.
+- [ ] Then **Let other users use it** (switch 2) on. Turning switch 1 off stops everything in one step.

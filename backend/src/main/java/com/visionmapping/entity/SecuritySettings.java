@@ -53,6 +53,14 @@ public class SecuritySettings extends BaseAuditableEntity {
     @JoinColumn(name = "updated_by_id")
     private AppUser updatedBy;
 
+    /** V93 (FR-93-01): switch 1, email sign-in for the whole system. Off at first. */
+    @Column(name = "email_sign_in", nullable = false)
+    private boolean emailSignIn;
+
+    /** V93 (FR-93-02): switch 2, email sign-in for everyone who is not an Admin. Off at first. */
+    @Column(name = "email_for_users", nullable = false)
+    private boolean emailForUsers;
+
     /** V92 (FR-92-01): switch 1, the behaviour check for the whole system. Off at first. */
     @Column(name = "behaviour_check", nullable = false)
     private boolean behaviourCheck;

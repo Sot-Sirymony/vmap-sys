@@ -231,6 +231,10 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "last_sign_in_at")
     private Instant lastSignInAt;
 
+    /** V93 (FR-93-33): when the account's address was first proven; null until then. */
+    @Column(name = "email_proven_at")
+    private Instant emailProvenAt;
+
     // V9 (AI-NFR-03): when this person consented to AI reading their data; null means no consent.
     @Column(name = "ai_consent_at")
     private Instant aiConsentAt;

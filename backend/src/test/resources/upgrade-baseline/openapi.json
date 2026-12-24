@@ -78,6 +78,9 @@
     "name" : "Dashboard",
     "description" : "The dashboard summary"
   }, {
+    "name" : "Email sign-in",
+    "description" : "Sign in with a link or code sent by email"
+  }, {
     "name" : "Account",
     "description" : "My account: data export, deletion, reminders and sign-in methods"
   }, {
@@ -27228,6 +27231,8 @@
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
                   }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
                 }
@@ -27311,6 +27316,8 @@
                 "schema" : {
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
                   }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
@@ -27468,6 +27475,8 @@
                 "schema" : {
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
                   }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
@@ -27633,6 +27642,8 @@
                   "oneOf" : [ {
                     "$ref" : "#/components/schemas/AuthResponse"
                   }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
                     "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
                   } ]
                 }
@@ -27711,6 +27722,424 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/email/request" : {
+      "post" : {
+        "tags" : [ "Email sign-in" ],
+        "summary" : "Email me a sign-in link",
+        "operationId" : "request",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailSignInStartRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSignInStartResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/email/link" : {
+      "post" : {
+        "tags" : [ "Email sign-in" ],
+        "summary" : "Sign in with the emailed link",
+        "operationId" : "link_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailSignInLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
+                  } ]
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/email/link/check" : {
+      "post" : {
+        "tags" : [ "Email sign-in" ],
+        "summary" : "Look at a sign-in link without using it",
+        "operationId" : "checkLink",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailSignInLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSignInLinkCheckResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/email/first-answer" : {
+      "post" : {
+        "tags" : [ "Email sign-in" ],
+        "summary" : "Answer the first email sign-in question",
+        "operationId" : "firstAnswer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailFirstAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
+                  } ]
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/email/code" : {
+      "post" : {
+        "tags" : [ "Email sign-in" ],
+        "summary" : "Sign in with the emailed code",
+        "operationId" : "code",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailSignInCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/AuthResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/EmailFirstQuestionResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/TwoFactorChallengeResponse"
+                  } ]
+                }
+              }
+            }
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -33226,6 +33655,75 @@
         }
       }
     },
+    "/api/v1/admin/security-access/test-email" : {
+      "post" : {
+        "tags" : [ "Admin: security access" ],
+        "summary" : "Send me a test email (email sign-in)",
+        "operationId" : "testEmail",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSignInTestResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/roles" : {
       "get" : {
         "tags" : [ "Admin: roles" ],
@@ -35170,7 +35668,7 @@
       "post" : {
         "tags" : [ "Verify it is you" ],
         "summary" : "Send a 'Verify it is you' code",
-        "operationId" : "request",
+        "operationId" : "request_1",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -45259,7 +45757,7 @@
       "get" : {
         "tags" : [ "Connected apps" ],
         "summary" : "What an app asks to do, for the consent page",
-        "operationId" : "request_1",
+        "operationId" : "request_2",
         "parameters" : [ {
           "name" : "key",
           "in" : "path",
@@ -47881,7 +48379,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "REGISTERED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGIN_LOCKED", "LOGGED_OUT", "PASSWORD_CHANGED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET_COMPLETED", "REFRESH_TOKEN_REUSED", "INVALID_TOKEN", "GOOGLE_SIGN_IN_SUCCEEDED", "GOOGLE_SIGN_IN_FAILED", "GOOGLE_LINKED", "BIOMETRIC_DEVICE_ADDED", "BIOMETRIC_DEVICE_REMOVED", "BIOMETRIC_DEVICE_REMOVED_BY_ADMIN", "BIOMETRIC_SIGN_IN_SUCCEEDED", "BIOMETRIC_SIGN_IN_FAILED", "BIOMETRIC_KEY_SUSPECT", "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED", "TWO_FACTOR_METHOD_CHANGED", "TWO_FACTOR_CHALLENGE_STARTED", "TWO_FACTOR_VERIFIED", "TWO_FACTOR_FAILED", "TWO_FACTOR_LOCKED", "RECOVERY_CODE_USED", "RECOVERY_CODES_REGENERATED", "TRUSTED_DEVICE_ADDED", "TRUSTED_DEVICE_REMOVED", "TWO_FACTOR_RESET_BY_ADMIN", "TWO_FACTOR_SETUP_SKIPPED", "STEP_UP_CODE_SENT", "STEP_UP_VERIFIED", "STEP_UP_FAILED", "STEP_UP_LOCKED", "STEP_UP_SKIPPED_NO_MAIL", "ACCESS_DENIED", "NOT_OWNER", "RATE_LIMITED", "ROLE_CHANGED", "COACH_VIEWED_PARTICIPANT", "SHARE_LINK_CREATED", "SHARE_LINK_OPENED", "SHARE_LINK_REVOKED", "EXCEL_IMPORTED", "EXCEL_EXPORTED", "ACCOUNT_EXPORTED", "ACCOUNT_DELETED", "AI_SETTINGS_CHANGED", "AI_KEY_CHANGED", "AI_KEY_REMOVED", "AI_BUDGET_WARNING", "ADMIN_BOOTSTRAPPED", "USER_BLOCKED", "USER_UNBLOCKED", "ROLE_CREATED", "ROLE_UPDATED", "ROLE_DELETED", "SECURITY_ACCESS_CHANGED", "USER_CREATED_BY_ADMIN", "USER_UPDATED", "USER_DELETED_BY_ADMIN", "INVITATION_SENT", "INVITATION_ACCEPTED", "APPROVED_RESOURCE_CHANGED", "MODULE_CONTENT_CHANGED", "INTERFACE_TEXT_CHANGED", "COHORT_CHANGED", "COHORT_MEMBER_CHANGED", "ISSUE_REPORT_TRIAGED", "CONNECTOR_CLIENT_REGISTERED", "CONNECTOR_CONNECTED", "CONNECTOR_DISCONNECTED", "CONNECTOR_TOKEN_REUSED", "CONNECTOR_SETTINGS_CHANGED", "CONNECTOR_TOOL_CALLED", "CONNECTOR_FILE_DOWNLOADED", "CONNECTOR_SCOPE_CHANGED", "BEHAVIOUR_CONSENT_GIVEN", "BEHAVIOUR_CONSENT_WITHDRAWN", "BEHAVIOUR_VERIFY_ASKED", "BEHAVIOUR_SESSION_ENDED" ]
+            "enum" : [ "REGISTERED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGIN_LOCKED", "LOGGED_OUT", "PASSWORD_CHANGED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET_COMPLETED", "REFRESH_TOKEN_REUSED", "INVALID_TOKEN", "GOOGLE_SIGN_IN_SUCCEEDED", "GOOGLE_SIGN_IN_FAILED", "GOOGLE_LINKED", "BIOMETRIC_DEVICE_ADDED", "BIOMETRIC_DEVICE_REMOVED", "BIOMETRIC_DEVICE_REMOVED_BY_ADMIN", "BIOMETRIC_SIGN_IN_SUCCEEDED", "BIOMETRIC_SIGN_IN_FAILED", "BIOMETRIC_KEY_SUSPECT", "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED", "TWO_FACTOR_METHOD_CHANGED", "TWO_FACTOR_CHALLENGE_STARTED", "TWO_FACTOR_VERIFIED", "TWO_FACTOR_FAILED", "TWO_FACTOR_LOCKED", "RECOVERY_CODE_USED", "RECOVERY_CODES_REGENERATED", "TRUSTED_DEVICE_ADDED", "TRUSTED_DEVICE_REMOVED", "TWO_FACTOR_RESET_BY_ADMIN", "TWO_FACTOR_SETUP_SKIPPED", "STEP_UP_CODE_SENT", "STEP_UP_VERIFIED", "STEP_UP_FAILED", "STEP_UP_LOCKED", "STEP_UP_SKIPPED_NO_MAIL", "ACCESS_DENIED", "NOT_OWNER", "RATE_LIMITED", "ROLE_CHANGED", "COACH_VIEWED_PARTICIPANT", "SHARE_LINK_CREATED", "SHARE_LINK_OPENED", "SHARE_LINK_REVOKED", "EXCEL_IMPORTED", "EXCEL_EXPORTED", "ACCOUNT_EXPORTED", "ACCOUNT_DELETED", "AI_SETTINGS_CHANGED", "AI_KEY_CHANGED", "AI_KEY_REMOVED", "AI_BUDGET_WARNING", "ADMIN_BOOTSTRAPPED", "USER_BLOCKED", "USER_UNBLOCKED", "ROLE_CREATED", "ROLE_UPDATED", "ROLE_DELETED", "SECURITY_ACCESS_CHANGED", "USER_CREATED_BY_ADMIN", "USER_UPDATED", "USER_DELETED_BY_ADMIN", "INVITATION_SENT", "INVITATION_ACCEPTED", "APPROVED_RESOURCE_CHANGED", "MODULE_CONTENT_CHANGED", "INTERFACE_TEXT_CHANGED", "COHORT_CHANGED", "COHORT_MEMBER_CHANGED", "ISSUE_REPORT_TRIAGED", "CONNECTOR_CLIENT_REGISTERED", "CONNECTOR_CONNECTED", "CONNECTOR_DISCONNECTED", "CONNECTOR_TOKEN_REUSED", "CONNECTOR_SETTINGS_CHANGED", "CONNECTOR_TOOL_CALLED", "CONNECTOR_FILE_DOWNLOADED", "CONNECTOR_SCOPE_CHANGED", "EMAIL_SIGN_IN_REQUESTED", "EMAIL_SIGN_IN_SENT", "EMAIL_SIGN_IN_REFUSED", "EMAIL_SIGN_IN_SUCCEEDED", "EMAIL_SIGN_IN_FAILED", "EMAIL_SIGN_IN_MAIL_FAILED", "EMAIL_ADDRESS_PROVEN", "PASSWORD_REMOVED_BY_OWNER", "BEHAVIOUR_CONSENT_GIVEN", "BEHAVIOUR_CONSENT_WITHDRAWN", "BEHAVIOUR_VERIFY_ASKED", "BEHAVIOUR_SESSION_ENDED" ]
           }
         }, {
           "name" : "outcome",
@@ -58626,6 +59124,12 @@
           },
           "biometricForUsers" : {
             "type" : "boolean"
+          },
+          "emailSignIn" : {
+            "type" : "boolean"
+          },
+          "emailForUsers" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "googleSignIn", "passwordSignIn", "reason" ]
@@ -58646,6 +59150,23 @@
             "format" : "int64"
           },
           "othersOpenSessions" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "EmailSignInUsage" : {
+        "type" : "object",
+        "properties" : {
+          "lastThirtyDays" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openSessions" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "cannotUse" : {
             "type" : "integer",
             "format" : "int64"
           }
@@ -58710,6 +59231,18 @@
           },
           "biometric" : {
             "$ref" : "#/components/schemas/BiometricUsage"
+          },
+          "emailSignIn" : {
+            "type" : "boolean"
+          },
+          "emailForUsers" : {
+            "type" : "boolean"
+          },
+          "emailAvailable" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "$ref" : "#/components/schemas/EmailSignInUsage"
           }
         }
       },
@@ -61863,6 +62396,34 @@
         },
         "required" : [ "linkToken", "password" ]
       },
+      "EmailFirstQuestionResponse" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/SignInAnswer"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "status" : {
+              "type" : "string"
+            },
+            "questionToken" : {
+              "type" : "string"
+            },
+            "email" : {
+              "type" : "string"
+            },
+            "expiresAt" : {
+              "type" : "string",
+              "format" : "date-time"
+            },
+            "rememberMe" : {
+              "type" : "boolean"
+            },
+            "returnPath" : {
+              "type" : "string"
+            }
+          }
+        } ]
+      },
       "SignInAnswer" : { },
       "GoogleExchangeRequest" : {
         "type" : "object",
@@ -61961,6 +62522,146 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "EmailSignInStartRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 180,
+            "minLength" : 0
+          },
+          "rememberMe" : {
+            "type" : "boolean"
+          },
+          "returnPath" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "browserId" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 16,
+            "pattern" : "[A-Za-z0-9_-]+"
+          },
+          "language" : {
+            "type" : "string",
+            "maxLength" : 5,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "browserId", "email" ]
+      },
+      "EmailSignInStartResponse" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "expiresInSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "resendAfterSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "EmailSignInLinkRequest" : {
+        "type" : "object",
+        "properties" : {
+          "link" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "browserId" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "rememberMe" : {
+            "type" : "boolean"
+          },
+          "deviceToken" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "link" ]
+      },
+      "EmailSignInLinkCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "sameBrowser" : {
+            "type" : "boolean"
+          },
+          "rememberMe" : {
+            "type" : "boolean"
+          },
+          "returnPath" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EmailFirstAnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionToken" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "keepPassword" : {
+            "type" : "boolean"
+          },
+          "newPassword" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "deviceToken" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "keepPassword", "questionToken" ]
+      },
+      "EmailSignInCodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 180,
+            "minLength" : 0
+          },
+          "code" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "browserId" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 16,
+            "pattern" : "[A-Za-z0-9_-]+"
+          },
+          "deviceToken" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "browserId", "code", "email" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",
@@ -65378,6 +66079,20 @@
           }
         },
         "required" : [ "reason" ]
+      },
+      "EmailSignInTestResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sent" : {
+            "type" : "boolean"
+          },
+          "sentTo" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
       },
       "ConnectorPilotUserRequest" : {
         "type" : "object",
@@ -69918,6 +70633,9 @@
             "type" : "boolean"
           },
           "biometric" : {
+            "type" : "string"
+          },
+          "email" : {
             "type" : "string"
           }
         }
