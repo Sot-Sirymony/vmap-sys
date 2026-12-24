@@ -10,6 +10,7 @@ import type { MessageTone } from '../../utils/communicationMessageGenerator';
 import { HelpWithThis } from '../ai/page-assistant/PageAssistant';
 import { MESSAGE_FIELD_LABELS } from '../ai/page-assistant/pageHelp';
 import { Disclosure } from '../common/Disclosure';
+import { Field } from '../common/Field';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { CommunicationHelpers } from './CommunicationHelpers';
@@ -78,27 +79,27 @@ export function MessageFormFields(props: Readonly<Props>) {
     props.onStrongerChange(open);
   };
 
-  const select = (label: string, value: string, onChange: (value: string) => void, options: { id: number; name: string }[]) => (
-    <label>
+  const select = (field: MessageTextField, label: string, options: { id: number; name: string }[]) => (
+    <Field name={field}>
       {tr(label)}
       <FormControl fullWidth size="small">
-        <Select SelectDisplayProps={{ 'aria-label': tr(label) }} displayEmpty value={value} onChange={(event) => onChange(event.target.value)}>
+        <Select SelectDisplayProps={{ 'aria-label': tr(label) }} displayEmpty value={values[field]} onChange={(event) => set(field)(event.target.value)}>
           <MenuItem value="">{tr('None')}</MenuItem>
           {options.map((option) => <MenuItem value={String(option.id)} key={option.id}>{option.name}</MenuItem>)}
         </Select>
       </FormControl>
-    </label>
+    </Field>
   );
 
   const textArea = (field: MessageTextField, label: string, hint: string, single = false) => (
-    <label className="field-full" htmlFor={`message-${field}`} key={field}>
+    <Field name={field} className="field-full" htmlFor={`message-${field}`} key={field}>
       {tr(label)}
       <HelpWithThis compact area={`field:${field}`} itemId={editingId} label={tr(MESSAGE_FIELD_LABELS[field] ?? label)} />
       {single
         ? <Input value={values[field]} id={`message-${field}`} onChange={(event) => set(field)(event.target.value)} />
         : <Textarea value={values[field]} id={`message-${field}`} onChange={(event) => set(field)(event.target.value)} />}
       <span className="field-hint">{tr(hint)}</span>
-    </label>
+    </Field>
   );
 
   return (
@@ -113,19 +114,19 @@ export function MessageFormFields(props: Readonly<Props>) {
           read={form.read} apply={form.apply} onRebuildWithTemplate={form.regenerate} onNewMessage={props.onNewMessage}
           partnerStyle={form.partner?.workStyleType ?? null} partnerMotivator={form.partner?.primaryMotivator ?? null} />
       )}
-      {select('To', values.partnerId, set('partnerId'), partners.map((partner) => ({ id: partner.id, name: partner.name })))}
+      {select('partnerId', 'To', partners.map((partner) => ({ id: partner.id, name: partner.name })))}
       {textArea('request', 'What you are asking for', 'The specific help you want, in a sentence or two.')}
       {textArea('benefitToPartner', 'Why it would help them', 'What they gain: a result, a chance to teach, a shared goal.')}
       {textArea('subject', 'Subject', 'Suggested from what you are asking for. Change it if you like.', true)}
-      <label className="field-full" htmlFor="message-messageBody">
+      <Field name="messageBody" className="field-full" htmlFor="message-messageBody">
         {tr('Message')}
         <HelpWithThis compact area="field:messageBody" itemId={editingId} label={tr(MESSAGE_FIELD_LABELS.messageBody)} />
         <Textarea value={values.messageBody} id="message-messageBody" onChange={(event) => set('messageBody')(event.target.value)} />
         <span className="field-hint">{tr('Written from your answers. Edit it freely; Generate message writes it again.')}</span>
         {props.aiDraftError && <Alert severity="error" sx={{ mt: 1 }}>{props.aiDraftError}</Alert>}
-      </label>
+      </Field>
       <Disclosure label={tr('Make it stronger')} open={stronger} onToggle={toggleStronger}
-        hint={tr('Hook, problem, word picture, social proof and more; each adds to the message')}>
+        hint={tr('Hook, problem, word picture, social proof and more; each adds to the message')} fieldNames={[...STRONGER_FIELDS, 'theirLoss', 'myProof']}>
         <label>
           {tr('Tone')}
           <FormControl fullWidth size="small">
@@ -140,23 +141,24 @@ export function MessageFormFields(props: Readonly<Props>) {
         {textArea('myProof', 'My proof', 'What shows you will follow through: past results, work already done.')}
       </Disclosure>
       <Disclosure label={tr('Plan links and follow-up')} open={linksOpen} onToggle={setLinksOpen}
-        hint={tr('Dream, goal, task, status and follow-up date')}>
-        {select('Dream', values.relatedDreamId, set('relatedDreamId'), dreams.map((dream) => ({ id: dream.id, name: dream.title })))}
-        {select('Goal', values.relatedGoalId, set('relatedGoalId'), goals.map((goal) => ({ id: goal.id, name: goal.title })))}
-        {select('Task', values.relatedTaskId, set('relatedTaskId'), tasks.map((task) => ({ id: task.id, name: task.title })))}
-        <label>
+        hint={tr('Dream, goal, task, status and follow-up date')}
+        fieldNames={['relatedDreamId', 'relatedGoalId', 'relatedTaskId', 'status', 'result', 'followUpDate']}>
+        {select('relatedDreamId', 'Dream', dreams.map((dream) => ({ id: dream.id, name: dream.title })))}
+        {select('relatedGoalId', 'Goal', goals.map((goal) => ({ id: goal.id, name: goal.title })))}
+        {select('relatedTaskId', 'Task', tasks.map((task) => ({ id: task.id, name: task.title })))}
+        <Field name="status">
           {tr('Status')}
           <FormControl fullWidth size="small">
             <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={form.status} onChange={(event) => form.setStatus(event.target.value as CommunicationStatus)}>
               {STATUSES.map((value) => <MenuItem value={value} key={value}>{communicationStatusLabels[value]}</MenuItem>)}
             </Select>
           </FormControl>
-        </label>
+        </Field>
         {textArea('result', 'Result', 'What happened after you sent it.')}
-        <label>
+        <Field name="followUpDate">
           {tr('Follow up')}
           <Input type="date" value={values.followUpDate} onChange={(event) => set('followUpDate')(event.target.value)} />
-        </label>
+        </Field>
       </Disclosure>
     </>
   );

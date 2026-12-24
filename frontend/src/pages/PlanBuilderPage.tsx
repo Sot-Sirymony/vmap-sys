@@ -52,6 +52,7 @@ import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/p
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
+import { askServer } from '../utils/formErrors';
 import { localDateIso } from '../utils/localDate';
 import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCapacity, PlanDraftContent, PlanStage, TaskItem, VisionStep } from '../types/vision';
 import { dreamRequest } from '../utils/entityRequests';
@@ -409,26 +410,21 @@ export function PlanBuilderPage() {
   }
 
   async function discard() {
-    setConfirmDiscard(false);
     if (!token) {
       return;
     }
-    try {
-      await discardPlanDraft(token, id);
-      dirty.current = false;
-      setContent(syncWithPlan({ goals: [] }, id, goals));
-      setStage('DREAM');
-      setFurthest(0);
-      setResumed(false);
-      setSession(null);
-      setSaveState('idle');
-      before.forget();
-      aiReview.clear();
-      setFromReview(false);
-      setNotice(tr('Draft discarded.'));
-    } catch (discardError) {
-      setActionError(discardError instanceof Error ? tr(discardError.message) : tr('Unable to discard the draft.'));
-    }
+    await askServer(() => discardPlanDraft(token, id), tr('Unable to discard the draft.'));
+    dirty.current = false;
+    setContent(syncWithPlan({ goals: [] }, id, goals));
+    setStage('DREAM');
+    setFurthest(0);
+    setResumed(false);
+    setSession(null);
+    setSaveState('idle');
+    before.forget();
+    aiReview.clear();
+    setFromReview(false);
+    setNotice(tr('Draft discarded.'));
   }
 
   const saveNow = useCallback(async () => {
@@ -657,7 +653,7 @@ export function PlanBuilderPage() {
           })}
           confirmLabel={tr('Discard draft')}
           danger
-          onConfirm={() => void discard()}
+          onConfirm={discard}
           onClose={() => setConfirmDiscard(false)}
         />
       )}

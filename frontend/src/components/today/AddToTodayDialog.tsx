@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
@@ -18,8 +17,10 @@ import { listSteps } from '../../api/stepApi';
 import { createTask } from '../../api/taskApi';
 import { tr } from '../../i18n/translate';
 import type { TaskItem, VisionStep } from '../../types/vision';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { ICON_SIZE } from '../../design/sizes';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 /** FR-55-09: the five most recently used steps come first. */
 const RECENT = 5;
@@ -52,7 +53,7 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
   const [title, setTitle] = useState('');
   const [hours, setHours] = useState('');
   const [focus, setFocus] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -61,7 +62,7 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
       .then((rows) => setSteps(rows.filter((row) => !row.archived && row.status !== 'COMPLETED')))
       .catch((loadError: unknown) => {
         setSteps([]);
-        setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load your steps.'));
+        setError(toFailure(loadError, tr('Unable to load your steps.')));
       });
   }, [token]);
 
@@ -136,7 +137,7 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
         label={canFocus ? tr('Add to my focus') : tr('Your focus already has three items')}
       />
       <Typography variant="caption" color="text.secondary">{tr('Due today · owner: me · priority Medium')}</Typography>
-      {error && <Alert severity="error">{error}</Alert>}
+      <FormError failure={error} />
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
         <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="submit" disabled={saving}>{tr('Add')}</Button>

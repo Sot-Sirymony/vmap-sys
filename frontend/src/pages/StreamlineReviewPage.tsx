@@ -22,6 +22,7 @@ import {
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { FormError } from '../components/common/FormError';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
 import {
@@ -42,6 +43,7 @@ import { StreamlineSuggestionsPanel } from '../components/streamline/StreamlineS
 import { PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
 import { days, hours, NO_SPEED_DATA_REASON, PROGRESS_LABELS, STAGE_INTROS, STAGE_NAMES, STAGE_PROMPTS, STATE_LABELS, STATUS_LABELS } from '../components/streamline/streamlineLabels';
 import { useAuth } from '../context/AuthContext';
+import { useDialogAction } from '../hooks/useDialogAction';
 import { useToast } from '../context/ToastContext';
 import { surface } from '../design/surface';
 import { currentLanguage, tr } from '../i18n/translate';
@@ -108,6 +110,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const [showLeft, setShowLeft] = useState(false);
   const [skipOpen, setSkipOpen] = useState(false);
   const [skipReason, setSkipReason] = useState('');
+  const skipAction = useDialogAction();
   const [confirmEmpty, setConfirmEmpty] = useState<(() => Promise<StreamlineReview>) | null>(null);
   const [stopOpen, setStopOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -167,6 +170,8 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
    */
   const run = useCallback(async (action: () => Promise<StreamlineReview>, options: {
     after?: (updated: StreamlineReview) => void; itemId?: number; retry?: () => void;
+    /** V94: started in a dialog, which shows the refusal itself. */
+    inDialog?: boolean;
   } = {}) => {
     setActionError('');
     setSaveState('saving');
@@ -188,7 +193,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       if (options.itemId !== undefined && options.retry) {
         const failure: RowFailure = { message, retry: options.retry };
         setRowErrors((current) => ({ ...current, [options.itemId as number]: failure }));
-      } else {
+      } else if (!options.inDialog) {
         setActionError(message);
       }
       throw runError;
@@ -314,6 +319,11 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const noSpeedData = stage === 4 && review.currentCycleDays === null && !review.items.some((item) => item.cycleTimeDays !== null);
   const finished = review.status === 'COMPLETED';
   const failedRows = Object.keys(rowErrors).length;
+
+  function closeSkip() {
+    skipAction.close();
+    setSkipOpen(false);
+  }
 
   function openSkip(reason = '') {
     setSkipReason(reason);
@@ -490,16 +500,21 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       )}
 
       {skipOpen && (
-      <Modal onClose={() => setSkipOpen(false)} title={tr('Why skip this stage?')}>
+      <Modal onClose={closeSkip} locked={skipAction.locked} title={tr('Why skip this stage?')}>
         <Box component="form" sx={{ display: 'grid', gap: 2 }} onSubmit={(event) => {
           event.preventDefault();
-          setSkipOpen(false);
-          void quiet(run(() => skipStreamlineStage(token, review.id, stage, skipReason), { after: () => setViewStage(null) }));
+          void skipAction.run(() => run(() => skipStreamlineStage(token, review.id, stage, skipReason), { inDialog: true }), tr('That did not work. Try again.'))
+            .then((skipped) => {
+              if (!skipped) return;
+              setSkipOpen(false);
+              setViewStage(null);
+            });
         }}>
           <TextField multiline minRows={2} label={tr('Reason (at least 10 characters)')} value={skipReason} onChange={(event) => setSkipReason(event.target.value)} autoFocus />
+          <FormError failure={skipAction.failure} slow={skipAction.slow} />
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button type="submit" disabled={skipReason.trim().length < 10}>{tr('Skip this stage')}</Button>
-            <Button variant="secondary" onClick={() => setSkipOpen(false)}>{tr('Cancel')}</Button>
+            <Button type="submit" disabled={skipAction.running || skipReason.trim().length < 10}>{tr('Skip this stage')}</Button>
+            <Button variant="secondary" disabled={skipAction.locked} onClick={closeSkip}>{tr('Cancel')}</Button>
           </Box>
         </Box>
       </Modal>
@@ -512,11 +527,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         confirmLabel={tr('Yes, it is finished or not needed')}
         onClose={() => setConfirmEmpty(null)}
         danger
-        onConfirm={() => {
-          const confirmed = confirmEmpty;
-          setConfirmEmpty(null);
-          if (confirmed) void quiet(run(confirmed));
-        }}
+        onConfirm={() => run(confirmEmpty, { inDialog: true })}
       />
       )}
       {stopOpen && (
@@ -525,7 +536,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         message={tr('What you already changed stays changed. The review stops at stage {stage}.', { stage: review.currentStage })}
         confirmLabel={tr('Stop this review')}
         onClose={() => setStopOpen(false)}
-        onConfirm={() => { setStopOpen(false); void quiet(run(() => abandonStreamlineReview(token, review.id))); }}
+        onConfirm={() => run(() => abandonStreamlineReview(token, review.id), { inDialog: true })}
       />
       )}
       {cancelOpen && (
@@ -535,13 +546,10 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         confirmLabel={tr('Cancel this review')}
         cancelLabel={tr('Keep it')}
         onClose={() => setCancelOpen(false)}
-        onConfirm={() => {
-          setCancelOpen(false);
-          void quiet(run(() => cancelStreamlineReview(token, review.id), { after: () => {
-            showToast(tr('Review cancelled.'));
-            navigate('/streamline');
-          } }));
-        }}
+        onConfirm={() => run(() => cancelStreamlineReview(token, review.id), { inDialog: true, after: () => {
+          showToast(tr('Review cancelled.'));
+          navigate('/streamline');
+        } })}
       />
       )}
     </PageSection>

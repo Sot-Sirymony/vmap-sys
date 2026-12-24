@@ -6,7 +6,9 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Typography from '@mui/material/Typography';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { tr } from '../../i18n/translate';
+import type { DialogAction } from '../../hooks/useDialogAction';
 import { Button } from '../common/Button';
+import { FormError } from '../common/FormError';
 import { ICON_SIZE } from '../../design/sizes';
 
 /** V51 FR-51-13: what the finalise check looks at. comparison is null when the series has no final report to compare with. */
@@ -35,12 +37,14 @@ function Check({ met, text, action, onAction }: Readonly<{ met: boolean; text: s
  * reader sees it. Unmet checks are warnings only: Finalise anyway freezes the
  * report exactly as Finalise does.
  */
-export function FinaliseCheckDialog({ checks, fixedOn, sendAfter, onFinalise, onClose, onWrite, onCompare, onPreview }: Readonly<{
+export function FinaliseCheckDialog({ checks, fixedOn, sendAfter, action, onFinalise, onClose, onWrite, onCompare, onPreview }: Readonly<{
   checks: FinaliseChecks;
   /** The date the figures are fixed on, already formatted. */
   fixedOn: string;
   /** A file downloads once the report is final (V50 AC-50-05). */
   sendAfter: boolean;
+  /** V94: the finalising request, and the reason it was refused. */
+  action: DialogAction;
   onFinalise: () => void;
   onClose: () => void;
   onWrite: () => void;
@@ -49,7 +53,7 @@ export function FinaliseCheckDialog({ checks, fixedOn, sendAfter, onFinalise, on
 }>) {
   const allMet = checks.words && checks.comparison !== false && checks.previewed;
   return (
-    <Dialog open onClose={onClose} aria-labelledby="finalise-check-title" maxWidth="sm" fullWidth>
+    <Dialog open onClose={action.locked ? undefined : onClose} aria-labelledby="finalise-check-title" maxWidth="sm" fullWidth>
       <DialogTitle id="finalise-check-title">{tr('Finalise and fix the figures?')}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
         <Typography variant="body2">
@@ -69,9 +73,10 @@ export function FinaliseCheckDialog({ checks, fixedOn, sendAfter, onFinalise, on
         </Box>
         {!allMet && <Typography variant="caption" color="text.secondary">{tr('These are reminders only. You can finalise anyway.')}</Typography>}
       </DialogContent>
+      <div className="dialog-error"><FormError failure={action.failure} slow={action.slow} /></div>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onFinalise}>{allMet ? tr('Finalise and fix the figures') : tr('Finalise anyway')}</Button>
-        <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
+        <Button disabled={action.running} onClick={onFinalise}>{action.running ? tr('Working...') : allMet ? tr('Finalise and fix the figures') : tr('Finalise anyway')}</Button>
+        <Button variant="secondary" disabled={action.locked} onClick={onClose}>{tr('Cancel')}</Button>
       </DialogActions>
     </Dialog>
   );

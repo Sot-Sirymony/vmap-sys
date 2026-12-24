@@ -41,6 +41,7 @@ import { generateMessageBody } from '../../utils/communicationMessageGenerator';
 import { DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, kindCanBePartner } from '../../utils/helperCategories';
 import { localDateIso } from '../../utils/localDate';
 import { helperLinkRequest, obstacleToRequest } from '../../utils/obstacleRequest';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { HelperActionDialog } from './HelperAction';
 import { MAX_HELPERS } from './ObstacleHelperPicker';
@@ -645,7 +646,6 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           </Typography>
         ))}
         {stage < 4 && <Typography variant="h6" component="h2">{stepNames[activeStep]}</Typography>}
-        {error && <Alert severity="error">{error}</Alert>}
         {linkedNote && <Alert severity="info" role="status">{linkedNote}</Alert>}
         {assistant.crisis && <Alert severity="info" role="alert" sx={{ whiteSpace: 'pre-wrap' }}>{assistant.crisis}</Alert>}
         {assistant.error && <Alert severity="warning">{assistant.error}</Alert>}
@@ -965,6 +965,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
         )}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <FormError failure={error} />
         {stage === 0 && <Button onClick={step1Next}>{tr('Next')}</Button>}
         {stage === 1 && (
           <>

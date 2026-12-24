@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { getLastPlanAdd, undoLastPlanAdd } from '../../api/aiPlanApi';
+import { useDialogAction } from '../../hooks/useDialogAction';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { LastPlanAdd } from '../../types/vision';
 import { Button } from '../common/Button';
+import { FormError } from '../common/FormError';
 import type { PageNotice } from '../common/PageNotices';
 import { Sheet } from './Sheet';
 
@@ -25,9 +27,24 @@ export function UndoPlanButton({ dreamId, dreamTitle, coachDream, token, disable
 }>) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const action = useDialogAction({ keepsText: false });
 
-  async function undo(dreamToo: boolean) {
+  /** V94: chosen in the sheet, which shows a refusal and closes only once the plan is taken back. */
+  async function undoInSheet(dreamToo: boolean) {
+    onError('');
+    if (await action.run(() => undoLastPlanAdd(token, dreamId, dreamToo), tr('Unable to undo.'))) {
+      setAsking(false);
+      onUndone(dreamToo);
+    }
+  }
+
+  function closeSheet() {
+    action.close();
     setAsking(false);
+  }
+
+  /** The dream was there before the plan, so nothing is asked and a refusal is shown on the page. */
+  async function undo(dreamToo: boolean) {
     setBusy(true);
     onError('');
     try {
@@ -44,13 +61,14 @@ export function UndoPlanButton({ dreamId, dreamTitle, coachDream, token, disable
     <>
       <Button variant="secondary" disabled={disabled || busy} onClick={() => (coachDream ? setAsking(true) : void undo(false))}>{tr('Undo')}</Button>
       {asking && (
-        <Sheet title={tr('Undo this plan?')} onClose={() => setAsking(false)}>
+        <Sheet title={tr('Undo this plan?')} locked={action.locked} onClose={closeSheet}>
           <Typography variant="body2" sx={{ mb: 2 }}>
             {tr('This also archives the dream "{title}", made for this plan.', { title: dreamTitle })}
           </Typography>
+          <Box sx={{ mb: 1 }}><FormError failure={action.failure} slow={action.slow} /></Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', pb: 2 }}>
-            <Button onClick={() => void undo(true)}>{tr('Undo all')}</Button>
-            <Button variant="secondary" onClick={() => void undo(false)}>{tr('Undo plan only')}</Button>
+            <Button disabled={action.running} onClick={() => void undoInSheet(true)}>{tr('Undo all')}</Button>
+            <Button variant="secondary" disabled={action.running} onClick={() => void undoInSheet(false)}>{tr('Undo plan only')}</Button>
           </Box>
         </Sheet>
       )}

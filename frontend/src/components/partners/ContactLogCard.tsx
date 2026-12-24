@@ -17,12 +17,14 @@ import { tr } from '../../i18n/translate';
 import type { ContactChannel, ContactLog, Goal, Partner, VisionStep } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
 import { dateFromText } from '../../utils/dateFromText';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { StatusBadge } from '../common/StatusBadge';
 import { Textarea } from '../common/Textarea';
 import { ICON_SIZE } from '../../design/sizes';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 const CHANNELS: ContactChannel[] = ['CALL', 'MESSAGE', 'MEETING', 'EMAIL', 'OTHER'];
 
@@ -68,7 +70,7 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
   const [stepId, setStepId] = useState(defaultStepId ? String(defaultStepId) : '');
   const [moveToContacted, setMoveToContacted] = useState(partner.status === 'TO_CONTACT');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const filled = points.filter((point) => point.text.trim());
   const needsStep = filled.some((point) => point.makeTask) && !stepId;
   const liveGoals = goals.filter((goal) => !goal.archived);
@@ -91,7 +93,7 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
       });
       onSaved(saved, moveToContacted && partner.status === 'TO_CONTACT');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'));
+      setError(toFailure(caught, tr('Could not save. Please try again.')));
     } finally {
       setSaving(false);
     }
@@ -170,7 +172,7 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
             control={<Checkbox checked={moveToContacted} onChange={(event) => setMoveToContacted(event.target.checked)} />}
             label={tr('Move {name} to Contacted', { name: partner.name })} />
         )}
-        {error && <p className="field-full inline-edit-error" role="alert">{error}</p>}
+        <FormError failure={error} />
         <div className="field-full row-actions">
           <Button type="submit" disabled={saving || needsStep}>{tr('Save contact')}</Button>
           <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>

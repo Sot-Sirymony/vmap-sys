@@ -17,10 +17,12 @@ import {
   makeInnerBlockerHabit,
   restoreInnerBlocker,
 } from '../../api/innerBlockerApi';
+import { useDialogAction } from '../../hooks/useDialogAction';
 import { tr } from '../../i18n/translate';
 import type { InnerBlocker } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
 import { Button } from '../common/Button';
+import { FormError } from '../common/FormError';
 import { Input } from '../common/Input';
 import { Loading } from '../common/Loading';
 import { InnerBlockerCard } from './InnerBlockerCard';
@@ -82,6 +84,8 @@ export function InnerBlockerList({ token, dreamId, dreams, prefill, onPrefillUse
   const [habitFor, setHabitFor] = useState<{ id: number; name: string } | null>(null);
   const [stopAsk, setStopAsk] = useState<StopAsk | null>(null);
   const [busy, setBusy] = useState(false);
+  // V94: Make it a daily habit, and Also stop the habit?; only one is open at a time.
+  const dialog = useDialogAction();
   const today = localDateIso();
 
   const load = useCallback(async () => {
@@ -142,11 +146,26 @@ export function InnerBlockerList({ token, dreamId, dreams, prefill, onPrefillUse
     void finish(blocker, action, false);
   }
 
-  function finish(blocker: InnerBlocker, action: StopAsk['action'], stopHabit: boolean) {
+  /** V94: the dialog waits for the answer, shows a refusal and closes only once it is done. */
+  async function runInDialog(action: () => Promise<unknown>, done: string) {
+    if (await dialog.run(action, tr('Something went wrong. Please try again.'))) {
+      closeDialog();
+      setNotice(done);
+      await load();
+    }
+  }
+
+  function closeDialog() {
+    dialog.close();
+    setHabitFor(null);
     setStopAsk(null);
+  }
+
+  function finish(blocker: InnerBlocker, action: StopAsk['action'], stopHabit: boolean) {
+    const send = stopAsk ? runInDialog : run;
     return action === 'RESOLVE'
-      ? run(() => changeInnerBlockerStatus(token, blocker.id, 'RESOLVED', stopHabit), tr('Marked as no longer holding you back.'))
-      : run(() => archiveInnerBlocker(token, blocker.id, stopHabit), tr('Blocker archived.'));
+      ? send(() => changeInnerBlockerStatus(token, blocker.id, 'RESOLVED', stopHabit), tr('Marked as no longer holding you back.'))
+      : send(() => archiveInnerBlocker(token, blocker.id, stopHabit), tr('Blocker archived.'));
   }
 
   function actionsFor(blocker: InnerBlocker) {
@@ -224,7 +243,7 @@ export function InnerBlockerList({ token, dreamId, dreams, prefill, onPrefillUse
       ))}
 
       {habitFor && (
-        <Dialog open onClose={() => setHabitFor(null)} maxWidth="xs" fullWidth>
+        <Dialog open onClose={dialog.locked ? undefined : closeDialog} maxWidth="xs" fullWidth>
           <DialogTitle>{tr('Make it a daily habit')}</DialogTitle>
           <DialogContent>
             <DialogContentText sx={{ mb: 1 }}>{tr('The habit shows on your Today page so you can tick it each day. You can change the name.')}</DialogContentText>
@@ -234,28 +253,30 @@ export function InnerBlockerList({ token, dreamId, dreams, prefill, onPrefillUse
                 onChange={(event) => setHabitFor({ ...habitFor, name: event.target.value })} />
             </label>
           </DialogContent>
+          <div className="dialog-error"><FormError failure={dialog.failure} slow={dialog.slow} /></div>
           <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button disabled={busy || !habitFor.name.trim()}
-              onClick={() => { const target = habitFor; setHabitFor(null); void run(() => makeInnerBlockerHabit(token, target.id, today, target.name.trim()), tr('Added to your daily habits.')); }}>
+            <Button disabled={dialog.running || !habitFor.name.trim()}
+              onClick={() => void runInDialog(() => makeInnerBlockerHabit(token, habitFor.id, today, habitFor.name.trim()), tr('Added to your daily habits.'))}>
               {tr('Add habit')}
             </Button>
-            <Button variant="secondary" onClick={() => setHabitFor(null)}>{tr('Cancel')}</Button>
+            <Button variant="secondary" disabled={dialog.locked} onClick={closeDialog}>{tr('Cancel')}</Button>
           </DialogActions>
         </Dialog>
       )}
 
       {stopAsk && (
-        <Dialog open onClose={() => setStopAsk(null)} maxWidth="xs" fullWidth>
+        <Dialog open onClose={dialog.locked ? undefined : closeDialog} maxWidth="xs" fullWidth>
           <DialogTitle>{tr('Also stop the habit?')}</DialogTitle>
           <DialogContent>
             <DialogContentText>
               {tr('"{name}" is a daily habit made from this practice. You can keep it going or stop it too.', { name: stopAsk.blocker.habitName ?? '' })}
             </DialogContentText>
           </DialogContent>
+          <div className="dialog-error"><FormError failure={dialog.failure} slow={dialog.slow} /></div>
           <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
-            <Button onClick={() => void finish(stopAsk.blocker, stopAsk.action, false)}>{tr('Keep the habit')}</Button>
-            <Button variant="secondary" onClick={() => void finish(stopAsk.blocker, stopAsk.action, true)}>{tr('Stop the habit too')}</Button>
-            <Button variant="text" onClick={() => setStopAsk(null)}>{tr('Cancel')}</Button>
+            <Button disabled={dialog.running} onClick={() => void finish(stopAsk.blocker, stopAsk.action, false)}>{tr('Keep the habit')}</Button>
+            <Button variant="secondary" disabled={dialog.running} onClick={() => void finish(stopAsk.blocker, stopAsk.action, true)}>{tr('Stop the habit too')}</Button>
+            <Button variant="text" disabled={dialog.locked} onClick={closeDialog}>{tr('Cancel')}</Button>
           </DialogActions>
         </Dialog>
       )}

@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
-import Alert from '@mui/material/Alert';
 import FormControl from '@mui/material/FormControl';
 import ListSubheader from '@mui/material/ListSubheader';
 import Link from '@mui/material/Link';
@@ -12,6 +11,7 @@ import { createHelperAction } from '../../api/obstacleApi';
 import { tr } from '../../i18n/translate';
 import type { Goal, HelperAction, HelperActionRequest, HelperKind, Obstacle, Priority, Severity, VisionStep } from '../../types/vision';
 import { priorityLabels, workStatusLabels } from '../../utils/enumLabels';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
@@ -243,7 +243,7 @@ export function ActionDialog({
           </FormControl>
         </label>
         <p className="field-full field-hint">{followText}</p>
-        {error && <Alert severity="error" className="field-full">{error}</Alert>}
+        <FormError failure={error} />
         <div className="field-full row-actions">
           <Button type="submit" disabled={saving || !title.trim() || !owner.trim() || !date || placeMissing || checklistMissing}>
             {kind === 'TASK' ? tr('Add task') : tr('Add step')}

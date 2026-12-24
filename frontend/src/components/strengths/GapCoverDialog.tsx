@@ -8,6 +8,7 @@ import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Disclosure } from '../common/Disclosure';
 import { Input } from '../common/Input';
@@ -185,7 +186,7 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
           <Textarea value={note} onChange={(event) => setNote(event.target.value)} required={method === 'DELEGATE' || method === 'RESOURCE' || method === 'ACCEPT'} />
         </label>
 
-        {error && <Alert severity="error">{t(error)}</Alert>}
+        <FormError failure={error} />
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={saving || !ready}>{saving ? t('Saving…') : t('Save')}</Button>
           <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>

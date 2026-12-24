@@ -14,6 +14,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tr } from '../../i18n/translate';
 import type { DailyPlanItem, DailyPlanItemRef } from '../../types/vision';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { byLatenessThenPriority, dayText, isLate, itemKey, lateText, type DayGroups } from './todayModel';
 import { ICON_SIZE } from '../../design/sizes';
@@ -192,11 +193,11 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
       <DialogContent dividers>
         <Stack spacing={2}>
           {phone ? parts[part] : parts}
-          {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
       {/* FR-55-15: the actions stay at the bottom while the parts scroll. */}
-      <DialogActions sx={{ px: 2, py: 1.5 }}>
+      <DialogActions sx={{ px: 2, py: 1.5, flexWrap: 'wrap', gap: 1 }}>
+        <FormError failure={error} />
         {phone && part > 0 && <Button variant="secondary" onClick={() => setPart(part - 1)}>{tr('Back')}</Button>}
         {last
           ? <Button disabled={saving} onClick={save}>{tr('Start my day')}</Button>
