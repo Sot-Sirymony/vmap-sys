@@ -72,6 +72,7 @@ public class PasswordResetService {
     private final SecurityEventService securityEvents;
     private final PasswordPolicy passwordPolicy;
     private final Clock clock;
+    private final com.visionmapping.service.emailsignin.AddressProofService addressProof;
     private final SecureRandom secureRandom = new SecureRandom();
 
     /** Long enough to find the mail, short enough that a leaked inbox ages out. */
@@ -166,6 +167,8 @@ public class PasswordResetService {
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         // V14 (D-14-3): an account created with Google now has a password of its own.
         user.setPasswordSet(true);
+        // V93 (FR-93-33): the reset link proved the person owns the mailbox.
+        addressProof.proven(user, com.visionmapping.service.emailsignin.AddressProofService.Proof.PASSWORD_RESET);
         appUserRepository.save(user);
         // V21 (TF-FR-24, TF-FR-31): 2FA stays on; remembered browsers must pass the second step again.
         trustedDevices.removeAll(user.getId(), "password reset");

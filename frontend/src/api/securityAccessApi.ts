@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { stepUpHeader } from './stepUpApi';
-import type { OfferedSignInMethods, SecurityAccess, SecurityAccessInput } from '../types/securityAccess';
+import type { EmailSignInTestResult, OfferedSignInMethods, SecurityAccess, SecurityAccessInput } from '../types/securityAccess';
 
 /** V24 (BRD 24.0.0, SA-FR-02, SA-FR-03, SA-FR-05): the sign-in methods an Admin allows. */
 
@@ -17,4 +17,9 @@ export function updateSecurityAccess(token: string, input: SecurityAccessInput, 
   return apiClient<SecurityAccess>('/admin/security-access', {
     method: 'PUT', token, headers: stepUpHeader(stepUp), body: JSON.stringify(input),
   });
+}
+
+/** V93 (FR-93-07): "Send me a test email" to the Admin's own address. */
+export function sendEmailSignInTestEmail(token: string) {
+  return apiClient<EmailSignInTestResult>('/admin/security-access/test-email', { method: 'POST', token });
 }

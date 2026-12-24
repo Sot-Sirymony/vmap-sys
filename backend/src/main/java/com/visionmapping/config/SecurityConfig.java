@@ -96,6 +96,9 @@ public class SecurityConfig {
             // the one-time challenge and the device's signature are the keys.
             "/auth/biometric/options",
             "/auth/biometric/verify",
+            // V93 (BRD V93.0.0): email sign-in; the link, the code with the
+            // asking browser's key, or the question token is the key.
+            "/auth/email/**",
             // FR-20: interface text changes, needed before
             // sign-in to draw the sign-in page. Read-only.
             "/ui-text"

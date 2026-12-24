@@ -59,6 +59,7 @@ class SecurityAccessServiceTest {
     @Mock private RequestRateLimiter rateLimiter;
     @Mock private com.visionmapping.service.twofactor.TwoFactorRequirementService twoFactorRequirement;
     @Mock private com.visionmapping.service.passkey.BiometricSupport biometric;
+    @Mock private com.visionmapping.service.emailsignin.EmailSignInSwitches emailSwitches;
 
     private SecurityAccessService service;
     private SecuritySettings row;
@@ -67,7 +68,7 @@ class SecurityAccessServiceTest {
     @BeforeEach
     void setUp() {
         service = new SecurityAccessService(repository, permissions, lookup, googleSettings, stepUpService, sessions,
-                securityEvents, rateLimiter, twoFactorRequirement, Clock.fixed(NOW, ZoneOffset.UTC), biometric);
+                securityEvents, rateLimiter, twoFactorRequirement, Clock.fixed(NOW, ZoneOffset.UTC), biometric, emailSwitches);
         row = new SecuritySettings();
         row.setId(SecuritySettings.SINGLE_ROW_ID);
         row.setPasswordSignIn(true);

@@ -2090,6 +2090,52 @@ Admins:
 | `GET /api/v1/admin/two-factor` | Each row also has `biometricDevices` (a count), and people with a device are listed |
 | `POST /api/v1/admin/users/{id}/biometric-devices/remove` | `{reason}`, needs "Reset two-step sign-in" and a fresh `X-Step-Up` (`ADMIN_BIOMETRIC_REMOVE`). Removes all the person's devices, ends their sessions and emails them (204) |
 
+## Email sign-in (V93)
+
+Without signing in (the link, the code with the asking browser's key, or the question token is the key; answers are
+`no-store`):
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/auth/email/request` | `email`, `rememberMe`, `returnPath`, `browserId` (16 to 100 letters, digits, `-`, `_`), `language`. Always `202` with `message`, `expiresInSeconds` (600) and `resendAfterSeconds` (60), whoever the address belongs to. `403` when email sign-in is off; `429` past 3 per address in 15 minutes, 10 a day, or 20 per network in 15 minutes |
+| `POST /api/v1/auth/email/code` | `email`, `code` (8 digits, spaces allowed), `browserId`, `deviceToken`. The session (`AuthResponse`), the second step (`TWO_FACTOR_REQUIRED`) or the owner's question (`EMAIL_FIRST_QUESTION`). Any failure is `400` with one message |
+| `POST /api/v1/auth/email/link/check` | `link`, `browserId`. `email` (masked), `sameBrowser`, `rememberMe`, `returnPath`. Uses nothing. `410` when the link no longer works |
+| `POST /api/v1/auth/email/link` | `link`, `browserId`, `rememberMe` (used only in another browser), `deviceToken`. As `/code`; `410` when the link no longer works |
+| `POST /api/v1/auth/email/first-answer` | `questionToken`, `keepPassword`, `newPassword` (needed when `keepPassword` is false), `deviceToken`. The session or the second step; `400` when the question has expired |
+
+Signed in:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET`, `PUT /api/admin/security-access` | Also `emailSignIn` and `emailForUsers` (left out of a `PUT`, they stay); the answer adds `emailAvailable` and `email` (`lastThirtyDays`, `openSessions`, `cannotUse`). Turning `emailSignIn` on without a mail server is `409` |
+| `POST /api/admin/security-access/test-email` | Manage roles. Sends a test email to me: `sent`, `sentTo` (masked), `reason` (`NO_MAIL_SERVER`, `MAIL_FAILED`) |
+| `GET /api/auth/sign-in-methods` | Also `email`: `OFF`, `ADMINS` or `EVERYONE` |
+
+## Behaviour check (V92)
+
+The switches, for Admins (read: `MANAGE_ROLES` or `VIEW_SECURITY_LOG`; change: `MANAGE_ROLES`):
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/v1/admin/security-access/behaviour-check` | `behaviourCheck`, `forUsers`, `action` (`RECORD` or `ASK`), `whoCanUse` (`NOBODY`, `ADMINS`, `EVERYONE_WHO_AGREES`), `canChange`, `waitingForTest`, `verifyAvailable`, `counts` (`agreed`, `learning`, `ready`, `warnedLast7Days`) and `weeks[]` (`weekStart`, `warnings`, `verifyAsked`, `verified`, `failed`). A count of 1 to 9 people is null ("fewer than 10") |
+| `PUT /api/v1/admin/security-access/behaviour-check` | Body `behaviourCheck`, `forUsers`, `action` (each left out means "no change") and `reason` (10 to 300 characters). Needs a fresh `ADMIN_SECURITY_ACCESS` code in `X-Step-Up`. Turning the check off, or back to `RECORD`, removes every open request to verify; nobody is signed out |
+
+The person's own check, signed in:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/v1/account/behaviour-check` | `visible`, `available`, `state` (`OFF`, `LEARNING`, `READY`, `PAUSED`, `TURNED_OFF_BY_ADMIN`), `learningPercent`, `pausedUntil`, `collect`, `sessionLearns`, `verifyRequired`, `textVersion`. Never a score |
+| `POST .../agree`, `/pause`, `/restart`; `DELETE` | Agree (409 when the switches do not allow it), pause for 7 days, start learning again (deletes what was learned), turn off and delete the data |
+| `POST .../blocks` | One block of about 100 key presses as summary numbers only: `script` (`KHMER`, `OTHER`), `typing` (`keys`, `holdMean`, `holdSd`, `holdMedian`, `flightMean`, `flightSd`, `flightP10`, `flightMedian`, `flightP90`, `pauseRate`, `backspaceRate`) and `mouse` (`moves`, `speedMean`, `speedSd`, `straightness`, `clicks`, `clickHoldMean`, `prePauseMean`) or null. Answers `next`: `GO_ON`, `STOP` (stop collecting) or `VERIFY`. At most 120 blocks a session an hour are kept |
+| `POST .../verify` | After a `BEHAVIOUR_CHECK` "Verify it's you" code in `X-Step-Up`: the session goes on and is not asked again for 8 hours |
+
+While a session is asked to verify (only with `ASK` and when codes can be sent), every other API call answers 403
+`BEHAVIOUR_CHECK_REQUIRED`, except `/account/step-up`, `/account/behaviour-check`, `/auth/`, `/ui-text`,
+`/preferences/appearance` and `/health`. Five wrong codes end that session (401 `BEHAVIOUR_SESSION_ENDED`). New step-up
+action `BEHAVIOUR_CHECK`; new security events `BEHAVIOUR_CONSENT_GIVEN`, `BEHAVIOUR_CONSENT_WITHDRAWN`,
+`BEHAVIOUR_VERIFY_ASKED`, `BEHAVIOUR_SESSION_ENDED`. `GET /api/account/export` also returns `behaviourCheck`: consent
+history and each profile's averages, never single blocks.
+
 ## Batches of plan changes (V90)
 
 Many changes, approved once and saved in the background, each on its own. All paths are for the signed-in person; the id
@@ -2121,4 +2167,4 @@ person within 24 hours returns the first answer and changes nothing more. Tool e
 trying again helps, `retry_after_seconds`. `apply_plan_changes` saves what it can and names the rows that failed.
 
 Settings: `BATCH_PARALLEL` (3 items at once on a server), `BATCH_BACKGROUND` (`true`), `BATCH_CRON` (every 15 seconds, looks
-for work left by a restart). Migration `V176` adds `plan_batches`, `plan_batch_items` and `connector_requests`.
+for work left by a restart). Migration `V179` adds `plan_batches`, `plan_batch_items` and `connector_requests`.

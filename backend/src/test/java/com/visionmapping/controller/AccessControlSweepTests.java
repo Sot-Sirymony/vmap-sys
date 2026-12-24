@@ -99,6 +99,12 @@ class AccessControlSweepTests {
             // V91: signing in with a fingerprint or face device happens before a session exists.
             "POST /api/auth/biometric/options",
             "POST /api/auth/biometric/verify",
+            // V93: email sign-in happens before a session exists; the link, code or question token is the key.
+            "POST /api/auth/email/first-answer",
+            "POST /api/auth/email/request",
+            "POST /api/auth/email/code",
+            "POST /api/auth/email/link/check",
+            "POST /api/auth/email/link",
             "GET /api/ui-text",
             "GET /api/shared-plans/{token}",
             "GET /api/public/reports/{token}",
@@ -532,6 +538,7 @@ class AccessControlSweepTests {
             "GoogleExchangeRequest.code", "the one-time Google sign-in code, checked against the stored hash (V14)",
             "TwoFactorVerifyRequest.code", "the second-step code the person typed, checked against the authenticator or stored hash (V21)",
             "TotpConfirmRequest.code", "the first code from the person's own authenticator app, checked against the pending secret (V21)",
+            "EmailSignInCodeRequest.code", "the 8-digit code from the sign-in email, checked against the stored keyed hash (V93)",
             "AdminRoleChangeRequest.role", "another person's new role, under /api/admin only, needing Manage users, a fresh code and the no-escalation check (V23 D-23-9)",
             "AdminUserCreateRequest.role", "the new account's role, under /api/admin only, needing Manage users and the no-escalation check; "
                     + "a privileged role needs a fresh code (V23 UM-FR-22)",

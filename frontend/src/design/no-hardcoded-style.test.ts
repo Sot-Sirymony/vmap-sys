@@ -103,7 +103,7 @@ describe('glass placement (D-26-3, D-26-4)', () => {
       'src/components/layout/Header.tsx',
       'src/components/layout/Sidebar.tsx',
       'src/components/common/InterfaceStylePicker.tsx',
-      'src/pages/DashboardPage.tsx',
+      'src/components/dashboard/OverallProgress.tsx',
     ]);
     expect(blurUsers.map((file) => file.path).filter((path) => !allowed.has(path))).toEqual([]);
   });

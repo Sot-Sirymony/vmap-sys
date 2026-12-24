@@ -5,7 +5,7 @@ Built on option A of D-90-1 to D-90-7; the differences are in the BRD's build no
 
 ## Before you start
 
-1. Deploy the backend (migration `V176`: three new tables) and the frontend. No new setting is needed.
+1. Deploy the backend (migration `V179`: three new tables) and the frontend. No new setting is needed.
 2. A Claude API key in **AI settings**, **Assistant tools** on, and a participant with AI consent and the boxes **See my
    plan** and **Add and change items** ticked. Use a test account, not your real plan.
 3. For AC-90-12 and AC-90-13, that account connected in claude.ai (**Use VMS in Claude** in the user guide).

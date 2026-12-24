@@ -92,12 +92,15 @@ public class StepUpService {
     private final String secret;
     private final AuthenticatorCodeCheck authenticatorCodes;
     private final PermissionService permissions;
+    private final com.visionmapping.service.emailsignin.AddressProofService addressProof;
 
     public StepUpService(StepUpChallengeRepository repository, AuthSessionRepository sessions, StepUpMailer mailer,
                          SecurityEventService securityEvents, RequestRateLimiter rateLimiter, EntityLookup lookup, Clock clock,
                          @Value("${app.step-up.enabled:true}") boolean enabled,
                          @Value("${app.step-up.secret:${app.security.jwt-secret}}") String secret,
-                         AuthenticatorCodeCheck authenticatorCodes, PermissionService permissions) {
+                         AuthenticatorCodeCheck authenticatorCodes, PermissionService permissions,
+                         com.visionmapping.service.emailsignin.AddressProofService addressProof) {
+        this.addressProof = addressProof;
         this.authenticatorCodes = authenticatorCodes;
         this.permissions = permissions;
         this.repository = repository;
@@ -204,6 +207,10 @@ public class StepUpService {
             throw wrongTry(user, session, challenge, now);
         }
         challenge.setVerifiedAt(now);
+        // V93 (FR-93-33): a code emailed to the account's own address proves the address.
+        if (emailed && challenge.getTargetHash() == null && mailer.delivery() == Delivery.EMAIL) {
+            addressProof.proven(user, com.visionmapping.service.emailsignin.AddressProofService.Proof.VERIFY_CODE);
+        }
         Instant windowUntil = null;
         if (challenge.getAction().rule() == StepUpAction.Rule.WINDOW) {
             windowUntil = now.plus(WINDOW);

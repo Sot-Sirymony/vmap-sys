@@ -5,6 +5,7 @@ import { ChartColumn, Table2, TriangleAlert } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import { cardSurface } from './surface';
 import { ICON_SIZE } from '../../design/sizes';
+import { useIsTouchLayout } from '../../hooks/useScreenSize';
 
 export type ChartCardState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -31,6 +32,8 @@ type ChartCardProps = {
  */
 export function ChartCard({ title, caption, action, state = 'ready', emptyMessage, errorCode, onRetry, table, children }: ChartCardProps) {
   const headingId = useId();
+  // V89: on a narrow card the table may scroll sideways, so a keyboard can reach it too.
+  const touch = useIsTouchLayout();
   const [asTable, setAsTable] = useState(false);
   const canToggle = Boolean(table) && state === 'ready';
 
@@ -67,12 +70,12 @@ export function ChartCard({ title, caption, action, state = 'ready', emptyMessag
   } else if (state === 'empty') {
     content = <Box sx={{ py: 3, color: 'var(--text-secondary)', textAlign: 'center' }}>{emptyMessage ?? tr('Nothing to show yet.')}</Box>;
   } else {
-    content = asTable && table ? <Box sx={{ overflowX: 'auto' }}>{table}</Box> : children;
+    content = asTable && table ? <Box {...(touch ? { role: 'group', 'aria-label': title, tabIndex: 0 } : {})} sx={{ overflowX: 'auto' }}>{table}</Box> : children;
   }
 
   return (
     <Box component="section" aria-labelledby={headingId} aria-busy={state === 'loading' || undefined} sx={cardSurface}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
+      <Box className={action ? 'chart-card-head chart-card-head--action' : 'chart-card-head'} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
         <Box sx={{ minWidth: 0 }}>
           <Box component="h3" id={headingId} sx={{ m: 0, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600 }}>
             {title}

@@ -51,6 +51,22 @@ export class ApiError extends Error {
 /** V21 (TF-FR-34): the code, and the window event the app listens for. */
 export const TWO_FACTOR_SETUP_REQUIRED = 'TWO_FACTOR_SETUP_REQUIRED';
 
+/** V92 (FR-92-34): the behaviour check asks this session to verify before anything else. */
+export const BEHAVIOUR_CHECK_REQUIRED = 'BEHAVIOUR_CHECK_REQUIRED';
+
+let behaviourWaiters: Array<(verified: boolean) => void> = [];
+
+/**
+ * V92 (FR-92-34): BehaviourGate calls this once the person verified (true) or
+ * signed out (false). Calls the server held back are then sent again, so text
+ * that was being saved is not lost.
+ */
+export function behaviourCheckSettled(verified: boolean) {
+  const waiting = behaviourWaiters;
+  behaviourWaiters = [];
+  waiting.forEach((resolve) => resolve(verified));
+}
+
 /** V20: the ApiError for a refused file download, so pages can act on its code like any other request. */
 export async function apiErrorFrom(response: Response): Promise<ApiError> {
   const { message, code, triesLeft, action, openReviewId } = await readError(response);
@@ -246,7 +262,7 @@ export function reportSessionEnded(response: Response, token: string | null | un
   }
 }
 
-async function sendRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function sendRequest<T>(path: string, options: RequestOptions = {}, behaviourRetried = false): Promise<T> {
   const send = (token: string | null | undefined) => {
     const headers = new Headers(options.headers);
     if (!(options.body instanceof FormData)) {
@@ -277,6 +293,12 @@ async function sendRequest<T>(path: string, options: RequestOptions = {}): Promi
   if (!response.ok) {
     reportSessionEnded(response, retryToken ?? options.token);
     const { message, reference, code, triesLeft, action, openReviewId } = await readError(response);
+    if (code === BEHAVIOUR_CHECK_REQUIRED && !behaviourRetried) {
+      // V92 (FR-92-34): wait for "Verify it's you", then send the same call once more.
+      const settled = new Promise<boolean>((resolve) => { behaviourWaiters.push(resolve); });
+      window.dispatchEvent(new Event(BEHAVIOUR_CHECK_REQUIRED));
+      if (await settled) return sendRequest<T>(path, options, true);
+    }
     reportFailure({ method, path, status: response.status, message, reference });
     if (code === TWO_FACTOR_SETUP_REQUIRED) {
       // V21 (TF-FR-34): an admin or coach past their date; the app opens the setup page.

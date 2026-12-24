@@ -78,6 +78,7 @@ public class GoogleAccountService {
     private final com.visionmapping.service.admin.InvitationService invitations;
     private final com.visionmapping.service.admin.SecurityAccessService securityAccess;
     private final com.visionmapping.service.twofactor.TwoFactorRequirementService twoFactorRequirement;
+    private final com.visionmapping.service.emailsignin.AddressProofService addressProof;
 
     /**
      * GA-FR-14 to GA-FR-17, GA-FR-19: decides the outcome and returns the URL
@@ -138,6 +139,8 @@ public class GoogleAccountService {
         securityAccess.requireAllowed(user, SignInOrigin.GOOGLE);
         identityRepository.findByUser_IdAndProvider(user.getId(), IdentityProvider.GOOGLE)
                 .ifPresent(identity -> identity.setLastUsedAt(clock.instant()));
+        // V93 (FR-93-33): Google with the same address proves it.
+        addressProof.provenByGoogle(user);
         // V21 (TF-FR-18, D-21-3): with 2FA on, Google is only the first factor.
         Optional<TwoFactorChallengeResponse> challenge = signInChallenges.start(user, remember, returnPath,
                 SignInOrigin.GOOGLE, deviceToken);
@@ -200,6 +203,8 @@ public class GoogleAccountService {
                 .lastUsedAt(now)
                 .build());
         securityEvents.recordFor(userId, SecurityEventType.GOOGLE_LINKED, SecurityOutcome.SUCCESS, "password confirmed");
+        // V93 (FR-93-33): the account was found by Google's verified address, so the address is proven.
+        addressProof.proven(user, com.visionmapping.service.emailsignin.AddressProofService.Proof.GOOGLE);
         // V21 (TF-FR-18, TF-FR-16): the link is saved; with 2FA on, the second step still comes before a session,
         // and the failure count is reset only after it.
         Optional<TwoFactorChallengeResponse> challenge = signInChallenges.start(user, remember, returnPath,

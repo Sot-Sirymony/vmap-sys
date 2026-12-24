@@ -23,6 +23,7 @@ import { SignInMethodsCard } from '../components/common/SignInMethodsCard';
 import { MyRoleCard } from '../components/common/MyRoleCard';
 import { isStepUpCancelled, useStepUp } from '../components/step-up/useStepUp';
 import { useAuth } from '../context/AuthContext';
+import { useScrollToSection } from '../hooks/useScrollToSection';
 import { useSignInMethods } from '../hooks/useSignInMethods';
 import { localDateIso } from '../utils/localDate';
 import { saveBlob } from '../utils/saveBlob';
@@ -49,6 +50,7 @@ export function AccountSettingsPage() {
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const stepUp = useStepUp(token);
+  useScrollToSection('reminders');
   // V14 (GA-FR-32, D-14-3): an account created with Google has no password; the fresh email code is enough.
   const { methods } = useSignInMethods(token);
   const needsPassword = methods?.passwordSet !== false;
@@ -136,7 +138,8 @@ export function AccountSettingsPage() {
 
         <PlanHoursCard token={token} />
 
-        <ReminderSettingsCard token={token} />
+        {/* V89 (FR-89-12): the Dashboard's reminders line opens the page here. */}
+        <Box id="reminders" sx={{ scrollMarginTop: '80px' }}><ReminderSettingsCard token={token} /></Box>
 
         <Card>
           <CardHeader title={t('Export your data')} subheader={t('Download everything in your account as one JSON file, including archived records.')} />

@@ -4,14 +4,18 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router';
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { getGrowthDashboard } from '../../api/growthApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { useHideWisdom } from '../../hooks/useHideWisdom';
 import type { GrowthDashboard, Measure } from '../../types/growth';
 import { CHAIN_LABELS } from '../../utils/chains';
 import { BAND_LABELS, LAUNCH_STAGE_LABELS } from '../../utils/growthContent';
+import { useIsCompact, useIsPhone } from '../../hooks/useScreenSize';
 import { ProgressBar } from '../common/ProgressBar';
+import { MobileCollapse } from '../dashboard/MobileCollapse';
+import { cardSurface } from '../dashboard/surface';
+import { GrowthProgressChart } from './GrowthProgressChart';
 
 /** V78 (FR-78-03, R2-006): sections divided by space and a thin line, not stacked cards. */
 const sectionSx = { pt: 2, borderTop: '1px solid var(--divider)' } as const;
@@ -39,7 +43,7 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
   const { t } = useI18n();
   const [data, setData] = useState<GrowthDashboard | null>(null);
   const { hidden: hideWisdom } = useHideWisdom(token);
-  const [hiddenLines, setHiddenLines] = useState<string[]>([]);
+  const compact = useIsCompact();
 
   useEffect(() => {
     let live = true;
@@ -62,12 +66,16 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
   // An empty 12 weeks drew bare axes; say so in words instead.
   const hasRoutine = chart.some((point) => point.days > 0);
   const hasProgress = chart.some((point) => point.diligence != null || point.steps != null || point.tasks != null);
-  const toggleLine = (key: string) => setHiddenLines((current) => (current.includes(key)
-    ? current.filter((item) => item !== key) : [...current, key]));
+  // V89 (FR-89-13): the folded card's one-line answer on a phone.
+  const answer = data.currentDreamTitle
+    ? t('{title}, {done} of {total} goals done', { title: data.currentDreamTitle, done: data.launchStage.goalsDone, total: data.launchStage.goalsTotal })
+    : t('No current dream yet');
 
   return (
-    <Box component="section" aria-label={t('Growth')} sx={{ display: 'grid', gap: 2, mb: 2 }}>
-      <Box sx={sectionSx}>
+    <MobileCollapse name="growth" label={t('Growth')} summary={answer}>
+    {/* V89 (FR-89-17): below 900 px the panel sits in a card, like the sections around it. */}
+    <Box component="section" aria-label={t('Growth')} sx={compact ? { ...cardSurface, display: 'grid', gap: 2 } : { display: 'grid', gap: 2, mb: 2 }}>
+      <Box sx={compact ? undefined : sectionSx}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
             <Box sx={{ flex: 1 }}>
               <Typography variant="subtitle1" component="h2">
@@ -85,7 +93,7 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
                   <ProgressBar value={data.launchStage.percent} />
                 </>
               ) : (
-                <Link component={RouterLink} to="/dreams">{t('Choose your current dream')}</Link>
+                <Link component={RouterLink} to="/dreams" className="dash-link">{t('Choose your current dream')}</Link>
               )}
             </Box>
             <Box>
@@ -106,12 +114,12 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
             </Box>
           </Stack>
       </Box>
-      <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' } }}>
+      <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', md: hideWisdom ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' } }}>
         {!hideWisdom && <MeasurePanel title={t('Wisdom-based management')} measures={data.wisdom} link="/daily-log" />}
         <MeasurePanel title={t('Super-achiever management')} measures={data.mentoring} link="/modules" />
         <MeasurePanel title={t('Dream conversion system')} measures={data.dreamConversion} link="/steps" />
       </Box>
-      <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: hideWisdom ? '1fr' : 'repeat(2, 1fr)' } }}>
+      <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: hideWisdom ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', md: hideWisdom ? '1fr' : 'repeat(2, 1fr)' } }}>
         {!hideWisdom && (
           <Box component="section" aria-label={t('Routine')}>
               <Typography variant="subtitle1" component="h2">{t('Routine')}</Typography>
@@ -144,32 +152,11 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
               <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
                 {t('Nothing to chart yet. Lines appear once a week has planned steps or tasks.')}
               </Typography>
-            ) : (
-            <>
-            <Typography variant="body2" color="text.secondary">{t('Last 12 weeks. Tap a legend item to hide or show its line.')}</Typography>
-            <Box sx={{ height: 220 }} role="img" aria-label={t('Task diligence and steps done, by week')}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="week" fontSize={12} />
-                  <YAxis domain={[0, 100]} unit="%" fontSize={12} />
-                  <RechartsTooltip />
-                  <Legend onClick={(entry) => toggleLine(String(entry.dataKey))} wrapperStyle={{ cursor: 'pointer' }} />
-                  <Line type="monotone" dataKey="diligence" name={t('Task diligence %')} hide={hiddenLines.includes('diligence')}
-                    stroke="var(--palette-primary-main, #1976d2)" />
-                  <Line type="monotone" dataKey="steps" name={t('Steps done %')} hide={hiddenLines.includes('steps')}
-                    stroke="var(--palette-success-main, #2e7d32)" />
-                  {/* V68 GM-FR-09: planned tasks done each week. */}
-                  <Line type="monotone" dataKey="tasks" name={t('Tasks done %')} hide={hiddenLines.includes('tasks')}
-                    stroke="var(--palette-warning-main, #ed6c02)" strokeDasharray="4 3" />
-                </LineChart>
-              </ResponsiveContainer>
-            </Box>
-            </>
-            )}
+            ) : <GrowthProgressChart weeks={chart} />}
         </Box>
       </Box>
     </Box>
+    </MobileCollapse>
   );
 }
 
@@ -185,19 +172,26 @@ export function measureText(measure: Measure, t: (key: string, vars?: Record<str
     : String(measure.value);
 }
 
+/** V89 (FR-89-17): the same words under a measure's label on a phone, "Not measured yet · target 70". */
+function phoneMeasureText(measure: Measure, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  const value = measure.value == null ? t('Not measured yet') : String(measure.value);
+  return measure.target == null ? value : `${value} · ${t('target {target}', { target: measure.target })}`;
+}
+
 function MeasurePanel({ title, measures, link }: { title: string; measures: Measure[]; link: string }) {
   const { t } = useI18n();
+  const phone = useIsPhone();
   return (
     <Box>
         <Typography variant="subtitle2" component="h3">
-          <Link component={RouterLink} to={link}>{title}</Link>
+          <Link component={RouterLink} to={link} className="dash-link">{title}</Link>
         </Typography>
         <Stack component="dl" spacing={0.5} sx={{ m: 0, mt: 1 }}>
           {measures.map((measure) => (
-            <Stack key={measure.key} direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
+            <Stack key={measure.key} direction={phone ? 'column' : 'row'} spacing={phone ? 0 : 1} sx={{ justifyContent: 'space-between' }}>
               <Typography component="dt" variant="body2" color="text.secondary">{t(MEASURE_LABELS[measure.key] ?? measure.key)}</Typography>
               <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 600 }}>
-                {measureText(measure, t)}
+                {phone ? phoneMeasureText(measure, t) : measureText(measure, t)}
               </Typography>
             </Stack>
           ))}

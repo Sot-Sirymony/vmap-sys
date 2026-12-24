@@ -281,7 +281,50 @@ added. VMS never receives a fingerprint, a face or any template (NFR-91-01).
 session's challenge (410); use a sign-in challenge to verify a risky action (410); use a device of another account in
 "Verify it's you" (refused); keep signing in after an Admin turned the switch off (refused, sessions ended).
 
-## 12. Batches of plan changes (V90)
+## 12. Passwordless email sign-in (V93)
+
+**Data flow.** Sign In → `POST /api/v1/auth/email/request` (same answer for every address) → background email with a
+link (`/sign-in/email/link#secret`) and an 8-digit code → `POST /auth/email/link` or `/auth/email/code` → the
+authenticator app's code when one is set up → session (`sign_in_method = EMAIL`). Both switches start off.
+
+| Threat | Control |
+| --- | --- |
+| S: whoever reads the mailbox signs in | Accepted and said on the card (FR-93-05); never for privileged accounts without an app (D-93-4); an app is always asked for after the email; a notice for every new browser |
+| S: guessing a link or code | 256-bit link secret, SHA-256 stored; 8-digit code, HMAC stored; 10 minutes, once; 5 tries per code; 10 wrong codes stop codes for the account for 24 hours; 30 code checks per network in 15 minutes |
+| S: someone asks in your name and waits for you to press the link | The link signs in the browser where **Sign in** is pressed, never the page that asked; the code works only in the browser that asked |
+| T: a mail scanner opening the link | Opening uses nothing (`/link/check` only reads); only **Sign in** uses it |
+| T: an old, used or replaced email | Each request cancels the earlier one; using the link cancels the code and back; switches off cancel unused emails and end email sessions |
+| I: learning who has an account | Same answer and timing for every address (email in the background); limits counted before the lookup; same code error for every failure |
+| I: the secret in logs or other sites | It stands after `#`, the page removes it from the address bar; links and codes are never logged, not even locally; answers are `no-store` |
+| E: a stranger's password on someone's address | The owner's first email sign-in asks about it; **No, remove it** replaces it and ends every other session and remembered device (FR-93-35 to FR-93-37) |
+| D: flooding a mailbox | 3 emails per address in 15 minutes, 10 a day; 20 requests per network in 15 minutes; an alert for one network asking for many addresses |
+| D: locking someone out | Wrong codes stop only codes; links, password and Google keep working; email sign-in never counts towards the password lock |
+
+**Abuse cases.** A stranger tries to: sign in with a code from another browser (refused); use a link after the switch
+went off (refused); ask for 4 emails for one address (429); learn if an address exists (same answer).
+
+## 13. Behaviour check (V92)
+
+**Data flow.** The browser keeps single key and mouse timings in memory → every 100 key presses it sends summary numbers
+to `POST /api/v1/account/behaviour-check/blocks` → the server compares them with the person's sealed profile and answers
+only "go on", "stop" or "verify" → with "Ask to verify", the session is held until "Verify it's you".
+
+| Threat | Control |
+| --- | --- |
+| I: typed text, passwords or codes leaving the page | Only timings are measured; no letter, key name, order or position is kept or sent; password, code, email and `data-rhythm-off` fields, input methods, repeats and shortcuts are skipped |
+| I: the database or a backup read by someone else | Profiles and blocks are sealed with AES-256-GCM (`SecretCipher`); blocks are deleted after 14 days, profiles 30 days after the check is off for a person |
+| I: an Admin or coach watching a person | Admins see counts only, withheld below 10 people; coaches see nothing; the security log holds consent changes, "asked to verify" and "session ended", never numbers |
+| S: a stranger teaching the profile their own rhythm | Learning only in a session with two-step sign-in or "Verify it's you", and only from usual blocks |
+| S: skipping the request by closing the window or calling the API | The server refuses that session's other calls with `BEHAVIOUR_CHECK_REQUIRED` until verified |
+| D: a wrong warning locking someone out | Warnings never sign anyone in or block an account; three unusual blocks in a row are needed; five wrong codes end only that session; "Only record" is the default until the 4-week test |
+| D: floods of blocks | At most one a minute from the page; 120 a session an hour kept; a fault counts as "no data" |
+| E: measuring someone who did not agree | Both switches and the person's own choice are checked on every block; the switches are off after the release |
+
+**Abuse cases.** A user tries to: send blocks without agreeing (`STOP`, nothing stored); send text in a block (unknown
+fields are ignored and never stored); read another person's status (only their own exists); turn the switches on without
+`MANAGE_ROLES` or a fresh code (refused and logged).
+
+## 14. Batches of plan changes (V90)
 
 **Data flow.** The Assistant or Claude's connector plans rows → the server tries them and rolls the trial back → the person
 approves → rows wait in `plan_batch_items` → a worker saves each as that person → the change log → Undo.
@@ -311,4 +354,5 @@ the batch of another connection (refused); a read-only connection starts a batch
 | Database and Redis connections inside Render have no TLS of their own | Traffic stays on Render's private network, which is not reachable from the internet. Rate-limit and lockout counts moved to Redis on 22 Nov 2026, so they now survive restarts; while Redis is down they fall back to memory (ASVS F-04) | Product owner to accept |
 | A passkey synced by Apple or Google can be used on the person's other devices | That is how passkeys work; the device list says "Saved in your cloud account", and removing it in VMS stops all its copies (V91) | Product owner accepted in D-91-3 |
 | A device's PIN can stand in for a finger or face | A website cannot tell which was used; the page says so (V91, D-91-3) | Product owner accepted in D-91-3 |
+| The behaviour check can be wrong, and is unfair if it warns some groups more | Built as an extra check only, never to sign in or block; "Only record" until the 4-week test (BRD 92 phase 4) compares Khmer and English typing and assistive tools (NFR-92-06); a written privacy review comes first (NFR-92-01) | Product owner, at phase 1 and phase 4 |
 | Email is not confirmed at sign-up | Planned in a separate small BRD (BRD 20 Q-06) (ASVS F-01) | Follow-up BRD |
