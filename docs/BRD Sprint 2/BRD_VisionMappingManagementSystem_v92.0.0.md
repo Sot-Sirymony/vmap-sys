@@ -136,7 +136,7 @@ The numbers are **targets to confirm in phase 4**, not forecasts.
 
 | ID | Deliverable |
 |---|---|
-| DL-92-1 | Migration `V176__behaviour_check.sql` (number checked at build time; V90 plans V174 and V91 plans V175) |
+| DL-92-1 | Migration `V178__behaviour_check.sql` (built as V176, renumbered because V177 of V93 was deployed first) |
 | DL-92-2 | `SecurityAccessService`: the settings and their rules |
 | DL-92-3 | New package `service/behaviour`: `BehaviourConsentService`, `BehaviourProfileService`, `BehaviourCompare`, `BehaviourCheckService` |
 | DL-92-4 | Frontend: `utils/rhythm/` (collects and summarises), `BehaviourAccessCard.tsx` (Admin), `BehaviourCheckCard.tsx` (Settings → Security), `BehaviourGate.tsx` |
@@ -335,7 +335,7 @@ If phase 4 says stop, both switches go off, the data is deleted after 30 days, a
 
 | Phase | Backend | Frontend |
 |---|---|---|
-| 2 | `V176__behaviour_check.sql`, `SecuritySettings`, `SecurityAccessService`, `BehaviourConsentService`, `AccountService` (export and delete) | `SecurityAccessPage.tsx` (small), new `components/admin/BehaviourAccessCard.tsx`, `SecuritySettingsPage.tsx` (one line), new `components/security/BehaviourCheckCard.tsx` |
+| 2 | `V178__behaviour_check.sql`, `SecuritySettings`, `SecurityAccessService`, `BehaviourConsentService`, `AccountService` (export and delete) | `SecurityAccessPage.tsx` (small), new `components/admin/BehaviourAccessCard.tsx`, `SecuritySettingsPage.tsx` (one line), new `components/security/BehaviourCheckCard.tsx` |
 | 3 | New `service/behaviour/*`, one controller, `RequestRateLimiter` | New `utils/rhythm/typingRhythm.ts`, `mouseRhythm.ts`, `summary.ts`, `useBehaviourCheck.ts` |
 | 5 | New `BehaviourCheckInterceptor` (pattern of `TwoFactorSetupInterceptor`), `StepUpAction` (one line), `AuthSession`, `AccountNotices` | New `components/security/BehaviourGate.tsx`, `App.tsx` (one line) |
 | 6 | `SecurityEventType`, counts | `securityCatalogue.ts` |

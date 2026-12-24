@@ -8,7 +8,7 @@ the consent text (NFR-92-08). Until then both switches stay off in production.
 
 ## Before you start
 
-1. Deploy the backend (migration `V176`: new columns on `security_settings` and `auth_sessions`, five new tables) and the
+1. Deploy the backend (migration `V178`: new columns on `security_settings` and `auth_sessions`, five new tables) and the
    frontend.
 2. Mail must work for "Verify it's you" (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`). Without it the card
    says codes cannot be sent, and a warning is only recorded (FR-92-37).
