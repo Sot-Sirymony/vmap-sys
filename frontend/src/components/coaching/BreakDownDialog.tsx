@@ -7,13 +7,14 @@ import { getAiStatus } from '../../api/aiApi';
 import { suggestSmallerTasks } from '../../api/aiPlanApi';
 import { splitTask } from '../../api/taskApi';
 import { useI18n } from '../../i18n/I18nContext';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
-import { ErrorMessage } from '../common/ErrorMessage';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import type { TaskItem, TaskSplitOutcome, TaskSplitResult } from '../../types/vision';
 import { MAX_SPLIT_ROWS, MIN_SPLIT_ROWS, spreadDueDates } from '../../utils/taskBreakdown';
 import { tr } from '../../i18n/translate';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 type Row = { title: string; dueDate: string; startable: boolean };
 
@@ -41,7 +42,7 @@ export function BreakDownDialog({ token, task, onClose, onSaved }: {
   const [aiOn, setAiOn] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
 
   useEffect(() => {
     getAiStatus(token).then((status) => setAiOn(status.available)).catch(() => setAiOn(false));
@@ -76,7 +77,7 @@ export function BreakDownDialog({ token, task, onClose, onSaved }: {
         startable: false,
       })));
     } catch (suggestError) {
-      setError(suggestError instanceof Error ? suggestError.message : tr('Unable to suggest smaller tasks.'));
+      setError(toFailure(suggestError, tr('Unable to suggest smaller tasks.')));
     } finally {
       setSuggesting(false);
     }
@@ -93,7 +94,7 @@ export function BreakDownDialog({ token, task, onClose, onSaved }: {
       });
       onSaved(result);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Unable to break this task down.'));
+      setError(toFailure(saveError, tr('Unable to break this task down.')));
     } finally {
       setSaving(false);
     }
@@ -155,7 +156,7 @@ export function BreakDownDialog({ token, task, onClose, onSaved }: {
             <FormControlLabel value="REPLACE" control={<Radio />} label={tr('Replace it (archived, can be restored)')} />
           </RadioGroup>
         </fieldset>
-        {error && <ErrorMessage message={error} />}
+        <FormError failure={error} />
         <div className="row-actions">
           <Button type="submit" disabled={saving}>{saving ? tr('Saving...') : tr('Save smaller tasks')}</Button>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>

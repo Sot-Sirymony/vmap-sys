@@ -9,11 +9,16 @@ import type { Dream, Goal, OfferType, PartnerMotivator, PartnerStatus, PartnerSu
 import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerStatusLabels, partnerSupportTypeLabels } from '../../utils/enumLabels';
 import { workStyleArchetypeLabels } from '../../utils/workStyleAssessment';
 import { Disclosure } from '../common/Disclosure';
+import { Field } from '../common/Field';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { SUPPORT_TYPES, type PartnerForm, type PartnerTextField } from './usePartnerForm';
 
 const STATUSES: PartnerStatus[] = ['TO_CONTACT', 'CONTACTED', 'IN_TALKS', 'AGREED', 'ACTIVE', 'WAITING', 'DECLINED', 'COMPLETED'];
+
+/** V94 (FR-94-16): the fields under More about them, which opens when a failed save marks one. */
+const MORE_FIELDS = ['offerType', 'primaryMotivator', 'workStyleType', 'strength', 'relatedVisionAreaId', 'relatedDreamId',
+  'relatedGoalId', 'relatedStepId', 'relatedTaskId', 'notes'];
 
 type Props = {
   form: PartnerForm;
@@ -52,17 +57,17 @@ export function PartnerFormFields({ form, visionAreas, dreams, goals, steps, tas
   const [moreOpen, setMoreOpen] = useState(form.hasMoreAbout);
 
   const text = (field: PartnerTextField, label: string, extra: { type?: string; autoFocus?: boolean; required?: boolean } = {}) => (
-    <label>
+    <Field name={field}>
       {tr(label)}
       <Input value={values[field]} onChange={(event) => set(field)(event.target.value)} {...extra} />
-    </label>
+    </Field>
   );
   const link = (field: PartnerTextField, label: string, options: { id: number; name: string }[]) => (
-    <label>
+    <Field name={field}>
       {tr(label)}
       <Choice label={tr(label)} value={values[field]} onChange={set(field)}
         options={options.map((option) => ({ value: String(option.id), label: option.name }))} />
-    </label>
+    </Field>
   );
 
   return (
@@ -72,17 +77,17 @@ export function PartnerFormFields({ form, visionAreas, dreams, goals, steps, tas
       {text('organization', 'Organization')}
       {text('email', 'Email', { type: 'email' })}
       {text('phone', 'Phone', { type: 'tel' })}
-      <label>
+      <Field name="supportType">
         {tr('Support type')}
         <Choice<PartnerSupportType> label={tr('Support type')} empty={false} value={form.supportType}
           onChange={(value) => form.setSupportType(value as PartnerSupportType)}
           options={SUPPORT_TYPES.map((value) => ({ value, label: partnerSupportTypeLabels[value] }))} />
-      </label>
-      <label>
+      </Field>
+      <Field name="status">
         {tr('Status')}
         <Choice<PartnerStatus> label={tr('Status')} empty={false} value={form.status} onChange={(value) => form.setStatus(value as PartnerStatus)}
           options={STATUSES.map((value) => ({ value, label: partnerStatusLabels[value] }))} />
-      </label>
+      </Field>
       {/* V66 (GS-FR-21): the exchange, in a few words each. */}
       {text('brings', 'What they bring')}
       {text('iOffer', 'What I offer them')}
@@ -102,42 +107,42 @@ export function PartnerFormFields({ form, visionAreas, dreams, goals, steps, tas
               </ToggleButtonGroup>
             </div>
           ))}
-          <label>
+          <Field name="riskOverrideNote">
             {tr('Why proceed anyway (needed only if something is flagged above)')}
             <Textarea value={values.riskOverrideNote} onChange={(event) => set('riskOverrideNote')(event.target.value)} />
-          </label>
+          </Field>
         </div>
       )}
       <Disclosure label={tr('More about them')} open={moreOpen} onToggle={setMoreOpen}
-        hint={tr('What drives them, work style, strength, notes and plan links')}>
-        <label>
+        hint={tr('What drives them, work style, strength, notes and plan links')} fieldNames={MORE_FIELDS}>
+        <Field name="offerType">
           {tr('Offer type')}
           <Choice<OfferType> label={tr('Offer type')} value={form.offerType} onChange={form.setOfferType}
             options={(['MONEY', 'SHARED_VISION', 'RECOGNITION', 'EXPERIENCE', 'OTHER'] as const).map((value) => ({ value, label: offerTypeLabels[value] }))} />
           <span className="field-hint">{tr('What this partner most likely responds to in exchange for their help.')}</span>
-        </label>
-        <label>
+        </Field>
+        <Field name="primaryMotivator">
           {tr('Primary motivator')}
           <Choice<PartnerMotivator> label={tr('Primary motivator')} value={form.primaryMotivator} onChange={form.setPrimaryMotivator}
             options={(['FINANCIAL_GAIN', 'AVOIDING_LOSS', 'SHARED_VISION', 'RECOGNITION', 'OTHER'] as const).map((value) => ({ value, label: partnerMotivatorLabels[value] }))} />
           <span className="field-hint">{tr('What drives this partner, as distinct from what you\'re offering them.')}</span>
-        </label>
-        <label>
+        </Field>
+        <Field name="workStyleType">
           {tr('Work style')}
           <Choice<WorkStyleArchetype> label={tr('Work style')} value={form.workStyleType} onChange={form.setWorkStyleType}
             options={(['DRIVER', 'CONNECTOR', 'STEADIER', 'PLANNER'] as const).map((value) => ({ value, label: workStyleArchetypeLabels[value] }))} />
           <span className="field-hint">{tr('Your own estimate of their style, not something they told you.')}</span>
-        </label>
+        </Field>
         {text('strength', 'Strength')}
         {link('relatedVisionAreaId', 'Vision Area', visionAreas.map((area) => ({ id: area.id, name: area.name })))}
         {link('relatedDreamId', 'Dream', dreams.map((dream) => ({ id: dream.id, name: dream.title })))}
         {link('relatedGoalId', 'Goal', goals.map((goal) => ({ id: goal.id, name: goal.title })))}
         {link('relatedStepId', 'Step', steps.map((step) => ({ id: step.id, name: step.title })))}
         {link('relatedTaskId', 'Task', tasks.map((task) => ({ id: task.id, name: task.title })))}
-        <label className="field-full">
+        <Field name="notes" className="field-full">
           {tr('Notes')}
           <Textarea value={values.notes} onChange={(event) => set('notes')(event.target.value)} />
-        </label>
+        </Field>
       </Disclosure>
     </>
   );

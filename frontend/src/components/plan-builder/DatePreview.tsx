@@ -5,6 +5,7 @@ import MuiButton from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { proposePlanDates } from '../../api/aiPlanApi';
 import { tr } from '../../i18n/translate';
+import { toFailure } from '../../utils/formErrors';
 import type { DateProposal, FillDatesMode, PlanDraftContent } from '../../types/vision';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -13,8 +14,8 @@ import { type DraftUpdate, applyDateChanges } from './draftModel';
 import { day } from './TaskChips';
 import { useUndo } from './useUndo';
 
-/** Saves the dream's own date. False when it could not be saved. */
-export type MoveDreamDate = (date: string) => Promise<boolean>;
+/** Saves the dream's own date. Rejects when it could not be saved. */
+export type MoveDreamDate = (date: string) => Promise<unknown>;
 
 type Args = {
   onChange: (update: DraftUpdate) => void;
@@ -68,7 +69,7 @@ export function useDateProposal({ onChange, token, dreamId, dreamDate, onMoveDre
     undo.offerUndo(message, () => {
       onChange((current: PlanDraftContent) => applyDateChanges(current, changes, true));
       if (movedFrom) {
-        void onMoveDreamDate(movedFrom);
+        onMoveDreamDate(movedFrom).catch((moveError: unknown) => setError(toFailure(moveError, tr('Unable to save your dream.')).message));
       }
     });
   }
@@ -82,11 +83,10 @@ export function useDateProposal({ onChange, token, dreamId, dreamDate, onMoveDre
     }
   }
 
+  /** V94: the question waits for the answer, and shows a refusal itself. */
   async function moveDream({ date, proposal: waiting }: Confirm) {
-    setConfirm(null);
-    if (await onMoveDreamDate(date)) {
-      put(waiting?.changes ?? [], dreamDate);
-    }
+    await onMoveDreamDate(date);
+    put(waiting?.changes ?? [], dreamDate);
   }
 
   return { ask, busy, error, note, proposal, confirm, undo, apply, moveDream, dreamDate,
@@ -111,7 +111,7 @@ export function DateFlowViews({ flow }: Readonly<{ flow: DateFlow }>) {
       {flow.confirm && (
         <ConfirmDialog title={tr("Move your dream's date?")} confirmLabel={tr('Move the date')}
           message={tr("Move your dream's date to {date}? This changes the dream itself.", { date: day(flow.confirm.date) })}
-          onConfirm={() => void flow.moveDream(flow.confirm as Confirm)} onClose={flow.closeConfirm} />
+          onConfirm={() => flow.moveDream(flow.confirm as Confirm)} onClose={flow.closeConfirm} />
       )}
     </>
   );

@@ -27,8 +27,8 @@ import CardContent from '@mui/material/CardContent';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
@@ -328,9 +328,9 @@ export function CommunicationBuilderPage() {
       <HelpWithThis compact area="item" itemId={message.id} title={message.subject || tr('Message')} />
       <RowActionsMenu
         onEdit={() => startEdit(message)}
-        onArchive={() => void crud.archive(message.id)}
+        onArchive={() => crud.archive(message.id)}
         onRestore={() => void crud.restore(message.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(message.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(message.id)}
         archived={message.archived}
         label={tr('Message actions')}
         extraActions={actionIsOpen(message.action) ? [] : [
@@ -421,7 +421,7 @@ export function CommunicationBuilderPage() {
         createTitle={tr('Write a message')}
         editTitle={tr('Edit message')}
         hideTrigger
-        saving={crud.saving}
+        form={crud.form}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
         extraActions={
@@ -457,7 +457,7 @@ export function CommunicationBuilderPage() {
       <>
       {token && <Box sx={{ my: 2 }}><PitchCoachCard token={token} /></Box>}
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       {token && <DraftPriorityCard token={token} />}
       <FilterPanel activeCount={[searchTerm, filterPartnerId, filterStatus].filter(Boolean).length}>
         <SearchBar value={searchTerm} onChange={(value) => { setSearchTerm(value); setPage(0); }} entityLabel="messages" />
@@ -530,11 +530,12 @@ export function CommunicationBuilderPage() {
             actions: (
               <BulkArchiveAction
                 selectedIds={selectedIds}
+                onSelectionChange={setSelectedIds}
                 items={crud.items}
                 entityLabel={tr('message(s)')}
-                onArchive={async (ids) => { await crud.archiveMany(ids); setSelectedIds(new Set()); }}
-                onRestore={async (ids) => { await crud.restoreMany(ids); setSelectedIds(new Set()); }}
-                onDeletePermanently={async (ids) => { await crud.permanentlyDeleteMany(ids); setSelectedIds(new Set()); }}
+                onArchive={crud.archiveMany}
+                onRestore={crud.restoreMany}
+                onDeletePermanently={crud.permanentlyDeleteMany}
               />
             ),
           }}

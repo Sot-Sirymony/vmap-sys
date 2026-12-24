@@ -28,6 +28,13 @@ export function setCurrentLanguage(language: Language) {
 // Server text with numbers inside (PlanStatusService, ProgressMetricsService).
 // Each pattern maps to a km.ts key, with the captured numbers as its values.
 const SERVER_PATTERNS: [RegExp, string, string[]][] = [
+  // V94 (AC-94-16): the date rules a dream, goal or step form can be refused with.
+  [/^This dream's target date \((.+?)\) is earlier than one of its goals' target date \((.+?)\)\. Move .+$/,
+    "This dream's target date ({date}) is earlier than one of its goals' target date ({child}). Move the dream's date later, adjust the goal, or switch this dream to a fixed top-down deadline.", ['date', 'child']],
+  [/^This goal's target date \((.+?)\) is earlier than one of its steps' target date \((.+?)\)\. Move .+$/,
+    "This goal's target date ({date}) is earlier than one of its steps' target date ({child}). Move the goal's date later, adjust the step, or switch this goal to a fixed top-down deadline.", ['date', 'child']],
+  [/^This step's target date \((.+?)\) is earlier than one of its tasks' due date \((.+?)\)\. Move .+$/,
+    "This step's target date ({date}) is earlier than one of its tasks' due date ({child}). Move the step's date later or adjust the task.", ['date', 'child']],
   // V15 (AH-FR-14): the rule's reason for which module next.
   [/^Your latest assessment scored (.+) (\d) of 5, and this module works on it\.$/,
     'Your latest assessment scored {chain} {score} of 5, and this module works on it.', ['chain', 'score']],

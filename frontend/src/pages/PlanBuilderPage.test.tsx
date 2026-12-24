@@ -3,12 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../api/aiApi';
-import { addPlanDraft, checkPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoLastPlanAdd, proposePlanDates } from '../api/aiPlanApi';
+import { addPlanDraft, checkPlanDraft, discardPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoLastPlanAdd, proposePlanDates } from '../api/aiPlanApi';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
+import { expectErrorInDialog } from '../test/dialogErrors';
 import type { AiStatus, Dream, Goal } from '../types/vision';
 import { PlanBuilderPage } from './PlanBuilderPage';
 
@@ -326,6 +327,13 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Discard draft' }));
     expect(screen.getByText('1 goal(s), 2 step(s) and 0 task(s) you have not added will be deleted. Your saved plan is not changed.'))
       .toBeInTheDocument();
+
+    // V94: a refused discard is said in the question, and the draft stays.
+    vi.mocked(discardPlanDraft).mockRejectedValueOnce(new Error('The draft is being added.')).mockResolvedValueOnce(undefined as never);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard draft' }));
+    await expectErrorInDialog('The draft is being added.');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard draft' }));
+    expect(await screen.findByText('Draft discarded.')).toBeInTheDocument();
   });
 
   it('opens an old draft with its risks as gaps, names the new contacts, and undoes helpers too (V76 FR-76-14, NFR-76-03)', async () => {

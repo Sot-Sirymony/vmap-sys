@@ -2,6 +2,7 @@ import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/apiClient';
 import { ToastProvider } from '../context/ToastContext';
 import { useCrudEntity } from './useCrudEntity';
 
@@ -38,7 +39,7 @@ describe('useCrudEntity', () => {
     expect(calls.list).toHaveBeenCalledWith('token', false);
     expect(result.current.items).toEqual([{ id: 1, title: 'Learn AI tools' }]);
     expect(result.current.loading).toBe(false);
-    expect(result.current.error).toBe('');
+    expect(result.current.loadError).toBe('');
   });
 
   it('does nothing without a session token', async () => {
@@ -57,9 +58,9 @@ describe('useCrudEntity', () => {
     calls.list.mockRejectedValueOnce(new Error('Server is down.')).mockRejectedValueOnce('no reason');
     const { result } = renderCrud(calls);
     await act(() => result.current.reload());
-    expect(result.current.error).toBe('Server is down.');
+    expect(result.current.loadError).toBe('Server is down.');
     await act(() => result.current.reload());
-    expect(result.current.error).toBe('Unable to load goals.');
+    expect(result.current.loadError).toBe('Unable to load goals.');
   });
 
   it('creates a new record, or updates the one being edited, then reloads and confirms', async () => {
@@ -85,10 +86,12 @@ describe('useCrudEntity', () => {
     calls.create.mockRejectedValueOnce(new Error('Title is required.')).mockRejectedValueOnce(42);
     const { result } = renderCrud(calls);
     await act(async () => expect(await result.current.save({ title: '' })).toBe(false));
-    expect(result.current.error).toBe('Title is required.');
+    expect(result.current.form.failure?.message).toBe('Title is required.');
+    expect(result.current.loadError).toBe('');
+    expect(result.current.actionError).toBe('');
     await act(() => result.current.save({ title: '' }));
-    expect(result.current.error).toBe('Unable to save goals.');
-    expect(result.current.saving).toBe(false);
+    expect(result.current.form.failure?.message).toBe('Unable to save goals.');
+    expect(result.current.form.running).toBe(false);
   });
 
   it('archives with an Undo that restores the record (FR-29.3)', async () => {
@@ -109,8 +112,9 @@ describe('useCrudEntity', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
 
     calls.archive.mockRejectedValueOnce(new Error('Goal has open steps.'));
-    await act(() => result.current.archive(1));
-    expect(result.current.error).toBe('Goal has open steps.');
+    // V94: the confirm dialog that asked shows it, so the page's own error stays empty.
+    await act(async () => expect(result.current.archive(1)).rejects.toThrow('Goal has open steps.'));
+    expect(result.current.actionError).toBe('');
   });
 
   it('archives several records at once, with Undo restoring them all', async () => {
@@ -131,8 +135,10 @@ describe('useCrudEntity', () => {
     await act(() => result.current.archiveMany([1]));
     expect(await screen.findByText('Archived 1 item.')).toBeInTheDocument();
     calls.archive.mockRejectedValueOnce('nope');
-    await act(() => result.current.archiveMany([1, 2]));
-    expect(result.current.error).toBe('Unable to archive goals.');
+    await act(async () => expect(await result.current.archiveMany([1, 2])).toEqual({ done: [2], failed: [{ id: 1, reason: 'Unable to archive goals.' }] }));
+    // V94 (FR-94-29): the one that worked is confirmed, and the list is read again.
+    expect(await screen.findAllByText('Archived 1 item.')).not.toHaveLength(0);
+    expect(calls.list).toHaveBeenCalledTimes(2);
   });
 
   it('restores and permanently deletes one record', async () => {
@@ -146,19 +152,17 @@ describe('useCrudEntity', () => {
 
     calls.restore.mockRejectedValueOnce(new Error('Parent is archived.'));
     await act(() => result.current.restore(3));
-    expect(result.current.error).toBe('Parent is archived.');
+    expect(result.current.actionError).toBe('Parent is archived.');
     calls.permanentlyDelete.mockRejectedValueOnce('x');
-    await act(() => result.current.permanentlyDelete(3));
-    expect(result.current.error).toBe('Unable to delete goals.');
+    await act(async () => expect(result.current.permanentlyDelete(3)).rejects.toThrow('Unable to delete goals.'));
   });
 
   it('runs bulk restore and delete for each record, keeping the successes and counting the failures', async () => {
     const calls = api();
     calls.restore.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Parent is archived.'));
     const { result } = renderCrud(calls);
-    await act(() => result.current.restoreMany([1, 2]));
+    await act(async () => expect(await result.current.restoreMany([1, 2])).toEqual({ done: [1], failed: [{ id: 2, reason: 'Parent is archived.' }] }));
     expect(await screen.findByText('Restored 1 item.')).toBeInTheDocument();
-    expect(result.current.error).toBe('Unable to restore 1 of 2 goals. Parent is archived.');
 
     await act(() => result.current.permanentlyDeleteMany([1, 2]));
     expect(calls.permanentlyDelete).toHaveBeenCalledTimes(2);
@@ -186,5 +190,42 @@ describe('useCrudEntity', () => {
     await waitFor(() => expect(calls.list).toHaveBeenCalledWith('token', true));
     expect(result.current.showArchived).toBe(true);
     expect(localStorage.getItem('vms-show-archived-goals')).toBe('true');
+  });
+
+  it('V94 (AC-94-03): saved is saved when the list cannot be read again', async () => {
+    const calls = api();
+    const { result } = renderCrud(calls);
+    calls.list.mockRejectedValueOnce(new Error('Server is down.'));
+    await act(async () => expect(await result.current.save({ title: 'New' })).toBe(true));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(result.current.form.failure).toBeNull();
+    expect(result.current.loadError).toBe('Server is down.');
+  });
+
+  it('V94 (FR-94-06): opening another record or closing the form forgets the last refusal', async () => {
+    const calls = api();
+    calls.update.mockRejectedValue(new Error('The goal date is after the dream date.'));
+    const { result } = renderCrud(calls);
+    act(() => result.current.startEdit(1));
+    await act(() => result.current.save({ title: 'x' }));
+    expect(result.current.editingId).toBe(1);
+    expect(result.current.form.failure).not.toBeNull();
+    act(() => result.current.startEdit(2));
+    expect(result.current.form.failure).toBeNull();
+    await act(() => result.current.save({ title: 'x' }));
+    act(() => result.current.cancelEdit());
+    expect(result.current.form.failure).toBeNull();
+  });
+
+  it('V94 (FR-94-23): a record that is gone reloads the list when the form closes', async () => {
+    const calls = api();
+    calls.update.mockRejectedValueOnce(new ApiError('Goal not found', 404));
+    const { result } = renderCrud(calls);
+    act(() => result.current.startEdit(1));
+    await act(() => result.current.save({ title: 'x' }));
+    expect(result.current.form.failure?.message).toBe('This record no longer exists. Close this window to refresh the list.');
+    expect(calls.list).not.toHaveBeenCalled();
+    await act(async () => result.current.cancelEdit());
+    expect(calls.list).toHaveBeenCalledTimes(1);
   });
 });

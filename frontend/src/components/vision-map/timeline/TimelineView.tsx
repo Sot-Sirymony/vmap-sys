@@ -770,8 +770,8 @@ export function TimelineView({
           onClose={() => setMoveWhole(null)}
           onMove={(withChildren) => {
             const { row, days } = moveWhole;
-            setMoveWhole(null);
-            void save({ kind: 'shift', target: row.kind as 'step' | 'goal', id: row.id, days, withChildren }, row.key);
+            setRescheduleError('');
+            return Promise.resolve(onReschedule?.({ kind: 'shift', target: row.kind as 'step' | 'goal', id: row.id, days, withChildren }));
           }}
         />
       )}

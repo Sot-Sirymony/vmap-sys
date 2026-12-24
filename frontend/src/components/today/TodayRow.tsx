@@ -16,9 +16,11 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Button } from '../common/Button';
+import { FormError } from '../common/FormError';
 import { Modal } from '../common/Modal';
 import { PriorityBadge } from '../common/PriorityBadge';
 import { TintedChip } from '../common/TintedChip';
+import { useDialogAction } from '../../hooks/useDialogAction';
 import { tr } from '../../i18n/translate';
 import { statusColors } from '../../theme';
 import type { DailyPlanItem } from '../../types/vision';
@@ -32,6 +34,8 @@ export type RowActions = {
   onDone: (item: DailyPlanItem) => void;
   onStart: (item: DailyPlanItem) => void;
   onMove: (item: DailyPlanItem, date: string) => void;
+  /** V94: the same move from the date dialog; it rejects with the reason, which the dialog shows. */
+  onMoveInDialog?: (item: DailyPlanItem, date: string) => Promise<void>;
   onBlocked: (item: DailyPlanItem) => void;
   onOpen: (item: DailyPlanItem) => void;
 };
@@ -69,7 +73,7 @@ type Choice = { key: string; label: string; run: () => void };
  */
 export function TodayRow({
   item, today, userName, done = false, busy = false, error, moveOnly = false, group, showWhy = true,
-  onDone, onStart, onMove, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp, onBreakDown, highlighted = false,
+  onDone, onStart, onMove, onMoveInDialog, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp, onBreakDown, highlighted = false,
 }: Readonly<Props>) {
   const phone = useMediaQuery('(max-width:599.95px)');
   const rowRef = useRef<HTMLLIElement>(null);
@@ -83,6 +87,7 @@ export function TodayRow({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [sheet, setSheet] = useState(false);
   const [picking, setPicking] = useState(false);
+  const dialog = useDialogAction();
   const [picked, setPicked] = useState(addDaysIso(today, 1));
   const late = !done && item.dueDate && item.dueDate < today ? lateText(item.dueDate, today) : '';
   const ownerShown = item.owner && userName && item.owner.trim().toLowerCase() !== userName.trim().toLowerCase();
@@ -106,6 +111,10 @@ export function TodayRow({
     ownerShown ? item.owner : '',
   ].filter(Boolean).join(' · ');
 
+  const closePicking = () => {
+    dialog.close();
+    setPicking(false);
+  };
   const close = () => {
     setAnchor(null);
     setSheet(false);
@@ -260,17 +269,17 @@ export function TodayRow({
         </List>
       </Drawer>
       {picking && (
-        <Modal title={tr('Move {title}', { title: item.title })} onClose={() => setPicking(false)}>
+        <Modal title={tr('Move {title}', { title: item.title })} locked={dialog.locked} onClose={closePicking}>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField type="date" size="small" label={tr('New date')} value={picked}
               onChange={(event) => setPicked(event.target.value)}
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: today } }} />
+            <FormError failure={dialog.failure} slow={dialog.slow} />
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-              <Button variant="secondary" onClick={() => setPicking(false)}>{tr('Cancel')}</Button>
-              <Button disabled={!picked} onClick={() => {
-                setPicking(false);
-                onMove(item, picked);
-              }}>{tr('Move')}</Button>
+              <Button variant="secondary" disabled={dialog.locked} onClick={closePicking}>{tr('Cancel')}</Button>
+              <Button disabled={dialog.running || !picked} onClick={() => {
+                void dialog.run(() => (onMoveInDialog ?? onMove)(item, picked), tr('That date could not be saved.')).then((moved) => moved && setPicking(false));
+              }}>{dialog.running ? tr('Moving...') : tr('Move')}</Button>
             </Stack>
           </Stack>
         </Modal>

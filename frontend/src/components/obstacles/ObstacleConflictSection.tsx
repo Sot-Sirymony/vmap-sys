@@ -4,6 +4,7 @@ import { tr } from '../../i18n/translate';
 import type { ExpectationAgreement } from '../../types/vision';
 import { CONFLICT_CHECKLIST_QUESTIONS, isConflictChecklistComplete } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
+import { Field } from '../common/Field';
 import { Textarea } from '../common/Textarea';
 import { ConflictHelp } from './ConflictHelp';
 import type { ObstacleForm } from './useObstacleForm';
@@ -28,40 +29,40 @@ export function ObstacleConflictSection({ form, token, obstacleId, releasing, on
     <div className="field-full diligence-checklist">
       <strong>{tr('Conflict worksheet')}</strong>
       <p>{tr('Optional, and never gates this obstacle\'s status — a way to work through what happened, not another required field.')}</p>
-      <label className="field-full">
+      <Field name="conflictIncident" className="field-full">
         {tr('What happened')}
         <Textarea value={text.conflictIncident} onChange={(event) => set('conflictIncident')(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="conflictCost" className="field-full">
         {tr('What it cost')}
         <Textarea value={text.conflictCost} onChange={(event) => set('conflictCost')(event.target.value)} />
         <span className="field-hint">{tr('Time, trust, an opportunity — whatever this actually cost.')}</span>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="conflictOtherPerspective" className="field-full">
         {tr('Their likely perspective')}
         <Textarea value={text.conflictOtherPerspective} onChange={(event) => set('conflictOtherPerspective')(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="conflictLesson" className="field-full">
         {tr('What\'s worth keeping from this')}
         <Textarea value={text.conflictLesson} onChange={(event) => set('conflictLesson')(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="conflictPrivateNote" className="field-full">
         {tr('Private note')} — <strong>{tr('never shared or exported')}</strong>
         <Textarea value={text.conflictPrivateNote} onChange={(event) => set('conflictPrivateNote')(event.target.value)} />
         <span className="field-hint">{tr('A space to work through your own reaction. It never appears in an Excel export, in any sheet.')}</span>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="conflictNextAction" className="field-full">
         {tr('One concrete next action')}
         <Textarea value={text.conflictNextAction} onChange={(event) => set('conflictNextAction')(event.target.value)} />
-      </label>
+      </Field>
       {token && (
         // V15 (AH-FR-40): help with the worksheet; the private reaction only when ticked.
         <ConflictHelp token={token} obstacleId={obstacleId} read={form.read} privateNote={text.conflictPrivateNote} apply={form.apply} />
       )}
-      <label className="field-full">
+      <Field name="conflictExpectation" className="field-full">
         {tr('What did you expect to happen — spoken or not?')}
         <Textarea value={text.conflictExpectation} onChange={(event) => set('conflictExpectation')(event.target.value)} />
-      </label>
+      </Field>
       <label className="field-full">
         {tr('Did the other person actually agree to this expectation?')}
         <ToggleButtonGroup size="small" exclusive value={form.expectationAgreed || null}
@@ -106,21 +107,21 @@ export function ObstacleConflictSection({ form, token, obstacleId, releasing, on
         </span>
       </div>
       <strong className="field-full">{tr('Mining criticism you received')}</strong>
-      <label className="field-full">
+      <Field name="criticismOverstated" className="field-full">
         {tr('Overstated — what was exaggerated or absolute, and can be set aside')}
         <Textarea value={text.criticismOverstated} onChange={(event) => set('criticismOverstated')(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="criticismDelivery" className="field-full">
         {tr('Delivery — what was about tone or timing, not substance')}
         <Textarea value={text.criticismDelivery} onChange={(event) => set('criticismDelivery')(event.target.value)} />
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="criticismSubstance" className="field-full">
         {tr('Substance — the one actionable truth worth keeping, if any')}
         <Textarea value={text.criticismSubstance} onChange={(event) => set('criticismSubstance')(event.target.value)} />
         <Button type="button" variant="secondary" disabled={!text.criticismSubstance.trim()} onClick={onTurnCriticismIntoTask}>
           {tr('Turn this into a task')}
         </Button>
-      </label>
+      </Field>
       {token && (
         <ConflictHelp token={token} obstacleId={obstacleId} read={form.read} privateNote={text.conflictPrivateNote} apply={form.apply} />
       )}

@@ -29,7 +29,7 @@ export function TomorrowPanel({ token, today, userName, onOpen }: Readonly<{
           {items.map((item) => (
             <TodayRow key={itemKey(item)} item={item} today={tomorrow} userName={userName} moveOnly
               busy={day.busy.has(itemKey(item))} error={day.rowErrors[itemKey(item)]}
-              onDone={day.complete} onStart={day.start} onMove={day.move} onBlocked={() => undefined} onOpen={onOpen} />
+              onDone={day.complete} onStart={day.start} onMove={day.move} onMoveInDialog={day.moveInDialog} onBlocked={() => undefined} onOpen={onOpen} />
           ))}
         </Box>
       )}

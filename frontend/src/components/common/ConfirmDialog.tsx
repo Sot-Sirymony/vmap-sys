@@ -4,30 +4,66 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogActions from '@mui/material/DialogActions';
 import { Button } from './Button';
+import { FormError } from './FormError';
+import { useDialogAction } from '../../hooks/useDialogAction';
 import { tr } from '../../i18n/translate';
 
 type ConfirmDialogProps = {
   title: string;
   message: string;
   confirmLabel: string;
-  onConfirm: () => void;
+  /**
+   * V94 (FR-94-24, FR-94-25): return the promise of a server call. The dialog
+   * then waits, closes itself (`onClose`) when the call worked, and shows the
+   * reason and stays open when it was refused. A handler that returns nothing
+   * closes the dialog itself, as before.
+   */
+  onConfirm: () => void | Promise<unknown>;
   onClose: () => void;
   /** Style the confirm button as a destructive (red) action. */
   danger?: boolean;
   /** The label of the button that closes without acting; "Cancel" when left out. */
   cancelLabel?: string;
+  /** V94: the confirm button while the action runs, such as "Archiving...". */
+  busyLabel?: string;
+  /** V94 (FR-94-28): the confirm button after a failure; the same label when left out. */
+  retryLabel?: string;
 };
 
-export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, danger = false, cancelLabel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, danger = false, cancelLabel, busyLabel, retryLabel }: ConfirmDialogProps) {
+  const action = useDialogAction({ keepsText: false });
+  const { running, locked, slow, failure } = action;
+
+  async function confirm() {
+    let waits = false;
+    const done = await action.run(() => {
+      const answer = onConfirm();
+      waits = answer instanceof Promise;
+      return answer;
+    }, tr('This could not be done. Try again.'));
+    if (done && waits) {
+      onClose();
+    }
+  }
+
+  function close() {
+    action.close();
+    onClose();
+  }
+
+  const readyLabel = failure && retryLabel ? retryLabel : confirmLabel;
   return (
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open onClose={locked ? undefined : close} maxWidth="xs" fullWidth>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{message}</DialogContentText>
       </DialogContent>
+      <div className="dialog-error"><FormError failure={failure} slow={slow} /></div>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button type="button" variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button>
-        <Button type="button" variant="secondary" onClick={onClose}>{cancelLabel ?? tr('Cancel')}</Button>
+        <Button type="button" variant={danger ? 'danger' : 'primary'} disabled={running} onClick={() => void confirm()}>
+          {running ? busyLabel ?? tr('Working...') : readyLabel}
+        </Button>
+        <Button type="button" variant="secondary" disabled={locked} onClick={close}>{cancelLabel ?? tr('Cancel')}</Button>
       </DialogActions>
     </Dialog>
   );

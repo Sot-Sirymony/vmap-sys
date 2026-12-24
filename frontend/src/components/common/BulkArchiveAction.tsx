@@ -1,94 +1,132 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 import { tr } from '../../i18n/translate';
+import { bulkFailure, type BulkResult } from '../../utils/bulkResult';
+
+type BulkItem = { id: number; archived: boolean; code?: string; title?: string; name?: string; subject?: string | null; reviewType?: string };
 
 type BulkArchiveActionProps = {
   selectedIds: Set<number>;
+  /** V94 (FR-94-28): called with the selection left over: the records that worked are no longer selected. */
+  onSelectionChange: (selectedIds: Set<number>) => void;
   /** The rows currently loaded, used to tell which selected rows are archived. */
-  items: { id: number; archived: boolean }[];
+  items: BulkItem[];
   /** Plural entity name for the confirmation text, e.g. "goals". */
   entityLabel: string;
-  onArchive: (ids: number[]) => Promise<void>;
-  onRestore?: (ids: number[]) => Promise<void>;
-  onDeletePermanently?: (ids: number[]) => Promise<void>;
+  onArchive: (ids: number[]) => Promise<BulkResult>;
+  onRestore?: (ids: number[]) => Promise<BulkResult>;
+  onDeletePermanently?: (ids: number[]) => Promise<BulkResult>;
 };
 
 type PendingAction = 'archive' | 'restore' | 'delete';
+
+/** One confirmed bulk action, from its question to the last record. */
+type Run = {
+  action: PendingAction;
+  total: number;
+  /** The records still to do; after a part failure, only the ones that failed. */
+  left: number[];
+  /** Kept from the start, because a record that worked leaves the list. */
+  names: Map<number, string>;
+};
+
+function nameOf(item: BulkItem) {
+  return [item.code, item.title ?? item.name ?? item.subject].filter(Boolean).join(' · ') || `#${item.id}`;
+}
 
 /**
  * Archive-lifecycle buttons for a DataTable selection toolbar. Active rows in
  * the selection can be archived (a soft delete); archived rows (visible with
  * "Show archived") can be restored or permanently deleted. Each button acts
  * only on the part of the selection it applies to, so a mixed selection is safe.
+ *
+ * V94 (FR-94-27 to FR-94-30): the question stays open until every record is
+ * answered. When some fail it says how many worked, lists the rest with the
+ * reason, and Try again repeats only those.
  */
-export function BulkArchiveAction({ selectedIds, items, entityLabel, onArchive, onRestore, onDeletePermanently }: BulkArchiveActionProps) {
-  const [confirming, setConfirming] = useState<PendingAction | null>(null);
-  const [running, setRunning] = useState<PendingAction | null>(null);
+export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entityLabel, onArchive, onRestore, onDeletePermanently }: BulkArchiveActionProps) {
+  const [run, setRun] = useState<Run | null>(null);
+  const [failed, setFailed] = useState(false);
+  // The selection when an answer arrives, not when the question was asked.
+  const selection = useRef(selectedIds);
+  selection.current = selectedIds;
 
   const selectedRows = items.filter((item) => selectedIds.has(item.id));
-  const activeIds = selectedRows.filter((item) => !item.archived).map((item) => item.id);
-  const archivedIds = selectedRows.filter((item) => item.archived).map((item) => item.id);
+  const activeRows = selectedRows.filter((item) => !item.archived);
+  const archivedRows = selectedRows.filter((item) => item.archived);
 
-  async function handleConfirm(action: PendingAction) {
-    setConfirming(null);
-    setRunning(action);
-    try {
-      if (action === 'archive') {
-        await onArchive(activeIds);
-      } else if (action === 'restore') {
-        await onRestore?.(archivedIds);
-      } else {
-        await onDeletePermanently?.(archivedIds);
-      }
-    } finally {
-      setRunning(null);
+  function ask(action: PendingAction, rows: BulkItem[]) {
+    setFailed(false);
+    setRun({ action, total: rows.length, left: rows.map((item) => item.id), names: new Map(rows.map((item) => [item.id, nameOf(item)])) });
+  }
+
+  async function confirm({ action, total, left, names }: Run) {
+    const send = { archive: onArchive, restore: onRestore, delete: onDeletePermanently }[action];
+    const result = await send?.(left) ?? { done: left, failed: [] };
+    const worked = new Set(result.done);
+    onSelectionChange(new Set([...selection.current].filter((id) => !worked.has(id))));
+    if (result.failed.length > 0) {
+      setRun({ action, total, left: result.failed.map(({ id }) => id), names });
+      setFailed(true);
+      const counts = { done: total - result.failed.length, total };
+      const summary = {
+        archive: tr('{done} of {total} archived.', counts),
+        restore: tr('{done} of {total} restored.', counts),
+        delete: tr('{done} of {total} deleted.', counts),
+      }[action];
+      throw bulkFailure(summary, result.failed, (id) => names.get(id) ?? '');
     }
   }
 
-  const dialogs: Record<PendingAction, { title: string; message: string; confirmLabel: string; danger: boolean }> = {
-    archive: {
+  const dialogs: Record<PendingAction, (count: number) => { title: string; message: string; confirmLabel: string; busyLabel: string; danger: boolean }> = {
+    archive: (count) => ({
       title: tr('Archive selected'),
-      message: tr('Archive {count} {items}? They can be restored later with "Show archived".', { count: activeIds.length, items: tr(entityLabel) }),
+      message: tr('Archive {count} {items}? They can be restored later with "Show archived".', { count, items: tr(entityLabel) }),
       confirmLabel: tr('Archive'),
+      busyLabel: tr('Archiving...'),
       danger: true,
-    },
-    restore: {
+    }),
+    restore: (count) => ({
       title: tr('Restore selected'),
-      message: tr('Restore {count} archived {items}?', { count: archivedIds.length, items: tr(entityLabel) }),
+      message: tr('Restore {count} archived {items}?', { count, items: tr(entityLabel) }),
       confirmLabel: tr('Restore'),
+      busyLabel: tr('Restoring...'),
       danger: false,
-    },
-    delete: {
+    }),
+    delete: (count) => ({
       title: tr('Delete permanently'),
-      message: tr('Permanently delete {count} archived {items} and everything under them? This cannot be undone.', { count: archivedIds.length, items: tr(entityLabel) }),
+      message: tr('Permanently delete {count} archived {items} and everything under them? This cannot be undone.', { count, items: tr(entityLabel) }),
       confirmLabel: tr('Delete permanently'),
+      busyLabel: tr('Deleting...'),
       danger: true,
-    },
+    }),
   };
 
   return (
     <>
-      {activeIds.length > 0 && (
-        <Button type="button" variant="danger" disabled={running !== null} onClick={() => setConfirming('archive')}>
-          {running === 'archive' ? tr('Archiving...') : tr('Archive selected ({count})', { count: activeIds.length })}
+      {activeRows.length > 0 && (
+        <Button type="button" variant="danger" onClick={() => ask('archive', activeRows)}>
+          {tr('Archive selected ({count})', { count: activeRows.length })}
         </Button>
       )}
-      {onRestore && archivedIds.length > 0 && (
-        <Button type="button" variant="secondary" disabled={running !== null} onClick={() => setConfirming('restore')}>
-          {running === 'restore' ? tr('Restoring...') : tr('Restore selected ({count})', { count: archivedIds.length })}
+      {onRestore && archivedRows.length > 0 && (
+        <Button type="button" variant="secondary" onClick={() => ask('restore', archivedRows)}>
+          {tr('Restore selected ({count})', { count: archivedRows.length })}
         </Button>
       )}
-      {onDeletePermanently && archivedIds.length > 0 && (
-        <Button type="button" variant="danger" disabled={running !== null} onClick={() => setConfirming('delete')}>
-          {running === 'delete' ? tr('Deleting...') : tr('Delete permanently ({count})', { count: archivedIds.length })}
+      {onDeletePermanently && archivedRows.length > 0 && (
+        <Button type="button" variant="danger" onClick={() => ask('delete', archivedRows)}>
+          {tr('Delete permanently ({count})', { count: archivedRows.length })}
         </Button>
       )}
-      {confirming && (
+      {run && (
         <ConfirmDialog
-          {...dialogs[confirming]}
-          onConfirm={() => void handleConfirm(confirming)}
-          onClose={() => setConfirming(null)}
+          {...dialogs[run.action](run.total)}
+          retryLabel={tr('Try again')}
+          cancelLabel={failed ? tr('Close') : undefined}
+          onConfirm={() => confirm(run)}
+          onClose={() => setRun(null)}
         />
       )}
     </>

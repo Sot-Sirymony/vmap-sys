@@ -1,5 +1,4 @@
 import { FormEvent, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -7,8 +6,10 @@ import { updateStepPath } from '../../api/growthApi';
 import { useI18n } from '../../i18n/I18nContext';
 import type { VisionStep } from '../../types/vision';
 import { mondayOf } from '../../utils/growthContent';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 /**
  * V66 (GS-FR-06, GS-FR-07, BR-07): a step's backup path, the sign that says
@@ -26,7 +27,7 @@ export function StepPathDialog({ token, step, onSaved, onClose }: {
   const [switchTrigger, setSwitchTrigger] = useState(step.switchTrigger ?? '');
   const [activePath, setActivePath] = useState<'MAIN' | 'BACKUP'>(step.activePath === 'BACKUP' ? 'BACKUP' : 'MAIN');
   const [plannedWeek, setPlannedWeek] = useState(step.plannedWeek ?? '');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [saving, setSaving] = useState(false);
 
   async function save(event: FormEvent) {
@@ -43,7 +44,7 @@ export function StepPathDialog({ token, step, onSaved, onClose }: {
       onSaved();
       onClose();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('Unable to save.'));
+      setError(toFailure(failure, t('Unable to save.')));
     } finally {
       setSaving(false);
     }
@@ -66,7 +67,7 @@ export function StepPathDialog({ token, step, onSaved, onClose }: {
         <TextField type="date" label={t('Planned week')} value={plannedWeek}
           helperText={t('Any day of the week; it is saved as that week\'s Monday.')}
           onChange={(event) => setPlannedWeek(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-        {error && <Alert severity="error">{error}</Alert>}
+        <FormError failure={error} />
         <Stack direction="row" spacing={1}>
           <Button type="submit" disabled={saving}>{t('Save')}</Button>
           <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>

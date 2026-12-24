@@ -13,6 +13,7 @@ import { listVisionAreas } from '../../api/visionAreaApi';
 import { tr } from '../../i18n/translate';
 import type { MonthlySummary } from '../../types/growth';
 import type { Dream, Goal, Review, ReviewPeriod, VisionArea } from '../../types/vision';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Disclosure } from '../common/Disclosure';
@@ -28,6 +29,7 @@ import {
 } from './monthlyReviewModel';
 import { GoDeeperSection } from './WeeklyReviewSections';
 import { diligenceComplete, isLive, localToday } from './weeklyReviewModel';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 type Props = {
   token: string;
@@ -67,7 +69,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
   const [candidates, setCandidates] = useState<StreamlineCandidate[] | null>(null);
   const [answers, setAnswers] = useState<MonthlyAnswers | null>(null);
   const [loadError, setLoadError] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -152,7 +154,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
       }
     } catch (failure) {
       // The refusal is shown here and every answer stays as typed.
-      setError(failure instanceof Error ? tr(failure.message) : tr('The review could not be saved. Try again.'));
+      setError(toFailure(failure, tr('The review could not be saved. Try again.')));
     } finally {
       setSaving(false);
     }
@@ -198,6 +200,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
   } else if (ready) {
     footer = (
       <>
+        <FormError failure={error} />
         {section > 0 && <Button variant="text" onClick={() => setSection(section - 1)} disabled={saving}>{tr('Back')}</Button>}
         {(draft || reviewId === null) && (
           <Button variant="secondary" onClick={() => void save(false)} disabled={saving}>{tr('Save and finish later')}</Button>
@@ -268,7 +271,6 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
             {section === 1 && <WhatIsMissingSection period={period} answers={answers} update={update} live={live} />}
             {section === 2 && <StreamlineSection answers={answers} update={update} candidates={candidates} />}
             {section === 3 && <GoDeeperSection token={token} reviewId={reviewId} answers={answers} update={update} />}
-            {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         )}
       </Modal>

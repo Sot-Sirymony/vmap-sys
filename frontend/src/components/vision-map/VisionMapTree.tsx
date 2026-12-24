@@ -291,6 +291,12 @@ export function VisionMapTree({
     return byId[row.kind].get(idOf(row.key))?.title ?? '';
   }
 
+  /** V94: a row's code and title, for a list of rows that could not be changed. */
+  function rowName({ kind, id }: { kind: RowKind; id: number }): string {
+    const record = kind === 'dream' ? dream : byId[kind].get(id);
+    return record ? `${record.code} · ${record.title}` : '';
+  }
+
   function archivedOf(row: { key: string; kind: RowKind }): boolean {
     if (row.kind === 'dream') return dream.archived;
     return byId[row.kind].get(idOf(row.key))?.archived ?? false;
@@ -614,9 +620,9 @@ export function VisionMapTree({
           {progressCell('task', task.id, task.title, Number(task.progressPercent), null, task.archived || isPhone)}
           <RowActionsMenu
             onEdit={() => openEdit('task', task.id)}
-            onArchive={() => void mutations.archive('task', task.id)}
+            onArchive={() => mutations.archive('task', task.id)}
             onRestore={() => void mutations.restore('task', task.id)}
-            onDeletePermanently={() => void mutations.remove('task', task.id)}
+            onDeletePermanently={() => mutations.remove('task', task.id)}
             archived={task.archived}
             extraActions={[
               ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpTask(task) }] : []),
@@ -664,9 +670,9 @@ export function VisionMapTree({
             childCount(allTasks.filter((item) => !item.archived).length, tr('1 task'), '{count} tasks'), step.archived, step.progressCustom)}
           <RowActionsMenu
             onEdit={() => openEdit('step', step.id)}
-            onArchive={() => void mutations.archive('step', step.id)}
+            onArchive={() => mutations.archive('step', step.id)}
             onRestore={() => void mutations.restore('step', step.id)}
-            onDeletePermanently={() => void mutations.remove('step', step.id)}
+            onDeletePermanently={() => mutations.remove('step', step.id)}
             archived={step.archived}
             confirmArchive={() => archiveMessage('step', step)}
             extraActions={step.archived ? [] : [
@@ -729,9 +735,9 @@ export function VisionMapTree({
             childCount(allSteps.filter((item) => !item.archived).length, tr('1 step'), '{count} steps'), goal.archived, goal.progressCustom)}
           <RowActionsMenu
             onEdit={() => openEdit('goal', goal.id)}
-            onArchive={() => void mutations.archive('goal', goal.id)}
+            onArchive={() => mutations.archive('goal', goal.id)}
             onRestore={() => void mutations.restore('goal', goal.id)}
-            onDeletePermanently={() => void mutations.remove('goal', goal.id)}
+            onDeletePermanently={() => mutations.remove('goal', goal.id)}
             archived={goal.archived}
             confirmArchive={() => archiveMessage('goal', goal)}
             // V27 SR-FR-11: trim this goal's steps and tasks.
@@ -811,11 +817,7 @@ export function VisionMapTree({
       )}
       {pendingTaskMove && (
         <WhatChangedDialog taskTitle={pendingTaskMove.task.title} onCancel={() => setPendingTaskMove(null)}
-          onSubmit={(note) => {
-            const move = pendingTaskMove;
-            setPendingTaskMove(null);
-            void mutations.applyStatus('task', move.task.id, move.status, note);
-          }} />
+          onSubmit={(note) => mutations.leaveBlocked(pendingTaskMove.task.id, pendingTaskMove.status, note).then(() => setPendingTaskMove(null))} />
       )}
       {gapSourceStep && (
         <GapStepDialog token={token} source={{ kind: 'step', step: gapSourceStep }} goals={goals} ownerName={user?.fullName ?? ''}
@@ -844,6 +846,7 @@ export function VisionMapTree({
           if (sheet) void mutations.moveTo(sheet.kind, sheet.id, target.id, target.label);
         }} />
       <TreeSelectionBar token={token} selected={selected} setSelected={setSelected} rowArchived={rowArchived} steps={steps} tasks={tasks}
+        nameOf={rowName}
         selectMode={selectMode} onLeaveSelect={toggleSelect} onDataChange={onDataChange} onDreamPermanentlyDeleted={onDreamPermanentlyDeleted}
         onError={setError} />
       <div
@@ -893,9 +896,9 @@ export function VisionMapTree({
               childCount(activeGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
             <RowActionsMenu
               onEdit={() => openDreamEdit()}
-              onArchive={() => void mutations.archive('dream', dream.id)}
+              onArchive={() => mutations.archive('dream', dream.id)}
               onRestore={() => void mutations.restore('dream', dream.id)}
-              onDeletePermanently={() => void mutations.remove('dream', dream.id)}
+              onDeletePermanently={() => mutations.remove('dream', dream.id)}
               archived={dream.archived}
               confirmArchive={() => archiveMessage('dream', dream)}
               label={tr('Dream actions')}

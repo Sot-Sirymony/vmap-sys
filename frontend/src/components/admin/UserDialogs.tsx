@@ -4,8 +4,8 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
-import { ErrorMessage } from '../common/ErrorMessage';
 import { Modal } from '../common/Modal';
 import { tr } from '../../i18n/translate';
 import type {
@@ -127,7 +127,7 @@ export function AddUserDialog({ roles, cohorts, onSave, onClose }: Readonly<{
             </Alert>
           )}
           {cohorts && <CohortSelect cohorts={cohorts} value={cohortId} onChange={setCohortId} />}
-          {error && <ErrorMessage message={error} />}
+          <FormError failure={error} />
           <DialogButtons busy={busy} label={tr('Send invitation')} onCancel={onClose}
             disabled={!fullName.trim() || !email.trim()} />
         </Stack>
@@ -165,7 +165,7 @@ export function EditUserDialog({ account, cohorts, onSave, onClose }: Readonly<{
           <TextField label={tr('Email')} value={account.email} disabled fullWidth
             helperText={tr('The email is how the person signs in, so it cannot be changed here.')} />
           {options && <CohortSelect cohorts={options} value={cohortId} onChange={setCohortId} />}
-          {error && <ErrorMessage message={error} />}
+          <FormError failure={error} />
           <DialogButtons busy={busy} label={tr('Save')} onCancel={onClose} disabled={!fullName.trim()} />
         </Stack>
       </form>
@@ -231,7 +231,7 @@ export function ChangeRoleDialog({ detail, roles, coaches, onSave, onClose }: Re
             </Stack>
           )}
           <ReasonField value={reason} onChange={setReason} />
-          {error && <ErrorMessage message={error} />}
+          <FormError failure={error} />
           <DialogButtons busy={busy} label={tr('Change role')} onCancel={onClose} disabled={!role || !reasonOk(reason)} />
         </Stack>
       </form>
@@ -262,7 +262,7 @@ export function ReasonDialog({ title, text, actionLabel, danger, onSave, onClose
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2">{text}</Typography>
           <ReasonField value={reason} onChange={setReason} />
-          {error && <ErrorMessage message={error} />}
+          <FormError failure={error} />
           <DialogButtons busy={busy} label={actionLabel} variant={danger ? 'danger' : 'primary'}
             onCancel={onClose} disabled={!reasonOk(reason)} />
         </Stack>
@@ -346,7 +346,7 @@ export function DeleteUserDialog({ detail, onSave, onClose }: Readonly<{
           <TextField label={tr('Type {email} to confirm', { email: account.email })} value={confirmEmail}
             onChange={(event) => setConfirmEmail(event.target.value)} fullWidth required autoComplete="off" />
           <ReasonField value={reason} onChange={setReason} />
-          {error && <ErrorMessage message={error} />}
+          <FormError failure={error} />
           <DialogButtons busy={busy} label={tr('Delete permanently')} variant="danger" onCancel={onClose}
             disabled={!matches || !reasonOk(reason)} />
         </Stack>

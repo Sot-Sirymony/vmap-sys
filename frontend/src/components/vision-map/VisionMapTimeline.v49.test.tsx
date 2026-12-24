@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import type { DateChange } from '../../hooks/useTimelineReschedule';
 import type { TimelineKind } from '../../utils/timeline';
 import { aDream, aGoal, aStep, aTask } from '../../test/builders';
+import { expectErrorInDialog } from '../../test/dialogErrors';
 import { renderPage } from '../../test/render';
 import { buildDreamTimeline, toDay } from '../../utils/timeline';
 import { TimelineView, VisionMapTimeline } from './VisionMapTimeline';
@@ -220,6 +221,21 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(within(await screen.findByRole('dialog')).getByText('Move Prepare a concept note and its 2 step(s) and 2 task(s) 10 day(s) later?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onReschedule).toHaveBeenCalledTimes(3);
+  });
+
+  it('V94: says in the question why a whole move was refused, and does not close it', async () => {
+    stubPointerEvent();
+    const { onReschedule, region } = renderTimeline();
+    onReschedule.mockRejectedValueOnce(new Error('A step cannot end after its goal.'));
+    await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
+    const bar = region().getByRole('button', { name: /^Step S-001 Search literature/ });
+    fireEvent.pointerDown(bar, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(bar, { clientX: 160, pointerId: 1 });
+    fireEvent.pointerUp(bar, { clientX: 160, pointerId: 1 });
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Move all' }));
+    const refused = await expectErrorInDialog('A step cannot end after its goal.');
+    await userEvent.click(refused.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('remembers each dream’s zoom, quick filters and Table in this browser (FR-49-13)', async () => {

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -9,6 +8,7 @@ import TextField from '@mui/material/TextField';
 import { listDreams, updateDream } from '../../api/dreamApi';
 import { useI18n } from '../../i18n/I18nContext';
 import type { DreamRequest } from '../../types/vision';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 
@@ -57,7 +57,6 @@ export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: s
       <DialogTitle id="edit-dream-title">{t('Edit the dream')}</DialogTitle>
       <DialogContent>
         {!request && !error && <Loading />}
-        {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
         {request && (
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField required label={t('Dream')} value={request.title}
@@ -72,6 +71,7 @@ export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: s
           </Stack>
         )}
       </DialogContent>
+      <div className="dialog-error"><FormError failure={error} /></div>
       <DialogActions>
         <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
         <Button disabled={!request || !request.title.trim() || saving} onClick={() => void save()}>{saving ? t('Saving...') : t('Save')}</Button>

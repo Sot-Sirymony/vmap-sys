@@ -10,10 +10,11 @@ import { listAdminUsers } from '../../api/adminUsersApi';
 import { listCohorts } from '../../api/cohortApi';
 import { tr } from '../../i18n/translate';
 import type { AdminUserSummary, CohortCoachChange, PermissionInfo, RoleInfo, RoleInput } from '../../types/admin';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
-import { ErrorMessage } from '../common/ErrorMessage';
 import { Modal } from '../common/Modal';
 import { MAX_REASON, MIN_REASON } from './UserDialogs';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 /** Mirrors the server (UM-FR-03): a permission brings the ones it needs. */
 const NEEDS: Record<string, string[]> = {
@@ -69,7 +70,7 @@ export function RoleEditor({ token, role, roles, catalogue, onSave, onClose }: R
   const [selected, setSelected] = useState<string[]>(withNeeded(role?.permissions ?? [], catalogue));
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [affected, setAffected] = useState<AffectedCohort[]>([]);
   const [coaches, setCoaches] = useState<AdminUserSummary[]>([]);
   const [handover, setHandover] = useState<Record<number, number | null>>({});
@@ -124,7 +125,7 @@ export function RoleEditor({ token, role, roles, catalogue, onSave, onClose }: R
       await onSave({ name: name.trim(), description: description.trim(), permissions: selected, reason: reason.trim(), cohortChanges });
     } catch (caught) {
       if (!(caught instanceof Error && caught.name === 'StepUpCancelled')) {
-        setError(caught instanceof Error ? caught.message : tr('Could not save the role.'));
+        setError(toFailure(caught, tr('Could not save the role.')));
       }
     } finally {
       setBusy(false);
@@ -195,7 +196,7 @@ export function RoleEditor({ token, role, roles, catalogue, onSave, onClose }: R
           <TextField label={tr('Reason')} value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2}
             required fullWidth slotProps={{ htmlInput: { maxLength: MAX_REASON } }}
             helperText={tr('{min} to {max} characters. Kept in the security log.', { min: MIN_REASON, max: MAX_REASON })} />
-          {error && <ErrorMessage message={error} />}
+          <FormError failure={error} />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr('Cancel')}</Button>
             <Button type="submit" disabled={busy || name.trim().length < 3 || reason.trim().length < MIN_REASON || (Boolean(role) && !change && name === role?.name && description === (role?.description ?? ''))}>
@@ -219,7 +220,7 @@ export function DeleteRoleDialog({ role, roles, onSave, onClose }: Readonly<{
   const [moveTo, setMoveTo] = useState(role.holders > 0 ? 'USER' : '');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -229,7 +230,7 @@ export function DeleteRoleDialog({ role, roles, onSave, onClose }: Readonly<{
       await onSave(reason.trim(), role.holders > 0 ? moveTo : undefined);
     } catch (caught) {
       if (!(caught instanceof Error && caught.name === 'StepUpCancelled')) {
-        setError(caught instanceof Error ? caught.message : tr('Could not delete the role.'));
+        setError(toFailure(caught, tr('Could not delete the role.')));
       }
     } finally {
       setBusy(false);
@@ -255,7 +256,7 @@ export function DeleteRoleDialog({ role, roles, onSave, onClose }: Readonly<{
           <TextField label={tr('Reason')} value={reason} onChange={(event) => setReason(event.target.value)} multiline minRows={2}
             required fullWidth slotProps={{ htmlInput: { maxLength: MAX_REASON } }}
             helperText={tr('{min} to {max} characters. Kept in the security log.', { min: MIN_REASON, max: MAX_REASON })} />
-          {error && <ErrorMessage message={error} />}
+          <FormError failure={error} />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr('Cancel')}</Button>
             <Button type="submit" variant="danger" disabled={busy || reason.trim().length < MIN_REASON}>

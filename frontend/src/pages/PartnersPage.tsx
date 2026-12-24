@@ -20,9 +20,9 @@ import CardHeader from '@mui/material/CardHeader';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
@@ -47,6 +47,7 @@ import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest,
 import { partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { personHelpStatus } from '../components/who-can-help/personHelpStatus';
 import { tr } from '../i18n/translate';
+import { fieldFailure } from '../utils/formErrors';
 import { SectionShell } from '../components/who-can-help/SectionShell';
 
 /**
@@ -237,7 +238,9 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (form.showIntegrityChecklist && form.flagged && !form.values.riskOverrideNote.trim()) {
-      crud.setError(tr('This partner has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.'));
+      crud.form.setFailure(fieldFailure({
+        riskOverrideNote: tr('This partner has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.'),
+      }));
       return false;
     }
     const success = await crud.save(form.toRequest());
@@ -286,9 +289,9 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     return (
       <RowActionsMenu
         onEdit={() => startEdit(partner)}
-        onArchive={() => void crud.archive(partner.id)}
+        onArchive={() => crud.archive(partner.id)}
         onRestore={() => void crud.restore(partner.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(partner.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(partner.id)}
         archived={partner.archived}
         extraActions={[
           { label: tr('View details'), onClick: () => navigate(`/partners/${partner.id}`) },
@@ -376,7 +379,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         createLabel={tr('Add partner')}
         createTitle={tr('Add partner')}
         editTitle={tr('Edit partner')}
-        saving={crud.saving}
+        form={crud.form}
         creating={createOpen}
         onCreatingChange={setCreateOpen}
         hideTrigger
@@ -386,7 +389,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         <PartnerFormFields key={crud.editingId ?? 'new'} form={form} visionAreas={visionAreas} dreams={dreams} goals={goals} steps={steps} tasks={tasks} />
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
           { key: 'total', label: crud.items.length === 1 ? 'partner' : 'partners', count: crud.items.length },
@@ -508,20 +511,12 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
             actions: (
               <BulkArchiveAction
                 selectedIds={selectedIds}
+                onSelectionChange={setSelectedIds}
                 items={crud.items}
                 entityLabel={tr('partner(s)')}
-                onArchive={async (ids) => {
-                  await crud.archiveMany(ids);
-                  setSelectedIds(new Set());
-                }}
-                onRestore={async (ids) => {
-                  await crud.restoreMany(ids);
-                  setSelectedIds(new Set());
-                }}
-                onDeletePermanently={async (ids) => {
-                  await crud.permanentlyDeleteMany(ids);
-                  setSelectedIds(new Set());
-                }}
+                onArchive={crud.archiveMany}
+                onRestore={crud.restoreMany}
+                onDeletePermanently={crud.permanentlyDeleteMany}
               />
             ),
           }}

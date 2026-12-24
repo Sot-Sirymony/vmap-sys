@@ -9,6 +9,8 @@ import { RowActionsMenu } from './RowActionsMenu';
 describe('QuickAddRow', () => {
   const parents = [{ value: '1', label: 'Search literature' }, { value: '2', label: 'Write rationale' }];
 
+  const idle = { running: false, locked: false, slow: false, failure: null, setFailure: vi.fn(), run: vi.fn(), reset: vi.fn(), close: vi.fn() };
+
   function Harness({ onAdd, withDueDate = false }: { onAdd: (title: string, dueDate?: string) => Promise<void>; withDueDate?: boolean }) {
     const [parent, setParent] = useState('');
     return (
@@ -100,10 +102,12 @@ describe('RowActionsMenu', () => {
 });
 
 describe('CrudModalForm', () => {
+  const idle = { running: false, locked: false, slow: false, failure: null, setFailure: vi.fn(), run: vi.fn(), reset: vi.fn(), close: vi.fn() };
+
   function Harness({ save = vi.fn().mockResolvedValue(true), editing = false, onCancelEdit = vi.fn() }) {
     const [title, setTitle] = useState('');
     return (
-      <CrudModalForm editing={editing} createLabel="Create goal" editTitle="Edit goal" saving={false}
+      <CrudModalForm editing={editing} createLabel="Create goal" editTitle="Edit goal" form={idle}
         onSubmit={(event: FormEvent) => { event.preventDefault(); return save(title); }} onCancelEdit={onCancelEdit}>
         <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} data-autofocus /></label>
       </CrudModalForm>

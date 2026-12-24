@@ -28,6 +28,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
+import { FormError } from '../components/common/FormError';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
 import { ReportIssueModal } from '../components/common/ReportIssueModal';
@@ -39,6 +40,7 @@ import type { IssueReport, IssueReportStatus } from '../types/vision';
 import { issueReportStatusLabels, reportTypeLabels, severityLabels } from '../utils/enumLabels';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
+import { askServer } from '../utils/formErrors';
 import { can } from '../utils/permissions';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -73,7 +75,7 @@ export function IssueReportsPage() {
 
   const [detail, setDetail] = useState<IssueReport | null>(null);
   const [triageTarget, setTriageTarget] = useState<IssueReport | null>(null);
-  const [confirm, setConfirm] = useState<{ message: string; danger?: boolean; onConfirm: () => void } | null>(null);
+  const [confirm, setConfirm] = useState<{ message: string; danger?: boolean; onConfirm: () => Promise<void> } | null>(null);
 
   const reload = useCallback(() => {
     if (!token) {
@@ -95,6 +97,14 @@ export function IssueReportsPage() {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  /** V94: a question about one report; a refusal is thrown for the question to show. */
+  async function runAsked(request: (token: string, id: number) => Promise<unknown>, report: IssueReport, message: string) {
+    if (!token) return;
+    await askServer(() => request(token, report.id), tr('Action failed.'), { onGone: reload });
+    showToast(message);
+    reload();
+  }
 
   async function runAction(action: Promise<unknown>, message: string) {
     try {
@@ -163,13 +173,13 @@ export function IssueReportsPage() {
           onTriage={() => setTriageTarget(report)}
           onArchive={() => setConfirm({
             message: tr('Archive this report? You can bring it back later with the archive filter.'),
-            onConfirm: () => void runAction(archiveIssueReport(token!, report.id), 'Archived.'),
+            onConfirm: () => runAsked(archiveIssueReport, report, 'Archived.'),
           })}
           onRestore={() => void runAction(restoreIssueReport(token!, report.id), 'Restored.')}
           onDelete={() => setConfirm({
             message: tr('Permanently delete this report? This cannot be undone.'),
             danger: true,
-            onConfirm: () => void runAction(permanentlyDeleteIssueReport(token!, report.id), 'Deleted.'),
+            onConfirm: () => runAsked(permanentlyDeleteIssueReport, report, 'Deleted.'),
           })}
         />
       ),
@@ -253,7 +263,7 @@ export function IssueReportsPage() {
           message={confirm.message}
           confirmLabel={tr('Confirm')}
           danger={confirm.danger}
-          onConfirm={() => { const run = confirm.onConfirm; setConfirm(null); run(); }}
+          onConfirm={confirm.onConfirm}
           onClose={() => setConfirm(null)}
         />
       )}
@@ -355,7 +365,6 @@ function TriageModal({ report, onClose, onSaved }: { report: IssueReport; onClos
   return (
     <Modal title={tr('Triage {code}', { code: report.code })} onClose={onClose}>
       <form className="form-grid" onSubmit={handleSubmit}>
-        {error && <ErrorMessage message={error} />}
         <label>
           {tr('Status')}
           <FormControl fullWidth size="small">
@@ -381,6 +390,7 @@ function TriageModal({ report, onClose, onSaved }: { report: IssueReport; onClos
             <span className="field-hint">{tr('A resolved bug must record how it was resolved.')}</span>
           )}
         </label>
+        <FormError failure={error} />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }} className="field-full">
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
           <Button type="submit" disabled={saving}>{saving ? tr('Saving…') : tr('Save')}</Button>
