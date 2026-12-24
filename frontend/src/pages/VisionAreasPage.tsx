@@ -439,7 +439,7 @@ export function VisionAreasPage() {
       ) : waitingForNumbers ? (
         <Loading variant="table" />
       ) : viewMode === 'list' ? (
-        <Card>
+        <Card className="area-table">
           <CardContent>
             <DataTable
               storageKey="vision-areas"

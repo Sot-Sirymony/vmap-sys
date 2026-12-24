@@ -4327,9 +4327,16 @@ button:focus-visible,
 }
 
 /* V95 Vision Areas table: the vision statement and the goal count under a cell's first line. */
+/* Ten columns: tighter cells, so progress and dates are in view at 1,280px (D-95-3). */
+@media (min-width: 600px) {
+  .area-table .data-table .MuiTableCell-root {
+    padding-inline: 5px;
+  }
+}
+
 .area-statement {
   display: block;
-  max-width: 260px;
+  max-width: clamp(170px, calc(100vw - 1110px), 420px);
   margin-top: 2px;
   overflow: hidden;
   font-size: var(--font-caption);
@@ -4347,11 +4354,15 @@ button:focus-visible,
   white-space: nowrap;
 }
 
+.area-cell-note a {
+  color: var(--primary);
+}
+
 .area-progress {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 96px;
+  min-width: 80px;
   font-size: var(--font-meta);
 }
 

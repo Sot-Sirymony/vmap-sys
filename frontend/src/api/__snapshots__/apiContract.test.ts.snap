@@ -596,6 +596,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "visionAreaApi.reorderVisionAreas(token, orderedIds) -> PATCH /vision-areas/reorder [auth] {"orderedIds":[3,1,2]}",
   "visionAreaApi.restoreVisionArea(token, id) -> POST /vision-areas/11/restore [auth]",
   "visionAreaApi.updateVisionArea(token, id, request) -> PUT /vision-areas/11 [auth] {"sample":"value"}",
+  "visionAreaApi.updateVisionAreaStatus(token, id, status) -> PATCH /vision-areas/11/status [auth] {"status":"COMPLETED"}",
   "workStyleProfileApi.getPartnerBalance(token) -> GET /work-style-profile/partner-balance [auth]",
   "workStyleProfileApi.getWorkStyleProfile(token) -> GET /work-style-profile [auth]",
   "workStyleProfileApi.setWorkStyleAiUse(token, enabled) -> PUT /work-style-profile/ai-use [auth] {"enabled":true}",
