@@ -73,7 +73,18 @@ public final class AssistantResponses {
                                 // V84 (FR-84-08): cards answered without a change, shown again after a reload.
                                 List<Answered> answered,
                                 // V84 (FR-84-14, FR-84-21): the form fields this reply filled in.
-                                List<Fill> fills) {
+                                List<Fill> fills,
+                                // V90 (FR-90-07): the table of changes this reply planned, if any.
+                                PlanBatchResponses.@Nullable PlanBatchView batch) {
+        public AssistantTurn(List<ToolLine> toolCalls, List<Approval> approvals, List<ChangeDone> changes, boolean stoppedAtLimit,
+                             @Nullable String needsPermission, Map<String, String> links, List<Answered> answered, List<Fill> fills) {
+            this(toolCalls, approvals, changes, stoppedAtLimit, needsPermission, links, answered, fills, null);
+        }
+
+        public AssistantTurn withBatch(PlanBatchResponses.@Nullable PlanBatchView other) {
+            return new AssistantTurn(toolCalls, approvals, changes, stoppedAtLimit, needsPermission, links, answered, fills, other);
+        }
+
         public AssistantTurn {
             toolCalls = Copies.list(toolCalls);
             approvals = Copies.list(approvals);

@@ -96,6 +96,28 @@ public class ConnectorUndoService {
         return new Undone(items.size(), items, Objects.requireNonNullElse(change.getBatchId(), ""));
     }
 
+    /**
+     * V90 (FR-90-26): puts back one change of a batch on its own, so one that
+     * was changed again since does not hold back the others. False when it was
+     * already undone.
+     */
+    @Transactional
+    public boolean undoOne(Long changeId) {
+        ConnectorChange change = changes.findByIdAndUserId(changeId, lookup.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("No change made through Claude has the id " + changeId + "."));
+        if (change.getUndoneAt() != null) {
+            return false;
+        }
+        if (!canUndo(change, clock.instant())) {
+            throw new BusinessRuleException("This change cannot be undone here. Change it in the app.");
+        }
+        refuseIfChangedLater(change.getUserId(), change);
+        revert(change);
+        support.evictCaches();
+        change.setUndoneAt(clock.instant());
+        return true;
+    }
+
     private void refuseIfChangedLater(Long userId, ConnectorChange change) {
         for (ConnectorChange later : changes.findLaterChanges(userId, change.getRecordKind(), change.getRecordId(), change.getId())) {
             if (change.getBatchId() == null || !change.getBatchId().equals(later.getBatchId())) {

@@ -31,6 +31,9 @@ public interface ConnectorChangeRepository extends JpaRepository<ConnectorChange
     /** V72.1 (FR-72.1-27): every change of one applied preview. */
     List<ConnectorChange> findByUserIdAndBatchIdOrderByIdDesc(Long userId, String batchId);
 
+    /** V90 (FR-90-17): what a batch item changed, oldest first. */
+    List<ConnectorChange> findByUserIdAndRequestIdOrderByIdAsc(Long userId, String requestId);
+
     /** V72.1 (BR-72.1-06): later changes to the same record that are not undone. */
     @Query("select c from ConnectorChange c where c.userId = :userId and c.recordKind = :kind and c.recordId = :recordId "
             + "and c.id > :afterId and c.undoneAt is null order by c.id desc")

@@ -87,6 +87,25 @@ switches start **Off**.
 
 ---
 
+## 90.0.0 — Many changes at once: one table, saved in the background, tried again, never twice (built; awaiting UAT, a run with the real Claude and Khmer review)
+
+Implements [BRD 90.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v90.0.0.md) on option A of D-90-1 to D-90-7;
+the differences are in the BRD's build note. No new library or service. Migration `V179`.
+
+- **Phase 1, measured:** 24 batch cases with a stand-in for Claude. Before: 111 of 363 items saved (31%). After: 351 of
+  363, which is every valid item, with one approval each.
+- **Phase 2, the assistant's loop:** refusals always reach Claude, a step cut off at the length limit goes on in smaller
+  calls, lookups run 4 at a time, and an overloaded AI service is tried again.
+- **Phase 3, the batch engine:** each item is saved on its own, at most 3 at once, parents first. Only temporary errors are
+  tried again, up to 5 times. A request id on every item means nothing is added twice, also after a restart.
+- **Phase 4, in the app:** all changes of a message are one table to tick and approve once; live progress; **Retry failed**,
+  **Fix with the assistant** and **Undo all**; one end message; a ring on the Assistant button; a list under Account → AI.
+- **Phase 5, from Claude:** `start_plan_batch`, `get_plan_batch`, `retry_plan_batch` and `cancel_plan_batch`; `request_id` on
+  every change; every error says if it is worth trying again, and when.
+- **Phase 6, watching it:** weekly counts for the admin, withheld below 10 people.
+
+---
+
 ## 89.0.0 — A Dashboard made for phones and tablets (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 89.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v89.0.0.md) on option A for D-89-1 to D-89-6;

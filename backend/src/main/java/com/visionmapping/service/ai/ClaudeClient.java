@@ -46,6 +46,12 @@ public class ClaudeClient {
     static final long MAX_TOKENS = 4096;
     /** Room for a full set of goals or steps plus the thinking behind them. */
     static final long STRUCTURED_MAX_TOKENS = 16000;
+    /** V90 (D-90-6): room for one step of the assistant to plan a whole batch. */
+    static final long TOOL_MAX_TOKENS = 16000;
+    /** V90 (FR-90-34): tries again when the API is overloaded or rate limited, waiting as long as it asks. */
+    static final int TOOL_RETRIES = 4;
+    /** A step of 16,000 tokens can take minutes to write. */
+    static final Duration TOOL_TIMEOUT = Duration.ofMinutes(4);
     static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";
     static final Set<String> MODELS_WITH_FALLBACK = Set.of("claude-opus-5-5", "claude-sonnet-5-5");
 
@@ -73,11 +79,19 @@ public class ClaudeClient {
     public record ToolAnswer(String toolUseId, String content, boolean error) {
     }
 
-    /** V83: one reply in the tool loop: text, and the tools Claude wants to use next (none when it is done). */
+    /**
+     * V83: one reply in the tool loop: text, and the tools Claude wants to use next (none when it is done).
+     * V90 (FR-90-05): cutTool is true when the token limit cut off a tool call; uses then holds the whole ones.
+     */
     public record ToolStep(String text, List<ToolUse> uses, String model, long inputTokens, long outputTokens,
-                           boolean refused, boolean cutShort) {
+                           boolean refused, boolean cutShort, boolean cutTool) {
         public ToolStep {
             uses = com.visionmapping.util.Copies.list(uses);
+        }
+
+        public ToolStep(String text, List<ToolUse> uses, String model, long inputTokens, long outputTokens,
+                        boolean refused, boolean cutShort) {
+            this(text, uses, model, inputTokens, outputTokens, refused, cutShort, false);
         }
     }
 
@@ -86,6 +100,11 @@ public class ClaudeClient {
         ToolStep next(Consumer<String> onText);
 
         void answer(List<ToolAnswer> answers);
+
+        /** V90 (FR-90-05): the answers, if any, and words from the app, after a step that was cut off. */
+        default void answer(List<ToolAnswer> answers, String note) {
+            answer(answers);
+        }
     }
 
     /**
@@ -103,12 +122,14 @@ public class ClaudeClient {
     private final String baseUrl;
     private final Duration timeout;
     private final int maxRetries;
+    private final Duration toolTimeout;
+    private final int toolRetries;
     private final Supplier<String> checkValues;
     private String cachedKey;
     private AnthropicClient cachedClient;
 
     public ClaudeClient() {
-        this(null, Duration.ofSeconds(60), 2);
+        this(null, Duration.ofSeconds(60), 2, ClaudeClient::newCheckValue, TOOL_TIMEOUT, TOOL_RETRIES);
     }
 
     /**
@@ -121,6 +142,14 @@ public class ClaudeClient {
 
     /** For tests: a fixed check value, so a stub can answer with a leaking reply. */
     ClaudeClient(String baseUrl, Duration timeout, int maxRetries, Supplier<String> checkValues) {
+        this(baseUrl, timeout, maxRetries, checkValues, timeout, maxRetries);
+    }
+
+    /** For tests of the assistant's own timeout and tries (V90). */
+    @SuppressWarnings("java:S107")
+    ClaudeClient(String baseUrl, Duration timeout, int maxRetries, Supplier<String> checkValues, Duration toolTimeout, int toolRetries) {
+        this.toolTimeout = toolTimeout;
+        this.toolRetries = toolRetries;
         this.baseUrl = baseUrl;
         this.timeout = timeout;
         this.maxRetries = maxRetries;
@@ -208,7 +237,8 @@ public class ClaudeClient {
      */
     public ToolSession toolSession(String apiKey, String model, String system, List<Turn> turns, List<ToolDef> tools,
                                    List<String> alwaysLoaded) {
-        return new ClaudeToolSession(client(apiKey), model, system, turns, tools, alwaysLoaded, checkValues.get());
+        AnthropicClient patient = client(apiKey).withOptions(options -> options.timeout(toolTimeout).maxRetries(toolRetries));
+        return new ClaudeToolSession(patient, model, system, turns, tools, alwaysLoaded, checkValues.get());
     }
 
     public record Structured<T>(T value, String model, long inputTokens, long outputTokens, boolean refused) {

@@ -1,5 +1,6 @@
 package com.visionmapping.service.connector.mcp;
 
+import com.visionmapping.entity.PlanBatchItem.FailureKind;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.exception.StateConflictException;
@@ -8,10 +9,12 @@ import com.visionmapping.security.ConnectorAuthentication;
 import com.visionmapping.security.audit.SecurityEventService;
 import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.security.audit.SecurityOutcome;
+import com.visionmapping.service.batch.PlanBatchErrors;
 import com.visionmapping.service.connector.ConnectorScopes;
 import com.visionmapping.service.support.RequestRateLimiter;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +47,8 @@ public class McpServer {
     /** The MCP specification's code for an unknown resource. */
     static final int RESOURCE_NOT_FOUND = -32002;
     static final String SERVER_VERSION = "75.0.0";
+    /** FR-90-31: how long Claude waits after a passing error. */
+    static final long RETRY_SECONDS = 8;
     static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, disconnect in Vision Mapping "
             + "(Account → Connected apps), connect again and tick \"Add and change items in my plan\".";
     static final String NEEDS_ARCHIVE = "Claude may not archive or restore items in this plan. To allow it, disconnect in Vision "
@@ -53,9 +58,12 @@ public class McpServer {
             + "\"Read and write my private reflections\" for journal entries).";
     static final String INSTRUCTIONS = "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, "
             + "with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling "
-            + "other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once (for example "
-            + "a 12-month timeline), call preview_plan_changes, show the user the table it returns, and call apply_plan_changes "
-            + "only after they agree. Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive "
+            + "other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once, show "
+            + "the user everything you will do, ask once, and call start_plan_batch with all of it: it takes new items of every kind, "
+            + "edits, moves and archives, up to 200 rows, saves them in the background and answers a batch_id for get_plan_batch. For "
+            + "old and new dates side by side (for example a 12-month timeline), call preview_plan_changes, show the table it returns, "
+            + "and call apply_plan_changes only after they agree. An error says whether to try again (Temporary) or not (Do not retry). "
+            + "Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive "
             + "and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, "
             + "follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, "
             + "add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user "
@@ -65,7 +73,7 @@ public class McpServer {
 
     /** FR-74-26: tools that also answer structuredContent. */
     static final java.util.Set<String> STRUCTURED = java.util.Set.of("get_today", "get_plan", "list_dreams", "find_items",
-            "list_records", "get_record", "get_insight");
+            "list_records", "get_record", "get_insight", McpBatchOps.GET);
 
     private final ObjectMapper objectMapper;
     private final McpToolService tools;
@@ -175,18 +183,22 @@ public class McpServer {
             } else {
                 refusal = tool.altScope() != null ? NEEDS_REFLECTIONS_OR_WRITE : NEEDS_WRITE;
             }
-            return result(id, toolResult(refusal, true));
+            return result(id, refusal(refusal, FailureKind.NOT_ALLOWED));
         }
         JsonNode arguments = params.path("arguments");
         if (!arguments.isMissingNode() && !arguments.isNull() && !arguments.isObject()) {
             return error(id, INVALID_PARAMS, "arguments must be an object.");
         }
         try {
-            rateLimiter.check(RequestRateLimiter.Action.CONNECTOR_CALL, "user:" + userId);
-            rateLimiter.check(RequestRateLimiter.Action.CONNECTOR_DAY, "user:" + userId);
+            if (McpBatchOps.GET.equals(tool.name())) {
+                rateLimiter.check(RequestRateLimiter.Action.CONNECTOR_WATCH, "user:" + userId);
+            } else {
+                rateLimiter.check(RequestRateLimiter.Action.CONNECTOR_CALL, "user:" + userId);
+                rateLimiter.check(RequestRateLimiter.Action.CONNECTOR_DAY, "user:" + userId);
+            }
         } catch (TooManyRequestsException tooMany) {
             record(userId, SecurityOutcome.DENIED, tool.name());
-            return result(id, toolResult(tooMany.getMessage(), true));
+            return result(id, temporary(tooMany.getMessage(), Objects.requireNonNullElse(tooMany.getRetryAfterSeconds(), 60L)));
         }
         try {
             Object answer = tools.call(tool, arguments.isObject() ? arguments : objectMapper.createObjectNode());
@@ -199,12 +211,37 @@ public class McpServer {
         } catch (McpToolException | BusinessRuleException | ResourceNotFoundException | StateConflictException refused) {
             // FR-72-16: the plain message the app shows, so Claude can tell the user.
             record(userId, SecurityOutcome.FAILURE, tool.name());
-            return result(id, toolResult(refused.getMessage(), true));
+            return result(id, refusal(refused.getMessage(), PlanBatchErrors.of(refused).kind()));
         } catch (RuntimeException failed) {
-            log.error("Connector tool {} failed", tool.name(), failed);
             record(userId, SecurityOutcome.FAILURE, tool.name());
-            return result(id, toolResult("Something went wrong in Vision Mapping. Try again in a moment.", true));
+            PlanBatchErrors.Failure failure = PlanBatchErrors.of(failed);
+            if (failure.kind() == FailureKind.TEMPORARY) {
+                log.warn("Connector tool {} failed for now: {}", tool.name(), failed.getClass().getSimpleName());
+                return result(id, temporary("Vision Mapping could not save or read this just now.", RETRY_SECONDS));
+            }
+            log.error("Connector tool {} failed", tool.name(), failed);
+            return result(id, refusal("Something went wrong in Vision Mapping.", FailureKind.FIX_INPUT));
         }
+    }
+
+    /** FR-90-31: what kind of failure it is, and what Claude should do. */
+    private ObjectNode refusal(String message, FailureKind kind) {
+        String advice = switch (kind) {
+            case NOT_ALLOWED -> "Do not retry: the user has to allow this first.";
+            case NOT_FOUND -> "Do not retry with the same code or id: look it up first.";
+            default -> "Do not retry the same call: change it first.";
+        };
+        ObjectNode result = toolResult(message + "\n" + advice, true);
+        result.putObject("structuredContent").putObject("error").put("kind", kind.name());
+        return result;
+    }
+
+    private ObjectNode temporary(String message, long seconds) {
+        ObjectNode result = toolResult(message + "\nTemporary: try this again in " + seconds + " seconds"
+                + ", with the same request_id if you sent one.", true);
+        result.putObject("structuredContent").putObject("error").put("kind", FailureKind.TEMPORARY.name())
+                .put("retry_after_seconds", seconds);
+        return result;
     }
 
     /** FR-73-18: the ready-made conversations, for Claude's prompt menu. */

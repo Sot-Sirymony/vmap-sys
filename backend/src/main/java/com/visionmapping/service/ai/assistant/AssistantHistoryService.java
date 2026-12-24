@@ -41,6 +41,7 @@ public class AssistantHistoryService {
     private final AssistantToolCallRepository calls;
     private final ConnectorChangeRepository changes;
     private final ObjectMapper objectMapper;
+    private final com.visionmapping.service.batch.PlanBatchService batches;
     private final Clock clock;
 
     /** The assistant's part of each reply, by the reply's message id; replies without tools are left out. */
@@ -51,7 +52,8 @@ public class AssistantHistoryService {
                 .forEach(call -> byReply.computeIfAbsent(call.getMessageId(), key -> new ArrayList<>()).add(call));
         Map<Long, AssistantTurn> turns = new LinkedHashMap<>();
         Instant now = clock.instant();
-        byReply.forEach((messageId, replyCalls) -> turns.put(messageId, turn(replyCalls, now)));
+        Map<Long, com.visionmapping.dto.response.PlanBatchResponses.PlanBatchView> tables = batches.ofConversation(conversationId);
+        byReply.forEach((messageId, replyCalls) -> turns.put(messageId, turn(replyCalls, now).withBatch(tables.get(messageId))));
         return turns;
     }
 
@@ -61,6 +63,10 @@ public class AssistantHistoryService {
         List<ChangeDone> done = new ArrayList<>();
         List<Answered> answered = new ArrayList<>();
         for (AssistantToolCall call : replyCalls) {
+            if (call.getStatus() == AssistantToolCall.Status.BATCHED) {
+                // V90: its row is in the reply's table.
+                continue;
+            }
             String what = call.getSummary() == null ? call.getTool() : call.getSummary();
             if (call.getPauseNumber() == 0) {
                 // A lookup, or a change that ran without a card; the stored line has no codes.

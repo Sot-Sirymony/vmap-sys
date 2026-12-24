@@ -54,6 +54,8 @@ export type AssistantTurn = {
   answered?: AssistantAnswered[];
   /** V84 (FR-84-14, FR-84-21). */
   fills?: AssistantFill[];
+  /** V90 (FR-90-01): the changes of this reply as one table, approved once. */
+  batch?: import('./planBatch').PlanBatch | null;
 };
 
 /** V84 (FR-84-10): the answers to Approve all, in order, and the reply once every card is answered. */

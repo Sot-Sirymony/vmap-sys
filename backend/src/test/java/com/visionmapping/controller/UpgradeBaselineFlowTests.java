@@ -110,7 +110,7 @@ class UpgradeBaselineFlowTests {
         for (String method : new String[] {"tools/list", "prompts/list", "resources/list", "resources/templates/list"}) {
             answers.set(method, rpc(method, Map.of(), caller));
         }
-        assertThat(answers.at("/tools~1list/result/tools").size()).isEqualTo(54);
+        assertThat(answers.at("/tools~1list/result/tools").size()).isEqualTo(58);
         matchesBaseline("mcp.json", answers);
     }
 

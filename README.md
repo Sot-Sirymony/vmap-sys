@@ -104,6 +104,9 @@ export VAPID_PRIVATE_KEY='...'
 export VAPID_CONTACT='https://your-site'   # optional; defaults to FRONTEND_URL
 ```
 
+V90 saves the assistant's batches of changes in the background, with no setup. `BATCH_PARALLEL` (default 3) is how many
+items one server saves at once; keep it at 3 while the server has 5 database connections.
+
 ## Run Backend
 
 ```bash

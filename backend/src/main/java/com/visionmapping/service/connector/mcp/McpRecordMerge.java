@@ -44,8 +44,19 @@ public class McpRecordMerge {
         try {
             return mapper.treeToValue(node, requestType);
         } catch (JacksonException wrongShape) {
-            throw new McpToolException("A value has the wrong form: " + wrongShape.getOriginalMessage());
+            throw new McpToolException(wrongForm(wrongShape));
         }
+    }
+
+    /** V90: said in words the person can read too, since it is shown in the table of a batch. */
+    private static String wrongForm(JacksonException error) {
+        String field = error.getPath().isEmpty() ? null : error.getPath().get(error.getPath().size() - 1).getPropertyName();
+        String name = field == null ? "A value" : McpSupport.snake(field);
+        if (error instanceof tools.jackson.databind.exc.InvalidFormatException format) {
+            boolean date = java.time.temporal.Temporal.class.isAssignableFrom(format.getTargetType());
+            return name + ": \"" + format.getValue() + "\" is not " + (date ? "a date like 2027-05-31." : "one of the allowed values.");
+        }
+        return name + " has the wrong form.";
     }
 
     /** The request field names of a request type, for {@link #diff}. */

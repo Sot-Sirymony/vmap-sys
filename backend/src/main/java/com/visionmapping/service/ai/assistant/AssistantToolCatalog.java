@@ -2,6 +2,8 @@ package com.visionmapping.service.ai.assistant;
 
 import com.visionmapping.dto.response.AssistantResponses.Field;
 import com.visionmapping.service.ai.ClaudeClient;
+import com.visionmapping.service.connector.mcp.McpBatchOps;
+import com.visionmapping.service.connector.mcp.McpBatchTools;
 import com.visionmapping.service.connector.mcp.McpTool;
 import com.visionmapping.service.connector.mcp.McpToolService;
 import java.time.LocalDate;
@@ -73,7 +75,7 @@ public class AssistantToolCatalog {
      * too, so a request such as "create a vision area named ABC" never depends on Claude searching first.
      */
     public static final List<String> ALWAYS_LOADED = List.of("list_dreams", "find_items", GET_ITEM, "get_plan", "get_today",
-            "list_late", PREVIEW, APPLY, "add_vision_area", "add_dream", "add_goal", "add_step", "add_task", "update_task");
+            "list_late", PREVIEW, "add_vision_area", "add_dream", "add_goal", "add_step", "add_task", "update_task");
 
     /** Keys that name the item a change is about. */
     private static final List<String> ITEM_KEYS = List.of("task", "step", "goal", "dream", "item", "code", "vision_area",
@@ -107,7 +109,8 @@ public class AssistantToolCatalog {
     /** The tools in the groups an admin allows, in a stable order so the cached prompt stays the same. */
     public List<McpTool> allowed(Collection<String> groups) {
         Set<String> on = Set.copyOf(groups);
-        return tools.all().stream().filter(tool -> on.contains(group(tool)))
+        // V90: the assistant gathers changes into its own table, so it does not start or follow batches itself.
+        return tools.all().stream().filter(tool -> on.contains(group(tool)) && !McpBatchOps.BATCH_TOOLS.contains(tool.name()))
                 .sorted(java.util.Comparator.comparing(McpTool::name)).toList();
     }
 
@@ -117,8 +120,30 @@ public class AssistantToolCatalog {
     }
 
     public static List<ClaudeClient.ToolDef> definitions(List<McpTool> allowed) {
-        return allowed.stream().map(tool -> new ClaudeClient.ToolDef(tool.name(), tool.description(), tool.inputSchema()))
-                .toList();
+        return allowed.stream().map(tool -> PREVIEW.equals(tool.name())
+                ? new ClaudeClient.ToolDef(PREVIEW, PLAN_MANY, McpBatchTools.changes())
+                : new ClaudeClient.ToolDef(tool.name(), tool.description(), schema(tool))).toList();
+    }
+
+    /** V90: preview_plan_changes in the chat. */
+    static final String PLAN_MANY = "Puts up to 200 changes in the table the person approves, in one call: the best way to add or change "
+            + "more than 3 items. Items whose title already exists under the same parent are skipped. " + McpBatchTools.ROWS;
+
+    /** V90 (FR-90-02): a new item takes a ref, so later calls can add under it; the request id is not Claude's here. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> schema(McpTool tool) {
+        if (!tool.write()) {
+            return tool.inputSchema();
+        }
+        Map<String, Object> schema = new LinkedHashMap<>(tool.inputSchema());
+        Map<String, Object> properties = new LinkedHashMap<>((Map<String, Object>) schema.getOrDefault("properties", Map.of()));
+        properties.remove("request_id");
+        if (tool.name().startsWith("add_") || "draft_message".equals(tool.name())) {
+            properties.put("ref", Map.of("type", "string", "description", "Optional: a short name for this new item. Later calls can "
+                    + "use new:<ref> wherever its code or id goes."));
+        }
+        schema.put("properties", properties);
+        return schema;
     }
 
     /** The item codes a tool input names, such as T-014, for the status line (FR-83-20). */

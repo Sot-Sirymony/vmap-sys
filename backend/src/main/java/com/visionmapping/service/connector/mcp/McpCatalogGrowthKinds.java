@@ -418,7 +418,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                     CriticismInput input = (CriticismInput) request;
                     GrowthResponses.CriticismResponse current = growthLog.criticism().stream()
                             .filter(entry -> id.equals(entry.id())).findFirst()
-                            .orElseThrow(() -> new McpToolException("No criticism entry has the id " + id + "."));
+                            .orElseThrow(() -> McpToolException.notFound("No criticism entry has the id " + id + "."));
                     return growthLog.updateCriticism(id, support.valid(new GrowthRequests.CriticismRequest(input.entryDate(),
                             current.source(), input.whatSaid(), input.usefulPart(), input.changePlanned())));
                 })
@@ -491,7 +491,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
 
     private Map<String, Object> createShare(JsonNode in) {
         if (!McpCatalog.scopeAllowed(ConnectorScopes.SHARING)) {
-            throw new McpToolException(NEEDS_SHARING);
+            throw McpToolException.notAllowed(NEEDS_SHARING);
         }
         Long dreamId = support.resolveDream(text(in, "dream")).id();
         PlanShareResponse share = planShares.create(support.valid(new PlanShareRequest(dreamId, null,

@@ -208,14 +208,15 @@ class ClaudeConnectorV74FlowTests {
         }
 
         JsonNode tools = rpc(token, "tools/list", Map.of()).at("/result/tools");
-        assertThat(tools.size()).isLessThan(55);
+        assertThat(tools.size()).isLessThan(60);
         int structured = 0;
         for (JsonNode tool : tools) {
             if (tool.has("outputSchema")) {
                 structured++;
             }
         }
-        assertThat(structured).isEqualTo(7);
+        // V90: get_plan_batch too.
+        assertThat(structured).isEqualTo(8);
         assertThat(tool(token, "get_today", Map.of()).at("/result/structuredContent").isObject()).isTrue();
         assertThat(tool(token, "list_dreams", Map.of()).at("/result/structuredContent").isObject()).isTrue();
 

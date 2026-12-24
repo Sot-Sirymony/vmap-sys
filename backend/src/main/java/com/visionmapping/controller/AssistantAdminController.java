@@ -1,10 +1,12 @@
 package com.visionmapping.controller;
 
 import com.visionmapping.dto.response.AssistantResponses;
+import com.visionmapping.dto.response.PlanBatchResponses;
 import com.visionmapping.security.Authorities;
 import com.visionmapping.dto.request.AssistantRequests;
 import com.visionmapping.service.ai.assistant.AssistantEvalService;
 import com.visionmapping.service.ai.assistant.AssistantMetricsService;
+import com.visionmapping.service.batch.PlanBatchMetricsService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,6 +33,15 @@ public class AssistantAdminController {
 
     private final AssistantMetricsService assistantMetrics;
     private final AssistantEvalService assistantEval;
+    private final PlanBatchMetricsService batchMetrics;
+
+    /** V90 (FR-90-35): batches by week, in numbers only; a week with fewer than 10 people is withheld. */
+    @Operation(summary = "Get weekly batch counts")
+    @GetMapping("/batch-metrics")
+    @PreAuthorize("hasAuthority('" + Authorities.VIEW_AI_REPORTS + "')")
+    public ResponseEntity<PlanBatchResponses.BatchMetrics> batchMetrics() {
+        return ResponseEntity.ok(batchMetrics.weekly());
+    }
 
     @Operation(summary = "Get assistant tool metrics")
     @GetMapping("/assistant-metrics")

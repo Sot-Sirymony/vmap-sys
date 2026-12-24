@@ -14,7 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 record AssistantEvalSet(String about, Map<String, Item> plan, List<Case> cases) {
 
     /** {key} for a plan item's code, {today+N} for a date N days from the run. */
-    static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z0-9]+)(?:\\+(\\d+))?}");
+    static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z0-9]+)([+-]\\d+)?}");
 
     /** One item of the seeded plan. owner "other" puts it in another person's plan. */
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -2029,3 +2029,27 @@ only, never your numbers or results; coaches see nothing.
 **For Admins.** **Settings → Security access → Behaviour check**: switch 1 turns it on for Admins who agree, switch 2 lets
 other users agree, and "When it looks unusual" chooses **Only record (test)** or **Ask to verify**. Keep "Only record"
 until the 4-week test (BRD 92 phase 4) says go. Each change needs a reason and "Verify it's you".
+
+## Many changes at once with the assistant (V90)
+
+Ask for everything in one message: "Add 5 vision areas: Career, Health, Family, Finance, Learning", or "Plan my marathon:
+a dream with goals, steps and tasks". The Assistant answers with **one table** of up to 200 changes.
+
+- **Choose.** Every row is ticked. Untick what you do not want; what belongs under it goes too. Rows that break a rule are
+  not ticked and say why. Rows already in your plan are skipped. Changes to an item show the old and the new value.
+- **Approve and run** saves the ticked rows. Nothing is saved before that. **Not now** drops the table. A table you leave
+  for 24 hours expires.
+- **Watch, or leave.** The card shows each row as it is saved, with a link to the new item. You may close the page: the work
+  goes on. A ring on the Assistant button shows how far it is. If reminders reach your devices, one message says when it is done.
+- **If something is not saved,** the rest still is. A short problem on the server is tried again by itself. Then choose
+  **Retry failed**, or **Fix with the assistant** to get a corrected table for rows with a wrong value. Nothing is added twice.
+- **Stop the rest** stops the rows that have not started.
+- **Undo all** puts back everything the table changed, for 7 days. It tells you what it could not undo, for example an item
+  you changed later.
+
+**Account → Changes made together** lists the tables of the last 30 days, also the ones you approved in Claude.
+
+**In Claude (claude.ai).** Ask for many changes in the same way. Claude shows them, asks you once, and tells you how it goes.
+
+**For admins.** **AI settings → Batches of changes** shows counts by week: how many, how many were saved, and why the others
+were not. A week with fewer than 10 people is not shown.

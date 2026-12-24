@@ -7925,6 +7925,19 @@ button.phone-card-title:focus-visible {
   }
 }
 
+/* V90 (NFR-90-06): the batch card, its rows and the list under Account → AI are easy to tap on a phone. */
+@media (pointer: coarse), (max-width: 599.95px) {
+  .plan-batch .MuiButton-root,
+  #assistant-batches .MuiButton-root {
+    min-height: 44px;
+  }
+
+  .plan-batch .MuiCheckbox-root {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* ==========================================================================
    V89 Dashboard on phones and tablets (BRD V89). `.dash` is the Dashboard.
    ========================================================================== */

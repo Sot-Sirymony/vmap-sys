@@ -37,6 +37,8 @@ public final class ClaudeStubServer implements AutoCloseable {
     private final HttpServer server;
     private final List<Request> requests = new CopyOnWriteArrayList<>();
     private volatile Answer answer = Answer.json(500, "{}");
+    /** V90: answers used once each, before {@link #answer}. */
+    private final java.util.Queue<Answer> next = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     public ClaudeStubServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
@@ -44,7 +46,8 @@ public final class ClaudeStubServer implements AutoCloseable {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             requests.add(new Request(exchange.getRequestMethod(), exchange.getRequestURI().getPath(), body,
                     apiKeyOf(exchange.getRequestHeaders())));
-            Answer current = answer;
+            Answer queued = next.poll();
+            Answer current = queued == null ? answer : queued;
             try {
                 if (current.delayMillis() > 0) {
                     Thread.sleep(current.delayMillis());
@@ -82,6 +85,10 @@ public final class ClaudeStubServer implements AutoCloseable {
 
     public void answer(Answer next) {
         this.answer = next;
+    }
+
+    public void answerOnce(Answer... answers) {
+        next.addAll(List.of(answers));
     }
 
     public List<Request> requests() {
