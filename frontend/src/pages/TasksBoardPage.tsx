@@ -10,7 +10,6 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import { archiveTask, permanentlyDeleteTask, createTask, listTasks, planTasksWeek, reorderTaskList, reorderTasks, restoreTask, updateTask, updateTaskStatus } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
@@ -21,10 +20,8 @@ import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
-import { FilterPanel } from '../components/common/FilterPanel';
 import { NEW_TASK, TaskFormFields, taskFormValues, type TaskFormValues } from '../components/forms/TaskFormFields';
-import { Input } from '../components/common/Input';
-import { SearchBar } from '../components/common/SearchBar';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
 import { ProgressBar } from '../components/common/ProgressBar';
@@ -33,7 +30,6 @@ import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { createProgressLog } from '../api/progressLogApi';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
@@ -44,6 +40,7 @@ import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { thisMonday } from '../components/tasks/PlannedWeekField';
 import { addDays } from '../utils/growthContent';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
@@ -51,6 +48,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
 import { useFormValues } from '../hooks/useFormValues';
+import { useListAddress } from '../hooks/useListAddress';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
@@ -58,14 +56,16 @@ import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
 import { FollowUpSourceIcon, FollowUpSourceLink } from '../components/follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../context/NextActionPromptContext';
 import { listChecklistCounts } from '../api/checklistApi';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { useUrlFlag } from '../hooks/useUrlFilter';
 import type { ChecklistCount, Dream, Goal, IdealPartnerProfile, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
 import { nudgeAfterTaskComplete } from '../utils/completionNudge';
 import { taskRequest } from '../utils/entityRequests';
 import { localDateIso } from '../utils/localDate';
 import { isOverdue } from '../utils/overdue';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
+import { idOf, isDate, isFlag, isLetter, isText, oneOf } from '../utils/listFilters';
+import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
@@ -94,7 +94,6 @@ export function TasksBoardPage() {
   // (a token, never the style's name).
   const { statusShape } = useInterfaceStyle().tokens;
   const [searchParams, setSearchParams] = useSearchParams();
-  const filterStepId = searchParams.get('stepId');
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   // The dashboard's "New Task" button lands here with ?new=true — open the
@@ -139,17 +138,23 @@ export function TasksBoardPage() {
   const [getHelpTask, setGetHelpTask] = useState<TaskItem | null>(null);
   // In the URL, not component state: the dashboard links straight into a
   // filtered board, and a filtered board stays shareable and bookmarkable.
-  const [filterOwner, setFilterOwner] = useUrlFilter('owner');
-  const [filterPriority, setFilterPriority] = useUrlFilter('priority');
-  const [filterLetterRank, setFilterLetterRank] = useUrlFilter('letterRank');
-  const [filterVisionAreaId] = useUrlFilter('visionAreaId');
-  const [filterDreamId] = useUrlFilter('dreamId');
-  const [filterGoalId, setFilterGoalId] = useUrlFilter('goalId');
-  // One navigation for multi-key changes — chained setters undo each other.
-  const setFilterBatch = useUrlFilterBatch();
-  const [filterOverdueOnly, setFilterOverdueOnly] = useUrlFlag('overdue');
-  // V42 (FU-FR-13): only tasks that follow up an obstacle, helper, partner or message.
-  const [filterFollowUpsOnly, setFilterFollowUpsOnly] = useUrlFlag('followups');
+  const list = useListAddress({
+    visionAreaId: idOf(visionAreas), dreamId: idOf(dreams), goalId: idOf(goals), stepId: idOf(steps), owner: isText,
+    // In board view this narrows the board to a single column ("show me the
+    // blocked ones" means showing one column); in list view it filters rows, so
+    // a dashboard drill-down lands on the same set either way.
+    status: oneOf(workStatusLabels), priority: oneOf(priorityLabels), letterRank: isLetter,
+    // Due-date range (BRD C-6). Inclusive on both ends; either bound may be empty.
+    // This is what makes the dashboard's "Due This Week" tile a link.
+    dueFrom: isDate, dueTo: isDate, overdue: isFlag,
+    // V42 (FU-FR-13): only tasks that follow up an obstacle, helper, partner or message.
+    followups: isFlag,
+  });
+  const {
+    visionAreaId: filterVisionAreaId, dreamId: filterDreamId, goalId: filterGoalId, stepId: filterStepId, owner: filterOwner, status: filterStatus,
+    priority: filterPriority, letterRank: filterLetterRank, dueFrom: filterDueFrom, dueTo: filterDueTo, overdue: filterOverdueOnly,
+    followups: filterFollowUpsOnly,
+  } = list.filters;
   const followUps = useFollowUps(token);
   // V44 (FR-30, FR-32): close the loop when a follow-up is done.
   const nextActionPrompts = useNextActionPrompts();
@@ -161,18 +166,9 @@ export function TasksBoardPage() {
       .then((counts) => setChecklistCounts(new Map(counts.map((count) => [count.taskId, count]))))
       .catch(() => setChecklistCounts(new Map()));
   }, [token, crud.items]);
-  // Due-date range (BRD C-6). Inclusive on both ends; either bound may be empty.
-  // This is what makes the dashboard's "Due This Week" tile a link.
-  const [filterDueFrom, setFilterDueFrom] = useUrlFilter('dueFrom');
-  const [filterDueTo, setFilterDueTo] = useUrlFilter('dueTo');
-  // In board view this narrows the board to a single column ("show me the
-  // blocked ones" means showing one column); in list view it filters rows, so
-  // a dashboard drill-down lands on the same set either way.
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
   const visibleColumns = filterStatus
     ? columns.filter((column) => column === filterStatus)
     : columns;
-  const [searchTerm, setSearchTerm] = useState('');
   const [showAllCompleted, setShowAllCompleted] = useState(false);
   const [storedViewMode, setViewMode] = useStoredState<ViewMode>('vms-view-tasks', 'list');
   // V68 GM-FR-03: This week's plan lives in the address (?view=week), so the Monday email can link to it.
@@ -239,17 +235,14 @@ export function TasksBoardPage() {
 
   // FR-29.4 preset filters: one tap to the two triage views used daily.
   function applyMyOverdue() {
-    setFilterOwner(user?.fullName ?? '');
-    if (!filterOverdueOnly) {
-      setFilterOverdueOnly(true);
-    }
+    list.setFilters({ owner: user?.fullName ?? '', overdue: 'true' });
   }
 
   function applyDueThisWeek() {
     const today = new Date();
     const end = new Date(today);
     end.setDate(today.getDate() + 7);
-    setFilterBatch({ dueFrom: localDateIso(today), dueTo: localDateIso(end) });
+    list.setFilters({ dueFrom: localDateIso(today), dueTo: localDateIso(end) });
   }
 
   // V99 (FR-99-20): Create is never off; what is missing is made first, then the form opens.
@@ -494,11 +487,8 @@ export function TasksBoardPage() {
     if (filterDueTo && task.dueDate > filterDueTo) {
       return false;
     }
-    if (searchTerm) {
-      const haystack = `${task.title} ${task.owner} ${task.description ?? ''} ${task.nextAction ?? ''} ${task.blockerReason ?? ''}`.toLowerCase();
-      if (!haystack.includes(searchTerm.toLowerCase())) {
-        return false;
-      }
+    if (!matchesSearch(list.search, task.code, task.title, task.owner, task.description, task.nextAction, task.blockerReason)) {
+      return false;
     }
     const step = stepById.get(task.stepId);
     if (filterGoalId && String(step?.goalId ?? '') !== filterGoalId) {
@@ -525,10 +515,6 @@ export function TasksBoardPage() {
   const orderNumber = new Map(
     crud.items.filter(inView).sort(inOrder).map((task, index) => [task.id, index + 1]),
   );
-
-  // FR-57.4-style: only letters actually in use are offered, so the dropdown
-  // doesn't show 26 mostly-empty options.
-  const letterRankOptions = letterRankFilterOptions(crud.items);
 
   // Drag-and-drop reorder (List view, see DataTableReorder): the user's own
   // order across every task, whatever its step — drop a task onto another
@@ -751,9 +737,8 @@ export function TasksBoardPage() {
     </>
   );
 
-  const activeFilterCount = [searchTerm, filterOwner, filterPriority, filterLetterRank, filterStatus, filterVisionAreaId, filterDreamId, filterGoalId, filterDueFrom, filterDueTo, filterOverdueOnly, filterFollowUpsOnly].filter(Boolean).length;
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
-  const nothingYet = !crud.loading && crud.items.length === 0 && activeFilterCount === 0;
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     <PageSection
@@ -761,6 +746,18 @@ export function TasksBoardPage() {
       subtitle={tr('Manage executable work by status.')}
       createAction={{ label: tr('Create task'), onClick: openCreateTask }}
       phoneCompact
+      summary={(
+        <SummaryStrip
+          chips={[
+            { key: 'total', label: crud.items.length === 1 ? 'task' : 'tasks', count: crud.items.length },
+            { key: 'overdue', label: 'overdue', count: crud.items.filter((task) => isOverdue(task.dueDate, task.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((task) => task.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'completed', label: 'completed', count: crud.items.filter((task) => task.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+            { key: 'preset-mine', label: tr('· My overdue'), count: crud.items.filter((task) => task.owner === (user?.fullName ?? '') && isOverdue(task.dueDate, task.status)).length, active: Boolean(filterOwner && filterOverdueOnly), onClick: applyMyOverdue },
+            { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = new Date(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
+          ]}
+        />
+      )}
     >
       {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
       {/* V86 (FR-86-09): on a phone, today's top 3 is on Today only. */}
@@ -790,98 +787,36 @@ export function TasksBoardPage() {
       {energyNudge.dialog}
       {crud.loading && <Loading variant="cards" />}
       <CrudPageErrors crud={crud} />
-      <SummaryStrip
-        chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'task' : 'tasks', count: crud.items.length },
-          { key: 'overdue', label: 'overdue', count: crud.items.filter((task) => isOverdue(task.dueDate, task.status)).length, tone: 'critical', active: filterOverdueOnly, onClick: () => setFilterOverdueOnly(!filterOverdueOnly) },
-          { key: 'blocked', label: 'blocked', count: crud.items.filter((task) => task.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => setFilterStatus(filterStatus === 'BLOCKED' ? '' : 'BLOCKED') },
-          { key: 'completed', label: 'completed', count: crud.items.filter((task) => task.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED') },
-          { key: 'preset-mine', label: tr('· My overdue'), count: crud.items.filter((task) => task.owner === (user?.fullName ?? '') && isOverdue(task.dueDate, task.status)).length, active: Boolean(filterOwner) && filterOverdueOnly, onClick: applyMyOverdue },
-          { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = new Date(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
+      <ListToolbar list={list} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name), clears: ['dreamId', 'goalId'] },
+          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreamsForFilter, (dream) => dream.title), clears: ['goalId'] },
+          { key: 'goalId', label: tr('Goal'), kind: 'choice', options: optionsFromEntities(goalsForFilter, (goal) => goal.title) },
+          // Set by the links to one step's tasks; its chip says which step and takes it away.
+          { key: 'stepId', label: tr('Step'), kind: 'choice', options: optionsFromEntities(steps, (step) => step.title), linkOnly: true },
+          { key: 'owner', label: tr('Owner'), kind: 'text', placeholder: tr('Any owner') },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(workStatusLabels) },
+          { key: 'priority', label: tr('Priority'), kind: 'choice', options: optionsFromLabels(priorityLabels) },
+          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
+          { key: 'dueFrom', label: tr('Due from'), kind: 'date' },
+          { key: 'dueTo', label: tr('Due to'), kind: 'date' },
+          { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+          { key: 'followups', label: tr('Follow-ups only'), kind: 'flag' },
         ]}
+        view={<ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />}
       />
-      <FilterPanel activeCount={activeFilterCount} emptyList={nothingYet}>
-        <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="tasks" />
-        <label>
-          {tr('Owner')}
-          <Input value={filterOwner} onChange={(event) => setFilterOwner(event.target.value)} placeholder={tr('Any owner')} />
-        </label>
-        <FilterSelect
-          label={tr('Priority')}
-          value={filterPriority}
-          onChange={setFilterPriority}
-          options={optionsFromLabels(priorityLabels)}
+      {crud.items.length > 0 && steps.length > 0 && (
+        <QuickAddRow
+          parentLabel={tr('Step')}
+          parents={steps.map((step) => ({ value: String(step.id), label: step.title }))}
+          parentValue={quickParentId}
+          onParentChange={setQuickParentId}
+          placeholder={tr('New task title')}
+          withDueDate
+          onAdd={handleQuickAdd}
         />
-        {letterRankOptions.length > 0 && (
-          <FilterSelect
-            label={tr('Rank')}
-            value={filterLetterRank}
-            onChange={setFilterLetterRank}
-            options={letterRankOptions}
-          />
-        )}
-        <FilterSelect
-          label={tr('Status')}
-          value={filterStatus}
-          onChange={setFilterStatus}
-          options={optionsFromLabels(workStatusLabels)}
-        />
-        <FilterSelect
-          label={tr('Vision Area')}
-          value={filterVisionAreaId}
-          onChange={(value) => setFilterBatch({ visionAreaId: value, dreamId: '', goalId: '' })}
-          options={optionsFromEntities(visionAreas, (area) => area.name)}
-        />
-        <FilterSelect
-          label={tr('Dream')}
-          value={filterDreamId}
-          onChange={(value) => setFilterBatch({ dreamId: value, goalId: '' })}
-          options={optionsFromEntities(dreamsForFilter, (dream) => dream.title)}
-        />
-        <FilterSelect
-          label={tr('Goal')}
-          value={filterGoalId}
-          onChange={setFilterGoalId}
-          options={optionsFromEntities(goalsForFilter, (goal) => goal.title)}
-        />
-        <label>
-          {tr('Due from')}
-          <Input type="date" value={filterDueFrom} onChange={(event) => setFilterDueFrom(event.target.value)} />
-        </label>
-        <label>
-          {tr('Due to')}
-          <Input type="date" value={filterDueTo} onChange={(event) => setFilterDueTo(event.target.value)} />
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterOverdueOnly} onChange={(event) => setFilterOverdueOnly(event.target.checked)} />
-          {tr('Overdue only')}
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterFollowUpsOnly} onChange={(event) => setFilterFollowUpsOnly(event.target.checked)} />
-          {tr('Follow-ups only')}
-        </label>
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      {filterStepId && (
-        <Card className="filter-banner flex-row">
-          <span>{tr('Showing tasks for step:')} <strong>{steps.find((step) => String(step.id) === filterStepId)?.title ?? filterStepId}</strong></span>
-          <Link to="/tasks">{tr('Clear filter')}</Link>
-        </Card>
       )}
-      <div className="list-controls">
-        {crud.items.length > 0 && steps.length > 0 && (
-          <QuickAddRow
-            parentLabel={tr('Step')}
-            parents={steps.map((step) => ({ value: String(step.id), label: step.title }))}
-            parentValue={quickParentId}
-            onParentChange={setQuickParentId}
-            placeholder={tr('New task title')}
-            withDueDate
-            onAdd={handleQuickAdd}
-          />
-        )}
-        {(!nothingYet || weekView) && <ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />}
-      </div>
       {weekView && token && (
         <WeekPlanView
           token={token}
@@ -931,7 +866,7 @@ export function TasksBoardPage() {
                 canDrag: (id) => !crud.items.find((item) => item.id === id)?.archived,
                 canDrop: (_draggedId, targetId) => !crud.items.find((item) => item.id === targetId)?.archived,
               }}
-              pageResetKey={`${searchTerm}|${filterOwner}|${filterPriority}|${filterLetterRank}|${filterStatus}|${filterVisionAreaId}|${filterDreamId}|${filterGoalId}|${filterDueFrom}|${filterDueTo}|${filterOverdueOnly}|${filterFollowUpsOnly}|${filterStepId ?? ''}`}
+              address={list.table}
               rowClassName={(task) => (task.archived ? 'row-archived' : isOverdue(task.dueDate, task.status) ? 'row-overdue' : task.status === 'COMPLETED' ? 'row-done' : '')}
               mobileCard={taskMobileCard}
               selection={{
@@ -999,7 +934,7 @@ export function TasksBoardPage() {
             column: 'COMPLETED',
             limit: COMPLETED_SHOWN,
             compare: byLastCompleted,
-            showAll: showAllCompleted || filterStatus === 'COMPLETED' || searchTerm.trim() !== '',
+            showAll: showAllCompleted || filterStatus === 'COMPLETED' || list.search.trim() !== '',
             onShowAll: () => setShowAllCompleted(true),
           }}
           onMove={(task, nextStatus) => void handleMove(task.id, nextStatus)}

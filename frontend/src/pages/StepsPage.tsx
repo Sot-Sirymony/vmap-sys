@@ -12,7 +12,6 @@ import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Checkbox from '@mui/material/Checkbox';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
@@ -23,9 +22,9 @@ import { DataTable, type DataTableColumn, type PhoneCardTools } from '../compone
 import { PhoneCard } from '../components/common/PhoneCard';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
-import { FilterPanel } from '../components/common/FilterPanel';
 import { NEW_STEP, StepFormFields, stepFormValues, type StepFormValues } from '../components/forms/StepFormFields';
 import { FormError } from '../components/common/FormError';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
 import { QuickAddRow } from '../components/common/QuickAddRow';
@@ -33,13 +32,12 @@ import { ProgressBar } from '../components/common/ProgressBar';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StreamlineChip } from '../components/streamline/StreamlineChip';
 import { useLatestStreamline } from '../hooks/useLatestStreamline';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import Chip from '@mui/material/Chip';
 import { StepPathDialog } from '../components/growth/StepPathDialog';
@@ -49,12 +47,13 @@ import { ParentFirstDialog, parentFirstLabel } from '../components/common/Parent
 import { useFormValues } from '../hooks/useFormValues';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import type { Dream, Goal, IdealPartnerProfile, TaskItem, VisionArea, VisionStep, VisionStepRequest, WorkStatus, WorkStyleArchetype } from '../types/vision';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
+import { useListAddress } from '../hooks/useListAddress';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { isOverdue } from '../utils/overdue';
+import { idOf, isFlag, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank } from '../utils/sortRank';
 import { ARCHETYPE_GUIDANCE, getComplementarySuggestion, workStyleArchetypeLabels } from '../utils/workStyleAssessment';
@@ -96,17 +95,16 @@ export function StepsPage() {
   const archiveAction = useDialogAction({ keepsText: false });
   // In the URL, not component state: the dashboard links straight into a
   // filtered view, and a filtered list stays shareable and bookmarkable.
-  const [filterVisionAreaId] = useUrlFilter('visionAreaId');
-  const [filterGoalId, setFilterGoalId] = useUrlFilter('goalId');
-  // One navigation for multi-key changes — chained setters undo each other.
-  const setFilterBatch = useUrlFilterBatch();
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
-  const [filterPriority, setFilterPriority] = useUrlFilter('priority');
-  const [filterOverdueOnly, setFilterOverdueOnly] = useUrlFlag('overdue');
-  // The dashboard's "complex steps with no tasks" finding lands here.
-  const [filterComplexOnly, setFilterComplexOnly] = useUrlFlag('complex');
+  const list = useListAddress({
+    visionAreaId: idOf(visionAreas), goalId: idOf(goals), status: oneOf(workStatusLabels), priority: oneOf(priorityLabels), overdue: isFlag,
+    // The dashboard's "complex steps with no tasks" finding lands here.
+    complex: isFlag,
+  });
+  const {
+    visionAreaId: filterVisionAreaId, goalId: filterGoalId, status: filterStatus, priority: filterPriority, overdue: filterOverdueOnly,
+    complex: filterComplexOnly,
+  } = list.filters;
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [searchTerm, setSearchTerm] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [parents, setParents] = useState<ParentsState>('loading');
@@ -288,7 +286,7 @@ export function StepsPage() {
   function handleQuickParentChange(value: string) {
     setQuickParentId(value);
     if (filterGoalId) {
-      setFilterGoalId(value);
+      list.setFilters({ goalId: value });
     }
   }
 
@@ -396,7 +394,7 @@ export function StepsPage() {
     if (filterComplexOnly && !step.complex) {
       return false;
     }
-    if (!matchesSearch(searchTerm, step.code, step.title, step.description)) {
+    if (!matchesSearch(list.search, step.code, step.title, step.description)) {
       return false;
     }
     return true;
@@ -565,9 +563,8 @@ export function StepsPage() {
     },
   ];
 
-  const activeFilterCount = [searchTerm, filterVisionAreaId, filterGoalId, filterStatus, filterPriority, filterOverdueOnly, filterComplexOnly].filter(Boolean).length;
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
-  const nothingYet = !crud.loading && crud.items.length === 0 && activeFilterCount === 0;
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     <PageSection
@@ -575,6 +572,16 @@ export function StepsPage() {
       subtitle={tr('Break goals into ordered action stages.')}
       createAction={{ label: tr('Create step'), onClick: openCreateStep }}
       phoneCompact
+      summary={(
+        <SummaryStrip
+          chips={[
+            { key: 'total', label: crud.items.length === 1 ? 'step' : 'steps', count: crud.items.length },
+            { key: 'needs-tasks', label: tr('complex without tasks'), count: crud.items.filter((step) => step.complex && taskCountFor(step) === 0 && step.status !== 'COMPLETED').length, tone: 'warning', active: Boolean(filterComplexOnly), onClick: () => list.toggleFilter('complex') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((step) => step.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'completed', label: 'completed', count: crud.items.filter((step) => step.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+          ]}
+        />
+      )}
     >
       <CrudModalForm
         editing={crud.editingId !== null}
@@ -600,55 +607,18 @@ export function StepsPage() {
       )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <SummaryStrip
-        chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'step' : 'steps', count: crud.items.length },
-          { key: 'needs-tasks', label: tr('complex without tasks'), count: crud.items.filter((step) => step.complex && taskCountFor(step) === 0 && step.status !== 'COMPLETED').length, tone: 'warning', active: filterComplexOnly, onClick: () => setFilterComplexOnly(!filterComplexOnly) },
-          { key: 'blocked', label: 'blocked', count: crud.items.filter((step) => step.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => setFilterStatus(filterStatus === 'BLOCKED' ? '' : 'BLOCKED') },
-          { key: 'completed', label: 'completed', count: crud.items.filter((step) => step.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED') },
+      <ListToolbar list={list} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name), clears: ['goalId'] },
+          { key: 'goalId', label: tr('Goal'), kind: 'choice', options: optionsFromEntities(goalsForFilter, (goal) => goal.title) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(workStatusLabels) },
+          { key: 'priority', label: tr('Priority'), kind: 'choice', options: optionsFromLabels(priorityLabels) },
+          { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+          { key: 'complex', label: tr('Complex only'), kind: 'flag' },
         ]}
+        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} />}
       />
-      <FilterPanel activeCount={activeFilterCount} emptyList={nothingYet}>
-        <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="steps" />
-        <FilterSelect
-          label={tr('Vision Area')}
-          value={filterVisionAreaId}
-          onChange={(value) => setFilterBatch({ visionAreaId: value, goalId: '' })}
-          options={optionsFromEntities(visionAreas, (area) => area.name)}
-        />
-        <FilterSelect
-          label={tr('Goal')}
-          value={filterGoalId}
-          onChange={setFilterGoalId}
-          options={optionsFromEntities(goalsForFilter, (goal) => goal.title)}
-        />
-        <FilterSelect
-          label={tr('Status')}
-          value={filterStatus}
-          onChange={setFilterStatus}
-          options={optionsFromLabels(workStatusLabels)}
-        />
-        <FilterSelect
-          label={tr('Priority')}
-          value={filterPriority}
-          onChange={setFilterPriority}
-          options={optionsFromLabels(priorityLabels)}
-        />
-        <label className="checkbox-field">
-          <Checkbox checked={filterOverdueOnly} onChange={(event) => setFilterOverdueOnly(event.target.checked)} />
-          {tr('Overdue only')}
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterComplexOnly} onChange={(event) => setFilterComplexOnly(event.target.checked)} />
-          {tr('Complex only')}
-        </label>
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      {!nothingYet && (
-        <div className="view-toggle-row">
-          <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} />
-        </div>
-      )}
       {crud.items.length > 0 && goals.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Goal')}
@@ -716,7 +686,7 @@ export function StepsPage() {
             defaultSortKey="sequenceNumber"
             defaultSortDirection="asc"
             reorder={{ columnKey: 'sequenceNumber', onReorder: (draggedId, targetId) => void handleReorderSteps(draggedId, targetId) }}
-            pageResetKey={`${searchTerm}|${filterVisionAreaId}|${filterGoalId}|${filterStatus}|${filterPriority}|${filterOverdueOnly}`}
+            address={list.table}
             rowClassName={(step) => (step.archived ? 'row-archived' : isOverdue(step.targetDate, step.status) ? 'row-overdue' : '')}
             selection={{
               selectedIds,

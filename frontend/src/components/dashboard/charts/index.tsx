@@ -1,7 +1,9 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import type { ComponentProps } from 'react';
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
+import { lazyPart } from '../../common/lazyPart';
+import { PartErrorBoundary } from '../../common/PartErrorBoundary';
 
 /**
  * Every Recharts-backed figure on the dashboard, wrapped so the page can use
@@ -28,14 +30,16 @@ function ChartPlaceholder() {
   );
 }
 
-const ProgressTrendChartLazy = lazy(() =>
+const ProgressTrendChartLazy = lazyPart(() =>
   import('./PortfolioCharts').then((m) => ({ default: m.ProgressTrendChart })));
 
 export function ProgressTrendChart(props: ComponentProps<PortfolioCharts['ProgressTrendChart']>) {
   return (
-    <Suspense fallback={<ChartPlaceholder />}>
-      <ProgressTrendChartLazy {...props} />
-    </Suspense>
+    <PartErrorBoundary>
+      <Suspense fallback={<ChartPlaceholder />}>
+        <ProgressTrendChartLazy {...props} />
+      </Suspense>
+    </PartErrorBoundary>
   );
 }
 

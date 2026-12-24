@@ -257,9 +257,17 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
   });
 
   it('filters by status, priority, vision area from the address, and search', async () => {
+    vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 1 }), aVisionArea({ id: 9, name: 'Health' })]);
     const { unmount } = renderPage(<StepsPage />, { route: '/steps?visionAreaId=9' });
     expect(await screen.findByText('No steps match these filters.')).toBeInTheDocument();
+    expect(screen.getByText('Vision Area: Health')).toBeInTheDocument();
     unmount();
+
+    // V98 (FR-98-11): an area that is gone is no filter.
+    const old = renderPage(<StepsPage />, { route: '/steps?visionAreaId=77&status=DONE' });
+    expect(await screen.findByText('Search literature', { selector: 'td *, td' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+    old.unmount();
 
     renderPage(<StepsPage />);
     await screen.findByText('Search literature', { selector: 'td *, td' });
