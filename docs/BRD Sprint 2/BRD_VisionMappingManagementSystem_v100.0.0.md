@@ -18,7 +18,8 @@
 >
 > **V97** is a draft. **V98** and **V99** are approved but not built. V100 needs none of them; see section 9.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v100.0.0 · **Status:** Draft; decisions D-100-1 to D-100-5 are open ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v100.0.0 · **Status:** Decisions D-100-1 to D-100-5 answered by
+> the product owner (each with option A, 24 Dec 2026); not built, waiting for the product owner's go-ahead ·
 > **Date:** 24 Dec 2026
 
 ---
@@ -46,7 +47,8 @@
 
 "After" is what the requirements ask for. It was not tried in the browser.
 
-**Recommendation:** approve option A for every decision, and allow phase 2 to be built first.
+**The product owner chose option A for every decision on 24 Dec 2026.** Phase 2 is the first to build, once the product
+owner gives the go-ahead.
 
 **A word on the order of work.** V97, V98 and V99 are written, but not built. The advice is to build before a V101 is
 written: people using the new versions will tell more than a further review can.
@@ -177,11 +179,11 @@ also sets its progress to 100%, so a mistake loses the old progress number.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-100-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only the blank page and new releases (phase 2). | **A**, with phase 2 first in any case | Open |
-| D-100-2 | When is the blank page corrected? | **A.** At once, as a small patch before V98 and V99. **B.** Together with the rest of V100. | **A**: it can hit anybody, and hits most after a release. V98 and V99 bring several releases | Open |
-| D-100-3 | What happens in an open tab after a new release? | **A.** VMS loads the new version by itself at the next change of page, when no form is open; otherwise it shows "A new version is ready" with **Update**. **B.** Always only the message. | **A**: most people never notice it, and no text is lost | Open |
-| D-100-4 | How is the status changed in a list on a computer? | **A.** Press the status and choose, as on a phone. **B.** A tick box for "done" at the start of the row. | **A**: the same everywhere, and it covers all statuses. **B** is one press less, but stands beside the box that selects rows | Open |
-| D-100-5 | How long can a status change be undone? | **A.** While the message shows; it stays until it is closed or the page changes. **B.** 6 seconds. | **A**: this is the present rule for messages with an action (FR-NAV-04), and gives slow readers time | Open |
+| D-100-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only the blank page and new releases (phase 2). | **A**, with phase 2 first in any case | **A** (recommended; chosen by the product owner) |
+| D-100-2 | When is the blank page corrected? | **A.** At once, as a small patch before V98 and V99. **B.** Together with the rest of V100. | **A**: it can hit anybody, and hits most after a release. V98 and V99 bring several releases | **A** (recommended; chosen by the product owner) |
+| D-100-3 | What happens in an open tab after a new release? | **A.** VMS loads the new version by itself at the next change of page, when no form is open; otherwise it shows "A new version is ready" with **Update**. **B.** Always only the message. | **A**: most people never notice it, and no text is lost | **A** (recommended; chosen by the product owner) |
+| D-100-4 | How is the status changed in a list on a computer? | **A.** Press the status and choose, as on a phone. **B.** A tick box for "done" at the start of the row. | **A**: the same everywhere, and it covers all statuses. **B** is one press less, but stands beside the box that selects rows | **A** (recommended; chosen by the product owner) |
+| D-100-5 | How long can a status change be undone? | **A.** While the message shows; it stays until it is closed or the page changes. **B.** 6 seconds. | **A**: this is the present rule for messages with an action (FR-NAV-04), and gives slow readers time | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -367,4 +369,4 @@ V97 is small and fits anywhere after its decisions.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-100-1 to D-100-5: open | |
+| | Product owner | D-100-1 to D-100-5: option A; building not started yet | 24 Dec 2026 |
