@@ -49,7 +49,8 @@ describe('LoginPage biometric sign-in', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sign in with fingerprint or face' }));
     await waitFor(() => expect(biometricApi.verifyBiometricSignIn).toHaveBeenCalledWith({ id: 'x' }, true));
     await waitFor(() => expect(auth.setSession).toHaveBeenCalledWith(session, true));
-    expect(currentLocation()).toBe('/tasks');
+    // Navigation renders after the session is set; wait for it (flaky on slow CI otherwise).
+    await waitFor(() => expect(currentLocation()).toBe('/tasks'));
   });
 
   it('with only switch 1 on, shows the small Admin link, and says plainly when the person cancels', async () => {
