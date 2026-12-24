@@ -43,7 +43,7 @@ Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
 
 ---
 
-## 100.0.0 — An app people can rely on (in progress; phase 2 built and verified; Khmer review and UAT to do)
+## 100.0.0 — An app people can rely on (in progress; phases 2 and 3 built and verified; Khmer review and UAT to do)
 
 Implements [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v100.0.0.md) on the answers to D-100-1 to D-100-5 (all option A). Frontend only: no migration, no new
 endpoint, no new library.
@@ -61,6 +61,24 @@ endpoint, no new library.
 - The page now loads inside the menu, so opening VMS by an address shows the menu first.
 - Tests: `utils/release.test.ts`, `utils/unsavedWork.test.ts`, `utils/pageFailures.test.ts`, `PageErrorBoundary.test.tsx`,
   `ReleaseWatcher.test.tsx`, `e2e/neverBlankV100.e2e.ts`; `docs/UAT_V100.md`, `docs/km-review-v100.csv`.
+- **Phase 3, quick to open (FR-100-12 to FR-100-17):** the Khmer texts (`i18n/km.ts`, unchanged in place and form) are a file of their
+  own, loaded only for Khmer. `main.tsx` first gets the texts of the chosen language and only then the app (`start.tsx`), because column
+  names and option lists are built while the app's files load; until then a sign without words shows. If the Khmer texts cannot be
+  loaded, VMS opens in English and says so in Khmer with **Try again**; those few texts are in `i18n/essentialKhmer.ts`, and a test
+  keeps them equal to `km.ts`. The charts are loaded only on pages with a chart, the menu only after sign-in. After sign-in Today,
+  Tasks and Vision Map are fetched in advance when the connection is quiet, unless the device saves data. A page opened by its address
+  shows the menu and its name while the session is still renewed.
+- CI measures the sign-in page in Chrome and fails above 350 KB (`scripts/check-sign-in-size.mjs`; `--slow` also reports the time).
+- Tests of phase 3: `startUp.test.ts`, `start.test.tsx`, `lazyPart.test.tsx`, `useKhmerMissing.test.tsx`, `useLoadAhead.test.ts`,
+  `essentialKhmer.test.ts`, `e2e/quickToOpenV100.e2e.ts`.
+
+| Measured in Chrome at 1.6 Mbit/s with 300 ms delay, on one computer, before → now | Target | Before | Now |
+|---|---|---|---|
+| Sign-in page, English, downloaded | 350 KB | 699 KB | 326 KB |
+| Sign-in page, English, ready | 3 s | 4.3 s | 2.7 s |
+| Sign-in page, Khmer, ready | not slower | 4.3 s | 3.7 s |
+| Today, Tasks and Goals by address, files already there: menu | – | 1.5 to 2.3 s | 0.8 to 1.1 s |
+| The same: title of the page | – | 1.6 to 2.6 s | 1.1 to 1.4 s |
 
 ---
 

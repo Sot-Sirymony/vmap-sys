@@ -19,3 +19,13 @@ For the acceptance criteria in [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingM
 | AC-100-05 | The same with a half-filled form | Nothing reloads, "A new version is ready" shows, and your text is still there | ☐ |
 | NFR-100-04 | With a screen reader, open a page while offline | The title of the message is read out, then the reason | ☐ |
 | NFR-100-07 | Do AC-100-01 in Khmer | The message is in Khmer and reads well | ☐ |
+
+## Phase 3: quick to open
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-100-06 | On a slow phone network, in a private window, open the sign-in page | It can be used within about 3 seconds | ☐ |
+| AC-100-07 | Choose Khmer. Close VMS and open it again on the slow network | A loading sign without words, then Khmer; never English first | ☐ |
+| AC-100-08 | Settings, Account: change the language to Khmer, look at a few pages, and change back | Every text changes both times, except your own texts | ☐ |
+| FR-100-16 | Sign in, wait 10 seconds, then press Today, Tasks and Vision Map | Each opens without a loading sign for the page | ☐ |
+| FR-100-17 | Open Tasks by its address on the slow network | The menu and "Tasks" show before the list | ☐ |

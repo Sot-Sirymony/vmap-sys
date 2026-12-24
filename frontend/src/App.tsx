@@ -1,13 +1,15 @@
-import { Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
-import { AppLayout } from './components/layout/AppLayout';
+import { Suspense, useEffect } from 'react';
+import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router';
 import { lazyPart } from './components/common/lazyPart';
 import { Loading } from './components/common/Loading';
 import { PageErrorBoundary } from './components/common/PageErrorBoundary';
 import { LanguageSync } from './components/layout/LanguageSync';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { StartOnToday } from './components/today/StartOnToday';
+import { useAuth } from './context/AuthContext';
 import { useFailureCare } from './hooks/useFailureCare';
+import { useKhmerMissing } from './hooks/useKhmerMissing';
+import { useLoadAhead } from './hooks/useLoadAhead';
 import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -18,6 +20,8 @@ import { RegisterPage } from './pages/RegisterPage';
 // screen no longer pays to download the charting library. The pages use named
 // exports, so each import maps its name onto the default lazy() expects. V100: lazyPart()
 // is lazy() that can load a file again after a failure.
+// V100 (NFR-100-01): the menu and top bar too; the sign-in page does not need them.
+const AppLayout = lazyPart(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
 const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
 const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
@@ -101,8 +105,29 @@ const CharacterLogPage = lazyPart(() => import('./pages/CharacterLogPage').then(
 const RelationshipLogPage = lazyPart(() => import('./pages/RelationshipLogPage').then((m) => ({ default: m.RelationshipLogPage })));
 const BuildMyPlanPage = lazyPart(() => import('./pages/BuildMyPlanPage').then((m) => ({ default: m.BuildMyPlanPage })));
 
+/** V100 (FR-100-16): fetched in advance once a signed-in person's first page is there. */
+const LOAD_AHEAD = [TodayPage, TasksBoardPage, DreamDetailPage];
+
+/**
+ * V100 (FR-100-17): the pages most often opened by their address. Their file is
+ * fetched while the session is renewed, instead of after it.
+ */
+const OPENED_BY_ADDRESS = [
+  ['/', DashboardPage], ['/today', TodayPage], ['/tasks', TasksBoardPage], ['/goals', GoalsPage], ['/steps', StepsPage],
+  ['/dreams', DreamsPage], ['/vision-map', DreamDetailPage], ['/:kind/:recordId', RecordDetailPage],
+] as const;
+
 export function App() {
   useFailureCare();
+  useKhmerMissing();
+  const { isAuthenticated, restoring } = useAuth();
+  const { pathname } = useLocation();
+  useLoadAhead(isAuthenticated, LOAD_AHEAD);
+  useEffect(() => {
+    if (restoring) void OPENED_BY_ADDRESS.find(([path]) => matchPath(path, pathname))?.[1].preload();
+    // Only for the address the app was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     // V100 (FR-100-01): for the pages without the menu; AppLayout has its own around the page.
     <PageErrorBoundary frame={(message) => <AuthLayout>{message}</AuthLayout>}>
@@ -137,6 +162,9 @@ export function App() {
         <Route element={<ProtectedRoute />}>
           {/* V72 (FR-72-04): "Allow Claude?" stands alone, without the app's menus. */}
           <Route path="/connect" element={<ConnectPage />} />
+        </Route>
+        {/* V100 (FR-100-17): the menu and title show while the session is renewed; AppLayout holds the page back until then. */}
+        <Route element={<ProtectedRoute frameFirst />}>
           <Route element={<AppLayout />}>
             <Route path="/connect/claude" element={<ConnectClaudeHelpPage />} />
             {/* V55 (FR-55-13): Start on Today opens Today first, once per session. */}

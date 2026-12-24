@@ -80,6 +80,9 @@ jobs:
         run: npm ci
       - name: Type-check and build
         run: npm run build
+      # V100 (NFR-100-01): at most 350 KB compressed, measured in the runner's Chrome.
+      - name: Check the size of the sign-in page
+        run: node scripts/check-sign-in-size.mjs
 
   frontend-part:
     name: Frontend tests (part ${{ matrix.part }}/4)

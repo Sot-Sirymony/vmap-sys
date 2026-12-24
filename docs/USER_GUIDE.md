@@ -2154,6 +2154,9 @@ What you saved is safe in each case.
 anything. If a form is open or you have text that is not saved, VMS leaves it alone and says "A new version is ready". Save your text,
 then press **Update**.
 
+**In Khmer.** VMS loads the Khmer texts when you choose Khmer. If they cannot be loaded, VMS opens in English and tells you in Khmer.
+Press **ព្យាយាមម្តងទៀត** (Try again); your choice of language is kept.
+
 ## Archive and restore (V102)
 
 **Archive** hides a record and everything under it. Nothing is deleted. **Undo** in the message, or **Restore** later, brings all
