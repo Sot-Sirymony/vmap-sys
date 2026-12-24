@@ -7,10 +7,11 @@ import { clearGoalCustomProgress, setGoalProgress } from '../../api/goalApi';
 import { createProgressLog } from '../../api/progressLogApi';
 import { clearStepCustomProgress, setStepProgress } from '../../api/stepApi';
 import type { Dream } from '../../types/vision';
+import { ArchiveProvider } from '../../context/ArchiveContext';
 import { VisionMapTree } from './VisionMapTree';
 
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { fullName: 'Tester', role: 'USER' } }) }));
-vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), show: vi.fn() }) }));
+vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), show: vi.fn() }), useOptionalToast: () => ({ showToast: vi.fn(), show: vi.fn() }) }));
 vi.mock('../../api/dreamApi');
 vi.mock('../../api/goalApi');
 vi.mock('../../api/stepApi');
@@ -24,9 +25,9 @@ const dream = {
 
 function renderTree(onDataChange = vi.fn().mockResolvedValue(undefined)) {
   render(
-    <MemoryRouter>
+    <MemoryRouter><ArchiveProvider>
       <VisionMapTree dream={dream} visionAreaName="Home" goals={[]} steps={[]} tasks={[]} token="token" onDataChange={onDataChange} />
-    </MemoryRouter>,
+    </ArchiveProvider></MemoryRouter>,
   );
   return onDataChange;
 }
@@ -43,9 +44,9 @@ describe('VisionMapTree', () => {
     const step = { id: 8, code: 'S-008', goalId: 3, title: 'Compare loans', status: 'NOT_STARTED', priority: 'HIGH', archived: false,
       sequenceNumber: 1, complex: false, progressPercent: 0 } as unknown as import('../../types/vision').VisionStep;
     render(
-      <MemoryRouter>
+      <MemoryRouter><ArchiveProvider>
         <VisionMapTree dream={dream} visionAreaName="Home" goals={[goal]} steps={[step]} tasks={[]} token="token" onDataChange={vi.fn()} />
-      </MemoryRouter>,
+      </ArchiveProvider></MemoryRouter>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Goal actions' }));
     expect(screen.getByRole('menuitem', { name: 'Streamline' })).toBeInTheDocument();
@@ -115,10 +116,10 @@ describe('VisionMapTree', () => {
 
     function renderPlan(onDataChange = vi.fn().mockResolvedValue(undefined)) {
       render(
-        <MemoryRouter>
+        <MemoryRouter><ArchiveProvider>
           <VisionMapTree dream={dream} visionAreaName="Home" goals={[goalWithStep, emptyGoal]} steps={[stepWithTask, emptyStep]}
             tasks={[task]} token="token" onDataChange={onDataChange} />
-        </MemoryRouter>,
+        </ArchiveProvider></MemoryRouter>,
       );
       return onDataChange;
     }
@@ -205,10 +206,10 @@ describe('VisionMapTree', () => {
 
     function renderPlan(planDream: Dream, planGoal = goal, planStep = step, onDataChange = vi.fn().mockResolvedValue(undefined)) {
       render(
-        <MemoryRouter>
+        <MemoryRouter><ArchiveProvider>
           <VisionMapTree dream={planDream} visionAreaName="Home" goals={[planGoal]} steps={[planStep]}
             tasks={[task]} token="token" onDataChange={onDataChange} />
-        </MemoryRouter>,
+        </ArchiveProvider></MemoryRouter>,
       );
       return onDataChange;
     }

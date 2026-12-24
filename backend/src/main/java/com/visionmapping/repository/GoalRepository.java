@@ -17,4 +17,10 @@ public interface GoalRepository extends JpaRepository<Goal, Long>, CodedReposito
 
     /** V66 (GS-FR-31): goals changed in a period. */
     List<Goal> findByUser_IdAndArchivedFalseAndUpdatedAtBetween(Long userId, java.time.Instant from, java.time.Instant to);
+
+    /** V102 (FR-102-02): the records of this user that one action archived together. */
+    java.util.List<com.visionmapping.entity.Goal> findByUser_IdAndArchiveGroup(Long userId, String archiveGroup);
+
+    /** V102: every goal under these parents, archived ones included, in one query. */
+    java.util.List<com.visionmapping.entity.Goal> findByDream_IdInAndUser_Id(java.util.Collection<Long> parentIds, Long userId);
 }

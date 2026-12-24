@@ -131,7 +131,7 @@ class IdealPartnerProfileServiceTest {
         when(taskItemRepository.findByStep_IdAndUser_Id(10L, 1L)).thenReturn(List.of());
         when(idealPartnerProfileRepository.findByStep_IdAndUser_Id(10L, 1L)).thenReturn(Optional.of(stepProfile));
 
-        archiveCascade.archiveTasksUnder(step.getId());
+        archiveCascade.archiveStep(step, null, false);
 
         assertThat(stepProfile.isArchived()).isTrue();
     }

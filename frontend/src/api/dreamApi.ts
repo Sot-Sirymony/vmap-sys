@@ -52,13 +52,6 @@ export function archiveDream(token: string, id: number, reason?: string) {
   });
 }
 
-export function restoreDream(token: string, id: number) {
-  return apiClient<void>(`/dreams/${id}/restore`, {
-    method: 'POST',
-    token,
-  });
-}
-
 export function getDreamArchiveImpact(token: string, id: number) {
   return apiClient<ArchiveImpact>(`/dreams/${id}/archive-impact`, { token });
 }

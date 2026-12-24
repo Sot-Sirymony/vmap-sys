@@ -16,9 +16,9 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * Keeps the archive flag consistent down and up the hierarchy. Archiving a
- * record archives everything beneath it; restoring one pulls its archived
- * parents back with it (as Paused, since the pre-archive status is unknown).
+ * Keeps the archive flag consistent down the hierarchy. Archiving a record
+ * archives everything beneath it, as one group that {@link ArchiveRestorer}
+ * brings back together (V102).
  * The impact counts report only what a fresh archive would newly hide, so the
  * confirmation dialog never over-counts already-archived descendants.
  */
@@ -34,47 +34,59 @@ public class ArchiveCascade {
     private final IdealPartnerProfileRepository idealPartnerProfileRepository;
 
     // --- Down-cascade: archiving a parent archives its descendants -----------
+    // V102 (FR-102-01): each action makes one group; what is archived already keeps its own mark and reason.
 
-    public void archiveDreamsUnder(Long visionAreaId) {
-        for (Dream dream : dreamRepository.findByVisionArea_IdAndUser_Id(visionAreaId, lookup.userId())) {
-            dream.archive();
-            archiveGoalsUnder(dream.getId());
+    public void archiveVisionArea(VisionArea area) {
+        String group = ArchiveGroupMark.newFor(area);
+        area.archive(group);
+        for (Dream dream : dreamRepository.findByVisionArea_IdAndUser_Id(area.getId(), lookup.userId())) {
+            archiveDream(dream, null, group);
         }
-    }
-
-    public void archiveGoalsUnder(Long dreamId) {
-        archiveGoalsUnder(dreamId, null);
     }
 
     /** V29 D-29-3: the reason goes to every descendant newly archived; an already archived one keeps its own. */
-    public void archiveGoalsUnder(Long dreamId, @Nullable String reason) {
-        for (Goal goal : goalRepository.findByDream_IdAndUser_Id(dreamId, lookup.userId())) {
-            goal.archive(reason);
-            archiveStepsUnder(goal.getId(), reason);
+    public void archiveDream(Dream dream, @Nullable String reason) {
+        archiveDream(dream, reason, ArchiveGroupMark.newFor(dream));
+    }
+
+    public void archiveGoal(Goal goal, @Nullable String reason) {
+        archiveGoal(goal, reason, ArchiveGroupMark.newFor(goal));
+    }
+
+    /** V102 (FR-102-26): the partner the step created joins the group when it is archived with the step. */
+    public void archiveStep(VisionStep step, @Nullable String reason, boolean withCreatedPartner) {
+        String group = ArchiveGroupMark.newFor(step);
+        if (withCreatedPartner && step.getCreatedPartner() != null) {
+            step.getCreatedPartner().archive(group);
+        }
+        archiveStep(step, reason, group);
+    }
+
+    public void archiveTask(TaskItem task, @Nullable String reason) {
+        task.archive(reason, ArchiveGroupMark.newFor(task));
+    }
+
+    private void archiveDream(Dream dream, @Nullable String reason, String group) {
+        dream.archive(reason, group);
+        for (Goal goal : goalRepository.findByDream_IdAndUser_Id(dream.getId(), lookup.userId())) {
+            archiveGoal(goal, reason, group);
         }
     }
 
-    public void archiveStepsUnder(Long goalId) {
-        archiveStepsUnder(goalId, null);
-    }
-
-    public void archiveStepsUnder(Long goalId, @Nullable String reason) {
-        for (VisionStep step : visionStepRepository.findByGoal_IdAndUser_Id(goalId, lookup.userId())) {
-            step.archive(reason);
-            archiveTasksUnder(step.getId(), reason);
+    private void archiveGoal(Goal goal, @Nullable String reason, String group) {
+        goal.archive(reason, group);
+        for (VisionStep step : visionStepRepository.findByGoal_IdAndUser_Id(goal.getId(), lookup.userId())) {
+            archiveStep(step, reason, group);
         }
     }
 
-    public void archiveTasksUnder(Long stepId) {
-        archiveTasksUnder(stepId, null);
-    }
-
-    public void archiveTasksUnder(Long stepId, @Nullable String reason) {
-        for (TaskItem task : taskItemRepository.findByStep_IdAndUser_Id(stepId, lookup.userId())) {
-            task.archive(reason);
+    private void archiveStep(VisionStep step, @Nullable String reason, String group) {
+        step.archive(reason, group);
+        for (TaskItem task : taskItemRepository.findByStep_IdAndUser_Id(step.getId(), lookup.userId())) {
+            task.archive(reason, group);
         }
         // BR-13: the step's ideal partner profile is archived with it.
-        setProfileArchived(stepId, true);
+        setProfileArchived(step.getId(), true);
     }
 
     /** BR-13: a step's ideal partner profile follows the step's archived flag. */
@@ -134,21 +146,5 @@ public class ArchiveCascade {
                 .filter(task -> !task.isArchived())
                 .count();
         return new ArchiveImpactResponse(0, 0, 0, tasks);
-    }
-
-    // --- Up-chain: restoring a child brings its archived parents back --------
-
-    public void unarchiveVisionArea(VisionArea area) {
-        area.restore();
-    }
-
-    public void unarchiveDreamChain(Dream dream) {
-        unarchiveVisionArea(dream.getVisionArea());
-        dream.restore();
-    }
-
-    public void unarchiveGoalChain(Goal goal) {
-        unarchiveDreamChain(goal.getDream());
-        goal.restore();
     }
 }

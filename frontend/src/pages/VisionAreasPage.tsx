@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, getVisionAreaArchiveImpact, listVisionAreas, reorderVisionAreas, restoreVisionArea, updateVisionArea, updateVisionAreaStatus } from '../api/visionAreaApi';
+import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, listVisionAreas, reorderVisionAreas, updateVisionArea, updateVisionAreaStatus } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import FormControl from '@mui/material/FormControl';
@@ -36,6 +36,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
 import type { LifecycleStatus, Priority, VisionArea, VisionAreaRequest } from '../types/vision';
+import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { lifecycleStatusLabels, priorityLabels } from '../utils/enumLabels';
 import { isFlag, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
@@ -77,7 +78,7 @@ export function VisionAreasPage() {
     update: updateVisionArea,
     archive: archiveVisionArea,
     permanentlyDelete: permanentlyDeleteVisionArea,
-    restore: restoreVisionArea,
+    planKind: 'VISION_AREA',
   });
   // FR-33.2: creation goes through the setup wizard by default; the flat
   // form remains for edits and for "skip the guide".
@@ -205,21 +206,6 @@ export function VisionAreasPage() {
     }
   }
 
-  async function archiveImpactMessage(area: VisionArea) {
-    if (!token) {
-      return tr('Archive this vision area?');
-    }
-    const impact = await getVisionAreaArchiveImpact(token, area.id);
-    // FR-95-33: "1 dream", "3 dreams", never "dream(s)".
-    return tr('Archiving "{title}" also archives {dreams}, {goals}, {steps} and {tasks}. Everything can be restored later with "Show archived".', {
-      title: area.name,
-      dreams: impact.dreams === 1 ? tr('1 dream') : tr('{count} dreams', { count: impact.dreams }),
-      goals: impact.goals === 1 ? tr('1 goal') : tr('{count} goals', { count: impact.goals }),
-      steps: impact.steps === 1 ? tr('1 step') : tr('{count} steps', { count: impact.steps }),
-      tasks: impact.tasks === 1 ? tr('1 task') : tr('{count} tasks', { count: impact.tasks }),
-    });
-  }
-
   const hasOverdueDreams = (area: VisionArea) => (knownNumbers(numbersOf(area))?.overdueDreams ?? 0) > 0;
   const hasNoDreams = (area: VisionArea) => knownNumbers(numbersOf(area))?.dreams === 0;
 
@@ -263,8 +249,9 @@ export function VisionAreasPage() {
         onArchive={() => crud.archive(area.id)}
         onRestore={() => void crud.restore(area.id)}
         onDeletePermanently={() => crud.permanentlyDelete(area.id)}
+        confirmDelete={() => deleteQuestion(token ?? '', 'VISION_AREA', { id: area.id, title: area.name })}
         archived={area.archived}
-        confirmArchive={() => archiveImpactMessage(area)}
+        confirmArchive={() => archiveQuestion(token ?? '', 'VISION_AREA', { id: area.id, title: area.name })}
         extraActions={[
           { label: tr('View dreams'), onClick: () => navigate(areaDreamsPath(area.id)) },
           { label: tr('Add dream'), onClick: () => navigate(`/dreams?create=dream&parent=${area.id}`) },
@@ -449,6 +436,8 @@ export function VisionAreasPage() {
                     singularLabel={tr('vision area')}
                     onArchive={crud.archiveMany}
                     onRestore={crud.restoreMany}
+                    restoreDirectly
+                    deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'VISION_AREA', id })))}
                     onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 ),

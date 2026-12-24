@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as dreamApi from '../api/dreamApi';
@@ -12,6 +14,7 @@ import { currentLocation, renderPage } from '../test/render';
 import { DECISION_CHECKLIST_QUESTIONS } from '../utils/enumLabels';
 import { DreamsPage } from './DreamsPage';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/dreamApi');
@@ -31,6 +34,7 @@ const row = (title: string) => screen.getByText(title).closest('tr') as HTMLElem
 describe('DreamsPage (CLAUDE.md page 3)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([aiPlanApi, dreamApi, goalApi, visionAreaApi]);
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
@@ -133,7 +137,7 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     await screen.findByText('Write a book');
     await userEvent.click(within(row('Write a book')).getByRole('button', { name: 'Dream actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 2 goal\(s\), 5 step\(s\), and 9 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 2 goals, 5 steps and 9 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(dreamApi.archiveDream).toHaveBeenCalledWith('token', 2);
   });
