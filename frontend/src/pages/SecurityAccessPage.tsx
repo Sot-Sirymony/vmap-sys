@@ -23,6 +23,7 @@ import Typography from '@mui/material/Typography';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { getSecurityAccess, updateSecurityAccess } from '../api/securityAccessApi';
 import { ClaudeConnectorAdminCard } from '../components/admin/ClaudeConnectorAdminCard';
+import { BehaviourAccessCard } from '../components/admin/BehaviourAccessCard';
 import { PasswordlessSection, describePasswordlessChanges, passwordlessDraftOf, passwordlessInput, type PasswordlessDraft } from '../components/admin/PasswordlessSection';
 import { BiometricAccessCard, biometricDraftOf, biometricInput, describeBiometricChanges, type BiometricDraft } from '../components/admin/BiometricAccessCard';
 import { Button } from '../components/common/Button';
@@ -220,6 +221,9 @@ export function SecurityAccessPage() {
         )}
 
         <ClaudeConnectorAdminCard token={token} canChange={can(user, 'MANAGE_ROLES')} />
+
+        {/* V92 (FR-92-01): the behaviour check, in its own section "Checks during a session". */}
+        <BehaviourAccessCard token={token} />
 
         <CatalogueReference />
       </Stack>

@@ -73,6 +73,8 @@ public class AccountService {
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
             // V87: which reminders were sent, no text.
             "reminder_sends", "reminder_links", "push_devices",
+            // V92 (FR-92-26): the behaviour check; blocks point at profiles, so first.
+            "behaviour_blocks", "behaviour_profiles", "behaviour_consent_events", "behaviour_enrolments",
             // V19: a saved report's downloads and share links, then the reports, which reference areas and
             // dreams (ON DELETE SET NULL) and each other, so first.
             // V42: follow-up links point at tasks, steps and sources, so first.
@@ -232,6 +234,7 @@ public class AccountService {
     private final SignInMethodsService signInMethodsService;
     private final com.visionmapping.service.twofactor.TwoFactorService twoFactorService;
     private final AccountNotices accountNotices;
+    private final com.visionmapping.service.behaviour.BehaviourConsentService behaviourConsentService;
 
     /**
      * The password hash is deliberately never part of this. Archived records are.
@@ -315,6 +318,7 @@ public class AccountService {
                 .innerBlockerCheckins(innerBlockerCheckinService.forExport(userId))
                 .helpers(helperService.forExport(userId))
                 .growth(growthExportService.export(userId))
+                .behaviourCheck(behaviourConsentService.forExport(userId))
                 .build();
     }
 

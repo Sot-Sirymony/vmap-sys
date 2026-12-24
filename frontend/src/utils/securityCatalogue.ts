@@ -42,7 +42,8 @@ export const SECURITY_CATALOGUE: SecurityItem[] = [
     // V91 (FR-91-41): fingerprint and face through the person's own device.
     ['AN-F03', 'Something you are', 'Biometrics: fingerprint, face, iris, voice, palm. In VMS: fingerprint and face through the person\'s own device; iris and palm if the device has them; no voice', false, 'partly'],
     ['AN-F04', 'Somewhere you are', 'IP address, geolocation, network', false, 'no'],
-    ['AN-F05', 'Something you do', 'Behavioral: typing rhythm, mouse movement, gait', false, 'no'],
+    // V92 (FR-92-41): the behaviour check, as an extra check only.
+    ['AN-F05', 'Something you do', 'Typing rhythm and mouse movement on computers, as an extra check; no gait', false, 'partly'],
   ]),
   ...rows('AUTHN', 'By method', [
     [PASSWORD_BASED_ID, 'Password-based', 'Username plus password', true, 'yes'],
@@ -62,7 +63,7 @@ export const SECURITY_CATALOGUE: SecurityItem[] = [
     ['AN-M14', 'LDAP bind', 'Login checked against a directory', false, 'no'],
     ['AN-M15', 'RADIUS / TACACS+', 'Network device and VPN login', false, 'no'],
     ['AN-M16', 'Risk-based / adaptive', 'Extra steps only when context looks risky', false, 'partly'],
-    ['AN-M17', 'Continuous authentication', 'Identity rechecked during the session', false, 'no'],
+    ['AN-M17', 'Continuous authentication', 'Identity rechecked during the session', false, 'partly'],
   ]),
   ...rows('AUTHN', 'Federated / SSO', [
     ['AN-S01', 'SAML 2.0', 'XML-based enterprise SSO', false, 'no'],

@@ -3004,7 +3004,9 @@ export type StepUpAction = 'CHANGE_PASSWORD' | 'EXPORT_DATA' | 'CHANGE_REMINDER_
   // V24: turning sign-in methods on or off.
   | 'ADMIN_SECURITY_ACCESS'
   // V91: adding or removing a fingerprint or face device; an admin removing a person's devices.
-  | 'BIOMETRIC_SETTINGS' | 'ADMIN_BIOMETRIC_REMOVE';
+  | 'BIOMETRIC_SETTINGS' | 'ADMIN_BIOMETRIC_REMOVE'
+  // V92: going on after the behaviour check asked.
+  | 'BEHAVIOUR_CHECK';
 
 /**
  * V20: a code was sent. delivery is EMAIL, LOG (development: the code is in the

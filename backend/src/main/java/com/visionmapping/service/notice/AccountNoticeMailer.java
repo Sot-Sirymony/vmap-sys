@@ -77,6 +77,7 @@ public class AccountNoticeMailer {
             case BIOMETRIC_DEVICE_REMOVED -> "Your Vision Map fingerprint or face device was removed";
             case BIOMETRIC_KEY_SUSPECT -> "Your Vision Map fingerprint or face sign-in was refused";
             case BIOMETRIC_DEVICES_REMOVED_BY_ADMIN -> "Your Vision Map fingerprint or face devices were removed";
+            case BEHAVIOUR_SESSION_ENDED -> "Your Vision Map session was ended";
         };
     }
 
@@ -112,6 +113,8 @@ public class AccountNoticeMailer {
                     + "and add it again";
             case BIOMETRIC_DEVICES_REMOVED_BY_ADMIN -> "A program admin removed your " + notice.detail()
                     + " fingerprint or face device(s). You can still sign in with your password or Google";
+            case BEHAVIOUR_SESSION_ENDED -> "A session of your Vision Map account was ended after five wrong codes, when the "
+                    + "behaviour check asked to verify it was you";
         };
         if (notice.kind().byAdmin()) {
             String next = switch (notice.kind()) {

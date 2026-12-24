@@ -2111,3 +2111,27 @@ Signed in:
 | `POST /api/admin/security-access/test-email` | Manage roles. Sends a test email to me: `sent`, `sentTo` (masked), `reason` (`NO_MAIL_SERVER`, `MAIL_FAILED`) |
 | `GET /api/auth/sign-in-methods` | Also `email`: `OFF`, `ADMINS` or `EVERYONE` |
 
+## Behaviour check (V92)
+
+The switches, for Admins (read: `MANAGE_ROLES` or `VIEW_SECURITY_LOG`; change: `MANAGE_ROLES`):
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/v1/admin/security-access/behaviour-check` | `behaviourCheck`, `forUsers`, `action` (`RECORD` or `ASK`), `whoCanUse` (`NOBODY`, `ADMINS`, `EVERYONE_WHO_AGREES`), `canChange`, `waitingForTest`, `verifyAvailable`, `counts` (`agreed`, `learning`, `ready`, `warnedLast7Days`) and `weeks[]` (`weekStart`, `warnings`, `verifyAsked`, `verified`, `failed`). A count of 1 to 9 people is null ("fewer than 10") |
+| `PUT /api/v1/admin/security-access/behaviour-check` | Body `behaviourCheck`, `forUsers`, `action` (each left out means "no change") and `reason` (10 to 300 characters). Needs a fresh `ADMIN_SECURITY_ACCESS` code in `X-Step-Up`. Turning the check off, or back to `RECORD`, removes every open request to verify; nobody is signed out |
+
+The person's own check, signed in:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/v1/account/behaviour-check` | `visible`, `available`, `state` (`OFF`, `LEARNING`, `READY`, `PAUSED`, `TURNED_OFF_BY_ADMIN`), `learningPercent`, `pausedUntil`, `collect`, `sessionLearns`, `verifyRequired`, `textVersion`. Never a score |
+| `POST .../agree`, `/pause`, `/restart`; `DELETE` | Agree (409 when the switches do not allow it), pause for 7 days, start learning again (deletes what was learned), turn off and delete the data |
+| `POST .../blocks` | One block of about 100 key presses as summary numbers only: `script` (`KHMER`, `OTHER`), `typing` (`keys`, `holdMean`, `holdSd`, `holdMedian`, `flightMean`, `flightSd`, `flightP10`, `flightMedian`, `flightP90`, `pauseRate`, `backspaceRate`) and `mouse` (`moves`, `speedMean`, `speedSd`, `straightness`, `clicks`, `clickHoldMean`, `prePauseMean`) or null. Answers `next`: `GO_ON`, `STOP` (stop collecting) or `VERIFY`. At most 120 blocks a session an hour are kept |
+| `POST .../verify` | After a `BEHAVIOUR_CHECK` "Verify it's you" code in `X-Step-Up`: the session goes on and is not asked again for 8 hours |
+
+While a session is asked to verify (only with `ASK` and when codes can be sent), every other API call answers 403
+`BEHAVIOUR_CHECK_REQUIRED`, except `/account/step-up`, `/account/behaviour-check`, `/auth/`, `/ui-text`,
+`/preferences/appearance` and `/health`. Five wrong codes end that session (401 `BEHAVIOUR_SESSION_ENDED`). New step-up
+action `BEHAVIOUR_CHECK`; new security events `BEHAVIOUR_CONSENT_GIVEN`, `BEHAVIOUR_CONSENT_WITHDRAWN`,
+`BEHAVIOUR_VERIFY_ASKED`, `BEHAVIOUR_SESSION_ENDED`. `GET /api/account/export` also returns `behaviourCheck`: consent
+history and each profile's averages, never single blocks.

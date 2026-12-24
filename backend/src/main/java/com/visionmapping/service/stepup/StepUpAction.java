@@ -34,7 +34,9 @@ public enum StepUpAction {
     /** V91 (FR-91-18, FR-91-21): adding or removing a fingerprint or face device. */
     BIOMETRIC_SETTINGS(Rule.FRESH, 10, false, "add or remove a fingerprint or face device", "បន្ថែម ឬដកឧបករណ៍ស្នាមម្រាមដៃ ឬមុខ"),
     /** V91 (FR-91-37): removing all of another person's fingerprint or face devices. */
-    ADMIN_BIOMETRIC_REMOVE(Rule.FRESH, 10, false, "remove a person's fingerprint or face devices", "ដកឧបករណ៍ស្នាមម្រាមដៃ ឬមុខរបស់មនុស្សម្នាក់");
+    ADMIN_BIOMETRIC_REMOVE(Rule.FRESH, 10, false, "remove a person's fingerprint or face devices", "ដកឧបករណ៍ស្នាមម្រាមដៃ ឬមុខរបស់មនុស្សម្នាក់"),
+    /** V92 (FR-92-34): the behaviour check asked; the code lets the person go on in this session. */
+    BEHAVIOUR_CHECK(Rule.FRESH, 10, false, "go on in this session", "បន្តក្នុងវគ្គនេះ");
 
     /** Whether the verified window covers the action. */
     public enum Rule { WINDOW, FRESH }
