@@ -144,6 +144,8 @@ no new library. The phone board (under 600 px) is as in V86.
   edge and a round button show where more columns are. A card moved from its status menu is scrolled to and highlighted.
 - **Phase 5, a shorter Completed column (FR-88-22 to FR-88-25):** the 20 most recently completed tasks, then **Show all**.
 - Khmer drafts (`docs/km-review-v88.csv`), `e2e/taskBoardV88.e2e.ts` and `docs/UAT_V88.md`.
+- **Fixed afterwards, on a phone:** a long step name no longer pushes the title, progress, buttons and menu past the
+  card's edge (all boards).
 
 ---
 

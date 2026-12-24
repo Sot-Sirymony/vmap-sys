@@ -379,6 +379,8 @@ What was built differently from the text above, or needed a choice:
 2. **The phone board has the same fault and it was left alone.** Under 600 px a step name longer than the card still
    pushes the title past the card's edge. NFR-88-05 says the phone board stays exactly as in V86, so this needs the
    product owner's word. The fix is one CSS rule.
+   **Fixed on 24 Dec 2026** with the product owner's go-ahead: the rule now covers every width. Under 600 px the buttons
+   and their order are still as in V86.
 3. **The gap between columns is 8 px**, not 12 px, so that six columns of 260 px also fit a 1,920 px window that shows a
    page scroll bar (FR-88-05).
 4. **The button on the card reads "Break it down"**, as FR-88-08 names it, with "Break into smaller tasks" in its
