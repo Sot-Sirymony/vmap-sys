@@ -73462,6 +73462,18 @@
                 },
                 "message" : {
                   "type" : "string"
+                },
+                "rule" : {
+                  "type" : "string",
+                  "description" : "The broken rule, for example NotBlank or Size"
+                },
+                "min" : {
+                  "type" : "number",
+                  "description" : "The lowest value or length allowed"
+                },
+                "max" : {
+                  "type" : "number",
+                  "description" : "The highest value or length allowed"
                 }
               }
             }
