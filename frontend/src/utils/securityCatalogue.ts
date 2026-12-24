@@ -39,7 +39,8 @@ export const SECURITY_CATALOGUE: SecurityItem[] = [
   ...rows('AUTHN', FACTOR_GROUP, [
     ['AN-F01', 'Something you know', 'Password, PIN, passphrase, security questions', true, 'yes'],
     ['AN-F02', 'Something you have', 'Phone (SMS/email codes), hardware token, smart card, authenticator app (TOTP/HOTP)', true, 'yes'],
-    ['AN-F03', 'Something you are', 'Biometrics: fingerprint, face, iris, voice, palm', false, 'no'],
+    // V91 (FR-91-41): fingerprint and face through the person's own device.
+    ['AN-F03', 'Something you are', 'Biometrics: fingerprint, face, iris, voice, palm. In VMS: fingerprint and face through the person\'s own device; iris and palm if the device has them; no voice', false, 'partly'],
     ['AN-F04', 'Somewhere you are', 'IP address, geolocation, network', false, 'no'],
     // V92 (FR-92-41): the behaviour check, as an extra check only.
     ['AN-F05', 'Something you do', 'Typing rhythm and mouse movement on computers, as an extra check; no gait', false, 'partly'],
@@ -47,8 +48,9 @@ export const SECURITY_CATALOGUE: SecurityItem[] = [
   ...rows('AUTHN', 'By method', [
     [PASSWORD_BASED_ID, 'Password-based', 'Username plus password', true, 'yes'],
     [MFA_ID, 'Multi-factor (MFA / 2FA)', 'Two or more factors', true, 'yes'],
-    ['AN-M03', 'Passwordless', 'Magic links, one-time codes, passkeys', false, 'no'],
-    ['AN-M04', 'Passkeys / FIDO2 / WebAuthn', 'Public-key login tied to a device', false, 'no'],
+    // V91 (FR-91-42): passkeys are in VMS; magic links are not.
+    ['AN-M03', 'Passwordless', 'Magic links, one-time codes, passkeys', false, 'partly'],
+    ['AN-M04', 'Passkeys / FIDO2 / WebAuthn', 'Public-key login tied to a device', false, 'yes'],
     ['AN-M05', 'Certificate-based', 'X.509 client certificates, mutual TLS', false, 'no'],
     ['AN-M06', 'Token-based', 'JWTs, opaque bearer tokens, session tokens', false, 'yes'],
     ['AN-M07', 'Session / cookie-based', 'Server-side session plus cookie', true, 'yes'],

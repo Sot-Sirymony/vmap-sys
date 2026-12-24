@@ -41,6 +41,14 @@ public class SecuritySettings extends BaseAuditableEntity {
     @Column(name = "two_factor_scope", nullable = false, length = 20)
     private TwoFactorScope twoFactorScope;
 
+    /** V91 (FR-91-01): switch 1, biometric sign-in for anyone at all. Off at first. */
+    @Column(name = "biometric_sign_in", nullable = false)
+    private boolean biometricSignIn;
+
+    /** V91 (FR-91-02, D-91-1 A): switch 2, people who are not Admins may use it too. Off at first. */
+    @Column(name = "biometric_for_users", nullable = false)
+    private boolean biometricForUsers;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by_id")
     private AppUser updatedBy;

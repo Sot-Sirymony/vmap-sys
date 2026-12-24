@@ -14,6 +14,7 @@ import { NextActionPromptProvider } from '../../context/NextActionPromptContext'
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
 import { useNavAttentionLoader } from '../../hooks/useNavAttention';
 import { useAuth } from '../../context/AuthContext';
+import { BiometricSignInOffer } from '../security/BiometricSignInOffer';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
 function SystemBannerWatchers() {
@@ -39,6 +40,8 @@ export function AppLayout() {
         <GlobalShortcuts />
         <SystemBannerWatchers />
         <NavAttentionLoader />
+        {/* V91 (FR-91-24): the one-time offer after a password sign-in. */}
+        <BiometricSignInOffer />
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
           <Sidebar />
           <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>

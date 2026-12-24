@@ -45,13 +45,15 @@ public class BehaviourSessions {
      * FR-92-28: learning only in a session where the person passed two-step
      * sign-in or "Verify it's you", so a stranger cannot teach the profile.
      * Without a way to send codes (D-20-4) nothing better is possible, so the
-     * session may teach.
+     * session may teach. V91 (FR-92-33): a session opened with a fingerprint or
+     * face device was checked on that device, so it may teach too.
      */
     public boolean mayTeach(AppUser user, @Nullable AuthSession session) {
         if (session == null) {
             return false;
         }
-        if (session.getVerifiedUntil() != null || session.getBehaviourVerifiedAt() != null || !stepUpService.active()) {
+        if (session.getVerifiedUntil() != null || session.getBehaviourVerifiedAt() != null || !stepUpService.active()
+                || session.getSignInMethod() == com.visionmapping.entity.enums.SignInOrigin.BIOMETRIC) {
             return true;
         }
         return twoFactor.findById(user.getId()).map(UserTwoFactor::isEnabled).orElse(false);

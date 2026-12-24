@@ -12,6 +12,8 @@ import { tr } from '../../i18n/translate';
 import type { StepUpAction, StepUpChallenge } from '../../types/vision';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
+import { isPasskeyCancelled, passkeysSupported } from '../../utils/webauthn';
+import { biometricStepUpOffered, verifyWithDevice } from './biometricStepUp';
 
 const CODE_LENGTH = 6;
 
@@ -47,6 +49,8 @@ export function StepUpDialog({ token, action, target, onVerified, onCancel }: Re
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
   const sent = useRef(false);
+  // V91 (FR-91-33): null while checking whether the person's fingerprint or face device can be used instead.
+  const [useDevice, setUseDevice] = useState<boolean | null>(() => (passkeysSupported() ? null : false));
 
   const send = useCallback(async () => {
     setBusy(true);
@@ -65,12 +69,33 @@ export function StepUpDialog({ token, action, target, onVerified, onCancel }: Re
   }, [token, action, language, target]);
 
   useEffect(() => {
-    // Once per dialog, even under React's double-run of effects in development.
-    if (!sent.current) {
+    if (useDevice !== null) return undefined;
+    let active = true;
+    void biometricStepUpOffered(token, action).then((offered) => { if (active) setUseDevice(offered); });
+    return () => { active = false; };
+  }, [useDevice, token, action]);
+
+  useEffect(() => {
+    // Once per dialog, even under React's double-run of effects in development; not while the device is offered.
+    if (useDevice === false && !sent.current) {
       sent.current = true;
       void send();
     }
-  }, [send]);
+  }, [send, useDevice]);
+
+  async function verifyDevice() {
+    setBusy(true);
+    setError('');
+    try {
+      onVerified(await verifyWithDevice(token, action));
+    } catch (deviceError) {
+      if (!isPasskeyCancelled(deviceError)) {
+        setError(deviceError instanceof Error ? tr(deviceError.message) : tr('Something went wrong. Please try again.'));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (wait <= 0) return undefined;
@@ -111,7 +136,18 @@ export function StepUpDialog({ token, action, target, onVerified, onCancel }: Re
     <Dialog open onClose={onCancel} aria-labelledby="step-up-title" aria-describedby="step-up-description" fullWidth maxWidth="xs">
       <DialogTitle id="step-up-title">{tr("Verify it's you")}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
-        {!challenge && !error && <Typography variant="body2" role="status">{tr('Sending a code…')}</Typography>}
+        {useDevice && (
+          <>
+            <Typography variant="body2" id="step-up-description">
+              {tr('Use the fingerprint, face or PIN check on this device.')}
+            </Typography>
+            <Button disabled={busy} onClick={() => void verifyDevice()}>
+              {busy ? tr('Waiting for your device...') : tr('Use fingerprint or face')}
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setUseDevice(false)}>{tr('Send a code instead')}</Button>
+          </>
+        )}
+        {useDevice === false && !challenge && !error && <Typography variant="body2" role="status">{tr('Sending a code…')}</Typography>}
         {challenge && noMail && (
           <Alert severity="info" id="step-up-description">
             {tr("Email is not set up on this server, so we can't send a code. You can go on; your password is still checked.")}
@@ -144,7 +180,7 @@ export function StepUpDialog({ token, action, target, onVerified, onCancel }: Re
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
         <Button variant="secondary" onClick={onCancel}>{tr('Cancel')}</Button>
-        {noMail ? (
+        {useDevice ? null : noMail ? (
           <Button onClick={() => onVerified(undefined)}>{tr('Continue')}</Button>
         ) : (
           <>

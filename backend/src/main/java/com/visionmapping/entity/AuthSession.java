@@ -69,6 +69,10 @@ public class AuthSession extends BaseAuditableEntity {
     @Column(name = "sign_in_method", length = 20)
     private com.visionmapping.entity.enums.SignInOrigin signInMethod;
 
+    /** V91 (FR-91-21): the saved device that opened a BIOMETRIC session; null for other methods. */
+    @Column(name = "passkey_id")
+    private Long passkeyId;
+
     /** V92 (FR-92-34): when the behaviour check asked this session to verify; empty when it is not waiting. */
     @Column(name = "behaviour_check_required_at")
     private Instant behaviourCheckRequiredAt;
