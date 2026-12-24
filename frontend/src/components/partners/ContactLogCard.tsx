@@ -173,7 +173,7 @@ function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, 
             label={tr('Move {name} to Contacted', { name: partner.name })} />
         )}
         <FormError failure={error} />
-        <div className="field-full row-actions">
+        <div className="field-full row-actions dialog-actions">
           <Button type="submit" disabled={saving || needsStep}>{tr('Save contact')}</Button>
           <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
         </div>

@@ -143,7 +143,7 @@ export function StrengthItemForm({ dreamId, initial, editing, saving, locked = f
         )}
       </Disclosure>
       {error}
-      <Box sx={{ display: 'flex', gap: 1 }}>
+      <Box className="dialog-actions" sx={{ display: 'flex', gap: 1 }}>
         <Button type="submit" disabled={saving || !ready}>{saving ? t('Saving…') : editing ? t('Save changes') : t('Add')}</Button>
         <Button variant="secondary" disabled={locked} onClick={onCancel}>{t('Cancel')}</Button>
       </Box>

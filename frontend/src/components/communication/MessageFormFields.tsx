@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
@@ -57,6 +57,8 @@ type Props = {
   onStrongerChange: (open: boolean) => void;
   onNewMessage: (draft: NewMessageDraft) => void;
   aiDraftError: string;
+  /** V99 (FR-99-09): the page's helpers that write the message, in the line with the others. */
+  helpers: ReactNode;
 };
 
 /**
@@ -64,7 +66,8 @@ type Props = {
  * would help them, a suggested subject and the message written from those
  * answers come first. Make it stronger holds the method's other fields;
  * the plan links, status and follow-up date sit in their own section.
- * Every stored field is still here.
+ * Every stored field is still here. V99 (FR-99-09): smaller boxes that grow
+ * while typing, and the helpers in one line.
  */
 export function MessageFormFields(props: Readonly<Props>) {
   const { form, token, editingId, partners, dreams, goals, tasks } = props;
@@ -97,22 +100,22 @@ export function MessageFormFields(props: Readonly<Props>) {
       <HelpWithThis compact area={`field:${field}`} itemId={editingId} label={tr(MESSAGE_FIELD_LABELS[field] ?? label)} />
       {single
         ? <Input value={values[field]} id={`message-${field}`} onChange={(event) => set(field)(event.target.value)} />
-        : <Textarea value={values[field]} id={`message-${field}`} onChange={(event) => set(field)(event.target.value)} />}
+        : <Textarea rows={2} value={values[field]} id={`message-${field}`} onChange={(event) => set(field)(event.target.value)} />}
       <span className="field-hint">{tr(hint)}</span>
     </Field>
   );
 
   return (
     <>
-      <div className="field-full">
-        <HelpWithThis area="message" itemId={editingId} title={values.subject || tr('New message')} label={tr('your message')} />
-      </div>
       {token && (
         // V15 Phase 3 (AH-FR-44 to AH-FR-65): helpers that fill this form or open a new message or task.
         <CommunicationHelpers token={token} messageId={editingId} status={form.status}
           partnerName={form.partner?.name ?? null} progressText={props.progressText}
           read={form.read} apply={form.apply} onRebuildWithTemplate={form.regenerate} onNewMessage={props.onNewMessage}
-          partnerStyle={form.partner?.workStyleType ?? null} partnerMotivator={form.partner?.primaryMotivator ?? null} />
+          partnerStyle={form.partner?.workStyleType ?? null} partnerMotivator={form.partner?.primaryMotivator ?? null}>
+          <HelpWithThis area="message" itemId={editingId} title={values.subject || tr('New message')} label={tr('your message')} />
+          {props.helpers}
+        </CommunicationHelpers>
       )}
       {select('partnerId', 'To', partners.map((partner) => ({ id: partner.id, name: partner.name })))}
       {textArea('request', 'What you are asking for', 'The specific help you want, in a sentence or two.')}
@@ -121,7 +124,7 @@ export function MessageFormFields(props: Readonly<Props>) {
       <Field name="messageBody" className="field-full" htmlFor="message-messageBody">
         {tr('Message')}
         <HelpWithThis compact area="field:messageBody" itemId={editingId} label={tr(MESSAGE_FIELD_LABELS.messageBody)} />
-        <Textarea value={values.messageBody} id="message-messageBody" onChange={(event) => set('messageBody')(event.target.value)} />
+        <Textarea rows={4} value={values.messageBody} id="message-messageBody" onChange={(event) => set('messageBody')(event.target.value)} />
         <span className="field-hint">{tr('Written from your answers. Edit it freely; Generate message writes it again.')}</span>
         {props.aiDraftError && <Alert severity="error" sx={{ mt: 1 }}>{props.aiDraftError}</Alert>}
       </Field>
