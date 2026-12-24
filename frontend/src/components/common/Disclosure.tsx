@@ -1,21 +1,32 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ICON_SIZE } from '../../design/sizes';
+import { useFormErrorScope } from './formErrorScope';
 
 /**
  * V48 (FR-48-05, FR-48-07, FR-48-09, NFR-48-02): a section that opens on
  * demand ("More details", "Make it stronger"). A real button with its
  * expanded state; the content is not rendered while closed.
  */
-export function Disclosure({ label, open, onToggle, hint, children, className }: Readonly<{
+export function Disclosure({ label, open, onToggle, hint, children, className, fieldNames }: Readonly<{
   label: string;
   open: boolean;
   onToggle: (open: boolean) => void;
   hint?: string;
   children: ReactNode;
   className?: string;
+  /** V94 (FR-94-16): the form fields inside; a failed save that marks one of them opens the section. */
+  fieldNames?: readonly string[];
 }>) {
   const id = useId();
+  const { failure } = useFormErrorScope();
+  useEffect(() => {
+    if (!open && fieldNames?.some((name) => failure?.fields[name])) {
+      onToggle(true);
+    }
+    // Only a new failure opens it; the person may close it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failure]);
   return (
     <div className={`disclosure field-full${className ? ` ${className}` : ''}`}>
       <button type="button" className="disclosure__toggle" aria-expanded={open} aria-controls={id} onClick={() => onToggle(!open)}>

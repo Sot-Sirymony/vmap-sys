@@ -20,6 +20,7 @@ import {
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { ConnectorChange, ConnectorStatus } from '../../types/connector';
+import { askServer } from '../../utils/formErrors';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -65,65 +66,31 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const disconnect = async (id: number) => {
-    if (!token) return;
-    setError('');
-    try {
-      await disconnectApp(token, id);
-      setConfirming(null);
-      load();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : tr('Could not disconnect the app.'));
-    }
-  };
-
-  const stopReflections = async (id: number) => {
+  /** V94: each of these is asked first; a refusal is thrown for that question to show. */
+  const runAsked = async (request: (token: string) => Promise<unknown>, fallback: string, done = '') => {
     if (!token) return;
     setError('');
     setNotice('');
-    try {
-      await stopSharingReflections(token, id);
-      setStopping(null);
-      setNotice(tr('Claude can no longer read your private reflections.'));
-      load();
-    } catch (caught) {
-      setStopping(null);
-      setError(caught instanceof Error ? caught.message : tr('Could not stop sharing reflections.'));
-    }
+    await askServer(() => request(token), fallback, { onGone: load });
+    setNotice(done);
+    load();
   };
 
-  const stopExtra = async (id: number, which: 'sharing' | 'criticism') => {
-    if (!token) return;
-    setError('');
-    setNotice('');
-    try {
-      await (which === 'sharing' ? stopCreatingShareLinks(token, id) : stopSharingCriticism(token, id));
-      setStoppingExtra(null);
-      setNotice(which === 'sharing'
-        ? tr('Claude can no longer create share links.')
-        : tr('Claude can no longer read your criticism log.'));
-      load();
-    } catch (caught) {
-      setStoppingExtra(null);
-      setError(caught instanceof Error ? caught.message : tr('Could not change the permission.'));
-    }
-  };
+  const disconnect = (id: number) => runAsked((auth) => disconnectApp(auth, id), tr('Could not disconnect the app.'));
+
+  const stopReflections = (id: number) => runAsked((auth) => stopSharingReflections(auth, id),
+    tr('Could not stop sharing reflections.'), tr('Claude can no longer read your private reflections.'));
+
+  const stopExtra = (id: number, which: 'sharing' | 'criticism') => runAsked(
+    (auth) => (which === 'sharing' ? stopCreatingShareLinks(auth, id) : stopSharingCriticism(auth, id)),
+    tr('Could not change the permission.'),
+    which === 'sharing' ? tr('Claude can no longer create share links.') : tr('Claude can no longer read your criticism log.'),
+  );
 
   const undo = async (change: ConnectorChange) => {
-    if (!token) return;
-    setError('');
-    setNotice('');
-    try {
-      const result = await undoConnectorChange(token, change.id);
-      setUndoing(null);
-      setNotice(result.changes > 1
-        ? tr('Undone: {count} changes.', { count: result.changes })
-        : tr('Undone.'));
-      load();
-    } catch (caught) {
-      setUndoing(null);
-      setError(caught instanceof Error ? caught.message : tr('Could not undo the change.'));
-    }
+    let changes = 1;
+    await runAsked(async (auth) => { ({ changes } = await undoConnectorChange(auth, change.id)); }, tr('Could not undo the change.'));
+    setNotice(changes > 1 ? tr('Undone: {count} changes.', { count: changes }) : tr('Undone.'));
   };
 
   const archiveMissing = status?.apps.some((app) => app.scopes.includes('plan.write') && !app.scopes.includes('plan.archive')) ?? false;
@@ -233,7 +200,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
             ? tr('This change was made together with others. Undo puts all of them back as they were.')
             : tr('The item goes back to how it was before Claude changed it.')}
           confirmLabel={tr('Undo')}
-          onConfirm={() => void undo(undoing)}
+          onConfirm={() => undo(undoing)}
           onClose={() => setUndoing(null)}
         />
       )}
@@ -242,7 +209,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
           title={tr('Stop sharing reflections?')}
           message={tr('Claude can no longer read or write your journals, Daily Log reflections and growth logs. It keeps its other permissions. To share them again, disconnect and connect again.')}
           confirmLabel={tr('Stop sharing')}
-          onConfirm={() => void stopReflections(stopping)}
+          onConfirm={() => stopReflections(stopping)}
           onClose={() => setStopping(null)}
         />
       )}
@@ -253,7 +220,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
             ? tr('Claude can no longer create links that show your plan outside VMS. Links already made keep working until you revoke them. It keeps its other permissions.')
             : tr('Claude can no longer read or write your criticism log. It keeps its other permissions. To share it again, disconnect and connect again.')}
           confirmLabel={tr('Stop')}
-          onConfirm={() => void stopExtra(stoppingExtra.id, stoppingExtra.which)}
+          onConfirm={() => stopExtra(stoppingExtra.id, stoppingExtra.which)}
           onClose={() => setStoppingExtra(null)}
         />
       )}
@@ -263,7 +230,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
           message={tr('It stops working at once. You can connect it again later from Claude.')}
           confirmLabel={tr('Disconnect')}
           danger
-          onConfirm={() => void disconnect(confirming)}
+          onConfirm={() => disconnect(confirming)}
           onClose={() => setConfirming(null)}
         />
       )}

@@ -20,12 +20,14 @@ type ModalProps = {
   footer?: ReactNode;
   /** V71 (FR-71-20): on a phone (up to 599 px) the sheet fills the screen. */
   fullScreenOnPhone?: boolean;
+  /** V94 (FR-94-32): a request is running, so Escape, a tap outside and Close do nothing. */
+  locked?: boolean;
 };
 
 /** V71 (FR-71-20): the widths where a sheet fills the screen. */
 export const PHONE_QUERY = '(max-width:599.95px)';
 
-export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false }: ModalProps) {
+export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false, locked = false }: ModalProps) {
   // State, not a ref: the dialog's content is put on the page after the first effects have run.
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
@@ -53,10 +55,10 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
   }, [content]);
 
   return (
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth fullScreen={fullScreenOnPhone && phone}>
+    <Dialog open onClose={locked ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreenOnPhone && phone}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         {title}
-        <IconButton aria-label={tr('Close')} onClick={onClose} size="small" sx={{ minWidth: 44, minHeight: 44 }}>
+        <IconButton aria-label={tr('Close')} onClick={onClose} disabled={locked} size="small" sx={{ minWidth: 44, minHeight: 44 }}>
           <X size={ICON_SIZE.nav} />
         </IconButton>
       </DialogTitle>

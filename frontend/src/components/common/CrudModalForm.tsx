@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Modal } from './Modal';
+import { FormError } from './FormError';
+import { FormErrorScope } from './formErrorScope';
+import type { DialogAction } from '../../hooks/useDialogAction';
 import { tr } from '../../i18n/translate';
 
 type CrudModalFormProps = {
@@ -9,7 +12,8 @@ type CrudModalFormProps = {
   editTitle: string;
   /** The create dialog's title; by default the edit title with Create for Edit. */
   createTitle?: string;
-  saving: boolean;
+  /** V94 (FR-94-09): the save's state and the reason it failed, from `useCrudEntity().form` or `useDialogAction()`. */
+  form: DialogAction;
   disabled?: boolean;
   extraActions?: ReactNode;
   /**
@@ -46,14 +50,15 @@ type CrudModalFormProps = {
  * `onSubmit` may return the save's success boolean (every page's handler
  * already gets this back from `crud.save()`) so the create modal can close
  * itself only once the record actually saved, instead of staying open on
- * a validation error.
+ * a validation error. V94: a refused save is shown here, above the buttons and
+ * beside the fields it names, and nothing closes the form while it saves.
  */
 export function CrudModalForm({
   editing,
   createLabel,
   editTitle,
   createTitle,
-  saving,
+  form,
   disabled,
   extraActions,
   autoOpenCreate = false,
@@ -72,6 +77,18 @@ export function CrudModalForm({
   const addAnotherRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const creating = creatingProp ?? creatingInternal;
+  const { running, locked, slow, failure } = form;
+  // FR-94-31: a second press or Enter before the first is answered is ignored.
+  const submitting = useRef(false);
+  const resetForm = form.reset;
+
+  // FR-94-07: a form opens without the error, or the unfinished save, of the last one.
+  useEffect(() => {
+    submitting.current = false;
+    if (creating) {
+      resetForm();
+    }
+  }, [creating, editing, resetForm]);
 
   // After a kept-open save the form remounts; hand focus back to the first
   // field so the next entry can start typing immediately.
@@ -101,12 +118,29 @@ export function CrudModalForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpenCreate]);
 
+  async function submitOnce(event: FormEvent) {
+    event.preventDefault();
+    if (submitting.current || running) {
+      return false;
+    }
+    submitting.current = true;
+    try {
+      const result = onSubmit(event);
+      return result instanceof Promise ? await result : true;
+    } finally {
+      submitting.current = false;
+    }
+  }
+
+  function closeCreate() {
+    form.close();
+    setCreating(false);
+  }
+
   async function handleCreateSubmit(event: FormEvent) {
     const keepOpen = addAnotherRef.current;
     addAnotherRef.current = false;
-    const result = onSubmit(event);
-    const success = result instanceof Promise ? await result : true;
-    if (success) {
+    if (await submitOnce(event)) {
       onCreated?.(keepOpen);
       if (keepOpen) {
         setFormKey((key) => key + 1);
@@ -118,15 +152,18 @@ export function CrudModalForm({
 
   if (editing) {
     return (
-      <Modal title={editTitle} onClose={onCancelEdit}>
-        <form className="form-grid" onSubmit={onSubmit}>
-          {children}
-          <div className="field-full row-actions">
-            {extraActions}
-            <Button type="submit" disabled={saving}>{saving ? tr('Saving...') : tr('Save changes')}</Button>
-            <Button type="button" variant="secondary" onClick={onCancelEdit}>{tr('Cancel')}</Button>
-          </div>
-        </form>
+      <Modal title={editTitle} onClose={onCancelEdit} locked={locked}>
+        <FormErrorScope failure={failure}>
+          <form className="form-grid" onSubmit={(event) => void submitOnce(event)}>
+            {children}
+            <FormError failure={failure} slow={slow} />
+            <div className="field-full row-actions">
+              {extraActions}
+              <Button type="submit" disabled={running}>{running ? tr('Saving...') : tr('Save changes')}</Button>
+              <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>
+            </div>
+          </form>
+        </FormErrorScope>
       </Modal>
     );
   }
@@ -137,18 +174,21 @@ export function CrudModalForm({
         <Button type="button" className="create-trigger" onClick={() => setCreating(true)} disabled={disabled}>{createLabel}</Button>
       )}
       {creating && (
-        <Modal title={createTitle ?? editTitle.replace('Edit', 'Create')} onClose={() => setCreating(false)}>
-          <form className="form-grid" key={formKey} ref={formRef} onSubmit={(event) => void handleCreateSubmit(event)}>
-            {children}
-            <div className="field-full row-actions">
-              {extraActions}
-              <Button type="submit" disabled={saving} onClick={() => { addAnotherRef.current = false; }}>{saving ? tr('Saving...') : createLabel}</Button>
-              <Button type="submit" variant="secondary" disabled={saving} onClick={() => { addAnotherRef.current = true; }}>
-                {tr('Save & add another')}
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => setCreating(false)}>{tr('Cancel')}</Button>
-            </div>
-          </form>
+        <Modal title={createTitle ?? editTitle.replace('Edit', 'Create')} onClose={closeCreate} locked={locked}>
+          <FormErrorScope failure={failure}>
+            <form className="form-grid" key={formKey} ref={formRef} onSubmit={(event) => void handleCreateSubmit(event)}>
+              {children}
+              <FormError failure={failure} slow={slow} />
+              <div className="field-full row-actions">
+                {extraActions}
+                <Button type="submit" disabled={running} onClick={() => { addAnotherRef.current = false; }}>{running ? tr('Saving...') : createLabel}</Button>
+                <Button type="submit" variant="secondary" disabled={running} onClick={() => { addAnotherRef.current = true; }}>
+                  {tr('Save & add another')}
+                </Button>
+                <Button type="button" variant="secondary" disabled={locked} onClick={closeCreate}>{tr('Cancel')}</Button>
+              </div>
+            </form>
+          </FormErrorScope>
         </Modal>
       )}
     </>
