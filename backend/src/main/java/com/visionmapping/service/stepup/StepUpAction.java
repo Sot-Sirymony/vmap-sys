@@ -30,7 +30,11 @@ public enum StepUpAction {
     /** V23 (UM-FR-36): permanently deleting another person's account. */
     ADMIN_USER_DELETE(Rule.FRESH, 5, false, "permanently delete a person's account", "លុបគណនីរបស់មនុស្សម្នាក់ជាអចិន្ត្រៃយ៍"),
     /** V24 (SA-FR-05): turning sign-in methods on or off, or changing who needs two-step sign-in. */
-    ADMIN_SECURITY_ACCESS(Rule.FRESH, 10, false, "change sign-in methods", "ប្តូរវិធីចូលគណនី");
+    ADMIN_SECURITY_ACCESS(Rule.FRESH, 10, false, "change sign-in methods", "ប្តូរវិធីចូលគណនី"),
+    /** V91 (FR-91-18, FR-91-21): adding or removing a fingerprint or face device. */
+    BIOMETRIC_SETTINGS(Rule.FRESH, 10, false, "add or remove a fingerprint or face device", "បន្ថែម ឬដកឧបករណ៍ស្នាមម្រាមដៃ ឬមុខ"),
+    /** V91 (FR-91-37): removing all of another person's fingerprint or face devices. */
+    ADMIN_BIOMETRIC_REMOVE(Rule.FRESH, 10, false, "remove a person's fingerprint or face devices", "ដកឧបករណ៍ស្នាមម្រាមដៃ ឬមុខរបស់មនុស្សម្នាក់");
 
     /** Whether the verified window covers the action. */
     public enum Rule { WINDOW, FRESH }

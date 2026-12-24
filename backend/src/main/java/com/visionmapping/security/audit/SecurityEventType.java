@@ -17,6 +17,13 @@ public enum SecurityEventType {
     GOOGLE_SIGN_IN_SUCCEEDED,
     GOOGLE_SIGN_IN_FAILED,
     GOOGLE_LINKED,
+    // V91 biometric sign-in (passkeys): never a key, challenge or signature
+    BIOMETRIC_DEVICE_ADDED,
+    BIOMETRIC_DEVICE_REMOVED,
+    BIOMETRIC_DEVICE_REMOVED_BY_ADMIN,
+    BIOMETRIC_SIGN_IN_SUCCEEDED,
+    BIOMETRIC_SIGN_IN_FAILED,
+    BIOMETRIC_KEY_SUSPECT,
     // V21 two-factor sign-in (TF-NFR-05): never a code, secret or token
     TWO_FACTOR_ENABLED,
     TWO_FACTOR_DISABLED,
@@ -90,5 +97,15 @@ public enum SecurityEventType {
     /** V73 (FR-73-31): a file Claude made was downloaded through its one-time link. */
     CONNECTOR_FILE_DOWNLOADED,
     /** V73 (FR-73-27): the person stopped sharing private reflections with a connected app. */
-    CONNECTOR_SCOPE_CHANGED
+    CONNECTOR_SCOPE_CHANGED,
+    // V93 (FR-93-38): email sign-in. Never a link, a code, or the full address of someone without an account.
+    EMAIL_SIGN_IN_REQUESTED,
+    EMAIL_SIGN_IN_SENT,
+    EMAIL_SIGN_IN_REFUSED,
+    EMAIL_SIGN_IN_SUCCEEDED,
+    EMAIL_SIGN_IN_FAILED,
+    /** V93 (FR-93-39): the mail server did not take a sign-in email. */
+    EMAIL_SIGN_IN_MAIL_FAILED,
+    EMAIL_ADDRESS_PROVEN,
+    PASSWORD_REMOVED_BY_OWNER
 }

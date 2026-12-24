@@ -33,6 +33,27 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
     int revokeBySignInMethod(@Param("method") com.visionmapping.entity.enums.SignInOrigin method,
                              @Param("admin") String admin, @Param("reason") String reason, @Param("now") Instant now);
 
+    /** V91 (FR-91-09, D-91-8): ends every open session opened with the method, Admins' too, except the one given. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update AuthSession s set s.revokedAt = :now, s.revokedReason = :reason, s.updatedAt = :now "
+            + "where s.signInMethod = :method and s.revokedAt is null and s.expiresAt > :now "
+            + "and (:keepId is null or s.id <> :keepId)")
+    int revokeBySignInMethodForEveryone(@Param("method") com.visionmapping.entity.enums.SignInOrigin method,
+                                        @Param("keepId") Long keepId, @Param("reason") String reason,
+                                        @Param("now") Instant now);
+
+
+    /** V93 (FR-93-04): open sessions opened with the method, Admins' included. */
+    @Query("select count(s) from AuthSession s where s.signInMethod = :method and s.revokedAt is null and s.expiresAt > :now")
+    long countOpenBySignInMethod(@Param("method") com.visionmapping.entity.enums.SignInOrigin method, @Param("now") Instant now);
+
+    /** V91 (FR-91-21, FR-91-37): ends the open sessions a saved device opened, except the one given. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update AuthSession s set s.revokedAt = :now, s.revokedReason = :reason, s.updatedAt = :now "
+            + "where s.passkeyId = :passkeyId and s.revokedAt is null and (:keepId is null or s.id <> :keepId)")
+    int revokeByPasskey(@Param("passkeyId") Long passkeyId, @Param("keepId") Long keepId,
+                        @Param("reason") String reason, @Param("now") Instant now);
+
     /** V20 (SV-FR-16): a password change or reset closes every verified window of the person. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update AuthSession s set s.verifiedUntil = null where s.user.id = :userId and s.verifiedUntil is not null")

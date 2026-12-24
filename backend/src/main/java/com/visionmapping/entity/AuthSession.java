@@ -69,6 +69,10 @@ public class AuthSession extends BaseAuditableEntity {
     @Column(name = "sign_in_method", length = 20)
     private com.visionmapping.entity.enums.SignInOrigin signInMethod;
 
+    /** V91 (FR-91-21): the saved device that opened a BIOMETRIC session; null for other methods. */
+    @Column(name = "passkey_id")
+    private Long passkeyId;
+
     public boolean isActive(Instant now) {
         return revokedAt == null && expiresAt.isAfter(now);
     }

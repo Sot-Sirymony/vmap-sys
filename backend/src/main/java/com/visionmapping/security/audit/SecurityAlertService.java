@@ -69,6 +69,10 @@ public class SecurityAlertService {
     private int failedLoginsPerIp;
     @Value("${app.security.alerts.refusals-per-user:20}")
     private int refusalsPerUser;
+    @Value("${app.security.alerts.email-sign-in-requests-per-ip:10}")
+    private int emailRequestsPerIp;
+    @Value("${app.security.alerts.email-sign-in-mail-failures:5}")
+    private int emailMailFailures;
     @Value("${app.security.alerts.email:}")
     private String alertEmail;
     @Value("${spring.mail.host:}")
@@ -119,6 +123,21 @@ public class SecurityAlertService {
                         failed, event.getIpAddress(), since) >= failedLoginsPerIp) {
                     alert("2fa-ip:" + event.getIpAddress(), "Many failed two-factor codes from network "
                             + event.getIpAddress() + " in the last " + windowMinutes + " minutes.");
+                }
+            }
+            // V93 (FR-93-39): one network asking for many addresses, and sign-in emails the mail server did not take.
+            case EMAIL_SIGN_IN_REQUESTED -> {
+                if (event.getIpAddress() != null && repository.countByEventTypeInAndIpAddressAndOccurredAtAfter(
+                        Set.of(SecurityEventType.EMAIL_SIGN_IN_REQUESTED), event.getIpAddress(), since) >= emailRequestsPerIp) {
+                    alert("email-ip:" + event.getIpAddress(), "Many email sign-in requests from network "
+                            + event.getIpAddress() + " in the last " + windowMinutes + " minutes.");
+                }
+            }
+            case EMAIL_SIGN_IN_MAIL_FAILED -> {
+                if (repository.countByEventTypeAndOccurredAtAfter(SecurityEventType.EMAIL_SIGN_IN_MAIL_FAILED, since)
+                        >= emailMailFailures) {
+                    alert("email-mail", "Sign-in emails failed " + emailMailFailures + " or more times in the last "
+                            + windowMinutes + " minutes. Check the mail server; people can still use password or Google.");
                 }
             }
             case TWO_FACTOR_RESET_BY_ADMIN -> alert("2fa-reset:" + event.getId(), "User " + event.getActorId()

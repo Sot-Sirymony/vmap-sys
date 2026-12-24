@@ -118,6 +118,12 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # V91 (BRD 91.0.0): fingerprint or face sign-in with passkeys. Off until both are set to VMS's own domain
+      # (never onrender.com: passkeys are tied to the domain, D-91-6) and an Admin turns it on in Security access.
+      - key: WEBAUTHN_RP_ID
+        sync: false
+      - key: WEBAUTHN_ORIGINS
+        sync: false
       - key: GOOGLE_REDIRECT_URI
         value: https://vision-mapping-backend.onrender.com/api/auth/oauth/google/callback
       - key: FRONTEND_URL

@@ -15,7 +15,13 @@ let request: Promise<OfferedSignInMethods> | null = null;
 export function offeredSignInMethods(): Promise<OfferedSignInMethods> {
   request ??= Promise.resolve()
     .then(() => getOfferedSignInMethods())
-    .then((answer) => ({ password: answer?.password !== false, google: answer?.google === true }))
+    .then((answer) => ({
+      password: answer?.password !== false,
+      google: answer?.google === true,
+      // V91 (FR-91-25, FR-91-26): only when the server says so; older servers say nothing.
+      ...(answer?.biometric === 'ADMINS' || answer?.biometric === 'EVERYONE' ? { biometric: answer.biometric } : {}),
+      email: answer?.email ?? 'OFF',
+    }))
     .catch(() => DEFAULT_SIGN_IN_METHODS);
   return request;
 }

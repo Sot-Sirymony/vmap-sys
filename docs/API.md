@@ -2050,3 +2050,64 @@ Without signing in, with the token from a reminder (30 tries a minute for each n
 
 `GET /api/admin/growth-metrics` also returns `reminders[]`: `week`, `channel` (`EMAIL`, `PUSH`), `sent`, `used`, `cameBack` and
 `turnedOff`. A figure made up by fewer than 10 people is null.
+
+
+## Biometric sign-in (V91)
+
+Fingerprint or face sign-in with passkeys (WebAuthn). Binary values are base64url without padding. Every answer from a
+device has the shape of `PublicKeyCredential.toJSON()`: `id`, `rawId`, `type` (`public-key`) and `response`
+(`clientDataJSON`, plus `attestationObject` and `transports` when adding, or `authenticatorData`, `signature` and
+`userHandle` when signing in or verifying). Refusals answer with a `code`: `BIOMETRIC_ENDED` (410: the challenge is
+unknown, used, too old or not this person's or session's), `BIOMETRIC_INVALID` (400), `BIOMETRIC_UNKNOWN_DEVICE` (400),
+`BIOMETRIC_NOT_ALLOWED` (403: switched off for this person), `BIOMETRIC_SUSPECT` (403: the use counter went backwards),
+`BIOMETRIC_CONFLICT` (409: already saved, or 10 devices).
+
+Signed in, the caller's own devices:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/v1/account/biometric-devices` | `allowed` (biometrics are on for me), `maxDevices` (10) and `devices[]`: `id`, `name`, `createdAt`, `lastUsedAt`, `backedUp` (synced to a cloud account) and `current` (this session was opened with it) |
+| `POST /api/v1/account/biometric-devices/options` | Needs a fresh `X-Step-Up` (`BIOMETRIC_SETTINGS`). The options for `navigator.credentials.create()`: `rp`, `user` (a random handle, never the email), `challenge`, `pubKeyCredParams` (ES256, EdDSA, RS256), `attestation: none`, `userVerification: required`, `excludeCredentials` |
+| `POST /api/v1/account/biometric-devices` | `{name, credential}`: saves the device (201) and answers with the list. 10 additions per person per hour |
+| `PATCH /api/v1/account/biometric-devices/{id}` | `{name}`: 1 to 60 characters |
+| `DELETE /api/v1/account/biometric-devices/{id}` | Needs a fresh `X-Step-Up` (`BIOMETRIC_SETTINGS`). Removes it and ends the sessions it opened, except this one. 404 for anyone else's |
+| `POST /api/v1/account/step-up/biometric/options` | `{action}`: options for `navigator.credentials.get()` with my devices, for one "Verify it's you" action. Never for `CONFIRM_REMINDER_EMAIL` |
+| `POST /api/v1/account/step-up/biometric/verify` | `{action, credential}`: answers as `POST /api/account/step-up/{id}/verify` does (`verified`, `challengeId`, `windowUntil`); send `challengeId` in `X-Step-Up` |
+
+Without signing in (30 attempts per network in 15 minutes):
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/auth/biometric/options` | `challenge`, `rpId`, `timeout`, `userVerification: required` and an empty `allowCredentials`: the device offers its accounts. 403 when switch 1 is off |
+| `POST /api/v1/auth/biometric/verify` | `{credential, remember}`: the session, as `POST /api/auth/login` answers it, with no two-step code (D-91-4) |
+
+Admins:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET`, `PUT /api/v1/admin/security-access` | Also `biometricSignIn` (switch 1), `biometricForUsers` (switch 2), `biometricAvailable` (the server is set up) and `biometric` (`people`, `devices`, `openSessions`, `othersOpenSessions`). Left out of a `PUT`, a switch stays |
+| `GET /api/v1/auth/sign-in-methods` | Also `biometric`: `OFF`, `ADMINS` or `EVERYONE` |
+| `GET /api/v1/admin/two-factor` | Each row also has `biometricDevices` (a count), and people with a device are listed |
+| `POST /api/v1/admin/users/{id}/biometric-devices/remove` | `{reason}`, needs "Reset two-step sign-in" and a fresh `X-Step-Up` (`ADMIN_BIOMETRIC_REMOVE`). Removes all the person's devices, ends their sessions and emails them (204) |
+
+## Email sign-in (V93)
+
+Without signing in (the link, the code with the asking browser's key, or the question token is the key; answers are
+`no-store`):
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/auth/email/request` | `email`, `rememberMe`, `returnPath`, `browserId` (16 to 100 letters, digits, `-`, `_`), `language`. Always `202` with `message`, `expiresInSeconds` (600) and `resendAfterSeconds` (60), whoever the address belongs to. `403` when email sign-in is off; `429` past 3 per address in 15 minutes, 10 a day, or 20 per network in 15 minutes |
+| `POST /api/v1/auth/email/code` | `email`, `code` (8 digits, spaces allowed), `browserId`, `deviceToken`. The session (`AuthResponse`), the second step (`TWO_FACTOR_REQUIRED`) or the owner's question (`EMAIL_FIRST_QUESTION`). Any failure is `400` with one message |
+| `POST /api/v1/auth/email/link/check` | `link`, `browserId`. `email` (masked), `sameBrowser`, `rememberMe`, `returnPath`. Uses nothing. `410` when the link no longer works |
+| `POST /api/v1/auth/email/link` | `link`, `browserId`, `rememberMe` (used only in another browser), `deviceToken`. As `/code`; `410` when the link no longer works |
+| `POST /api/v1/auth/email/first-answer` | `questionToken`, `keepPassword`, `newPassword` (needed when `keepPassword` is false), `deviceToken`. The session or the second step; `400` when the question has expired |
+
+Signed in:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET`, `PUT /api/admin/security-access` | Also `emailSignIn` and `emailForUsers` (left out of a `PUT`, they stay); the answer adds `emailAvailable` and `email` (`lastThirtyDays`, `openSessions`, `cannotUse`). Turning `emailSignIn` on without a mail server is `409` |
+| `POST /api/admin/security-access/test-email` | Manage roles. Sends a test email to me: `sent`, `sentTo` (masked), `reason` (`NO_MAIL_SERVER`, `MAIL_FAILED`) |
+| `GET /api/auth/sign-in-methods` | Also `email`: `OFF`, `ADMINS` or `EVERYONE` |
+

@@ -231,6 +231,10 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "last_sign_in_at")
     private Instant lastSignInAt;
 
+    /** V93 (FR-93-33): when the account's address was first proven; null until then. */
+    @Column(name = "email_proven_at")
+    private Instant emailProvenAt;
+
     // V9 (AI-NFR-03): when this person consented to AI reading their data; null means no consent.
     @Column(name = "ai_consent_at")
     private Instant aiConsentAt;
@@ -343,6 +347,10 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     @Column(name = "ai_use_work_style", nullable = false)
     private boolean aiUseWorkStyle = false;
+
+    /** V91: the random account id given to the person's passkeys; never the email or the real id. Empty until the first. */
+    @Column(name = "passkey_handle", length = 100)
+    private String passkeyHandle;
 
     /** V23: set a role by its key (built-in or custom). */
     public void setRole(String roleKey) {

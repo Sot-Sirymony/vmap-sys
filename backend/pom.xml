@@ -78,6 +78,16 @@
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-oauth2-jose</artifactId>
         </dependency>
+        <!-- V91 (BRD 91.0.0, D-91-7): biometric sign-in (WebAuthn passkeys).
+             Version managed by Spring Boot's Spring Security BOM. VMS calls the
+             WebAuthn4J engine it brings (WebAuthnManager) from its own
+             endpoints, with one-time challenges kept in the database, because
+             VMS keeps no server session (see service/passkey). Spring's
+             .webAuthn() filter chain is not switched on. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-webauthn</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-cache</artifactId>

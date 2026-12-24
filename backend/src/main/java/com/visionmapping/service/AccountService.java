@@ -122,6 +122,9 @@ public class AccountService {
             "coach_comments",
             "plan_shares",
             "password_reset_tokens",
+            // V93 (BRD V93.0.0): email sign-in requests and the browsers that used them.
+            "email_sign_in_requests",
+            "email_sign_in_browsers",
             // V23 (UM-FR-24): invitations an admin sent this account.
             "user_invitations",
             // V21 (TF-FR-42): two-factor settings, recovery codes, challenges and devices.
@@ -141,6 +144,9 @@ public class AccountService {
             // V14 (GA-FR-32): Google links and any open hand-off codes.
             "oauth_handoffs",
             "external_identities",
+            // V91: one-time passkey challenges (they point at sessions, so first) and saved devices.
+            "webauthn_challenges",
+            "user_passkeys",
             "step_up_challenges",
             "auth_sessions",
             "issue_reports",
