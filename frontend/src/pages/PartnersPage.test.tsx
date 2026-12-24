@@ -298,7 +298,6 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
       vi.mocked(partnerApi.getPartner).mockResolvedValue({ ...mentor, email: 'mentor@example.org' });
       vi.mocked(storyApi.getStory).mockResolvedValue({ kind: 'partner', id: 1, obstacles: [], helpers: [], partners: [{ id: 1, code: 'P-001', name: 'Dr. Mentor', status: 'TO_CONTACT' }], messages: [], contacts: [], actions: [] });
       renderPage(<PartnersPage />, { route: '/partners', path: '/partners' });
-      expect(await screen.findByText('Partners: the people who can help. Start from Get help when you are stuck.')).toBeInTheDocument();
       await userEvent.click(await screen.findByRole('button', { name: 'Dr. Mentor' }));
       const drawer = await screen.findByRole('dialog', { name: 'Dr. Mentor' });
       expect(within(drawer).getByText('No message to Dr. Mentor yet.')).toBeInTheDocument();

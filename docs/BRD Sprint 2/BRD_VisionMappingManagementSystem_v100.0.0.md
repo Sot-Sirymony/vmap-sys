@@ -19,7 +19,7 @@
 > **V97** is a draft. **V98** and **V99** are approved but not built. V100 needs none of them; see section 9.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v100.0.0 · **Status:** Decisions D-100-1 to D-100-5 answered by
-> the product owner (each with option A, 24 Dec 2026); phase 2 built, phases 3 and 4 in progress; UAT to do ·
+> the product owner (each with option A, 24 Dec 2026); phases 2 and 3 built, phase 4 in progress; UAT to do ·
 > **Date:** 24 Dec 2026
 
 ---

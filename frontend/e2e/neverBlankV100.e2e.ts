@@ -71,9 +71,11 @@ test('offline: no page of the menu is ever blank (BO-100-1)', async ({ page, con
     '/vision-map', '/vision-map/timeline', '/vision-map/report', '/vision-map/reports', '/goals', '/steps', '/tasks', '/who-can-help', '/partners',
     '/work-style', '/obstacles', '/helpers', '/communication', '/reviews', '/reviews/history', '/streamline', '/insights', '/issue-reports',
     '/import-export', '/settings/appearance', '/settings/security', '/dream-coach', '/connect/claude'];
+  // Phase 3 (FR-100-16) fetches these files in advance, so the page itself may open, with its own error; the rest cannot.
+  const fetchedAhead = new Set(['/', '/today', '/tasks', '/vision-map']);
   for (const path of paths) {
     await goInside(page, path);
-    await expect(problem(page), path).toBeVisible();
+    await expect(fetchedAhead.has(path) ? page.locator('main h1').first() : problem(page), path).toBeVisible();
     await expect(menu(page), path).toBeVisible();
   }
 });

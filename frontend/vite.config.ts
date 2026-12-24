@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
-import type { Plugin } from 'vite';
+import type { Plugin, Rolldown } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -14,6 +14,21 @@ const { version } = JSON.parse(
 // via `define` because define is only statically replaced at build time, so a
 // bare global would be undefined in dev.
 process.env.VITE_APP_VERSION = version;
+
+/** The chunk of src/start.tsx and every chunk it needs to run. */
+function startFiles(bundle: Rolldown.OutputBundle): string[] {
+  const start = Object.values(bundle).find((file) => file.type === 'chunk' && file.facadeModuleId?.endsWith('/src/start.tsx'));
+  const files = new Set<string>();
+  const add = (name: string) => {
+    const file = bundle[name];
+    if (file?.type !== 'chunk' || files.has(name)) return;
+    files.add(name);
+    file.imports.forEach(add);
+  };
+  if (start) add(start.fileName);
+  // The first file is already named by its own script tag.
+  return [...files].filter((name) => !(bundle[name] as Rolldown.OutputChunk).isEntry);
+}
 
 /**
  * V100 (FR-100-08): names each build after its files and writes that name into
@@ -31,7 +46,11 @@ function buildName(): Plugin {
       handler(_html, { bundle }) {
         const files = Object.keys(bundle ?? {}).filter((name) => name.startsWith('assets/')).sort();
         build = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
-        return [{ tag: 'meta', attrs: { name: 'vms-build', content: build }, injectTo: 'head' }];
+        return [
+          { tag: 'meta', attrs: { name: 'vms-build', content: build }, injectTo: 'head' },
+          // V100 (NFR-100-02): the first file asks for the app only once it runs. Named here, both arrive together.
+          ...startFiles(bundle ?? {}).map((file) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${file}` }, injectTo: 'head' as const })),
+        ];
       },
     },
     writeBundle: {
@@ -54,56 +73,27 @@ export default defineConfig({
     port: 5173,
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // React/router/MUI change on our own release cadence, not the
-        // browser's own cache lifetime, and they're already part of the
-        // eager entry bundle every page depends on either way — naming
-        // them their own chunk just means a deploy that only touches app
-        // code no longer busts the cache for library code that didn't
-        // change. Everything else (recharts, per-page code) is left to
-        // Rollup's own chunking so the existing lazy-route splitting
-        // (see App.tsx) keeps recharts out of this eager graph.
-        //
-        // These all go into ONE chunk, not one each. @mui/@emotion
-        // reference React at module scope, so splitting them into
-        // separate chunks from react/react-router creates a circular
-        // chunk dependency: Rollup can't fully order the load, and one
-        // chunk ends up reading a const/class binding from another
-        // before that chunk finished initializing ("Cannot access 'X'
-        // before initialization" at runtime). Keeping them together
-        // avoids the cross-chunk cycle while still isolating them from
-        // app code for caching purposes.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) {
-            return undefined;
-          }
-          // Recharts and the d3 packages under it are the largest thing the
-          // app ships, and only the dashboard's figures use them. They are
-          // already reached exclusively through lazy imports (see
-          // components/dashboard/charts), so Rollup was giving them a chunk of
-          // their own anyway — but naming it after whichever shared module it
-          // happened to pick made a 345kB chart bundle read as
-          // "ChartTooltipContent" in the build output. Naming it here only
-          // fixes that label; the loading behaviour is unchanged. It depends
-          // on the vendor chunk below and nothing depends on it, so there is
-          // no cross-chunk cycle of the kind described next.
-          if (
-            id.includes('recharts') ||
-            id.includes('victory-vendor') ||
-            /[\\/]d3-[a-z-]+[\\/]/.test(id)
-          ) {
-            return 'charts';
-          }
-          if (
-            /[\\/](react|react-dom|scheduler)[\\/]/.test(id) ||
-            id.includes('react-router') ||
-            id.includes('@mui') ||
-            id.includes('@emotion')
-          ) {
-            return 'vendor';
-          }
-          return undefined;
+        codeSplitting: {
+          // Two chunks of libraries, whose files change on our own release
+          // cadence. The first group that matches takes a module, and with it
+          // everything it needs that no group has taken yet.
+          //
+          // vendor: React, the router, MUI and Emotion, which every page
+          // needs. One chunk, not one each: MUI and Emotion use React while
+          // their modules load, and chunks that depend on each other in a
+          // circle fail with "Cannot access 'X' before initialization".
+          //
+          // charts: Recharts and the d3 packages under it, only on pages with
+          // a chart. V100 (FR-100-15): vendor goes first. Before, the charts
+          // chunk took React along, so the sign-in page had to load it.
+          //
+          // Everything else is left to Rolldown and the lazy routes of App.tsx.
+          groups: [
+            { name: 'vendor', priority: 2, test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-is|clsx|use-sync-external-store|@mui|@emotion)[\\/]/ },
+            { name: 'charts', priority: 1, test: /[\\/]node_modules[\\/](recharts|victory-vendor|d3-[a-z-]+)[\\/]/ },
+          ],
         },
       },
     },

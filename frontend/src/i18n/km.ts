@@ -8023,6 +8023,16 @@ export const km: Record<string, string> = {
   'Archive this vision area?': 'ទុកផ្នែកចក្ខុវិស័យនេះក្នុងបណ្ណសារឬ?',
   'Archive this record? You can bring it back later with "Show archived".': 'ទុកកំណត់ត្រានេះក្នុងបណ្ណសារឬ? អ្នកអាចយកវាមកវិញពេលក្រោយតាម «បង្ហាញអ្វីដែលក្នុងបណ្ណសារ»។',
   'Permanently delete this record and everything under it? This cannot be undone.': 'លុបកំណត់ត្រានេះ និងអ្វីៗទាំងអស់ក្រោមវាជាអចិន្ត្រៃយ៍ឬ? មិនអាចត្រឡប់វិញបានទេ។',
+  // V98 (BRD V98.0.0): lists, unsaved text, search and phone pages (docs/km-review-v98.csv).
+  'Remove filter {name}': 'ដកតម្រង {name}',
+  'Clear all': 'សម្អាតទាំងអស់',
+  '1 result': 'លទ្ធផល 1',
+  '{count} results': 'លទ្ធផល {count}',
+  'Place': 'ទីតាំង',
+  'Score today': 'ដាក់ពិន្ទុថ្ងៃនេះ',
+  'Hide the scores': 'លាក់ពិន្ទុ',
+
+
   // V99 (BRD V99.0.0): shorter forms and the first minutes (docs/km-review-v99.csv).
   'Description, type, start date, rank, status, moonshot, picture, scheduling': 'ការពិពណ៌នា ប្រភេទ ថ្ងៃចាប់ផ្តើម ចំណាត់ថ្នាក់ ស្ថានភាព គោលបំណងធំ រូបភាព របៀបកំណត់កាលវិភាគ',
   'Visual anchor (image link)': 'រូបភាពរំលឹក (តំណរូបភាព)',
@@ -8050,6 +8060,7 @@ export const km: Record<string, string> = {
   'Reload': 'ផ្ទុកឡើងវិញ',
   'A new version is ready': 'កំណែថ្មីរួចរាល់ហើយ',
   'Text you have not saved will be lost. Update now?': 'អត្ថបទដែលមិនទាន់រក្សាទុកនឹងបាត់បង់។ ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះឬ?',
+  'The Khmer texts could not be loaded, so Vision Map opened in English.': 'មិនអាចផ្ទុកអត្ថបទខ្មែរបានទេ ដូច្នេះ Vision Map បានបើកជាភាសាអង់គ្លេស។',
 
   // V101 (BRD V101.0.0): page names, keyboard, Daily Log and the page of a dream (docs/km-review-v101.csv).
   'Skip to the page': 'រំលងទៅទំព័រ',
