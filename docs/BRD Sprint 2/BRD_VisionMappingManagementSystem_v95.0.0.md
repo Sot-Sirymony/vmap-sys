@@ -78,6 +78,7 @@ After V95, a person can answer three questions from the Vision Areas table witho
 | "Overdue only" filter | Yes | No | Add |
 | Search | Code, title, description, why, success | Code, name, description | Add the vision statement |
 | Drag to reorder, bulk actions, board, columns that sort | Yes | Yes | Keep |
+| "Archived" in the form's Status field | No | Yes, without archiving (L-3) | Take out |
 | Short phone card | No | No | Add, from Goals |
 
 ### Strengths (keep)
@@ -219,7 +220,7 @@ After V95, a person can answer three questions from the Vision Areas table witho
 
 | ID | Requirement |
 |---|---|
-| FR-95-28 | The Status field of the form offers Active, Paused and Completed. |
+| FR-95-28 | The Status field of the form offers Active, Paused and Completed. The Dreams form already leaves "Archived" out. |
 | FR-95-29 | On the board, the Archived column appears only while **Show archived** is on. A card cannot be moved into or out of it; Archive and Restore in the menu do that. |
 | FR-95-30 | An area that already has the status Archived without being archived stays in the list. Its form shows "Archived" as the current value, with the hint "This area is not fully archived. Choose another status, or use Archive in the row menu." |
 | FR-95-31 | A move on the board uses the existing `PATCH /vision-areas/{id}/status`, not a full update, so it cannot overwrite text changed in another tab. |
@@ -358,7 +359,7 @@ Each phase ends in its own pull request to `main` and waits for the product owne
 | Counts of steps and tasks | Two more large lists to load; the Vision Map shows them |
 | Progress from the server for each area | Only needed for very large plans |
 | Change status and priority inside the table | Dreams does not have it; a change for all tables together |
-| Fix "Archived" in the Status field of Dreams | Its form also offers it. It needs its own check of the dream rules; suggested as the next small BRD |
+| Fix "Archived" on the Dreams board | The Dreams form does not offer it, but its board does. It needs its own check of the dream rules; suggested as the next small BRD |
 | The new phone card on Dreams | Useful, but Dreams is the model here and stays unchanged |
 
 ## 12. Project Sign Off Sheet
