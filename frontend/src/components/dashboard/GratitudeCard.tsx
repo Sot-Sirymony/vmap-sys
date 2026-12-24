@@ -18,6 +18,7 @@ import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/Input';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { useIsPhone } from '../../hooks/useScreenSize';
 
 /**
  * FR-59.2: this week's count plus the 2-3 most recent entries, with a
@@ -34,6 +35,7 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const phone = useIsPhone();
 
   const countThisWeek = gratitude?.countThisWeek ?? 0;
   const recent = gratitude?.recent ?? [];
@@ -69,6 +71,30 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
     }
   }
 
+  const categoryField = (
+    <FormControl size="small" sx={{ minWidth: 120, flex: { xs: 1, sm: 'none' } }}>
+      <Select
+        SelectDisplayProps={{ 'aria-label': 'Category' }}
+        value={category}
+        onChange={(event) => setCategory(event.target.value as GratitudeCategory)}
+      >
+        {(Object.keys(gratitudeCategoryLabels) as GratitudeCategory[]).map((value) => (
+          <MenuItem value={value} key={value}>{gratitudeCategoryLabels[value]}</MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+  const textField = (
+    <Box sx={{ flex: { xs: '1 1 100%', sm: 1 }, minWidth: 180 }}>
+      <Input
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder={phone ? tr('What went well?') : tr('What are you grateful for?')}
+        aria-label={tr('What are you grateful for?')}
+      />
+    </Box>
+  );
+
   return (
     <Card>
       <CardHeader
@@ -78,25 +104,8 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
       <CardContent>
         <Stack spacing={2}>
           <Box component="form" onSubmit={(event) => void handleSubmit(event)} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <FormControl size="small" sx={{ minWidth: 120 }}>
-              <Select
-                SelectDisplayProps={{ 'aria-label': 'Category' }}
-                value={category}
-                onChange={(event) => setCategory(event.target.value as GratitudeCategory)}
-              >
-                {(Object.keys(gratitudeCategoryLabels) as GratitudeCategory[]).map((value) => (
-                  <MenuItem value={value} key={value}>{gratitudeCategoryLabels[value]}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <Box sx={{ flex: 1, minWidth: 180 }}>
-              <Input
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder={tr('What are you grateful for?')}
-                aria-label={tr('What are you grateful for?')}
-              />
-            </Box>
+            {/* V89 (FR-89-21): on a phone the text comes first, on its own row. */}
+            {phone ? <>{textField}{categoryField}</> : <>{categoryField}{textField}</>}
             {/* V78 (FR-78-08): the dashboard's one solid button is Start next task. */}
             <Button type="submit" variant="secondary" disabled={saving || !description.trim()}>
               {saving ? tr('Logging…') : tr('Log it')}

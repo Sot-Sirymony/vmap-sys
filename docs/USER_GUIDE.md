@@ -705,7 +705,7 @@ archiving the report or leaving the cohort.
 *For coaches:* open a participant from **Coaching**; **Shared reports** lists what they shared with you. Each opens
 read-only, with only the sections they chose.
 
-**Report reminder.** On the reminder card (Dashboard or Account), choose **Remind me to prepare a report**: weekly on a
+**Report reminder.** On the **Reminders** card in **Account**, choose **Remind me to prepare a report**: weekly on a
 weekday you choose, or monthly on the last working day. On that day a notice appears on the Dashboard and the Saved
 reports page (with **New report from this** for your latest final report) and stays for a week or until you finalise a
 report. If the server can send mail, you also get an email that day, even with the daily reminder off.
@@ -1926,6 +1926,23 @@ and 14, then nothing. Come back and your reminders start again the next day.
 
 On a phone the board has not changed: one column at a time, chosen by the tabs.
 
+## The Dashboard on a phone or tablet (V89)
+
+On a phone the Dashboard starts with your work.
+
+- **At the top:** your greeting, **Filters** and **+** (a new task). **Filters** holds the Vision Area and Period menus. When
+  one is on, the button shows how many, and a line under the date says what you see, such as "Career · This quarter". Tap
+  the line to change it, or **Clear** in the sheet to go back to everything this month.
+- **Next up:** **Start next task** starts the first task that waits. Tap a circle to complete a task, or a title to open it.
+- **Summary:** your overall progress, then **Due**, **Late** and **Blocked**. Tap a number for its list.
+- **Folded cards:** Growth, Energy, Gratitude, Your objectives and Streamline show their answer in one line, such as "Energy:
+  0 charge · 5 neutral · 0 drain". Tap to open one. It stays open until you close the browser tab.
+- **The Growth chart:** tap a line's name to hide or show it, or choose **View as table**.
+
+On a tablet the cards sit in two columns and nothing is folded. On every touch screen buttons are at least 44 px.
+
+**Reminders** are now one line on the Dashboard at every width, such as "Reminders: morning at 08:00 · Change". **Change**
+opens the settings in **Account**.
 
 ## Fingerprint or face sign-in (V91)
 
@@ -1982,6 +1999,7 @@ opens the password reset.
 **For Admins.** **Settings → Security access → Passwordless sign-in** has **Email sign-in** (Admins) and **Let other users
 use it**. Saving needs a reason and a "Verify it's you" code. Turning one off stops unused emails and ends email sessions.
 **Send me a test email** checks the mail server; **Turn all off** turns everything in the section off in one save.
+
 
 ## Behaviour check (V92)
 

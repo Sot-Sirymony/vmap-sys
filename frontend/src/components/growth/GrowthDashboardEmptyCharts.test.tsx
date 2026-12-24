@@ -1,5 +1,7 @@
-import { screen } from '@testing-library/react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubScreen } from '../../test/screenSize';
 import * as growthApi from '../../api/growthApi';
 import { resetHideWisdom } from '../../hooks/useHideWisdom';
 import { renderPage } from '../../test/render';
@@ -60,5 +62,51 @@ describe('GrowthDashboardPanel with nothing to chart', () => {
 
     expect(await screen.findByRole('img', { name: 'Complete Daily Log days per week, last 12 weeks' })).toBeInTheDocument();
     expect(screen.getByText('Nothing to chart yet. Lines appear once a week has planned steps or tasks.')).toBeInTheDocument();
+  });
+});
+
+describe('GrowthDashboardPanel on phones and tablets (V89, FR-89-13, FR-89-17, FR-89-18)', () => {
+  const weeks = Array.from({ length: 12 }, (_, index) => ({
+    weekStart: `2026-10-${String(index + 1).padStart(2, '0')}`, taskDiligencePercent: index * 5, stepsDonePercent: index === 0 ? null : 40, tasksDonePercent: 30, completeDays: 1,
+  })) as unknown as GrowthDashboard['weeks'];
+
+  beforeEach(() => window.sessionStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('folds behind the dream and its goals, with each value under its label', async () => {
+    stubScreen(360);
+    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue({
+      ...aDashboard(weeks), dreamConversion: [{ key: 'stepsDonePercent', value: null, target: 70 }, { key: 'stepsWithoutBackup', value: 2, target: null }],
+    } as GrowthDashboard);
+    renderPage(<GrowthDashboardPanel token="phone-token" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Growth: Open a clinic, 0 of 0 goals done' }));
+    expect(screen.getByText('Not measured yet · target 70')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+  });
+
+  it('says so when there is no current dream', async () => {
+    stubScreen(360);
+    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue({ ...aDashboard(weeks), currentDreamTitle: null } as GrowthDashboard);
+    renderPage(<GrowthDashboardPanel token="phone-token-2" />);
+    expect(await screen.findByRole('button', { name: 'Growth: No current dream yet' })).toBeInTheDocument();
+  });
+
+  it('hides a line with its chip, and shows the 12 weeks as a table', async () => {
+    stubScreen(768);
+    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue(aDashboard(weeks));
+    renderPage(<GrowthDashboardPanel token="tablet-token" />);
+    const chip = await screen.findByRole('button', { name: 'Steps done %' });
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows).toHaveLength(13);
+    expect(rows[1]).toHaveTextContent('10-010%–30%');
+    expect(rows[12]).toHaveTextContent('This week55%40%30%');
+    await userEvent.click(screen.getByRole('button', { name: 'View as chart' }));
+    expect(screen.getByRole('img', { name: 'Task diligence and steps done, by week' })).toBeInTheDocument();
   });
 });

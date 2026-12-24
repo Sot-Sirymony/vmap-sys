@@ -33,13 +33,13 @@ export function RankedBars({ items, color, label }: RankedBarsProps) {
     <Box component="ul" aria-label={label} sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1.5 }}>
       {ranked.map((item) => {
         const name = item.to ? (
-          <Box component={Link} to={item.to} sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{item.label}</Box>
+          <Box component={Link} to={item.to} className="dash-link" sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{item.label}</Box>
         ) : (
           <span>{item.label}</span>
         );
         return (
           <li key={item.id}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.75, fontWeight: 500, minWidth: 0 }}>
+            <Box className="ranked-bar-head" sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.75, fontWeight: 500, minWidth: 0 }}>
               <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{name}</Box>
               <Box component="span" sx={{ ...tabular, color: 'var(--text-secondary)', fontWeight: 400 }}>{formatNumber(item.value)}</Box>
             </Box>

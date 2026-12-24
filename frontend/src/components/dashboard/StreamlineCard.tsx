@@ -38,7 +38,7 @@ export function StreamlineCard({ token, streamline }: { token: string | null; st
     <ChartCard
       title={tr('Streamline')}
       caption={tr('Trim plans before you speed them up or automate them')}
-      action={<Box component={Link} to="/streamline" sx={{ color: 'var(--primary)', fontSize: 'var(--font-meta)', fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{tr('All reviews')}</Box>}
+      action={<Box component={Link} to="/streamline" className="dash-link" sx={{ color: 'var(--primary)', fontSize: 'var(--font-meta)', fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{tr('All reviews')}</Box>}
       table={
         <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', ...tabular }}>
           <caption style={{ textAlign: 'left' }}>{tr('Usual days from start to done, by week')}</caption>

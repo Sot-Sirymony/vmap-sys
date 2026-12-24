@@ -6,7 +6,8 @@ import { currentLanguage, tr } from '../../i18n/translate';
 import type { Priority } from '../../types/vision';
 import { priorityLabels } from '../../utils/enumLabels';
 import { localDateIso } from '../../utils/localDate';
-import { tabular } from './surface';
+import { useIsPhone } from '../../hooks/useScreenSize';
+import { srOnly, tabular } from './surface';
 import { ICON_SIZE } from '../../design/sizes';
 
 export type NextUpTask = {
@@ -104,30 +105,87 @@ type NextUpListProps = {
   emptyMessage?: string;
   /** V44 (UX "Next up card"): what a task follows up on, e.g. "From obstacle: Statistics skills gap". */
   sourceOf?: (taskId: string | number) => string | undefined;
+  /** V89 (FR-89-07): on a phone, short rows whose title opens the task's record. */
+  onOpen?: (task: NextUpTask) => void;
 };
+
+/** FR-89-05: a round circle; on touch screens it sits inside a 44 px target (global.css, V89). */
+function DoneTick({ task, onComplete }: Readonly<{ task: NextUpTask; onComplete?: (task: NextUpTask) => void }>) {
+  return (
+    <button type="button" role="checkbox" className="next-tick" aria-checked={false} aria-label={tr('Mark {title} as done', { title: task.title })} onClick={() => onComplete?.(task)}>
+      <span className="next-tick-circle"><Check size={ICON_SIZE.inline} strokeWidth={2.5} aria-hidden="true" /></span>
+    </button>
+  );
+}
+
+function PriorityFlag({ priority }: Readonly<{ priority: Priority }>) {
+  const urgent = priority === 'CRITICAL' || priority === 'HIGH';
+  return (
+    <Box
+      component="span"
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 'var(--font-caption)', whiteSpace: 'nowrap', color: urgent ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: urgent ? 600 : 400 }}
+    >
+      <Flag size={ICON_SIZE.inline} strokeWidth={1.75} aria-hidden="true" />
+      {priorityLabels[priority]}
+    </Box>
+  );
+}
+
+/** V89 (FR-89-07): the phone row: tick, a title of up to two lines, then one line of priority, date and state. */
+function PhoneRow({ task, today, source, onComplete, onOpen }: Readonly<{
+  task: NextUpTask; today: string; source?: string; onComplete?: (task: NextUpTask) => void; onOpen: (task: NextUpTask) => void;
+}>) {
+  const due = dueLabel(task.dueDate, today);
+  return (
+    <li className={onComplete ? 'next-row' : 'next-row next-row--plain'}>
+      {onComplete && <DoneTick task={task} onComplete={onComplete} />}
+      <button type="button" className="next-row-title" aria-haspopup="dialog" onClick={() => onOpen(task)}>
+        <span className="next-row-clamp">{task.title}</span>
+        {task.context && <Box component="span" sx={srOnly}>, {task.context}</Box>}
+      </button>
+      <div className="next-row-meta">
+        <PriorityFlag priority={task.priority} />
+        {due.text && <Box component="span" sx={{ ...tabular, ...DUE_STYLE[due.tone], whiteSpace: 'nowrap' }}>{due.text}</Box>}
+        {(task.status === 'BLOCKED' || task.status === 'WAITING') && <StatusChip status={task.status} />}
+      </div>
+      {source && <div className="next-row-source">{source}</div>}
+    </li>
+  );
+}
 
 /**
  * BRD 25 §3 — "Next up": up to five open tasks in DA-FR-02 order, each with its
  * priority flag, due label and, when blocked or waiting, the status and reason.
  */
-export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplete, readOnly = false, emptyMessage, sourceOf }: NextUpListProps) {
+export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplete, readOnly = false, emptyMessage, sourceOf, onOpen }: NextUpListProps) {
   const rows = sortNextUp(tasks, today).slice(0, limit);
   const canComplete = Boolean(onComplete) && !readOnly;
+  const phone = useIsPhone();
 
   if (rows.length === 0) {
     return <Box sx={{ py: 2, color: 'var(--text-secondary)' }}>{emptyMessage ?? tr('Nothing to show yet.')}</Box>;
+  }
+
+  if (phone && onOpen) {
+    return (
+      <ul className="next-rows">
+        {rows.map((task) => (
+          <PhoneRow key={task.id} task={task} today={today} source={sourceOf?.(task.id)} onComplete={canComplete ? onComplete : undefined} onOpen={onOpen} />
+        ))}
+      </ul>
+    );
   }
 
   return (
     <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {rows.map((task, index) => {
         const due = dueLabel(task.dueDate, today);
-        const urgent = task.priority === 'CRITICAL' || task.priority === 'HIGH';
         const showStatus = task.status === 'BLOCKED' || task.status === 'WAITING';
         return (
           <Box
             component="li"
             key={task.id}
+            className={canComplete ? 'next-wide-row' : undefined}
             sx={{
               display: 'grid',
               gridTemplateColumns: canComplete ? '24px minmax(0, 1fr) auto 16px' : 'minmax(0, 1fr) auto 16px',
@@ -148,25 +206,7 @@ export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplet
               },
             }}
           >
-            {canComplete && (
-              <Box
-                component="button"
-                type="button"
-                role="checkbox"
-                aria-checked={false}
-                aria-label={tr('Mark {title} as done', { title: task.title })}
-                onClick={() => onComplete?.(task)}
-                sx={{
-                  width: 20, height: 20, p: 0, borderRadius: '50%', border: '1.5px solid var(--border-strong)', bgcolor: 'transparent',
-                  display: 'grid', placeItems: 'center', color: 'transparent', cursor: 'pointer',
-                  transition: 'border-color var(--motion-fast) var(--motion-ease), transform var(--motion-fast) var(--motion-ease)',
-                  '&:hover': { borderColor: 'var(--st-done)', color: 'var(--st-done)' },
-                  '&:active': { transform: 'scale(0.9)' },
-                }}
-              >
-                <Check size={ICON_SIZE.inline} strokeWidth={2.5} aria-hidden="true" />
-              </Box>
-            )}
+            {canComplete && <DoneTick task={task} onComplete={onComplete} />}
             <Box sx={{ minWidth: 0 }}>
               {task.to ? (
                 <Box component={Link} to={task.to} sx={{ color: 'inherit', fontWeight: 500, textDecoration: 'none', overflowWrap: 'anywhere', '&:hover': { textDecoration: 'underline' } }}>
@@ -179,13 +219,7 @@ export function NextUpList({ tasks, today = localDateIso(), limit = 5, onComplet
               {sourceOf?.(task.id) && <Box sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>{sourceOf(task.id)}</Box>}
             </Box>
             <Box className="next-meta" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, justifySelf: 'end' }}>
-              <Box
-                component="span"
-                sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 'var(--font-caption)', whiteSpace: 'nowrap', color: urgent ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: urgent ? 600 : 400 }}
-              >
-                <Flag size={ICON_SIZE.inline} strokeWidth={1.75} aria-hidden="true" />
-                {priorityLabels[task.priority]}
-              </Box>
+              <PriorityFlag priority={task.priority} />
               {due.text && (
                 <Box component="span" sx={{ ...tabular, ...DUE_STYLE[due.tone], fontSize: 'var(--font-caption)', whiteSpace: 'nowrap', minWidth: { sm: 64 }, textAlign: { sm: 'right' } }}>
                   {due.text}

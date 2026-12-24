@@ -86,6 +86,27 @@ switches start **Off**.
 
 ---
 
+## 89.0.0 — A Dashboard made for phones and tablets (built and verified; awaiting UAT and Khmer review)
+
+Implements [BRD 89.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v89.0.0.md) on option A for D-89-1 to D-89-6;
+the differences are in the BRD's build note. Frontend only: no new field, endpoint, migration or library. From 900 px with
+a mouse the Dashboard is as before, except the reminders line.
+
+- **Phase 2, the work first (FR-89-01 to FR-89-11):** on a phone the greeting shares its row with **Filters** (a bottom
+  sheet, a count and a chip) and **+**. **Start next task** is inside Next up, with at least three tasks on the first
+  screen. The ticks are round in a 44 px target, and a task's title opens its record. One **Summary** card has the
+  overall progress and Due, Late and Blocked on one row.
+- **Phase 3, a shorter page (FR-89-12 to FR-89-16):** the Reminders card is one line that opens Account settings at the
+  reminders. Growth, Energy, Gratitude, Your objectives and Streamline fold behind their one-line answers.
+- **Phase 4, sections and tablets (FR-89-17 to FR-89-26):** Growth sits in a card, its chart has chips for a legend and
+  **View as table**; long area names take two lines. From 600 to 899 px there are two columns, and every touch screen has
+  44 px controls.
+- **Phase 5:** `e2e/dashboardPhoneV89.e2e.ts`, `docs/UAT_V89.md` and the Khmer drafts (`docs/km-review-v89.csv`).
+- **Measured at 360 × 740:** the page went from 6,172 to 2,491 px, its header from 349 to 64 px, and controls under 44 px
+  from 17 to 0.
+
+---
+
 ## 88.0.0 — A wider, calmer Tasks board (built and verified; awaiting UAT and Khmer review)
 
 Implements [BRD 88.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v88.0.0.md) on the answers to D-88-1 to D-88-5

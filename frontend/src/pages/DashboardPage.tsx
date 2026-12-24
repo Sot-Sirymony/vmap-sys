@@ -1,56 +1,51 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import Box from '@mui/material/Box';
-import FormControl from '@mui/material/FormControl';
-import MenuItem from '@mui/material/MenuItem';
 import MuiButton from '@mui/material/Button';
-import Select from '@mui/material/Select';
-import Skeleton from '@mui/material/Skeleton';
 import { keyframes } from '@mui/material/styles';
-import { ArrowDown, ArrowUp, Rocket } from 'lucide-react';
 import { getDashboardSummary } from '../api/dashboardApi';
 import { updateTaskStatus } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { FilterSelect, optionsFromEntities } from '../components/common/FilterSelect';
-import { ReminderSettingsCard } from '../components/common/ReminderSettingsCard';
+import { optionsFromEntities } from '../components/common/FilterSelect';
 import { StatusChip } from '../components/common/StatusChip';
+import { AccountCards } from '../components/dashboard/AccountCards';
 import { AttentionPanel } from '../components/dashboard/AttentionPanel';
-import { ConfettiBurst, rememberCompletedGoals, shouldCelebrate } from '../components/dashboard/Celebration';
+import { rememberCompletedGoals, shouldCelebrate } from '../components/dashboard/Celebration';
 import { ChartCard } from '../components/dashboard/ChartCard';
 import { ProgressTrendChart } from '../components/dashboard/charts';
-import { EnergyBudgetCard } from '../components/dashboard/EnergyBudgetCard';
 import { GettingStarted } from '../components/dashboard/GettingStarted';
-import { GratitudeCard } from '../components/dashboard/GratitudeCard';
+import { span, zoneGrid } from '../components/dashboard/grid';
 import { InsightTabs } from '../components/dashboard/InsightTabs';
 import { FollowUpsDueLink } from '../components/support/JourneyHeader';
-import { KpiCard } from '../components/dashboard/KpiCard';
 import { MobileCollapse } from '../components/dashboard/MobileCollapse';
 import { NextUpList, sortNextUp, type NextUpTask } from '../components/dashboard/NextUpList';
 import { localDateIso } from '../utils/localDate';
 import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
 import { sourceSentence } from '../components/follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../context/NextActionPromptContext';
-import { ProgressMetricsCard } from '../components/dashboard/ProgressMetricsCard';
-import { ProgressRing } from '../components/dashboard/ProgressRing';
+import { OverallProgress } from '../components/dashboard/OverallProgress';
+import { DashboardFilterFields, usePhoneFilters, type DashboardFilters } from '../components/dashboard/PhoneFilters';
 import { RankedProgressList, type RankedProgressItem } from '../components/dashboard/RankedProgressList';
 import { StackedStatusBar, WORK_STATUS_ORDER } from '../components/dashboard/StackedStatusBar';
-import { cardSurface, tabular } from '../components/dashboard/surface';
-import { surface } from '../design/surface';
-import { StreamlineCard } from '../components/dashboard/StreamlineCard';
+import { tabular } from '../components/dashboard/surface';
+import { SummaryCard, type PlanSummary } from '../components/dashboard/SummaryCard';
 import { ZoneHeader } from '../components/dashboard/ZoneHeader';
 import { ReportReminderNotice } from '../components/report/ReportReminderNotice';
 import { useAuth } from '../context/AuthContext';
 import { GrowthDashboardPanel } from '../components/growth/GrowthDashboardPanel';
 import { useToast } from '../context/ToastContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { useUrlFilter } from '../hooks/useUrlFilter';
+import { useIsCompact, useIsPhone } from '../hooks/useScreenSize';
+import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
 import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import type { DashboardSummary as DashboardSummaryData, TaskItem, VisionArea } from '../types/vision';
-import { formatDelta, formatNumber, formatPercent } from '../utils/format';
+import { formatNumber, formatPercent } from '../utils/format';
 import { PageSection } from './PageSection';
-import { ICON_SIZE } from '../design/sizes';
+
+/** V89 (FR-89-07): the record behind a Next up row, loaded when one is opened. */
+const NextUpDrawer = lazy(() => import('../components/dashboard/NextUpDrawer'));
 
 type DashboardPeriod = 'month' | 'quarter' | 'year';
 
@@ -146,6 +141,9 @@ export function DashboardPage() {
   // In the URL, so a scoped dashboard can be bookmarked and shared (DA-FR-16).
   const [filterVisionAreaId, setFilterVisionAreaId] = useUrlFilter('visionAreaId');
   const [periodValue, setPeriodValue] = useUrlFilter('period');
+  const setFilters = useUrlFilterBatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isPhone = useIsPhone();
   const period = isPeriod(periodValue) ? periodValue : 'month';
   const periodLabel = PERIOD_OPTIONS.find((option) => option.value === period)?.label.toLowerCase() ?? tr('this month');
   const { from, to } = periodRange(period);
@@ -244,6 +242,26 @@ export function DashboardPage() {
     }
   }
 
+  function openTask(task: NextUpTask) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('open', String(task.id));
+      next.set('openKind', 'task');
+      return next;
+    });
+  }
+
+  const filters: DashboardFilters = {
+    areaId: filterVisionAreaId,
+    areas: optionsFromEntities(visionAreas, (area) => area.name),
+    onArea: setFilterVisionAreaId,
+    period,
+    periods: PERIOD_OPTIONS,
+    onPeriod: setPeriodValue,
+    onClear: () => setFilters({ visionAreaId: '', period: '' }),
+  };
+  const phoneFilters = usePhoneFilters(filters);
+
   const hasArea = (summary?.totalVisionAreas ?? 0) > 0;
   const hasDream = (summary?.activeDreams ?? 0) > 0;
   const hasGoal = (summary?.activeGoals ?? 0) > 0;
@@ -255,40 +273,29 @@ export function DashboardPage() {
   const gettingStartedShown = isFirstRun || showOnboardingBanner;
   const newTaskPrimary = !nextTask && !gettingStartedShown;
 
+  const addTask = () => navigate('/tasks?new=true');
+  const startNext = nextTask && !gettingStartedShown ? () => void startTask(nextTask) : undefined;
+
   return (
+    <div className="dash">
     <PageSection
       title={greeting(user?.fullName)}
       subtitle={`${formatDate(new Date(), { year: true })} · ${tr('{n} tasks due this week', { n: formatNumber(summary?.tasksDueThisWeek ?? 0) })}`}
-      actions={
+      // V89 (FR-89-01, FR-89-02, D-89-6 A): on a phone, Filters and + sit beside the greeting; Start next task is in Next up.
+      summary={isPhone ? phoneFilters.chip : undefined}
+      titleActions={isPhone ? phoneFilters.button : undefined}
+      createAction={isPhone ? { label: tr('New Task'), onClick: addTask } : undefined}
+      actions={isPhone ? undefined : (
         <>
-          <FilterSelect
-            label={tr('Vision Area')}
-            value={filterVisionAreaId}
-            onChange={setFilterVisionAreaId}
-            options={optionsFromEntities(visionAreas, (area) => area.name)}
-            allLabel={tr('All areas')}
-          />
-          <label>
-            {tr('Period')}
-            <FormControl size="small" sx={{ minWidth: 140 }}>
-              <Select SelectDisplayProps={{ 'aria-label': 'Period' }} value={period} onChange={(event) => setPeriodValue(event.target.value)}>
-                {PERIOD_OPTIONS.map((option) => (
-                  <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </label>
-          <MuiButton variant={newTaskPrimary ? 'contained' : 'outlined'} onClick={() => navigate('/tasks?new=true')} sx={{ whiteSpace: 'nowrap' }}>
+          <DashboardFilterFields filters={filters} />
+          <MuiButton variant={newTaskPrimary ? 'contained' : 'outlined'} onClick={addTask} sx={{ whiteSpace: 'nowrap' }}>
             {tr('New Task')}
           </MuiButton>
-          {nextTask && !gettingStartedShown && (
-            <MuiButton variant="contained" onClick={() => void startTask(nextTask)} sx={{ whiteSpace: 'nowrap' }}>
-              {tr('Start next task')}
-            </MuiButton>
-          )}
+          {startNext && <MuiButton variant="contained" onClick={startNext} sx={{ whiteSpace: 'nowrap' }}>{tr('Start next task')}</MuiButton>}
         </>
-      }
+      )}
     >
+      {isPhone && phoneFilters.sheet}
       {error && (
         <Box sx={{ display: 'grid', gap: 1.5, justifyItems: 'start' }}>
           <ErrorMessage message={error} />
@@ -310,6 +317,12 @@ export function DashboardPage() {
           scopeSuffix={scopeSuffix}
           scoped={scoped}
           onComplete={completeTask}
+          onOpen={openTask}
+          startNext={isPhone && startNext && nextTask ? (
+            <MuiButton variant="contained" fullWidth onClick={startNext} aria-label={tr('Start next task: {title}', { title: nextTask.title })} sx={{ mb: 0.5 }}>
+              {tr('Start next task')}
+            </MuiButton>
+          ) : undefined}
           sourceOf={sourceOf}
           celebration={celebration}
           before={
@@ -318,21 +331,15 @@ export function DashboardPage() {
               <ReportReminderNotice token={token} />
             </>
           }
-          accountCards={
-            <>
-              <EnergyBudgetCard budget={summary?.energyBudget} />
-              <GratitudeCard token={token} gratitude={summary?.gratitude} onChanged={() => reloadSummary(false)} />
-              <ProgressMetricsCard token={token} />
-              <StreamlineCard token={token} streamline={summary?.streamline} />
-              <ReminderSettingsCard token={token} />
-            </>
-          }
+          accountCards={<AccountCards token={token} summary={summary} onChanged={() => reloadSummary(false)} />}
           attention={<AttentionPanel attention={summary?.attention} visionAreaId={filterVisionAreaId} />}
           // V66 (GS-FR-32) growth view; V78 (FR-78-02) moved it under Today, so Next up comes first.
           growth={token ? <GrowthDashboardPanel token={token} /> : null}
         />
       )}
+      {searchParams.has('open') && <Suspense fallback={null}><NextUpDrawer onChanged={() => reloadSummary(false)} /></Suspense>}
     </PageSection>
+    </div>
   );
 }
 
@@ -345,6 +352,10 @@ type ZonesProps = {
   scopeSuffix: string;
   scoped: (base: string) => string;
   onComplete: (task: NextUpTask) => void;
+  /** V89 (FR-89-07): opens a Next up task's record from its phone row. */
+  onOpen: (task: NextUpTask) => void;
+  /** V89 (FR-89-06): the page's one primary button, inside Next up on a phone. */
+  startNext?: ReactNode;
   /** V44: "From obstacle: …" for a follow-up task. */
   sourceOf?: (taskId: string | number) => string | undefined;
   /** Increments to play the goal-completed burst (DA-FR-14). */
@@ -355,28 +366,11 @@ type ZonesProps = {
   growth?: ReactNode;
 };
 
-/** The hero keeps the card's radius and padding, and takes the floating material. */
-const heroSurface = {
-  ...surface('floating', { over: 'canvas' }),
-  borderRadius: 'var(--style-radius-card)',
-  boxShadow: 'var(--style-highlight), var(--style-shadow-rest)',
-};
-
-const grid = {
-  display: 'grid',
-  // BRD 26 §3.4: grid gaps follow the style (Classic is tighter).
-  gap: { xs: 'var(--style-gap-sm)', md: 'var(--style-gap-md)', lg: 'var(--style-gap-lg)' },
-  gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(8, minmax(0, 1fr))', lg: 'repeat(12, minmax(0, 1fr))' },
-  alignItems: 'start',
-} as const;
-
-const span = (md: number | string, lg: number | string) => ({
-  gridColumn: { xs: '1 / -1', md: typeof md === 'number' ? `span ${md}` : md, lg: typeof lg === 'number' ? `span ${lg}` : lg },
-});
-
-function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, scopeSuffix, scoped, onComplete, sourceOf, celebration, before, attention, accountCards, growth }: ZonesProps) {
+function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink, scopeSuffix, scoped, onComplete, onOpen, startNext, sourceOf, celebration, before, attention, accountCards, growth }: ZonesProps) {
   const reduced = useReducedMotion();
-  const loadingCards = cardState === 'loading';
+  const phone = useIsPhone();
+  const compact = useIsCompact();
+  const tablet = compact && !phone;
   // Staggered entry per zone; nothing moves under reduced motion.
   const enter = (index: number) => (reduced ? {} : { animation: `${fadeRise} 200ms var(--motion-ease) both`, animationDelay: `${index * 40}ms` });
   const tasksByPriority = summary?.tasksByPriority ?? {};
@@ -419,105 +413,105 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
 
   const blockedWithoutPartner = summary?.attention?.blockedTasksWithoutPartner.length ?? 0;
   const obstaclesWithoutNextAction = summary?.attention?.obstaclesWithoutNextAction ?? 0;
-  const DeltaIcon = delta !== null && delta < 0 ? ArrowDown : ArrowUp;
+  const openByPriority = tr('{critical} Critical · {high} High open', { critical: formatNumber(tasksByPriority.CRITICAL ?? 0), high: formatNumber(tasksByPriority.HIGH ?? 0) });
+  const counts = tr('{areas} areas · {dreams} dreams · {goals} goals · {tasks} open tasks', {
+    areas: formatNumber(summary?.totalVisionAreas ?? 0),
+    dreams: formatNumber(summary?.activeDreams ?? 0),
+    goals: formatNumber(summary?.activeGoals ?? 0),
+    tasks: formatNumber(summary?.activeTasks ?? 0),
+  });
+  const moonshots = (summary?.moonshotGoals ?? 0) + (summary?.moonshotDreams ?? 0) > 0
+    ? tr('{goals} moonshot goals · {dreams} moonshot dreams', { goals: formatNumber(summary?.moonshotGoals ?? 0), dreams: formatNumber(summary?.moonshotDreams ?? 0) })
+    : undefined;
+  // V44 (FR-33): how many blockers nothing is acting on; else the V25 caption.
+  let blockedNote: string | undefined;
+  if (obstaclesWithoutNextAction > 0) blockedNote = tr('{n} with no next action', { n: formatNumber(obstaclesWithoutNextAction) });
+  else if (blockedWithoutPartner > 0) blockedNote = tr('{n} need a partner', { n: formatNumber(blockedWithoutPartner) });
+  const planSummary: PlanSummary = {
+    loading: cardState === 'loading',
+    progress: Number(summary?.averageProgress ?? 0),
+    delta,
+    counts,
+    moonshots,
+    celebration,
+    figures: [
+      {
+        key: 'due', short: tr('Due'), full: tr('Due {period}', { period: periodLabel }), value: summary?.tasksDueInPeriod ?? 0, to: dueLink,
+        caption: tr('{n} completed {period}', { n: formatNumber(summary?.completedTasksInPeriod ?? 0), period: periodLabel }),
+      },
+      { key: 'overdue', short: tr('Late'), full: tr('Overdue Tasks'), value: summary?.overdueTasks ?? 0, calmWhenZero: true, to: scoped('/tasks?overdue=true') },
+      { key: 'blocked', short: tr('Blocked'), full: tr('Blocked Tasks'), value: summary?.blockedTasks ?? 0, calmWhenZero: true, to: scoped('/tasks?status=BLOCKED'), caption: blockedNote },
+    ],
+  };
+
+  const insightTabs = (
+    <InsightTabs
+      obstaclesByType={summary?.activeObstaclesByType ?? {}}
+      blockedTasks={summary?.blockedTasks ?? 0}
+      partnersByStatus={summary?.partnersByStatus ?? {}}
+      reviewCadence={summary?.reviewCadence ?? {}}
+      weeksWithDiligence={summary?.weeksWithDiligence ?? 0}
+      scope={scopeSuffix}
+      obstaclesWithoutNextAction={obstaclesWithoutNextAction}
+      partnersWithoutNextAction={summary?.attention?.partnersWithoutNextAction ?? 0}
+      obstaclesNeedingNextAction={summary?.attention?.obstaclesNeedingNextAction ?? []}
+      partnersNeedingNextAction={summary?.attention?.partnersNeedingNextAction ?? []}
+    />
+  );
 
   return (
-    <Box sx={{ display: 'grid', gap: { xs: 2, md: 'var(--style-zone-gap)' } }}>
+    <Box className="dash-zone" sx={{ display: 'grid', gap: { xs: 2, md: 'var(--style-zone-gap)' } }}>
       {before}
 
       {/* ---------------- Today ---------------- */}
-      <Box component="section" aria-labelledby="zone-today" sx={{ display: 'grid', gap: 2, ...enter(0) }}>
+      <Box component="section" className="dash-zone" aria-labelledby="zone-today" sx={{ display: 'grid', gap: 2, ...enter(0) }}>
         <ZoneHeader id="zone-today" label={tr('Today')} />
-        <Box sx={grid}>
-          <Box sx={{ ...span(5, 8), order: { xs: 1, md: 0 } }}>
+        <Box sx={zoneGrid}>
+          <Box sx={span(5, 8)}>
             <ChartCard title={tr('Next up')} caption={tr('Overdue first, then due today, then by priority')} state={cardState}>
-              <NextUpList tasks={nextUp} onComplete={onComplete} sourceOf={sourceOf} emptyMessage={tr('Nothing open right now. Add a task to a goal to see it here.')} />
+              {startNext}
+              <NextUpList tasks={nextUp} onComplete={onComplete} onOpen={onOpen} sourceOf={sourceOf} emptyMessage={tr('Nothing open right now. Add a task to a goal to see it here.')} />
+              {compact ? (
+                // V89 (FR-89-08): the whole row is one 44 px link.
+                <Link to={scoped('/tasks')} className="dash-row-link">
+                  <Box component="span" sx={{ ...tabular, color: 'var(--text-secondary)' }}>{openByPriority}</Box>
+                  <b>{tr('View all tasks')}</b>
+                </Link>
+              ) : (
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 1.5, pt: 1.5, borderTop: '1px solid var(--divider)' }}>
                 <Box component="span" sx={{ ...tabular, fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>
-                  {tr('{critical} Critical · {high} High open', { critical: formatNumber(tasksByPriority.CRITICAL ?? 0), high: formatNumber(tasksByPriority.HIGH ?? 0) })}
+                  {openByPriority}
                 </Box>
-                <Box component={Link} to={scoped('/tasks')} sx={{ color: 'var(--primary)', fontSize: 'var(--font-meta)', fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
+                <Box component={Link} to={scoped('/tasks')} className="dash-link" sx={{ color: 'var(--primary)', fontSize: 'var(--font-meta)', fontWeight: 500, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
                   {tr('View all tasks')}
                 </Box>
               </Box>
+              )}
             </ChartCard>
           </Box>
 
-          {/* BRD 26 §4: the Today hero is the one glass card on the page (floating
-              over the plain canvas, so the 0.74 floor applies). Solid in the other
-              styles, and below 600px (the .glass-hero rule in global.css). */}
-          <Box component="section" className="glass-hero" aria-label={tr('Overall progress')} sx={{ ...span(3, 4), ...cardSurface, ...heroSurface, order: { xs: 2, md: 0 } }}>
-            <Box component="h3" sx={{ m: 0, mb: 2, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>{tr('Overall progress')}</Box>
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: 'center', textAlign: { xs: 'left', sm: 'center' }, gap: { xs: 2, sm: 1.5 } }}>
-              {loadingCards && <Skeleton variant="circular" width={120} height={120} aria-hidden="true" />}
-              <Box sx={{ display: loadingCards ? 'none' : { xs: 'block', sm: 'none' } }}><ProgressRing value={Number(summary?.averageProgress ?? 0)} label={tr('Overall progress')} size={72} thickness={12} /></Box>
-              <Box sx={{ display: loadingCards ? 'none' : { xs: 'none', sm: 'block' } }}><ProgressRing value={Number(summary?.averageProgress ?? 0)} label={tr('Overall progress')} size={140} /></Box>
-              <Box sx={{ display: 'grid', gap: 0.5, justifyItems: { xs: 'start', sm: 'center' } }}>
-                {delta !== null && (
-                  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 'var(--font-meta)', fontWeight: 600, color: delta < 0 ? 'var(--st-declined-fg)' : 'var(--st-done-fg)' }}>
-                    <DeltaIcon size={ICON_SIZE.inline} strokeWidth={2} aria-hidden="true" />
-                    {formatDelta(delta)}
-                    <Box component="span" sx={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{tr('over 12 weeks')}</Box>
-                  </Box>
-                )}
-                <Box component="span" sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-secondary)', maxWidth: '32ch' }}>
-                  {tr('{areas} areas · {dreams} dreams · {goals} goals · {tasks} open tasks', {
-                    areas: formatNumber(summary?.totalVisionAreas ?? 0),
-                    dreams: formatNumber(summary?.activeDreams ?? 0),
-                    goals: formatNumber(summary?.activeGoals ?? 0),
-                    tasks: formatNumber(summary?.activeTasks ?? 0),
-                  })}
-                </Box>
-                {(summary?.moonshotGoals ?? 0) + (summary?.moonshotDreams ?? 0) > 0 && (
-                  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 'var(--font-caption)', fontWeight: 600, color: 'var(--moonshot-fg)' }}>
-                    <Rocket size={ICON_SIZE.inline} aria-hidden="true" />
-                    {tr('{goals} moonshot goals · {dreams} moonshot dreams', { goals: formatNumber(summary?.moonshotGoals ?? 0), dreams: formatNumber(summary?.moonshotDreams ?? 0) })}
-                  </Box>
-                )}
+          {compact ? (
+            <>
+              {/* V89 (FR-89-09, FR-89-25): below 900 px one Summary card replaces the ring and the three number cards. */}
+              <Box sx={span(3, 4, 1)}>
+                <SummaryCard {...planSummary} fullLabels={tablet} />
               </Box>
-            </Box>
-            <ConfettiBurst play={celebration} />
-          </Box>
-
-          {loadingCards && (
-            <Box aria-hidden="true" sx={{ ...span('1 / -1', '1 / -1'), order: { xs: 3, md: 0 }, display: 'grid', gap: { xs: 1, md: 2, lg: 3 }, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-              {[0, 1, 2].map((index) => (
-                <Box key={index} sx={{ ...cardSurface, display: 'grid', gap: 1.25 }}>
-                  <Skeleton variant="rounded" height={12} width="50%" />
-                  <Skeleton variant="rounded" height={36} width="35%" />
-                </Box>
-              ))}
-            </Box>
+              {/* V89 (FR-89-24): on a tablet the Insights tabs sit beside the Summary card. */}
+              {tablet && <Box sx={span(3, 4, 1)}>{insightTabs}</Box>}
+            </>
+          ) : (
+            <OverallProgress {...planSummary} />
           )}
-          <Box component="section" aria-label={tr('Task pressure')} sx={{ ...span('1 / -1', '1 / -1'), order: { xs: 3, md: 0 }, display: loadingCards ? 'none' : 'grid', gap: { xs: 1, md: 2, lg: 3 }, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-            <KpiCard
-              label={tr('Due {period}', { period: periodLabel })}
-              value={summary?.tasksDueInPeriod ?? 0}
-              caption={tr('{n} completed {period}', { n: formatNumber(summary?.completedTasksInPeriod ?? 0), period: periodLabel })}
-              to={dueLink}
-            />
-            <KpiCard label={tr('Overdue Tasks')} value={summary?.overdueTasks ?? 0} clearWhenZero to={scoped('/tasks?overdue=true')} />
-            <KpiCard
-              label={tr('Blocked Tasks')}
-              value={summary?.blockedTasks ?? 0}
-              clearWhenZero
-              // V44 (FR-33): how many blockers nothing is acting on; else the V25 caption.
-              caption={obstaclesWithoutNextAction > 0
-                ? tr('{n} with no next action', { n: formatNumber(obstaclesWithoutNextAction) })
-                : blockedWithoutPartner > 0 ? tr('{n} need a partner', { n: formatNumber(blockedWithoutPartner) }) : undefined}
-              to={scoped('/tasks?status=BLOCKED')}
-            />
-          </Box>
         </Box>
       </Box>
 
       {growth}
 
       {/* ---------------- Plan health ---------------- */}
-      <Box component="section" aria-labelledby="zone-health" sx={{ display: 'grid', gap: 2, ...enter(1) }}>
+      <Box component="section" className="dash-zone" aria-labelledby="zone-health" sx={{ display: 'grid', gap: 2, ...enter(1) }}>
         <ZoneHeader id="zone-health" label={tr('Plan health')} />
-        <Box sx={grid}>
-          <Box sx={span('1 / -1', 7)}>
+        <Box sx={zoneGrid}>
+          <Box sx={span('1 / -1', 7, 1)}>
             <ChartCard
               title={tr('Vision Area progress')}
               caption={tr('Average goal progress per area — lowest first is what needs attention')}
@@ -537,8 +531,8 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
               <RankedProgressList items={areaItems} label={tr('Vision Area progress')} />
             </ChartCard>
           </Box>
-          <Box sx={span('1 / -1', 5)}>
-            <MobileCollapse label={tr('Show goals and tasks by status')}>
+          <Box sx={span('1 / -1', 5, 1)}>
+            <MobileCollapse name="status" label={tr('Show goals and tasks by status')}>
             <ChartCard
               title={tr('Goals and tasks by status')}
               caption={tr('Completed sits on the right, so the bar fills towards green')}
@@ -575,7 +569,7 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
                       </>
                     );
                     return area ? (
-                      <Box key={name} component={Link} to={`/dreams?visionAreaId=${area.id}`} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{content}</Box>
+                      <Box key={name} component={Link} to={`/dreams?visionAreaId=${area.id}`} className="dash-link" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>{content}</Box>
                     ) : (
                       <Box key={name} component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>{content}</Box>
                     );
@@ -589,12 +583,12 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
       </Box>
 
       {/* ---------------- Insights ---------------- */}
-      <Box component="section" aria-labelledby="zone-insights" sx={{ display: 'grid', gap: 2, ...enter(2) }}>
+      <Box component="section" className="dash-zone" aria-labelledby="zone-insights" sx={{ display: 'grid', gap: 2, ...enter(2) }}>
         <ZoneHeader id="zone-insights" label={tr('Insights')} />
         {attention}
-        <Box sx={grid}>
+        <Box sx={zoneGrid}>
           <Box sx={{ ...span('1 / -1', 7), order: { xs: 2, lg: 0 } }}>
-            <MobileCollapse label={tr('Show the progress trend')}>
+            <MobileCollapse name="trend" label={tr('Show the progress trend')}>
             <ChartCard
               title={tr('Progress trend')}
               caption={tr('Portfolio-wide average task progress over the last 12 weeks')}
@@ -613,22 +607,9 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
             </ChartCard>
             </MobileCollapse>
           </Box>
-          <Box sx={{ ...span('1 / -1', 5), order: { xs: 1, lg: 0 } }}>
-            <InsightTabs
-              obstaclesByType={summary?.activeObstaclesByType ?? {}}
-              blockedTasks={summary?.blockedTasks ?? 0}
-              partnersByStatus={summary?.partnersByStatus ?? {}}
-              reviewCadence={summary?.reviewCadence ?? {}}
-              weeksWithDiligence={summary?.weeksWithDiligence ?? 0}
-              scope={scopeSuffix}
-              obstaclesWithoutNextAction={obstaclesWithoutNextAction}
-              partnersWithoutNextAction={summary?.attention?.partnersWithoutNextAction ?? 0}
-              obstaclesNeedingNextAction={summary?.attention?.obstaclesNeedingNextAction ?? []}
-              partnersNeedingNextAction={summary?.attention?.partnersNeedingNextAction ?? []}
-            />
-          </Box>
+          {!tablet && <Box sx={{ ...span('1 / -1', 5), order: { xs: 1, lg: 0 } }}>{insightTabs}</Box>}
         </Box>
-        <Box sx={{ display: 'grid', gap: { xs: 'var(--style-gap-sm)', md: 'var(--style-gap-md)', lg: 'var(--style-gap-lg)' }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gap: { xs: 'var(--style-gap-sm)', md: 'var(--style-gap-md)', lg: 'var(--style-gap-lg)' }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', md: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
           {accountCards}
         </Box>
       </Box>

@@ -75,7 +75,7 @@ for (const viewport of SIZES) {
     test('the reminder card: groups, example, 44 px controls (FR-87-30, FR-87-31)', async ({ page }) => {
       await api(seed.token, '/account/reminders', 'PUT', { enabled: true, timeZone: 'UTC' });
       await signIn(page, seed.email);
-      await page.goto('/account');
+      await page.goto('/settings/account');
       await settle(page);
       const card = page.locator('.MuiCard-root', { has: page.getByRole('button', { name: 'See an example' }) }).last();
       await expect(card.getByText('What', { exact: true })).toBeVisible();
