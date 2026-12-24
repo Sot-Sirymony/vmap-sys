@@ -220,6 +220,27 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     expect(await screen.findByText(/No dreams match/)).toBeInTheDocument();
   });
 
+  it('does not offer "Archived" on the board, where a move would only change the word', async () => {
+    renderPage(<DreamsPage />);
+    await screen.findByText('Write a book');
+    await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+    expect(screen.queryByText('Archived')).not.toBeInTheDocument();
+    const card = screen.getByText('Write a book').closest('article') as HTMLElement;
+    await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Idea', 'Active', 'Paused', 'Completed']);
+  });
+
+  it('still shows a dream that has only the word "Archived", so it can be moved out', async () => {
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([researcher, { ...book, status: 'ARCHIVED', archived: false }]);
+    renderPage(<DreamsPage />);
+    await screen.findByText('Write a book');
+    await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+    const card = screen.getByText('Write a book').closest('article') as HTMLElement;
+    await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Active' }));
+    expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 2, expect.objectContaining({ status: 'ACTIVE' }));
+  });
+
   it('shows why a board move failed', async () => {
     vi.mocked(dreamApi.updateDream).mockRejectedValue(new Error('Target date is before its goals.'));
     renderPage(<DreamsPage />);

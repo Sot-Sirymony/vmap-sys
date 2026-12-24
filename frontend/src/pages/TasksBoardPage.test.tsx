@@ -328,6 +328,26 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     expect(await screen.findByText('No tasks match these filters.')).toBeInTheDocument();
   });
 
+  it("starts and ends the week on the person's own day, not the UTC day", async () => {
+    const zone = process.env.TZ;
+    // 03:00 on 25 December in Cambodia, still 24 December in UTC.
+    process.env.TZ = 'Asia/Phnom_Penh';
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T20:00:00Z') });
+    try {
+      vi.mocked(taskApi.listTasks).mockResolvedValue([
+        { ...pubmed, title: 'Due yesterday', dueDate: '2026-12-24' }, { ...scholar, title: 'Due on the last day', dueDate: '2027-01-01' }]);
+      renderPage(<TasksBoardPage />, { auth: { user: ME } });
+      await screen.findByText('Due yesterday', { selector: 'td *, td' });
+      await userEvent.click(screen.getByText(/· Due this week/));
+      expect(await screen.findByText('Due on the last day', { selector: 'td *, td' })).toBeInTheDocument();
+      expect(screen.queryByText('Due yesterday', { selector: 'td *, td' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it('shows tasks due this week in one click, and cancels an edit', async () => {
     const soon = new Date();
     soon.setDate(soon.getDate() + 2);

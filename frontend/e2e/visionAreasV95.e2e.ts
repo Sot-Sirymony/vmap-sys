@@ -163,6 +163,8 @@ test.describe('on a computer', () => {
   test('a completed dream is no longer overdue (AC-95-05)', async ({ page }) => {
     await openAreas(page);
     await page.getByRole('link', { name: 'Career' }).first().click();
+    // Both pages have a Board button: wait for the Dreams page before pressing it.
+    await expect(page.getByRole('heading', { name: 'Dreams', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Board' }).click();
     await page.locator('article').filter({ hasText: 'Lead a research team' }).getByRole('combobox', { name: 'Move to status' }).click();
     await page.getByRole('option', { name: 'Completed' }).click();

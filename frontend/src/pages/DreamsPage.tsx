@@ -370,6 +370,13 @@ export function DreamsPage() {
     return tr('Archiving "{title}" also archives {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".', { title: dream.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
   }
 
+  // Only the Archive action archives, so no card can be moved into "Archived". The column shows with
+  // "Show archived", or while a dream has only the word (set on the board before) and can be moved out.
+  const showsArchivedColumn = crud.showArchived || crud.items.some((dream) => dream.status === 'ARCHIVED');
+  const boardColumns = Object.entries(dreamStatusLabels)
+    .filter(([value]) => value !== 'ARCHIVED' || showsArchivedColumn)
+    .map(([value, label]) => ({ value: value as DreamStatus, label }));
+
   const filteredDreams = crud.items.filter((dream) => {
     if (filterVisionAreaId && String(dream.visionAreaId) !== filterVisionAreaId) {
       return false;
@@ -898,7 +905,8 @@ export function DreamsPage() {
         <StatusBoard
           boardKey="dreams"
           items={filteredDreams}
-          columns={Object.entries(dreamStatusLabels).map(([value, label]) => ({ value: value as DreamStatus, label }))}
+          columns={boardColumns}
+          canMove={(_dream, nextStatus) => nextStatus !== 'ARCHIVED'}
           statusOf={(dream) => dream.status}
           entityLabel="dreams"
           onMove={(dream, nextStatus) => void handleMove(dream, nextStatus)}

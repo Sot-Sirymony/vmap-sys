@@ -61,6 +61,7 @@ import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilt
 import type { ChecklistCount, Dream, EnergyDemand, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
 import { nudgeAfterTaskComplete } from '../utils/completionNudge';
 import { taskRequest } from '../utils/entityRequests';
+import { localDateIso } from '../utils/localDate';
 import { isOverdue } from '../utils/overdue';
 import { suggestPartnerFor } from '../utils/partnerSuggestion';
 import { energyDemandLabels, obstacleTypeLabels, priorityLabels, workStatusLabels } from '../utils/enumLabels';
@@ -266,10 +267,9 @@ export function TasksBoardPage() {
 
   function applyDueThisWeek() {
     const today = new Date();
-    const iso = (date: Date) => date.toISOString().slice(0, 10);
     const end = new Date(today);
     end.setDate(today.getDate() + 7);
-    setFilterBatch({ dueFrom: iso(today), dueTo: iso(end) });
+    setFilterBatch({ dueFrom: localDateIso(today), dueTo: localDateIso(end) });
   }
 
   // Arrived from a step's "Add task" shortcut (or FR-60.2's "turn into a
