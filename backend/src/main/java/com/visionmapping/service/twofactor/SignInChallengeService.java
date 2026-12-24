@@ -162,6 +162,7 @@ public class SignInChallengeService {
             case PASSWORD -> SecurityEventType.LOGIN_SUCCEEDED;
             case GOOGLE -> SecurityEventType.GOOGLE_SIGN_IN_SUCCEEDED;
             case BIOMETRIC -> SecurityEventType.BIOMETRIC_SIGN_IN_SUCCEEDED;
+            case EMAIL -> SecurityEventType.EMAIL_SIGN_IN_SUCCEEDED;
         };
         securityEvents.recordFor(userId, succeeded,
                 SecurityOutcome.SUCCESS, (remember ? "remember me" : "this tab only") + ", two-factor");

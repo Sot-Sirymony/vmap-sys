@@ -232,6 +232,7 @@ Raised at once, at most once an hour for the same thing:
 - a refresh token used again after it was replaced (likely theft);
 - the admin role granted;
 - the Claude API key changed or removed;
+- 10 email sign-in requests from one network, or 5 sign-in emails the mail server did not take, within 15 minutes (V93);
 - AI spending (checked every 15 minutes, each warning once): 80% and 100% of the monthly budget, and an hour costing
   at least $1 and 5 times the average hour of the week before (a bug, a stuck loop or abuse). Each is also an
   `AI_BUDGET_WARNING` row in the security log.
@@ -340,3 +341,13 @@ and what they should do (for example, change a reused password).
 
 Within two weeks, write a short review: timeline, cause, what worked, what to
 change. Add a test or a control so the same thing cannot happen again.
+
+## Email sign-in (V93)
+
+Email sign-in is off until an Admin turns it on (**Settings → Security access → Passwordless sign-in**). Before turning it
+on, set up the mail service with SPF, DKIM and DMARC, turn off link rewriting and open or click tracking for these
+emails, and press **Send me a test email**. If the mail fails or abuse is suspected, turn **Email sign-in** off: every
+unused link and code stops and every email session ends at once; password and Google keep working. The alert thresholds
+are the properties `app.security.alerts.email-sign-in-requests-per-ip` (10) and
+`app.security.alerts.email-sign-in-mail-failures` (5).
+

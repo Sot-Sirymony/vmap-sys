@@ -71,6 +71,7 @@ class SecurityAccessBiometricTest {
     @Mock private RequestRateLimiter rateLimiter;
     @Mock private TwoFactorRequirementService twoFactorRequirement;
     @Mock private BiometricSupport biometric;
+    @Mock private com.visionmapping.service.emailsignin.EmailSignInSwitches emailSwitches;
 
     private SecurityAccessService service;
     private SecuritySettings row;
@@ -79,7 +80,7 @@ class SecurityAccessBiometricTest {
     @BeforeEach
     void setUp() {
         service = new SecurityAccessService(repository, permissions, lookup, googleSettings, stepUpService, sessions,
-                securityEvents, rateLimiter, twoFactorRequirement, Clock.fixed(NOW, ZoneOffset.UTC), biometric);
+                securityEvents, rateLimiter, twoFactorRequirement, Clock.fixed(NOW, ZoneOffset.UTC), biometric, emailSwitches);
         row = new SecuritySettings();
         row.setId(SecuritySettings.SINGLE_ROW_ID);
         row.setPasswordSignIn(true);
@@ -150,8 +151,9 @@ class SecurityAccessBiometricTest {
             assertThat(SecurityAccessService.offMessage(method, false)).isNotEqualTo(SignInMethodOffException.PASSWORD_OFF);
         }
         if (method != SignInOrigin.BIOMETRIC) {
+            boolean email = method == SignInOrigin.EMAIL;
             var only = new SecurityAccessService.Settings(method == SignInOrigin.PASSWORD, method == SignInOrigin.GOOGLE,
-                    TwoFactorScope.PRIVILEGED);
+                    TwoFactorScope.PRIVILEGED, email, email);
             assertThat(only.allows(method)).isTrue();
         }
     }
@@ -169,7 +171,7 @@ class SecurityAccessBiometricTest {
 
     @Test
     void turningSwitchOneOnNeedsTheCodeAndIsLoggedWithOldAndNewValues() {
-        var answer = service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, true, null));
+        var answer = service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, true, null, null, null));
 
         verify(stepUpService).requireFromRequest(StepUpAction.ADMIN_SECURITY_ACCESS);
         verify(securityEvents).record(SecurityEventType.SECURITY_ACCESS_CHANGED, SecurityOutcome.SUCCESS, "security-settings", null,
@@ -194,19 +196,19 @@ class SecurityAccessBiometricTest {
         assertThat(row.isBiometricSignIn()).isTrue();
         assertThat(row.isBiometricForUsers()).isTrue();
         verify(sessions, never()).revokeBySignInMethod(eq(SignInOrigin.BIOMETRIC), anyString(), anyString(), any());
-        assertThatThrownBy(() -> service.update(new SecurityAccessUpdateRequest(true, true, "EVERYONE", REASON, null, null)))
+        assertThatThrownBy(() -> service.update(new SecurityAccessUpdateRequest(true, true, "EVERYONE", REASON, null, null, null, null)))
                 .isInstanceOf(BusinessRuleException.class).hasMessage("Nothing to change.");
     }
 
     @Test
     void switchOneCannotBeTurnedOnBeforeTheServerIsSetUpAndTheCodeIsNotUsed() {
         when(biometric.available()).thenReturn(false);
-        assertThatThrownBy(() -> service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, true, true)))
+        assertThatThrownBy(() -> service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, true, true, null, null)))
                 .isInstanceOf(StateConflictException.class).hasMessageContaining("not set up on this server");
         verify(stepUpService, never()).requireFromRequest(any());
         verify(securityEvents, never()).record(any(), any(), anyString(), isNull(), anyString());
         // Switch 2 alone may still be changed: it keeps its value for later (FR-91-02).
-        service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, false, true));
+        service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, false, true, null, null));
         assertThat(row.isBiometricForUsers()).isTrue();
     }
 
@@ -219,7 +221,7 @@ class SecurityAccessBiometricTest {
         when(sessions.revokeBySignInMethodForEveryone(SignInOrigin.BIOMETRIC, 55L, SecurityAccessService.SESSION_ENDED_REASON, NOW))
                 .thenReturn(14);
 
-        service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, false, null));
+        service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, false, null, null, null));
 
         // Switch 2 keeps its value while switch 1 is off (FR-91-02).
         assertThat(row.isBiometricForUsers()).isTrue();
@@ -236,7 +238,7 @@ class SecurityAccessBiometricTest {
         when(sessions.revokeBySignInMethod(SignInOrigin.BIOMETRIC, "ADMIN", SecurityAccessService.SESSION_ENDED_REASON, NOW))
                 .thenReturn(5);
 
-        service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, true, false));
+        service.update(new SecurityAccessUpdateRequest(true, true, null, REASON, true, false, null, null));
 
         verify(sessions, never()).revokeBySignInMethodForEveryone(any(), any(), anyString(), any());
         verify(securityEvents).record(eq(SecurityEventType.SECURITY_ACCESS_CHANGED), eq(SecurityOutcome.SUCCESS),
@@ -246,7 +248,7 @@ class SecurityAccessBiometricTest {
     @Test
     void theAtLeastOneMethodRuleNeverCountsBiometrics() {
         row.setBiometricSignIn(true);
-        assertThatThrownBy(() -> service.update(new SecurityAccessUpdateRequest(false, false, null, REASON, true, true)))
+        assertThatThrownBy(() -> service.update(new SecurityAccessUpdateRequest(false, false, null, REASON, true, true, null, null)))
                 .isInstanceOf(BusinessRuleException.class).hasMessage("At least one sign-in method must stay on.");
     }
 }

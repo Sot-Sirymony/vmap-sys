@@ -2089,3 +2089,25 @@ Admins:
 | `GET /api/v1/auth/sign-in-methods` | Also `biometric`: `OFF`, `ADMINS` or `EVERYONE` |
 | `GET /api/v1/admin/two-factor` | Each row also has `biometricDevices` (a count), and people with a device are listed |
 | `POST /api/v1/admin/users/{id}/biometric-devices/remove` | `{reason}`, needs "Reset two-step sign-in" and a fresh `X-Step-Up` (`ADMIN_BIOMETRIC_REMOVE`). Removes all the person's devices, ends their sessions and emails them (204) |
+
+## Email sign-in (V93)
+
+Without signing in (the link, the code with the asking browser's key, or the question token is the key; answers are
+`no-store`):
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/auth/email/request` | `email`, `rememberMe`, `returnPath`, `browserId` (16 to 100 letters, digits, `-`, `_`), `language`. Always `202` with `message`, `expiresInSeconds` (600) and `resendAfterSeconds` (60), whoever the address belongs to. `403` when email sign-in is off; `429` past 3 per address in 15 minutes, 10 a day, or 20 per network in 15 minutes |
+| `POST /api/v1/auth/email/code` | `email`, `code` (8 digits, spaces allowed), `browserId`, `deviceToken`. The session (`AuthResponse`), the second step (`TWO_FACTOR_REQUIRED`) or the owner's question (`EMAIL_FIRST_QUESTION`). Any failure is `400` with one message |
+| `POST /api/v1/auth/email/link/check` | `link`, `browserId`. `email` (masked), `sameBrowser`, `rememberMe`, `returnPath`. Uses nothing. `410` when the link no longer works |
+| `POST /api/v1/auth/email/link` | `link`, `browserId`, `rememberMe` (used only in another browser), `deviceToken`. As `/code`; `410` when the link no longer works |
+| `POST /api/v1/auth/email/first-answer` | `questionToken`, `keepPassword`, `newPassword` (needed when `keepPassword` is false), `deviceToken`. The session or the second step; `400` when the question has expired |
+
+Signed in:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET`, `PUT /api/admin/security-access` | Also `emailSignIn` and `emailForUsers` (left out of a `PUT`, they stay); the answer adds `emailAvailable` and `email` (`lastThirtyDays`, `openSessions`, `cannotUse`). Turning `emailSignIn` on without a mail server is `409` |
+| `POST /api/admin/security-access/test-email` | Manage roles. Sends a test email to me: `sent`, `sentTo` (masked), `reason` (`NO_MAIL_SERVER`, `MAIL_FAILED`) |
+| `GET /api/auth/sign-in-methods` | Also `email`: `OFF`, `ADMINS` or `EVERYONE` |
+

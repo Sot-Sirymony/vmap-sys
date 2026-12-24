@@ -42,6 +42,11 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
                                         @Param("keepId") Long keepId, @Param("reason") String reason,
                                         @Param("now") Instant now);
 
+
+    /** V93 (FR-93-04): open sessions opened with the method, Admins' included. */
+    @Query("select count(s) from AuthSession s where s.signInMethod = :method and s.revokedAt is null and s.expiresAt > :now")
+    long countOpenBySignInMethod(@Param("method") com.visionmapping.entity.enums.SignInOrigin method, @Param("now") Instant now);
+
     /** V91 (FR-91-21, FR-91-37): ends the open sessions a saved device opened, except the one given. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update AuthSession s set s.revokedAt = :now, s.revokedReason = :reason, s.updatedAt = :now "

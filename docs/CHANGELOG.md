@@ -17,6 +17,29 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 93.0.0 — Passwordless email sign-in (phases 2 to 6 built and verified; phase 1 mail, phase 7 roll-out and UAT to do)
+
+Implements [BRD 93.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v93.0.0.md) on the answers to D-93-1 to D-93-9
+(all option A); the differences are in the BRD's build note. No new library. Migration `V177`. **Both switches start
+off, so nothing changes for anyone until an Admin turns email sign-in on.**
+
+- **Phase 2, switches (FR-93-01 to FR-93-11):** a **Passwordless sign-in** section on Security access with the email
+  card: **Email sign-in** (Admins) and **Let other users use it**, saved the V24 way. Turning one off cancels unused links
+  and ends email sessions. It cannot be turned on without a mail server; **Send me a test email** checks it.
+- **Phase 3, address check (FR-93-33 to FR-93-37):** VMS records when an address is first proven. The first email
+  sign-in of an account with an unproven address, a password and no authenticator app asks the owner whether they made
+  the password; **No, remove it** sets their own new password and ends every other session and remembered device.
+- **Phase 4, sign in by email (FR-93-12 to FR-93-32):** a link (256-bit secret after `#`, SHA-256 stored) and an 8-digit
+  code (keyed hash stored), once, for 10 minutes, in the person's language. The same answer for every address. The code
+  works only in the browser that asked; the link signs in the browser where **Sign in** is pressed. An authenticator app
+  is still asked for. Limits per address, per network and per account; a notice for a new browser; a daily clean-up.
+- **Phase 5, admin view (FR-93-38 to FR-93-40):** email sign-in events in the security log, alerts for one network asking
+  for many addresses and for repeated mail failures, **Turn all off**, and AN-M03 shown as "Partly in VMS".
+- **Phase 6:** threat model, security notes, API and user guide sections, `docs/UAT_V93.md`, Khmer drafts in
+  `docs/km-review-v93.csv`, and an end-to-end script `e2e/emailSignInV93.e2e.ts` (not run in the build).
+
+---
+
 ## 91.0.0 — Biometric sign-in: fingerprint or face with passkeys (phases 2 to 6 built; real devices, roll-out, UAT and Khmer review to do)
 
 Implements [BRD 91.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v91.0.0.md) on the answers to D-91-1 to D-91-8
