@@ -17,10 +17,11 @@
 > - "Read in full" means that the whole title is on the screen: not cut, and without pointing at it or opening it.
 >
 > **Checked against** `main` at `06ca02c`, by reading the code and by **measuring the running app** in a browser with
-> example titles (section 2). The proposed widths were tried on the same pages with temporary styles. Nothing was built.
+> example titles (section 2). The proposed widths were tried on the same pages with temporary styles. Nothing was built before
+> the decisions.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v96.0.0 · **Status:** Draft; decisions D-96-1 to D-96-5 wait for
-> the product owner · **Date:** 24 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v96.0.0 · **Status:** Decisions D-96-1 to D-96-5 answered by the
+> product owner (each with option A, 24 Dec 2026); built, UAT to do · **Date:** 24 Dec 2026
 
 ---
 
@@ -160,11 +161,11 @@ itself. Its normal width today is therefore not in this document.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-96-1 | How wide is the title column? | **A.** At least 320 px, and it takes all free space. **B.** At least 400 px, and it takes all free space. **C.** Each person drags the edge of the column. | **A**: a medium title already fits on 2 lines. **B** saves only one more line on the longest titles, and at 1,280 px it makes Dreams scroll sideways, which it does not do today. **C** is a larger change, and every person must first fix it themselves | |
-| D-96-2 | Where does the room come from? | **A.** Smaller gaps between columns, as on Vision Areas. **B.** Keep the gaps and let the table scroll further. **C.** Hide less used columns, such as Rank and Life area. | **A**: nothing is lost. With **B**, at 1,280 px Goals grows from 1,246 to 1,452 px and Dreams starts to scroll. **C** takes away facts that people use to sort | |
-| D-96-3 | What about very long titles? | **A.** Always the whole title, on as many lines as it needs. **B.** At most 3 lines, then "…" with the full text in a tooltip. | **A**: it is what the request asks for, "in full" | |
-| D-96-4 | Which tables? | **A.** Dreams, Goals, Steps and the dream table on the Vision Map. **B.** Only the pages Dreams, Goals and Steps. | **A**: the same dream should read equally well in both places | |
-| D-96-5 | And on a phone? There the table is a list of cards. Dreams shows the whole title; Goals and Steps cut it after 3 lines (V86, FR-86-01). | **A.** Leave the cards as they are. **B.** Show the whole title on the Goals and Steps cards too. | **A**: the request is about the table, the title already has the width of the card, and a tap opens the record | |
+| D-96-1 | How wide is the title column? | **A.** At least 320 px, and it takes all free space. **B.** At least 400 px, and it takes all free space. **C.** Each person drags the edge of the column. | **A**: a medium title already fits on 2 lines. **B** saves only one more line on the longest titles, and at 1,280 px it makes Dreams scroll sideways, which it does not do today. **C** is a larger change, and every person must first fix it themselves | **A** (recommended; chosen by the product owner) |
+| D-96-2 | Where does the room come from? | **A.** Smaller gaps between columns, as on Vision Areas. **B.** Keep the gaps and let the table scroll further. **C.** Hide less used columns, such as Rank and Life area. | **A**: nothing is lost. With **B**, at 1,280 px Goals grows from 1,246 to 1,452 px and Dreams starts to scroll. **C** takes away facts that people use to sort | **A** (recommended; chosen by the product owner) |
+| D-96-3 | What about very long titles? | **A.** Always the whole title, on as many lines as it needs. **B.** At most 3 lines, then "…" with the full text in a tooltip. | **A**: it is what the request asks for, "in full" | **A** (recommended; chosen by the product owner) |
+| D-96-4 | Which tables? | **A.** Dreams, Goals, Steps and the dream table on the Vision Map. **B.** Only the pages Dreams, Goals and Steps. | **A**: the same dream should read equally well in both places | **A** (recommended; chosen by the product owner) |
+| D-96-5 | And on a phone? There the table is a list of cards. Dreams shows the whole title; Goals and Steps cut it after 3 lines (V86, FR-86-01). | **A.** Leave the cards as they are. **B.** Show the whole title on the Goals and Steps cards too. | **A**: the request is about the table, the title already has the width of the card, and a tap opens the record | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -323,4 +324,4 @@ The change is small, so it is built in one pull request to `main` after the deci
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-96-1 to D-96-5 | |
+| | Product owner | D-96-1 to D-96-5: option A | 24 Dec 2026 |

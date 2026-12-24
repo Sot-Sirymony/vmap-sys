@@ -17,6 +17,24 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 96.0.0 — Wider titles in the dream, goal and step tables (built and verified; UAT to do)
+
+Implements [BRD 96.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v96.0.0.md) on the answers to D-96-1 to D-96-5 (all option A). Frontend only: no migration, no new endpoint, no
+new library, no new text on the screen.
+
+- **Title column (FR-96-01 to FR-96-05):** at least 320 px and all the free space, on Dreams, Goals, Steps and the table view of the
+  Vision Map. Titles are never cut; a long web address breaks inside its column. At 1,280 px a 207-character title on Goals takes
+  5 lines instead of 20.
+- **Room for it (FR-96-06 to FR-96-09):** 5 px beside each cell, one style rule shared with Vision Areas. At 1,280 px Dreams, Goals and
+  Steps are not wider than before. Target dates stay on one line.
+- **Signs and chips (FR-96-10 to FR-96-12):** a chip that does not fit goes to the next line and no longer narrows the title. On Goals a
+  title with a moonshot or schedule sign starts beside the sign on every line, because a browser draws a button as one box.
+- On a phone the Goals and Steps cards are unchanged. The Dreams card shows the same title cell as the table, so there too a chip
+  now goes to the next line.
+- Tests: `pages/titleColumn.test.tsx`, `e2e/titleColumnV96.e2e.ts`; `docs/UAT_V96.md`.
+
+---
+
 ## 95.0.1 — Three corrections found while building V95
 
 Frontend only: no migration, no new endpoint.

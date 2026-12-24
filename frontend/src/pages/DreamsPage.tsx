@@ -465,11 +465,12 @@ export function DreamsPage() {
       key: 'title',
       label: tr('Dream'),
       sortValue: (dream) => dream.title,
+      className: 'title-col',
       sx: { fontWeight: 500 },
       // FR-24.4: the map is a dream's landing surface — its title goes there.
       render: (dream) => (
         <>
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+          <span className="title-line">
             {safeHttpUrl(dream.imageUrl) && (
               <Box
                 component="img"
@@ -497,7 +498,7 @@ export function DreamsPage() {
             )}
             <Link className="table-title-link" to={`/dreams/${dream.id}`}>{dream.title}</Link>
             {dream.current && <Chip size="small" color="primary" label={tr('Current dream')} />}
-          </Box>
+          </span>
           <Breadcrumbs crumbs={dreamCrumbs(dream)} />
         </>
       ),
@@ -529,6 +530,7 @@ export function DreamsPage() {
     {
       key: 'targetDate',
       label: tr('Target'),
+      className: 'date-col',
       sortValue: (dream) => dream.targetDate,
       render: (dream) => <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} />,
     },
@@ -870,7 +872,7 @@ export function DreamsPage() {
           {tr('A dream is a meaningful outcome you want to reach — the guide asks a few questions to make it clear enough to plan.')}
         </EmptyState>
       ) : viewMode === 'list' ? (
-        <Card>
+        <Card className="wide-title-table">
           <CardContent>
           <DataTable
             storageKey="dreams"

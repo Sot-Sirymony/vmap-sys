@@ -520,10 +520,11 @@ export function GoalsPage() {
       key: 'title',
       label: tr('Goal'),
       sortValue: (goal) => goal.title,
+      className: 'title-col',
       sx: { fontWeight: 500 },
       render: (goal) => (
         <>
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+          <span className="title-line title-line--button">
             {goal.moonshot && (
               <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
                 <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet }} role="img" aria-label={tr('Moonshot goal')}>
@@ -539,9 +540,9 @@ export function GoalsPage() {
               </Tooltip>
             )}
             <button type="button" className="record-open" onClick={() => recordDrawer.open(goal.id)}>{goal.title}</button>
-            {/* V27: the latest Streamline review of this goal. */}
-            <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
-          </Box>
+          </span>
+          {/* V27: the latest Streamline review of this goal. */}
+          <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
           <Breadcrumbs crumbs={goalCrumbs(goal)} />
         </>
       ),
@@ -550,6 +551,7 @@ export function GoalsPage() {
       // V78 (FR-78-12): the date says "overdue" in words, so the row needs no colour wash.
       key: 'targetDate',
       label: tr('Target'),
+      className: 'date-col',
       sortValue: (goal) => goal.targetDate ?? '',
       render: (goal) => <RelativeDate date={goal.targetDate ?? undefined} completed={goal.status === 'COMPLETED'} />,
     },
@@ -876,7 +878,7 @@ export function GoalsPage() {
         />
       )}
       {crud.items.length > 0 && viewMode === 'list' && (
-      <Card>
+      <Card className="wide-title-table">
         <CardContent>
           <DataTable
             mobileCard={goalMobileCard}
