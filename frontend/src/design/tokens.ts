@@ -790,6 +790,9 @@ export function styleCssVariables(style: InterfaceStyle, mode: Mode): Record<str
   const t = styleTokens[style][mode];
   const vars: Record<string, string> = {
     '--style-radius-control': px(t.radiusControl),
+    // V97: a button whose text may take several lines. Half the height of one line looks the same as
+    // a full pill on one line, and does not cut into the corners on more.
+    '--style-radius-button-lines': t.buttonRadius === '9999px' ? '17px' : t.buttonRadius,
     '--style-radius-card': px(t.radiusCard),
     '--style-radius-chip': px(t.radiusChip),
     '--style-radius-dialog': px(t.radiusDialog),

@@ -2098,6 +2098,14 @@ full. The title column is wider and takes all the free space; a long title conti
 If a table has more columns than fit on your screen, scroll it sideways to see the rest. Closing the sidebar also gives the
 title more room.
 
+## Long titles on Obstacles (V97)
+
+On a computer, the list on **Obstacles** shows every title in full, in a wider column. On a large screen, **Where** and
+**Next action** become wider too.
+
+In the **Action** column the next step, for example **Ask Dr Sok Dara**, stands on the first line. The help icon and the ⋮ menu
+are directly below it. If the table is wider than your screen, scroll it sideways to see the rest.
+
 ## Names, keyboard, Daily Log and the page of a dream (V101)
 
 ### Page names
