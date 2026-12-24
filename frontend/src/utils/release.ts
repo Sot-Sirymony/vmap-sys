@@ -68,7 +68,10 @@ function reloadedFor(): string[] | null {
 
 /** One name for every record of a page: /goals/12 and /goals/13 are the same page, and a link's token is left out. */
 export function routeOf(pathname: string) {
-  return pathname.split('/').map((part) => (/^\d+$/.test(part) ? ':id' : part.length > 24 ? ':token' : part)).join('/');
+  return pathname.split('/').map((part) => {
+    if (/^\d+$/.test(part)) return ':id';
+    return part.length > 24 ? ':token' : part;
+  }).join('/');
 }
 
 /**

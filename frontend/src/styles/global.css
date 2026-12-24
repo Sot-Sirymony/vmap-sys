@@ -2647,7 +2647,7 @@ button:focus-visible,
   color: var(--primary-foreground, #fff);
   background: var(--primary, #0f6cbd);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
