@@ -19,7 +19,8 @@
 > **V97** (wider titles on Obstacles) is a draft, and **V98** (list pages, drafts, search) is approved but not built.
 > V99 needs neither of them. See section 9 for the best order.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v99.0.0 · **Status:** Draft; decisions D-99-1 to D-99-5 are open ·
+> **Document ID:** BRD_VisionMappingManagementSystem_v99.0.0 · **Status:** Decisions D-99-1 to D-99-5 answered by the
+> product owner (each with option A, 24 Dec 2026); not built, waiting for the product owner's go-ahead ·
 > **Date:** 24 Dec 2026
 
 ---
@@ -49,8 +50,8 @@ scrolling than it should.
 
 "After" is what the requirements ask for. It was not tried in the browser.
 
-**Recommendation:** approve option A for every decision. If only one part can be built now, choose phase 2 (the forms): it
-is small, and it helps everybody every day.
+**The product owner chose option A for every decision on 24 Dec 2026.** If only one part can be built first, phase 2 (the
+forms) is recommended: it helps everybody every day.
 
 ## 2. Project Background
 
@@ -181,11 +182,11 @@ compare with.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-99-1 | How much of this to build? | **A.** All, in three phases, each with its own pull request. **B.** Only the forms (phase 2). **C.** Only the start for new people (phase 3). | **A**. With little time, **B** first: it helps everybody | Open |
-| D-99-2 | Which fields are in view in a form? | **A.** The short list in FR-99-03, the rest behind **More details**. **B.** All fields, as today, but in a better order and with Save in view. | **A**: it is the V80 pattern, and nothing is lost. **B** keeps long forms | Open |
-| D-99-3 | What does a new person see on Today? | **A.** The welcome block, and below it "Your day". The Daily Log, check-in, habits and week appear after the first dream is saved. **B.** The welcome block above everything that is there today. | **A**: one thing to do first. The other blocks can still be opened from the menu | Open |
-| D-99-4 | Which way starts the first dream? | **A.** The guide in 3 steps, everywhere. The two assessments are offered after the dream. **B.** The assessments first, as in "Guided setup" today. **C.** The plain dream form. | **A**: it is the only way that ends in a plan. **B** puts long questionnaires before the first result. This order touches the method, so it needs the product owner's word | Open |
-| D-99-5 | When is a weekly review due for the first time? | **A.** 7 days after the first dream is saved. **B.** As today, at once. | **A**: there is nothing to review before that | Open |
+| D-99-1 | How much of this to build? | **A.** All, in three phases, each with its own pull request. **B.** Only the forms (phase 2). **C.** Only the start for new people (phase 3). | **A**. With little time, **B** first: it helps everybody | **A** (recommended; chosen by the product owner) |
+| D-99-2 | Which fields are in view in a form? | **A.** The short list in FR-99-03, the rest behind **More details**. **B.** All fields, as today, but in a better order and with Save in view. | **A**: it is the V80 pattern, and nothing is lost. **B** keeps long forms | **A** (recommended; chosen by the product owner) |
+| D-99-3 | What does a new person see on Today? | **A.** The welcome block, and below it "Your day". The Daily Log, check-in, habits and week appear after the first dream is saved. **B.** The welcome block above everything that is there today. | **A**: one thing to do first. The other blocks can still be opened from the menu | **A** (recommended; chosen by the product owner) |
+| D-99-4 | Which way starts the first dream? | **A.** The guide in 3 steps, everywhere. The two assessments are offered after the dream. **B.** The assessments first, as in "Guided setup" today. **C.** The plain dream form. | **A**: it is the only way that ends in a plan. **B** puts long questionnaires before the first result. This order touches the method, so it needs the product owner's word | **A** (recommended; chosen by the product owner) |
+| D-99-5 | When is a weekly review due for the first time? | **A.** 7 days after the first dream is saved. **B.** As today, at once. | **A**: there is nothing to review before that | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -381,4 +382,4 @@ V97 is small and fits anywhere after its decisions.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-99-1 to D-99-5: open | |
+| | Product owner | D-99-1 to D-99-5: option A; building not started yet | 24 Dec 2026 |
