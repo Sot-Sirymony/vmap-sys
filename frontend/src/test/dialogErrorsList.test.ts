@@ -28,6 +28,7 @@ const TESTED: Record<string, string> = {
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
   'components/record-detail/RecordDetail.tsx': GROUPS,
   'components/report/FinaliseCheckDialog.tsx': GROUPS,
+  'components/report/MoveToSeriesDialog.tsx': GROUPS,
   'components/security/BehaviourCheckCard.tsx': GROUPS,
   'components/streamline/StreamlineGround.tsx': GROUPS,
   'components/today/HabitsBlock.tsx': GROUPS,
@@ -117,7 +118,7 @@ describe('every dialog says where its errors go (V94, FR-94-40)', () => {
     expect(read(test)).toMatch(/expectErrorInDialog\(|refusedFields\(/);
     if (test === PAGES || test === GROUPS) {
       const name = file.split('/').at(-1)!.replace('.tsx', '');
-      const opened = { FinaliseCheckDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage' }[name] ?? name;
+      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage' }[name] ?? name;
       expect(read(test)).toContain(opened);
     }
   });

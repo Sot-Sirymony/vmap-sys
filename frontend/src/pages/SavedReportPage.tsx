@@ -31,13 +31,13 @@ import { FormError } from '../components/common/FormError';
 import { FormErrorScope } from '../components/common/formErrorScope';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
-import { Select } from '../components/common/Select';
 import {
   ReportCommentaryCard, SECTION_LABELS, type CommentaryGoal, type CommentarySection, type SaveState, type SuggestMode,
 } from '../components/report/ReportCommentaryCard';
 import { ReportComparePicker, comparableReports } from '../components/report/ReportComparePicker';
 import { ReportControls } from '../components/report/ReportControls';
 import { FinaliseCheckDialog } from '../components/report/FinaliseCheckDialog';
+import { MoveToSeriesDialog } from '../components/report/MoveToSeriesDialog';
 import { PrepareReportPanel, type PrepareSteps } from '../components/report/PrepareReportPanel';
 import { ReportPreviewDialog } from '../components/report/ReportPreviewDialog';
 import { ReportScopeLine } from '../components/report/ReportScopeLine';
@@ -757,26 +757,7 @@ export function SavedReportPage() {
         </Dialog>
       )}
       {pending === 'move' && (
-        // R-01, Q-51-2: grouping never changes the report itself.
-        <Dialog open onClose={dialog.locked ? undefined : closeDialog} aria-labelledby="move-title" maxWidth="xs" fullWidth>
-          <DialogTitle id="move-title">{tr('Move to series')}</DialogTitle>
-          <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
-            <Typography variant="body2">{tr('Reports on the same scope are grouped into a series. Moving changes only the grouping, never the report.')}</Typography>
-            <label>
-              {tr('Series')}
-              <Select value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>
-                <option value="">{tr('Choose a series')}</option>
-                {seriesChoices.map((choice) => <option key={choice.seriesId} value={choice.seriesId}>{choice.label}</option>)}
-                <option value="NEW">{tr('A new series of its own')}</option>
-              </Select>
-            </label>
-          </DialogContent>
-          <div className="dialog-error"><FormError failure={dialog.failure} slow={dialog.slow} /></div>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={move} disabled={dialog.running || !moveTo}>{dialog.running ? tr('Moving...') : tr('Move')}</Button>
-            <Button variant="secondary" disabled={dialog.locked} onClick={closeDialog}>{tr('Cancel')}</Button>
-          </DialogActions>
-        </Dialog>
+        <MoveToSeriesDialog choices={seriesChoices} value={moveTo} onChange={setMoveTo} action={dialog} onMove={move} onClose={closeDialog} />
       )}
       {scopeChange && (
         <ConfirmDialog
