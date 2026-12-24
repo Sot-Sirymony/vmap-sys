@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
+import type { PlanKind } from '../utils/archiveTexts';
 import { runForEach, type BulkResult } from '../utils/bulkResult';
 import { askServer, toFailure } from '../utils/formErrors';
 import { useDialogAction } from './useDialogAction';
@@ -29,10 +31,12 @@ type UseCrudEntityConfig<T, TRequest> = {
   saveMessage?: string;
   archiveMessage?: string;
   /**
-   * FR-29.3: offer Undo on the archive toast. Enabled only for leaf entities
-   * (no cascade), where restore provably recreates the exact prior state —
-   * parents with archived children keep the confirm + show-archived flow.
+   * V102 (FR-102-28): set for the plan's own records. Archiving then always
+   * offers Undo, and Restore brings back what was archived together, says how
+   * much, and asks about older records. `restore` is not used for them.
    */
+  planKind?: PlanKind;
+  /** FR-29.3: offer Undo on the archive toast of any other kind of record. */
   undoableArchive?: boolean;
   restoreMessage?: string;
   deleteMessage?: string;
@@ -54,9 +58,10 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const {
     token, entityLabel, list, create, update, archive, restore, permanentlyDelete,
     saveMessage = 'Saved.', archiveMessage = 'Archived.', restoreMessage = 'Restored.',
-    deleteMessage = 'Permanently deleted.', undoableArchive = false,
+    deleteMessage = 'Permanently deleted.', undoableArchive = false, planKind,
   } = config;
   const { showToast } = useToast();
+  const archives = useArchive();
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   // V100 (FR-100-24): records changed since the list was loaded, as they were then.
@@ -105,6 +110,10 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
 
   const asLoaded = (item: T) => asItWas.get(item.id) ?? item;
 
+  // Undo is pressed later than the archive: it loads the list as it is shown then.
+  const latestReload = useRef(reload);
+  latestReload.current = reload;
+
   function toggleShowArchived() {
     const next = !showArchived;
     setShowArchived(next);
@@ -128,22 +137,40 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   }
 
   /** Restore has no window (FR-94-26), so its failure is shown on the page. */
-  async function restoreAll(ids: number[]) {
-    if (!token || !restore) {
-      return;
+  async function restoreAll(ids: number[]): Promise<boolean> {
+    if (!token || (!restore && !planKind)) {
+      return false;
+    }
+    if (planKind) {
+      try {
+        const named = ids.length === 1 ? items.find((item) => item.id === ids[0]) as { title?: string; name?: string } | undefined : undefined;
+        await archives.restore({
+          token, items: ids.map((id) => ({ kind: planKind, id })), title: named?.title ?? named?.name, onChanged: () => latestReload.current(),
+        });
+        return true;
+      } catch (error) {
+        setActionError(toFailure(error, unableTo('restore'), { keepsText: false }).message);
+        return false;
+      }
     }
     try {
       for (const id of ids) {
-        await restore(token, id);
+        await restore?.(token, id);
       }
       await reload();
       showToast(tr(restoreMessage));
+      return true;
     } catch (error) {
       setActionError(toFailure(error, unableTo('restore'), { keepsText: false }).message);
+      return false;
     }
   }
 
   function confirmArchived(message: string, ids: number[]) {
+    if (planKind && token) {
+      archives.announceArchived({ token, items: ids.map((id) => ({ kind: planKind, id })), message, onChanged: () => latestReload.current() });
+      return;
+    }
     showToast(message, undoableArchive ? { action: { label: tr('Undo'), onClick: () => void restoreAll(ids) } } : undefined);
   }
 
@@ -174,7 +201,10 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     return tr(count === 1 ? `${verb} 1 item.` : `${verb} {count} items.`, { count });
   }
 
-  async function restoreMany(ids: number[]) {
+  async function restoreMany(ids: number[]): Promise<BulkResult> {
+    if (planKind) {
+      return { done: await restoreAll(ids) ? ids : [], failed: [] };
+    }
     return runMany(restore ? ids : [], restore ?? noRequest, 'restore', (done) => showToast(countItems('Restored', done.length)));
   }
 
@@ -212,6 +242,8 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     archive: (id: number) => runOne(id, archive, 'archive', () => confirmArchived(tr(archiveMessage), [id])),
     archiveMany: (ids: number[]) => runMany(ids, archive, 'archive',
       (done) => confirmArchived(countItems('Archived', done.length), done)),
+    /** V102: for an archive the page itself sent, such as a step with its partner. */
+    announceArchived: (id: number) => confirmArchived(tr(archiveMessage), [id]),
     restore: (id: number) => restoreAll([id]),
     restoreMany,
     permanentlyDelete: async (id: number) => {

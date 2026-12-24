@@ -401,7 +401,8 @@ public class StreamlineBatchService {
             }
             for (StreamlineItem child : items.findByReview_IdOrderByIdAsc(review.getId())) {
                 if (child.isArchivedWithParent() && !child.isStep() && child.getTask().getStep().getId().equals(stepId)) {
-                    if (child.getTask().isArchived()) {
+                    // V102 (R-6): only for steps deleted before V102; restoreStep brings back the group itself.
+                    if (child.getTask().isArchived() && child.getTask().getArchiveGroup() == null) {
                         taskService.restoreTask(child.getTask().getId());
                     }
                     child.setArchivedWithParent(false);

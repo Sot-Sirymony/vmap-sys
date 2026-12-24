@@ -2088,7 +2088,7 @@ If you see "Dream and goal numbers could not be loaded.", your areas still work.
 **Archiving an area.** Use **Archive** in the row menu. It archives the area and everything under it. "Archived" is no
 longer in the **Status** field, because it changed only the word. If an area still has that status, its form says "This area
 is not fully archived": choose another status, or use **Archive**. On the board, turn on **Show archived** to see it.
-**Restore** brings back the area as Paused; restore its dreams on the Dreams page.
+**Restore** brings back the area with all that was archived with it (see *Archive and restore* below).
 
 ## Long titles in tables (V96)
 
@@ -2169,3 +2169,24 @@ of a task, step or goal, and in the Vision Map.
 - The row stays where it is until the list is loaded again, also when it no longer fits your filter.
 - If finishing a task also finished its step or goal, Undo opens those again.
 - If the item was changed somewhere else in the meantime, Undo changes nothing and tells you.
+
+## Archive and restore (V102)
+
+**Archive** hides a record and everything under it. Nothing is deleted. **Undo** in the message, or **Restore** later, brings all
+of it back as it was: status, progress, dates, order and links.
+
+- **Undo** shows after every archive: in the lists, on the Vision Map, on the Timeline, on a record's own page, in **Catch up** on
+  Today, and after archiving several records at once.
+- **A single task** is archived with one press, because Undo follows. A goal, step, dream or area asks first and says how many
+  records go with it.
+- **Restore** says what came back, for example "Restored: 1 goal, 2 steps, 6 tasks." If that was a mistake, press **Undo**: exactly
+  the same records are archived again.
+- **What you archived on its own earlier stays archived** when you restore the goal above it.
+- **Restore one step or task** of an archived goal: it comes back with the goal above it. The message says how many others are
+  still archived. **Restore all** brings them back too.
+- **Records archived before this version:** VMS does not know what was archived together, so it asks: **Restore all**, or only
+  that record.
+- **Left behind by an earlier Restore?** Open the goal, step or dream. A line such as "6 tasks under this step are still
+  archived." offers **Look at them**, **Restore all** and **Leave them archived**. It shows until you choose one.
+- **Delete permanently** is for archived records only and cannot be undone. The question names the record and says how many
+  goals, steps and tasks go with it, archived ones included.

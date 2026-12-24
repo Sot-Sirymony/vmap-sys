@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { vi } from 'vitest';
 import { AuthContext, type AuthContextValue } from '../context/AuthContext';
+import { ArchiveProvider } from '../context/ArchiveContext';
 import { ToastProvider } from '../context/ToastContext';
 
 export type TestRole = 'USER' | 'COACH' | 'ADMIN';
@@ -59,10 +60,10 @@ export function renderPage(ui: ReactElement, { role = 'USER', auth = {}, route =
     <AuthContext.Provider value={value}>
       <MemoryRouter initialEntries={[state === undefined ? route : { pathname: route, state }]}>
         <ToastProvider>
-          <Routes>
+          <ArchiveProvider><Routes>
             <Route path={path ?? '*'} element={<>{ui}<CurrentLocation /></>} />
             {path && <Route path="*" element={<CurrentLocation />} />}
-          </Routes>
+          </Routes></ArchiveProvider>
         </ToastProvider>
       </MemoryRouter>
     </AuthContext.Provider>,

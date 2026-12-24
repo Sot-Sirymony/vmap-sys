@@ -504,6 +504,59 @@ class ClaudeConnectorEditFlowTests {
         assertError(tool(token, "undo_change", Map.of("change_id", ownerChange)), "No change");
     }
 
+    /** V102 (FR-102-11, AC-102-18): the numbers of the app, a question for older records, and undo of both. */
+    @Test
+    void restoreBringsBackTheGroupAndAsksForOlderRecords() throws Exception {
+        User user = register("restore-group");
+        Plan plan = plan(user);
+        String token = connect(user, List.of("plan.read", "plan.write", "plan.archive"), WRITE).access();
+        List<String> all = List.of("/api/goals/" + plan.goalId(), "/api/steps/" + plan.stepId(), "/api/tasks/" + plan.taskId());
+
+        JsonNode archived = result(tool(token, "archive_item", Map.of("item", plan.goalCode(), "confirmed", true, "reason", "Not now")));
+        assertThat(archived.get("undo").asString()).contains("all of it");
+        JsonNode numbers = api(user, "/api/goals/" + plan.goalId() + "/restore-impact").get("comesBack");
+        JsonNode restored = result(tool(token, "restore_item", Map.of("item", plan.goalCode())));
+        assertThat(restored.get("came_back")).isEqualTo(numbers);
+        assertThat(numbers.get("goals").asInt() + numbers.get("steps").asInt() + numbers.get("tasks").asInt()).isEqualTo(3);
+        assertArchived(user, all, false);
+
+        // Undo of the restore archives the same records with their reason; undo of the archive brings all of them back.
+        long restoreId = result(tool(token, "list_my_changes", Map.of())).at("/changes/0/change_id").asLong();
+        assertOk(tool(token, "undo_change", Map.of("change_id", restoreId)));
+        assertArchived(user, all, true);
+        assertThat(api(user, all.get(2)).get("archiveReason").asString()).isEqualTo("Not now");
+        JsonNode task = result(tool(token, "restore_item", Map.of("item", plan.taskCode())));
+        assertThat(task.has("still_archived")).isFalse();
+
+        // An archive undone after a part came back in the app brings back the rest too.
+        result(tool(token, "archive_item", Map.of("item", plan.goalCode(), "confirmed", true)));
+        long archiveId = result(tool(token, "list_my_changes", Map.of())).at("/changes/0/change_id").asLong();
+        send(post("/api/goals/" + plan.goalId() + "/restore"), user.token(), Map.of()).andExpect(status().isNoContent());
+        send(post("/api/steps/" + plan.stepId() + "/archive"), user.token(), Map.of()).andExpect(status().isNoContent());
+        send(post("/api/steps/" + plan.stepId() + "/restore"), user.token(), Map.of()).andExpect(status().isNoContent());
+        assertOk(tool(token, "undo_change", Map.of("change_id", archiveId)));
+        assertArchived(user, all, false);
+
+        // A record from before V102: it answers with the numbers and does not decide.
+        assertOk(tool(token, "archive_item", Map.of("item", plan.goalCode(), "confirmed", true)));
+        for (String table : List.of("goals", "vision_steps", "task_items")) {
+            jdbcTemplate.update("update " + table + " set archive_group = null");
+        }
+        JsonNode asked = result(tool(token, "restore_item", Map.of("item", plan.goalCode())));
+        assertThat(asked.get("restored").asBoolean(true)).isFalse();
+        assertThat(asked.at("/also_archived_under_it/steps").asInt()).isEqualTo(1);
+        assertThat(asked.at("/also_archived_under_it/tasks").asInt()).isEqualTo(1);
+        assertArchived(user, all, true);
+        assertThat(result(tool(token, "restore_item", Map.of("item", plan.goalCode(), "include_below", true))).at("/came_back/tasks").asInt()).isEqualTo(1);
+        assertArchived(user, all, false);
+    }
+
+    private void assertArchived(User user, List<String> paths, boolean archived) throws Exception {
+        for (String path : paths) {
+            assertThat(api(user, path).get("archived").asBoolean()).as(path).isEqualTo(archived);
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private record User(String token, String email) {

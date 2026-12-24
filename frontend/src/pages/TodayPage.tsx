@@ -53,6 +53,7 @@ import { WeekStrip } from '../components/today/WeekStrip';
 import { WeekTopThree } from '../components/today/WeekTopThree';
 import { useTodayDay } from '../components/today/useTodayDay';
 import { useAuth } from '../context/AuthContext';
+import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
 import { useStatusUndo } from '../hooks/useStatusUndo';
 import { changeBetween, readRecord } from '../utils/statusChange';
@@ -60,6 +61,7 @@ import { useFollowUps } from '../hooks/useFollowUps';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyPlanItem, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
+import { archiveQuestion } from '../utils/archiveTexts';
 import { localDateIso } from '../utils/localDate';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
@@ -87,6 +89,7 @@ const DEFAULT_PREFERENCES: TodayPreferences = { hiddenBlocks: [], startOnToday: 
 export function TodayPage() {
   const { t } = useI18n();
   const { token, user } = useAuth();
+  const archives = useArchive();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [date, setDate] = useState(() => localDateIso());
@@ -610,8 +613,12 @@ export function TodayPage() {
             onArchive: async (item) => {
               if (item.kind === 'TASK') await archiveTask(token, item.id);
               else await archiveStep(token, item.id);
+              archives.announceArchived({
+                token, items: [{ kind: item.kind, id: item.id }], message: tr('Archived "{title}".', { title: item.title }), onChanged: day.load,
+              });
               await day.load();
             },
+            archiveQuestion: (item) => archiveQuestion(token, item.kind, item),
           }}
           onClose={() => {
             setCatchingUp(null);

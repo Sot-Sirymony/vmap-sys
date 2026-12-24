@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { archiveDream, clearDreamCustomProgress, permanentlyDeleteDream, restoreDream, setDreamProgress, updateDream } from '../../../api/dreamApi';
+import { archiveDream, clearDreamCustomProgress, permanentlyDeleteDream, setDreamProgress, updateDream } from '../../../api/dreamApi';
 import {
-  archiveGoal, clearGoalCustomProgress, permanentlyDeleteGoal, reorderGoals, restoreGoal, setGoalProgress, updateGoal, updateGoalStatus,
+  archiveGoal, clearGoalCustomProgress, permanentlyDeleteGoal, reorderGoals, setGoalProgress, updateGoal, updateGoalStatus,
 } from '../../../api/goalApi';
 import { createProgressLog } from '../../../api/progressLogApi';
 import {
-  archiveStep, clearStepCustomProgress, permanentlyDeleteStep, reorderSteps, restoreStep, setStepProgress, updateStep, updateStepStatus,
+  archiveStep, clearStepCustomProgress, permanentlyDeleteStep, reorderSteps, setStepProgress, updateStep, updateStepStatus,
 } from '../../../api/stepApi';
-import { archiveTask, permanentlyDeleteTask, reorderTasks, restoreTask, updateTask, updateTaskStatus } from '../../../api/taskApi';
+import { archiveTask, permanentlyDeleteTask, reorderTasks, updateTask, updateTaskStatus } from '../../../api/taskApi';
+import { useArchive } from '../../../context/ArchiveContext';
 import type { useToast } from '../../../context/ToastContext';
 import { tr } from '../../../i18n/translate';
 import type { Dream, DreamStatus, Goal, TaskItem, VisionStep, WorkStatus } from '../../../types/vision';
@@ -16,6 +17,7 @@ import { dreamRequest, goalRequest, stepRequest, taskRequest } from '../../../ut
 import { workStatusLabels } from '../../../utils/enumLabels';
 import type { StatusChange } from '../../../utils/statusChange';
 import { useStatusUndo } from '../../../hooks/useStatusUndo';
+import { PLAN_KIND } from '../../../utils/archiveTexts';
 import { askServer } from '../../../utils/formErrors';
 import type { RowKind } from './treeModel';
 
@@ -52,6 +54,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
   const offerUndo = useStatusUndo(token);
   const [feedback, setFeedback] = useState<Record<string, RowFeedback>>({});
   const [announcement, setAnnouncement] = useState('');
+  const archives = useArchive();
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   useEffect(() => () => timers.current.forEach((timer) => clearTimeout(timer)), []);
@@ -271,16 +274,21 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
   async function archive(kind: RowKind, id: number) {
     const send = { dream: archiveDream, goal: archiveGoal, step: archiveStep, task: archiveTask }[kind];
     await runAsked(kind, id, () => send(token, id), tr('Unable to archive {kind}.', { kind: tr(kind) }));
+    // V102 (FR-102-06): Undo brings back all of it.
+    archives.announceArchived({ token, items: [{ kind: PLAN_KIND[kind], id }], message: tr('Archived.'), onChanged: onDataChange });
     await onDataChange();
   }
 
-  function restore(kind: RowKind, id: number) {
-    return run(keyOf(kind, id), async () => {
-      if (kind === 'dream') await restoreDream(token, id);
-      else if (kind === 'goal') await restoreGoal(token, id);
-      else if (kind === 'step') await restoreStep(token, id);
-      else await restoreTask(token, id);
-    }, tr('Unable to restore {kind}.', { kind: tr(kind) }), true);
+  /** The message says what came back, so the row itself shows only a refusal. */
+  async function restore(kind: RowKind, id: number) {
+    const key = keyOf(kind, id);
+    clearFeedback(key);
+    const title = (kind === 'dream' ? dream : (kind === 'goal' ? goals : kind === 'step' ? steps : tasks).find((item) => item.id === id))?.title;
+    try {
+      await archives.restore({ token, items: [{ kind: PLAN_KIND[kind], id }], title, onChanged: onDataChange });
+    } catch (error) {
+      markError(key, messageOf(error, tr('Unable to restore {kind}.', { kind: tr(kind) })), () => void restore(kind, id));
+    }
   }
 
   async function remove(kind: RowKind, id: number) {

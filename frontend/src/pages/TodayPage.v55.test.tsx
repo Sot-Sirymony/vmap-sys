@@ -10,6 +10,7 @@ import { listFollowUps } from '../api/followUpApi';
 import { getObstacle } from '../api/obstacleApi';
 import { listSteps } from '../api/stepApi';
 import { createTask, getTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { ArchiveProvider } from '../context/ArchiveContext';
 import { ToastProvider } from '../context/ToastContext';
 import type { DailyPlan, DailyPlanGroups, DailyPlanItem, TaskItem, VisionStep } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
@@ -84,7 +85,7 @@ const plan = (more: Partial<DailyPlan> = {}): DailyPlan => ({
 });
 
 function renderPage() {
-  return render(<MemoryRouter><ToastProvider><TodayPage /></ToastProvider></MemoryRouter>);
+  return render(<MemoryRouter><ToastProvider><ArchiveProvider><TodayPage /></ArchiveProvider></ToastProvider></MemoryRouter>);
 }
 
 /** One task as the server keeps it, for Undo (V100), which reads it and compares. */

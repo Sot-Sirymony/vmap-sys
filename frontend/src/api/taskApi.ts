@@ -70,13 +70,6 @@ export function reorderTaskList(token: string, orderedIds: number[]) {
   });
 }
 
-export function restoreTask(token: string, id: number) {
-  return apiClient<void>(`/tasks/${id}/restore`, {
-    method: 'POST',
-    token,
-  });
-}
-
 export function permanentlyDeleteTask(token: string, id: number) {
   return apiClient<void>(`/tasks/${id}/permanent`, {
     method: 'DELETE',
