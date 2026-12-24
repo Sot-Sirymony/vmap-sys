@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as obstacleApi from '../api/obstacleApi';
@@ -12,6 +14,7 @@ import { aDream, aGoal, anObstacle, aStep, aTask, aVisionArea } from '../test/bu
 import { currentLocation, renderPage } from '../test/render';
 import { GoalsPage } from './GoalsPage';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/obstacleApi');
@@ -29,6 +32,7 @@ const row = (title: string) => screen.getByText(title).closest('tr') as HTMLElem
 describe('GoalsPage (CLAUDE.md page 5)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([dreamApi, goalApi, stepApi, visionAreaApi]);
     vi.mocked(goalApi.listGoals).mockResolvedValue([conceptNote, tools, training]);
@@ -95,7 +99,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await screen.findByText('Learn AI research tools');
     await userEvent.click(within(row('Learn AI research tools')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 3 step\(s\) and 7 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 3 steps and 7 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(goalApi.archiveGoal).toHaveBeenCalledWith('token', 11);
   });
@@ -279,7 +283,6 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
   it('shows archived goals on request, restores one, and permanently deletes another', async () => {
     const old = aGoal({ id: 19, dreamId: 1, title: 'Old goal', archived: true });
     vi.mocked(goalApi.listGoals).mockImplementation(async (_token, includeArchived) => (includeArchived ? [conceptNote, old] : [conceptNote]));
-    vi.mocked(goalApi.restoreGoal).mockResolvedValue(undefined);
     vi.mocked(goalApi.permanentlyDeleteGoal).mockResolvedValue(undefined);
     renderPage(<GoalsPage />);
     await screen.findByText('Prepare one concept note');
@@ -288,7 +291,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     expect(row('Old goal')).toHaveClass('row-archived');
     await userEvent.click(within(row('Old goal')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    expect(goalApi.restoreGoal).toHaveBeenCalledWith('token', 19);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'GOAL', id: 19 }] });
     await userEvent.click(within(row('Old goal')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete permanently' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Delete/ }));

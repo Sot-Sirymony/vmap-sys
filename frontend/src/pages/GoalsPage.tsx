@@ -3,6 +3,7 @@ import { RecordCode } from '../components/common/RecordCode';
 import { listObstacles } from '../api/obstacleApi';
 import { listTasks } from '../api/taskApi';
 import { BlockerRollupLink, blockerRollupText } from '../components/coaching/BlockerRollupLink';
+import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { computeBlockerRollup, rollupFor, type BlockerCount } from '../utils/blockerRollup';
 import { OutcomeOnlyHint } from '../components/coaching/OutcomeOnlyHint';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -10,7 +11,7 @@ import { Rocket, TriangleAlert } from 'lucide-react';
 import { GoalsIcon } from '../components/common/concept-icons';
 import { listDreams } from '../api/dreamApi';
 import { listSteps } from '../api/stepApi';
-import { archiveGoal, permanentlyDeleteGoal, createGoal, getGoalArchiveImpact, listGoals, reorderGoals, restoreGoal, updateGoal, updateGoalStatus } from '../api/goalApi';
+import { archiveGoal, permanentlyDeleteGoal, createGoal, listGoals, reorderGoals, updateGoal, updateGoalStatus } from '../api/goalApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -91,7 +92,7 @@ export function GoalsPage() {
     update: updateGoal,
     archive: archiveGoal,
     permanentlyDelete: permanentlyDeleteGoal,
-    restore: restoreGoal,
+    planKind: 'GOAL',
   });
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
@@ -301,14 +302,6 @@ export function GoalsPage() {
     }
   }
 
-  async function archiveImpactMessage(goal: Goal) {
-    if (!token) {
-      return 'Archive this goal?';
-    }
-    const impact = await getGoalArchiveImpact(token, goal.id);
-    return tr('Archiving "{title}" also archives {steps} step(s) and {tasks} task(s). Everything can be restored later with "Show archived".', { title: goal.title, steps: impact.steps, tasks: impact.tasks });
-  }
-
   const filteredGoals = crud.items.filter((goal) => {
     if (filterDreamId && String(goal.dreamId) !== filterDreamId) {
       return false;
@@ -464,8 +457,9 @@ export function GoalsPage() {
         onArchive={() => crud.archive(goal.id)}
         onRestore={() => void crud.restore(goal.id)}
         onDeletePermanently={() => crud.permanentlyDelete(goal.id)}
+        confirmDelete={() => deleteQuestion(token ?? '', 'GOAL', goal)}
         archived={goal.archived}
-        confirmArchive={() => archiveImpactMessage(goal)}
+        confirmArchive={() => archiveQuestion(token ?? '', 'GOAL', goal)}
         extraActions={[
           { label: tr('View steps'), onClick: () => navigate(`/steps?goalId=${goal.id}`) },
           { label: tr('Add step'), onClick: () => navigate(`/steps?create=step&parent=${goal.id}`) },
@@ -927,6 +921,8 @@ export function GoalsPage() {
                     entityLabel={tr('goal(s)')}
                     onArchive={crud.archiveMany}
                     onRestore={crud.restoreMany}
+                    restoreDirectly
+                    deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'GOAL', id })))}
                     onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 </>

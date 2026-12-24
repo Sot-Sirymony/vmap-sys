@@ -69,7 +69,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe.each(PAGES)('%s: a refused save (V94)', (_name, page, field) => {
+describe.each(PAGES)('%s: a refused save (V94)', (name, page, field) => {
   it('says why in the form, keeps it open, and leaves nothing on the page', async () => {
     const server = serve(RECORDS);
     await openEdit(page);
@@ -105,6 +105,14 @@ describe.each(PAGES)('%s: a refused save (V94)', (_name, page, field) => {
 
   it('keeps the Archive question open with the reason (AC-94-07)', async () => {
     const server = serve(RECORDS);
+    if (name === 'Tasks') {
+      // V102 (FR-102-09): one press and no question, so the reason is a message.
+      server.refuse('It is still in use.');
+      await chooseRowAction(page, 'Archive');
+      expect(await screen.findByRole('alert')).toHaveTextContent('It is still in use.');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      return;
+    }
     await chooseRowAction(page, 'Archive');
     const question = within(await screen.findByRole('dialog'));
     server.refuse('It is still in use.');

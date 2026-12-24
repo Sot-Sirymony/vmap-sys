@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { archiveIdealPartnerProfile, createIdealPartnerProfile, listIdealPartnerProfiles, updateIdealPartnerProfile } from '../api/idealPartnerProfileApi';
-import { archiveStep, permanentlyDeleteStep, createStep, getStepArchiveImpact, listSteps, reorderSteps, restoreStep, updateStep, updateStepStatus } from '../api/stepApi';
+import { archiveStep, permanentlyDeleteStep, createStep, listSteps, reorderSteps, updateStep, updateStepStatus } from '../api/stepApi';
 import { getWorkStyleProfile } from '../api/workStyleProfileApi';
 import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -53,6 +53,7 @@ import { useStoredState } from '../hooks/useStoredState';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
 import type { Dream, Goal, IdealPartnerProfile, ObstacleType, Priority, TaskItem, VisionArea, VisionStep, VisionStepRequest, WorkStatus, WorkStyleArchetype } from '../types/vision';
+import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { obstacleTypeLabels, priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { GAP_KINDS } from '../utils/gapStep';
 import { suggestPartnerFor } from '../utils/partnerSuggestion';
@@ -78,7 +79,7 @@ export function StepsPage() {
     update: updateStep,
     archive: archiveStep,
     permanentlyDelete: permanentlyDeleteStep,
-    restore: restoreStep,
+    planKind: 'STEP',
   });
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('step', () => void crud.reload());
@@ -305,6 +306,8 @@ export function StepsPage() {
     if (await archiveAction.run(() => askServer(() => archiveStep(token, step.id, removePartner), tr('Unable to archive step.'),
       { onGone: () => void crud.reload() }), tr('Unable to archive step.'))) {
       setArchiveAsk(null);
+      // V102 (FR-102-26): Undo brings the partner back too.
+      crud.announceArchived(step.id);
       await crud.reload();
     }
   }
@@ -399,14 +402,6 @@ export function StepsPage() {
     }
   }
 
-  async function archiveImpactMessage(step: VisionStep) {
-    if (!token) {
-      return 'Archive this step?';
-    }
-    const impact = await getStepArchiveImpact(token, step.id);
-    return tr('Archiving "{title}" also archives {tasks} task(s). Everything can be restored later with "Show archived".', { title: step.title, tasks: impact.tasks });
-  }
-
   const dreamById = new Map(dreams.map((dream) => [dream.id, dream]));
   const goalsForFilter = filterVisionAreaId
     ? goals.filter((goal) => String(dreamById.get(goal.dreamId)?.visionAreaId ?? '') === filterVisionAreaId)
@@ -454,8 +449,9 @@ export function StepsPage() {
         onArchive={() => (step.createdPartnerId ? Promise.resolve(setArchiveAsk(step)) : crud.archive(step.id))}
         onRestore={() => void crud.restore(step.id)}
         onDeletePermanently={() => crud.permanentlyDelete(step.id)}
+        confirmDelete={() => deleteQuestion(token ?? '', 'STEP', step)}
         archived={step.archived}
-        confirmArchive={step.createdPartnerId ? undefined : () => archiveImpactMessage(step)}
+        confirmArchive={() => archiveQuestion(token ?? '', 'STEP', step)}
         extraActions={[
           { label: tr('View tasks'), onClick: () => navigate(`/tasks?stepId=${step.id}`) },
           { label: tr('Add task'), onClick: () => navigate(`/tasks?create=task&parent=${step.id}`) },
@@ -845,6 +841,8 @@ export function StepsPage() {
                   entityLabel={tr('step(s)')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
+                  restoreDirectly
+                  deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'STEP', id })))}
                   onDeletePermanently={crud.permanentlyDeleteMany}
                 />
               ),

@@ -18,6 +18,10 @@ type BulkArchiveActionProps = {
   singularLabel?: string;
   onArchive: (ids: number[]) => Promise<BulkResult>;
   onRestore?: (ids: number[]) => Promise<BulkResult>;
+  /** V102: Restore starts at once; it can be undone, and asks itself about older records. */
+  restoreDirectly?: boolean;
+  /** V102 (FR-102-10): how many goals, steps and tasks go with the chosen records. */
+  deleteDetail?: (ids: number[]) => Promise<string>;
   onDeletePermanently?: (ids: number[]) => Promise<BulkResult>;
 };
 
@@ -47,9 +51,10 @@ function nameOf(item: BulkItem) {
  * answered. When some fail it says how many worked, lists the rest with the
  * reason, and Try again repeats only those.
  */
-export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entityLabel, singularLabel = entityLabel, onArchive, onRestore, onDeletePermanently }: BulkArchiveActionProps) {
+export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entityLabel, singularLabel = entityLabel, onArchive, onRestore, restoreDirectly = false, deleteDetail, onDeletePermanently }: BulkArchiveActionProps) {
   const [run, setRun] = useState<Run | null>(null);
   const [failed, setFailed] = useState(false);
+  const [detail, setDetail] = useState('');
   // The selection when an answer arrives, not when the question was asked.
   const selection = useRef(selectedIds);
   selection.current = selectedIds;
@@ -60,7 +65,18 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
 
   function ask(action: PendingAction, rows: BulkItem[]) {
     setFailed(false);
+    setDetail('');
+    if (action === 'delete' && deleteDetail) {
+      // The general warning stays when the numbers cannot be read.
+      deleteDetail(rows.map((item) => item.id)).then(setDetail).catch(() => undefined);
+    }
     setRun({ action, total: rows.length, left: rows.map((item) => item.id), names: new Map(rows.map((item) => [item.id, nameOf(item)])) });
+  }
+
+  async function restoreNow() {
+    const result = await onRestore?.(archivedRows.map((item) => item.id));
+    const worked = new Set(result?.done);
+    onSelectionChange(new Set([...selection.current].filter((id) => !worked.has(id))));
   }
 
   async function confirm({ action, total, left, names }: Run) {
@@ -113,7 +129,7 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
         </Button>
       )}
       {onRestore && archivedRows.length > 0 && (
-        <Button type="button" variant="secondary" onClick={() => ask('restore', archivedRows)}>
+        <Button type="button" variant="secondary" onClick={() => (restoreDirectly ? void restoreNow() : ask('restore', archivedRows))}>
           {tr('Restore selected ({count})', { count: archivedRows.length })}
         </Button>
       )}
@@ -125,6 +141,7 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
       {run && (
         <ConfirmDialog
           {...dialogs[run.action](run.total)}
+          message={[dialogs[run.action](run.total).message, detail].filter(Boolean).join(' ')}
           retryLabel={tr('Try again')}
           cancelLabel={failed ? tr('Close') : undefined}
           onConfirm={() => confirm(run)}

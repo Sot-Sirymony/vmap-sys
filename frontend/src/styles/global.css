@@ -5146,6 +5146,17 @@ button:focus-visible,
   font-size: var(--font-caption);
 }
 
+/* V102: the offer to restore what an earlier Restore left behind; its ways on stay beside the text. */
+.record-banner--offer {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.map-layout-main > .record-banner--offer {
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
+}
+
 .record-columns {
   display: grid;
   grid-template-columns: minmax(0, 65fr) minmax(280px, 35fr);

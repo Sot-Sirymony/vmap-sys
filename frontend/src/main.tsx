@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ThemeModeProvider } from './context/ThemeModeContext';
 import { I18nProvider } from './i18n/I18nContext';
 import { ToastProvider } from './context/ToastContext';
+import { ArchiveProvider } from './context/ArchiveContext';
 import './styles/global.css';
 
 // FR-39.6 changed this nesting: AuthProvider now wraps ThemeModeProvider,
@@ -20,7 +21,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <I18nProvider>
           <BrowserRouter>
             <ToastProvider>
-              <App />
+              <ArchiveProvider>
+                <App />
+              </ArchiveProvider>
             </ToastProvider>
           </BrowserRouter>
         </I18nProvider>

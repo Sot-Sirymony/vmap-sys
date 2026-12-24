@@ -51,13 +51,6 @@ export function reorderGoals(token: string, dreamId: number, orderedIds: number[
   });
 }
 
-export function restoreGoal(token: string, id: number) {
-  return apiClient<void>(`/goals/${id}/restore`, {
-    method: 'POST',
-    token,
-  });
-}
-
 export function getGoalArchiveImpact(token: string, id: number) {
   return apiClient<ArchiveImpact>(`/goals/${id}/archive-impact`, { token });
 }

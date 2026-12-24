@@ -18,12 +18,15 @@ type Toast = {
   id: number;
   message: string;
   action?: ToastAction;
+  secondAction?: ToastAction;
   kind: FlagKind;
 };
 
 type ToastOptions = {
   /** FR-25.1: an optional action turns a toast into a non-blocking prompt. */
   action?: ToastAction;
+  /** V102 (FR-102-04): a second one beside it, such as Restore all beside Undo. */
+  secondAction?: ToastAction;
   /**
    * Milliseconds before auto-dismiss. BRD 41 §5.3: 6 seconds by default; a
    * flag with an action (e.g. Undo) stays until it is closed, unless a
@@ -60,7 +63,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string, options?: ToastOptions) => {
     const id = ++nextToastId;
-    setToasts((current) => [...current, { id, message, action: options?.action, kind: options?.kind ?? 'success' }]);
+    setToasts((current) => [...current, { id, message, action: options?.action, secondAction: options?.secondAction, kind: options?.kind ?? 'success' }]);
     const duration = options?.duration ?? (options?.action ? null : 6000);
     if (duration === null) {
       return;
@@ -84,18 +87,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div className={`toast toast--${toast.kind}`} key={toast.id} role={toast.kind === 'error' ? 'alert' : 'status'}>
             <Icon size={ICON_SIZE.control} aria-hidden className="toast-icon" />
             <span className="toast-message">{toast.message}</span>
-            {toast.action && (
+            {[toast.action, toast.secondAction].map((action) => action && (
               <button
+                key={action.label}
                 type="button"
                 className="toast-action"
                 onClick={() => {
-                  toast.action?.onClick();
+                  action.onClick();
                   dismiss(toast.id);
                 }}
               >
-                {toast.action.label}
+                {action.label}
               </button>
-            )}
+            ))}
             <button type="button" className="toast-close" aria-label={tr('Dismiss')} onClick={() => dismiss(toast.id)}>
               <X size={ICON_SIZE.inline} aria-hidden />
             </button>
