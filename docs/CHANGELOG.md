@@ -49,6 +49,32 @@ new library.
 
 ---
 
+## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phase 2 built and verified; Khmer review and UAT to do)
+
+Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
+
+**Phase 2, archive and restore (WP1).** One migration, `V180`: two optional columns; no existing row changes. No new library.
+
+- **Restore brings back all that was archived together (FR-102-01 to FR-102-03, FR-102-07, FR-102-26, FR-102-30):** vision areas,
+  dreams, goals, steps, tasks, and the partner a step created. Status, progress, dates and order are as before; an active
+  dream comes back active. What a person archived on its own stays archived.
+- **The message says what came back, with Undo (FR-102-04 to FR-102-06, FR-102-27, FR-102-29):** "Restored: 1 goal, 2 steps,
+  6 tasks." Restoring one task of a group offers **Restore all** for the rest. Every "Archived." has a complete Undo.
+- **One press archives a single task (FR-102-09).** Records with others under them still ask, now also on the page of a record
+  and in Catch up.
+- **Older records (FR-102-08):** VMS asks whether to bring back what lies under them, and offers once what an earlier Restore
+  left behind.
+- **Delete permanently (FR-102-10)** names the record and all numbers, archived ones included, and stands apart from Restore.
+- **Connector for Claude (FR-102-11):** `restore_item` gives the same numbers; for older records it asks instead of deciding
+  (`include_below`). `undo_change` of an archive is complete.
+- **Changed for scripts:** `POST /{resource}/{id}/restore` keeps its address and its empty 204, but brings back the whole group.
+  New: `GET /{resource}/{id}/restore-impact`, `POST /archive/restore`, `POST /archive/undo-restore`. See `docs/API.md`.
+- **Changed rule:** archiving or restoring no longer changes the status of what stands above. Before, archiving the last open
+  task of a step marked the step, and sometimes its goal, as completed; Undo could then not bring back the plan as it was.
+- Everything in one archive, undo or restore is saved, or nothing (NFR-102-01).
+
+---
+
 ## 100.0.0 — An app people can rely on (in progress; phases 2 and 3 built and verified; Khmer review and UAT to do)
 
 Implements [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v100.0.0.md) on the answers to D-100-1 to D-100-5 (all option A). Frontend only: no migration, no new

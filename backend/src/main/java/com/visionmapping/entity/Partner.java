@@ -31,7 +31,7 @@ import lombok.Setter;
 @Entity
 @jakarta.persistence.EntityListeners(com.visionmapping.service.support.PartnerStatusListener.class)
 @Table(name = "partners")
-public class Partner extends BaseAuditableEntity implements PlanLinked {
+public class Partner extends ArchivableEntity implements PlanLinked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -163,6 +163,7 @@ public class Partner extends BaseAuditableEntity implements PlanLinked {
     private String iOffer;
 
     @Column(nullable = false)
+    @Setter(lombok.AccessLevel.NONE)
     private boolean archived;
 
     /** V44 (FR-22): the last time the user was in touch, from the contact log. */
@@ -186,6 +187,19 @@ public class Partner extends BaseAuditableEntity implements PlanLinked {
     @Column(name = "action_status_seen", length = 20)
     @Setter(lombok.AccessLevel.NONE)
     private com.visionmapping.entity.enums.WorkStatus actionStatusSeen;
+
+    /** Rule 12: hidden, never deleted. V102 (FR-102-26): with a group when it goes with the step that created it. */
+    public void archive(@org.jspecify.annotations.Nullable String group) {
+        if (!archived) {
+            joinArchiveGroup(group);
+        }
+        archived = true;
+    }
+
+    public void restore() {
+        archived = false;
+        leaveArchiveGroup();
+    }
 
     /** V38.10: links the new task or step acting on this partner. */
     public void linkAction(@org.jspecify.annotations.Nullable TaskItem task, @org.jspecify.annotations.Nullable VisionStep step) {

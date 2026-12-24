@@ -43,7 +43,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "task_items")
-public class TaskItem extends BaseAuditableEntity {
+public class TaskItem extends ArchivableEntity {
 
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100).setScale(2, RoundingMode.HALF_UP);
 
@@ -257,8 +257,14 @@ public class TaskItem extends BaseAuditableEntity {
      * not archived yet, so an earlier archive keeps its own reason.
      */
     public void archive(@org.jspecify.annotations.Nullable String reason) {
+        archive(reason, null);
+    }
+
+    /** V102 (FR-102-01): the same, and marks it as part of what one action archived; an earlier mark stays. */
+    public void archive(@org.jspecify.annotations.Nullable String reason, @org.jspecify.annotations.Nullable String group) {
         if (!archived) {
             archiveReason = reason == null || reason.isBlank() ? null : reason.strip();
+            joinArchiveGroup(group);
         }
         archive();
     }
@@ -272,6 +278,7 @@ public class TaskItem extends BaseAuditableEntity {
     public void restore() {
         archived = false;
         archiveReason = null;
+        leaveArchiveGroup();
     }
 
     /** V17 BL-FR-28: counts a move into Blocked; staying Blocked is not a new block. */

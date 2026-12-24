@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { archiveDream, permanentlyDeleteDream, restoreDream } from '../../../api/dreamApi';
-import { archiveGoal, permanentlyDeleteGoal, restoreGoal } from '../../../api/goalApi';
-import { archiveStep, permanentlyDeleteStep, restoreStep } from '../../../api/stepApi';
-import { archiveTask, permanentlyDeleteTask, restoreTask } from '../../../api/taskApi';
+import { archiveDream, permanentlyDeleteDream } from '../../../api/dreamApi';
+import { archiveGoal, permanentlyDeleteGoal } from '../../../api/goalApi';
+import { archiveStep, permanentlyDeleteStep } from '../../../api/stepApi';
+import { archiveTask, permanentlyDeleteTask } from '../../../api/taskApi';
+import { useArchive } from '../../../context/ArchiveContext';
 import { tr } from '../../../i18n/translate';
 import type { TaskItem, VisionStep } from '../../../types/vision';
 import { Button } from '../../common/Button';
 import { ConfirmDialog } from '../../common/ConfirmDialog';
+import { deleteManyDetail, PLAN_KIND } from '../../../utils/archiveTexts';
 import { bulkFailure, runForEach } from '../../../utils/bulkResult';
 import { everySelected, topLevelSelection, type SelectedItem } from '../selectionArchive';
 
@@ -42,6 +44,8 @@ type Asked = {
   total: number;
   left: { item: SelectedItem; name: string }[];
   failed: boolean;
+  /** V102 (FR-102-10): how much goes with the rows, once it is known. */
+  detail?: string;
 };
 
 const SEND = {
@@ -49,6 +53,7 @@ const SEND = {
   delete: { dream: permanentlyDeleteDream, goal: permanentlyDeleteGoal, step: permanentlyDeleteStep, task: permanentlyDeleteTask },
 };
 
+const planItems = (items: SelectedItem[]) => items.map(({ kind, id }) => ({ kind: PLAN_KIND[kind], id }));
 const rowKey = ({ kind, id }: SelectedItem) => `${kind[0]}${id}`;
 
 /**
@@ -61,12 +66,17 @@ export function TreeSelectionBar({
   token, selected, setSelected, rowArchived, steps, tasks, selectMode, onLeaveSelect, onDataChange, onDreamPermanentlyDeleted, nameOf, onError,
 }: Props) {
   const [asked, setAsked] = useState<Asked | null>(null);
+  const archives = useArchive();
   const active = selected.filter((key) => rowArchived.get(key) === false);
   const archived = selected.filter((key) => rowArchived.get(key) === true);
 
   function ask(action: Asked['action'], ticked: string[]) {
     const items = topLevelSelection(ticked, steps, tasks);
     setAsked({ action, count: ticked.length, total: items.length, left: items.map((item) => ({ item, name: nameOf(item) })), failed: false });
+    if (action === 'delete') {
+      // The general warning stays when the numbers cannot be read.
+      deleteManyDetail(token, planItems(items)).then((detail) => setAsked((current) => current && { ...current, detail })).catch(() => undefined);
+    }
   }
 
   /**
@@ -87,6 +97,12 @@ export function TreeSelectionBar({
       return;
     }
     setSelected((current) => current.filter((key) => !ticked.includes(key) || staysTicked(key)));
+    if (action === 'archive' && result.done.length > 0) {
+      // V102 (FR-102-29): each row keeps its own group; Undo brings back all of them.
+      archives.announceArchived({
+        token, items: planItems(result.done.map((index) => left[index].item)), message: tr('Archived.'), onChanged: onDataChange,
+      });
+    }
     await onDataChange();
     if (kept.length > 0) {
       setAsked({ action, count, total, left: result.failed.map(({ id }) => left[id]), failed: true });
@@ -96,23 +112,16 @@ export function TreeSelectionBar({
     }
   }
 
-  /** V38.15: restores every ticked archived row, parents first (restoring does not cascade down). */
+  /** V38.15 and V102 (FR-102-28): restores every ticked archived row, with what was archived together, in one request. */
   async function restoreSelection() {
-    const items = everySelected(archived);
-    let done = 0;
     try {
-      for (const item of items) {
-        if (item.kind === 'dream') await restoreDream(token, item.id);
-        else if (item.kind === 'goal') await restoreGoal(token, item.id);
-        else if (item.kind === 'step') await restoreStep(token, item.id);
-        else await restoreTask(token, item.id);
-        done += 1;
-      }
-    } catch {
-      onError(tr('Restored {done} of {total}. The rest could not be restored.', { done, total: items.length }));
+      await archives.restore({
+        token, items: planItems(everySelected(archived)), topItems: planItems(topLevelSelection(archived, steps, tasks)), onChanged: onDataChange,
+      });
+      setSelected((current) => current.filter((key) => !archived.includes(key)));
+    } catch (error) {
+      onError(error instanceof Error ? error.message : tr('Unable to restore.'));
     }
-    setSelected((current) => current.filter((key) => !archived.includes(key)));
-    await onDataChange();
   }
 
   const showBar = selectMode || selected.length > 0;
@@ -153,7 +162,8 @@ export function TreeSelectionBar({
           title={asked.action === 'archive' ? tr('Archive selected') : tr('Delete permanently')}
           message={asked.action === 'archive'
             ? tr('Archive {count} item(s)? Everything under them is archived too. Everything can be restored later with "Show archived".', { count: asked.count })
-            : tr('Delete {count} archived item(s) for good? Everything under them is deleted too. This cannot be undone.', { count: asked.count })}
+            : [tr('Delete {count} archived item(s) for good? Everything under them is deleted too. This cannot be undone.', { count: asked.count }), asked.detail]
+              .filter(Boolean).join(' ')}
           confirmLabel={asked.action === 'archive' ? tr('Archive') : tr('Delete permanently')}
           busyLabel={asked.action === 'archive' ? tr('Archiving...') : tr('Deleting...')}
           retryLabel={tr('Try again')}

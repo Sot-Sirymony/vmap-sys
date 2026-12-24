@@ -5,6 +5,7 @@ import com.visionmapping.dto.request.SimpleReorderRequest;
 import com.visionmapping.dto.request.TaskSplitRequest;
 import com.visionmapping.dto.request.TaskStatusUpdateRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.TaskSplitResponse;
 import com.visionmapping.service.TaskItemService;
@@ -131,4 +132,9 @@ public class TaskItemController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Count what restoring a task would bring back, and what would stay archived")
+    @GetMapping("/{id}/restore-impact")
+    public ResponseEntity<RestoreImpactResponse> restoreImpact(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.taskRestoreImpact(id));
+    }
 }

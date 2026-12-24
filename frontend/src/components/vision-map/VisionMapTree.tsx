@@ -33,7 +33,7 @@ import { AddLink, AddSlot, PlanAddRow, type AddKind, type DateFallback } from '.
 import {
   ArchivedReason, AttentionMarkers, DreamSummary, MapNudge, RowFeedbackLine, RowStatus, RowTitle, SelectBox,
 } from './tree/TreeRowParts';
-import { archiveMessage as impactMessage } from './tree/archiveMessages';
+import { archiveQuestion, deleteQuestion, PLAN_KIND } from '../../utils/archiveTexts';
 import { useRowDrag, type DragInfo } from './tree/useRowDrag';
 import { SCREEN_READER_ONLY, TreeSelectionBar } from './tree/TreeSelectionBar';
 import type { PageTools } from './tree/PageTools';
@@ -640,6 +640,8 @@ export function VisionMapTree({
             onArchive={() => mutations.archive('task', task.id)}
             onRestore={() => void mutations.restore('task', task.id)}
             onDeletePermanently={() => mutations.remove('task', task.id)}
+            confirmArchive={false}
+            confirmDelete={deleteMessage('task', task)}
             archived={task.archived}
             extraActions={[
               ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpTask(task) }] : []),
@@ -693,6 +695,7 @@ export function VisionMapTree({
             onArchive={() => mutations.archive('step', step.id)}
             onRestore={() => void mutations.restore('step', step.id)}
             onDeletePermanently={() => mutations.remove('step', step.id)}
+            confirmDelete={deleteMessage('step', step)}
             archived={step.archived}
             confirmArchive={() => archiveMessage('step', step)}
             extraActions={step.archived ? [] : [
@@ -758,6 +761,7 @@ export function VisionMapTree({
             onArchive={() => mutations.archive('goal', goal.id)}
             onRestore={() => void mutations.restore('goal', goal.id)}
             onDeletePermanently={() => mutations.remove('goal', goal.id)}
+            confirmDelete={deleteMessage('goal', goal)}
             archived={goal.archived}
             confirmArchive={() => archiveMessage('goal', goal)}
             // V27 SR-FR-11: trim this goal's steps and tasks.
@@ -786,7 +790,8 @@ export function VisionMapTree({
     );
   }
 
-  const archiveMessage = (kind: 'dream' | 'goal' | 'step', record: { id: number; title: string }) => impactMessage(token, kind, record);
+  const archiveMessage = (kind: 'dream' | 'goal' | 'step', record: { id: number; title: string }) => archiveQuestion(token, PLAN_KIND[kind], record);
+  const deleteMessage = (kind: RowKind, record: { id: number; title: string }) => () => deleteQuestion(token, PLAN_KIND[kind], record);
 
   const dreamNudge = !filtering && index.dreamGoals.length === 0
     ? (
@@ -919,6 +924,7 @@ export function VisionMapTree({
               onArchive={() => mutations.archive('dream', dream.id)}
               onRestore={() => void mutations.restore('dream', dream.id)}
               onDeletePermanently={() => mutations.remove('dream', dream.id)}
+              confirmDelete={deleteMessage('dream', dream)}
               archived={dream.archived}
               confirmArchive={() => archiveMessage('dream', dream)}
               label={tr('Dream actions')}

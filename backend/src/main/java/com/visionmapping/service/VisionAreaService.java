@@ -7,14 +7,17 @@ import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.VisionAreaRequest;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.VisionArea;
+import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.enums.LifecycleStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.PermanentDeleteCascade;
@@ -37,6 +40,7 @@ public class VisionAreaService {
 
     private final EntityLookup lookup;
     private final ArchiveCascade archiveCascade;
+    private final ArchiveRestorer archiveRestorer;
     private final PermanentDeleteCascade permanentDeleteCascade;
     private final VisionMappingMapper mapper;
     private final VisionAreaRepository visionAreaRepository;
@@ -104,9 +108,7 @@ public class VisionAreaService {
     }
 
     public void archiveVisionArea(Long id) {
-        VisionArea entity = lookup.visionArea(id);
-        entity.archive();
-        archiveCascade.archiveDreamsUnder(entity.getId());
+        archiveCascade.archiveVisionArea(lookup.visionArea(id));
     }
 
     @Transactional(readOnly = true)
@@ -115,7 +117,18 @@ public class VisionAreaService {
     }
 
     public void restoreVisionArea(Long id) {
-        archiveCascade.unarchiveVisionArea(lookup.visionArea(id));
+        restoreVisionArea(id, false);
+    }
+
+    /** V102 (FR-102-02): brings back what was archived with it; {@code includeBelow} also what else is archived under it. */
+    public void restoreVisionArea(Long id, boolean includeBelow) {
+        archiveRestorer.restore(ArchivedKind.VISION_AREA, id, includeBelow);
+    }
+
+    /** V102: what restoring it would bring back, and what would stay archived. */
+    @Transactional(readOnly = true)
+    public RestoreImpactResponse visionAreaRestoreImpact(Long id) {
+        return archiveRestorer.impact(ArchivedKind.VISION_AREA, id);
     }
 
     public void permanentlyDeleteVisionArea(Long id) {

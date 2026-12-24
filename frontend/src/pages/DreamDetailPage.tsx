@@ -6,7 +6,7 @@ import { DreamsIcon } from '../components/common/concept-icons';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
-import { archiveDream, getDreamArchiveImpact, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
+import { archiveDream, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
@@ -23,6 +23,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
+import { ArchivedBelowNotice } from '../components/common/ArchivedBelowNotice';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -39,6 +40,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { VisionMapTimeline } from '../components/vision-map/VisionMapTimeline';
 import { VisionMapTree } from '../components/vision-map/VisionMapTree';
 import { useAuth } from '../context/AuthContext';
+import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useStoredState } from '../hooks/useStoredState';
@@ -47,6 +49,7 @@ import { useTimelineActions } from '../hooks/useTimelineActions';
 import { useTimelineReschedule } from '../hooks/useTimelineReschedule';
 import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
 import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
+import { archiveQuestion, deleteQuestion } from '../utils/archiveTexts';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { DreamCommitmentCard } from '../components/vision-map/DreamCommitmentCard';
 import { PlanShareCard } from '../components/vision-map/PlanShareCard';
@@ -90,6 +93,11 @@ export function DreamDetailPage() {
   // Off by default: an archived dream/goal/step/task is a dead end you view to
   // restore or permanently remove, not part of the working map.
   const [showArchived, setShowArchived] = useState(false);
+  // V102 (FR-102-08): "Look at them" opens the map with the archived records shown.
+  const asksForArchived = new URLSearchParams(location.search).get('archived') === '1';
+  useEffect(() => {
+    if (asksForArchived) setShowArchived(true);
+  }, [asksForArchived]);
   // Filters narrow which goals/steps/tasks the tree renders (the dream itself
   // always shows — it's already the one thing the Dream picker above selects).
   // A branch stays visible if it matches directly or leads to a descendant
@@ -262,6 +270,7 @@ export function DreamDetailPage() {
 
   // V38.7: the actions on each dream card of the overview.
   const { showToast } = useToast();
+  const archives = useArchive();
   // V38.14: Edit on a dream card opens the edit form here, on the overview, not on the dream's map.
   const [editingCardDream, setEditingCardDream] = useState<Dream | null>(null);
   /** A dream's map, keeping the overview's filters but not its view (cards, table or timeline). */
@@ -286,13 +295,18 @@ export function DreamDetailPage() {
         { label: tr('Add goal'), onClick: () => timelineActions.addChild(dreamTarget(dream)) },
       ]}
       onEdit={() => setEditingCardDream(dream)}
-      confirmArchive={() => dreamArchiveMessage(dream)}
-      onArchive={() => runCardAction(() => archiveDream(token ?? '', dream.id), tr('Archived "{title}".', { title: dream.title }),
-        () => void timelineActions.restore(dreamTarget(dream)))}
+      confirmArchive={() => archiveQuestion(token ?? '', 'DREAM', dream)}
+      onArchive={async () => {
+        await askServer(() => archiveDream(token ?? '', dream.id), tr('Unable to archive.'), { onGone: () => void load() });
+        archives.announceArchived({
+          token: token ?? '', items: [{ kind: 'DREAM', id: dream.id }], message: tr('Archived "{title}".', { title: dream.title }), onChanged: load,
+        });
+        await load();
+      }}
       onRestore={() => void timelineActions.restore(dreamTarget(dream))}
       onDeletePermanently={() => runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
         tr('Deleted "{title}".', { title: dream.title }))}
-      confirmDelete={tr('Delete "{title}" and all its goals, steps and tasks for good? This cannot be undone.', { title: dream.title })}
+      confirmDelete={() => deleteQuestion(token ?? '', 'DREAM', dream)}
     />
     );
   }
@@ -347,19 +361,10 @@ export function DreamDetailPage() {
     { key: 'actions', label: tr('Actions'), render: (dream) => dreamActions(dream) },
   ];
 
-  async function dreamArchiveMessage(dream: Dream) {
-    if (!token) {
-      return tr('Archive "{title}"? You can bring it back later with "Show archived".', { title: dream.title });
-    }
-    const impact = await getDreamArchiveImpact(token, dream.id);
-    return tr('Archiving "{title}" also archives {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".',
-      { title: dream.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
-  }
-
   /** V94: started from a question, which shows the reason when it is refused. */
-  async function runCardAction(action: () => Promise<unknown>, done: string, undo?: () => void) {
+  async function runCardAction(action: () => Promise<unknown>, done: string) {
     await askServer(action, tr('Something went wrong. Please try again.'), { onGone: () => void load() });
-    showToast(done, undo ? { action: { label: tr('Undo'), onClick: undo } } : undefined);
+    showToast(done);
     await load();
   }
 
@@ -630,6 +635,9 @@ export function DreamDetailPage() {
             in a Dream panel beside it; narrower ones, after it. */}
         <Box className={`map-layout${wide && panelOpen ? ' map-layout--panel' : ''}`}>
         <Box className="map-layout-main">
+        {!selectedDream.archived && token && (
+          <ArchivedBelowNotice key={selectedDream.id} token={token} kind="DREAM" id={selectedDream.id} dreamId={selectedDream.id} onChanged={load} />
+        )}
         {shownView === 'timeline' && (
           <VisionMapTimeline
             key={selectedDream.id}

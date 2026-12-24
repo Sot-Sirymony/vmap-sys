@@ -10,15 +10,16 @@ import { ChevronDown, ChevronRight, Copy, Maximize2, MoreHorizontal, Plus, X } f
 import { fetchAllPages } from '../../api/apiClient';
 import { listMyCoachComments } from '../../api/cohortApi';
 import { listDreams } from '../../api/dreamApi';
-import { listGoals, updateGoal, updateGoalStatus, archiveGoal, restoreGoal } from '../../api/goalApi';
+import { listGoals, updateGoal, updateGoalStatus, archiveGoal } from '../../api/goalApi';
 import { listObstacles } from '../../api/obstacleApi';
 import { createProgressLog } from '../../api/progressLogApi';
-import { listSteps, updateStep, updateStepStatus, archiveStep, restoreStep } from '../../api/stepApi';
-import { archiveTask, getTaskActivity, listTasks, restoreTask, updateTask, updateTaskStatus } from '../../api/taskApi';
+import { listSteps, updateStep, updateStepStatus, archiveStep } from '../../api/stepApi';
+import { archiveTask, getTaskActivity, listTasks, updateTask, updateTaskStatus } from '../../api/taskApi';
 import { listVisionAreas } from '../../api/visionAreaApi';
 import { listFollowUps } from '../../api/followUpApi';
 import { FollowUpSourceLink } from '../follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../../context/NextActionPromptContext';
+import { useArchive } from '../../context/ArchiveContext';
 import { useToast } from '../../context/ToastContext';
 import { useThemeSettings } from '../../context/ThemeModeContext';
 import { formatDate } from '../../i18n/formatDate';
@@ -31,6 +32,8 @@ import type {
 import { goalRequest, stepRequest, taskRequest } from '../../utils/entityRequests';
 import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../../utils/completionNudge';
 import { communicationStatusLabels, partnerStatusLabels, priorityLabels, severityLabels, workStatusLabels } from '../../utils/enumLabels';
+import { archiveQuestion, PLAN_KIND } from '../../utils/archiveTexts';
+import { ArchivedBelowNotice } from '../common/ArchivedBelowNotice';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ErrorMessage } from '../common/ErrorMessage';
@@ -144,6 +147,8 @@ export function RecordDetail({
   /** Tells the host list to reload after a save. */
   onChanged?: () => void;
 }) {
+  const archives = useArchive();
+  const [archiveAsk, setArchiveAsk] = useState<string | null>(null);
   const { showToast } = useToast();
   const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
@@ -325,20 +330,24 @@ export function RecordDetail({
     await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.COMPLETED }));
   }
 
+  async function archiveNow() {
+    const send = { task: archiveTask, step: archiveStep, goal: archiveGoal }[kind];
+    await askServer(() => send(token, id), tr('Unable to archive.'), { onGone: () => void load() });
+    archives.announceArchived({ token, items: [{ kind: PLAN_KIND[kind], id }], message: tr('Archived.'), onChanged: () => afterSave() });
+    await afterSave();
+  }
+
   async function archiveOrRestore() {
     setMoreMenu(null);
     if (!record) return;
     try {
       if (record.archived) {
-        if (kind === 'task') await restoreTask(token, id);
-        else if (kind === 'step') await restoreStep(token, id);
-        else await restoreGoal(token, id);
-        await afterSave(tr('Restored.'));
+        await archives.restore({ token, items: [{ kind: PLAN_KIND[kind], id }], title: record.title, onChanged: () => afterSave() });
+      } else if (kind === 'task') {
+        await archiveNow();
       } else {
-        if (kind === 'task') await archiveTask(token, id);
-        else if (kind === 'step') await archiveStep(token, id);
-        else await archiveGoal(token, id);
-        await afterSave(tr('Archived.'));
+        // V102 (FR-102-09): a record with others under it is asked about, with the numbers.
+        setArchiveAsk(await archiveQuestion(token, PLAN_KIND[kind], record));
       }
     } catch (caught) {
       showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' });
@@ -694,6 +703,14 @@ export function RecordDetail({
           {tr('This {kind} is archived.', { kind: kindLabel.toLowerCase() })}
           {!readOnly && <Button type="button" variant="secondary" onClick={() => void archiveOrRestore()}>{tr('Restore')}</Button>}
         </div>
+      )}
+
+      {!readOnly && !record.archived && dream && kind !== 'task' && (
+        <ArchivedBelowNotice key={`${kind}-${id}`} token={token} kind={kind === 'goal' ? 'GOAL' : 'STEP'} id={id} dreamId={dream.id} onChanged={() => afterSave()} />
+      )}
+      {archiveAsk !== null && (
+        <ConfirmDialog title={tr('Confirm archive')} message={archiveAsk} confirmLabel={tr('Archive')} busyLabel={tr('Archiving...')}
+          onConfirm={archiveNow} onClose={() => setArchiveAsk(null)} />
       )}
 
       <div className="record-columns">

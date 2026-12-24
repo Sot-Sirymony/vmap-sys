@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { anImpact, counts, mockArchiveApi } from '../test/archive';
 import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as communicationApi from '../api/communicationApi';
@@ -18,6 +20,7 @@ import { aDream, aGoal, aStep, aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { DreamDetailPage } from './DreamDetailPage';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/communicationApi');
@@ -48,6 +51,7 @@ function renderMap(route: string) {
 describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([aiPlanApi, communicationApi, dreamApi, goalApi, partnerApi, planApi, planShareApi, reviewApi, stepApi, taskApi, visionAreaApi], ['listPartners', 'listCommunicationMessages']);
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
@@ -162,7 +166,7 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Actions for Become a researcher' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }));
       const confirm = await screen.findByRole('dialog');
-      expect(await within(confirm).findByText(/also archives 1 goal\(s\), 1 step\(s\), and 1 task\(s\)/)).toBeInTheDocument();
+      expect(await within(confirm).findByText(/also archives 1 goal, 1 step and 1 task/)).toBeInTheDocument();
       await userEvent.click(within(confirm).getByRole('button', { name: 'Archive' }));
       await waitFor(() => expect(dreamApi.archiveDream).toHaveBeenCalledWith('token', 1));
       expect(dreamApi.listDreams).toHaveBeenCalledTimes(2);
@@ -171,19 +175,20 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     it('restores or deletes an archived dream for good', async () => {
       const archived = aDream({ id: 3, visionAreaId: 1, title: 'Old dream', archived: true, createdAt: '2026-10-01T00:00:00Z' });
       vi.mocked(dreamApi.listDreams).mockResolvedValue([researcher, archived]);
-      vi.mocked(dreamApi.restoreDream).mockResolvedValue(undefined as never);
+      vi.mocked(archiveApi.getRestoreImpact).mockResolvedValue(anImpact({ everythingBelow: counts({ goals: 2, tasks: 1 }) }));
       vi.mocked(dreamApi.permanentlyDeleteDream).mockResolvedValue(undefined as never);
       renderMap('/vision-map');
       await screen.findByText(/Old dream/);
       await userEvent.click(screen.getByRole('button', { name: 'Actions for Old dream' }));
       expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Restore' }));
-      await waitFor(() => expect(dreamApi.restoreDream).toHaveBeenCalledWith('token', 3));
+      await waitFor(() => expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'DREAM', id: 3 }] }));
 
       await userEvent.click(screen.getByRole('button', { name: 'Actions for Old dream' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete permanently' }));
       const confirm = await screen.findByRole('dialog');
-      expect(confirm).toHaveTextContent('Delete "Old dream" and all its goals, steps and tasks for good? This cannot be undone.');
+      await waitFor(() => expect(confirm).toHaveTextContent(
+        'Delete "Old dream" for good? 2 goals and 1 task under it are deleted too, archived ones included. This cannot be undone.'));
       const confirmButton = within(confirm).getAllByRole('button').find((button) => /Delete/.test(button.textContent ?? '')) as HTMLElement;
       await userEvent.click(confirmButton);
       await waitFor(() => expect(dreamApi.permanentlyDeleteDream).toHaveBeenCalledWith('token', 3));
