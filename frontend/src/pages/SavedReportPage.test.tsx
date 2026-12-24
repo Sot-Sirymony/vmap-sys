@@ -98,12 +98,12 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
   });
 
   it('fills only empty sections with suggestions, marked until edited (RM-FR-28)', async () => {
-    vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValue({ highlights: '- Completed 2 task(s)', risks: null, nextFocus: '- Call' });
+    vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValue({ highlights: '- Completed 2 tasks', risks: null, nextFocus: '- Call' });
     open('?tab=commentary');
     const commentary = await screen.findByRole('region', { name: 'Commentary' });
     expect(within(commentary).getByText('Suggestions fill empty sections only. You can edit every word.')).toBeInTheDocument();
     await suggestFrom(commentary, 'From your plan (no AI)');
-    expect(await within(commentary).findByDisplayValue('- Completed 2 task(s)')).toBeInTheDocument();
+    expect(await within(commentary).findByDisplayValue('- Completed 2 tasks')).toBeInTheDocument();
     expect(savedReportApi.draftReportCommentary).toHaveBeenCalledWith('token', 3, 'en', 'RULES');
     expect(within(commentary).getByDisplayValue('- Venue may cancel')).toBeInTheDocument();
     expect(within(commentary).getAllByText('Suggested')).toHaveLength(2);
@@ -279,7 +279,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     expect(await within(card).findByText(/3 view\(s\) · last viewed Nov 19, 2026/)).toBeInTheDocument();
-    expect(within(who).getByText('Anyone with one of your 1 open link(s).')).toBeInTheDocument();
+    expect(within(who).getByText('Anyone with one of your 1 open link.')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Stop link made Nov 18, 2026' }));
     expect(savedReportApi.revokeReportShare).toHaveBeenCalledWith('token', 3, 21);
 
@@ -287,7 +287,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.archiveSavedReport).mockResolvedValue({ ...final, archived: true });
     await menuItem('Archive');
     const confirm = screen.getByRole('dialog', { name: 'Archive this report?' });
-    expect(confirm).toHaveTextContent('Its 1 open share link(s) will stop working at once.');
+    expect(confirm).toHaveTextContent('Its 1 open share link will stop working at once.');
     await userEvent.click(within(confirm).getByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(savedReportApi.archiveSavedReport).toHaveBeenCalledWith('token', 3));
     expect(await screen.findByText('Restore this report before you share it.')).toBeInTheDocument();
@@ -327,7 +327,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
   });
 
   it('fr50_09: prepares in four steps, each saying done or to do, in any order (AC-50-04)', async () => {
-    vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValue({ highlights: '- Completed 2 task(s)' });
+    vi.mocked(savedReportApi.draftReportCommentary).mockResolvedValue({ highlights: '- Completed 2 tasks' });
     renderPage(<SavedReportPage />, { route: '/vision-map/reports/3?prepare=1', path: '/vision-map/reports/:id' });
     const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
     expect(within(panel).getByText('1 of 4 steps done')).toBeInTheDocument();
@@ -342,7 +342,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(within(panel).getByText('Finalise first to share a link or with your coach.')).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('button', { name: 'Suggest a draft' }));
     // The Summary shows the words read-only (FR-51-08).
-    expect(await screen.findByText('- Completed 2 task(s)')).toBeInTheDocument();
+    expect(await screen.findByText('- Completed 2 tasks')).toBeInTheDocument();
 
     // R-03: the panel can be hidden; V51 FR-51-05: Continue preparing brings it back.
     await userEvent.click(within(panel).getByRole('button', { name: 'Hide steps' }));
@@ -373,7 +373,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.previewSavedReport).mockResolvedValue({
       name: 'November progress', code: 'R-003', sharedBy: 'Dara', language: 'en', finalizedAt: null, expiresAt: null,
       sections: ['COMMENTARY', 'GOAL_HEALTH', 'CHANGES'], commentary: saved().commentary, rows: null,
-      report: { ...summary, attention: [], owners: [], executiveSummary: ['1 goal(s) on track, 0 at risk, 0 off track, 0 done.'] },
+      report: { ...summary, attention: [], owners: [], executiveSummary: ['1 goal on track, 0 at risk, 0 off track, 0 done.'] },
     });
     open();
     const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
@@ -381,7 +381,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Preview as reader' });
     const reader = await within(dialog).findByTestId('reader-preview');
     expect(within(reader).getByText('Dara shared this report with you')).toBeInTheDocument();
-    expect(within(reader).getByTestId('executive-summary')).toHaveTextContent('1 goal(s) on track');
+    expect(within(reader).getByTestId('executive-summary')).toHaveTextContent('1 goal on track');
     expect(within(reader).queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument();
     expect(savedReportApi.previewSavedReport).toHaveBeenCalledWith('token', 3, ['COMMENTARY', 'GOAL_HEALTH', 'CHANGES']);
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Details / Report rows' }));
@@ -524,7 +524,7 @@ describe('SavedReportPage V51 (BRD 51.0.0)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Move to series' });
     const choice = within(dialog).getByRole('combobox', { name: 'Series' });
     expect(within(choice).getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Choose a series', 'October and 1 other(s)', 'A new series of its own']);
+      'Choose a series', 'October and 1 other', 'A new series of its own']);
     await userEvent.selectOptions(choice, '1');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
     await waitFor(() => expect(savedReportApi.moveReportToSeries).toHaveBeenCalledWith('token', 3, 1));

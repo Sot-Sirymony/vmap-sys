@@ -161,7 +161,7 @@ describe('StreamlineReviewPage (BRD 27)', () => {
 
     // V30 D-30-5: the suggestions load by themselves; nothing is applied until the user chooses.
     // V46 (FR-46-10, AC-46-13): the panel is one line above the items until the user opens it.
-    expect(await screen.findByText('1 suggestions for this stage')).toBeInTheDocument();
+    expect(await screen.findByText('1 suggestion for this stage')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show' }));
     const card = await screen.findByTestId('ai-suggestion');
     expect(api.deleteStreamlineItem).not.toHaveBeenCalled();

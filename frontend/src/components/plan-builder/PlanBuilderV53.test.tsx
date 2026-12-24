@@ -130,7 +130,7 @@ const current = () => JSON.parse(screen.getByTestId('draft').textContent ?? '{}'
 describe('Build my plan, V53 screens', () => {
   it('shows one goal at a time with a short step form, and what each step needs at its end (FR-53-10, FR-53-11, FR-76-05)', async () => {
     render(<StepsHarness initial={draft()} />);
-    expect(screen.getByText('Goal 1 of 2 · 2 step(s)')).toBeInTheDocument();
+    expect(screen.getByText('Goal 1 of 2 · 2 steps')).toBeInTheDocument();
     expect(screen.getAllByRole('textbox', { name: 'Step' })).toHaveLength(2);
     expect(screen.queryByRole('combobox', { name: 'Priority' })).not.toBeInTheDocument();
     expect(screen.getByText('after Search literature')).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('Build my plan, V53 screens', () => {
     expect(current().goals[0].steps[1].needsAnswer).toBe('YES');
 
     await userEvent.click(screen.getByRole('button', { name: /^2\. Learn the tools/ }));
-    expect(screen.getByText('Goal 2 of 2 · 0 step(s)')).toBeInTheDocument();
+    expect(screen.getByText('Goal 2 of 2 · 0 steps')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Step' })).not.toBeInTheDocument();
   });
 

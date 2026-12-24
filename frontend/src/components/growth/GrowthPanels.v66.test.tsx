@@ -63,7 +63,7 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
     expect(await screen.findByText('Week of 2026-12-14 to 2026-12-20')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'This week' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('3 of 7')).toBeInTheDocument();
-    expect(screen.getByText('Streak today: 4 day(s)')).toBeInTheDocument();
+    expect(screen.getByText('Streak today: 4 days')).toBeInTheDocument();
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getByText('1 of 2 · 50%')).toBeInTheDocument();
     expect(screen.getByText('1 h 30 min')).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
     const { unmount } = renderPage(<WeeklySummaryPanel token="token" weekStart="2026-12-14" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
     expect(await screen.findByText('Not scored yet')).toBeInTheDocument();
     expect(screen.getByText('No steps planned')).toBeInTheDocument();
-    expect(screen.getByText('Streak on Sunday: 2 day(s)')).toBeInTheDocument();
+    expect(screen.getByText('Streak on Sunday: 2 days')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Setbacks and passion · 3' }));
     expect(screen.getByText('Not done')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Wisdom · 5' }));
@@ -221,7 +221,7 @@ describe('DailyLogTodayCard', () => {
   it('shows how much of today is done and opens the Daily Log', async () => {
     vi.mocked(growthApi.getDailyLog).mockResolvedValue(log);
     renderPage(<DailyLogTodayCard token="token" />);
-    expect(await screen.findByText('Daily Log: 2 of 4 required steps done (read, capture, plan, reflect). Streak: 5 day(s).')).toBeInTheDocument();
+    expect(await screen.findByText('Daily Log: 2 of 4 required steps done (read, capture, plan, reflect). Streak: 5 days.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open the Daily Log' }));
     expect(currentLocation()).toBe('/daily-log');
   });
@@ -229,7 +229,7 @@ describe('DailyLogTodayCard', () => {
   it('says when today is complete and hides on error', async () => {
     vi.mocked(growthApi.getDailyLog).mockResolvedValueOnce({ ...log, complete: true });
     const { unmount } = renderPage(<DailyLogTodayCard token="token" />);
-    expect(await screen.findByText('Daily Log: today is complete. Streak: 5 day(s).')).toBeInTheDocument();
+    expect(await screen.findByText('Daily Log: today is complete. Streak: 5 days.')).toBeInTheDocument();
     unmount();
     vi.mocked(growthApi.getDailyLog).mockRejectedValueOnce(new Error('Down'));
     renderPage(<DailyLogTodayCard token="token" />);

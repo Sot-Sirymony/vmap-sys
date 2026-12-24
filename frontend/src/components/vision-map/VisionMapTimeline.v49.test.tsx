@@ -107,7 +107,7 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     await userEvent.hover(late);
     const tooltip = await screen.findByRole('tooltip');
     expect(within(tooltip).getByText('Task T-001 · Search PubMed')).toBeInTheDocument();
-    expect(within(tooltip).getByText('5 day(s) late')).toBeInTheDocument();
+    expect(within(tooltip).getByText('5 days late')).toBeInTheDocument();
   });
 
   it('marks late work with "Late" and today with its own labelled line (FR-49-06)', async () => {
@@ -140,7 +140,7 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     const onReschedule = vi.fn<(change: DateChange) => Promise<void>>().mockRejectedValueOnce(new Error('The goal must end by its dream.')).mockResolvedValue(undefined);
     renderTimeline({ onReschedule });
     const banner = within(screen.getByRole('region', { name: 'Items with no date' }));
-    expect(banner.getByText('1 item(s) have no date, so they are not on the timeline.')).toBeInTheDocument();
+    expect(banner.getByText('1 item has no date, so it is not on the timeline.')).toBeInTheDocument();
     await userEvent.click(banner.getByRole('button', { name: 'Show' }));
 
     const field = banner.getByLabelText('Target date for Second goal');
@@ -159,9 +159,9 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(panel.getByRole('heading', { name: 'Late (1)' })).toBeInTheDocument();
     expect(panel.getByRole('heading', { name: 'Ends after what it belongs to (1)' })).toBeInTheDocument();
     expect(panel.getByRole('heading', { name: 'Steps out of order (1)' })).toBeInTheDocument();
-    expect(panel.getByText('5 day(s) late: it was due on Tue, Nov 10')).toBeInTheDocument();
-    expect(panel.getByText('Ends 15 day(s) after its goal, Prepare a concept note, ends on Thu, Dec 31')).toBeInTheDocument();
-    expect(panel.getByText('Ends 26 day(s) before the step before it, Search literature')).toBeInTheDocument();
+    expect(panel.getByText('5 days late: it was due on Tue, Nov 10')).toBeInTheDocument();
+    expect(panel.getByText('Ends 15 days after its goal, Prepare a concept note, ends on Thu, Dec 31')).toBeInTheDocument();
+    expect(panel.getByText('Ends 26 days before the step before it, Search literature')).toBeInTheDocument();
 
     await userEvent.click(panel.getByRole('button', { name: 'Move to Thu, Dec 31' }));
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'step', id: 20, targetDate: '2026-12-31' });
@@ -208,7 +208,7 @@ describe('Timeline UX (BRD 49.0.0)', () => {
 
     drag(/^Step S-001 Search literature/);
     const dialog = within(await screen.findByRole('dialog', { name: 'Move Search literature' }));
-    expect(dialog.getByText('Move Search literature and its 2 task(s) 10 day(s) later?')).toBeInTheDocument();
+    expect(dialog.getByText('Move Search literature and its 2 tasks 10 days later?')).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Move all' }));
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'shift', target: 'step', id: 20, days: 10, withChildren: true });
 
@@ -221,7 +221,7 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     await waitFor(() => expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'shift', target: 'step', id: 21, days: 10, withChildren: false }));
 
     drag(/^Goal G-001 Prepare a concept note/);
-    expect(within(await screen.findByRole('dialog')).getByText('Move Prepare a concept note and its 2 step(s) and 2 task(s) 10 day(s) later?')).toBeInTheDocument();
+    expect(within(await screen.findByRole('dialog')).getByText('Move Prepare a concept note and its 2 steps and 2 tasks 10 days later?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onReschedule).toHaveBeenCalledTimes(3);
   });

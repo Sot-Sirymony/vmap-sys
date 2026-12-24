@@ -714,7 +714,7 @@ export function GoalsPage() {
                     selectedIds={selectedIds}
                     onSelectionChange={setSelectedIds}
                     items={crud.items}
-                    entityLabel={tr('goal(s)')}
+                    entityLabel={tr('goals')} singularLabel={tr('goal')}
                     onArchive={crud.archiveMany}
                     onRestore={crud.restoreMany}
                     restoreDirectly

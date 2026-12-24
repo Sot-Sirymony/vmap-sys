@@ -46,7 +46,7 @@ describe('DailyLogPage (GS-FR-08 to GS-FR-14)', () => {
     expect(await screen.findByText('1. Read: Proverbs 16')).toBeInTheDocument();
     expect(growthApi.saveTimeZone).toHaveBeenCalledWith('token', expect.any(String));
     expect(screen.getByText('The plans of the heart belong to man.')).toBeInTheDocument();
-    expect(screen.getByText('Streak: 2 day(s)')).toBeInTheDocument();
+    expect(screen.getByText('Streak: 2 days')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'I have read it' }));
     expect(growthApi.saveDailyLog).toHaveBeenCalledWith('token', '2026-12-16', expect.objectContaining({ readDone: true, addRoutineSeconds: expect.any(Number) }));
     expect(await screen.findByRole('button', { name: 'Read' })).toBeDisabled();

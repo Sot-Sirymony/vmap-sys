@@ -450,7 +450,7 @@ export function ReviewsHistoryPage() {
                   selectedIds={selectedIds}
                   onSelectionChange={setSelectedIds}
                   items={crud.items}
-                  entityLabel={tr('review(s)')}
+                  entityLabel={tr('reviews')} singularLabel={tr('review')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
                   onDeletePermanently={crud.permanentlyDeleteMany}

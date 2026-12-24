@@ -84,7 +84,7 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
       // A task with no start date of its own keeps none.
       expect(taskCalls[1][2]).toEqual(expect.objectContaining({ startDate: undefined, dueDate: '2026-12-25' }));
       expect(vi.mocked(stepApi.updateStep).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(taskApi.updateTask).mock.invocationCallOrder[0]);
-      expect(screen.getByText('Moved Search literature and 2 item(s) under it 5 day(s) later.')).toBeInTheDocument();
+      expect(screen.getByText('Moved Search literature and 2 items under it 5 days later.')).toBeInTheDocument();
 
       vi.clearAllMocks();
       vi.mocked(taskApi.updateTask).mockResolvedValue(task);
@@ -99,7 +99,7 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
       await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: -3, withChildren: false }));
       expect(stepApi.updateStep).toHaveBeenCalledWith('token', 20, expect.objectContaining({ targetDate: '2027-01-28' }));
       expect(taskApi.updateTask).not.toHaveBeenCalled();
-      expect(screen.getByText('Moved Search literature 3 day(s) earlier.')).toBeInTheDocument();
+      expect(screen.getByText('Moved Search literature 3 days earlier.')).toBeInTheDocument();
     });
 
     it('moves a goal with its steps and tasks earlier, tasks first, goal last', async () => {

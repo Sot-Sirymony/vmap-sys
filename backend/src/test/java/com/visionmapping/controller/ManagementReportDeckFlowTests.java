@@ -85,7 +85,7 @@ class ManagementReportDeckFlowTests {
             for (XSLFSlide slide : slides) {
                 assertThat(notes(deck, slide)).isNotBlank();
             }
-            assertThat(allText(slides.get(1))).contains("Off track: 1", "1 task(s) overdue.", "need a decision or support");
+            assertThat(allText(slides.get(1))).contains("Off track: 1", "1 task overdue.", "need a decision or support");
             assertThat(allText(slides.get(2))).contains("Fixture goal");
             XSLFTable priorities = slides.get(3).getShapes().stream().filter(XSLFTable.class::isInstance)
                     .map(XSLFTable.class::cast).findFirst().orElseThrow();
@@ -95,7 +95,7 @@ class ManagementReportDeckFlowTests {
             assertThat(blockers).contains("No budget", "Money, Critical", "Financial partner or sponsor",
                     "Blocked task: Clean the data", "Why: Waiting for data");
             assertThat(blockers.indexOf("No budget")).isLessThan(blockers.indexOf("Blocked task"));
-            assertThat(allText(slides.get(5))).contains("Run the model", "4 day(s) late");
+            assertThat(allText(slides.get(5))).contains("Run the model", "4 days late");
             assertThat(allText(slides.get(6))).contains("Email the data office");
             assertThat(allText(slides.get(7))).contains("No budget");
 

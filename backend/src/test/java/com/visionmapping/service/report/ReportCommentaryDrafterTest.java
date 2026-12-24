@@ -39,8 +39,8 @@ class ReportCommentaryDrafterTest {
 
         Draft draft = ReportCommentaryDrafter.draft(report(List.of(stuck, done)), ReportText.of("en"));
 
-        assertThat(draft.highlights()).isEqualTo("- Collect the data: completed 1 task(s) (Book hall)\n- Pick a topic is done");
-        assertThat(draft.risks()).startsWith("- Collect the data is off track: Target date passed 2 day(s) ago; 1 blocked task(s)")
+        assertThat(draft.highlights()).isEqualTo("- Collect the data: completed 1 task (Book hall)\n- Pick a topic is done");
+        assertThat(draft.risks()).startsWith("- Collect the data is off track: Target date passed 2 days ago; 1 blocked task")
                 .contains("- No budget (Money, Critical) on Collect the data › Step");
         assertThat(draft.decisionsNeeded()).contains("- No budget (Money) on Collect the data › Step",
                 "- Unsure (Decision) on Collect the data › Step", "- Step: missing skill, no help planned yet");
