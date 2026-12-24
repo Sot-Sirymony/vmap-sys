@@ -12,12 +12,13 @@ import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { VisionAreasIcon } from '../components/common/concept-icons';
 import { CrudModalForm } from '../components/common/CrudModalForm';
+import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
+import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
@@ -233,9 +234,9 @@ export function VisionAreasPage() {
     return (
       <RowActionsMenu
         onEdit={() => startEdit(area)}
-        onArchive={() => void crud.archive(area.id)}
+        onArchive={() => crud.archive(area.id)}
         onRestore={() => void crud.restore(area.id)}
-        onDeletePermanently={() => void crud.permanentlyDelete(area.id)}
+        onDeletePermanently={() => crud.permanentlyDelete(area.id)}
         archived={area.archived}
         confirmArchive={() => archiveImpactMessage(area)}
         extraActions={[
@@ -303,11 +304,11 @@ export function VisionAreasPage() {
 
   const formFields = (
     <>
-      <label>
+      <Field name="name">
         {tr('Name')}
         <Input value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
-      </label>
-      <label>
+      </Field>
+      <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
@@ -317,8 +318,8 @@ export function VisionAreasPage() {
             <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label>
+      </Field>
+      <Field name="letterRank">
         {tr('Rank')}
         <Input
           value={letterRank}
@@ -329,8 +330,8 @@ export function VisionAreasPage() {
         <span className="field-hint">
           {tr('Optional. A, B, C… — assigned after listing everything, to mark which areas come first. Ties are fine; nothing enforces a unique order.')}
         </span>
-      </label>
-      <label>
+      </Field>
+      <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as LifecycleStatus)}>
@@ -340,18 +341,18 @@ export function VisionAreasPage() {
             <MenuItem value="ARCHIVED">{tr('Archived')}</MenuItem>
           </Select>
         </FormControl>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="visionStatement" className="field-full">
         {tr('Vision Statement')}
         <Textarea value={visionStatement} onChange={(event) => setVisionStatement(event.target.value)} />
         <span className="field-hint">
           {tr('What does this area look like when it\'s going well? Optional, but writing it down first makes the dreams underneath it easier to judge.')}
         </span>
-      </label>
-      <label className="field-full">
+      </Field>
+      <Field name="description" className="field-full">
         Description
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </label>
+      </Field>
     </>
   );
 
@@ -365,7 +366,7 @@ export function VisionAreasPage() {
         editing={crud.editingId !== null}
         createLabel={tr('Create vision area')}
         editTitle="Edit Vision Area"
-        saving={crud.saving}
+        form={crud.form}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
         hideTrigger
@@ -392,7 +393,7 @@ export function VisionAreasPage() {
         />
       )}
       {crud.loading && <Loading variant="table" />}
-      {crud.error && <ErrorMessage message={crud.error} onRetry={() => void crud.reload()} />}
+      <CrudPageErrors crud={crud} />
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
       <FilterPanel activeCount={[searchTerm, filterPriority, filterLetterRank, filterStatus].filter(Boolean).length}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel={tr('vision areas')} />
@@ -453,20 +454,12 @@ export function VisionAreasPage() {
                 actions: (
                   <BulkArchiveAction
                     selectedIds={selectedIds}
+                    onSelectionChange={setSelectedIds}
                     items={crud.items}
                     entityLabel={tr('vision area(s)')}
-                    onArchive={async (ids) => {
-                      await crud.archiveMany(ids);
-                      setSelectedIds(new Set());
-                    }}
-                    onRestore={async (ids) => {
-                      await crud.restoreMany(ids);
-                      setSelectedIds(new Set());
-                    }}
-                    onDeletePermanently={async (ids) => {
-                      await crud.permanentlyDeleteMany(ids);
-                      setSelectedIds(new Set());
-                    }}
+                    onArchive={crud.archiveMany}
+                    onRestore={crud.restoreMany}
+                    onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 ),
               }}

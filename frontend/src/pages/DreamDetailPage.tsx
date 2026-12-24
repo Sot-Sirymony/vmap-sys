@@ -55,6 +55,7 @@ import { useLastPlanNotice } from '../components/plan-builder/UndoLastAdd';
 import { PageSection } from './PageSection';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { tr } from '../i18n/translate';
+import { askServer } from '../utils/formErrors';
 import { progressTone } from '../utils/progressTone';
 import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { parseEditTarget, type TimelineKind } from '../utils/timeline';
@@ -251,7 +252,6 @@ export function DreamDetailPage() {
 
   // V38.7: the actions on each dream card of the overview.
   const { showToast } = useToast();
-  const [cardError, setCardError] = useState('');
   // V38.14: Edit on a dream card opens the edit form here, on the overview, not on the dream's map.
   const [editingCardDream, setEditingCardDream] = useState<Dream | null>(null);
   /** A dream's map, keeping the overview's filters but not its view (cards, table or timeline). */
@@ -277,10 +277,10 @@ export function DreamDetailPage() {
       ]}
       onEdit={() => setEditingCardDream(dream)}
       confirmArchive={() => dreamArchiveMessage(dream)}
-      onArchive={() => void runCardAction(() => archiveDream(token ?? '', dream.id), tr('Archived "{title}".', { title: dream.title }),
+      onArchive={() => runCardAction(() => archiveDream(token ?? '', dream.id), tr('Archived "{title}".', { title: dream.title }),
         () => void timelineActions.restore(dreamTarget(dream)))}
       onRestore={() => void timelineActions.restore(dreamTarget(dream))}
-      onDeletePermanently={() => void runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
+      onDeletePermanently={() => runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
         tr('Deleted "{title}".', { title: dream.title }))}
       confirmDelete={tr('Delete "{title}" and all its goals, steps and tasks for good? This cannot be undone.', { title: dream.title })}
     />
@@ -345,15 +345,11 @@ export function DreamDetailPage() {
       { title: dream.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
   }
 
+  /** V94: started from a question, which shows the reason when it is refused. */
   async function runCardAction(action: () => Promise<unknown>, done: string, undo?: () => void) {
-    setCardError('');
-    try {
-      await action();
-      showToast(done, undo ? { action: { label: tr('Undo'), onClick: undo } } : undefined);
-      await load();
-    } catch (actionError) {
-      setCardError(actionError instanceof Error ? actionError.message : tr('Something went wrong. Please try again.'));
-    }
+    await askServer(action, tr('Something went wrong. Please try again.'), { onGone: () => void load() });
+    showToast(done, undo ? { action: { label: tr('Undo'), onClick: undo } } : undefined);
+    await load();
   }
 
   // V38.8: a new dream is made here, in the guide, so the Vision Map stays open.
@@ -528,7 +524,6 @@ export function DreamDetailPage() {
           <Button onClick={() => openNewDream(filterVisionAreaId)}>{tr('New dream')}</Button>
         </Box>
       )}
-      {overviewMode && cardError && <ErrorMessage message={cardError} />}
       {overviewMode && movedTimeline && (
         <Alert severity="info" sx={{ mb: 2 }} onClose={() => setStoredOverviewView('cards')}>
           {tr('Every dream on one calendar is now on the Timeline tab.')}{' '}

@@ -7,8 +7,8 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { createDream } from '../../api/dreamApi';
 import { createGoal } from '../../api/goalApi';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
-import { ErrorMessage } from '../common/ErrorMessage';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
@@ -16,6 +16,7 @@ import type { Dream, DreamType, Priority, VisionArea } from '../../types/vision'
 import { PreDreamCard } from '../coaching/PreDreamCard';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { toFailure, type FormFailure } from '../../utils/formErrors';
 
 type DreamWizardProps = {
   token: string;
@@ -42,7 +43,7 @@ type DreamWizardProps = {
 export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, onSkip, onCreated, firstDream = false }: DreamWizardProps) {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormFailure | string>('');
   const [saving, setSaving] = useState(false);
   const [visionAreaId, setVisionAreaId] = useState(initialVisionAreaId ?? String(visionAreas[0]?.id ?? ''));
   const [title, setTitle] = useState('');
@@ -84,7 +85,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
       setCreatedDream(dream);
       setStep(3);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Unable to create the dream.'));
+      setError(toFailure(saveError, tr('Unable to create the dream.')));
     } finally {
       setSaving(false);
     }
@@ -120,7 +121,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
       setAddedGoals((goals) => [...goals, goalTitle.trim()]);
       setGoalTitle('');
     } catch (goalError) {
-      setError(goalError instanceof Error ? goalError.message : tr('Unable to add the goal.'));
+      setError(toFailure(goalError, tr('Unable to add the goal.')));
     } finally {
       setAddingGoal(false);
     }
@@ -141,7 +142,6 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
   return (
     <Modal title={stepTitles[step]} onClose={handleClose}>
       {step < 3 && <p className="wizard-progress">Step {step + 1} of 3</p>}
-      {error && <ErrorMessage message={error} />}
       {step === 0 && firstDream && <PreDreamCard token={token} hasDreams={false} />}
 
       {step === 0 && (
@@ -214,6 +214,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
               </Select>
             </FormControl>
           </label>
+          <FormError failure={error} />
           <div className="field-full row-actions">
             <Button type="submit" disabled={saving}>{saving ? tr('Creating...') : tr('Create dream')}</Button>
             <Button type="button" variant="secondary" onClick={() => setStep(1)}>{tr('Back')}</Button>
@@ -245,6 +246,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
             </Button>
           </form>
           <span className="field-full field-hint"><GoalsIcon size={ICON_SIZE.inline} /> {tr('Aim for 2–4 goals; each one becomes steps and tasks on the Vision Map.')}</span>
+          <FormError failure={error} />
           <div className="field-full row-actions">
             <Button type="button" onClick={() => { finish(); navigate(`/dreams/${createdDream.id}`); }}>{tr('Open the Vision Map')}</Button>
             <Button type="button" variant="secondary" onClick={finish}>{tr('Done')}</Button>

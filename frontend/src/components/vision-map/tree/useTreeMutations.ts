@@ -13,6 +13,7 @@ import { tr } from '../../../i18n/translate';
 import type { Dream, DreamStatus, Goal, TaskItem, VisionStep } from '../../../types/vision';
 import { nudgeAfterTaskComplete } from '../../../utils/completionNudge';
 import { dreamRequest, goalRequest, stepRequest, taskRequest } from '../../../utils/entityRequests';
+import { askServer } from '../../../utils/formErrors';
 import type { RowKind } from './treeModel';
 
 /** FR-47-13: what a row says after an inline change. */
@@ -111,17 +112,29 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     }, tr('Unable to rename.'));
   }
 
-  // V17 BL-FR-27: changeNote is sent only for a task leaving Blocked.
-  async function applyStatus(kind: RowKind, id: number, status: string, changeNote?: string) {
+  async function applyStatus(kind: RowKind, id: number, status: string) {
     const saved = await run(keyOf(kind, id), async () => {
       if (kind === 'dream') await updateDream(token, dream.id, { ...dreamRequest(dream), status: status as DreamStatus });
       else if (kind === 'goal') await updateGoalStatus(token, id, status);
       else if (kind === 'step') await updateStepStatus(token, id, status);
-      else await (changeNote ? updateTaskStatus(token, id, status, changeNote) : updateTaskStatus(token, id, status));
+      else await updateTaskStatus(token, id, status);
     }, tr('Unable to update status.'));
-    if (saved && kind === 'task' && status === 'COMPLETED') {
+    if (saved && kind === 'task') afterTaskStatus(id, status);
+  }
+
+  function afterTaskStatus(id: number, status: string) {
+    if (status === 'COMPLETED') {
       nudgeAfterTaskComplete({ token, completedTaskId: id, tasks, steps, goals, showToast, onApplied: () => void onDataChange() });
     }
+  }
+
+  /** V17 BL-FR-27: a task leaving Blocked, with what changed. V94: its dialog shows a refusal. */
+  async function leaveBlocked(id: number, status: string, changeNote?: string) {
+    await runAsked('task', id, () => (changeNote ? updateTaskStatus(token, id, status, changeNote) : updateTaskStatus(token, id, status)),
+      tr('Unable to update status.'));
+    await onDataChange();
+    markSaved(keyOf('task', id));
+    afterTaskStatus(id, status);
   }
 
   /** V38.6: a typed progress. Throws on failure, so the box puts the old value back. */
@@ -217,13 +230,16 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     }, tr('Unable to update status.'));
   }
 
-  function archive(kind: RowKind, id: number) {
-    return run(keyOf(kind, id), async () => {
-      if (kind === 'dream') await archiveDream(token, id);
-      else if (kind === 'goal') await archiveGoal(token, id);
-      else if (kind === 'step') await archiveStep(token, id);
-      else await archiveTask(token, id);
-    }, tr('Unable to archive {kind}.', { kind: tr(kind) }), true);
+  /** V94: started from a question, which shows a refusal and closes only on success. */
+  async function runAsked(kind: RowKind, id: number, action: () => Promise<unknown>, fallback: string) {
+    clearFeedback(keyOf(kind, id));
+    await askServer(action, fallback, { onGone: () => void onDataChange() });
+  }
+
+  async function archive(kind: RowKind, id: number) {
+    const send = { dream: archiveDream, goal: archiveGoal, step: archiveStep, task: archiveTask }[kind];
+    await runAsked(kind, id, () => send(token, id), tr('Unable to archive {kind}.', { kind: tr(kind) }));
+    await onDataChange();
   }
 
   function restore(kind: RowKind, id: number) {
@@ -236,25 +252,17 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
   }
 
   async function remove(kind: RowKind, id: number) {
-    if (kind === 'dream') {
-      try {
-        await permanentlyDeleteDream(token, id);
-        onDreamPermanentlyDeleted?.();
-      } catch (error) {
-        markError('dream', messageOf(error, tr('Unable to permanently delete {kind}.', { kind: tr('dream') })));
-      }
-      return;
-    }
-    await run(keyOf(kind, id), async () => {
-      if (kind === 'goal') await permanentlyDeleteGoal(token, id);
-      else if (kind === 'step') await permanentlyDeleteStep(token, id);
-      else await permanentlyDeleteTask(token, id);
-    }, tr('Unable to permanently delete {kind}.', { kind: tr(kind) }), true);
+    const send = {
+      dream: permanentlyDeleteDream, goal: permanentlyDeleteGoal, step: permanentlyDeleteStep, task: permanentlyDeleteTask,
+    }[kind];
+    await runAsked(kind, id, () => send(token, id), tr('Unable to permanently delete {kind}.', { kind: tr(kind) }));
+    if (kind === 'dream') onDreamPermanentlyDeleted?.();
+    else await onDataChange();
   }
 
   return {
     feedback, announcement, clearFeedback, markSaved,
-    rename, applyStatus, saveProgress, useAutoProgress, reorder, moveBy, moveTo, blockWithReason, archive, restore, remove,
+    rename, applyStatus, leaveBlocked, saveProgress, useAutoProgress, reorder, moveBy, moveTo, blockWithReason, archive, restore, remove,
   };
 }
 

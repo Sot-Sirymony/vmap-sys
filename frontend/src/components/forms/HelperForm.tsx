@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import Alert from '@mui/material/Alert';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
+import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
@@ -169,7 +169,7 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
             <Input value={helper.code} readOnly />
           </label>
         )}
-        {error && <Alert severity="error">{error}</Alert>}
+        <FormError failure={error} />
         <Stack direction="row" spacing={1}>
           <Button type="submit" disabled={saving || !name.trim()}>{helper ? tr('Save') : tr('Add helper')}</Button>
           <Button variant="secondary" onClick={onCancel}>{tr('Cancel')}</Button>

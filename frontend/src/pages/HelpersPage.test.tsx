@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectErrorInDialog } from '../test/dialogErrors';
 import * as helperApi from '../api/helperApi';
 import * as obstacleApi from '../api/obstacleApi';
 import * as partnerApi from '../api/partnerApi';
@@ -382,9 +383,12 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
       await userEvent.click(screen.getByRole('button', { name: 'Restore selected (2)' }));
       await userEvent.click(within(await screen.findByRole('dialog', { name: 'Restore selected' })).getByRole('button', { name: 'Restore' }));
       await waitFor(() => expect(helperApi.restoreHelper).toHaveBeenCalledTimes(2));
-      expect(await screen.findByText('1 helper(s) could not be changed. Please try again.')).toBeInTheDocument();
+      // V94 (FR-94-27, FR-94-30): the question names the one that failed, and it stays selected.
+      const refused = await expectErrorInDialog('1 of 2 restored.');
+      expect(refused.getByRole('listitem')).toHaveTextContent('Old book: nope');
+      await userEvent.click(refused.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-      await userEvent.click(screen.getByRole('checkbox', { name: 'Select Old book' }));
       await userEvent.click(screen.getByRole('button', { name: 'Delete permanently (1)' }));
       const confirm = await screen.findByRole('dialog', { name: 'Delete permanently' });
       await userEvent.click(within(confirm).getByRole('button', { name: 'Delete permanently' }));
