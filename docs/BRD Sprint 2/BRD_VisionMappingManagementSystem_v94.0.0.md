@@ -25,8 +25,8 @@
 > - `api/apiClient.ts`; `exception/GlobalExceptionHandler.java`, `exception/Problems.java`, `dto/request/GoalRequest.java`
 > - The error handling of the pages and dialogs listed in section 2; `DESIGN.md`
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v94.0.0 · **Status:** Draft. Decisions D-94-1 to D-94-6 wait for
-> the product owner; nothing is built · **Date:** 24 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v94.0.0 · **Status:** Decisions D-94-1 to D-94-6 answered by
+> the product owner (each with the recommended option); nothing is built · **Date:** 24 Dec 2026
 
 ---
 
@@ -215,12 +215,12 @@ Dialogs not listed here (for example browser questions made with `window.confirm
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-94-1 | Which windows does the rule cover? | **A.** All windows that change data (groups A, B, C). **B.** Only the create and edit forms (group A). | **A**: with **B**, archive and delete would still fail behind the person's back | |
-| D-94-2 | Where in the form does the general message go? | **A.** Directly above the buttons. **B.** At the top of the form. | **A**: the person has just pressed the button, so they are looking there. In a long form the top is out of view | |
-| D-94-3 | What happens to a confirm dialog while it works? | **A.** It stays open, shows "Archiving...", and closes on success. **B.** It closes at once, as today, and a flag reports a failure. | **A**: the only way to keep the error with the question | |
-| D-94-4 | How do field messages become plain words in both languages? | **A.** The server adds the rule and limit to each field error, and the web page writes the sentence. **B.** Show the server's own text. **C.** Write a message for every rule on the server. | **A**: about 720 rules exist and only 19 have their own message, so **C** is much work and **B** gives "size must be between 0 and 220" | |
-| D-94-5 | Closing a form that has a failed save? | **A.** Close at once, as today. **B.** Ask first when something was typed. | **A**: Dream, Obstacle and Message forms already keep a draft. **B** can be its own small BRD for the other forms | |
-| D-94-6 | Bulk actions where some records fail? | **A.** The dialog stays, says how many worked, lists those that failed with the reason, and offers **Try again** for them. **B.** Only the number that failed, as today. | **A**: the person can act on it | |
+| D-94-1 | Which windows does the rule cover? | **A.** All windows that change data (groups A, B, C). **B.** Only the create and edit forms (group A). | **A**: with **B**, archive and delete would still fail behind the person's back | **A** (recommended; chosen by the product owner) |
+| D-94-2 | Where in the form does the general message go? | **A.** Directly above the buttons. **B.** At the top of the form. | **A**: the person has just pressed the button, so they are looking there. In a long form the top is out of view | **A** (recommended; chosen by the product owner) |
+| D-94-3 | What happens to a confirm dialog while it works? | **A.** It stays open, shows "Archiving...", and closes on success. **B.** It closes at once, as today, and a flag reports a failure. | **A**: the only way to keep the error with the question | **A** (recommended; chosen by the product owner) |
+| D-94-4 | How do field messages become plain words in both languages? | **A.** The server adds the rule and limit to each field error, and the web page writes the sentence. **B.** Show the server's own text. **C.** Write a message for every rule on the server. | **A**: about 720 rules exist and only 19 have their own message, so **C** is much work and **B** gives "size must be between 0 and 220" | **A** (recommended; chosen by the product owner) |
+| D-94-5 | Closing a form that has a failed save? | **A.** Close at once, as today. **B.** Ask first when something was typed. | **A**: Dream, Obstacle and Message forms already keep a draft. **B** can be its own small BRD for the other forms | **A** (recommended; chosen by the product owner) |
+| D-94-6 | Bulk actions where some records fail? | **A.** The dialog stays, says how many worked, lists those that failed with the reason, and offers **Try again** for them. **B.** Only the number that failed, as today. | **A**: the person can act on it | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 

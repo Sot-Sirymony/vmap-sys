@@ -23,8 +23,8 @@
 > - `components/common/`: `DataTable`, `SummaryStrip`, `PhoneCard`, `Breadcrumbs`, `RowActionsMenu`; `hooks/useUrlFilter.ts`
 > - `VisionAreaController`, `VisionAreaService`, `VisionArea`, `VisionAreaResponse`, `DashboardService` (area progress)
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v95.0.0 · **Status:** Draft. Decisions D-95-1 to D-95-6 wait for
-> the product owner; nothing is built · **Date:** 24 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v95.0.0 · **Status:** Decisions D-95-1 to D-95-6 answered by
+> the product owner (each with the recommended option); nothing is built · **Date:** 24 Dec 2026
 
 ---
 
@@ -160,12 +160,12 @@ After V95, a person can answer three questions from the Vision Areas table witho
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-95-1 | How does a person see the dreams of an area? | **A.** The name opens the Dreams page, filtered to that area. **B.** An arrow on each row opens a small list of its dreams inside the table. **C.** A new page for each area. | **A**: that page exists, with every filter and action. **B** repeats it in a small space and needs a change to the shared table | |
-| D-95-2 | How is an area's progress worked out? | **A.** The average of its goals, as on the Dashboard. **B.** The average of its dreams. | **A**: the same area must not show two different numbers | |
-| D-95-3 | Where do goals go? | **A.** As small text under the dream count. **B.** A column of their own. | **A**: keeps the table to ten columns, so it fits a 1,280 px screen better | |
-| D-95-4 | What is shown under the name? | **A.** The vision statement, one line, cut with "…". **B.** Nothing. | **A**: it reminds the person why the area matters, and it is shown nowhere in the list today | |
-| D-95-5 | "Archived" as a status? | **A.** Take it out of the form and stop the board from setting it; archive only with the Archive action. **B.** Leave it. | **A**: **B** keeps half-archived areas | |
-| D-95-6 | Order with V94? | **A.** V94 first. **B.** V95 first. | **A**: V94 changes the shared form this page uses | |
+| D-95-1 | How does a person see the dreams of an area? | **A.** The name opens the Dreams page, filtered to that area. **B.** An arrow on each row opens a small list of its dreams inside the table. **C.** A new page for each area. | **A**: that page exists, with every filter and action. **B** repeats it in a small space and needs a change to the shared table | **A** (recommended; chosen by the product owner) |
+| D-95-2 | How is an area's progress worked out? | **A.** The average of its goals, as on the Dashboard. **B.** The average of its dreams. | **A**: the same area must not show two different numbers | **A** (recommended; chosen by the product owner) |
+| D-95-3 | Where do goals go? | **A.** As small text under the dream count. **B.** A column of their own. | **A**: keeps the table to ten columns, so it fits a 1,280 px screen better | **A** (recommended; chosen by the product owner) |
+| D-95-4 | What is shown under the name? | **A.** The vision statement, one line, cut with "…". **B.** Nothing. | **A**: it reminds the person why the area matters, and it is shown nowhere in the list today | **A** (recommended; chosen by the product owner) |
+| D-95-5 | "Archived" as a status? | **A.** Take it out of the form and stop the board from setting it; archive only with the Archive action. **B.** Leave it. | **A**: **B** keeps half-archived areas | **A** (recommended; chosen by the product owner) |
+| D-95-6 | Order with V94? | **A.** V94 first. **B.** V95 first. | **A**: V94 changes the shared form this page uses | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
