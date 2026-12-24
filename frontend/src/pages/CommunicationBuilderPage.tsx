@@ -398,6 +398,8 @@ export function CommunicationBuilderPage() {
   const progressText = linkedTask ? progressLine(linkedTask.title, linkedTask.progressPercent)
     : progressLine(linkedGoal?.title, linkedGoal?.progressPercent);
   const hasFilters = Boolean(searchTerm || filterPartnerId || filterStatus);
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !hasFilters;
 
   return (
     // V15 (AH-FR-01): the page assistant on the Communication page.
@@ -459,7 +461,7 @@ export function CommunicationBuilderPage() {
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       {token && <DraftPriorityCard token={token} />}
-      <FilterPanel activeCount={[searchTerm, filterPartnerId, filterStatus].filter(Boolean).length}>
+      <FilterPanel activeCount={[searchTerm, filterPartnerId, filterStatus].filter(Boolean).length} emptyList={nothingYet}>
         <SearchBar value={searchTerm} onChange={(value) => { setSearchTerm(value); setPage(0); }} entityLabel="messages" />
         <FilterSelect label={tr('Partner')} value={filterPartnerId} onChange={applyFilter(setFilterPartnerId)}
           options={optionsFromEntities(partners, (partner) => partner.name)} />
@@ -467,10 +469,10 @@ export function CommunicationBuilderPage() {
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
       <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Message view')} />
+        {!nothingYet && <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Message view')} />}
         <HelpWithThis area="list" label={tr('your messages')} />
       </div>
-      {viewMode === 'board' && (
+      {viewMode === 'board' && !nothingYet && (
         // Messages are server-paged, so the board shows the currently loaded page.
         <StatusBoard
           boardKey="messages"
@@ -492,7 +494,7 @@ export function CommunicationBuilderPage() {
           cardActions={renderMessageActions}
         />
       )}
-      {viewMode === 'list' && (
+      {(viewMode === 'list' || nothingYet) && (
       <Card>
         <CardContent>
         <DataTable
@@ -543,6 +545,7 @@ export function CommunicationBuilderPage() {
         </CardContent>
       </Card>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       </>
       )}
       {drawer.drawer}

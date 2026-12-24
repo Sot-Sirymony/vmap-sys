@@ -399,7 +399,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <FilterPanel activeCount={[filterSupportType, filterStatus, filterDreamId].filter(Boolean).length}
+      <FilterPanel activeCount={[filterSupportType, filterStatus, filterDreamId].filter(Boolean).length} emptyList={showFirstRun}
         lead={(
           <SearchBar
             value={searchTerm}
@@ -430,9 +430,11 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         />
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Partner view')} />
-      </div>
+      {!showFirstRun && (
+        <div className="view-toggle-row">
+          <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Partner view')} />
+        </div>
+      )}
       {showFirstRun && (
         <EmptyState
           headline={tr('No partners yet')}
@@ -442,6 +444,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           {tr('Partners are the mentors, experts, and supporters who help unblock your work — link them to a dream, goal, step, or task.')}
         </EmptyState>
       )}
+      {showFirstRun && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {!showFirstRun && viewMode === 'board' && (
         // Partners are server-paged, so the board shows the currently loaded page.
         <StatusBoard

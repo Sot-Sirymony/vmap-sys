@@ -36,6 +36,8 @@ type CrudModalFormProps = {
   /** FR-70-04: called after a successful create; keptOpen is true for "Save & add another". */
   onCreated?: (keptOpen: boolean) => void;
   onCancelEdit: () => void;
+  /** V99 (FR-99-22): the create form was closed without saving. */
+  onCancelCreate?: () => void;
   children: ReactNode;
 };
 
@@ -68,6 +70,7 @@ export function CrudModalForm({
   onSubmit,
   onCreated,
   onCancelEdit,
+  onCancelCreate,
   children,
 }: CrudModalFormProps) {
   const [creatingInternal, setCreatingInternal] = useState(false);
@@ -136,6 +139,7 @@ export function CrudModalForm({
   function closeCreate() {
     form.close();
     setCreating(false);
+    onCancelCreate?.();
   }
 
   async function handleCreateSubmit(event: FormEvent) {

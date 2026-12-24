@@ -14,7 +14,7 @@ import Divider from '@mui/material/Divider';
 import useScrollTrigger from '@mui/material/useScrollTrigger';
 import { Bug, PanelLeft, Plus, Upload } from 'lucide-react';
 import { AppearanceMenu } from './AppearanceMenu';
-import { navItems } from './nav-items';
+import { navItems, isPlanBuilderPath, navPathname } from './nav-items';
 import { useSidebarState } from './sidebar-context';
 import { ReportIssueModal } from '../common/ReportIssueModal';
 import { useAuth } from '../../context/AuthContext';
@@ -25,7 +25,9 @@ import type { Partner } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
-function currentPageLabel(pathname: string, search = '') {
+function currentPageLabel(address: string, search = '') {
+  // V99 (S-2): the same name as the highlighted link.
+  const pathname = isPlanBuilderPath(address) ? navPathname(address) : address;
   // V81 (FR-81-24): past reviews has no sidebar entry of its own.
   if (pathname === '/reviews/history') {
     return tr('Past reviews');

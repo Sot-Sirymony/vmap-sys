@@ -19,6 +19,8 @@ import { archiveStep, getStep } from '../api/stepApi';
 import { archiveTask, getTask } from '../api/taskApi';
 import { CatchUpDialog } from '../components/today/CatchUpDialog';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
+import { FirstPlanBlock } from '../components/today/FirstPlanBlock';
+import { useFirstPlan } from '../components/today/firstPlan';
 import { FocusFullChoice } from '../components/today/FocusFullChoice';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
@@ -59,6 +61,7 @@ import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyPlanItem, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
+import { guidePath } from '../utils/planChain';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -91,6 +94,11 @@ export function TodayPage() {
   const [newDay, setNewDay] = useState(false);
   const day = useTodayDay(token, date);
   const { plan, groups } = day;
+  // V99 (FR-99-12 to FR-99-15): a person without a dream is welcomed; without a task, shown the next line.
+  const hasTask = Object.values(groups).some((items) => items.some((item) => item.kind === 'TASK')) || plan?.nextDue?.kind === 'TASK';
+  const first = useFirstPlan(token, user?.id, hasTask);
+  const isNew = first.plan.state === 'new';
+  const firstPlanShown = !first.hidden && (isNew || first.plan.state === 'building');
   const followUps = useFollowUps(token);
   const drawer = usePlanRecordDrawer(() => void day.load());
   const [hidden, setHidden] = useState<string[]>(() => hiddenNotices(date));
@@ -205,7 +213,8 @@ export function TodayPage() {
         text: tr(lateItems.length === 1 ? '1 item moved past its date. Sort it now?' : '{n} items moved past their dates. Sort them one at a time?', { n: lateItems.length }),
         actionLabel: tr('Catch up'),
         onAction: () => setCatchingUp(lateItems),
-        primary: true,
+        // V99: the first plan's button is the one primary button while it shows.
+        primary: !firstPlanShown,
         hideLabel: tr('Not now'),
       });
     }
@@ -238,7 +247,7 @@ export function TodayPage() {
       });
     }
     return all.filter((notice) => !hidden.includes(notice.id));
-  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere]);
+  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, firstPlanShown]);
 
   const openItem = useCallback((item: Pick<DailyPlanItem, 'kind' | 'id'>) => {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);
@@ -333,7 +342,7 @@ export function TodayPage() {
   const reminders = plan && token ? (
     <>
       <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
-      <DailyLogTodayCard token={token} visible={shows('DAILY_LOG')} onShown={setDailyLogShown} />
+      <DailyLogTodayCard token={token} visible={shows('DAILY_LOG') && !isNew} onShown={setDailyLogShown} />
     </>
   ) : null;
   const reminderCount = notices.length + (dailyLogShown ? 1 : 0);
@@ -362,25 +371,26 @@ export function TodayPage() {
   ) : null;
 
   return (
-    <PageSection title={t('Today')} subtitle={subtitle} titleActions={plan ? (
+    <PageSection title={t('Today')} subtitle={subtitle} titleActions={plan && !isNew ? (
       <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
         <MoreHorizontal size={ICON_SIZE.nav} />
       </IconButton>
     ) : undefined}>
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
-      {!plan && !day.loadError && <Loading />}
-      {plan && token && (
+      {(!plan || first.plan.state === 'loading') && !day.loadError && <Loading />}
+      {plan && token && first.plan.state !== 'loading' && (
         <Stack spacing={2}>
           {newDay && (
             <Alert severity="info" role="status" onClose={() => setNewDay(false)}>{tr('It is a new day.')}</Alert>
           )}
-          <Box>
+          {!first.hidden && <FirstPlanBlock plan={first.plan} onHide={first.hide} />}
+          {!isNew && <Box>
             <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
               <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>
               {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
             </Box>
-          </Box>
+          </Box>}
 
           {!isPhone && reminders}
 
@@ -388,8 +398,8 @@ export function TodayPage() {
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography id="your-day-heading" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Your day')}</Typography>
-                <Button variant="secondary" startIcon={<Plus size={ICON_SIZE.control} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
-                {aiOn && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
+                {!isNew && <Button variant="secondary" startIcon={<Plus size={ICON_SIZE.control} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>}
+                {aiOn && !isNew && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
               </Box>
               {focusAdd && (
                 <Box sx={{ mt: 1 }}>
@@ -403,7 +413,7 @@ export function TodayPage() {
                   border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)' }}>
                   <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }}>{tr('Plan your day · 1 minute')}</Typography>
                   {/* V71 (FR-71-13): while Catch up is offered it is the one primary button. */}
-                  <Button variant={catchUpOffered ? 'secondary' : 'primary'} onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
+                  <Button variant={catchUpOffered || firstPlanShown ? 'secondary' : 'primary'} onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
                   <Button variant="text" onClick={() => {
                     hidePlanInvite(date);
                     setInviteHidden(true);
@@ -413,7 +423,7 @@ export function TodayPage() {
               {!isPhone && dayExtras}
               {nothingDue ? (
                 <Box sx={{ mt: 1 }} data-testid="today-empty">
-                  <EmptyState>{tr('Nothing is due today.')}</EmptyState>
+                  <EmptyState>{isNew ? tr('Your tasks for the day show here once you have a plan.') : tr('Nothing is due today.')}</EmptyState>
                   {isPhone && reminderFold}
                   {plan.nextDue ? (
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
@@ -425,9 +435,9 @@ export function TodayPage() {
                       )}
                       <Link to="/vision-map">{tr('Open the plan')}</Link>
                     </Stack>
-                  ) : (
+                  ) : !firstPlanShown && (
                     <Typography variant="body2" sx={{ mt: 1 }}>
-                      <Link to="/dreams">{tr('Create your first dream')}</Link>
+                      {isNew ? <Link to={guidePath()}>{tr('Create your first dream')}</Link> : <Link to="/vision-map">{tr('Open the plan')}</Link>}
                     </Typography>
                   )}
                 </Box>
@@ -483,7 +493,7 @@ export function TodayPage() {
             </CardContent>
           </Card>
 
-          {shows('ALSO_TODAY') && <AlsoToday
+          {!isNew && shows('ALSO_TODAY') && <AlsoToday
             followUps={followUpsDue}
             reminders={plan.streamlineReminders ?? []}
             onOpen={(kind, id) => openItem({ kind, id })}
@@ -493,16 +503,16 @@ export function TodayPage() {
             }}
           />}
 
-          {shows('CHECK_IN') && <CheckInBlock token={token} date={date} attitude={plan.attitude}
+          {!isNew && shows('CHECK_IN') && <CheckInBlock token={token} date={date} attitude={plan.attitude}
             onSaved={(saved) => day.setPlan((current) => (current ? { ...current, attitude: saved } : current))} />}
 
-          {(shows('HABITS') || suggestedHabit) && (
+          {((!isNew && shows('HABITS')) || suggestedHabit) && (
             <HabitsBlock token={token} date={date} habits={plan.habits} initialName={suggestedHabit} onChanged={() => void day.load()} />
           )}
 
-          {shows('WEEK') && <WeekStrip week={plan.week ?? []} today={date} />}
+          {!isNew && shows('WEEK') && <WeekStrip week={plan.week ?? []} today={date} />}
 
-          <Card component="section" aria-label={tr('Close the day')} data-testid="close-the-day">
+          {!isNew && <Card component="section" aria-label={tr('Close the day')} data-testid="close-the-day">
             <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="body2" sx={{ flex: 1 }}>
                 {dayClosed ? tr('Day closed.') : tr('Five short questions about today, drafted for you. Under two minutes.')}
@@ -512,7 +522,7 @@ export function TodayPage() {
                 {dayClosed ? tr('Edit') : tr('Close the day')}
               </Button>
             </CardContent>
-          </Card>
+          </Card>}
         </Stack>
       )}
 

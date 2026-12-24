@@ -61,6 +61,7 @@ import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 import { ICON_SIZE } from '../design/sizes';
+import { guidePath } from '../utils/planChain';
 
 /** V16 (TL-FR-01): how one dream is shown. */
 type DreamView = 'tree' | 'timeline';
@@ -504,7 +505,7 @@ export function DreamDetailPage() {
         <EmptyState
           headline={tr('No dreams on the map yet')}
           icon={DreamsIcon}
-          action={<Button type="button" variant="secondary" onClick={() => openNewDream(filterVisionAreaId)}>{tr('Create your first dream')}</Button>}
+          action={<Button type="button" variant="secondary" onClick={() => navigate(guidePath([], filterVisionAreaId ?? ''))}>{tr('Create your first dream')}</Button>}
         >
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}
         </EmptyState>
@@ -727,7 +728,6 @@ export function DreamDetailPage() {
           token={token}
           visionAreas={visionAreas.filter((area) => area.status !== 'ARCHIVED')}
           initialVisionAreaId={newDreamAreaId || undefined}
-          firstDream={dreams.length === 0}
           onClose={() => setNewDreamAreaId(null)}
           onCreated={(created) => {
             showToast(tr('"{title}" is on the map.', { title: created.title }));

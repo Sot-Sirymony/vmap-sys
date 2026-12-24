@@ -16,12 +16,32 @@ const CHANGED = [
   'components/forms/GoalFormFields.tsx',
   'components/forms/StepFormFields.tsx',
   'components/forms/TaskFormFields.tsx',
+  // Phase 3: the first minutes.
+  'components/coaching/QuickCheckCard.tsx',
+  'components/common/ParentFirstDialog.tsx',
+  'components/today/FirstPlanBlock.tsx',
+  'pages/BuildMyPlanPage.tsx',
+  'pages/DreamCoachStartPage.tsx',
+  'pages/DreamsPage.tsx',
+  'pages/GoalsPage.tsx',
+  'pages/PlanBuilderPage.tsx',
+  'pages/StepsPage.tsx',
+  'pages/TasksBoardPage.tsx',
+  'pages/TodayPage.tsx',
+  'pages/VisionAreasPage.tsx',
 ];
+
+/** Words that reach the screen through a table, and the two of S-4 (FR-99-26). */
+const NAMED = ['Your dream', 'Goals', 'Steps', 'Your first task', 'Add goals', 'Add steps', 'Add my first task', 'Read', 'Captured', 'Planned', 'Reflected'];
 
 describe('V99 Khmer entries (NFR-99-06)', () => {
   it.each(CHANGED)('%s has a Khmer entry for every string', (file) => {
     const source = readFileSync(resolve(__dirname, '..', file), 'utf8');
     expect(interfaceText(source).filter((text) => !(text in km))).toEqual([]);
+  });
+
+  it('has the words shown from a table (S-4)', () => {
+    expect(NAMED.filter((text) => !(text in km))).toEqual([]);
   });
 
   it('lists every V99 draft for the Khmer reviewer', () => {

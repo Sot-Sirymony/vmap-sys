@@ -48,6 +48,8 @@ import { useAuth } from '../context/AuthContext';
 import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
+import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
 import { useFormValues } from '../hooks/useFormValues';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
@@ -128,6 +130,7 @@ export function TasksBoardPage() {
   // points at it, so the fix is one click away instead of a memory exercise.
   const [profiles, setProfiles] = useState<IdealPartnerProfile[]>([]);
   const [quickParentId, setQuickParentId] = useState('');
+  const [parents, setParents] = useState<ParentsState>('loading');
   // V99: the fields live in TaskFormFields; the values stay here. FR-22.2: the owner starts as the signed-in user.
   const { values: form, change: changeForm, replace: setForm } = useFormValues<TaskFormValues>({ ...NEW_TASK, owner: user?.fullName ?? '' });
   const [pendingMove, setPendingMove] = useState<{ task: TaskItem; nextStatus: WorkStatus } | null>(null);
@@ -249,6 +252,9 @@ export function TasksBoardPage() {
     setFilterBatch({ dueFrom: localDateIso(today), dueTo: localDateIso(end) });
   }
 
+  // V99 (FR-99-20): Create is never off; what is missing is made first, then the form opens.
+  const parentFirst = useParentFirst('task', parents === 'known' ? { dream: dreams.length, goal: goals.length, step: steps.length } : {});
+
   // Arrived from a step's "Add task" shortcut (or FR-60.2's "turn into a
   // task" from an obstacle's criticism triage): pre-select that step and
   // open the create form, optionally pre-filling the title, then strip the
@@ -271,7 +277,7 @@ export function TasksBoardPage() {
     });
     setAutoOpenCreate(true);
     const next = new URLSearchParams(searchParams);
-    for (const key of ['create', 'parent', 'title', 'description', 'owner', 'dueDate', 'priority']) {
+    for (const key of ['create', 'parent', 'then', 'title', 'description', 'owner', 'dueDate', 'priority']) {
       next.delete(key);
     }
     setSearchParams(next, { replace: true });
@@ -283,13 +289,12 @@ export function TasksBoardPage() {
       return;
     }
     void crud.reload();
-    void listSteps(token).then((stepData) => {
+    const stepsRead = listSteps(token).then((stepData) => {
       setSteps(stepData);
       setForm((current) => ({ ...current, stepId: current.stepId || filterStepId || String(stepData[0]?.id ?? '') }));
       setQuickParentId((current) => current || filterStepId || String(stepData[0]?.id ?? ''));
     });
-    void listGoals(token).then(setGoals);
-    void listDreams(token).then(setDreams);
+    void Promise.all([stepsRead, listGoals(token).then(setGoals), listDreams(token).then(setDreams)]).then(() => setParents('known'), () => setParents('failed'));
     void listVisionAreas(token).then(setVisionAreas);
     void listIdealPartnerProfiles(token).then(setProfiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -746,31 +751,42 @@ export function TasksBoardPage() {
     </>
   );
 
+  const activeFilterCount = [searchTerm, filterOwner, filterPriority, filterLetterRank, filterStatus, filterVisionAreaId, filterDreamId, filterGoalId, filterDueFrom, filterDueTo, filterOverdueOnly, filterFollowUpsOnly].filter(Boolean).length;
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && activeFilterCount === 0;
+
   return (
     <PageSection
       title={tr('Tasks Board')}
       subtitle={tr('Manage executable work by status.')}
-      createAction={{ label: tr('Create task'), onClick: openCreateTask, disabled: steps.length === 0 }}
+      createAction={{ label: tr('Create task'), onClick: openCreateTask }}
       phoneCompact
     >
       {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
       {/* V86 (FR-86-09): on a phone, today's top 3 is on Today only. */}
-      {token && !isPhone && <TopThreeScores token={token} />}
+      {token && !isPhone && !nothingYet && <TopThreeScores token={token} />}
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}
         editTitle="Edit Task"
         form={crud.form}
-        disabled={steps.length === 0}
         autoOpenCreate={autoOpenCreate}
-        creating={createOpen}
+        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
       >
         {formFields}
       </CrudModalForm>
+      {createOpen && parentFirst.missing && (
+        <ParentFirstDialog wanted="task" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
+          setCreateOpen(false);
+          parentFirst.forget();
+        }} />
+      )}
       {energyNudge.dialog}
       {crud.loading && <Loading variant="cards" />}
       <CrudPageErrors crud={crud} />
@@ -784,7 +800,7 @@ export function TasksBoardPage() {
           { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = new Date(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
         ]}
       />
-      <FilterPanel activeCount={[searchTerm, filterOwner, filterPriority, filterLetterRank, filterStatus, filterVisionAreaId, filterDreamId, filterGoalId, filterDueFrom, filterDueTo, filterOverdueOnly, filterFollowUpsOnly].filter(Boolean).length}>
+      <FilterPanel activeCount={activeFilterCount} emptyList={nothingYet}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="tasks" />
         <label>
           {tr('Owner')}
@@ -864,7 +880,7 @@ export function TasksBoardPage() {
             onAdd={handleQuickAdd}
           />
         )}
-        <ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />
+        {(!nothingYet || weekView) && <ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />}
       </div>
       {weekView && token && (
         <WeekPlanView
@@ -887,8 +903,8 @@ export function TasksBoardPage() {
           headline={tr('No tasks yet')}
           icon={TasksIcon}
           action={
-            steps.length === 0 ? (
-              <Button type="button" variant="secondary" onClick={() => navigate('/steps?create=step')}>{tr('Create a step first')}</Button>
+            parentFirst.missing ? (
+              <Button type="button" variant="secondary" onClick={parentFirst.goToMissing}>{parentFirstLabel(parentFirst.missing)}</Button>
             ) : (
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first task')}</Button>
             )
@@ -897,6 +913,7 @@ export function TasksBoardPage() {
           {tr('Tasks are the small executable actions that move a step forward — each with an owner, due date, and priority.')}
         </EmptyState>
       ) : null}
+      {nothingYet && !weekView && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {!weekView && crud.items.length > 0 && (viewMode === 'list' ? (
         <Card className="tasks-list-card">
           <CardContent>

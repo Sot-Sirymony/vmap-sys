@@ -36,6 +36,8 @@ import { VisionAreaPhoneCard } from '../components/vision-areas/VisionAreaPhoneC
 import { useAuth } from '../context/AuthContext';
 import { knownNumbers, useAreaNumbers } from '../hooks/useAreaNumbers';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst } from '../hooks/useParentFirst';
+import { thenFrom } from '../utils/planChain';
 import { useStoredState } from '../hooks/useStoredState';
 import { useUrlFilter, useUrlFilterBatch, useUrlFlag } from '../hooks/useUrlFilter';
 import type { LifecycleStatus, Priority, VisionArea, VisionAreaRequest } from '../types/vision';
@@ -86,6 +88,8 @@ export function VisionAreasPage() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  // V99 (FR-99-22): after the area that a dream was waiting for, the dream's form opens.
+  const parentFirst = useParentFirst('area', {});
 
   // The step-by-step guide is for first-timers only — once someone already
   // has a vision area, they know the drill and the flat form is faster.
@@ -105,9 +109,14 @@ export function VisionAreasPage() {
     if (searchParams.get('create') !== 'area' || crud.loading) {
       return;
     }
-    openCreateFlow();
+    if (thenFrom(searchParams).length > 0) {
+      setFlatCreateOpen(true);
+    } else {
+      openCreateFlow();
+    }
     const next = new URLSearchParams(searchParams);
     next.delete('create');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
@@ -249,6 +258,8 @@ export function VisionAreasPage() {
 
   const activeFilters = [searchTerm, filterPriority, filterLetterRank, filterStatus, filterOverdue, filterEmpty].filter(Boolean).length;
   const hasFilters = activeFilters > 0;
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !hasFilters;
   // "Nothing matches" would be a guess while the numbers these filters need are on their way.
   const waitingForNumbers = (filterOverdue || filterEmpty) && areaNumbers.loading && filteredAreas.length === 0;
 
@@ -366,6 +377,8 @@ export function VisionAreasPage() {
         form={crud.form}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
@@ -396,7 +409,7 @@ export function VisionAreasPage() {
           { key: 'completed', label: 'completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
         ]}
       />
-      <FilterPanel activeCount={activeFilters}>
+      <FilterPanel activeCount={activeFilters} emptyList={nothingYet}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel={tr('vision areas')} />
         <FilterSelect
           label={tr('Priority')}
@@ -432,11 +445,13 @@ export function VisionAreasPage() {
         </label>
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} />
-      </div>
+      {!nothingYet && (
+        <div className="view-toggle-row">
+          <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} />
+        </div>
+      )}
       {areaNumbers.failed && crud.items.length > 0 && <AreaNumbersError onRetry={() => void areaNumbers.retry()} />}
-      {!crud.loading && crud.items.length === 0 && !hasFilters ? (
+      {nothingYet ? (
         <EmptyState
           headline={tr('No vision areas yet')}
           icon={VisionAreasIcon}
@@ -517,6 +532,7 @@ export function VisionAreasPage() {
         />
         </>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
     </PageSection>
   );
 }

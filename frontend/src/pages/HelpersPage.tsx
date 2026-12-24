@@ -520,7 +520,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <FilterPanel activeCount={activeFilters - (filters.search ? 1 : 0) + (category ? 1 : 0)}
+      <FilterPanel activeCount={activeFilters - (filters.search ? 1 : 0) + (category ? 1 : 0)} emptyList={showFirstRun && !category}
         lead={<SearchBar value={filters.search} onChange={setFilter('search')} entityLabel="helpers" />}>
         {/* D-38.1-3: the nine categories with their counts; the choice stays in the address as ?category=. */}
         {!obstacleId && (
@@ -535,14 +535,16 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           options={[{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }]} />
         {!obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
       </FilterPanel>
-      <div className="view-toggle-row">
-        <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
-          onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
-          <ToggleButton value="table">{tr('Table')}</ToggleButton>
-          <ToggleButton value="list">{tr('List')}</ToggleButton>
-        </ToggleButtonGroup>
-        {view === 'table' && <ColumnsChooser options={optionalColumns} shown={shownColumns} onChange={setShownColumns} />}
-      </div>
+      {!showFirstRun && (
+        <div className="view-toggle-row">
+          <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
+            onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
+            <ToggleButton value="table">{tr('Table')}</ToggleButton>
+            <ToggleButton value="list">{tr('List')}</ToggleButton>
+          </ToggleButtonGroup>
+          {view === 'table' && <ColumnsChooser options={optionalColumns} shown={shownColumns} onChange={setShownColumns} />}
+        </div>
+      )}
       {showFirstRun && (
         <EmptyState
           headline={obstacleId ? tr('This obstacle has no helpers yet.') : tr('No helpers yet')}
@@ -552,6 +554,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           {tr('No helpers here yet. Add one, or add them from an obstacle.')}
         </EmptyState>
       )}
+      {showFirstRun && !category && !obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
       {!showFirstRun && shown && view === 'list' && shown.length === 0 && (
         <EmptyState>{tr('No helpers match these filters.')}</EmptyState>
       )}

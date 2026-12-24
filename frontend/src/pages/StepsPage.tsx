@@ -44,6 +44,8 @@ import { useAuth } from '../context/AuthContext';
 import Chip from '@mui/material/Chip';
 import { StepPathDialog } from '../components/growth/StepPathDialog';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
+import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
 import { useFormValues } from '../hooks/useFormValues';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
@@ -107,6 +109,7 @@ export function StepsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
+  const [parents, setParents] = useState<ParentsState>('loading');
   const [createOpen, setCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-steps', 'list');
   // Ideal partner profiles (FR-15.1): one per step, edited in a small modal.
@@ -122,6 +125,9 @@ export function StepsPage() {
   // a complementary-partner suggestion in the Ideal Partner Profile modal.
   const [myWorkStyleDominant, setMyWorkStyleDominant] = useState<WorkStyleArchetype | null>(null);
 
+  // V99 (FR-99-20): Create is never off; what is missing is made first, then the form opens.
+  const parentFirst = useParentFirst('step', parents === 'known' ? { dream: dreams.length, goal: goals.length } : {});
+
   // Arrived from a goal's "Add step" shortcut: pre-select that goal and open the
   // create form, then strip the params so a refresh doesn't reopen it.
   useEffect(() => {
@@ -136,6 +142,7 @@ export function StepsPage() {
     const next = new URLSearchParams(searchParams);
     next.delete('create');
     next.delete('parent');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -154,7 +161,7 @@ export function StepsPage() {
         setForm((current) => ({ ...current, goalId: current.goalId || String(goalData[0]?.id ?? '') }));
         setQuickParentId((current) => current || String(goalData[0]?.id ?? ''));
       },
-    );
+    ).then(() => setParents('known'), () => setParents('failed'));
     void listIdealPartnerProfiles(token).then(setProfiles);
     void getWorkStyleProfile(token).then((profile) => setMyWorkStyleDominant(profile.dominant));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -558,11 +565,15 @@ export function StepsPage() {
     },
   ];
 
+  const activeFilterCount = [searchTerm, filterVisionAreaId, filterGoalId, filterStatus, filterPriority, filterOverdueOnly, filterComplexOnly].filter(Boolean).length;
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && activeFilterCount === 0;
+
   return (
     <PageSection
       title={tr('Steps')}
       subtitle={tr('Break goals into ordered action stages.')}
-      createAction={{ label: tr('Create step'), onClick: openCreateStep, disabled: goals.length === 0 }}
+      createAction={{ label: tr('Create step'), onClick: openCreateStep }}
       phoneCompact
     >
       <CrudModalForm
@@ -570,16 +581,23 @@ export function StepsPage() {
         createLabel={tr('Create step')}
         editTitle="Edit Step"
         form={crud.form}
-        disabled={goals.length === 0}
         autoOpenCreate={autoOpenCreate}
-        creating={createOpen}
+        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
       >
         <StepFormFields values={form} change={changeForm} goals={goals} />
       </CrudModalForm>
+      {createOpen && parentFirst.missing && (
+        <ParentFirstDialog wanted="step" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
+          setCreateOpen(false);
+          parentFirst.forget();
+        }} />
+      )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <SummaryStrip
@@ -590,7 +608,7 @@ export function StepsPage() {
           { key: 'completed', label: 'completed', count: crud.items.filter((step) => step.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED') },
         ]}
       />
-      <FilterPanel activeCount={[searchTerm, filterVisionAreaId, filterGoalId, filterStatus, filterPriority, filterOverdueOnly, filterComplexOnly].filter(Boolean).length}>
+      <FilterPanel activeCount={activeFilterCount} emptyList={nothingYet}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="steps" />
         <FilterSelect
           label={tr('Vision Area')}
@@ -626,9 +644,11 @@ export function StepsPage() {
         </label>
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} />
-      </div>
+      {!nothingYet && (
+        <div className="view-toggle-row">
+          <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} />
+        </div>
+      )}
       {crud.items.length > 0 && goals.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Goal')}
@@ -645,8 +665,8 @@ export function StepsPage() {
           headline={tr('No steps yet')}
           icon={StepsIcon}
           action={
-            goals.length === 0 ? (
-              <Button type="button" variant="secondary" onClick={() => navigate('/goals?create=goal')}>{tr('Create a goal first')}</Button>
+            parentFirst.missing ? (
+              <Button type="button" variant="secondary" onClick={parentFirst.goToMissing}>{parentFirstLabel(parentFirst.missing)}</Button>
             ) : (
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first step')}</Button>
             )
@@ -655,6 +675,7 @@ export function StepsPage() {
           {tr('Steps are the action stages of a goal. Mark a step complex to break it into tasks.')}
         </EmptyState>
       ) : null}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
           boardKey="steps"

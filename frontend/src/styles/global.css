@@ -6903,6 +6903,33 @@ body:has(.dream-coach-fab) .page-shell {
   }
 }
 
+/* V99 (FR-99-26, S-1): the assistant's round button has its own column beside
+   Build my plan, so it never lies on Next. On a phone it is in the top bar. */
+@media (min-width: 600px) {
+  body:has(.dream-coach-fab) .plan-builder-body {
+    padding-right: 72px;
+  }
+}
+
+/* V99 (FR-99-12, FR-99-14): the welcome and Your first plan on Today. */
+.first-plan-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 24px;
+  font-size: var(--font-body);
+  list-style: decimal;
+}
+
+.first-plan-steps--ticks {
+  padding-left: 0;
+  list-style: none;
+}
+
+.first-plan-done {
+  color: var(--hint);
+}
+
 /* V80 (FR-80-01): one line to add an obstacle, above the list. */
 .obstacle-quick-add {
   display: flex;

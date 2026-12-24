@@ -49,6 +49,8 @@ import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
+import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
 import { useFormValues } from '../hooks/useFormValues';
 import { useStoredState } from '../hooks/useStoredState';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
@@ -96,6 +98,7 @@ export function GoalsPage() {
   const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
   const [dreams, setDreams] = useState<Dream[]>([]);
+  const [parents, setParents] = useState<ParentsState>('loading');
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   // Count of live steps per goal, for the Steps column.
   const [goalBlockers, setGoalBlockers] = useState<Map<number, BlockerCount>>(new Map());
@@ -129,6 +132,9 @@ export function GoalsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
 
+  // V99 (FR-99-20): Create is never off; what is missing is made first, then the form opens.
+  const parentFirst = useParentFirst('goal', parents === 'known' ? { dream: dreams.length } : {});
+
   // Arrived from a dream's "Add goal" shortcut: pre-select that dream and open
   // the create form. The create params are then stripped so a refresh or back
   // doesn't reopen an empty form. Runs once on mount.
@@ -144,6 +150,7 @@ export function GoalsPage() {
     const next = new URLSearchParams(searchParams);
     next.delete('create');
     next.delete('parent');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -158,7 +165,7 @@ export function GoalsPage() {
       setVisionAreas(areaData);
       setForm((current) => ({ ...current, dreamId: current.dreamId || String(dreamData[0]?.id ?? '') }));
       setQuickParentId((current) => current || String(dreamData[0]?.id ?? ''));
-    });
+    }).then(() => setParents('known'), () => setParents('failed'));
     void listSteps(token).then((steps) => {
       const counts = new Map<number, number>();
       const done = new Map<number, number>();
@@ -563,11 +570,15 @@ export function GoalsPage() {
     },
   ];
 
+  const activeFilterCount = [searchTerm, filterVisionAreaId, filterDreamId, filterStatus, filterPriority, filterLetterRank, filterOverdueOnly, filterMoonshotOnly, filterTargetFrom, filterTargetTo].filter(Boolean).length;
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && activeFilterCount === 0;
+
   return (
     <PageSection
       title={tr('Goals')}
       subtitle={tr('Define specific results for each dream.')}
-      createAction={{ label: tr('Create goal'), onClick: openCreateGoal, disabled: dreams.length === 0 }}
+      createAction={{ label: tr('Create goal'), onClick: openCreateGoal }}
       phoneCompact
     >
       <CrudModalForm
@@ -575,16 +586,23 @@ export function GoalsPage() {
         createLabel={tr('Create goal')}
         editTitle="Edit Goal"
         form={crud.form}
-        disabled={dreams.length === 0}
         autoOpenCreate={autoOpenCreate}
-        creating={createOpen}
+        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
       >
         <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
       </CrudModalForm>
+      {createOpen && parentFirst.missing && (
+        <ParentFirstDialog wanted="goal" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
+          setCreateOpen(false);
+          parentFirst.forget();
+        }} />
+      )}
       {synergyGoal && token && (
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
       )}
@@ -598,7 +616,7 @@ export function GoalsPage() {
           { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED') },
         ]}
       />
-      <FilterPanel activeCount={[searchTerm, filterVisionAreaId, filterDreamId, filterStatus, filterPriority, filterLetterRank, filterOverdueOnly, filterMoonshotOnly, filterTargetFrom, filterTargetTo].filter(Boolean).length}>
+      <FilterPanel activeCount={activeFilterCount} emptyList={nothingYet}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="goals" />
         <FilterSelect
           label={tr('Vision Area')}
@@ -650,9 +668,11 @@ export function GoalsPage() {
         </label>
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
-      </div>
+      {!nothingYet && (
+        <div className="view-toggle-row">
+          <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
+        </div>
+      )}
       {crud.items.length > 0 && dreams.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Dream')}
@@ -668,8 +688,8 @@ export function GoalsPage() {
           headline={tr('No goals yet')}
           icon={GoalsIcon}
           action={
-            dreams.length === 0 ? (
-              <Button type="button" variant="secondary" onClick={() => navigate('/dreams?create=dream')}>{tr('Create a dream first')}</Button>
+            parentFirst.missing ? (
+              <Button type="button" variant="secondary" onClick={parentFirst.goToMissing}>{parentFirstLabel(parentFirst.missing)}</Button>
             ) : (
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first goal')}</Button>
             )
@@ -678,6 +698,7 @@ export function GoalsPage() {
           {tr('Goals are the major results that make a dream real. Each goal breaks down into steps and tasks.')}
         </EmptyState>
       ) : null}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
           boardKey="goals"

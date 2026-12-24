@@ -428,6 +428,8 @@ export function ObstaclesPage() {
   const hasFilters = Boolean(
     searchTerm || filterObstacleType || filterSeverity || filterLetterRank || filterStatus || filterDreamId || filterGoalId || filterPlacement,
   );
+  // V99 (FR-99-23): with nothing to filter, the explanation comes first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !hasFilters && !filterNextAction;
   const unplacedCount = crud.items.filter(needsPlacing).length;
   // FR-57.4-style: only letters actually in use are offered.
   const letterRankOptions = letterRankFilterOptions(crud.items);
@@ -547,6 +549,7 @@ export function ObstaclesPage() {
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
       <FilterPanel activeCount={[filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length + (crud.showArchived ? 1 : 0)}
+        emptyList={nothingYet}
         lead={<SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />}
         tail={(
           <div className="view-toggle-row">
@@ -567,7 +570,7 @@ export function ObstaclesPage() {
           options={[{ value: 'none', label: tr('No next action') }]} />
         <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
       </FilterPanel>
-      {viewMode === 'board' && (
+      {viewMode === 'board' && !nothingYet && (
         <StatusBoard
           boardKey="obstacles"
           items={filteredObstacles}
@@ -588,7 +591,7 @@ export function ObstaclesPage() {
           cardActions={(obstacle) => renderObstacleActions(obstacle)}
         />
       )}
-      {viewMode === 'list' && (
+      {(viewMode === 'list' || nothingYet) && (
       <Card className="wide-title-table wide-title-table--shared">
         <CardContent sx={{ pt: 0 }}>
         <DataTable
@@ -622,6 +625,7 @@ export function ObstaclesPage() {
         </CardContent>
       </Card>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V78 (FR-78-05): the sort-order helper sits under the list, so the list starts higher. */}
       {token && <ObstaclePriorityCard token={token} />}
       {drawer.drawer}

@@ -19,6 +19,8 @@ type FilterPanelProps = {
   lead?: ReactNode;
   /** V78 (FR-78-05): view controls that share the search row, so the list starts higher. */
   tail?: ReactNode;
+  /** V99 (FR-99-23): the list is empty and nothing filters it, so there is nothing to choose. */
+  emptyList?: boolean;
 };
 
 /**
@@ -28,10 +30,11 @@ type FilterPanelProps = {
  * is what a phone shows above the fold. The toggle is display:none on
  * desktop, which is also what keeps the open/closed state harmless there.
  */
-export function FilterPanel({ children, activeCount = 0, lead, tail }: FilterPanelProps) {
+export function FilterPanel({ children, activeCount = 0, lead, tail, emptyList = false }: FilterPanelProps) {
   // FR-70-06: a compact panel starts open when a filter is already narrowing the list.
   const [open, setOpen] = useState(Boolean(lead) && activeCount > 0);
   const contentId = useId();
+  if (emptyList) return null;
 
   const toggle = (
       <ButtonBase
