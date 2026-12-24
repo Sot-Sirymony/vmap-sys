@@ -23,6 +23,8 @@ for (const size of SIZES) {
     await page.goto('/login');
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
     await expect(page).toHaveURL(/\/sign-in\/email$/);
+    // The address changes before the page does, and Sign In has an "Email address" box too.
+    await expect(page.getByRole('heading', { name: 'Sign in by email' })).toBeVisible();
     await page.getByLabel('Email address').fill('someone@example.com');
     await page.keyboard.press('Enter');
     await expect(page.getByText(ON_ITS_WAY)).toBeVisible();
