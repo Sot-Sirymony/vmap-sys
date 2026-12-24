@@ -38,6 +38,24 @@ endpoint, no new library.
 
 ---
 
+## 97.0.0 — Wider titles in the Obstacles table (built and verified; UAT to do)
+
+Implements [BRD 97.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v97.0.0.md) with option A of D-97-1 to D-97-4, the recommended options, built under
+the go-ahead of 24 Dec 2026 to implement all phases. Frontend only: no migration, no new endpoint, no new library, no new text on
+the screen.
+
+- **Title column (FR-97-01 to FR-97-05):** at least 320 px and never cut, from the V96 style. Unlike V96 it shares the free space with
+  the other columns, so Where and Next action get room too. At 1,280 px: 320 px instead of 104, a title of 219 characters takes 5
+  lines instead of 23, and the tallest row is 158 px instead of 492. At 1,920 px the title has 719 px.
+- **Action column (FR-97-06 to FR-97-11):** the next step on the first line, the help icon and the menu together below it; 141 px
+  instead of 243, at most 160. A long helper name continues inside the button, whose corners stay clear of the text. A resolved
+  obstacle shows its icons on the first line.
+- At 1,280 px the table is 987 px wide (980 before), and 1,336 px with all ten columns (1,408 before).
+- Unchanged (FR-97-12 to FR-97-14): the Board view, the phone cards, and all other tables.
+- Tests: `pages/obstacleTitleColumn.test.tsx`, `e2e/obstacleTitleV97.e2e.ts`; `docs/UAT_V97.md`.
+
+---
+
 ## 96.0.0 — Wider titles in the dream, goal and step tables (built and verified; UAT to do)
 
 Implements [BRD 96.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v96.0.0.md) on the answers to D-96-1 to D-96-5 (all option A). Frontend only: no migration, no new endpoint, no

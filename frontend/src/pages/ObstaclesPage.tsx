@@ -352,6 +352,24 @@ export function ObstaclesPage() {
     return (
       <>
       {renderNextStep(obstacle)}
+      {renderObstacleIcons(obstacle)}
+      </>
+    );
+  }
+
+  /** V97 (FR-97-08): in the table the two icons stay together, on the line below the next step. */
+  function renderObstacleRowActions(obstacle: Obstacle) {
+    return (
+      <>
+      {renderNextStep(obstacle)}
+      <div className="row-action-icons">{renderObstacleIcons(obstacle)}</div>
+      </>
+    );
+  }
+
+  function renderObstacleIcons(obstacle: Obstacle) {
+    return (
+      <>
       <HelpWithThis compact area="item" itemId={obstacle.id} title={obstacle.title} />
       {renderObstacleMenu(obstacle)}
       </>
@@ -417,7 +435,7 @@ export function ObstaclesPage() {
   // FR-70-10: an open obstacle with no helpers points to the helpers already kept for its kind.
   const fitsFor = (obstacle: Obstacle) => (isOpenObstacle(obstacle) && !obstacle.archived
     ? helpers.filter((helper) => !helper.archived && helper.category === obstacle.obstacleType).length : 0);
-  const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleActions,
+  const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleRowActions,
     fitsFor, onFindHelp: (obstacle) => setGetHelp({ obstacle }) });
 
   // V15 (AH-FR-05, AH-FR-06): while the form is open, the assistant reads it as typed and a card fills one field.
@@ -571,7 +589,7 @@ export function ObstaclesPage() {
         />
       )}
       {viewMode === 'list' && (
-      <Card>
+      <Card className="wide-title-table wide-title-table--shared">
         <CardContent sx={{ pt: 0 }}>
         <DataTable
           rows={filteredObstacles}
