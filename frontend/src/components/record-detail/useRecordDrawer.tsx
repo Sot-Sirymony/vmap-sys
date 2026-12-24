@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import Drawer from '@mui/material/Drawer';
 import { useAuth } from '../../context/AuthContext';
+import { PartErrorBoundary } from '../common/PartErrorBoundary';
 import { RecordDetail, type RecordKind } from './RecordDetail';
 
 /**
@@ -39,7 +40,9 @@ export function useRecordDrawer(kind: RecordKind, onChanged?: () => void) {
       onClose={close}
       slotProps={{ paper: { className: 'record-drawer', role: 'dialog', 'aria-modal': true } as object }}
     >
+      <PartErrorBoundary>
       <RecordDetail kind={kind} id={openId} token={token} userName={user?.fullName} variant="drawer" onClose={close} onChanged={onChanged} />
+      </PartErrorBoundary>
     </Drawer>
   ) : null;
 

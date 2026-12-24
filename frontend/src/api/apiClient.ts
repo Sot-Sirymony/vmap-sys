@@ -1,4 +1,6 @@
 import { tr } from '../i18n/translate';
+import { whileWriting } from '../utils/unsavedWork';
+
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api';
 
 type RequestOptions = RequestInit & {
@@ -202,7 +204,8 @@ export async function apiClient<T>(path: string, options: RequestOptions = {}): 
   }
 
   try {
-    return await sendRequest<T>(path, options);
+    // V100 (BR-100-2): VMS does not reload by itself while something is being saved.
+    return await whileWriting(() => sendRequest<T>(path, options));
   } finally {
     // Anything that is not a GET may have changed what the GETs would return,
     // and a write that failed part-way may have changed some of it. Clearing
