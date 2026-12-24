@@ -44,7 +44,8 @@ off, so nothing changes for anyone until an Admin turns email sign-in on.**
 
 Implements phases 2, 3, 5 and 6 of [BRD 92.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v92.0.0.md) on the
 answers to D-92-1 to D-92-9 (the recommended option each time); the differences are in the BRD's build note. No new
-library. Migration `V176`. Both switches are off after the release, and each person's choice is off.
+library. Migration `V178` (first merged as `V176`; renumbered because V93's `V177` was deployed first and Flyway refuses a
+lower number that arrives late). Both switches are off after the release, and each person's choice is off.
 
 - **Phase 2, switches and consent (FR-92-01 to FR-92-19, FR-92-26):** two Admin switches and "Only record" / "Ask to
   verify" on **Security access**, each change with a reason and "Verify it's you". Each person agrees on **Settings →
