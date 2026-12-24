@@ -1,10 +1,14 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/layout/AppLayout';
+import { lazyPart } from './components/common/lazyPart';
 import { Loading } from './components/common/Loading';
+import { PageErrorBoundary } from './components/common/PageErrorBoundary';
 import { LanguageSync } from './components/layout/LanguageSync';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { StartOnToday } from './components/today/StartOnToday';
+import { useFailureCare } from './hooks/useFailureCare';
+import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -12,92 +16,96 @@ import { RegisterPage } from './pages/RegisterPage';
 // navigation, instead of everything shipping in one bundle. This is what keeps
 // Recharts (used only by the dashboard) out of the initial download — the login
 // screen no longer pays to download the charting library. The pages use named
-// exports, so each import maps its name onto the default lazy() expects.
-const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
-const RecordDetailPage = lazy(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
-const TodayPage = lazy(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
-const JournalPage = lazy(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
-const StrengthsPage = lazy(() => import('./pages/StrengthsPage').then((m) => ({ default: m.StrengthsPage })));
-const AssessmentPage = lazy(() => import('./pages/AssessmentPage').then((m) => ({ default: m.AssessmentPage })));
-const ModulesPage = lazy(() => import('./pages/ModulesPage').then((m) => ({ default: m.ModulesPage })));
-const ModuleDetailPage = lazy(() => import('./pages/ModuleDetailPage').then((m) => ({ default: m.ModuleDetailPage })));
-const PlanPage = lazy(() => import('./pages/PlanPage').then((m) => ({ default: m.PlanPage })));
-const AccountSettingsPage = lazy(() => import('./pages/AccountSettingsPage').then((m) => ({ default: m.AccountSettingsPage })));
-const ModuleContentPage = lazy(() => import('./pages/ModuleContentPage').then((m) => ({ default: m.ModuleContentPage })));
-const CoachPage = lazy(() => import('./pages/CoachPage').then((m) => ({ default: m.CoachPage })));
-const CoachParticipantPage = lazy(() => import('./pages/CoachParticipantPage').then((m) => ({ default: m.CoachParticipantPage })));
-const CoachSharedReportPage = lazy(() => import('./pages/CoachSharedReportPage').then((m) => ({ default: m.CoachSharedReportPage })));
-const CohortsPage = lazy(() => import('./pages/CohortsPage').then((m) => ({ default: m.CohortsPage })));
-const GrowthMetricsPage = lazy(() => import('./pages/GrowthMetricsPage').then((m) => ({ default: m.GrowthMetricsPage })));
-const SecurityLogPage = lazy(() => import('./pages/SecurityLogPage').then((m) => ({ default: m.SecurityLogPage })));
-const InterfaceTextPage = lazy(() => import('./pages/InterfaceTextPage').then((m) => ({ default: m.InterfaceTextPage })));
-const UndatedStepsPage = lazy(() => import('./pages/UndatedStepsPage').then((m) => ({ default: m.UndatedStepsPage })));
-const VisionAreasPage = lazy(() => import('./pages/VisionAreasPage').then((m) => ({ default: m.VisionAreasPage })));
-const DreamsPage = lazy(() => import('./pages/DreamsPage').then((m) => ({ default: m.DreamsPage })));
-const PlanBuilderPage = lazy(() => import('./pages/PlanBuilderPage').then((m) => ({ default: m.PlanBuilderPage })));
-const DreamCoachStartPage = lazy(() => import('./pages/DreamCoachStartPage').then((m) => ({ default: m.DreamCoachStartPage })));
-const DreamDetailPage = lazy(() => import('./pages/DreamDetailPage').then((m) => ({ default: m.DreamDetailPage })));
-const VisionTimelinePage = lazy(() => import('./pages/VisionTimelinePage').then((m) => ({ default: m.VisionTimelinePage })));
+// exports, so each import maps its name onto the default lazy() expects. V100: lazyPart()
+// is lazy() that can load a file again after a failure.
+const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
+const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
+const JournalPage = lazyPart(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
+const StrengthsPage = lazyPart(() => import('./pages/StrengthsPage').then((m) => ({ default: m.StrengthsPage })));
+const AssessmentPage = lazyPart(() => import('./pages/AssessmentPage').then((m) => ({ default: m.AssessmentPage })));
+const ModulesPage = lazyPart(() => import('./pages/ModulesPage').then((m) => ({ default: m.ModulesPage })));
+const ModuleDetailPage = lazyPart(() => import('./pages/ModuleDetailPage').then((m) => ({ default: m.ModuleDetailPage })));
+const PlanPage = lazyPart(() => import('./pages/PlanPage').then((m) => ({ default: m.PlanPage })));
+const AccountSettingsPage = lazyPart(() => import('./pages/AccountSettingsPage').then((m) => ({ default: m.AccountSettingsPage })));
+const ModuleContentPage = lazyPart(() => import('./pages/ModuleContentPage').then((m) => ({ default: m.ModuleContentPage })));
+const CoachPage = lazyPart(() => import('./pages/CoachPage').then((m) => ({ default: m.CoachPage })));
+const CoachParticipantPage = lazyPart(() => import('./pages/CoachParticipantPage').then((m) => ({ default: m.CoachParticipantPage })));
+const CoachSharedReportPage = lazyPart(() => import('./pages/CoachSharedReportPage').then((m) => ({ default: m.CoachSharedReportPage })));
+const CohortsPage = lazyPart(() => import('./pages/CohortsPage').then((m) => ({ default: m.CohortsPage })));
+const GrowthMetricsPage = lazyPart(() => import('./pages/GrowthMetricsPage').then((m) => ({ default: m.GrowthMetricsPage })));
+const SecurityLogPage = lazyPart(() => import('./pages/SecurityLogPage').then((m) => ({ default: m.SecurityLogPage })));
+const InterfaceTextPage = lazyPart(() => import('./pages/InterfaceTextPage').then((m) => ({ default: m.InterfaceTextPage })));
+const UndatedStepsPage = lazyPart(() => import('./pages/UndatedStepsPage').then((m) => ({ default: m.UndatedStepsPage })));
+const VisionAreasPage = lazyPart(() => import('./pages/VisionAreasPage').then((m) => ({ default: m.VisionAreasPage })));
+const DreamsPage = lazyPart(() => import('./pages/DreamsPage').then((m) => ({ default: m.DreamsPage })));
+const PlanBuilderPage = lazyPart(() => import('./pages/PlanBuilderPage').then((m) => ({ default: m.PlanBuilderPage })));
+const DreamCoachStartPage = lazyPart(() => import('./pages/DreamCoachStartPage').then((m) => ({ default: m.DreamCoachStartPage })));
+const DreamDetailPage = lazyPart(() => import('./pages/DreamDetailPage').then((m) => ({ default: m.DreamDetailPage })));
+const VisionTimelinePage = lazyPart(() => import('./pages/VisionTimelinePage').then((m) => ({ default: m.VisionTimelinePage })));
 // V18 (BRD 18.0.0): the Management Report under the Vision Map.
-const ManagementReportPage = lazy(() => import('./pages/ManagementReportPage').then((m) => ({ default: m.ManagementReportPage })));
-const SavedReportsPage = lazy(() => import('./pages/SavedReportsPage').then((m) => ({ default: m.SavedReportsPage })));
-const SavedReportPage = lazy(() => import('./pages/SavedReportPage').then((m) => ({ default: m.SavedReportPage })));
-const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
-const StepsPage = lazy(() => import('./pages/StepsPage').then((m) => ({ default: m.StepsPage })));
-const TasksBoardPage = lazy(() => import('./pages/TasksBoardPage').then((m) => ({ default: m.TasksBoardPage })));
+const ManagementReportPage = lazyPart(() => import('./pages/ManagementReportPage').then((m) => ({ default: m.ManagementReportPage })));
+const SavedReportsPage = lazyPart(() => import('./pages/SavedReportsPage').then((m) => ({ default: m.SavedReportsPage })));
+const SavedReportPage = lazyPart(() => import('./pages/SavedReportPage').then((m) => ({ default: m.SavedReportPage })));
+const GoalsPage = lazyPart(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
+const StepsPage = lazyPart(() => import('./pages/StepsPage').then((m) => ({ default: m.StepsPage })));
+const TasksBoardPage = lazyPart(() => import('./pages/TasksBoardPage').then((m) => ({ default: m.TasksBoardPage })));
 // V80 (FR-80-11, FR-80-13): /partners and /helpers are the two sections of Who can help.
-const WhoCanHelpPage = lazy(() => import('./pages/WhoCanHelpPage').then((m) => ({ default: m.WhoCanHelpPage })));
-const HelpersCategoryRedirect = lazy(() => import('./pages/HelpersPage').then((m) => ({ default: m.HelpersCategoryRedirect })));
-const PartnerDetailPage = lazy(() => import('./pages/PartnerDetailPage').then((m) => ({ default: m.PartnerDetailPage })));
-const WorkStylePage = lazy(() => import('./pages/WorkStylePage').then((m) => ({ default: m.WorkStylePage })));
-const ObstaclesPage = lazy(() => import('./pages/ObstaclesPage').then((m) => ({ default: m.ObstaclesPage })));
-const CommunicationBuilderPage = lazy(() => import('./pages/CommunicationBuilderPage').then((m) => ({ default: m.CommunicationBuilderPage })));
-const ReviewsPage = lazy(() => import('./pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage })));
-const ReviewsHistoryPage = lazy(() => import('./pages/ReviewsHistoryPage').then((m) => ({ default: m.ReviewsHistoryPage })));
-const StreamlineListPage = lazy(() => import('./pages/StreamlineListPage').then((m) => ({ default: m.StreamlineListPage })));
-const StreamlineStartPage = lazy(() => import('./pages/StreamlineListPage').then((m) => ({ default: m.StreamlineStartPage })));
-const StreamlineReviewPage = lazy(() => import('./pages/StreamlineReviewPage').then((m) => ({ default: m.StreamlineReviewPage })));
-const InsightsPage = lazy(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
-const IssueReportsPage = lazy(() => import('./pages/IssueReportsPage').then((m) => ({ default: m.IssueReportsPage })));
-const ImportExportPage = lazy(() => import('./pages/ImportExportPage').then((m) => ({ default: m.ImportExportPage })));
-const AppearanceSettingsPage = lazy(() => import('./pages/AppearanceSettingsPage').then((m) => ({ default: m.AppearanceSettingsPage })));
-const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
-const OAuthGoogleStartPage = lazy(() => import('./pages/OAuthGoogleStartPage').then((m) => ({ default: m.OAuthGoogleStartPage })));
-const OAuthGoogleErrorPage = lazy(() => import('./pages/OAuthGoogleErrorPage').then((m) => ({ default: m.OAuthGoogleErrorPage })));
-const OAuthGoogleCallbackPage = lazy(() => import('./pages/OAuthGoogleCallbackPage').then((m) => ({ default: m.OAuthGoogleCallbackPage })));
-const TwoFactorChallengePage = lazy(() => import('./pages/TwoFactorChallengePage').then((m) => ({ default: m.TwoFactorChallengePage })));
-const EmailFirstQuestionPage = lazy(() => import('./pages/EmailFirstQuestionPage').then((m) => ({ default: m.EmailFirstQuestionPage })));
-const EmailSignInPage = lazy(() => import('./pages/EmailSignInPage').then((m) => ({ default: m.EmailSignInPage })));
-const EmailSignInLinkPage = lazy(() => import('./pages/EmailSignInLinkPage').then((m) => ({ default: m.EmailSignInLinkPage })));
-const AccountLinkingPage = lazy(() => import('./pages/AccountLinkingPage').then((m) => ({ default: m.AccountLinkingPage })));
-const DreamCoachPage = lazy(() => import('./pages/DreamCoachPage').then((m) => ({ default: m.DreamCoachPage })));
-const AiSettingsPage = lazy(() => import('./pages/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
-const SharedPlanPage = lazy(() => import('./pages/SharedPlanPage').then((m) => ({ default: m.SharedPlanPage })));
-const SharedReportPage = lazy(() => import('./pages/SharedReportPage').then((m) => ({ default: m.SharedReportPage })));
-const ReminderLinkPage = lazy(() => import('./pages/ReminderLinkPage').then((m) => ({ default: m.ReminderLinkPage })));
-const TwoFactorAdminPage = lazy(() => import('./pages/TwoFactorAdminPage').then((m) => ({ default: m.TwoFactorAdminPage })));
-const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
-const RolesPage = lazy(() => import('./pages/RolesPage').then((m) => ({ default: m.RolesPage })));
-const ConnectPage = lazy(() => import('./pages/ConnectPage').then((m) => ({ default: m.ConnectPage })));
-const ConnectClaudeHelpPage = lazy(() => import('./pages/ConnectClaudeHelpPage').then((m) => ({ default: m.ConnectClaudeHelpPage })));
-const SecurityAccessPage = lazy(() => import('./pages/SecurityAccessPage').then((m) => ({ default: m.SecurityAccessPage })));
-const AcceptInvitationPage = lazy(() => import('./pages/AcceptInvitationPage').then((m) => ({ default: m.AcceptInvitationPage })));
-const SecuritySettingsPage = lazy(() => import('./pages/SecuritySettingsPage').then((m) => ({ default: m.SecuritySettingsPage })));
+const WhoCanHelpPage = lazyPart(() => import('./pages/WhoCanHelpPage').then((m) => ({ default: m.WhoCanHelpPage })));
+const HelpersCategoryRedirect = lazyPart(() => import('./pages/HelpersPage').then((m) => ({ default: m.HelpersCategoryRedirect })));
+const PartnerDetailPage = lazyPart(() => import('./pages/PartnerDetailPage').then((m) => ({ default: m.PartnerDetailPage })));
+const WorkStylePage = lazyPart(() => import('./pages/WorkStylePage').then((m) => ({ default: m.WorkStylePage })));
+const ObstaclesPage = lazyPart(() => import('./pages/ObstaclesPage').then((m) => ({ default: m.ObstaclesPage })));
+const CommunicationBuilderPage = lazyPart(() => import('./pages/CommunicationBuilderPage').then((m) => ({ default: m.CommunicationBuilderPage })));
+const ReviewsPage = lazyPart(() => import('./pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage })));
+const ReviewsHistoryPage = lazyPart(() => import('./pages/ReviewsHistoryPage').then((m) => ({ default: m.ReviewsHistoryPage })));
+const StreamlineListPage = lazyPart(() => import('./pages/StreamlineListPage').then((m) => ({ default: m.StreamlineListPage })));
+const StreamlineStartPage = lazyPart(() => import('./pages/StreamlineListPage').then((m) => ({ default: m.StreamlineStartPage })));
+const StreamlineReviewPage = lazyPart(() => import('./pages/StreamlineReviewPage').then((m) => ({ default: m.StreamlineReviewPage })));
+const InsightsPage = lazyPart(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
+const IssueReportsPage = lazyPart(() => import('./pages/IssueReportsPage').then((m) => ({ default: m.IssueReportsPage })));
+const ImportExportPage = lazyPart(() => import('./pages/ImportExportPage').then((m) => ({ default: m.ImportExportPage })));
+const AppearanceSettingsPage = lazyPart(() => import('./pages/AppearanceSettingsPage').then((m) => ({ default: m.AppearanceSettingsPage })));
+const ForgotPasswordPage = lazyPart(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazyPart(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const OAuthGoogleStartPage = lazyPart(() => import('./pages/OAuthGoogleStartPage').then((m) => ({ default: m.OAuthGoogleStartPage })));
+const OAuthGoogleErrorPage = lazyPart(() => import('./pages/OAuthGoogleErrorPage').then((m) => ({ default: m.OAuthGoogleErrorPage })));
+const OAuthGoogleCallbackPage = lazyPart(() => import('./pages/OAuthGoogleCallbackPage').then((m) => ({ default: m.OAuthGoogleCallbackPage })));
+const TwoFactorChallengePage = lazyPart(() => import('./pages/TwoFactorChallengePage').then((m) => ({ default: m.TwoFactorChallengePage })));
+const EmailFirstQuestionPage = lazyPart(() => import('./pages/EmailFirstQuestionPage').then((m) => ({ default: m.EmailFirstQuestionPage })));
+const EmailSignInPage = lazyPart(() => import('./pages/EmailSignInPage').then((m) => ({ default: m.EmailSignInPage })));
+const EmailSignInLinkPage = lazyPart(() => import('./pages/EmailSignInLinkPage').then((m) => ({ default: m.EmailSignInLinkPage })));
+const AccountLinkingPage = lazyPart(() => import('./pages/AccountLinkingPage').then((m) => ({ default: m.AccountLinkingPage })));
+const DreamCoachPage = lazyPart(() => import('./pages/DreamCoachPage').then((m) => ({ default: m.DreamCoachPage })));
+const AiSettingsPage = lazyPart(() => import('./pages/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
+const SharedPlanPage = lazyPart(() => import('./pages/SharedPlanPage').then((m) => ({ default: m.SharedPlanPage })));
+const SharedReportPage = lazyPart(() => import('./pages/SharedReportPage').then((m) => ({ default: m.SharedReportPage })));
+const ReminderLinkPage = lazyPart(() => import('./pages/ReminderLinkPage').then((m) => ({ default: m.ReminderLinkPage })));
+const TwoFactorAdminPage = lazyPart(() => import('./pages/TwoFactorAdminPage').then((m) => ({ default: m.TwoFactorAdminPage })));
+const UsersPage = lazyPart(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const RolesPage = lazyPart(() => import('./pages/RolesPage').then((m) => ({ default: m.RolesPage })));
+const ConnectPage = lazyPart(() => import('./pages/ConnectPage').then((m) => ({ default: m.ConnectPage })));
+const ConnectClaudeHelpPage = lazyPart(() => import('./pages/ConnectClaudeHelpPage').then((m) => ({ default: m.ConnectClaudeHelpPage })));
+const SecurityAccessPage = lazyPart(() => import('./pages/SecurityAccessPage').then((m) => ({ default: m.SecurityAccessPage })));
+const AcceptInvitationPage = lazyPart(() => import('./pages/AcceptInvitationPage').then((m) => ({ default: m.AcceptInvitationPage })));
+const SecuritySettingsPage = lazyPart(() => import('./pages/SecuritySettingsPage').then((m) => ({ default: m.SecuritySettingsPage })));
 // V66 (BRD 66): the personal growth tools.
-const DailyLogPage = lazy(() => import('./pages/DailyLogPage').then((m) => ({ default: m.DailyLogPage })));
-const VersesPage = lazy(() => import('./pages/VersesPage').then((m) => ({ default: m.VersesPage })));
-const ProfileAssessmentPage = lazy(() => import('./pages/ProfileAssessmentPage').then((m) => ({ default: m.ProfileAssessmentPage })));
-const ChainPlansPage = lazy(() => import('./pages/ChainPlansPage').then((m) => ({ default: m.ChainPlansPage })));
-const PassionCheckPage = lazy(() => import('./pages/PassionCheckPage').then((m) => ({ default: m.PassionCheckPage })));
-const SetbacksPage = lazy(() => import('./pages/SetbacksPage').then((m) => ({ default: m.SetbacksPage })));
-const CriticismLogPage = lazy(() => import('./pages/CriticismLogPage').then((m) => ({ default: m.CriticismLogPage })));
-const CharacterLogPage = lazy(() => import('./pages/CharacterLogPage').then((m) => ({ default: m.CharacterLogPage })));
-const RelationshipLogPage = lazy(() => import('./pages/RelationshipLogPage').then((m) => ({ default: m.RelationshipLogPage })));
-const BuildMyPlanPage = lazy(() => import('./pages/BuildMyPlanPage').then((m) => ({ default: m.BuildMyPlanPage })));
+const DailyLogPage = lazyPart(() => import('./pages/DailyLogPage').then((m) => ({ default: m.DailyLogPage })));
+const VersesPage = lazyPart(() => import('./pages/VersesPage').then((m) => ({ default: m.VersesPage })));
+const ProfileAssessmentPage = lazyPart(() => import('./pages/ProfileAssessmentPage').then((m) => ({ default: m.ProfileAssessmentPage })));
+const ChainPlansPage = lazyPart(() => import('./pages/ChainPlansPage').then((m) => ({ default: m.ChainPlansPage })));
+const PassionCheckPage = lazyPart(() => import('./pages/PassionCheckPage').then((m) => ({ default: m.PassionCheckPage })));
+const SetbacksPage = lazyPart(() => import('./pages/SetbacksPage').then((m) => ({ default: m.SetbacksPage })));
+const CriticismLogPage = lazyPart(() => import('./pages/CriticismLogPage').then((m) => ({ default: m.CriticismLogPage })));
+const CharacterLogPage = lazyPart(() => import('./pages/CharacterLogPage').then((m) => ({ default: m.CharacterLogPage })));
+const RelationshipLogPage = lazyPart(() => import('./pages/RelationshipLogPage').then((m) => ({ default: m.RelationshipLogPage })));
+const BuildMyPlanPage = lazyPart(() => import('./pages/BuildMyPlanPage').then((m) => ({ default: m.BuildMyPlanPage })));
 
 export function App() {
+  useFailureCare();
   return (
+    // V100 (FR-100-01): for the pages without the menu; AppLayout has its own around the page.
+    <PageErrorBoundary frame={(message) => <AuthLayout>{message}</AuthLayout>}>
     <Suspense fallback={<Loading />}>
       <LanguageSync />
       <Routes>
@@ -215,5 +223,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+    </PageErrorBoundary>
   );
 }

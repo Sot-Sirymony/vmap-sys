@@ -8032,6 +8032,7 @@ export const km: Record<string, string> = {
   'Score today': 'ដាក់ពិន្ទុថ្ងៃនេះ',
   'Hide the scores': 'លាក់ពិន្ទុ',
 
+
   // V99 (BRD V99.0.0): shorter forms and the first minutes (docs/km-review-v99.csv).
   'Description, type, start date, rank, status, moonshot, picture, scheduling': 'ការពិពណ៌នា ប្រភេទ ថ្ងៃចាប់ផ្តើម ចំណាត់ថ្នាក់ ស្ថានភាព គោលបំណងធំ រូបភាព របៀបកំណត់កាលវិភាគ',
   'Visual anchor (image link)': 'រូបភាពរំលឹក (តំណរូបភាព)',
@@ -8046,4 +8047,17 @@ export const km: Record<string, string> = {
   'Answered': 'បានឆ្លើយ',
   'Not answered yet': 'មិនទាន់ឆ្លើយ',
   'More with AI': 'ជំនួយបន្ថែមពី AI',
+  // V100 (BRD V100.0.0): an app people can rely on (docs/km-review-v100.csv).
+  'This page could not be opened': 'មិនអាចបើកទំព័រនេះបានទេ',
+  'You are offline. This page opens when the connection is back.': 'អ្នកគ្មានអ៊ីនធឺណិតទេ។ ទំព័រនេះនឹងបើកនៅពេលមានអ៊ីនធឺណិតវិញ។',
+  'The connection was lost. Your saved work is safe.': 'អ៊ីនធឺណិតបានដាច់។ ការងារដែលអ្នកបានរក្សាទុកនៅមានសុវត្ថិភាព។',
+  'A new version is ready. Update to open this page.': 'កំណែថ្មីរួចរាល់ហើយ។ សូមធ្វើបច្ចុប្បន្នភាព ដើម្បីបើកទំព័រនេះ។',
+  'Its file could not be loaded. Your saved work is safe.': 'មិនអាចផ្ទុកឯកសាររបស់ទំព័រនេះបានទេ។ ការងារដែលអ្នកបានរក្សាទុកនៅមានសុវត្ថិភាព។',
+  'Something went wrong on this page': 'មានបញ្ហាកើតឡើងនៅលើទំព័រនេះ',
+  'Your saved work is safe.': 'ការងារដែលអ្នកបានរក្សាទុកនៅមានសុវត្ថិភាព។',
+  'This part could not be shown.': 'មិនអាចបង្ហាញផ្នែកនេះបានទេ។',
+  'Vision Map could not be shown': 'មិនអាចបង្ហាញ Vision Map បានទេ',
+  'Reload': 'ផ្ទុកឡើងវិញ',
+  'A new version is ready': 'កំណែថ្មីរួចរាល់ហើយ',
+  'Text you have not saved will be lost. Update now?': 'អត្ថបទដែលមិនទាន់រក្សាទុកនឹងបាត់បង់។ ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះឬ?',
 };

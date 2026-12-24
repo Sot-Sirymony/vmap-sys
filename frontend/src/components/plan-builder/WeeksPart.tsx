@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
@@ -10,14 +10,16 @@ import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
 import type { LoadWeek, PlanCapacity, PlanLoad } from '../../types/vision';
 import { Button } from '../common/Button';
+import { lazyPart } from '../common/lazyPart';
 import { Loading } from '../common/Loading';
+import { PartErrorBoundary } from '../common/PartErrorBoundary';
 import { DateFlowViews, type DateFlow } from './DatePreview';
 import { Disclosure } from './parts';
 import { HOURS_FIELD, PlanHours } from './PlanHours';
 import { fieldId } from './problems';
 import { day } from './TaskChips';
 
-const WeekChart = lazy(() => import('./WeekChart'));
+const WeekChart = lazyPart(() => import('./WeekChart'));
 /** Room for one week, so the "Too full" words of two weeks never touch. */
 const WEEK_WIDTH = 52;
 
@@ -97,7 +99,7 @@ function Weeks({ load }: Readonly<{ load: PlanLoad }>) {
       </Box>
       <Box role="group" tabIndex={0} aria-label={tr('Chart of the hours in each week. The same numbers are in the table below it.')} sx={{ overflowX: 'auto' }}>
         <Box sx={{ height: 220, minWidth: weeks.length * WEEK_WIDTH + 44, maxWidth: weeks.length * WEEK_WIDTH * 2 + 44 }}>
-          <Suspense fallback={<Loading />}><WeekChart weeks={weeks} hoursPerWeek={hoursPerWeek} /></Suspense>
+          <PartErrorBoundary><Suspense fallback={<Loading />}><WeekChart weeks={weeks} hoursPerWeek={hoursPerWeek} /></Suspense></PartErrorBoundary>
         </Box>
       </Box>
       {Number(load.later) > 0 && (
