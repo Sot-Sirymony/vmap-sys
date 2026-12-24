@@ -61,7 +61,7 @@ describe('private pages never show a title (V101 BR-101-1)', () => {
 
   it.each(PRIVATE_PAGES)('%s has a plain name', (path) => {
     expect(pageFor(path).name).not.toBe('Page not found');
-    expect(pageFor(path).ownTitle).toBeUndefined();
+    expect(pageFor(path).ownTitle).toBe(false);
   });
 });
 
