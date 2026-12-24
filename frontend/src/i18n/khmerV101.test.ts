@@ -15,6 +15,11 @@ const CHANGED = [
   'components/daily-log/ReadStep.tsx',
   'components/daily-log/ReflectStep.tsx',
   'pages/DailyLogPage.tsx',
+  'components/vision-map/tree/PageTools.tsx',
+  'components/vision-map/tree/TreeToolbar.tsx',
+  'components/vision-map/VisionMapTabs.tsx',
+  'components/vision-map/VisionMapTree.tsx',
+  'pages/DreamDetailPage.tsx',
 ];
 
 describe('V101 Khmer entries (NFR-101-06)', () => {

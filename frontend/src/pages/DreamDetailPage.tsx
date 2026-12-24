@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FoldChoice } from '../components/vision-map/tree/treeModel';
 import { RecordCode } from '../components/common/RecordCode';
-import { ChartGantt, LayoutGrid, ListTree, PanelRightClose, PanelRightOpen, Rocket, Table2 } from 'lucide-react';
-import { CoachIcon, DreamsIcon } from '../components/common/concept-icons';
+import { LayoutGrid, Rocket, Table2 } from 'lucide-react';
+import { DreamsIcon } from '../components/common/concept-icons';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
@@ -61,6 +61,7 @@ import { progressTone } from '../utils/progressTone';
 import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
+import { ChoiceChips, pageChoices, PageFilters, ViewMenu, type PageTools } from '../components/vision-map/tree/PageTools';
 import { KEEP_FOCUS } from '../components/layout/pageFocus';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -218,6 +219,8 @@ export function DreamDetailPage() {
     return stats;
   }, [dreams, goals, steps, tasks]);
 
+  // Set when the area is chosen in Filters, not when it comes with a link.
+  const areaPicked = useRef(false);
   // Keep the shown dream inside the active area scope. If the routed dream
   // falls outside it (area picked from the filter, or a deep link), jump to
   // that area's first dream — replace, so it doesn't stack in history. Other
@@ -235,6 +238,9 @@ export function DreamDetailPage() {
     const first = areaDreams[0];
     if (first && first.id !== current?.id) {
       navigate(`/dreams/${first.id}${location.search}`, { replace: true, state: KEEP_FOCUS });
+      // V101: the filters stood in the tools of the other dream, which are gone.
+      if (areaPicked.current) document.querySelector<HTMLElement>('.map-filter-dream [role="combobox"]')?.focus();
+      areaPicked.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterVisionAreaId, dreamId, dreams]);
@@ -386,7 +392,6 @@ export function DreamDetailPage() {
   // V85 (FR-85-07, FR-85-08): on a phone one dream's tree comes first. The page keeps only the dream picker; its
   // priority, status and archived filters move into the tree's own Filters, and the tabs replace the extra buttons.
   const phoneTree = isPhone && !overviewMode;
-  const showMoreFilters = !phoneTree;
   const shownView: DreamView = phoneTree ? 'tree' : dreamView;
 
   // V76 (FR-76-52): the last plan added can be undone here for 7 days.
@@ -397,6 +402,34 @@ export function DreamDetailPage() {
   const panelOpen = Boolean(selectedDream) && panelOpenFor.includes(selectedDream!.id);
   // The assistant sits in the Dream panel on a wide screen, so with the panel hidden it is not showing.
   const assistantShown = assistantOn && (!wide || panelOpen);
+
+  // V101 (FR-101-18, FR-101-19): the page's filters and switches stand in the tree's own row of tools.
+  const pageTools: PageTools = {
+    area: filterVisionAreaId, priority: filterPriority, status: filterStatus, showArchived,
+    areaOptions: optionsFromEntities(visionAreas, (area) => area.name),
+    priorityOptions: optionsFromLabels(priorityLabels),
+    statusOptions: optionsFromLabels(workStatusLabels),
+    onArea: (value) => {
+      areaPicked.current = value !== '';
+      setFilterVisionAreaId(value);
+    },
+    onPriority: setFilterPriority,
+    onStatus: setFilterStatus,
+    onToggleArchived: () => setShowArchived((current) => !current),
+    assistantOn: selectedDream && !selectedDream.archived && token ? assistantShown : undefined,
+    onToggleAssistant: () => {
+      setAssistantOn(!assistantShown);
+      // Turning the assistant on also opens a hidden dream panel, so the assistant can be seen.
+      if (!assistantShown && wide && !panelOpen && selectedDream) setPanelOpenFor([...panelOpenFor, selectedDream.id]);
+    },
+    panelOpen: selectedDream && wide ? panelOpen : undefined,
+    onTogglePanel: () => {
+      if (!selectedDream) return;
+      setPanelOpenFor(panelOpen ? panelOpenFor.filter((id) => id !== selectedDream.id) : [...panelOpenFor, selectedDream.id]);
+    },
+  };
+  // Without the tree's row (on the timeline, or with no dream to show) they stand beside the dream picker.
+  const treeRowShown = shownView === 'tree' && Boolean(selectedDream) && !areaHasNoDreams;
 
   const supportCards = selectedDream && (
     <>
@@ -439,67 +472,62 @@ export function DreamDetailPage() {
     <PageSection
       title={tr('Vision Map')}
       subtitle={overviewMode ? tr('Every dream at a glance — open one to work its tree.') : tr('View one dream from area to executable tasks.')}
-      // V18 MR-FR-01, MR-FR-06: the report for this dream, or for every dream.
-      actions={phoneTree ? undefined : (
-        <Button variant="secondary" onClick={() => navigate(`/vision-map/report${dreamId ? `?dreamId=${dreamId}` : ''}`)}>
-          {tr('Management report')}
-        </Button>
-      )}
     >
       {/* V37 (D-37-3): the Vision Map pages share one tab bar. */}
-      <VisionMapTabs />
+      <VisionMapTabs dream={selectedDream && { id: selectedDream.id, view: phoneTree ? undefined : dreamView, onView: changeDreamView }} />
       <PageNotices notices={[!overviewMode && lastPlan]} />
-      {dreams.length > 0 && (
+      {dreams.length > 0 && overviewMode && (
         <Card>
-          <CardContent className={`map-filter-bar${phoneTree ? ' map-filter-bar--phone' : ''}`} sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
-            {showMoreFilters && (
-              <FilterSelect
-                label={tr('Vision Area')}
-                value={filterVisionAreaId}
-                onChange={setFilterVisionAreaId}
-                options={optionsFromEntities(visionAreas, (area) => area.name)}
-                allLabel={tr('All areas')}
-              />
-            )}
-            {!overviewMode && (
-              <>
-                <label className="map-filter-dream">
-                  {tr('Dream')}
-                  <FormControl fullWidth size="small">
-                    <Select
-                      SelectDisplayProps={{ 'aria-label': 'Dream' }}
-                      value={areaDreams.some((dream) => String(dream.id) === String(selectedDream?.id)) ? String(selectedDream?.id ?? '') : ''}
-                      displayEmpty
-                      onChange={(event) => event.target.value && navigate(`/dreams/${event.target.value}${location.search}`, { state: KEEP_FOCUS })}
-                    >
-                      {areaDreams.length === 0 && <MenuItem value="" disabled><em>{tr('No dreams in this area')}</em></MenuItem>}
-                      {areaDreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ' (archived)' : ''}</MenuItem>)}
-                    </Select>
-                  </FormControl>
-                </label>
-                {showMoreFilters && (
-                <>
-                <FilterSelect
-                  label={tr('Priority')}
-                  value={filterPriority}
-                  onChange={setFilterPriority}
-                  options={optionsFromLabels(priorityLabels)}
-                />
-                <FilterSelect
-                  label={tr('Status')}
-                  value={filterStatus}
-                  onChange={setFilterStatus}
-                  options={optionsFromLabels(workStatusLabels)}
-                />
-                </>
-                )}
-              </>
-            )}
-            {showMoreFilters && (
-              <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
-            )}
+          <CardContent className="map-filter-bar" sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
+            <FilterSelect
+              label={tr('Vision Area')}
+              value={filterVisionAreaId}
+              onChange={setFilterVisionAreaId}
+              options={pageTools.areaOptions}
+              allLabel={tr('All areas')}
+            />
+            <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
           </CardContent>
         </Card>
+      )}
+      {dreams.length > 0 && !overviewMode && (
+        <div className={`map-dream-bar${phoneTree ? ' map-dream-bar--phone' : ''}`}>
+          <label className="map-filter-dream">
+            {tr('Dream')}
+            <FormControl fullWidth size="small">
+              <Select
+                SelectDisplayProps={{ 'aria-label': 'Dream' }}
+                value={areaDreams.some((dream) => String(dream.id) === String(selectedDream?.id)) ? String(selectedDream?.id ?? '') : ''}
+                displayEmpty
+                onChange={(event) => event.target.value && navigate(`/dreams/${event.target.value}${location.search}`, { state: KEEP_FOCUS })}
+              >
+                {areaDreams.length === 0 && <MenuItem value="" disabled><em>{tr('No dreams in this area')}</em></MenuItem>}
+                {areaDreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ' (archived)' : ''}</MenuItem>)}
+              </Select>
+            </FormControl>
+          </label>
+          {!phoneTree && selectedDream && !areaHasNoDreams && (
+            <Breadcrumbs
+              crumbs={[
+                { label: tr('All dreams'), to: `/vision-map${location.search}` },
+                selectedArea
+                  ? { label: selectedArea.name, to: `/dreams?visionAreaId=${selectedArea.id}` }
+                  : { label: tr('Unassigned') },
+                { label: selectedDream.title },
+              ]}
+            />
+          )}
+          {!phoneTree && !treeRowShown && (
+            <>
+              {selectedDream && !areaHasNoDreams && (
+                <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
+              )}
+              <PageFilters page={pageTools} />
+              <ViewMenu page={pageTools} />
+              <ChoiceChips choices={pageChoices(pageTools)} />
+            </>
+          )}
+        </div>
       )}
       {loading && <Loading variant={overviewMode ? 'cards' : 'tree'} />}
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
@@ -598,58 +626,10 @@ export function DreamDetailPage() {
       {!overviewMode && !areaHasNoDreams && !loading && !selectedDream && <EmptyState>{tr('No dream selected.')}</EmptyState>}
       {!overviewMode && !areaHasNoDreams && selectedDream && (
         <>
-        {!phoneTree && (
-        <Breadcrumbs
-          crumbs={[
-            { label: tr('All dreams'), to: `/vision-map${location.search}` },
-            selectedArea
-              ? { label: selectedArea.name, to: `/dreams?visionAreaId=${selectedArea.id}` }
-              : { label: tr('Unassigned') },
-            { label: selectedDream.title },
-          ]}
-        />
-        )}
         {/* FR-47-14: the map comes first. Wide screens show the support cards
             in a Dream panel beside it; narrower ones, after it. */}
         <Box className={`map-layout${wide && panelOpen ? ' map-layout--panel' : ''}`}>
         <Box className="map-layout-main">
-        {!phoneTree && (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
-          <ToggleButtonGroup
-            size="small"
-            exclusive
-            value={dreamView}
-            onChange={(_, next: DreamView | null) => changeDreamView(next)}
-            aria-label={tr('How to show this dream')}
-          >
-            <ToggleButton value="tree"><ListTree size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Tree')}</ToggleButton>
-            <ToggleButton value="timeline"><ChartGantt size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Timeline')}</ToggleButton>
-          </ToggleButtonGroup>
-          {dreamView === 'timeline' && (
-            <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
-          )}
-          {!selectedDream.archived && token && (
-            <Button variant="secondary" aria-pressed={assistantShown} aria-controls={assistantShown ? 'map-plan-assistant' : undefined}
-              onClick={() => {
-                setAssistantOn(!assistantShown);
-                // Turning the assistant on also opens a hidden dream panel, so the assistant can be seen.
-                if (!assistantShown && wide && !panelOpen) setPanelOpenFor([...panelOpenFor, selectedDream.id]);
-              }}>
-              <CoachIcon size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />
-              {assistantShown ? tr('Hide assistant') : tr('Show assistant')}
-            </Button>
-          )}
-          {wide && (
-            <Button variant="secondary" aria-expanded={panelOpen} aria-controls={panelOpen ? 'map-dream-panel' : undefined}
-              onClick={() => setPanelOpenFor(panelOpen
-                ? panelOpenFor.filter((id) => id !== selectedDream.id) : [...panelOpenFor, selectedDream.id])}>
-              {panelOpen
-                ? <><PanelRightClose size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Hide dream panel')}</>
-                : <><PanelRightOpen size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />{tr('Show dream panel')}</>}
-            </Button>
-          )}
-        </Box>
-        )}
         {shownView === 'timeline' && (
           <VisionMapTimeline
             key={selectedDream.id}
@@ -686,15 +666,9 @@ export function DreamDetailPage() {
           statusFilter={filterStatus}
           onClearPageFilters={() => setUrlFilters({ priority: '', status: '' })}
           initialFold={foldFromUrl(location.search)}
+          page={phoneTree ? undefined : pageTools}
           phone={phoneTree ? {
-            priority: filterPriority,
-            status: filterStatus,
-            showArchived,
-            priorityOptions: optionsFromLabels(priorityLabels),
-            statusOptions: optionsFromLabels(workStatusLabels),
-            onPriority: setFilterPriority,
-            onStatus: setFilterStatus,
-            onToggleArchived: () => setShowArchived((current) => !current),
+            ...pageTools,
             onOpenDreamDetails: () => setDreamDetailsOpen(true),
             assistantOn: !selectedDream.archived && Boolean(token) ? assistantOn : undefined,
             onToggleAssistant: () => {

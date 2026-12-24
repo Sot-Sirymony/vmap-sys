@@ -68,7 +68,10 @@ const menu = async (title: string, label: string) => userEvent.click(within(item
 /** FR-47-09: add rows open on demand, from the "+ Add …" link at the end of a parent's children. */
 const openAdd = async (kind: 'goal' | 'step' | 'task', parent: string) => userEvent.click(screen.getByRole('button', { name: `Add ${kind} to ${parent}` }));
 /** FR-47-08: tick boxes show in Select mode. */
-const selectMode = async () => userEvent.click(screen.getByRole('button', { name: 'Select' }));
+const selectMode = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'View' }));
+  await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Select' }));
+};
 
 describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () => {
   beforeEach(() => {

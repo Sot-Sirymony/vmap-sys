@@ -31,6 +31,14 @@ For the acceptance criteria in [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingM
 | AC-101-09 | Do the whole Daily Log | Each saved step closes and the next one opens; you never look for it | ☐ |
 | AC-101-10 | In the morning, look at Reflect, then press its line | It is closed, and opens when you press it | ☐ |
 
+### The page of a dream (phase 4)
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-101-11 | Open a dream on a laptop | You see goals without scrolling | ☐ |
+| AC-101-12 | Open a dream with more than 15 tasks for the first time, open one step, come back later | First goals and steps with the number of tasks; the step you opened is still open | ☐ |
+| AC-101-13 | Look in **Filters** and **View**; open an old bookmark of the Vision Map, of a dream's timeline (`?view=timeline`) and of the Timeline tab | Every tool is there; the bookmarks work | ☐ |
+
 ## With a real screen reader (NFR-101-02)
 
 | Way | Expect | Pass |

@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 101.0.0 — Know where you are, and get to work sooner (phases 2 and 3 built; Khmer review, screen reader and UAT to do)
+## 101.0.0 — Know where you are, and get to work sooner (phases 2 to 4 built; Khmer review, screen reader and UAT to do)
 
 Implements [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v101.0.0.md) on the answers to D-101-1 to D-101-5 (all option A). Frontend only: no migration, no new endpoint, no
 new library.
@@ -35,10 +35,16 @@ new library.
   their state and result. A saved step closes and the next opens with the focus on its heading, never while someone types.
   Reflect opens by itself from 5 p.m. or when the other four are done; Execute is passed over without a top 3. There is one
   blue button. The chapter has no scroll box; its buttons stay in view. What makes a day complete and the streak did not change.
-- **Not reached:** the Daily Log on opening is longer than the 1,200 px asked for while a whole chapter is shown: 34 verses of
-  at least 44 px each are already 1,496 px. The other steps are shorter than 1,200 px.
+- **Phase 4, the page of a dream (FR-101-17 to FR-101-22):** the plan starts 362 px from the top at 1,280 × 800 px (asked: at
+  most 400). Search, Needs attention, Due this week, **Filters** and **View** stand in one row; what is on shows as a chip.
+  The first visit to a dream with more than 15 tasks shows goals and steps, each step with its number of tasks and how many
+  are late or blocked. Tree help is closed at first. Map and Timeline are offered once, as tabs; old links work. The
+  "Management report" button beside the title is gone; its tab opens on the dream you are in.
+- **Not reached:** the Daily Log on opening is 2,344 px high with Proverbs 24, more than the 1,200 px asked for: it shows the
+  whole chapter without a scroll box (FR-101-13), and 34 verses of at least 44 px each are already 1,496 px. The other steps are shorter than 1,200 px.
 - Tests: `config/pageNames.test.ts`, `components/layout/PageNavigation.test.tsx`, `components/daily-log/*.test.*`,
-  `e2e/pageNamesV101.e2e.ts`, `e2e/dailyLogV101.e2e.ts`;
+  `e2e/pageNamesV101.e2e.ts`, `e2e/dailyLogV101.e2e.ts`,
+  `e2e/dreamPageV101.e2e.ts`;
   `docs/UAT_V101.md`, `docs/km-review-v101.csv`.
 
 ---

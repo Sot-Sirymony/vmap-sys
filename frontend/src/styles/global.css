@@ -6046,7 +6046,7 @@ h4 {
   top: 0;
   z-index: 3;
   margin-bottom: 10px;
-  background: var(--background);
+  background: var(--page);
   padding: 6px 0;
 }
 
@@ -6253,7 +6253,8 @@ h4 {
 }
 
 .map-marker--late {
-  color: var(--destructive);
+  /* V101 (NFR-101-01): the plain red is too light on its tint to read. */
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
   background: var(--danger-bg);
 }
 
@@ -7242,21 +7243,12 @@ body:has(.dream-coach-fab) .page-shell {
 
 /* V85 (FR-85-07, FR-85-08): on a phone the page opens with the dream and its tree. */
 @media (max-width: 599.95px) {
-  .page-section:has(.map-filter-bar--phone) .page-heading p {
+  .page-section:has(.map-dream-bar--phone) .page-heading p {
     display: none;
   }
 
-  .page-section:has(.map-filter-bar--phone) .page-heading h1 {
+  .page-section:has(.map-dream-bar--phone) .page-heading h1 {
     margin-bottom: 0;
-  }
-
-  .map-filter-bar--phone.MuiCardContent-root,
-  .map-filter-bar--phone.MuiCardContent-root:last-child {
-    padding: 8px 12px;
-  }
-
-  .map-filter-bar--phone .map-filter-dream {
-    flex: 1 1 100%;
   }
 
   .map-tree .map-dream-details {
@@ -8784,4 +8776,63 @@ html[lang='km'] .next-row-title {
   .daily-step__bar {
     padding-right: 72px;
   }
+}
+
+/* V101 (FR-101-17 to FR-101-21): the page of a dream starts with the plan. */
+.map-dream-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.map-dream-bar .map-filter-dream {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 420px;
+  min-width: 0;
+}
+
+.map-dream-bar .map-filter-dream .MuiFormControl-root {
+  min-width: 0;
+}
+
+.map-dream-bar--phone .map-filter-dream {
+  flex: 1 1 100%;
+}
+
+.map-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+}
+
+.map-dream-bar .map-chips {
+  padding: 0;
+}
+
+.map-page-filters {
+  display: grid;
+  gap: 16px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px;
+}
+
+.map-task-count {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+  white-space: nowrap;
+}
+
+.map-keys-line {
+  margin: 8px 0 0;
+}
+
+.map-help {
+  scroll-margin-top: 120px;
 }

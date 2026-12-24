@@ -8078,4 +8078,8 @@ export const km: Record<string, string> = {
   '{done} of {total} scored': 'បានដាក់ពិន្ទុ {done} ក្នុងចំណោម {total}',
   'Done: {result}': 'រួចរាល់៖ {result}',
   'Done scoring': 'ដាក់ពិន្ទុរួចហើយ',
+  'Turn off: {choice}': 'បិទ៖ {choice}',
+  'Choices that are on': 'ជម្រើសដែលកំពុងបើក',
+  'Open this help': 'បើកជំនួយនេះ',
+  'Press ? for the keys': 'ចុច ? ដើម្បីមើលគ្រាប់ចុច',
 };
