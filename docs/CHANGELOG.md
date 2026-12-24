@@ -17,12 +17,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 95.0.1 — Two corrections found while building V95
+## 95.0.1 — Three corrections found while building V95
 
 Frontend only: no migration, no new endpoint.
 
 - **Overdue follows the person's own day.** It used the UTC day, so in Cambodia, between midnight and 07:00, a date could be
   red ("1 day overdue") while the overdue chip, filter and card did not count it yet. All pages use the same check.
+- **"Due this week" on the Tasks board starts on the person's own day** too, so its list matches the number on its chip.
 - **"Archived" is no longer a move on the Dreams board.** It changed only the word: the goals stayed active and there was no
   Restore. Only the **Archive** action archives, as on Vision Areas since V95. The column shows with **Show archived**, or
   while a dream has only the word "Archived", so that it can be moved out.
