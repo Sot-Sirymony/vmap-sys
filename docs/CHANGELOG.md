@@ -88,6 +88,23 @@ endpoint, no new library.
 
 ---
 
+## 98.0.0 — Lists, search and unsaved text (in progress: phase 2 built; phases 3 and 4 to come)
+
+Implements [BRD 98.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v98.0.0.md) on the answers to D-98-1 to D-98-6 (all option A).
+
+- **Phase 2, one toolbar on every list (FR-98-01 to FR-98-06):** search, **Filters** with the number in use, and the view are on
+  one line. Each filter in use is a chip below it, such as "Status: In progress", with a button to remove it, and **Clear all**.
+  At 1,280 x 800 the first record starts at 490 px on Tasks (was 881), 424 on Requests (723), 446 on Goals (633) and Steps
+  (611), and 344 on Dreams and Vision Areas (550).
+- **Phase 2, lists that are remembered (FR-98-07 to FR-98-12):** search, filters, sorting and page are in the page's address on
+  Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, People, Resources and Requests. Back, Forward and a reload bring back
+  the list and the place on the page. A filter that no longer exists is left out.
+- "Today's top 3" on Tasks is one line; **Score today** opens the scores. "Get help" and "Follow-ups due" are in the page heading.
+  The assistants below a list moved from above it.
+- People can no longer be sorted by stage: the server never knew that sorting, and answered with an error.
+
+---
+
 ## 97.0.0 — Wider titles in the Obstacles table (built and verified; UAT to do)
 
 Implements [BRD 97.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v97.0.0.md) with option A of D-97-1 to D-97-4, the recommended options, built under

@@ -11,7 +11,7 @@ import { pageOf } from '../../test/apiMocks';
 import { aPartner, anObstacle } from '../../test/builders';
 import { currentLocation, renderPage } from '../../test/render';
 import type { CommunicationMessage, Helper, Story, SupportKind } from '../../types/vision';
-import { FollowUpsDueLink, JourneyHeader } from './JourneyHeader';
+import { FollowUpsDueLink, JourneyActions } from './JourneyHeader';
 import { changeNote } from './changeNotes';
 import { MAILTO_LIMIT, mailtoLink, messageText } from './mailto';
 import { showDay } from './storyLine';
@@ -259,11 +259,10 @@ describe('sending a message from VMS (V48, FR-48-10 to FR-48-12)', { timeout: 30
 describe('the journey header and the Dashboard link (V48, FR-48-01, FR-48-13)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('says how the page fits, counts follow-ups due and opens Get help on Obstacles', async () => {
+  it('counts follow-ups due and opens Get help on Obstacles', async () => {
     const user = userEvent.setup();
     vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([{ type: 'MESSAGE', recordId: 1 }, { type: 'PARTNER', recordId: 2 }]);
-    renderPage(<JourneyHeader page="partners" token="token" />, { route: '/partners', path: '*' });
-    expect(screen.getByText('Partners: the people who can help. Start from Get help when you are stuck.')).toBeInTheDocument();
+    renderPage(<JourneyActions token="token" />, { route: '/partners', path: '*' });
     expect(await screen.findByRole('link', { name: 'Follow-ups due (2)' })).toHaveAttribute('href', '/communication?tab=follow-ups');
     await user.click(screen.getByRole('button', { name: 'Get help' }));
     expect(currentLocation()).toBe('/obstacles?getHelp=new');
@@ -272,7 +271,7 @@ describe('the journey header and the Dashboard link (V48, FR-48-01, FR-48-13)', 
   it('shows no count when the count could not be loaded', async () => {
     vi.mocked(followUpsDueApi.listFollowUpsDue).mockRejectedValue(new Error('offline'));
     const onGetHelp = vi.fn();
-    renderPage(<JourneyHeader page="obstacles" token="token" onGetHelp={onGetHelp} />);
+    renderPage(<JourneyActions token="token" onGetHelp={onGetHelp} />);
     await waitFor(() => expect(followUpsDueApi.listFollowUpsDue).toHaveBeenCalled());
     expect(screen.getByRole('link', { name: 'Follow-ups due' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Get help' }));

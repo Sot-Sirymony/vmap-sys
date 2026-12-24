@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import Alert from '@mui/material/Alert';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
+import ButtonBase from '@mui/material/ButtonBase';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import { ChevronDown } from 'lucide-react';
 import { Link as RouterLink } from 'react-router';
 import { getTopThree, scoreTopItem } from '../../api/growthApi';
 import { useI18n } from '../../i18n/I18nContext';
+import { ICON_SIZE } from '../../design/sizes';
 import type { FocusScoreRequest, TopItem, TopThree } from '../../types/growth';
 import { ScaleButtons } from './ScaleButtons';
 
@@ -18,11 +19,15 @@ import { ScaleButtons } from './ScaleButtons';
  * diligence: was it the right thing, how well was it done (1 to 5), and was it
  * finished. Task diligence is right-thing items finished over right-thing
  * items, Monday to Sunday.
+ *
+ * V98 (FR-98-04): one line above the task list; its button opens the scores.
  */
 export function TopThreeScores({ token }: { token: string }) {
   const { t } = useI18n();
   const [data, setData] = useState<TopThree | null>(null);
   const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
+  const scoresId = useId();
 
   const load = useCallback(async () => {
     try {
@@ -56,10 +61,9 @@ export function TopThreeScores({ token }: { token: string }) {
   if (!data) return error ? <Alert severity="error">{error}</Alert> : null;
 
   return (
-    <Card component="section" aria-label={t("Today's top 3")} sx={{ mb: 2 }}>
-      <CardContent>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline', flexWrap: 'wrap', rowGap: 1 }}>
-          <Typography variant="subtitle1" component="h2">{t("Today's top 3")}</Typography>
+    <section aria-label={t("Today's top 3")}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+          <Typography variant="subtitle2" component="h2">{t("Today's top 3")}</Typography>
           <Typography variant="body2" color="text.secondary">
             {data.taskDiligencePercent == null
               ? t('Task diligence this week: not scored yet')
@@ -67,14 +71,20 @@ export function TopThreeScores({ token }: { token: string }) {
                 percent: data.taskDiligencePercent, finished: data.rightThingFinished, count: data.rightThingCount,
               })}
           </Typography>
+          {data.items.length === 0 ? (
+            <Typography variant="body2">
+              {t('No top 3 for today yet.')} <Link component={RouterLink} to="/today">{t('Plan my day on Today')}</Link>
+            </Typography>
+          ) : (
+            <ButtonBase className="top-three-toggle" aria-expanded={open} aria-controls={scoresId} onClick={() => setOpen((current) => !current)}>
+              {t(open ? 'Hide the scores' : 'Score today')}
+              <ChevronDown size={ICON_SIZE.control} aria-hidden className={`filter-panel-chevron${open ? ' filter-panel-chevron--open' : ''}`} />
+            </ButtonBase>
+          )}
         </Stack>
         {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
-        {data.items.length === 0 ? (
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            {t('No top 3 for today yet.')} <Link component={RouterLink} to="/today">{t('Plan my day on Today')}</Link>
-          </Typography>
-        ) : (
-          <Stack component="ol" spacing={2} sx={{ pl: 2, mt: 1, mb: 0 }}>
+        {open && data.items.length > 0 && (
+          <Stack component="ol" id={scoresId} spacing={2} sx={{ pl: 2, mt: 1, mb: 0 }}>
             {data.items.map((item) => (
               <li key={`${item.kind}-${item.id}`}>
                 <Typography variant="body1" sx={{ fontWeight: 600 }}>{item.title}</Typography>
@@ -91,8 +101,7 @@ export function TopThreeScores({ token }: { token: string }) {
             ))}
           </Stack>
         )}
-      </CardContent>
-    </Card>
+    </section>
   );
 }
 

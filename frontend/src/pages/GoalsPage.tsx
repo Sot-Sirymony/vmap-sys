@@ -14,7 +14,6 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import Tooltip from '@mui/material/Tooltip';
 import Select from '@mui/material/Select';
@@ -28,9 +27,8 @@ import { DataTable, type DataTableColumn, type PhoneCardTools } from '../compone
 import { PhoneCard } from '../components/common/PhoneCard';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
-import { FilterPanel } from '../components/common/FilterPanel';
 import { GoalFormFields, goalFormValues, NEW_GOAL } from '../components/forms/GoalFormFields';
-import { Input } from '../components/common/Input';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
 import { QuickAddRow } from '../components/common/QuickAddRow';
@@ -40,8 +38,6 @@ import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StreamlineChip } from '../components/streamline/StreamlineChip';
 import { useLatestStreamline } from '../hooks/useLatestStreamline';
 import { GoalSynergyDialog } from '../components/common/GoalSynergyDialog';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
@@ -51,14 +47,15 @@ import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormValues } from '../hooks/useFormValues';
 import { useStoredState } from '../hooks/useStoredState';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import { useUrlFilter, useUrlFlag } from '../hooks/useUrlFilter';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import type { Dream, Goal, GoalRequest, Priority, VisionArea, WorkStatus } from '../types/vision';
+import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
 import { nudgeContributionForGoal } from '../utils/contributionNudge';
 import { goalRequest } from '../utils/entityRequests';
 import { priorityLabels } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
+import { idOf, isDate, isFlag, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
@@ -104,25 +101,23 @@ export function GoalsPage() {
   const [stepsDone, setStepsDone] = useState<Map<number, number>>(new Map());
   // V99: the fields live in GoalFormFields; the values stay here.
   const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_GOAL);
-  // In the URL, not component state: the dashboard links straight into a
+  // In the address, not component state: the dashboard links straight into a
   // filtered view, and a filtered list stays shareable and bookmarkable.
-  const [filterVisionAreaId, setFilterVisionAreaId] = useUrlFilter('visionAreaId');
-  const [filterDreamId, setFilterDreamId] = useUrlFilter('dreamId');
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
-  const [filterPriority, setFilterPriority] = useUrlFilter('priority');
-  const [filterLetterRank, setFilterLetterRank] = useUrlFilter('letterRank');
-  const [filterOverdueOnly, setFilterOverdueOnly] = useUrlFlag('overdue');
-  const [filterMoonshotOnly, setFilterMoonshotOnly] = useUrlFlag('moonshot');
-  // Target-date range (BRD C-6). Inclusive on both ends; either bound may be
+  // The target-date range (BRD C-6) is inclusive on both ends; either bound may be
   // empty. Goals without a target date drop out while a bound is set.
-  const [filterTargetFrom, setFilterTargetFrom] = useUrlFilter('targetFrom');
-  const [filterTargetTo, setFilterTargetTo] = useUrlFilter('targetTo');
+  const list = useListAddress({
+    visionAreaId: idOf(visionAreas), dreamId: idOf(dreams), status: oneOf(statusOptions.map((option) => option.value)), priority: oneOf(priorityLabels), letterRank: isLetter,
+    targetFrom: isDate, targetTo: isDate, overdue: isFlag, moonshot: isFlag,
+  });
+  const {
+    visionAreaId: filterVisionAreaId, dreamId: filterDreamId, status: filterStatus, priority: filterPriority, letterRank: filterLetterRank,
+    targetFrom: filterTargetFrom, targetTo: filterTargetTo, overdue: filterOverdueOnly, moonshot: filterMoonshotOnly,
+  } = list.filters;
   const [quickParentId, setQuickParentId] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<WorkStatus>('IN_PROGRESS');
   const [bulkPriority, setBulkPriority] = useState<Priority>('HIGH');
   const [bulkApplying, setBulkApplying] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
   // FR-35: the goal whose synergy links are open in the dialog, if any.
   const [synergyGoal, setSynergyGoal] = useState<Goal | null>(null);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-goals', 'list');
@@ -292,7 +287,7 @@ export function GoalsPage() {
     if (filterTargetTo && (!goal.targetDate || goal.targetDate > filterTargetTo)) {
       return false;
     }
-    if (!matchesSearch(searchTerm, goal.code, goal.title, goal.description, goal.successCriteria)) {
+    if (!matchesSearch(list.search, goal.code, goal.title, goal.description, goal.successCriteria)) {
       return false;
     }
     return true;
@@ -300,7 +295,6 @@ export function GoalsPage() {
 
   // FR-57.4-style: only letters actually in use are offered, so the dropdown
   // doesn't show 26 mostly-empty options.
-  const letterRankOptions = letterRankFilterOptions(crud.items);
 
   // Same idea as the quick-add row below: an active dream filter is a strong
   // hint of which dream the next goal belongs under.
@@ -319,7 +313,7 @@ export function GoalsPage() {
   function handleQuickParentChange(value: string) {
     setQuickParentId(value);
     if (filterDreamId) {
-      setFilterDreamId(value);
+      list.setFilters({ dreamId: value });
     }
   }
 
@@ -569,6 +563,16 @@ export function GoalsPage() {
       subtitle={tr('Define specific results for each dream.')}
       createAction={{ label: tr('Create goal'), onClick: openCreateGoal, disabled: dreams.length === 0 }}
       phoneCompact
+      summary={(
+        <SummaryStrip
+          chips={[
+            { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
+            { key: 'overdue', label: 'overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+          ]}
+        />
+      )}
     >
       <CrudModalForm
         editing={crud.editingId !== null}
@@ -590,69 +594,21 @@ export function GoalsPage() {
       )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <SummaryStrip
-        chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
-          { key: 'overdue', label: 'overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: filterOverdueOnly, onClick: () => setFilterOverdueOnly(!filterOverdueOnly) },
-          { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => setFilterStatus(filterStatus === 'BLOCKED' ? '' : 'BLOCKED') },
-          { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED') },
+      <ListToolbar list={list} entityLabel="goals" results={filteredGoals.length}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
+          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: statusOptions },
+          { key: 'priority', label: tr('Priority'), kind: 'choice', options: optionsFromLabels(priorityLabels) },
+          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
+          { key: 'targetFrom', label: tr('Target from'), kind: 'date' },
+          { key: 'targetTo', label: tr('Target to'), kind: 'date' },
+          { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+          { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
         ]}
+        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />}
       />
-      <FilterPanel activeCount={[searchTerm, filterVisionAreaId, filterDreamId, filterStatus, filterPriority, filterLetterRank, filterOverdueOnly, filterMoonshotOnly, filterTargetFrom, filterTargetTo].filter(Boolean).length}>
-        <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="goals" />
-        <FilterSelect
-          label={tr('Vision Area')}
-          value={filterVisionAreaId}
-          onChange={setFilterVisionAreaId}
-          options={optionsFromEntities(visionAreas, (area) => area.name)}
-        />
-        <FilterSelect
-          label={tr('Dream')}
-          value={filterDreamId}
-          onChange={setFilterDreamId}
-          options={optionsFromEntities(dreams, (dream) => dream.title)}
-        />
-        <FilterSelect
-          label={tr('Status')}
-          value={filterStatus}
-          onChange={setFilterStatus}
-          options={statusOptions.map((option) => ({ value: option.value, label: option.label }))}
-        />
-        <FilterSelect
-          label={tr('Priority')}
-          value={filterPriority}
-          onChange={setFilterPriority}
-          options={optionsFromLabels(priorityLabels)}
-        />
-        {letterRankOptions.length > 0 && (
-          <FilterSelect
-            label={tr('Rank')}
-            value={filterLetterRank}
-            onChange={setFilterLetterRank}
-            options={letterRankOptions}
-          />
-        )}
-        <label>
-          {tr('Target from')}
-          <Input type="date" value={filterTargetFrom} onChange={(event) => setFilterTargetFrom(event.target.value)} />
-        </label>
-        <label>
-          {tr('Target to')}
-          <Input type="date" value={filterTargetTo} onChange={(event) => setFilterTargetTo(event.target.value)} />
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterOverdueOnly} onChange={(event) => setFilterOverdueOnly(event.target.checked)} />
-          {tr('Overdue only')}
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterMoonshotOnly} onChange={(event) => setFilterMoonshotOnly(event.target.checked)} />
-          {tr('Moonshots only')}
-        </label>
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
-      </div>
       {crud.items.length > 0 && dreams.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Dream')}
@@ -729,7 +685,7 @@ export function GoalsPage() {
             defaultSortKey="position"
             defaultSortDirection="asc"
             reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderGoals(draggedId, targetId) }}
-            pageResetKey={`${searchTerm}|${filterVisionAreaId}|${filterDreamId}|${filterStatus}|${filterPriority}|${filterLetterRank}|${filterOverdueOnly}|${filterMoonshotOnly}|${filterTargetFrom}|${filterTargetTo}`}
+            address={list.table}
             rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}
             selection={{
               selectedIds,

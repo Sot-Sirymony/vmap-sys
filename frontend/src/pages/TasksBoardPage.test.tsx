@@ -328,6 +328,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     expect(await screen.findByText('Search PubMed', { selector: 'td *, td' })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Call the venue', { selector: 'td *, td' })).not.toBeInTheDocument());
     second.unmount();
+    vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 1 }), aVisionArea({ id: 9, name: 'Health' })]);
     renderPage(<TasksBoardPage />, { auth: { user: ME }, route: '/tasks?visionAreaId=9' });
     expect(await screen.findByText('No tasks match these filters.')).toBeInTheDocument();
   });

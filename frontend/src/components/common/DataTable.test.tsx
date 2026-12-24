@@ -350,4 +350,20 @@ describe('DataTable', () => {
       expect(onReorder).toHaveBeenLastCalledWith(3, 1);
     });
   });
+
+  it('keeps sorting and page in the address, and falls back for a column it does not know (FR-98-07, FR-98-11)', async () => {
+    const address = { sortKey: 'score', sortDirection: 'desc' as const, page: 1, onSort: vi.fn(), onPage: vi.fn() };
+    const table = (sortKey: string) => (
+      <DataTable rows={rows} columns={columns} emptyMessage="No rows." defaultSortKey="name" defaultRowsPerPage={2}
+        rowsPerPageOptions={[2, 5]} address={{ ...address, sortKey }} />
+    );
+    const { rerender } = render(table('score'));
+    expect(bodyNames()).toEqual(['alice']);
+    await userEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    expect(address.onPage).toHaveBeenLastCalledWith(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(address.onSort).toHaveBeenLastCalledWith('name', 'asc');
+    rerender(table('unknown'));
+    expect(bodyNames()).toEqual(['Carol']);
+  });
 });

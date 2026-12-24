@@ -83,6 +83,19 @@ export type DataTableServerPaging = {
   onSortChange: (key: string, direction: SortDirection) => void;
 };
 
+/**
+ * V98 (FR-98-07): the sorting and the page kept outside the table, in the page address
+ * (`useListAddress`). An unknown sort key falls back to the default sorting.
+ */
+export type DataTableAddress = {
+  sortKey?: string;
+  sortDirection: SortDirection;
+  /** From 0. */
+  page: number;
+  onSort: (key: string, direction: SortDirection) => void;
+  onPage: (page: number) => void;
+};
+
 type DataTableProps<T> = {
   rows: T[];
   columns: DataTableColumn<T>[];
@@ -113,6 +126,8 @@ type DataTableProps<T> = {
   pageResetKey?: string | number;
   /** Persist the rows-per-page choice under this key (FR-23.3). */
   storageKey?: string;
+  /** Keeps the sorting and the page in the page address. `pageResetKey` is then not needed. */
+  address?: DataTableAddress;
   reorder?: DataTableReorder;
 };
 
@@ -158,19 +173,24 @@ export function DataTable<T extends { id: number }>({
   defaultRowsPerPage = 10,
   pageResetKey,
   storageKey,
+  address,
   reorder,
 }: DataTableProps<T>) {
   const { showToast } = useOptionalToast();
-  const [sortKey, setSortKey] = useState<string | undefined>(defaultSortKey);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(defaultSortDirection);
-  const [page, setPage] = useState(0);
+  const [ownSort, setOwnSort] = useState({ key: defaultSortKey, direction: defaultSortDirection });
+  const [ownPage, setOwnPage] = useState(0);
+  const addressSorts = address !== undefined && columns.some((column) => column.key === address.sortKey && column.sortValue);
+  const { key: sortKey, direction: sortDirection } = addressSorts
+    ? { key: address.sortKey, direction: address.sortDirection }
+    : ownSort;
+  const page = address ? address.page : ownPage;
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [dragOverId, setDragOverId] = useState<number | null>(null);
   // FR-23.3: with a storageKey, the rows-per-page choice survives reloads.
   const [rowsPerPage, setRowsPerPage] = useStoredState(storageKey ? `vms-rows-${storageKey}` : null, defaultRowsPerPage);
 
   useEffect(() => {
-    setPage(0);
+    setOwnPage(0);
   }, [pageResetKey]);
 
   const sortedRows = useMemo(() => {
@@ -296,17 +316,22 @@ export function DataTable<T extends { id: number }>({
 
   function handleSort(key: string) {
     const nextDirection: SortDirection = sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc';
-    setSortKey(key);
-    setSortDirection(nextDirection);
-    setPage(0);
+    if (address) {
+      address.onSort(key, nextDirection);
+    } else {
+      setOwnSort({ key, direction: nextDirection });
+      setOwnPage(0);
+    }
     serverPaging?.onSortChange(key, nextDirection);
   }
+
+  const goToPage = address ? address.onPage : setOwnPage;
 
   function handlePageChange(nextPage: number) {
     if (serverPaging) {
       serverPaging.onPageChange(nextPage);
     } else {
-      setPage(nextPage);
+      goToPage(nextPage);
     }
   }
 
@@ -315,7 +340,7 @@ export function DataTable<T extends { id: number }>({
       serverPaging.onRowsPerPageChange(nextRowsPerPage);
     } else {
       setRowsPerPage(nextRowsPerPage);
-      setPage(0);
+      goToPage(0);
     }
   }
 
@@ -368,11 +393,6 @@ export function DataTable<T extends { id: number }>({
     const detailColumns = columns.filter((column) => column !== headerColumn && column !== actionsColumn);
     return (
       <>
-        {reorder && (
-          <p className="field-hint">
-            {reorderActive ? tr('Hold ⠿ and drag a card, or use ⋮ › Move up or Move down.') : reorderStatusMessage()}
-          </p>
-        )}
         <div className={`table-cards${pointerReorder.dragging ? ' table-cards--dragging' : ''}`} ref={pointerReorder.listRef}>
           {visibleRows.map((row) => {
             const handle = pointerReorder.handle(row.id);
@@ -406,6 +426,12 @@ export function DataTable<T extends { id: number }>({
             );
           })}
         </div>
+        {/* V98 (FR-98-06): below the list, so that it does not push the list down. */}
+        {reorder && (
+          <p className="field-hint">
+            {reorderActive ? tr('Hold ⠿ and drag a card, or use ⋮ › Move up or Move down.') : reorderStatusMessage()}
+          </p>
+        )}
         <TablePagination
           component="div"
           count={totalRows}
@@ -426,7 +452,6 @@ export function DataTable<T extends { id: number }>({
 
   return (
     <>
-      {reorderStatus && <p className="field-hint">{reorderStatus}</p>}
       {selection && totalSelected > 0 && (
         <Toolbar
           className="bulk-actions-bar"
@@ -503,18 +528,22 @@ export function DataTable<T extends { id: number }>({
           </TableBody>
         </Table>
       </TableContainer>
-      <TablePagination
-        component="div"
-        count={totalRows}
-        page={safePage}
-        rowsPerPage={currentRowsPerPage}
-        rowsPerPageOptions={rowsPerPageOptions}
-        onPageChange={(_event, nextPage) => handlePageChange(nextPage)}
-        onRowsPerPageChange={(event) => handleRowsPerPageChange(Number(event.target.value))}
-        ActionsComponent={TablePaginationActions}
-        labelRowsPerPage={tr('Rows per page:')}
-        labelDisplayedRows={({ from, to, count }) => tr('{from}–{to} of {count}', { from, to, count })}
-      />
+      {/* V98 (FR-98-06): on the page line below the table, so that it does not push the list down. */}
+      <div className="table-foot">
+        {reorderStatus && <p className="field-hint">{reorderStatus}</p>}
+        <TablePagination
+          component="div"
+          count={totalRows}
+          page={safePage}
+          rowsPerPage={currentRowsPerPage}
+          rowsPerPageOptions={rowsPerPageOptions}
+          onPageChange={(_event, nextPage) => handlePageChange(nextPage)}
+          onRowsPerPageChange={(event) => handleRowsPerPageChange(Number(event.target.value))}
+          ActionsComponent={TablePaginationActions}
+          labelRowsPerPage={tr('Rows per page:')}
+          labelDisplayedRows={({ from, to, count }) => tr('{from}–{to} of {count}', { from, to, count })}
+        />
+      </div>
     </>
   );
 }
