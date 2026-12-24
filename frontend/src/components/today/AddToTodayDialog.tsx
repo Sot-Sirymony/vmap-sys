@@ -138,7 +138,7 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
       />
       <Typography variant="caption" color="text.secondary">{tr('Due today · owner: me · priority Medium')}</Typography>
       <FormError failure={error} />
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+      <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
         <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="submit" disabled={saving}>{tr('Add')}</Button>
       </Stack>

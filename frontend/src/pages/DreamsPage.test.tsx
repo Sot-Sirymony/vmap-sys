@@ -61,16 +61,16 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     await screen.findByText('Become a researcher');
     await userEvent.click(screen.getByRole('button', { name: 'Create dream' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Make this dream clearer')).toBeInTheDocument();
-    const question = (text: string) => within(dialog).getByText(text, { selector: 'li' });
-    expect(question('What exactly do you want to achieve?')).not.toHaveClass('coaching-item-done');
+    // V99 (FR-99-08): each question stands below its field, and stays there ticked.
+    const question = (text: string) => within(dialog).getByText(text, { selector: 'p' });
+    expect(question('What exactly do you want to achieve?')).toHaveTextContent('Not answered yet');
 
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Speak at a conference');
-    expect(question('What exactly do you want to achieve?')).toHaveClass('coaching-item-done');
+    expect(question('What exactly do you want to achieve?')).toHaveTextContent('✓ What exactly do you want to achieve? Answered');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Why Important/ }), 'Share our research widely');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Success Definition/ }), 'One accepted talk in 2027');
     await userEvent.type(within(dialog).getByLabelText(/^Target Date/), '2027-09-01');
-    await waitFor(() => expect(within(dialog).queryByText('Make this dream clearer')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(dialog).queryByText('Not answered yet')).not.toBeInTheDocument());
 
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create dream' }).at(-1)!);
     expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({

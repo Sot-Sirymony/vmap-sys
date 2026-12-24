@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { aiOnFor } from '../ai/aiFocus';
 import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
@@ -61,6 +61,8 @@ type Props = {
   /** AH-FR-59: the chosen partner's work style and primary motivator, as the participant recorded them. */
   partnerStyle?: WorkStyleArchetype | null;
   partnerMotivator?: PartnerMotivator | null;
+  /** V99 (FR-99-09): the page's own helpers, at the start of the same line. */
+  children?: ReactNode;
 };
 
 /**
@@ -72,11 +74,13 @@ type Props = {
  */
 export function CommunicationHelpers({
   token, messageId, status, partnerName, progressText, read, apply, onRebuildWithTemplate, onNewMessage, partnerStyle = null,
-  partnerMotivator = null,
+  partnerMotivator = null, children,
 }: Readonly<Props>) {
   const { language } = useI18n();
   const navigate = useNavigate();
   const [aiOn, setAiOn] = useState(false);
+  // V99 (FR-99-09): the AI helpers wait behind one button, so all helpers stand in one line.
+  const [aiOpen, setAiOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [answer, setAnswer] = useState<CommunicationHelpAnswer | null>(null);
@@ -221,8 +225,8 @@ export function CommunicationHelpers({
 
   return (
     <Box className="field-full coaching-panel" component="section" aria-label={tr('Message helpers')}>
-      <Typography variant="subtitle2" component="h3">{tr('Message helpers')}</Typography>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
+      <div className="helper-line">
+        {children}
         <Button variant="secondary" disabled={busy} onClick={() => void checkMessage()}>{tr('Check my message')}</Button>
         <Button variant="secondary" disabled={busy} onClick={rebuild}>{tr('Rebuild message')}</Button>
         {awaitingReply && (
@@ -238,9 +242,12 @@ export function CommunicationHelpers({
             {tr('Thank and report back')}
           </Button>
         )}
-      </Box>
+        {aiOn && (
+          <Button variant="secondary" aria-expanded={aiOpen} onClick={() => setAiOpen((current) => !current)}>{tr('More with AI')}</Button>
+        )}
+      </div>
 
-      {aiOn && (
+      {aiOn && aiOpen && (
         <Box sx={{ mt: 1.5 }}>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <TextField size="small" label={tr('What do you want to ask, in one sentence?')} value={intent}
@@ -290,7 +297,7 @@ export function CommunicationHelpers({
       {busy && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('The Dream Coach is thinking…')}</Typography>}
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
 
-      <Box aria-live="polite" sx={{ mt: 1 }}>
+      <Box aria-live="polite" sx={{ '&:not(:empty)': { mt: 1 } }}>
         {applied && <Alert severity="success" sx={{ mb: 1 }}>{applied}</Alert>}
 
         {fixedTips && (
@@ -381,7 +388,7 @@ export function CommunicationHelpers({
         {answer && <SuggestionRating token={token} requestId={answer.requestId} />}
       </Box>
 
-      {aiOn && practising && (
+      {aiOn && aiOpen && practising && (
         // AH-FR-54: the pitch coach, with the message's request and benefit filled in.
         <Box sx={{ mt: 1 }}><PitchCoachCard token={token} initialPitch={practicePitch} /></Box>
       )}

@@ -68,7 +68,7 @@ export function StepPathDialog({ token, step, onSaved, onClose }: {
           helperText={t('Any day of the week; it is saved as that week\'s Monday.')}
           onChange={(event) => setPlannedWeek(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
         <FormError failure={error} />
-        <Stack direction="row" spacing={1}>
+        <Stack className="dialog-actions" direction="row" spacing={1}>
           <Button type="submit" disabled={saving}>{t('Save')}</Button>
           <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
         </Stack>

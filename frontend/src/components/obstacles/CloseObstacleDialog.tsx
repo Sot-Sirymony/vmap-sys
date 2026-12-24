@@ -104,7 +104,7 @@ export function CloseObstacleDialog({ token, obstacle, onClose, onClosed }: Read
           </label>
         )}
         <FormError failure={error} />
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box className="dialog-actions" sx={{ display: 'flex', gap: 1 }}>
           <Button type="submit" disabled={saving || !ready}>{saving ? tr('Saving…') : choice === 'SOLVED' ? tr('Mark solved') : tr('Accept it')}</Button>
           <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
         </Box>

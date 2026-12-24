@@ -977,7 +977,7 @@ function BlockerReasonDialog({ initial, onCancel, onSave }: { initial: string; o
           <Textarea value={reason} onChange={(event) => setReason(event.target.value)} autoFocus aria-label={tr('Blocker reason')} />
         </Field>
         <FormError failure={action.failure} slow={action.slow} />
-        <div className="inline-edit-actions">
+        <div className="inline-edit-actions dialog-actions">
           <Button type="submit" disabled={action.running}>{action.running ? tr('Saving...') : tr('Mark blocked')}</Button>
           <Button type="button" variant="secondary" disabled={action.locked} onClick={onCancel}>{tr('Cancel')}</Button>
         </div>
