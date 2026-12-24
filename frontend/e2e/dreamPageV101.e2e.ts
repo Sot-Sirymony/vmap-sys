@@ -69,11 +69,14 @@ test('every tool is still there, and old links work (AC-101-13)', async ({ page 
   expect((await page.locator('[role="menuitem"], [role="menuitemcheckbox"]').allTextContents()).map((text) => text.replace('✓', '').trim())).toEqual([
     'Hide completed', 'Select', 'Expand all', 'Collapse all', 'Goals only', 'Down to steps', 'Show assistant', 'Show dream panel', 'Tree help',
   ]);
+  // The menu fades in; its colours are checked once it stands.
+  await settle(page);
   await expectNoAccessibilityViolations(page);
   await page.getByRole('menuitemcheckbox', { name: 'Hide completed' }).click();
   await expect(page.getByRole('button', { name: 'Turn off: Hide completed' })).toBeVisible();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Filters' }).getByRole('combobox')).toHaveCount(3);
+  await settle(page);
   await expectNoAccessibilityViolations(page);
   await page.keyboard.press('Escape');
 
