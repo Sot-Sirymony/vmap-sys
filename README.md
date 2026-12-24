@@ -88,6 +88,13 @@ npm run test:e2e
 
 Each run builds the frontend, then creates and deletes its own temporary accounts.
 
+The fingerprint or face test (`e2e/biometricSignInV91.e2e.ts`, Chromium only) also needs:
+
+- an Admin account, in `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`; without them the test is skipped;
+- the backend started with `WEBAUTHN_RP_ID=localhost` and `WEBAUTHN_ORIGINS=http://localhost:5174`;
+- with the `local` profile, which asks for "Verify it's you" codes, `E2E_BACKEND_LOG` set to the backend's log
+  file: with no mail server the backend writes each code there, and the test types it.
+
 ## Version 8 Features
 
 Today, Journal, Assessment, Modules, Plan, milestones, plan PDF, data export, account
