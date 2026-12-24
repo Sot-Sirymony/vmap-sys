@@ -4,6 +4,7 @@ import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { PartErrorBoundary } from './PartErrorBoundary';
 
 type BottomSheetProps = {
   open: boolean;
@@ -32,7 +33,7 @@ export function BottomSheet({ open, title, onClose, children }: Readonly<BottomS
           <X size={ICON_SIZE.control} />
         </IconButton>
       </div>
-      <div className="bottom-sheet-body">{children}</div>
+      <div className="bottom-sheet-body"><PartErrorBoundary>{children}</PartErrorBoundary></div>
     </Drawer>
   );
 }

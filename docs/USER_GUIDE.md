@@ -2118,3 +2118,19 @@ are directly below it. If the table is wider than your screen, scroll it sideway
 - **A clear dream.** Below the fields of a dream stands a small question. It gets a tick when your answer is clear enough.
 - **Messages.** The helpers are in one line above the message; slide the line sideways to see the rest. With AI on, **More with AI** opens
   the AI helpers.
+
+## When a page cannot be opened, and new versions (V100)
+
+VMS no longer turns white when something goes wrong. The menu stays, and the place of the page says what happened.
+
+- **You are offline.** The page opens by itself when the connection is back. You can also go to another page, or back.
+- **The connection was lost,** or the page's file could not be loaded: press **Try again**.
+- **Something went wrong on this page.** Press **Try again** or **Go to Today**. If it happens again, use **Report an issue** and give
+  the reference shown.
+- **This part could not be shown.** Only one chart, window or panel failed. Press **Retry**; the rest of the page works.
+
+What you saved is safe in each case.
+
+**New versions.** When a new version of VMS comes out while you have it open, the next page you open loads it. You do not need to do
+anything. If a form is open or you have text that is not saved, VMS leaves it alone and says "A new version is ready". Save your text,
+then press **Update**.

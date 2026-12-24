@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
@@ -8,6 +8,8 @@ import { updateTaskStatus } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { optionsFromEntities } from '../components/common/FilterSelect';
+import { lazyPart } from '../components/common/lazyPart';
+import { PartErrorBoundary } from '../components/common/PartErrorBoundary';
 import { StatusChip } from '../components/common/StatusChip';
 import { AccountCards } from '../components/dashboard/AccountCards';
 import { AttentionPanel } from '../components/dashboard/AttentionPanel';
@@ -45,7 +47,7 @@ import { formatNumber, formatPercent } from '../utils/format';
 import { PageSection } from './PageSection';
 
 /** V89 (FR-89-07): the record behind a Next up row, loaded when one is opened. */
-const NextUpDrawer = lazy(() => import('../components/dashboard/NextUpDrawer'));
+const NextUpDrawer = lazyPart(() => import('../components/dashboard/NextUpDrawer'));
 
 type DashboardPeriod = 'month' | 'quarter' | 'year';
 
@@ -332,12 +334,12 @@ export function DashboardPage() {
             </>
           }
           accountCards={<AccountCards token={token} summary={summary} onChanged={() => reloadSummary(false)} />}
-          attention={<AttentionPanel attention={summary?.attention} visionAreaId={filterVisionAreaId} />}
+          attention={<PartErrorBoundary><AttentionPanel attention={summary?.attention} visionAreaId={filterVisionAreaId} /></PartErrorBoundary>}
           // V66 (GS-FR-32) growth view; V78 (FR-78-02) moved it under Today, so Next up comes first.
-          growth={token ? <GrowthDashboardPanel token={token} /> : null}
+          growth={token ? <PartErrorBoundary><GrowthDashboardPanel token={token} /></PartErrorBoundary> : null}
         />
       )}
-      {searchParams.has('open') && <Suspense fallback={null}><NextUpDrawer onChanged={() => reloadSummary(false)} /></Suspense>}
+      {searchParams.has('open') && <PartErrorBoundary><Suspense fallback={null}><NextUpDrawer onChanged={() => reloadSummary(false)} /></Suspense></PartErrorBoundary>}
     </PageSection>
     </div>
   );

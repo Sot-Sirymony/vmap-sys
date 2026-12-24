@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -13,8 +15,36 @@ const { version } = JSON.parse(
 // bare global would be undefined in dev.
 process.env.VITE_APP_VERSION = version;
 
+/**
+ * V100 (FR-100-08): names each build after its files and writes that name into
+ * index.html and /version.json. An open tab compares the two to notice a new
+ * release. A build that changes no file keeps its name.
+ */
+function buildName(): Plugin {
+  let build = '';
+  return {
+    name: 'vms-build-name',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const files = Object.keys(bundle ?? {}).filter((name) => name.startsWith('assets/')).sort();
+        build = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
+        return [{ tag: 'meta', attrs: { name: 'vms-build', content: build }, injectTo: 'head' }];
+      },
+    },
+    writeBundle: {
+      order: 'post',
+      handler({ dir }) {
+        writeFileSync(path.join(dir ?? 'dist', 'version.json'), `${JSON.stringify({ version, build })}\n`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), buildName()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
