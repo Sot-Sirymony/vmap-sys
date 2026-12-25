@@ -35,6 +35,39 @@ option A (assumed, to be confirmed). No migration.
   viewers with *View users*, and a link from a person's panel. These pages and the security alerts follow Khmer.
 - **Also.** A reason may have 300 characters on the server, as in the dialog; no message promises an email that is not sent.
 
+## 105.0.0 — One look, and settings that are easy to find
+
+Implements [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md) on the recommended answers to
+D-105-1 to D-105-7 (all option A), taken because the request was to build all phases. Frontend only: no migration, no
+new endpoint, no new library.
+
+- **Phase 2, reading (FR-105-01 to FR-105-06).** Tile tints have their own values in dark mode, so the Energy budget and
+  "Needs your attention" can be read. Archived rows and cards are muted text at full strength and say "Archived". No
+  text is under 12 px (13 px in Khmer) and text fields are never under 16 px, also with Text size Small: captions and
+  fields of people who chose Small are now larger. Khmer has a line height of 1.7, and 1.5 for titles, set in one place.
+  New checks: `design/modeColours.v105.test.ts` and `e2e/readingV105.e2e.ts`.
+
+---
+
+## 103.0.0 — Working directly in the lists and boards (phase 2 built; phases 3 and 4 to come)
+
+Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
+D-103-1 to D-103-8. No migration.
+
+- **One bar for several records** on Tasks, Goals, Steps, Dreams, Obstacles and People: Status, Priority (Severity for
+  obstacles), Date, Archive. A choice applies at once; the Apply buttons are gone. On Tasks the planned-week buttons are
+  one **Week** menu.
+- **Each record is saved on its own.** When some cannot be changed, VMS names them with the reason, keeps them selected
+  and offers Try again, Undo and Close. A value changed elsewhere is never overwritten.
+- **One Undo** brings back status, progress, completion date, the blocker reason and counts, and a step, goal or blocked
+  task that changed with it.
+- **Questions asked once:** what blocks the tasks, what changed, the root cause of obstacles, goals with open steps, and
+  a confirmation from 20 records on. A single task moved to Blocked on the board now asks for the reason, and a single
+  goal with open steps asks before it is completed.
+- **Selection** drops what a filter or search hides, says how many are on other pages, and offers all results (up to 100).
+  On People, which the server pages, only the page in view can be selected.
+- **New calls** `POST /api/v1/record-changes` and `/undo`; the existing calls are unchanged.
+
 ---
 
 ## 102.1.0 — Show and hide: the eye icon (phases 2 and 3 built; Khmer review, screen reader and UAT to do)

@@ -19,6 +19,7 @@ import { TablePaginationActions } from './TablePaginationActions';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
 import { useOptionalToast } from '../../context/ToastContext';
+import { MAX_RECORDS } from '../../api/recordChangeApi';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -375,6 +376,14 @@ export function DataTable<T extends { id: number }>({
     selection.onChange(next);
   }
 
+  // V105 (FR-105-02): an archived row says so in words, beside its title.
+  const titleColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
+  function cell(column: DataTableColumn<T>, row: T): ReactNode {
+    const content = column.render(row);
+    if (column !== titleColumn || !rowClassName?.(row).split(' ').includes('row-archived')) return content;
+    return <>{content}<span className="archived-word">{tr('Archived')}</span></>;
+  }
+
   // FR-28.1: below the sm breakpoint the table becomes a card list — same
   // columns, stacked as label/value pairs, with the title column as the card
   // header and row actions in the header corner. Selection (a bulk-work tool)
@@ -388,7 +397,7 @@ export function DataTable<T extends { id: number }>({
   const totalSelected = selection?.selectedIds.size ?? 0;
 
   if (isNarrow) {
-    const headerColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
+    const headerColumn = titleColumn;
     const actionsColumn = columns.find((column) => column.key === 'actions');
     const detailColumns = columns.filter((column) => column !== headerColumn && column !== actionsColumn);
     return (
@@ -400,7 +409,7 @@ export function DataTable<T extends { id: number }>({
             const body = mobileCard ? mobileCard(row, { moveActions: moveActionsFor(row.id) }) : (
               <>
                 <div className="table-card-header">
-                  <div className="table-card-title">{headerColumn.render(row)}</div>
+                  <div className="table-card-title">{cell(headerColumn, row)}</div>
                   {actionsColumn && <div>{actionsColumn.render(row)}</div>}
                 </div>
                 <div className="table-card-details">
@@ -449,6 +458,9 @@ export function DataTable<T extends { id: number }>({
   }
 
   const reorderStatus = reorderStatusMessage();
+  // V103 (FR-103-17, FR-103-18): the selection keeps across pages; say so, and offer the other results.
+  const elsewhere = totalSelected - selectedCount;
+  const offerAll = !serverPaging && allVisibleSelected && sortedRows.length > totalSelected && sortedRows.length <= MAX_RECORDS;
 
   return (
     <>
@@ -460,6 +472,12 @@ export function DataTable<T extends { id: number }>({
           <Typography className="bulk-count" variant="subtitle2" component="span">
             {tr('{count} selected', { count: totalSelected })}
           </Typography>
+          {elsewhere > 0 && <span className="field-hint">{tr('{count} on other pages', { count: elsewhere })}</span>}
+          {offerAll && (
+            <Button type="button" variant="text" onClick={() => selection.onChange(new Set([...selection.selectedIds, ...sortedRows.map((row) => row.id)]))}>
+              {tr('Select all {count} results', { count: sortedRows.length })}
+            </Button>
+          )}
           {selection.actions}
           <Button type="button" variant="secondary" onClick={() => selection.onChange(new Set())}>
             {tr('Clear selection')}
@@ -520,7 +538,7 @@ export function DataTable<T extends { id: number }>({
                 )}
                 {columns.map((column) => (
                   <TableCell key={column.key} align={column.align} className={column.className} sx={column.sx}>
-                    {column.render(row)}
+                    {cell(column, row)}
                   </TableCell>
                 ))}
               </TableRow>

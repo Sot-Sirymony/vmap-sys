@@ -214,20 +214,39 @@ export const fluentNeutrals = {
 } as const;
 
 /**
- * Semantic tile tints used by the dashboard stat tiles and the attention panel.
- *
- * FR-43 re-points these at the palette above, using each family's documented
- * roles: `lighter` as the wash and `darker` as the text on it. The previous
- * pairs put a `main`-weight hue on a pale tint (e.g. #d83b01 on #fdece3, 4.1:1);
- * every pair below clears 6.8:1, because the text now comes from the end of the
- * ramp meant to carry it.
+ * Semantic tile tints used by the dashboard stat tiles and the attention panel:
+ * a pale wash and the text on it, one pair for each mode (V105, FR-105-01).
+ * The light pairs are FR-43's (the palette's `lighter` with `darker` on it);
+ * a dark page takes a deep wash with light text, so both clear 4.5:1.
+ * global.css declares the same values as `--tint-*` variables, and
+ * design/modeColours.v105.test.ts fails on any drift.
  */
+export const semanticTintValues = {
+  light: {
+    neutral: { bg: grey[200], fg: grey[700] },
+    positive: { bg: palette.success.lighter, fg: palette.success.darker },
+    warning: { bg: palette.warning.lighter, fg: palette.warning.darker },
+    critical: { bg: palette.error.lighter, fg: palette.error.darker },
+    info: { bg: palette.info.lighter, fg: palette.info.darker },
+  },
+  dark: {
+    neutral: { bg: '#262B33', fg: '#DFE3E8' },
+    positive: { bg: '#12301F', fg: '#9BE6B0' },
+    warning: { bg: '#3A2A08', fg: '#FFD666' },
+    critical: { bg: '#42160F', fg: '#FFAC82' },
+    info: { bg: '#0A2E40', fg: '#9BDCF0' },
+  },
+} as const;
+
+const tintVar = (tone: keyof typeof semanticTintValues.light) => ({ bg: `var(--tint-${tone}-bg)`, fg: `var(--tint-${tone}-fg)` });
+
+/** What components use: the values of the present mode. */
 export const semanticTints = {
-  neutral: { bg: grey[200], fg: grey[700] },
-  positive: { bg: palette.success.lighter, fg: palette.success.darker },
-  warning: { bg: palette.warning.lighter, fg: palette.warning.darker },
-  critical: { bg: palette.error.lighter, fg: palette.error.darker },
-  info: { bg: palette.info.lighter, fg: palette.info.darker },
+  neutral: tintVar('neutral'),
+  positive: tintVar('positive'),
+  warning: tintVar('warning'),
+  critical: tintVar('critical'),
+  info: tintVar('info'),
 } as const;
 
 // Moonshot marker (FR-14). Audit note: violet is not a Fluent token and the
@@ -1447,11 +1466,11 @@ export function createAppTheme({
       h5: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
       h6: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
       subtitle1: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.45 },
-      subtitle2: { fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.4 },
+      subtitle2: { fontSize: 'var(--font-meta)', fontWeight: 700, lineHeight: 1.4 },
       body1: { fontSize: shape.bodySize, lineHeight: shape.bodyLineHeight },
-      body2: { fontSize: '0.875rem', lineHeight: 1.45 },
-      caption: { fontSize: '0.75rem', lineHeight: 1.4 },
-      overline: { fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.4, textTransform: 'none', letterSpacing: 0 },
+      body2: { fontSize: 'var(--font-body-sm)', lineHeight: 1.45 },
+      caption: { fontSize: 'var(--font-caption)', lineHeight: 1.4 },
+      overline: { fontSize: 'var(--font-meta)', fontWeight: 700, lineHeight: 1.4, textTransform: 'none', letterSpacing: 0 },
       // V98 (FR-98-30, R2-004): tabs and switches take this one; MUI writes them in capitals.
       button: { textTransform: 'none', letterSpacing: 0 },
     },
@@ -1540,11 +1559,15 @@ export function createAppTheme({
           },
           // The left icon reads as a small badge beside the label.
           startIcon: { marginRight: 6, '& > *:nth-of-type(1)': { fontSize: '1.05em' } },
-          sizeSmall: { minHeight: 32, paddingBlock: 4 },
-          sizeMedium: { minHeight: 38, paddingBlock: 6 },
+          // V105 (FR-105-03): the type tokens, which never go below the smallest size.
+          sizeSmall: { minHeight: 32, paddingBlock: 4, fontSize: 'var(--font-meta)' },
+          sizeMedium: { minHeight: 38, paddingBlock: 6, fontSize: 'var(--font-body-sm)' },
           sizeLarge: { minHeight: 46, paddingBlock: 8, fontSize: '1rem' },
         },
       },
+      // V105 (FR-105-03): a text field is never under 16px, so iPhone Safari does not zoom.
+      MuiInputBase: { styleOverrides: { root: { fontSize: 'var(--font-input)' } } },
+      MuiBadge: { styleOverrides: { badge: { fontSize: 'var(--font-caption)' } } },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
@@ -1574,7 +1597,7 @@ export function createAppTheme({
         styleOverrides: {
           tooltip: {
             borderRadius: 'var(--style-radius-menu)',
-            fontSize: '0.75rem',
+            fontSize: 'var(--font-caption)',
             color: 'var(--text-primary)',
             backgroundColor: 'var(--style-floating-bg)',
             backdropFilter: 'var(--style-blur)',
@@ -1615,7 +1638,7 @@ export function createAppTheme({
       // style's chip radius is stated explicitly. Chips are always solid.
       MuiChip: {
         styleOverrides: {
-          root: { fontWeight: 700, borderRadius: 'var(--style-radius-chip)' },
+          root: { fontWeight: 700, borderRadius: 'var(--style-radius-chip)', fontSize: 'var(--font-meta)' },
           label: { fontWeight: 700 },
         },
       },
@@ -1652,6 +1675,7 @@ export function createAppTheme({
       MuiToggleButton: {
         styleOverrides: {
           root: { color: 'var(--text-secondary)' },
+          sizeSmall: { fontSize: 'var(--font-meta)' },
         },
       },
       // BRD 26 §3.4: card padding follows the style's layout density — 20px in

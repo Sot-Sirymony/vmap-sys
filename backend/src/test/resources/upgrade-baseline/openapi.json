@@ -144,6 +144,9 @@
     "name" : "AI daily help",
     "description" : "AI help with the next step, the weekly review, pitches, outreach and resources"
   }, {
+    "name" : "Record changes",
+    "description" : "One field of one or many records, with Undo"
+  }, {
     "name" : "Public reports",
     "description" : "A shared final report, opened through its link without signing in"
   }, {
@@ -18311,6 +18314,164 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ReminderDevicesResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/record-changes" : {
+      "post" : {
+        "tags" : [ "Record changes" ],
+        "summary" : "Change one field of up to 100 records; each is saved on its own and answered",
+        "operationId" : "applyRecordChanges",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordChangeBatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordChangeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/record-changes/undo" : {
+      "post" : {
+        "tags" : [ "Record changes" ],
+        "summary" : "Undo changes; a record changed again since is left as it is and named",
+        "operationId" : "undoRecordChanges",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordUndo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordChangeResponse"
                 }
               }
             }
@@ -62678,6 +62839,164 @@
             }
           }
         }
+      },
+      "FieldChange" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "field" : {
+            "type" : "string",
+            "enum" : [ "STATUS", "PRIORITY", "SEVERITY", "DATE" ]
+          },
+          "from" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "to" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "field", "id", "kind" ]
+      },
+      "RecordChangeBatch" : {
+        "type" : "object",
+        "properties" : {
+          "changes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldChange"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "blockerReason" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "changeNote" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "rootCause" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "changes" ]
+      },
+      "ChangeWarning" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "stepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "date" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RecordChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecordResult"
+            }
+          }
+        }
+      },
+      "RecordResult" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "saved" : {
+            "type" : "boolean"
+          },
+          "record" : { },
+          "related" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RelatedRecord"
+            }
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "current" : {
+            "type" : "string"
+          },
+          "suggestion" : {
+            "type" : "string"
+          },
+          "warning" : {
+            "$ref" : "#/components/schemas/ChangeWarning"
+          },
+          "undo" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RelatedRecord" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "record" : { }
+        }
+      },
+      "RecordUndo" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 8000,
+              "minLength" : 0
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "entries" ]
       },
       "ReminderLinkResponse" : {
         "type" : "object",

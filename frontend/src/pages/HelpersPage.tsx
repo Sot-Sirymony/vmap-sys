@@ -438,7 +438,6 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
             <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer" sx={{ ml: 1 }}
               aria-label={tr('Open the link for {name}', { name: helper.name })}>{tr('Link')}</Link>
           )}
-          {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} sx={{ ml: 1 }} />}
         </>
       ),
     },

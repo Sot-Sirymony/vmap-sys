@@ -56,7 +56,7 @@ describe('IssueReportsPage (FR-38.3, FR-38.4; BR-14)', () => {
     renderPage(<IssueReportsPage />);
     await screen.findByRole('button', { name: 'Save button does nothing' });
     const titles = screen.getAllByRole('row').slice(1).map((tableRow) => within(tableRow).getAllByRole('cell')[2].textContent);
-    expect(titles).toEqual(['Save button does nothing', 'Old typo']);
+    expect(titles).toEqual(['Save button does nothing', 'Old typoArchived']); // V105: an archived row says so
     expect(within(row('Save button does nothing')).getByText('Bug')).toBeInTheDocument();
     expect(within(row('Save button does nothing')).getByText('HIGH')).toBeInTheDocument();
     expect(within(row('Save button does nothing')).getByText('OPEN')).toBeInTheDocument();
