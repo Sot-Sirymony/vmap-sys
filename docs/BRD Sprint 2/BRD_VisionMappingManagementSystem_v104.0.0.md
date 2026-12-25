@@ -21,7 +21,8 @@
 > example. No action was carried out against a real server, and no coach or admin was asked. Nothing is built yet.
 > The code statements were **rechecked at `656531a8`** (V98, V99, V100 and V101 merged): nothing changed between the two in
 > the coach and admin pages or in their services. The phone pages of V98 phase 4 are pages of the plan, not these. The
-> browser check was not repeated.
+> browser check was not repeated. V102.1 (the eye icon) was merged after that; its change to the coach's service was read at
+> `8be2bda3`: hidden dreams, goals, steps and tasks no longer reach the page of a participant.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v104.0.0 · **Status:** Draft for product owner review; decisions
 > D-104-1 to D-104-6 are open · **Date:** 24 Dec 2026
@@ -57,7 +58,7 @@
 
 **About the order of work.** V102 advised to write no further BRD before phase 2 of V100, V101 and V102 is in use. The
 product owner asked for this document anyway, and that is their decision. The state on `main` at `656531a8`: V97 to
-V101 are built, and phase 2 of V102; its phase 3 waits in pull request 88. Their acceptance tests are still to do, so the advice of V102 is not met yet. V104 does not ask to go ahead of that work, with one exception: its phase 2
+V101 are built, and phase 2 of V102; its phase 3 waits in pull request 88. V102.1 was merged after that check. Their acceptance tests are still to do, so the advice of V102 is not met yet. V104 does not ask to go ahead of that work, with one exception: its phase 2
 (wellbeing alerts and the coach's list) is worth building early, and shares almost no page with the open phases.
 
 ## 2. Project Background
@@ -398,9 +399,11 @@ The order of V102, section 9, stays in force for V98 to V102. V104 fits into it 
 | Phase 4 | After phase 3; V98 phase 4 is merged | The same phone cards and toolbar |
 
 V103, V105, V106, V107 and V110 are drafts written at the same time as this document. V104 needs none of them. V107 changes
-what the private logs say about who can read them; V104 changes nothing in who can read what. V102.1 (decided, not
-built) leaves items a person hides out of the coach's pages (D-102.1-4); V104 follows that. Which goes first is for the
-product owner to say. The advice of V102 still counts: finish and accept the open phases before starting many new ones.
+what the private logs say about who can read them; V104 changes nothing in who can read what. V102.1
+(built) leaves items a person hides out of the coach's pages (D-102.1-4); V104 follows that. One gap was found in the code:
+the reasons in the coach's list (`CoachRiskSignals.java`) still count hidden tasks and steps, so the list can say more items
+are overdue than the participant's page shows. Phase 2 must settle this first `[TBC]`: count them without naming them, as
+**Needs attention** does on the Dashboard, or leave them out. Which draft goes first is for the product owner to say. The advice of V102 still counts: finish and accept the open phases before starting many new ones.
 
 ### Where the work goes
 
