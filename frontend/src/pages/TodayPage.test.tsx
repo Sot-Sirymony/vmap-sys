@@ -275,11 +275,12 @@ describe('TodayPage (V52)', () => {
     await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 8, 'IN_PROGRESS'));
   });
 
-  it('links to the first dream when the plan is empty', async () => {
+  // V99 (FR-99-16, AC-99-08): Today knows whether there is a dream; the first one starts in the welcome block (TodayPage.v99.test.tsx).
+  it('links to the plan when nothing is due and nothing is next', async () => {
     vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, items: [], late: [], dueToday: [], doneToday: [] });
     renderPage();
 
-    expect(await screen.findByRole('link', { name: 'Create your first dream' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Open the plan' })).toHaveAttribute('href', '/vision-map');
   });
 
   it('offers Catch up for many late items; after Not now, Move dates comes back (FR-71-09, FR-71-10, FR-52-20)', async () => {

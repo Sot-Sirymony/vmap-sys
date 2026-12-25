@@ -271,7 +271,7 @@ export const PAGE_LABELS: Record<AssistantPage, string> = {
   MODULE: 'Module',
   ASSESSMENT: 'Assessment',
   OBSTACLES: 'Obstacles',
-  COMMUNICATION: 'Communication',
+  COMMUNICATION: 'Requests',
   WORK_STYLE: 'Work Style',
   STREAMLINE: 'Streamline',
 };

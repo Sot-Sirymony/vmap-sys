@@ -11,6 +11,7 @@ import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.service.support.EntityLookup;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -37,6 +38,8 @@ public class NavService {
 
     /** D-77-4: the Wisdom group's switch is Hide the wisdom tools, kept in its own field. */
     static final String WISDOM_GROUP = "wisdom";
+    /** V98 (FR-98-30): when V77 gave the sidebar its new order. An account made later never saw the old one. */
+    static final Instant NEW_ORDER_SINCE = Instant.parse("2026-12-20T15:31:03Z");
     private static final List<ObstacleStatus> OPEN = List.of(ObstacleStatus.OPEN, ObstacleStatus.IN_PROGRESS);
 
     private final EntityLookup lookup;
@@ -50,7 +53,16 @@ public class NavService {
 
     @Transactional(readOnly = true)
     public SidebarPreferencesResponse preferences() {
-        String json = lookup.currentUser().getSidebarPreferences();
+        AppUser user = lookup.currentUser();
+        return saved(user).withKnewOldOrder(knewOldOrder(user));
+    }
+
+    private static boolean knewOldOrder(AppUser user) {
+        return user.getCreatedAt() != null && user.getCreatedAt().isBefore(NEW_ORDER_SINCE);
+    }
+
+    private SidebarPreferencesResponse saved(AppUser user) {
+        String json = user.getSidebarPreferences();
         if (json == null || json.isBlank()) {
             return SidebarPreferencesResponse.empty();
         }
@@ -58,7 +70,7 @@ public class NavService {
             return objectMapper.readValue(json, SidebarPreferencesResponse.class).withDefaults();
         } catch (JacksonException e) {
             // A stored value the app cannot read means the default sidebar, never an error page.
-            log.warn("Unreadable sidebar preferences for user {}; using the default", lookup.userId());
+            log.warn("Unreadable sidebar preferences for user {}; using the default", user.getId());
             return SidebarPreferencesResponse.empty();
         }
     }
@@ -66,11 +78,11 @@ public class NavService {
     public SidebarPreferencesResponse save(SidebarPreferencesRequest request) {
         SidebarPreferencesResponse clean = new SidebarPreferencesResponse(
                 distinct(request.hiddenGroups(), WISDOM_GROUP), distinct(request.hiddenLinks(), null),
-                distinct(request.pinned(), null), distinct(request.signalsOff(), null));
+                distinct(request.pinned(), null), distinct(request.signalsOff(), null), false);
         AppUser user = lookup.currentUser();
         user.setSidebarPreferences(objectMapper.writeValueAsString(clean));
         appUserRepository.save(user);
-        return clean;
+        return clean.withKnewOldOrder(knewOldOrder(user));
     }
 
     /**

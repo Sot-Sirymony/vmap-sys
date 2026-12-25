@@ -159,9 +159,6 @@ export function GoalsStage({ dream, content, onChange, token, language, aiReady,
           <Typography variant="body2" color="warning.main">{tr('More than five can spread you thin. Merge or remove some?')}</Typography>
         )}
       </Box>
-      {!aiReady && (
-        <Typography variant="body2" color="text.secondary">{tr('AI suggestions are off. Write your goals with the hints.')}</Typography>
-      )}
       <AnswerQuestion key={ai.question ?? 'none'} question={ai.question} busy={ai.busy !== null}
         effect={tr('Your answer is kept for later suggestions.')}
         onAnswer={answerQuestion} onSuggestAnyway={() => void suggest(false, { suggestAnyway: true })} />

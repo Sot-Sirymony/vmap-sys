@@ -202,9 +202,56 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
     renderPage(<GoalsPage />);
     expect(await screen.findByText('No goals yet')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create goal' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Create a dream first' }));
-    expect(currentLocation()).toBe('/dreams?create=dream');
+    // V99 (FR-99-23): nothing to filter, so no filters and no views yet.
+    expect(screen.queryByRole('textbox', { name: /Search/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Goal view' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start my first dream' }));
+    expect(currentLocation()).toBe('/plan/new?then=goal');
+  });
+
+  it('says what a goal needs and leads there, instead of a button that is off (V99 FR-99-20, FR-99-21)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([]);
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
+    renderPage(<GoalsPage />);
+    await screen.findByText('No goals yet');
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    const dialog = await screen.findByRole('dialog', { name: 'One thing first' });
+    expect(dialog).toHaveTextContent('A goal belongs to a dream. Start with your dream.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'One thing first' })).getByRole('button', { name: 'Start my first dream' }));
+    expect(currentLocation()).toBe('/plan/new?then=goal');
+  });
+
+  it('goes on to the forms that waited for this goal once it is saved, and only then (V99 FR-99-22)', async () => {
+    renderPage(<GoalsPage />, { route: '/goals?create=goal&then=step,task' });
+    const dialog = await screen.findByRole('dialog');
+    expect(currentLocation()).toBe('/goals');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Title/ }), { target: { value: 'Learn statistics' } });
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create goal' }).at(-1)!);
+    await waitFor(() => expect(currentLocation()).toBe('/steps?create=step&then=task'));
+  });
+
+  it('forgets the waiting form when the person cancels', async () => {
+    renderPage(<GoalsPage />, { route: '/goals?create=goal&then=step' });
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Title/ }), { target: { value: 'Learn statistics' } });
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create goal' }).at(-1)!);
+    await waitFor(() => expect(goalApi.createGoal).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(currentLocation()).toBe('/goals');
+  });
+
+  it('opens the form when the dreams could not be read, rather than say there are none', async () => {
+    vi.mocked(dreamApi.listDreams).mockRejectedValue(new Error('Offline'));
+    renderPage(<GoalsPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    expect(await screen.findByRole('textbox', { name: /^Title/ })).toBeInTheDocument();
+    expect(screen.queryByText('One thing first')).not.toBeInTheDocument();
   });
 
   it('opens the create form from the empty state (FR-78-08)', async () => {

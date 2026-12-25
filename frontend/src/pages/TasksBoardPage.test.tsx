@@ -291,10 +291,30 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     vi.mocked(taskApi.listTasks).mockResolvedValue([]);
     vi.mocked(stepApi.listSteps).mockResolvedValue([]);
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
-    const first = await screen.findByRole('button', { name: 'Create a step first' });
+    const first = await screen.findByRole('button', { name: 'Create a step' });
     expect(first).toHaveClass('MuiButton-outlined');
     await userEvent.click(first);
-    expect(currentLocation()).toBe('/steps?create=step');
+    // V99 (FR-99-22): after the step, the task's form opens.
+    expect(currentLocation()).toBe('/steps?create=step&then=task');
+  });
+
+  it.each([
+    ['step', 'A task belongs to a step. Create a step first.', 'Create a step', '/steps?create=step&then=task'],
+    ['goal', 'A task belongs to a step, and a step to a goal. Create a goal first.', 'Create a goal', '/goals?create=goal&then=step,task'],
+    ['dream', 'A task belongs to a step of a dream. Start with your dream.', 'Start my first dream', '/plan/new?then=task'],
+  ])('Create task without a %s says what is needed first and leads there (V99, AC-99-10)', async (missing, sentence, button, address) => {
+    vi.mocked(taskApi.listTasks).mockResolvedValue([]);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([]);
+    if (missing !== 'step') vi.mocked(goalApi.listGoals).mockResolvedValue([]);
+    if (missing === 'dream') vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
+    renderPage(<TasksBoardPage />, { auth: { user: ME } });
+    await screen.findByText('No tasks yet');
+    expect(screen.queryByRole('textbox', { name: /Search/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Create task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'One thing first' });
+    expect(dialog).toHaveTextContent(sentence);
+    await userEvent.click(within(dialog).getByRole('button', { name: button }));
+    expect(currentLocation()).toBe(address);
   });
 
   it('opens the create form from the dashboard’s "New Task" link, once', async () => {

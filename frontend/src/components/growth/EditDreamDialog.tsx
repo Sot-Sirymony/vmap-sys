@@ -6,8 +6,10 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { listDreams, updateDream } from '../../api/dreamApi';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { useI18n } from '../../i18n/I18nContext';
 import type { DreamRequest } from '../../types/vision';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
@@ -39,12 +41,23 @@ export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: s
     };
   }, [token, dreamId, t]);
 
+  const draft = useFormDraft({
+    name: 'dream-vision', id: dreamId, open: request !== null,
+    values: {
+      title: request?.title ?? '', description: request?.description ?? '', successDefinition: request?.successDefinition ?? '',
+      targetDate: request?.targetDate ?? '',
+    },
+    onRestore: (kept) => setRequest((current) => current && { ...current, ...kept }),
+  });
+
   async function save() {
     if (!request) return;
     setSaving(true);
     setError('');
+    const forgetDraft = draft.saving();
     try {
       await updateDream(token, dreamId, request);
+      forgetDraft();
       await onSaved();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t('Unable to save.'));
@@ -59,6 +72,7 @@ export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: s
         {!request && !error && <Loading />}
         {request && (
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
             <TextField required label={t('Dream')} value={request.title}
               onChange={(event) => setRequest({ ...request, title: event.target.value })} />
             <TextField multiline minRows={2} label={t('Description')} value={request.description ?? ''}

@@ -88,15 +88,30 @@ class NavFlowTests {
                 .andExpect(jsonPath("$.signalsOff.length()").value(0));
     }
 
+    /** V98 (FR-98-30, AC-98-14): only an account made before V77 knew the old order. */
+    @Test
+    void theNoteAboutTheNewOrderIsOnlyForAccountsMadeBeforeV77() throws Exception {
+        String email = "v98-order-" + System.nanoTime() + "@example.com";
+        String token = registerAs(email);
+        jdbc.update("update app_users set created_at = ? where email = ?", java.sql.Timestamp.valueOf("2026-12-24 08:00:00"), email);
+        send(get("/api/v1/nav/preferences"), token, null).andExpect(jsonPath("$.knewOldOrder").value(false));
+
+        jdbc.update("update app_users set created_at = ? where email = ?", java.sql.Timestamp.valueOf("2026-11-01 08:00:00"), email);
+        send(get("/api/v1/nav/preferences"), token, null).andExpect(jsonPath("$.knewOldOrder").value(true));
+        send(put("/api/v1/nav/preferences"), token, Map.of("pinned", List.of("/goals"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.knewOldOrder").value(true));
+        send(get("/api/v1/nav/preferences"), token, null).andExpect(jsonPath("$.knewOldOrder").value(true));
+    }
+
     @Test
     void attentionCountsDueWorkBlockingObstaclesAndTheWeeklyReview() throws Exception {
         String token = register("attention");
-        // No reviews yet and no rhythm: the 7-day rule says a weekly review is due.
+        // V99 (BR-99-3): nothing is due before there is a dream.
         send(get("/api/v1/nav/attention"), token, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.today").value(0))
                 .andExpect(jsonPath("$.blockingObstacles").value(0))
                 .andExpect(jsonPath("$.followUpsDue").value(0))
-                .andExpect(jsonPath("$.weeklyReviewDue").value(true))
+                .andExpect(jsonPath("$.weeklyReviewDue").value(false))
                 .andExpect(jsonPath("$.monthlyReviewDue").value(false));
 
         PlanFixture.Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);

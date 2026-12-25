@@ -10,7 +10,7 @@ export const SWITCHABLE_PAGES: { page: SwitchablePage; label: string }[] = [
   { page: 'MODULE', label: 'Module pages' },
   { page: 'ASSESSMENT', label: 'Assessment' },
   { page: 'OBSTACLES', label: 'Obstacles' },
-  { page: 'COMMUNICATION', label: 'Communication' },
+  { page: 'COMMUNICATION', label: 'Requests' },
   { page: 'WORK_STYLE', label: 'Work Style' },
   { page: 'STREAMLINE', label: 'Streamline' },
   { page: 'GET_HELP', label: 'Get help assistant' },

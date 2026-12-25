@@ -413,7 +413,8 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     const first = renderPage(<StrengthsPage />);
     expect(await screen.findByText('Strengths and gaps are judged against a dream.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Create your first dream' }));
-    expect(currentLocation()).toBe('/dreams?create=dream');
+    // V99 (FR-99-16): in the guide.
+    expect(currentLocation()).toBe('/plan/new');
     first.unmount();
 
     vi.mocked(strengthsApi.getStrengthsProfile).mockRejectedValue(new Error('Network down'));
