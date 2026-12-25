@@ -13,8 +13,10 @@
 > was chosen by the assistant that coordinated V112, V113 and V114, so that the three do not overlap. The product owner
 > has not confirmed this scope yet. The document advises; it decides nothing.
 >
-> **Checked against** `main` at `656531a8`, by reading the code. Section 2 says for each group of findings how it was
-> found. Nothing is built yet.
+> **Checked against** `main` at `656531a8`, by reading the code and by **using the running app** in a browser at
+> 390 × 844 px, in Khmer and English, with example accounts. "Use VMS in Claude" was also measured at 1,280 × 800 px.
+> Section 2 marks what was **seen** in the app; everything else comes from the code. Google, email sign-in, two-step
+> sign-in and a real Claude account were not tried. No Khmer reader judged the pages. Nothing is built yet.
 >
 > **Other drafts:** V103 to V110 are open drafts, V112 and V113 are written at the same time as this one. None of them
 > is on `main`, so they are named here without links. Section 4 says what belongs to them.
@@ -33,7 +35,7 @@ What is weak is the path around them: the language of the first pages, and what 
 |---|---|---|
 | P-1 | **VMS opens in English for everyone, and the first pages offer no other language.** The switch is on Account, behind sign-in. A Khmer reader has to register, sign in and find Account in English first | **English** and **ខ្មែរ** on every page before sign-in, and the first visit follows the browser |
 | P-2 | **A chosen language does not follow the person.** The account knows it since V87, but only for reminders and sign-in emails. On a second device VMS is in English again | After sign-in VMS uses the language of the account |
-| P-3 | **Error messages stay English in Khmer,** exactly when help is needed: wrong password, address already used, reset link expired, invitation expired, too many tries | Every message on these pages exists in both languages, and a test keeps it so |
+| P-3 | **Error messages stay English in Khmer,** exactly when help is needed: wrong password, address already used, reset link expired, invitation expired, too many tries. Without a connection Sign in says "Failed to fetch" | Every message on these pages exists in both languages, and a test keeps it so |
 | P-4 | **People who start in Claude can lose their way.** Whoever registers or takes the "Try again" way after a Google error lands on the start page of VMS. The question "Allow Claude?" is not shown again | The waiting question is shown right after sign-in, whichever way the person took |
 | P-5 | **Some pages say what is wrong, but not what to do.** An expired reset link is noticed only after the new password was typed twice. Google errors all give the same advice, also when it cannot work | The page checks first, and each message offers the next step that fits |
 | P-6 | **Registering hides its rules.** The form does not say how long a password must be or what a cohort join code is, and shows no eye to check what was typed | Rules in view, one short explanation, the eye that sign-in already has |
@@ -48,42 +50,48 @@ The first pages a new person sees do not meet that.
 |---|---|---|
 | Pages before sign-in where the language can be changed | 0 of 12 | **12 of 12** |
 | Language on a second device, for a person who uses Khmer | English | **Khmer, right after sign-in** |
-| Server messages of section 2.2 that exist in Khmer | 0 of 11 | **11 of 11** |
+| Server messages of section 2.2 that exist in Khmer | 0 of 12 | **12 of 12** |
 | Account emails that come in the person's language | 5 of 8 kinds | **8 of 8** |
 | New person who comes from Claude and registers | Start page of VMS | **"Allow Claude?"** |
 | When an expired reset link is noticed | After typing the password twice | **On opening** |
 
-"Today" comes from the code. "After" is what the requirements ask for. It was not tried in the browser.
+"Today" comes from section 2. "After" is what the requirements ask for. It was not tried in the browser.
 
 ## 2. Project Background
 
-### 2.1 Language before and at sign-in (from the code)
+### 2.1 Language before and at sign-in
 
 | # | Finding | Where |
 |---|---|---|
-| L-1 | The language is read from this browser only: Khmer when it was chosen here before, otherwise English. The language of the browser or phone is not looked at | `i18n/translate.ts` |
+| L-1 | The language is read from this browser only: Khmer when it was chosen here before, otherwise English. The language of the browser or phone is not looked at. **Seen:** a new visitor whose browser asks for Khmer gets English | `i18n/translate.ts` |
 | L-2 | The switch stands on one page, **Account**. The frame of the pages before sign-in (`AuthLayout`) has none | `AccountSettingsPage.tsx`, `AuthLayout.tsx` |
-| L-3 | The account has a language since V87. The browser **sends** it and never asks for it. So a person who works in Khmer on the computer gets English on the phone, until they find Account there as well | `LanguageSync.tsx`, `AccountController.java` |
+| L-3 | The account has a language since V87. The browser **sends** it and never asks for it. So a person who works in Khmer on the computer gets English on the phone, until they find Account there as well. **Seen:** the account had Khmer saved; a second browser showed English after sign-in | `LanguageSync.tsx`, `AccountController.java` |
 | L-4 | On a shared computer the next person gets the language of the one before, also after sign-in | The same files |
 
-### 2.2 Texts that stay English in Khmer (from the code)
+### 2.2 Texts that stay English in Khmer
 
-**Messages of the server.** The pages show them as they come. For these eleven there is no Khmer text:
+**Messages of the server.** The pages show them as they come. For these twelve there is no Khmer text:
 
 | Page | Message |
 |---|---|
-| Sign in | "Invalid email or password." · "Too many sign-in attempts for this email. Try again in {n} minutes, or reset your password." |
+| Sign in | "Invalid email or password." · "Too many sign-in attempts for this email. Try again in {n} minutes, or reset your password." · "Too many sign-in attempts from this network. Try again in {n} minutes." |
 | Create account | "Email is already registered." |
 | Forgotten password | "Too many reset requests for this address. Try again later." · "Too many reset requests from this network. Try again later." |
 | New password | "This reset link is not valid. …" · "… has already been used. …" · "… has expired. Request a new one." |
 | Invitation | "This invitation link was used, replaced or has expired. Ask your program admin for a new one." |
 | Allow Claude | "The Claude connector is turned off." · "The Claude connector isn't turned on for your account yet. Ask your admin." |
 
+**Seen** in Khmer: wrong password, address already used, wrong reset link, wrong invitation link, connector not on for the
+account. Each message was English on a page that was otherwise Khmer.
+
 Sign in, Forgotten password, New password and Allow Claude do not look for a translation at all. Other messages of the
 server stay English there even when a Khmer text exists, for example "Password updated. Sign in with your new password."
 
+**No connection. Seen:** when the server cannot be reached, pressing **Sign in** shows "Failed to fetch". These are words of
+the browser, not of VMS, in any language.
+
 **Sentences written into the page:** "No account yet?", "If … has an account, a reset link is on its way. The link works
-once and expires in 30 minutes.", "Didn't get it? Check the spam folder, or …", "Remembered it?", "Link expired?".
+once and expires in 30 minutes.", "Didn't get it? Check the spam folder, or …", "Remembered it?", "Link expired?" **(all seen)**.
 
 **Pages after sign-in.** A search through the code found more texts of the same kind:
 
@@ -113,7 +121,7 @@ on its list, and only texts that already go through the translation. A sentence 
 
 V87 already proposed account emails in the saved language for a later BRD (its open question 3).
 
-### 2.4 Getting in (from the code)
+### 2.4 Getting in
 
 | # | Finding |
 |---|---|
@@ -126,23 +134,25 @@ V87 already proposed account emails in the saved language for a later BRD (its o
 | G-7 | Every **Google error** says "Please try again or use your password", also when the person cancelled, when the account is blocked, when password sign-in is off, or when the account has no password. The line below may say the opposite |
 | G-8 | After a Google error **Try again** forgets the page the person wanted and whether to stay signed in |
 | G-9 | When the **two-step** question has ended, the way back to the wanted page is lost too |
-| G-10 | When VMS cannot be reached on opening, a signed-in person sees the sign-in page without a word. Their session is still there; a reload would bring it back |
+| G-10 | When VMS cannot be reached on opening, a signed-in person sees the sign-in page without a word. Their session is still there. **Seen:** Tasks opened as an empty sign-in page; when the server was back, the same address opened Tasks without a password |
 | G-11 | With password sign-in off, Sign in says "Sign in with Google." even if email sign-in is offered just below |
 
-### 2.5 Connecting Claude (from the code)
+### 2.5 Connecting Claude
 
 | # | Finding |
 |---|---|
-| C-1 | Claude sends the person to VMS with a question that is valid for 10 minutes. VMS keeps it during sign-in, but shows it only if the person returns to `/connect`. After **Create account**, after **Try again** on a Google error and after an ended two-step question they arrive on the start page instead. Nothing there says that Claude is waiting |
-| C-2 | The page says who is signed in, but offers no way to use another account |
-| C-3 | An expired question shows a message and nothing to press |
-| C-4 | When the connector is not on for the account, the only button is **Cancel**. It does not say that it leads back to Claude |
-| C-5 | **Use VMS in Claude** shows the four steps also when the connector is not on for the account |
-| C-6 | On that page 22 examples and 17 ready-made conversations stand as plain lists. Only the address has **Copy**; when copying fails, nothing is said |
-| C-7 | If the table of what Claude can reach cannot be loaded, it is left out without a word |
+| C-1 | Claude sends the person to VMS with a question that is valid for 10 minutes. VMS keeps it during sign-in, but shows it only if the person returns to `/connect`. After **Create account**, after **Try again** on a Google error and after an ended two-step question they arrive on the start page instead. Nothing there says that Claude is waiting. **Seen:** a new person came from Claude, registered and signed in, and landed on Today, though VMS still held the question. After a plain sign-in with a password the question did show |
+| C-2 | Sign in does not say that this is about Claude **(seen)** |
+| C-3 | The page says who is signed in, but offers no way to use another account |
+| C-4 | An expired question shows a message and nothing to press **(seen)** |
+| C-5 | When the connector is not on for the account, the only button is **Cancel**. It does not say that it leads back to Claude |
+| C-6 | **Use VMS in Claude** shows the four steps also when the connector is not on for the account **(seen)** |
+| C-7 | On that page 22 examples and 17 ready-made conversations stand as plain lists. Only the address has **Copy**; when copying fails, nothing is said |
+| C-8 | If the table of what Claude can reach cannot be loaded, it is left out without a word |
 
-Measured in the app with an earlier version (`0d5a7d3b`; the file of the page has not changed since): **Use VMS in
-Claude** is 5,454 px high at 1,280 × 800 px and 9,513 px at 390 × 844 px, with 13 headings.
+**Measured in the app:** Use VMS in Claude is 5,389 px high at 1,280 × 800 px and 9,428 px at 390 × 844 px, with 13
+headings. "Everything Claude can reach" alone takes about 3,500 px and 6,460 px. The first example stands below it, more
+than 4,300 px and 7,800 px from the top.
 
 ### 2.6 Small mistakes
 
@@ -264,8 +274,8 @@ The requirements are written for option A of every decision.
 
 | ID | Requirement |
 |---|---|
-| FR-114-09 | All eleven messages of section 2.2 exist in Khmer. Messages with a number, such as the minutes to wait, are translated as a whole sentence. |
-| FR-114-10 | All pages in scope translate every message of the server in the same way. A message without a Khmer text shows a general Khmer sentence for the action that failed, with the English text below it. |
+| FR-114-09 | All twelve messages of section 2.2 exist in Khmer. Messages with a number, such as the minutes to wait, are translated as a whole sentence. |
+| FR-114-10 | All pages in scope translate every message of the server in the same way. A message without a Khmer text shows a general Khmer sentence for the action that failed, with the English text below it. Without a connection every page says "Vision Map cannot be reached. Check your connection and try again.", never words of the browser. |
 | FR-114-11 | The sentences written into the pages, and the texts after sign-in listed in section 2.2, exist in Khmer. Whole sentences are translated, not pieces around a name. |
 | FR-114-12 | The seven parts of section 2.2 show dates and times through the common function, in the language of the app. |
 | FR-114-13 | A check in CI reads **all** pages and components for people who are not admins. It fails on text written straight into a page, on `tr()` with a text without a Khmer entry, and on dates that go around the common function. Exceptions, such as names of products, stand in one short list with a reason. |
@@ -371,7 +381,7 @@ The requirements are written for option A of every decision.
 | AC-114-05 | A new account made on a Khmer page has Khmer as its language. | FR-114-06 |
 | AC-114-06 | Two people with different languages share a computer: each sees their own after sign-in. | FR-114-07 |
 | AC-114-07 | With the language call failing, I can sign in and work. | FR-114-08 |
-| AC-114-08 | In Khmer I cause each message of section 2.2: every one is in Khmer. A message unknown to the app shows a Khmer sentence first. | FR-114-09, 10 |
+| AC-114-08 | In Khmer I cause each message of section 2.2: every one is in Khmer. A message unknown to the app shows a Khmer sentence first. Without a connection I read a Khmer sentence, not "Failed to fetch". | FR-114-09, 10 |
 | AC-114-09 | In Khmer I go through the pages in scope, the guided forms, Report an issue and a partner: no English sentence of the app, and dates in Khmer. | FR-114-11, 12 |
 | AC-114-10 | A developer writes an English sentence, a wrong date or a server message without Khmer into the code: CI fails and names the file. | FR-114-13, 14 |
 | AC-114-11 | A person with Khmer gets the reset email and a notice in Khmer. An invited person gets the language the admin chose, or both. | FR-114-15, 16 |
