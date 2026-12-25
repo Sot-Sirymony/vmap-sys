@@ -1,9 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 480" role="img" aria-label="Vision Map mark (white)">
-  <path d="M58,150 L166,436 L320,162" fill="none" stroke="#ffffff" stroke-width="56" stroke-linejoin="miter"/>
-  <polygon points="369,75 276,138 364,187" fill="#ffffff"/>
-  <path d="M300,326 L344,252 L386,306 L430,216" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
-  <circle cx="344" cy="252" r="25" fill="#ffffff"/>
-  <circle cx="430" cy="216" r="25" fill="#ffffff"/>
-  <rect x="466" y="252" width="54" height="188" rx="10" fill="#ffffff"/>
-  <polygon points="530,64 543,103 584,103 551,127 563,166 530,142 497,166 509,127 476,103 517,103" fill="#ffffff"/>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="100"
+   height="100"
+   viewBox="0 0 100 100"
+   version="1.1"
+   id="svg2"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs2" />
+  <title
+     id="title1">Vision Mapping Management System</title>
+  <path
+     fill="#ffffff"
+     d="M4 50H29L47 76L31 99Z"
+     id="path1" />
+  <path
+     fill="#ffffff"
+     d="M31 99L73 23H96L55 99Z"
+     id="path2" />
+  <circle
+     cx="86"
+     cy="9.5"
+     r="9.3"
+     fill="#ffffff"
+     id="circle2" />
 </svg>
