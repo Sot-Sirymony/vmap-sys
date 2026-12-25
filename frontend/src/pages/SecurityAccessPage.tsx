@@ -214,7 +214,7 @@ export function SecurityAccessPage() {
 
             {settings.updatedBy && (
               <Typography variant="body2" color="text.secondary">
-                {tr('Last changed by {name} on {date}.', { name: settings.updatedBy, date: formatDate(new Date(settings.updatedAt), { year: true }) })}
+                {tr('Last changed by {name} on {date}.', { name: settings.updatedBy, date: formatDate(new Date(settings.updatedAt)) })}
               </Typography>
             )}
           </>

@@ -81,12 +81,17 @@ public class AccountNoticeMailer {
         };
     }
 
+    /** V102 (FR-102-24): the detail is how many devices there are. */
+    private static String devices(String count) {
+        return count + ("1".equals(count) ? " fingerprint or face device" : " fingerprint or face devices");
+    }
+
     static String body(AccountNotice notice) {
         String when = WHEN.format(notice.at().atZone(zone(notice.timeZone()))) + " (" + notice.timeZone() + ")";
         String what = switch (notice.kind()) {
             // V91 (FR-91-39): fingerprint or face devices are kept; the detail is how many are saved.
             case PASSWORD_CHANGED -> "The password for your Vision Map account was changed" + (notice.detail() == null ? ""
-                    : ". Your " + notice.detail() + " fingerprint or face device(s) still work; check them in "
+                    : ". Your " + devices(notice.detail()) + ("1".equals(notice.detail()) ? " still works; check it in " : " still work; check them in ")
                     + "Settings, Security");
             case DATA_EXPORTED -> "All the data in your Vision Map account was downloaded";
             case REMINDER_EMAIL_CHANGED -> "Your Vision Map reminders now go to " + notice.detail();
@@ -111,8 +116,8 @@ public class AccountNoticeMailer {
             case BIOMETRIC_KEY_SUSPECT -> "A fingerprint or face sign-in with the device \"" + notice.detail()
                     + "\" was refused because the device may have been copied. Remove it in Settings, Security, "
                     + "and add it again";
-            case BIOMETRIC_DEVICES_REMOVED_BY_ADMIN -> "A program admin removed your " + notice.detail()
-                    + " fingerprint or face device(s). You can still sign in with your password or Google";
+            case BIOMETRIC_DEVICES_REMOVED_BY_ADMIN -> "A program admin removed your " + devices(notice.detail())
+                    + ". You can still sign in with your password or Google";
             case BEHAVIOUR_SESSION_ENDED -> "A session of your Vision Map account was ended after five wrong codes, when the "
                     + "behaviour check asked to verify it was you";
         };

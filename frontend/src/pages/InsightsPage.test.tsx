@@ -5,6 +5,7 @@ import * as insightApi from '../api/insightApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { currentLocation, renderPage } from '../test/render';
 import type { Insight } from '../types/vision';
+import { shortDate } from '../i18n/formatDate';
 import { InsightsPage } from './InsightsPage';
 
 vi.mock('../api/insightApi');
@@ -32,7 +33,7 @@ describe('InsightsPage (FR-36.1)', () => {
     expect(screen.getByText('Root cause')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Weekly review' })).toHaveAttribute('href', '/reviews');
     expect(screen.getByRole('link', { name: 'Obstacle: No time on weekdays' })).toHaveAttribute('href', '/obstacles');
-    expect(screen.getByText(/2026/)).toBeInTheDocument();
+    expect(screen.getByText(`· ${shortDate('2026-11-01')}`)).toBeInTheDocument();
     expect(insightApi.searchInsights).toHaveBeenCalledWith('token', '');
   });
 

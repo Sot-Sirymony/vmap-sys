@@ -54,7 +54,7 @@ export function parentKind(row: Pick<TimelineRow, 'parentKey'>): Exclude<Timelin
 }
 
 /** FR-49-11: a day as "Fri, Dec 20" (or its Khmer form). */
-export function shortDay(day: number, year = false) {
+export function shortDay(day: number, year?: boolean) {
   return formatDate(dayToDate(day), { weekday: 'short', year });
 }
 

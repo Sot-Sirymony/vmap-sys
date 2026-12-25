@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as cohortApi from '../api/cohortApi';
+import { shortDate } from '../i18n/formatDate';
 import { setCurrentLanguage } from '../i18n/translate';
 import { expectErrorInDialog } from '../test/dialogErrors';
 import { renderPage } from '../test/render';
@@ -43,12 +44,12 @@ describe('CohortsPage (V9 FR-01, FR-20; BR-14)', () => {
     renderPage(<CohortsPage />, { role: 'ADMIN' });
     await screen.findByText('Spring 2027');
     const card = cohortCard('Spring 2027');
-    expect(within(card).getByText('Coach: Coach Dara · 2 member(s) · Starts: 1 Mar 2027')).toBeInTheDocument();
+    expect(within(card).getByText(`Coach: Coach Dara · 2 members · Starts: ${shortDate('2027-03-01')}`)).toBeInTheDocument();
     expect(within(card).getByText('ABC123')).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
     expect(screen.queryByText('Pilot')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: /archived/i }));
-    expect(within(cohortCard('Pilot')).getByText('No coach yet · 0 member(s)')).toBeInTheDocument();
+    expect(within(cohortCard('Pilot')).getByText('No coach yet · 0 members')).toBeInTheDocument();
   });
 
   it('creates a cohort in a dialog and shows its join code (FR-104-29)', async () => {

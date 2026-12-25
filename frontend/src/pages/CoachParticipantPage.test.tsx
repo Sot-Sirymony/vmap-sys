@@ -11,6 +11,7 @@ import { aDream, aGoal, aStep, aTask } from '../test/builders';
 import { renderPage } from '../test/render';
 import type { CoachParticipantDetail } from '../types/vision';
 import { CoachParticipantPage } from './CoachParticipantPage';
+import { shortDate } from '../i18n/formatDate';
 
 vi.mock('../api/aiApi');
 vi.mock('../api/aiCoachApi');
@@ -119,8 +120,8 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     await screen.findByText('Journals');
     const journals = screen.getByRole('region', { name: 'Journals' });
     expect(within(journals).getByText('Losing my savings · Medium · First test: Sell at a market')).toBeInTheDocument();
-    const checkIns = within(journals).getAllByText(/Nov 2026 · /).map((element) => element.textContent);
-    expect(checkIns).toEqual(['6 Nov 2026 · 4 of 5 · Found a shop', '5 Nov 2026 · 3 of 5']);
+    const checkIns = within(journals).getAllByText(/ · \d of 5/).map((element) => element.textContent);
+    expect(checkIns).toEqual([`${shortDate('2026-11-06')} · 4 of 5 · Found a shop`, `${shortDate('2026-11-05')} · 3 of 5`]);
   });
 
   it('says when shared journals are still empty', async () => {
@@ -248,7 +249,7 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
   it('shows which plans were built with the Dream Coach, and nothing else about it (V31 DC-FR-67)', async () => {
     vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({ guidePlans: [{ dreamId: 1, finishedAt: '2026-11-20T09:00:00Z' }] }));
     open();
-    expect(await screen.findByText('Planned with the Dream Coach on Nov 20, 2026')).toBeInTheDocument();
+    expect(await screen.findByText(`Planned with the Dream Coach on ${shortDate('2026-11-20')}`)).toBeInTheDocument();
   });
 
   const openInRound = () => renderPage(<CoachParticipantPage />, {

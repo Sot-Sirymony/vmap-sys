@@ -144,7 +144,7 @@ function ReminderWeeks({ weeks }: { weeks: ReminderWeek[] }) {
                 <TableBody>
                   {weeks.map((row) => (
                     <TableRow key={`${row.week}-${row.channel}`}>
-                      <TableCell component="th" scope="row">{formatDate(new Date(`${row.week}T00:00:00`), { year: true })}</TableCell>
+                      <TableCell component="th" scope="row">{formatDate(new Date(`${row.week}T00:00:00`))}</TableCell>
                       <TableCell>{row.channel === 'EMAIL' ? tr('Email') : tr('Device')}</TableCell>
                       <TableCell align="right">{figure(row.sent)}</TableCell>
                       <TableCell align="right">{figure(row.used)}</TableCell>

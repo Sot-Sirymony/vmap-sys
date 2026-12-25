@@ -10,6 +10,7 @@ import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.AttitudeCheckInRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.util.Plurals;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -65,7 +66,7 @@ public class CoachRiskSignals {
         long thisWeek = finished(tasks, steps, weekAgo, now);
         long lastWeek = finished(tasks, steps, twoWeeksAgo, weekAgo);
         if (lastWeek >= 2 && thisWeek * 2 <= lastWeek) {
-            reasons.add(new Signal("FEWER_FINISHED", "Finished %d item(s) this week, down from %d the week before.".formatted(thisWeek, lastWeek)));
+            reasons.add(new Signal("FEWER_FINISHED", "Finished %s this week, down from %d the week before.".formatted(Plurals.count(thisWeek, "item", "items"), lastWeek)));
         }
 
         long slipping = steps.stream()
@@ -73,7 +74,7 @@ public class CoachRiskSignals {
                         && step.getTargetDate() != null && step.getTargetDate().isBefore(today))
                 .count();
         if (slipping > 0) {
-            reasons.add(new Signal("SLIPPING", "%d step(s) overdue again after being given a new date.".formatted(slipping)));
+            reasons.add(new Signal("SLIPPING", "%s overdue again after being given a new date.".formatted(Plurals.count(slipping, "step", "steps"))));
         }
 
         long overdue = tasks.stream().filter(task -> task.getStatus() != WorkStatus.COMPLETED

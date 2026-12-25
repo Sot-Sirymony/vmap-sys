@@ -1,19 +1,12 @@
-import { formatDate } from '../i18n/formatDate';
-import { currentLanguage } from '../i18n/translate';
-import { formatDay } from './formatDay';
+import { shortDate } from '../i18n/formatDate';
 
 /**
- * V104 (FR-104-40, S-5): the one short form of a date on the coach and admin pages, such as "24 Dec 2026",
- * in the chosen language. A date alone is read as that day everywhere; a moment is shown in local time.
+ * V104 (FR-104-40, S-5): the coach and admin pages show dates in the one short form of V102
+ * (FR-102-25), so there is a single form in the app. Nothing for a missing date.
  */
 export function adminDate(value: string | null | undefined): string {
   if (!value) return '';
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  if (currentLanguage() === 'km') return formatDate(date, { year: true });
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return formatDay(`${date.getFullYear()}-${month}-${day}`);
+  return Number.isNaN(Date.parse(value)) ? value : shortDate(value);
 }
 
 /** The same date with the time of day, for a log. */

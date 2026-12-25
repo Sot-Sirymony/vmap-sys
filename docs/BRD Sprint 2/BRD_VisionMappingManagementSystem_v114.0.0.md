@@ -21,8 +21,8 @@
 > **Other documents:** V105 and V108 are on `main` as documents; their decisions are open. V103, V104, V106, V107, V109 to
 > V113, V115 and V116 are open drafts (25 Dec 2026), named here without links. Section 4 says what belongs to them.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v114.0.0 · **Status:** Draft, nothing built; decisions D-114-1 to
-> D-114-6 are open and wait for the product owner · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v114.0.0 · **Status:** Nothing built; decisions D-114-1 to
+> D-114-6 are **answered: option A for each** (25 Dec 2026); building is not approved · **Date:** 25 Dec 2026
 
 ---
 
@@ -246,16 +246,16 @@ than 4,300 px and 7,800 px from the top.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-114-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only language (phase 2). **C.** Language and Claude (phases 2 and 4). | **A**, with phase 2 first | Open |
-| D-114-2 | In which language does VMS open for a new visitor? | **A.** Khmer when the browser prefers Khmer to English, otherwise English; the switch is always in view. **B.** Always English, with the switch. **C.** Always Khmer, with the switch. | **A**: right for most people without a press, and one press for the others | Open |
-| D-114-3 | Which language counts after sign-in? | **A.** The language of the account, unless the person pressed the switch in this browser just before signing in; then that one is saved. **B.** The language of the device, as today. | **A**: the last choice a person made always wins, on every device | Open |
-| D-114-4 | In which language do the invitation and the reset email come? | **A.** Reset and notices: the language of the account. Invitation: the admin chooses **English**, **Khmer** or **Both**, with Both at first. **B.** Always both languages in one email. **C.** English, as today. | **A**: short emails where VMS knows the person, and no guess where it does not | Open |
-| D-114-5 | What does a person see after sign-in when Claude is waiting? | **A.** The question "Allow Claude?" at once. **B.** The start page with a line "Claude is waiting for your answer" and a button. | **A**: they came for this, and nothing is allowed without their press | Open |
-| D-114-6 | How is "Use VMS in Claude" made shorter? | **A.** The four steps and 5 examples open; four further topics folded. **B.** As today, with a list of links at the top. | **A**: most visits are for connecting | Open |
+| D-114-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only language (phase 2). **C.** Language and Claude (phases 2 and 4). | **A**, with phase 2 first | **A** (recommended; chosen by the product owner) |
+| D-114-2 | In which language does VMS open for a new visitor? | **A.** Khmer when the browser prefers Khmer to English, otherwise English; the switch is always in view. **B.** Always English, with the switch. **C.** Always Khmer, with the switch. | **A**: right for most people without a press, and one press for the others | **A** (recommended; chosen by the product owner) |
+| D-114-3 | Which language counts after sign-in? | **A.** The language of the account, unless the person pressed the switch in this browser just before signing in; then that one is saved. **B.** The language of the device, as today. | **A**: the last choice a person made always wins, on every device | **A** (recommended; chosen by the product owner) |
+| D-114-4 | In which language do the invitation and the reset email come? | **A.** Reset and notices: the language of the account. Invitation: the admin chooses **English**, **Khmer** or **Both**, with Both at first. **B.** Always both languages in one email. **C.** English, as today. | **A**: short emails where VMS knows the person, and no guess where it does not | **A** (recommended; chosen by the product owner) |
+| D-114-5 | What does a person see after sign-in when Claude is waiting? | **A.** The question "Allow Claude?" at once. **B.** The start page with a line "Claude is waiting for your answer" and a button. | **A**: they came for this, and nothing is allowed without their press | **A** (recommended; chosen by the product owner) |
+| D-114-6 | How is "Use VMS in Claude" made shorter? | **A.** The four steps and 5 examples open; four further topics folded. **B.** As today, with a list of links at the top. | **A**: most visits are for connecting | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
-The requirements are written for option A of every decision.
+The requirements are written for option A of every decision, which the product owner chose on 25 Dec 2026.
 
 ### 6.1 WP1 Your language from the first page
 
@@ -410,7 +410,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Decide | D-114-1 to D-114-6 | – |
+| 1 Decide | D-114-1 to D-114-6: answered, option A | – |
 | 2 Language | WP1 and WP2 | Medium; the Khmer texts need a reader |
 | 3 Front door | WP3 | Medium |
 | 4 Claude | WP4 | Small |
@@ -469,7 +469,7 @@ phase 2 if connecting Claude is urgent.
 
 | Role | Responsibility |
 |---|---|
-| Product owner | Confirms the scope, answers D-114-1 to D-114-6, accepts each phase |
+| Product owner | Answered D-114-1 to D-114-6; confirms the scope, approves building and accepts each phase |
 | Program admin | Tries the invitation in both languages |
 | UAT testers | Two Khmer readers with their own phones, one of them new to VMS; one person who connects Claude for the first time |
 | Khmer reviewer | Checks the new texts, error messages and emails first |
@@ -492,4 +492,5 @@ phase 2 if connecting Claude is urgent.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | Scope and D-114-1 to D-114-6: waiting | |
+| | Product owner | D-114-1 to D-114-6: option A | 25 Dec 2026 |
+| | Product owner | Scope: not confirmed separately; building not approved | |

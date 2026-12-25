@@ -17,6 +17,26 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review, safeguarding confirmation and UAT to do)
+
+Implements [BRD 104.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v104.0.0.md), building D-104-1 to D-104-6 on
+option A (assumed, to be confirmed). No migration.
+
+- **Coaching.** Open wellbeing alerts first, then **Needs you** (quiet for 7 days or a risk reason), then everyone else;
+  one row each with the reasons in words and when the coach last wrote; search and filters; a part that cannot be loaded
+  says so. An open alert is counted beside **Coaching** and named on Today without a person, and passes to a cohort's new
+  coach.
+- **A participant.** Reasons and the comment box at the top, **Previous** and **Next**, a **Comment** button on goals and
+  steps, unsent text kept for that person.
+- **Cohorts.** One line each; **New cohort** dialog with a coach chooser; **New join code**, **Archive** and **Remove** ask
+  first and answer with a message; **Undo** for the last two. Blocking a coach names the cohorts left without one.
+- **Lists and log.** Users, Two-step sign-in, the security log and Issue Reports share the list toolbar and are cards on a
+  phone; search words for people stay out of the address. The log offers every kind of event by topic, dates, names for
+  viewers with *View users*, and a link from a person's panel. These pages and the security alerts follow Khmer.
+- **Also.** A reason may have 300 characters on the server, as in the dialog; no message promises an email that is not sent.
+
+---
+
 ## 102.1.0 — Show and hide: the eye icon (phases 2 and 3 built; Khmer review, screen reader and UAT to do)
 
 Implements [BRD 102.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.1.0.md) on the answers to D-102.1-1 to
@@ -32,6 +52,48 @@ D-102.1-5 (all option A). Migration V181 adds `hidden` to vision areas, dreams, 
 - **Differences from the BRD:** the web pages fetch every record and leave the hidden ones out themselves, rather than
   sending `includeHidden=false`; pickers do not offer a hidden parent, so there is no separate warning before a move under
   one (FR-102.1-12), and the message after saving says when a record is now out of view.
+
+---
+
+## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 and 3 built and verified; Khmer review and UAT to do)
+
+Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
+
+**Phase 2, archive and restore (WP1).** One migration, `V180`: two optional columns; no existing row changes. No new library.
+
+- **Restore brings back all that was archived together (FR-102-01 to FR-102-03, FR-102-07, FR-102-26, FR-102-30):** vision areas,
+  dreams, goals, steps, tasks, and the partner a step created. Status, progress, dates and order are as before; an active
+  dream comes back active. What a person archived on its own stays archived.
+- **The message says what came back, with Undo (FR-102-04 to FR-102-06, FR-102-27, FR-102-29):** "Restored: 1 goal, 2 steps,
+  6 tasks." Restoring one task of a group offers **Restore all** for the rest. Every "Archived." has a complete Undo.
+- **One press archives a single task (FR-102-09).** Records with others under them still ask, now also on the page of a record
+  and in Catch up.
+- **Older records (FR-102-08):** VMS asks whether to bring back what lies under them, and offers once what an earlier Restore
+  left behind.
+- **Delete permanently (FR-102-10)** names the record and all numbers, archived ones included, and stands apart from Restore.
+- **Connector for Claude (FR-102-11):** `restore_item` gives the same numbers; for older records it asks instead of deciding
+  (`include_below`). `undo_change` of an archive is complete.
+- **Changed for scripts:** `POST /{resource}/{id}/restore` keeps its address and its empty 204, but brings back the whole group.
+  New: `GET /{resource}/{id}/restore-impact`, `POST /archive/restore`, `POST /archive/undo-restore`. See `docs/API.md`.
+- **Changed rule:** archiving or restoring no longer changes the status of what stands above. Before, archiving the last open
+  task of a step marked the step, and sometimes its goal, as completed; Undo could then not bring back the plan as it was.
+- Everything in one archive, undo or restore is saved, or nothing (NFR-102-01).
+
+**Phase 3, one truth (WP2) and honest words (WP4).** No migration, no new library.
+
+- **The Dashboard and the Management report use the same rules (FR-102-12, FR-102-13)** for late, blocked, at risk and off track.
+  **"Blocked" may show a higher number than before:** it now also counts steps with an open critical obstacle on them or on one of
+  their tasks. A press shows the blocked steps and tasks, each with what holds it up. Files of the report keep "Blocked tasks".
+- **Nothing is called clear while something serious is open (FR-102-14):** "All clear" and "Your map holds together" never show
+  with a goal off track or an open critical obstacle.
+- **"What is this?" (FR-102-15)** gives the rule of each main figure in one sentence.
+- **A wrong address says so (FR-102-22)**, inside the menu, with **Go to Today** and **Search**. Before, it opened the Dashboard
+  without a word. A record that is missing or belongs to someone else keeps its text and gets a button to its list (FR-102-23).
+- **"1 goal", "3 goals" (FR-102-24):** no text shows "goal(s)" any more, in the app, the report files, the emails and the logs.
+- **One short date form (FR-102-25)** in lists and cards, with the year only when it is not the present one. A report and its
+  files always show the year, because they are kept and read later.
+- **With show and hide (V102.1):** hidden items count in every figure, as in the report, and are not named; "1 more in hidden
+  items" says how many. A hidden critical obstacle also keeps "All clear" away.
 
 ---
 
@@ -64,32 +126,6 @@ new library.
   `e2e/pageNamesV101.e2e.ts`, `e2e/dailyLogV101.e2e.ts`,
   `e2e/dreamPageV101.e2e.ts`;
   `docs/UAT_V101.md`, `docs/km-review-v101.csv`.
-
----
-
-## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phase 2 built and verified; Khmer review and UAT to do)
-
-Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
-
-**Phase 2, archive and restore (WP1).** One migration, `V180`: two optional columns; no existing row changes. No new library.
-
-- **Restore brings back all that was archived together (FR-102-01 to FR-102-03, FR-102-07, FR-102-26, FR-102-30):** vision areas,
-  dreams, goals, steps, tasks, and the partner a step created. Status, progress, dates and order are as before; an active
-  dream comes back active. What a person archived on its own stays archived.
-- **The message says what came back, with Undo (FR-102-04 to FR-102-06, FR-102-27, FR-102-29):** "Restored: 1 goal, 2 steps,
-  6 tasks." Restoring one task of a group offers **Restore all** for the rest. Every "Archived." has a complete Undo.
-- **One press archives a single task (FR-102-09).** Records with others under them still ask, now also on the page of a record
-  and in Catch up.
-- **Older records (FR-102-08):** VMS asks whether to bring back what lies under them, and offers once what an earlier Restore
-  left behind.
-- **Delete permanently (FR-102-10)** names the record and all numbers, archived ones included, and stands apart from Restore.
-- **Connector for Claude (FR-102-11):** `restore_item` gives the same numbers; for older records it asks instead of deciding
-  (`include_below`). `undo_change` of an archive is complete.
-- **Changed for scripts:** `POST /{resource}/{id}/restore` keeps its address and its empty 204, but brings back the whole group.
-  New: `GET /{resource}/{id}/restore-impact`, `POST /archive/restore`, `POST /archive/undo-restore`. See `docs/API.md`.
-- **Changed rule:** archiving or restoring no longer changes the status of what stands above. Before, archiving the last open
-  task of a step marked the step, and sometimes its goal, as completed; Undo could then not bring back the plan as it was.
-- Everything in one archive, undo or restore is saved, or nothing (NFR-102-01).
 
 ---
 

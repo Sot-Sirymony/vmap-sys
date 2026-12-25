@@ -409,7 +409,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
       await userEvent.click(screen.getByRole('button', { name: 'Delete permanently (2)' }));
       const dialog = await screen.findByRole('dialog');
-      expect(dialog).toHaveTextContent('Delete 2 archived item(s) for good? Everything under them is deleted too. This cannot be undone.');
+      expect(dialog).toHaveTextContent('Delete 2 archived items for good? Everything under them is deleted too. This cannot be undone.');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
 
       await waitFor(() => expect(onDataChange).toHaveBeenCalled());

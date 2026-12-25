@@ -2723,6 +2723,10 @@ button:focus-visible,
   color: var(--text-secondary);
 }
 
+.page-problem code {
+  overflow-wrap: anywhere;
+}
+
 .page-problem .MuiButton-root {
   min-height: 44px;
 }

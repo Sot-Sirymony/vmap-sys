@@ -2266,3 +2266,31 @@ with **Undo**. A crossed eye shows it again.
 | Undo | The eye, at any time | Restore |
 
 Hiding is not privacy: reports, the PDF, the Excel file and your account export include hidden records.
+
+## The same numbers everywhere (V102)
+
+- **Late, blocked, at risk and off track** mean the same on the Dashboard and in the Management report. **What is this?** next to
+  the figures gives each rule in one sentence.
+- **Blocked** counts blocked tasks, and steps with an open critical obstacle. Press it to see both, each with what holds it up.
+- **"All clear"** shows only while no goal is off track and no critical obstacle is open, also not on something you hid. Hidden
+  items count here without their names: "1 more in hidden items".
+- **A wrong address** shows "This page does not exist" with **Go to Today** and **Search**.
+- **Dates** in lists show the year only when it is not the present one.
+
+## Coach and admin pages (V104)
+
+**Coaching (coaches).** Open wellbeing alerts stand first, then **Needs you**: everyone quiet for 7 days or more, or with a
+reason such as overdue work. The row says why and when you last wrote. Search by name or filter by cohort and reason.
+
+On a participant's page the reasons and **Write a comment** are at the top; **Comment** beside a goal or step fills in what
+it is about. **Previous** and **Next** follow the list you came from. Text you have not sent is kept for that person. The
+plan is read-only.
+
+A number beside **Coaching**, and a line on Today, mean that a wellbeing alert is open. VMS is not an emergency service.
+
+**Cohorts (admins).** **New cohort** asks for the name and coach and then shows the join code. **Open** a cohort for its
+members, AI switches and actions. A new join code stops the old one and cannot be undone; archiving a cohort and removing a
+member can be undone from the message that follows.
+
+**Security log.** Choose a topic or event, an outcome and dates. With *View users* you see names; otherwise account numbers.
+From a person's panel on **Users**, **See in the security log** opens the log for that account.
