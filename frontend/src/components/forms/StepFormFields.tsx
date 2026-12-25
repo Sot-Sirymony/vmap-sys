@@ -6,7 +6,7 @@ import { obstacleTypeLabels, priorityLabels, workStatusLabels } from '../../util
 import { GAP_KINDS } from '../../utils/gapStep';
 import { suggestPartnerFor } from '../../utils/partnerSuggestion';
 import { Field } from '../common/Field';
-import { optionsFromEntities, optionsFromLabels } from '../common/FilterSelect';
+import { optionsOffered, optionsFromLabels } from '../common/FilterSelect';
 import { Input } from '../common/Input';
 import { MoreDetails } from '../common/MoreDetails';
 import { SelectField } from '../common/SelectField';
@@ -71,7 +71,7 @@ export function StepFormFields({ values, change, goals }: Readonly<{
         <Input value={values.title} onChange={(event) => change({ title: event.target.value })} required autoFocus />
       </Field>
       <SelectField name="goalId" className="field-full" label={tr('Goal')} required value={values.goalId}
-        onChange={(goalId) => change({ goalId })} options={optionsFromEntities(goals, (goal) => goal.title)} />
+        onChange={(goalId) => change({ goalId })} options={optionsOffered(goals, (goal) => goal.title, values.goalId)} />
       <Field name="targetDate">
         {tr('Target Date')}
         <Input type="date" value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} required />

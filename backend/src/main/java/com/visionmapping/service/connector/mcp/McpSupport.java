@@ -1,5 +1,7 @@
 package com.visionmapping.service.connector.mcp;
 
+import com.visionmapping.dto.response.VisionAreaResponse;
+import com.visionmapping.dto.response.HiddenByResponse;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalEnum;
 import static com.visionmapping.service.connector.mcp.McpArgs.parseId;
 import static com.visionmapping.service.connector.mcp.McpArgs.text;
@@ -191,6 +193,25 @@ public class McpSupport {
         if (response instanceof ObstacleResponse obstacle) {
             return obstacleSummary(obstacle);
         }
+        if (response instanceof VisionAreaResponse area) {
+            Map<String, Object> item = plainSummary(kind, area);
+            visibility(item, area.hidden(), area.hiddenBy());
+            return item;
+        }
+        return plainSummary(kind, response);
+    }
+
+    /** V102.1: its own setting, and the highest hidden record when it is out of view. */
+    private static void visibility(Map<String, Object> item, boolean hidden, @Nullable HiddenByResponse hiddenBy) {
+        if (hidden) {
+            item.put("hidden", true);
+        }
+        if (hiddenBy != null) {
+            item.put("hidden_with", hiddenBy.code());
+        }
+    }
+
+    private Map<String, Object> plainSummary(McpKind kind, Object response) {
         JsonNode node = merge.tree(response);
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("kind", kind.name());
@@ -224,6 +245,7 @@ public class McpSupport {
             item.put("archived", true);
         }
         item.put("link", frontendUrl() + "/dreams/" + dream.id());
+        visibility(item, dream.hidden(), dream.hiddenBy());
         return item;
     }
 
@@ -242,6 +264,7 @@ public class McpSupport {
             item.put("archived", true);
         }
         item.put("link", frontendUrl() + "/goals/" + goal.id());
+        visibility(item, goal.hidden(), goal.hiddenBy());
         return item;
     }
 
@@ -260,6 +283,7 @@ public class McpSupport {
             item.put("archived", true);
         }
         item.put("link", frontendUrl() + "/steps/" + step.id());
+        visibility(item, step.hidden(), step.hiddenBy());
         return item;
     }
 
@@ -287,6 +311,7 @@ public class McpSupport {
             item.put("archived", true);
         }
         item.put("link", frontendUrl() + "/tasks/" + task.id());
+        visibility(item, task.hidden(), task.hiddenBy());
         return item;
     }
 

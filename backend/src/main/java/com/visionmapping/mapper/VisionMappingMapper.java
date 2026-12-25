@@ -84,7 +84,15 @@ public class VisionMappingMapper {
     public VisionAreaResponse toResponse(VisionArea entity) {
         return new VisionAreaResponse(entity.getId(), entity.getCode(), entity.getName(), entity.getDescription(),
                 entity.getVisionStatement(), entity.getPriority(), entity.getLetterRank(), entity.getStatus(),
-                entity.getSortOrder(), entity.isArchived(), entity.getCreatedAt(), entity.getUpdatedAt());
+                entity.getSortOrder(), entity.isArchived(), entity.getCreatedAt(), entity.getUpdatedAt(),
+                entity.isHidden(), hiddenBy(entity));
+    }
+
+    /** V102.1: null when the record is in view. */
+    private static com.visionmapping.dto.response.HiddenByResponse hiddenBy(com.visionmapping.entity.HideableEntity entity) {
+        com.visionmapping.entity.HideableEntity by = entity.hiddenBy();
+        return by == null ? null : new com.visionmapping.dto.response.HiddenByResponse(
+                by.hideableKind(), by.getId(), by.getCode(), by.visibleName());
     }
 
     public DreamResponse toResponse(Dream entity) {
@@ -135,6 +143,8 @@ public class VisionMappingMapper {
                 .archiveReason(entity.getArchiveReason())
                 .current(entity.isCurrent())
                 .startDate(entity.getStartDate())
+                .hidden(entity.isHidden())
+                .hiddenBy(hiddenBy(entity))
                 .build();
     }
 
@@ -171,6 +181,8 @@ public class VisionMappingMapper {
                 .archiveReason(entity.getArchiveReason())
                 .visionAreaId(entity.getVisionArea() == null ? null : entity.getVisionArea().getId())
                 .startDate(entity.getStartDate())
+                .hidden(entity.isHidden())
+                .hiddenBy(hiddenBy(entity))
                 .build();
     }
 
@@ -184,7 +196,7 @@ public class VisionMappingMapper {
                 entity.getCoversStep() == null ? null : entity.getCoversStep().getCode(),
                 id(entity.getCoversObstacle()), id(entity.getCreatedPartner()), entity.getArchiveReason(),
                 entity.isProgressCustom(), entity.getBackupPath(), entity.getSwitchTrigger(), entity.getActivePath(),
-                entity.getPlannedWeek(), entity.getStartDate());
+                entity.getPlannedWeek(), entity.getStartDate(), entity.isHidden(), hiddenBy(entity));
     }
 
     public TaskItemResponse toResponse(TaskItem entity) {
@@ -218,6 +230,8 @@ public class VisionMappingMapper {
                 .repeatRuleId(entity.getRepeatRuleId())
                 .archiveReason(entity.getArchiveReason())
                 .plannedWeek(entity.getPlannedWeek())
+                .hidden(entity.isHidden())
+                .hiddenBy(hiddenBy(entity))
                 .build();
     }
 

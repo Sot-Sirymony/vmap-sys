@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { inViewOnly } from '../utils/visibility';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { listGoals } from '../api/goalApi';
@@ -22,7 +23,7 @@ export function SetbacksPage() {
 
   const fields = useMemo<LogField[]>(() => [
     { key: 'goalId', label: 'Goal', kind: 'select',
-      options: [{ value: '', label: 'No goal' }, ...goals.map((goal) => ({ value: String(goal.id), label: goal.title }))] },
+      options: [{ value: '', label: 'No goal' }, ...inViewOnly(goals).map((goal) => ({ value: String(goal.id), label: goal.title }))] },
     { key: 'entryDate', label: 'Date', kind: 'date' },
     { key: 'whatHappened', label: 'What I tried, or what happened', kind: 'textarea', required: true },
     { key: 'result', label: 'Result', kind: 'text' },

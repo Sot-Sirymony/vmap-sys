@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { inViewOnly } from '../../utils/visibility';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -88,7 +89,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
       .catch((failure: unknown) => current && setLoadError(failure instanceof Error ? tr(failure.message) : tr('Unable to load your week.')));
     getWeeklySummary(token, weekStart).then((next) => current && setWeek(next)).catch(() => undefined);
     Promise.all([listTasks(token), listSteps(token)])
-      .then(([tasks, steps]) => current && setCandidates(topCandidates(tasks, steps, localToday())))
+      .then(([tasks, steps]) => current && setCandidates(topCandidates(inViewOnly(tasks), inViewOnly(steps), localToday())))
       .catch(() => current && setCandidates([]));
     return () => {
       current = false;

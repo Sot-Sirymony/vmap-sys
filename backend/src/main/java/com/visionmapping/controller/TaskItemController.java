@@ -51,8 +51,9 @@ public class TaskItemController {
     @GetMapping
     public ResponseEntity<PagedResponse<TaskItemResponse>> list(
             @RequestParam(defaultValue = "false") boolean includeArchived,
+            @RequestParam(defaultValue = "true") boolean includeHidden,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
-        return ResponseEntity.ok(service.pageTasks(ArchiveFilter.of(includeArchived), pageable));
+        return ResponseEntity.ok(service.pageTasks(ArchiveFilter.of(includeArchived), includeHidden, pageable));
     }
 
     @Operation(summary = "Create a task")

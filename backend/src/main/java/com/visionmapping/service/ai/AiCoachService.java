@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 
 import com.visionmapping.dto.request.AiFeedbackDraftRequest;
@@ -232,10 +233,10 @@ public class AiCoachService {
                 .append(metric.met() ? " (met)" : " (not yet)").append('\n'));
         List<ModuleCompletion> modules = moduleCompletionRepository.findByUser_Id(id);
         out.append("Modules completed: ").append(modules.size()).append(" of 15\n");
-        for (Dream dream : dreamRepository.findByUser_IdAndArchivedFalse(id)) {
+        for (Dream dream : inView(dreamRepository.findByUser_IdAndArchivedFalse(id))) {
             out.append("Dream: ").append(clip(dream.getTitle())).append(" (").append(dream.getStatus()).append(")\n");
-            for (Goal goal : goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), id)) {
-                List<VisionStep> steps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), id);
+            for (Goal goal : inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), id))) {
+                List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), id));
                 long done = steps.stream().filter(step -> step.getStatus() == WorkStatus.COMPLETED).count();
                 out.append("  Goal: ").append(clip(goal.getTitle())).append(" | ").append(done).append(" of ")
                         .append(steps.size()).append(" steps done").append('\n');
@@ -243,7 +244,7 @@ public class AiCoachService {
         }
         if (withWeek) {
             Instant weekAgo = now.minus(7, ChronoUnit.DAYS);
-            List<TaskItem> tasks = taskItemRepository.findByUser_IdAndArchivedFalse(id);
+            List<TaskItem> tasks = inView(taskItemRepository.findByUser_IdAndArchivedFalse(id));
             lines(out, "Finished this week", tasks.stream()
                     .filter(task -> task.getCompletedAt() != null && task.getCompletedAt().isAfter(weekAgo))
                     .map(task -> clip(task.getTitle())).toList());
@@ -278,7 +279,7 @@ public class AiCoachService {
         for (AppUser member : consented) {
             moduleCompletionRepository.findByUser_Id(member.getId())
                     .forEach(completion -> completedPerModule.merge(completion.getModuleNumber(), 1, Integer::sum));
-            for (TaskItem task : taskItemRepository.findByUser_IdAndArchivedFalse(member.getId())) {
+            for (TaskItem task : inView(taskItemRepository.findByUser_IdAndArchivedFalse(member.getId()))) {
                 if (task.getStatus() == WorkStatus.BLOCKED && task.getBlockerReason() != null) {
                     blockers.add(clip(task.getBlockerReason()));
                 }
@@ -302,14 +303,14 @@ public class AiCoachService {
 
     private String dreamOf(AppUser participant, Long id) {
         return dreamRepository.findById(id == null ? -1 : id)
-                .filter(dream -> dream.getUser().getId().equals(participant.getId()) && !dream.isArchived())
+                .filter(dream -> dream.getUser().getId().equals(participant.getId()) && !dream.isArchived() && dream.isInView())
                 .map(dream -> clip(dream.getTitle()) + (dream.getWhyImportant() == null ? "" : " | why: " + clip(dream.getWhyImportant())))
                 .orElseThrow(() -> new BusinessRuleException("That item was not found in this participant's plan."));
     }
 
     private String goalOf(AppUser participant, Long id) {
         return goalRepository.findById(id == null ? -1 : id)
-                .filter(goal -> goal.getUser().getId().equals(participant.getId()) && !goal.isArchived())
+                .filter(goal -> goal.getUser().getId().equals(participant.getId()) && !goal.isArchived() && goal.isInView())
                 .map(goal -> clip(goal.getTitle()) + " | " + goal.getStatus()
                         + (goal.getTargetDate() == null ? "" : " | target " + goal.getTargetDate()))
                 .orElseThrow(() -> new BusinessRuleException("That item was not found in this participant's plan."));
@@ -317,7 +318,7 @@ public class AiCoachService {
 
     private String stepOf(AppUser participant, Long id) {
         return visionStepRepository.findById(id == null ? -1 : id)
-                .filter(step -> step.getUser().getId().equals(participant.getId()) && !step.isArchived())
+                .filter(step -> step.getUser().getId().equals(participant.getId()) && !step.isArchived() && step.isInView())
                 .map(step -> clip(step.getTitle()) + " | " + step.getStatus()
                         + (step.getTargetDate() == null ? "" : " | due " + step.getTargetDate()))
                 .orElseThrow(() -> new BusinessRuleException("That item was not found in this participant's plan."));

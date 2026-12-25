@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 import static com.visionmapping.service.ai.AiContextBuilder.clipLong;
 
@@ -663,9 +664,9 @@ public class AiPlanService {
         List<PlanIssue> issues = new ArrayList<>();
         String plan = transactions.execute(status -> {
             Dream dream = lookup.dream(dreamId);
-            for (Goal goal : goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId())) {
+            for (Goal goal : inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()))) {
                 titles.put(goal.getId(), goal.getTitle());
-                List<VisionStep> steps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId());
+                List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
                 if (goal.getStatus() != WorkStatus.COMPLETED && steps.isEmpty()) {
                     issues.add(rule("NO_STEPS", "GOAL", goal.getId(), goal.getTitle(), "This goal has no steps yet.",
                             "Add the first step, or ask the Dream Coach to suggest steps."));
@@ -719,8 +720,8 @@ public class AiPlanService {
     List<PlanIssue> ruleCheck(AppUser user, Dream dream) {
         LocalDate today = LocalDate.now(clock);
         List<PlanIssue> issues = new ArrayList<>();
-        for (Goal goal : goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId())) {
-            List<VisionStep> steps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId());
+        for (Goal goal : inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()))) {
+            List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
             if (goal.getStatus() != WorkStatus.COMPLETED && steps.isEmpty()) {
                 issues.add(rule("NO_STEPS", "GOAL", goal.getId(), goal.getTitle(), "This goal has no steps yet.",
                         "Add the first step, or ask the Dream Coach to suggest steps."));
@@ -739,7 +740,7 @@ public class AiPlanService {
     public List<SlippingStep> slippingSteps() {
         Long userId = lookup.userId();
         LocalDate today = LocalDate.now(clock);
-        return transactions.execute(status -> visionStepRepository.findByUser_IdAndArchivedFalse(userId).stream()
+        return transactions.execute(status -> inView(visionStepRepository.findByUser_IdAndArchivedFalse(userId)).stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED && step.getOverdueReschedules() >= 1
                         && step.getTargetDate() != null && step.getTargetDate().isBefore(today))
                 .sorted(Comparator.comparing(VisionStep::getTargetDate))
@@ -775,14 +776,14 @@ public class AiPlanService {
     private String describeAreas(AppUser user) {
         StringBuilder out = new StringBuilder();
         out.append("Today is ").append(LocalDate.now(clock)).append(".\n");
-        List<VisionArea> areas = visionAreaRepository.findByUser_IdAndArchivedFalse(user.getId());
+        List<VisionArea> areas = inView(visionAreaRepository.findByUser_IdAndArchivedFalse(user.getId()));
         if (areas.isEmpty()) {
             out.append("No vision areas yet.\n");
         }
         for (VisionArea area : areas) {
             out.append("Vision area [").append(area.getId()).append("] ").append(clip(area.getName()))
                     .append(" (").append(area.getPriority()).append(")\n");
-            dreamRepository.findByVisionArea_IdAndUser_IdAndArchivedFalse(area.getId(), user.getId())
+            inView(dreamRepository.findByVisionArea_IdAndUser_IdAndArchivedFalse(area.getId(), user.getId()))
                     .forEach(dream -> out.append("  Dream: ").append(clip(dream.getTitle())).append(" | ")
                             .append(dream.getStatus()).append('\n'));
         }
@@ -807,7 +808,7 @@ public class AiPlanService {
         appendLongLine(out, "Description", dream.getDescription());
         appendLongLine(out, "Why it matters", dream.getWhyImportant());
         appendLongLine(out, "Success looks like", dream.getSuccessDefinition());
-        List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId());
+        List<Goal> goals = inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()));
         if (goals.isEmpty()) {
             out.append("No goals yet.\n");
         }
@@ -818,7 +819,7 @@ public class AiPlanService {
                 out.append(", target ").append(goal.getTargetDate());
             }
             out.append(")\n");
-            visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()).stream()
+            inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId())).stream()
                     .sorted(Comparator.comparing(VisionStep::getSequenceNumber, Comparator.nullsLast(Comparator.naturalOrder())))
                     .forEach(step -> out.append("  Step [").append(step.getId()).append("] ").append(clip(step.getTitle()))
                             .append(" | owner: ").append(blank(step.getOwner()) ? "none" : clip(step.getOwner()))
