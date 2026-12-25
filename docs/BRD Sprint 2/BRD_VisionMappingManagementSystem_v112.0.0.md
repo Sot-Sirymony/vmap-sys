@@ -23,8 +23,8 @@
 > written together with this one. V111 (your day and your week) and V115 (the plan as one map) leave dates to V112.
 > V112 needs none of them; see section 9.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v112.0.0 · **Status:** **Draft.** Nothing is built. Decisions
-> D-112-1 to D-112-5 are open and wait for the product owner · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v112.0.0 · **Status:** Nothing is built. Decisions
+> D-112-1 to D-112-5 are **answered: option A for each** (25 Dec 2026); building is not approved · **Date:** 25 Dec 2026
 
 ---
 
@@ -37,7 +37,7 @@
 | P-3 | **A date typed with the keyboard is saved wrong.** Typing Feb 15, 2027 as the due date of a task sent 5 changes and saved **Feb 27, 2027** | One change, with the date that was typed |
 | P-4 | **After a pause, sorting late work takes one decision for each item.** Several items of one goal cannot be moved together in Catch up. A whole dream cannot be moved anywhere, and on a phone or tablet the Timeline has no "Move dates" at all | One window "Move dates", on every device, for an item, a goal or a whole dream, with a preview and one Undo |
 | P-5 | **Setting missing dates and mending date problems is work without help.** The page "Steps with no date" does not show the date of the goal, suggests nothing and has no Undo. A step that starts before its goal is not found | One page for all items without a date, with suggested dates; more problems found, each with a fix that works |
-| P-6 | **A paused dream goes on being late.** Its steps and tasks stay on Today and in the reminders | Work under a paused dream rests (a decision) |
+| P-6 | **A paused dream goes on being late.** Its steps and tasks stay on Today and in the reminders | Work under a paused dream rests (D-112-4) |
 
 **P-1 to P-3 are defects.** They store or show wrong dates in functions that people use now. They are proposed as the
 first phase, alone if the product owner wants no more.
@@ -196,11 +196,11 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-112-1 | How much of this to build? | **A.** All, in three building phases, with the defects first. **B.** Only the defects (phase 2). | **A**, with phase 2 at once and the rest after what is already approved | Open |
-| D-112-2 | How does Catch up treat many late items? | **A.** In groups by goal: "4 late items of this goal" with **Move them together** and **One by one**. **B.** One by one, as today. | **A**: most plans slip as a whole; B stays one press away | Open |
-| D-112-3 | What if a date does not fit what is above or below it? | **A.** VMS names the items in the way and offers to move them too. **B.** VMS only explains, as today, with names in place of dates. | **A**: the person has one decision, not a search | Open |
-| D-112-4 | Is work under a paused dream late? | **A.** No. It rests: not on Today, not late, not in reminders. It stays visible on the Timeline as "Paused". When the dream becomes active again, VMS offers to move its dates. **B.** Yes, as today. | **A**: pausing is a decision, and a daily reproach works against it | Open |
-| D-112-5 | Does VMS suggest dates for items without one? | **A.** Yes, by simple rules, shown as a suggestion that the person accepts. No AI. **B.** Empty fields, as today, with the goal's date beside them. | **A**; nothing is saved without a press | Open |
+| D-112-1 | How much of this to build? | **A.** All, in three building phases, with the defects first. **B.** Only the defects (phase 2). | **A**, with phase 2 at once and the rest after what is already approved | **A** (recommended; chosen by the product owner) |
+| D-112-2 | How does Catch up treat many late items? | **A.** In groups by goal: "4 late items of this goal" with **Move them together** and **One by one**. **B.** One by one, as today. | **A**: most plans slip as a whole; B stays one press away | **A** (recommended; chosen by the product owner) |
+| D-112-3 | What if a date does not fit what is above or below it? | **A.** VMS names the items in the way and offers to move them too. **B.** VMS only explains, as today, with names in place of dates. | **A**: the person has one decision, not a search | **A** (recommended; chosen by the product owner) |
+| D-112-4 | Is work under a paused dream late? | **A.** No. It rests: not on Today, not late, not in reminders. It stays visible on the Timeline as "Paused". When the dream becomes active again, VMS offers to move its dates. **B.** Yes, as today. | **A**: pausing is a decision, and a daily reproach works against it | **A** (recommended; chosen by the product owner) |
+| D-112-5 | Does VMS suggest dates for items without one? | **A.** Yes, by simple rules, shown as a suggestion that the person accepts. No AI. **B.** Empty fields, as today, with the goal's date beside them. | **A**; nothing is saved without a press | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -340,7 +340,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Decide | D-112-1 to D-112-5 | – |
+| 1 Decide | D-112-1 to D-112-5: answered, option A | – |
 | 2 Dates that keep their word | WP1 | Small, browser only |
 | 3 Move together | WP2 and WP3 | Medium, with a server call |
 | 4 Nothing without a date | WP4 and WP5 | Medium; the late rule touches Today, Dashboard, reports and reminders |
@@ -397,7 +397,7 @@ call. The paused rule (FR-112-30, 31) must use the one set of rules of V102 phas
 
 | Role | Part in V112 |
 |---|---|
-| Product owner | Answers D-112-1 to D-112-5; accepts each phase |
+| Product owner | Answered D-112-1 to D-112-5; approves building and accepts each phase |
 | UAT testers | One person who was away for two weeks; one who uses a phone; one with a large plan |
 | Khmer reviewer | Checks the new texts |
 | Developer (Claude Code) | Builds the phases, tests and documentation |
@@ -421,4 +421,4 @@ call. The paused rule (FR-112-30, 31) must use the one set of rules of V102 phas
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | Open: D-112-1 to D-112-5 | |
+| | Product owner | D-112-1 to D-112-5: option A; building not approved | 25 Dec 2026 |
