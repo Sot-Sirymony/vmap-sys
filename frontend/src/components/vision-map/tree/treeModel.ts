@@ -254,6 +254,15 @@ export function foldKeys(choice: FoldChoice, index: PlanIndex): string[] {
   return index.dreamGoals.flatMap((goal) => index.stepsOf(goal.id).map((step) => stepKey(step.id)));
 }
 
+/** D-101-5: a plan with more tasks than this opens at its steps. */
+const TASKS_ALL_OPEN = 15;
+
+/** V101 (FR-101-21): what is folded on the first visit to a dream. */
+export function firstFold(index: PlanIndex): string[] {
+  const tasks = index.dreamGoals.flatMap((goal) => index.stepsOf(goal.id)).flatMap((step) => index.tasksOf(step.id));
+  return tasks.filter((task) => !task.archived).length > TASKS_ALL_OPEN ? foldKeys('downToSteps', index) : [];
+}
+
 /** FR-47-16 (`*`): unfolds a row and everything under it. */
 export function expandUnder(key: string, collapsed: string[], index: PlanIndex): string[] {
   const under = new Set<string>([key]);

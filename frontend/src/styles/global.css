@@ -1625,6 +1625,32 @@ button:focus-visible,
   border-radius: var(--radius-sm);
 }
 
+/* V101 (FR-101-05): the first stop of the keyboard on every page; out of sight until it has the focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1400;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+  color: var(--primary);
+  font-size: var(--font-body);
+  font-weight: 700;
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
 .page-heading h1 {
   margin: 0;
   line-height: 1.2;
@@ -5700,6 +5726,24 @@ button.inline-edit:focus-visible .inline-edit-hint {
   background: var(--style-hover-bg);
 }
 
+/* V100 (FR-100-18): the status in a table; the badge keeps its shape, the arrow says it opens. */
+.status-menu-button {
+  min-height: 32px;
+  margin-left: -4px;
+  white-space: nowrap;
+}
+
+/* On the tint of the chosen row the quiet text colour is too light to read. */
+.status-menu-now {
+  margin-left: 6px;
+  color: var(--foreground);
+}
+
+.status-menu-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .record-status-button .lozenge {
   height: 24px;
   line-height: 22px;
@@ -6106,7 +6150,7 @@ h4 {
   top: 0;
   z-index: 3;
   margin-bottom: 10px;
-  background: var(--background);
+  background: var(--page);
   padding: 6px 0;
 }
 
@@ -6313,7 +6357,8 @@ h4 {
 }
 
 .map-marker--late {
-  color: var(--destructive);
+  /* V101 (NFR-101-01): the plain red is too light on its tint to read. */
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
   background: var(--danger-bg);
 }
 
@@ -7315,21 +7360,12 @@ body:has(.dream-coach-fab) .page-shell {
 
 /* V85 (FR-85-07, FR-85-08): on a phone the page opens with the dream and its tree. */
 @media (max-width: 599.95px) {
-  .page-section:has(.map-filter-bar--phone) .page-heading p {
+  .page-section:has(.map-dream-bar--phone) .page-heading p {
     display: none;
   }
 
-  .page-section:has(.map-filter-bar--phone) .page-heading h1 {
+  .page-section:has(.map-dream-bar--phone) .page-heading h1 {
     margin-bottom: 0;
-  }
-
-  .map-filter-bar--phone.MuiCardContent-root,
-  .map-filter-bar--phone.MuiCardContent-root:last-child {
-    padding: 8px 12px;
-  }
-
-  .map-filter-bar--phone .map-filter-dream {
-    flex: 1 1 100%;
   }
 
   .map-tree .map-dream-details {
@@ -8754,4 +8790,169 @@ html[lang='km'] .next-row-title {
     justify-content: center;
     padding: 2px 12px;
   }
+}
+
+/* V101 (FR-101-08 to FR-101-13): the Daily Log as five steps, separated by lines and space, not by cards. */
+.daily-step {
+  border-top: 1px solid var(--border);
+}
+
+.daily-step:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+
+.daily-step__heading {
+  margin: 0;
+  /* Below the sticky header when the step opens. */
+  scroll-margin-top: 72px;
+}
+
+.daily-step__toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.daily-step__toggle:hover {
+  background: var(--style-hover-bg);
+}
+
+.daily-step__toggle > svg {
+  flex-shrink: 0;
+}
+
+.daily-step__title {
+  font-size: var(--font-title-card);
+  font-weight: 700;
+}
+
+.daily-step__state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--font-body-sm);
+  font-weight: 400;
+}
+
+.daily-step__state--done svg {
+  flex-shrink: 0;
+  color: var(--progress-done-text);
+}
+
+.daily-step__result {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-step__body {
+  padding: 4px 0 24px 24px;
+}
+
+.daily-step__bar {
+  position: sticky;
+  bottom: var(--bottom-nav-height, 0);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  background: var(--page);
+}
+
+@media (max-width: 599.95px) {
+  .daily-step__toggle {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .daily-step__title {
+    flex: 1;
+  }
+
+  .daily-step__state {
+    flex: 1 0 100%;
+    padding-left: 24px;
+  }
+
+  .daily-step__body {
+    padding-left: 0;
+  }
+
+  /* Room for the coach button in the corner. */
+  .daily-step__bar {
+    padding-right: 72px;
+  }
+}
+
+/* V101 (FR-101-17 to FR-101-21): the page of a dream starts with the plan. */
+.map-dream-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.map-dream-bar .map-filter-dream {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 420px;
+  min-width: 0;
+}
+
+.map-dream-bar .map-filter-dream .MuiFormControl-root {
+  min-width: 0;
+}
+
+.map-dream-bar--phone .map-filter-dream {
+  flex: 1 1 100%;
+}
+
+.map-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+}
+
+.map-dream-bar .map-chips {
+  padding: 0;
+}
+
+.map-page-filters {
+  display: grid;
+  gap: 16px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px;
+}
+
+.map-task-count {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+  white-space: nowrap;
+}
+
+.map-keys-line {
+  margin: 8px 0 0;
+}
+
+.map-help {
+  scroll-margin-top: 120px;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -14,7 +14,7 @@ import { getReminderDevices } from '../api/reminderDeviceApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
 import { getTodayPreferences } from '../api/dailyPlanApi';
-import { getObstacle } from '../api/obstacleApi';
+import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveStep, getStep } from '../api/stepApi';
 import { archiveTask, getTask } from '../api/taskApi';
 import { CatchUpDialog } from '../components/today/CatchUpDialog';
@@ -57,6 +57,8 @@ import { useTodayDay } from '../components/today/useTodayDay';
 import { useAuth } from '../context/AuthContext';
 import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
+import { useStatusUndo } from '../hooks/useStatusUndo';
+import { changeBetween, readRecord } from '../utils/statusChange';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
@@ -114,6 +116,23 @@ export function TodayPage() {
   const [aiOn, setAiOn] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [blocking, setBlocking] = useState<DailyPlanItem | null>(null);
+  // V100: the item as it is when "I'm blocked" opens, for Undo.
+  const beforeBlocked = useRef<ReturnType<typeof readRecord>>(Promise.resolve(null));
+  const offerUndo = useStatusUndo(token);
+
+  /** V100 (FR-100-20): "I'm blocked" also records an obstacle, so Undo archives that again. */
+  async function offerBlockedUndo(item: DailyPlanItem, obstacleId: number) {
+    const was = await beforeBlocked.current;
+    const change = token ? changeBetween(item.kind, was, await readRecord(token, item.kind, item.id)) : null;
+    offerUndo(tr('Marked as blocked: {title}', { title: item.title }), change, (undone) => {
+      if (!undone || !token) {
+        void day.load();
+        return;
+      }
+      setHelpWith(null);
+      archiveObstacle(token, obstacleId).catch(() => showToast(tr('Unable to undo this.'), { kind: 'error' })).finally(() => void day.load());
+    });
+  }
   const [helpWith, setHelpWith] = useState<Obstacle | null>(null);
   // V71 (FR-71-14, FR-71-15): Get help for a blocked item with no obstacle yet, and Break into smaller tasks.
   const [helpTask, setHelpTask] = useState<TaskItem | null>(null);
@@ -299,7 +318,10 @@ export function TodayPage() {
     onStart: day.start,
     onMove: day.move,
     onMoveInDialog: day.moveInDialog,
-    onBlocked: (item: DailyPlanItem) => setBlocking(item),
+    onBlocked: (item: DailyPlanItem) => {
+      setBlocking(item);
+      if (token) beforeBlocked.current = readRecord(token, item.kind, item.id);
+    },
     onOpen: openItem,
     onUnblock: day.unblock,
     onGetHelp: getHelp,
@@ -566,7 +588,7 @@ export function TodayPage() {
             const item = blocking;
             setBlocking(null);
             day.markedBlocked(item);
-            showToast(tr('Marked as blocked: {title}', { title: item.title }));
+            void offerBlockedUndo(item, result.obstacleId);
             // FR-52-08 (AC-52-10): Get help opens with what is missing already chosen.
             getObstacle(token, result.obstacleId).then(setHelpWith)
               .catch(() => showToast(tr('Unable to open Get help.'), { kind: 'error' }));

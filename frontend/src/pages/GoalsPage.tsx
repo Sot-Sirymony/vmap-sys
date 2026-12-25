@@ -26,6 +26,8 @@ import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { PhoneCard } from '../components/common/PhoneCard';
+import { StatusMenuButton } from '../components/common/StatusMenuButton';
+import { useStatusUndo } from '../hooks/useStatusUndo';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
 import { GoalFormFields, goalFormValues, NEW_GOAL } from '../components/forms/GoalFormFields';
@@ -57,7 +59,7 @@ import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
 import { nudgeContributionForGoal } from '../utils/contributionNudge';
 import { goalRequest } from '../utils/entityRequests';
-import { priorityLabels } from '../utils/enumLabels';
+import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
 import { idOf, isDate, isFlag, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
@@ -96,6 +98,7 @@ export function GoalsPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
+  const offerUndo = useStatusUndo(token);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [parents, setParents] = useState<ParentsState>('loading');
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
@@ -266,7 +269,9 @@ export function GoalsPage() {
         return false;
       }
     }
-    if (filterStatus && goal.status !== filterStatus) {
+    // V100 (FR-100-24): a row changed here stays until the list is loaded again.
+    const { status: statusLoaded } = crud.asLoaded(goal);
+    if (filterStatus && statusLoaded !== filterStatus) {
       return false;
     }
     if (filterPriority && goal.priority !== filterPriority) {
@@ -275,7 +280,7 @@ export function GoalsPage() {
     if (filterLetterRank && goal.letterRank !== filterLetterRank) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(goal.targetDate, goal.status)) {
+    if (filterOverdueOnly && !isOverdue(goal.targetDate, statusLoaded)) {
       return false;
     }
     if (filterMoonshotOnly && !goal.moonshot) {
@@ -344,8 +349,11 @@ export function GoalsPage() {
       return;
     }
     try {
-      await updateGoalStatus(token, goal.id, nextStatus);
-      await crud.reload();
+      const after = { ...goal, ...await updateGoalStatus(token, goal.id, nextStatus), status: nextStatus };
+      // V100 (FR-100-20, FR-100-24): the row shows its new status in its old place, and the message has Undo.
+      crud.replace(after);
+      offerUndo(tr('"{title}" is now {status}.', { title: goal.title, status: workStatusLabels[nextStatus] }),
+        { kind: 'GOAL', before: goal, after }, () => void crud.reload());
       if (nextStatus === 'COMPLETED') {
         void nudgeContributionForGoal({ token, goalId: goal.id, showToast, navigate });
       }
@@ -517,8 +525,10 @@ export function GoalsPage() {
     {
       key: 'status',
       label: tr('Status'),
-      sortValue: (goal) => workStatusRank(goal.status),
-      render: (goal) => <StatusBadge status={goal.status} />,
+      sortValue: (goal) => workStatusRank(crud.asLoaded(goal).status),
+      render: (goal) => (goal.archived ? <StatusBadge status={goal.status} /> : (
+        <StatusMenuButton status={goal.status} title={goal.title} onStatus={(next) => void handleMove(goal, next)} />
+      )),
     },
     {
       key: 'steps',
