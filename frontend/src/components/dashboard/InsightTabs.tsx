@@ -359,8 +359,8 @@ export function InsightTabs(props: InsightTabsProps) {
 
   return (
     <Box component="section" aria-labelledby={`${baseId}-title`} sx={cardSurface}>
-      <Box component="h3" id={`${baseId}-title`} sx={{ m: 0, mb: 1.5, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600 }}>{tr('Insights')}</Box>
-      <Box role="tablist" aria-label={tr('Insights')} sx={{ display: 'flex', gap: 0.5, p: '3px', mb: 2, bgcolor: 'var(--surface-sunken)', borderRadius: 'var(--radius-md)', overflowX: 'auto' }}>
+      <Box component="h3" id={`${baseId}-title`} sx={{ m: 0, mb: 1.5, fontSize: 'var(--font-body)', lineHeight: 1.5, fontWeight: 600 }}>{tr('Obstacles, partners and reviews')}</Box>
+      <Box role="tablist" aria-label={tr('Obstacles, partners and reviews')} sx={{ display: 'flex', gap: 0.5, p: '3px', mb: 2, bgcolor: 'var(--surface-sunken)', borderRadius: 'var(--radius-md)', overflowX: 'auto' }}>
         {tabs.map((tab) => {
           const selected = tab.id === active;
           return (

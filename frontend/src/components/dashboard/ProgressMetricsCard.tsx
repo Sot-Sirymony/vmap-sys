@@ -10,33 +10,26 @@ import type { ProgressMetric } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
 import { useI18n } from '../../i18n/I18nContext';
 import { ICON_SIZE } from '../../design/sizes';
-import { useIsPhone } from '../../hooks/useScreenSize';
-import { useSeenOnce } from '../../hooks/useSeenOnce';
-import { MobileCollapse } from './MobileCollapse';
 
 /**
  * FR-75: the six objectives, measured for one person against real data.
- * V89 (FR-89-13, NFR-89-03): on a phone the card folds behind "3 of 6 met",
- * and its request waits until the fold is near the screen.
+ * V102 (FR-102-18): it is in the topic Progress, so its request waits until that is open.
  */
 export function ProgressMetricsCard({ token }: { token: string | null }) {
   const { t } = useI18n();
   const [metrics, setMetrics] = useState<ProgressMetric[] | null>(null);
   const [error, setError] = useState('');
 
-  const phone = useIsPhone();
-  const { ref, seen } = useSeenOnce(phone);
-
   useEffect(() => {
-    if (!token || !seen) {
+    if (!token) {
       return;
     }
     getProgressMetrics(token, localDateIso())
       .then((response) => setMetrics(response.metrics))
       .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : t('Unable to load your progress.')));
-  }, [token, seen]);
+  }, [token]);
 
-  const card = (
+  return (
     <Card>
       <CardHeader title={t('Your objectives')} subheader={t('How far you have come on the six results this method aims for')} />
       <CardContent>
@@ -56,14 +49,5 @@ export function ProgressMetricsCard({ token }: { token: string | null }) {
         </Box>
       </CardContent>
     </Card>
-  );
-  if (!phone) return card;
-  return (
-    <div ref={ref}>
-      <MobileCollapse name="objectives" label={t('Your objectives')}
-        summary={metrics ? t('{met} of {total} met', { met: metrics.filter((metric) => metric.met).length, total: metrics.length }) : undefined}>
-        {card}
-      </MobileCollapse>
-    </div>
   );
 }

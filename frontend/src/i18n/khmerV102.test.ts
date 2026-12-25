@@ -15,6 +15,12 @@ const CHANGED = [
   'components/dashboard/WhatIsThis.tsx',
   'components/dashboard/planSignals.ts',
   'components/dashboard/AttentionPanel.tsx',
+  'components/dashboard/CurrentDream.tsx',
+  'components/dashboard/DashboardTopics.tsx',
+  'components/dashboard/InsightTabs.tsx',
+  'components/dashboard/NeedsAttention.tsx',
+  'components/dashboard/planFindings.ts',
+  'components/dashboard/TopicFold.tsx',
   'pages/NotFoundPage.tsx',
 ];
 

@@ -52,7 +52,7 @@ function withWord(words: string, one: boolean, afterNumber: boolean): string {
   const singular = noun ? words.replace(noun, singularOf(noun)) : words.replaceAll('(s)', '');
   const text = singular
     .replace(VERB, (_, before: string, verb: string) => `${before} ${SINGULAR_VERBS[verb]}`)
-    .replace(/^((?: [\w-]+){1,2}) (use|keep|fit)\b/, '$1 $2s')
+    .replace(/^((?: [\w-]+){1,2})(?<! to) (use|keep|fit|start)\b/, '$1 $2s')
     .replace('but are ', 'but is ').replace('that matter ', 'that matters ').replace('person or resources', 'person or resource');
   // One person stays "they"; one thing is "it".
   return noun === 'people' ? text : text.replace(/\bthey are\b/g, 'it is').replace(/\bthey\b/g, 'it')

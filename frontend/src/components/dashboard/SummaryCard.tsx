@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
@@ -38,6 +39,8 @@ export type PlanSummary = {
   figures: SummaryFigure[];
   /** Increments to play the goal-completed burst (DA-FR-14). */
   celebration: number;
+  /** V102 (FR-102-16): the current dream, with the overall progress. */
+  dream?: ReactNode;
 };
 
 /** "+3 pts over 12 weeks". */
@@ -76,7 +79,7 @@ function spokenName(figure: SummaryFigure): string {
  * the three task pressure figures are one card: a bar, the plan's counts, and
  * Due, Overdue and Blocked in one row, each a link to the list it counts.
  */
-export function SummaryCard({ loading, progress, delta, counts, moonshots, figures, celebration, fullLabels = false }: Readonly<PlanSummary & { fullLabels?: boolean }>) {
+export function SummaryCard({ loading, progress, delta, counts, moonshots, figures, celebration, dream, fullLabels = false }: Readonly<PlanSummary & { fullLabels?: boolean }>) {
   const percent = Math.min(100, Math.max(0, Math.round(progress)));
   if (loading) {
     return (
@@ -126,6 +129,7 @@ export function SummaryCard({ loading, progress, delta, counts, moonshots, figur
           {captions.map((figure) => `${figure.short}: ${figure.caption}`).join(' · ')}
         </Box>
       )}
+      {dream}
       <WhatIsThis rules={mainRules()} about={tr('Summary')} />
       <ConfettiBurst play={celebration} />
     </Box>
