@@ -139,7 +139,7 @@ V103 to V110 are being decided. **Recommendation:** correct P-1 and P-5 soon, an
 |---|---|---|
 | S-1 | Close the day keeps unsaved text only when the reflection or gratitude was typed. A changed answer to one of the five questions alone is lost | `CloseDayDialog.tsx:96-97` |
 | S-2 | Picks in Plan my day are lost when the window is closed by mistake | `PlanMyDayDialog.tsx` |
-| S-3 | The link "Set reminders" for a person without a device leads to the top of Account, not to Reminders | `TodayPage.tsx`, notice `nowhere` |
+| S-3 | "Reminders have nowhere to go", with **Choose**, leads to the top of Account, not to Reminders | `TodayPage.tsx`, notice `nowhere` |
 
 ### 2.8 Strengths to keep
 
@@ -227,7 +227,7 @@ No answer has been given yet. The requirements are written for the recommended o
 | D-111-1 | How much to build? | **A.** All, in five building phases, defects first. **B.** Only the defects, P-1 and P-5. **C.** B and Move the plan. | **A**, one phase at a time; **C** if time is short | **Open** |
 | D-111-2 | Which time zone decides the day? | **A.** One saved zone for each person, everywhere. When the browser's differs, VMS asks. **B.** Always the browser's; the saved one only for reminders. **C.** As today. | **A**: reminders and repeating tasks work while no browser is open, so B leaves two days | **Open** |
 | D-111-3 | Where does planned work show on Today? | **A.** In **Coming up**, first, marked "Planned this week". **B.** In a new group of its own. **C.** Only in Plan my day. | **A**: Today has eight groups already | **Open** |
-| D-111-4 | What moves with **Move the plan**? | **A.** Only open work; done and archived items keep their dates. **B.** Everything, as `shift_dates` does. | **A**: a finished date is history. The connector keeps its rule until it is changed separately | **Open** |
+| D-111-4 | What moves with **Move the plan**? | **A.** Only open work; done and archived items keep their dates. **B.** Finished items too, as `shift_dates` does. | **A**: a finished date is history. The connector keeps its rule until it is changed separately | **Open** |
 | D-111-5 | One page for undated work? | **A.** The page also lists dreams and goals, and the Timeline's line leads to it. **B.** The page for steps and the Timeline's list stay apart. | **A**: one place, and dates are given from the top down | **Open** |
 | D-111-6 | A task moved past its step's date: what then? | **A.** It is saved, VMS says so and offers **Move the step too**. **B.** The step moves by itself. **C.** It is refused. | **A**: it keeps what V87 allows and changes nothing unasked | **Open** |
 
