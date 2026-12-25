@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { ShowHiddenToggle } from '../../common/ShowHiddenToggle';
 import { ChevronDown, Filter, X } from 'lucide-react';
 import Divider from '@mui/material/Divider';
 import ListSubheader from '@mui/material/ListSubheader';
@@ -19,6 +20,9 @@ export type PageTools = {
   priority: string;
   status: string;
   showArchived: boolean;
+  /** V102.1 */
+  showHidden: boolean;
+  onToggleHidden: () => void;
   areaOptions: FilterOption[];
   priorityOptions: FilterOption[];
   statusOptions: FilterOption[];
@@ -46,6 +50,7 @@ function filterChoices(page: PageTools): Choice[] {
     ...one(tr('Priority'), page.priority, page.priorityOptions, page.onPriority),
     ...one(tr('Status'), page.status, page.statusOptions, page.onStatus),
     ...(page.showArchived ? [{ label: tr('Show archived'), off: page.onToggleArchived }] : []),
+    ...(page.showHidden ? [{ label: tr('Show hidden'), off: page.onToggleHidden }] : []),
   ];
 }
 
@@ -75,6 +80,7 @@ export function PageFilters({ page }: Readonly<{ page: PageTools }>) {
         <FilterSelect label={tr('Priority')} value={page.priority} onChange={page.onPriority} options={page.priorityOptions} />
         <FilterSelect label={tr('Status')} value={page.status} onChange={page.onStatus} options={page.statusOptions} />
         <ShowArchivedToggle checked={page.showArchived} onToggle={page.onToggleArchived} />
+        <ShowHiddenToggle shown={page.showHidden} toggle={page.onToggleHidden} />
       </Popover>
     </>
   );

@@ -89,8 +89,16 @@ public class TaskItemService {
     /** V33 (D-33-9): one page of the user's tasks. */
     @Transactional(readOnly = true)
     public PagedResponse<TaskItemResponse> pageTasks(ArchiveFilter archiveFilter, Pageable pageable) {
-        return PagedResponse.from(findPageForUser(taskItemRepository, lookup.userId(), archiveFilter,
-                Pageables.whitelist(pageable, TASK_SORTS)), mapper::toResponse);
+        return pageTasks(archiveFilter, true, pageable);
+    }
+
+    /** V102.1 (FR-102.1-21): without hidden tasks the server leaves them out, so page sizes and totals are right. */
+    @Transactional(readOnly = true)
+    public PagedResponse<TaskItemResponse> pageTasks(ArchiveFilter archiveFilter, boolean includeHidden, Pageable pageable) {
+        Pageable sorted = Pageables.whitelist(pageable, TASK_SORTS);
+        return PagedResponse.from(includeHidden
+                ? findPageForUser(taskItemRepository, lookup.userId(), archiveFilter, sorted)
+                : taskItemRepository.findPageInView(lookup.userId(), archiveFilter.includesArchived(), sorted), mapper::toResponse);
     }
 
     /** CLAUDE.md Core Business Rule 4: the new record belongs to one step, which must be the caller's own. */
@@ -219,6 +227,7 @@ public class TaskItemService {
                     .listOrder(listPosition == null ? null : listPosition + 1 + index)
                     .build();
             task.checkNewTask(clock);
+            task.copyVisibilityFrom(original);
             TaskItem saved = taskItemRepository.save(task);
             statusHistory.record(saved, null);
             created.add(saved);

@@ -28,7 +28,8 @@ public class SearchController {
 
     @Operation(summary = "Find active records by a part of their title, name or code: at most 5 of each kind")
     @GetMapping
-    public ResponseEntity<List<SearchResultResponse>> search(@RequestParam("q") @Size(max = 200) String query) {
-        return ResponseEntity.ok(searchService.search(query));
+    public ResponseEntity<List<SearchResultResponse>> search(@RequestParam("q") @Size(max = 200) String query,
+            @RequestParam(defaultValue = "false") boolean includeHidden) {
+        return ResponseEntity.ok(searchService.search(query, includeHidden));
     }
 }

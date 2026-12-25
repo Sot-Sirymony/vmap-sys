@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { inViewOnly } from '../../utils/visibility';
 import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -102,7 +103,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
         if (!current) return;
         setAllDreams(dreams);
         setGoals(goalList);
-        setCandidates(streamlineCandidates(goalList, steps));
+        setCandidates(streamlineCandidates(inViewOnly(goalList), inViewOnly(steps)));
       })
       .catch(fail);
     return () => {

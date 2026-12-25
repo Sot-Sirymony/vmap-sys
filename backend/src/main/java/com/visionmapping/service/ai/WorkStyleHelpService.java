@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.PageAssistantRequest;
 import com.visionmapping.dto.request.WorkStyleHelpRequest;
 import com.visionmapping.dto.response.WorkStyleBalanceResponse;
@@ -117,7 +118,7 @@ public class WorkStyleHelpService {
     private WorkStyleHelpAnswer tips(AppUser user, String apiKey, String language, PageAssistantService.View view, String answerIn) {
         LocalDate today = LocalDate.now(clock);
         String counts = Objects.requireNonNull(transactions.execute(status -> {
-            List<VisionStep> steps = stepRepository.findByUser_IdAndArchivedFalse(user.getId());
+            List<VisionStep> steps = inView(stepRepository.findByUser_IdAndArchivedFalse(user.getId()));
             long waiting = steps.stream().filter(step -> step.getStatus() == WorkStatus.WAITING).count();
             long overdue = steps.stream().filter(step -> step.getTargetDate() != null && step.getTargetDate().isBefore(today)
                     && step.getStatus() != WorkStatus.COMPLETED).count();

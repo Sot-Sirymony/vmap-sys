@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 
 import com.visionmapping.dto.response.AiPlanResponses.BlockerAnalysis;
@@ -174,11 +175,11 @@ public class BlockerAnalysisService {
         // Every open, unmarked item, as a candidate shell AI may pick (BR-28-5: no other keys are accepted).
         Map<String, BlockerCandidate> openItems = new java.util.LinkedHashMap<>();
         Instant now = Instant.now(clock);
-        for (Goal goal : goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId())) {
+        for (Goal goal : inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()))) {
             if (goal.getStatus() == WorkStatus.COMPLETED) {
                 continue;
             }
-            List<VisionStep> steps = stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId());
+            List<VisionStep> steps = inView(stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
             boolean goalSoon = goal.getTargetDate() != null && !goal.getTargetDate().isAfter(today.plusDays(AT_RISK_DAYS));
             for (VisionStep step : steps) {
                 if (step.getStatus() == WorkStatus.COMPLETED) {

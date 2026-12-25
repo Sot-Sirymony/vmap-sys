@@ -13,6 +13,8 @@ export type SearchResult = {
 };
 
 /** V98 (D-98-4): the signed-in person's active records with this text, at most 5 of each kind. */
-export function searchRecords(token: string, text: string) {
-  return apiClient<SearchResult[]>(`/search?${new URLSearchParams({ q: text })}`, { token });
+export function searchRecords(token: string, text: string, includeHidden = false) {
+  // V102.1: hidden records are found only when asked for.
+  const asked = new URLSearchParams(includeHidden ? { q: text, includeHidden: 'true' } : { q: text });
+  return apiClient<SearchResult[]>(`/search?${asked}`, { token });
 }
