@@ -1,10 +1,10 @@
 import { tr } from '../../i18n/translate';
-import type { DashboardSummary } from '../../types/vision';
+import type { DashboardSignals, DashboardSummary } from '../../types/vision';
 
-/** V102 (FR-102-14, BR-102-3): green words need that no goal is off track and no critical obstacle is open anywhere. */
+/** V102 (FR-102-14, BR-102-3): green words need that no goal is off track and no critical obstacle is open anywhere, also on a hidden record (V102.1). */
 export function isCalm(summary: DashboardSummary | null): boolean {
   const signals = summary?.signals;
-  return !signals || (signals.goalsOffTrack === 0 && signals.criticalObstacles.length === 0);
+  return !signals || (signals.goalsOffTrack === 0 && signals.criticalObstacles.length === 0 && !signals.hiddenCriticalObstacles);
 }
 
 /** V102 (FR-102-13): blocked tasks and blocked steps together. */
@@ -23,4 +23,15 @@ export function mainRules(): Rule[] {
     { term: tr('Blocked'), meaning: tr('Tasks with the status Blocked, and steps with an open critical obstacle on them or on one of their tasks.') },
     { term: tr('Off track'), meaning: tr('A goal that is past its target date, or has a blocked task or an open critical obstacle.') },
   ];
+}
+
+/** V102.1: how many of the blocked steps and tasks are hidden: counted, but not in the lists. */
+export function hiddenBlocked(signals: DashboardSignals): number {
+  return signals.blocked - signals.blockedSteps.length - signals.blockedTasks.length;
+}
+
+/** V102.1: "1 more in hidden items", or null when there are none. */
+export function hiddenText(count: number): string | null {
+  if (count <= 0) return null;
+  return tr(count === 1 ? '1 more in hidden items' : '{count} more in hidden items', { count });
 }

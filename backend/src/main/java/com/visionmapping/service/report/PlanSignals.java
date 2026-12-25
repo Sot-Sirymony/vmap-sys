@@ -35,12 +35,8 @@ import java.util.stream.Collectors;
  * @param goalsByHealth     how many goals have each health
  * @param criticalObstacles every open Critical obstacle, also one that is not on a step yet
  */
-public record PlanSignals(List<TaskItem> lateTasks, List<TaskItem> blockedTasks, List<BlockedStep> blockedSteps,
+public record PlanSignals(List<TaskItem> lateTasks, List<TaskItem> blockedTasks, List<VisionStep> blockedSteps,
                           Map<Health, Long> goalsByHealth, List<Obstacle> criticalObstacles) {
-
-    /** A step held up, and the title of the first Critical obstacle on it. */
-    public record BlockedStep(VisionStep step, String obstacle) {
-    }
 
     public PlanSignals {
         lateTasks = Copies.list(lateTasks);
@@ -89,7 +85,7 @@ public record PlanSignals(List<TaskItem> lateTasks, List<TaskItem> blockedTasks,
 
         List<TaskItem> late = new ArrayList<>();
         List<TaskItem> blockedTasks = new ArrayList<>();
-        List<BlockedStep> blockedSteps = new ArrayList<>();
+        List<VisionStep> blockedSteps = new ArrayList<>();
         Map<Health, Long> health = new EnumMap<>(Health.class);
         for (Goal goal : open) {
             List<StepNode> nodes = new ArrayList<>();
@@ -107,7 +103,9 @@ public record PlanSignals(List<TaskItem> lateTasks, List<TaskItem> blockedTasks,
                 }
                 StepNode node = new StepNode(PlanNodes.step(step), taskNodes, onStep.getOrDefault(step.getId(), List.of()), false);
                 nodes.add(node);
-                ReportRules.criticalOn(node).ifPresent(blocker -> blockedSteps.add(new BlockedStep(step, blocker.title())));
+                if (ReportRules.criticalOn(node).isPresent()) {
+                    blockedSteps.add(step);
+                }
             }
             DreamInfo dream = new DreamInfo(goal.getDream().getId(), "");
             health.merge(ReportRules.health(GoalNode.assessed(PlanNodes.goal(goal, zone), dream, nodes, today), today), 1L, Long::sum);

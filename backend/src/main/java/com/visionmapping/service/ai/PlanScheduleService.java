@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.PlanCapacityRequest;
 import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.request.PlanFillDatesRequest.Mode;
@@ -132,7 +133,7 @@ public class PlanScheduleService {
      */
     private List<Work> savedWork(AppUser user, @Nullable PlanDates plan) {
         LocalDate today = LocalDate.now(clock);
-        List<TaskItem> tasks = taskRepository.findByUser_IdAndArchivedFalse(user.getId()).stream()
+        List<TaskItem> tasks = inView(taskRepository.findByUser_IdAndArchivedFalse(user.getId())).stream()
                 .filter(task -> task.getStatus() != WorkStatus.COMPLETED).toList();
         Set<Long> stepsWithTasks = tasks.stream().map(task -> task.getStep().getId()).collect(Collectors.toCollection(HashSet::new));
         if (plan != null) {
@@ -145,7 +146,7 @@ public class PlanScheduleService {
                 work.add(new Work(start, task.getDueDate(), task.getEstimatedHours().doubleValue()));
             }
         }
-        for (VisionStep step : stepRepository.findByUser_IdAndArchivedFalse(user.getId())) {
+        for (VisionStep step : inView(stepRepository.findByUser_IdAndArchivedFalse(user.getId()))) {
             if (step.getStatus() != WorkStatus.COMPLETED && !stepsWithTasks.contains(step.getId()) && step.getTargetDate() != null
                     && step.getEstimatedHours() != null) {
                 work.add(new Work(opens(step, today), step.getTargetDate(), step.getEstimatedHours().doubleValue()));

@@ -4,14 +4,18 @@ import { tr } from '../../i18n/translate';
 import type { DashboardSignals, SignalItem } from '../../types/vision';
 import { EmptyState } from '../common/EmptyState';
 import { Modal } from '../common/Modal';
+import { hiddenBlocked, hiddenText } from './planSignals';
 
 /** V102 (FR-102-13): what the number Blocked counts, tasks and steps, each with what holds it up. */
 export function BlockedDialog({ signals, tasksLink, onClose }: Readonly<{ signals: DashboardSignals; tasksLink: string; onClose: () => void }>) {
+  // V102.1: hidden items count, but are not named here.
+  const hidden = hiddenText(hiddenBlocked(signals));
   return (
     <Modal title={tr('Blocked')} onClose={onClose}>
       {signals.blocked === 0 && <EmptyState>{tr('Nothing is blocked.')}</EmptyState>}
       <Group title={tr('Steps with a critical obstacle')} items={signals.blockedSteps} path="/steps" />
       <Group title={tr('Blocked tasks')} items={signals.blockedTasks} path="/tasks" />
+      {hidden && <p>{hidden}</p>}
       {signals.blockedTasks.length > 0 && <Link to={tasksLink} className="dash-link">{tr('Show the blocked tasks on Tasks')}</Link>}
     </Modal>
   );

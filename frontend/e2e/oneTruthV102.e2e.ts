@@ -54,6 +54,27 @@ test('a critical obstacle shows on the Dashboard, counts as blocked, and the rep
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('hidden trouble counts, has no name, and nothing is called clear over it (with V102.1)', async ({ page }) => {
+  await api(seed.token, `/steps/${step}/visibility`, 'PATCH', { hidden: true });
+  try {
+    const [{ signals }, { headline }] = await Promise.all([api<Signals>(seed.token, '/dashboard'), api<Headline>(seed.token, '/reports/management')]);
+    expect(signals.blocked).toBe(1);
+    expect(signals.blocked).toBe(headline.blockedTasks + headline.blockedSteps);
+    await page.goto('/');
+    await settle(page);
+    await expect(page.getByText('1 more in hidden items').first()).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('No money for a nurse');
+    await expect(page.getByText('All clear')).toHaveCount(0);
+    await expect(page.getByText('Your map holds together')).toHaveCount(0);
+    await page.goto('/?show=blocked');
+    const dialog = page.getByRole('dialog', { name: 'Blocked' });
+    await expect(dialog.getByText('1 more in hidden items')).toBeVisible();
+    await expect(dialog).not.toContainText('Hire a nurse');
+  } finally {
+    await api(seed.token, `/steps/${step}/visibility`, 'PATCH', { hidden: false });
+  }
+});
+
 test('a wrong address and a missing record say so and lead on (AC-102-12)', async ({ page }) => {
   await page.goto('/dreems');
   const heading = page.getByRole('heading', { level: 1, name: 'This page does not exist' });

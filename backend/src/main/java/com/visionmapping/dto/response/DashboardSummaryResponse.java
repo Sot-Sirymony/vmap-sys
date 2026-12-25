@@ -71,10 +71,12 @@ public record DashboardSummaryResponse(
 
     /**
      * V102: the plan's warning signs, decided by the rules of the Management report. blocked counts blockedTasks and
-     * blockedSteps; criticalObstacles also holds those that are not on a step yet.
+     * blockedSteps; criticalObstacles also holds those that are not on a step yet. V102.1: every number counts hidden
+     * records too; the lists leave them out, so blocked can be more than the two lists, and hiddenCriticalObstacles
+     * says how many critical obstacles are not in the list.
      */
     public record Signals(long blocked, List<SignalItem> blockedTasks, List<SignalItem> blockedSteps, long goalsOffTrack,
-                          long goalsAtRisk, List<SignalItem> criticalObstacles) {
+                          long goalsAtRisk, List<SignalItem> criticalObstacles, long hiddenCriticalObstacles) {
         public Signals {
             blockedTasks = Copies.list(blockedTasks);
             blockedSteps = Copies.list(blockedSteps);
@@ -160,7 +162,9 @@ public record DashboardSummaryResponse(
             int partnersWithoutNextAction,
             // V44 (UX Insights): up to five of each, so the dashboard can offer Convert, Create follow-up and Log contact.
             List<NextActionItem> obstaclesNeedingNextAction,
-            List<NextActionItem> partnersNeedingNextAction
+            List<NextActionItem> partnersNeedingNextAction,
+            // V102.1: blocked tasks and critical obstacles on hidden records; counted, never named.
+            int hiddenNeedingAttention
     ) {
         public Attention {
             blockedTasksWithoutPartner = Copies.list(blockedTasksWithoutPartner);

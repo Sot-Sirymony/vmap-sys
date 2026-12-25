@@ -17,6 +17,24 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 102.1.0 — Show and hide: the eye icon (phases 2 and 3 built; Khmer review, screen reader and UAT to do)
+
+Implements [BRD 102.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.1.0.md) on the answers to D-102.1-1 to
+D-102.1-5 (all option A). Migration V181 adds `hidden` to vision areas, dreams, goals, steps and tasks.
+
+- **The eye.** Every record of the five levels can be hidden and shown with one press, with Undo. Hiding a parent hides
+  what is under it; each record keeps its own setting. Nothing about the work changes, not even the time of the last change.
+- **Show hidden** on the five lists, the boards, the Vision Map tree and the Timeline; lists say how many they leave out.
+- **Left out** of Today, the Dashboard lists, Search, pickers, shared plan links, coach pages, reminders and AI
+  suggestions. Progress, figures, reports, PDF, Excel and the account export still include hidden records.
+- **Needs attention** counts blocked tasks and critical obstacles on hidden records, without naming them.
+- **Claude** can hide and show with the new `set_visibility` tool, which asks first; records say `hidden` and `hidden_with`.
+- **Differences from the BRD:** the web pages fetch every record and leave the hidden ones out themselves, rather than
+  sending `includeHidden=false`; pickers do not offer a hidden parent, so there is no separate warning before a move under
+  one (FR-102.1-12), and the message after saving says when a record is now out of view.
+
+---
+
 ## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 and 3 built and verified; Khmer review and UAT to do)
 
 Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
@@ -54,6 +72,8 @@ Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
 - **"1 goal", "3 goals" (FR-102-24):** no text shows "goal(s)" any more, in the app, the report files, the emails and the logs.
 - **One short date form (FR-102-25)** in lists and cards, with the year only when it is not the present one. A report and its
   files always show the year, because they are kept and read later.
+- **With show and hide (V102.1):** hidden items count in every figure, as in the report, and are not named; "1 more in hidden
+  items" says how many. A hidden critical obstacle also keeps "All clear" away.
 
 ---
 

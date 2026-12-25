@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { inViewOnly } from '../utils/visibility';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -35,7 +36,7 @@ export function UndatedStepsPage() {
     setLoadError('');
     try {
       const [nextSteps, nextGoals] = await Promise.all([listSteps(token), listGoals(token)]);
-      setSteps(nextSteps.filter((step) => !step.targetDate));
+      setSteps(inViewOnly(nextSteps).filter((step) => !step.targetDate));
       setGoals(nextGoals);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : t('Unable to load your steps.'));

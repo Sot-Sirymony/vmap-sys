@@ -13,6 +13,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { DashboardAttention, DashboardSignals } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { hiddenText } from './planSignals';
 
 type Finding = {
   key: string;
@@ -153,6 +154,17 @@ export function AttentionPanel({ attention, signals, visionAreaId }: Readonly<{ 
   }
 
   const findings = buildFindings(attention, signals, visionAreaId);
+  // V102.1 (BRD 6.4): hidden trouble is counted, not named, and the map is not called clear over it.
+  const hidden = Math.max(attention.hiddenNeedingAttention ?? 0, signals?.hiddenCriticalObstacles ?? 0);
+  const hiddenLine = hidden > 0 && (
+    <Typography variant="body2" color="text.secondary" sx={{ pt: 1.5 }}>
+      {hiddenText(hidden)}
+    </Typography>
+  );
+
+  if (findings.length === 0 && hidden > 0) {
+    return <Card><CardContent>{hiddenLine}</CardContent></Card>;
+  }
 
   if (findings.length === 0) {
     return (
@@ -238,6 +250,7 @@ export function AttentionPanel({ attention, signals, visionAreaId }: Readonly<{ 
             </Stack>
           ))}
         </Stack>
+        {hiddenLine}
       </CardContent>
     </Card>
   );

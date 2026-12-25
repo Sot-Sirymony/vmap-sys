@@ -147,6 +147,18 @@ describe('DashboardPage (BRD 25)', () => {
       expect(screen.getByRole('link', { name: /Solve them/ })).toHaveAttribute('href', '/obstacles?severity=CRITICAL');
     });
 
+    it('counts hidden trouble without naming it, and calls nothing clear over it (V102.1)', async () => {
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, overdueTasks: 0,
+        signals: { ...signals, blocked: 3, goalsOffTrack: 0, criticalObstacles: [], hiddenCriticalObstacles: 1 } });
+      renderPage(<DashboardPage />);
+      await screen.findByText('Overdue Tasks');
+      expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+      expect(screen.queryByText('Your map holds together')).not.toBeInTheDocument();
+      expect(within(pressure()).getByText(/1 step, 1 task · 1 more in hidden items/)).toBeInTheDocument();
+      await userEvent.click(within(pressure()).getByText('Blocked'));
+      expect(within(await screen.findByRole('dialog', { name: 'Blocked' })).getByText('1 more in hidden items')).toBeInTheDocument();
+    });
+
     it('explains each figure behind "What is this?" (FR-102-15)', async () => {
       renderPage(<DashboardPage />);
       await screen.findByText('Overdue Tasks');

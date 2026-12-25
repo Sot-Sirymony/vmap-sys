@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isInView, offered } from '../utils/visibility';
+import { HiddenBanner } from '../components/common/HiddenBanner';
+import { HiddenNote, ShowHiddenToggle } from '../components/common/ShowHiddenToggle';
 import type { FoldChoice } from '../components/vision-map/tree/treeModel';
 import { RecordCode } from '../components/common/RecordCode';
 import { LayoutGrid, Rocket, Table2 } from 'lucide-react';
@@ -95,6 +98,7 @@ export function DreamDetailPage() {
   // Off by default: an archived dream/goal/step/task is a dead end you view to
   // restore or permanently remove, not part of the working map.
   const [showArchived, setShowArchived] = useState(false);
+  const [showHidden, setShowHidden] = useStoredState('vms-show-hidden-map', false);
   // V102 (FR-102-08): "Look at them" opens the map with the archived records shown.
   const asksForArchived = new URLSearchParams(location.search).get('archived') === '1';
   useEffect(() => {
@@ -290,6 +294,7 @@ export function DreamDetailPage() {
   function dreamActions(dream: Dream) {
     return (
     <RowActionsMenu
+      visibility={{ kind: 'DREAM', record: dream, onChanged: load }}
       label={tr('Actions for {title}', { title: dream.title })}
       archived={dream.archived}
       extraActions={[
@@ -395,6 +400,8 @@ export function DreamDetailPage() {
   }, [addParam, loading, selectedDream?.id]);
 
   const selectedArea = visionAreas.find((area) => area.id === selectedDream?.visionAreaId);
+  // V102.1: the dreams the overview and the dream picker offer.
+  const listedDreams = areaDreams.filter((dream) => showHidden || isInView(dream));
   const areaHasNoDreams = Boolean(filterVisionAreaId) && areaDreams.length === 0 && !loading;
   // V85 (FR-85-07, FR-85-08): on a phone one dream's tree comes first. The page keeps only the dream picker; its
   // priority, status and archived filters move into the tree's own Filters, and the tabs replace the extra buttons.
@@ -412,7 +419,8 @@ export function DreamDetailPage() {
 
   // V101 (FR-101-18, FR-101-19): the page's filters and switches stand in the tree's own row of tools.
   const pageTools: PageTools = {
-    area: filterVisionAreaId, priority: filterPriority, status: filterStatus, showArchived,
+    area: filterVisionAreaId, priority: filterPriority, status: filterStatus, showArchived, showHidden,
+    onToggleHidden: () => setShowHidden(!showHidden),
     areaOptions: optionsFromEntities(visionAreas, (area) => area.name),
     priorityOptions: optionsFromLabels(priorityLabels),
     statusOptions: optionsFromLabels(workStatusLabels),
@@ -494,6 +502,7 @@ export function DreamDetailPage() {
               allLabel={tr('All areas')}
             />
             <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
+            <ShowHiddenToggle shown={showHidden} toggle={() => setShowHidden(!showHidden)} />
           </CardContent>
         </Card>
       )}
@@ -509,7 +518,7 @@ export function DreamDetailPage() {
                 onChange={(event) => event.target.value && navigate(`/dreams/${event.target.value}${location.search}`, { state: KEEP_FOCUS })}
               >
                 {areaDreams.length === 0 && <MenuItem value="" disabled><em>{tr('No dreams in this area')}</em></MenuItem>}
-                {areaDreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ' (archived)' : ''}</MenuItem>)}
+                {offered(areaDreams, selectedDream?.id).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ' (archived)' : ''}</MenuItem>)}
               </Select>
             </FormControl>
           </label>
@@ -573,10 +582,13 @@ export function DreamDetailPage() {
           </Link>
         </Alert>
       )}
-      {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'table' && (
+      {overviewMode && !loading && (
+        <HiddenNote shown={showHidden} toggle={() => setShowHidden(true)} count={areaDreams.length - listedDreams.length} />
+      )}
+      {overviewMode && !loading && listedDreams.length > 0 && overviewView === 'table' && (
         <Card className="dreams-table wide-title-table">
           <CardContent>
-            <DataTable rows={areaDreams} columns={dreamColumns}
+            <DataTable rows={listedDreams} columns={dreamColumns}
               emptyMessage={tr('No dreams in this vision area yet.')}
               rowClassName={(dream) => (dream.archived ? 'row-archived' : '')}
               defaultSortKey="code" storageKey="vision-map.overview.table"
@@ -584,9 +596,9 @@ export function DreamDetailPage() {
           </CardContent>
         </Card>
       )}
-      {overviewMode && !loading && areaDreams.length > 0 && overviewView === 'cards' && (
+      {overviewMode && !loading && listedDreams.length > 0 && overviewView === 'cards' && (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
-          {areaDreams.map((dream) => {
+          {listedDreams.map((dream) => {
             const stats = dreamStats.get(dream.id) ?? { goals: 0, steps: 0, tasks: 0, progress: 0 };
             const areaName = visionAreas.find((area) => area.id === dream.visionAreaId)?.name ?? tr('Unassigned');
             return (
@@ -641,9 +653,11 @@ export function DreamDetailPage() {
         {!selectedDream.archived && token && (
           <ArchivedBelowNotice key={selectedDream.id} token={token} kind="DREAM" id={selectedDream.id} dreamId={selectedDream.id} onChanged={load} />
         )}
+        <HiddenBanner kind="DREAM" record={selectedDream} onChanged={load} />
         {shownView === 'timeline' && (
           <VisionMapTimeline
             key={selectedDream.id}
+            showHidden={showHidden}
             dream={selectedDream}
             goals={goals}
             steps={steps}

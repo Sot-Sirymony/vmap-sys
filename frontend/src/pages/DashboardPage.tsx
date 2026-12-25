@@ -14,7 +14,7 @@ import { AccountCards } from '../components/dashboard/AccountCards';
 import { AttentionPanel } from '../components/dashboard/AttentionPanel';
 import { rememberCompletedGoals, shouldCelebrate } from '../components/dashboard/Celebration';
 import { BlockedDialog } from '../components/dashboard/BlockedDialog';
-import { blockedCount, isCalm } from '../components/dashboard/planSignals';
+import { blockedCount, hiddenBlocked, hiddenText, isCalm } from '../components/dashboard/planSignals';
 import { ChartCard } from '../components/dashboard/ChartCard';
 import { ProgressTrendChart } from '../components/dashboard/charts';
 import { GettingStarted } from '../components/dashboard/GettingStarted';
@@ -463,8 +463,9 @@ function DashboardZones({ summary, cardState, visionAreas, periodLabel, dueLink,
   else if (blockedWithoutPartner > 0) blockedNote = tr('{n} need a partner', { n: formatNumber(blockedWithoutPartner) });
   // V102 (FR-102-13): with blocked steps the number is more than its tasks, so the line says what it holds.
   const { blockedSteps = [], blockedTasks: blockedTaskItems = [] } = summary?.signals ?? {};
-  if (blockedSteps.length > 0) {
-    blockedNote = [listCounts({ steps: blockedSteps.length, tasks: blockedTaskItems.length }), blockedNote].filter(Boolean).join(' · ');
+  const blockedHidden = summary?.signals ? hiddenText(hiddenBlocked(summary.signals)) : null;
+  if (blockedSteps.length > 0 || blockedHidden) {
+    blockedNote = [listCounts({ steps: blockedSteps.length, tasks: blockedTaskItems.length }), blockedHidden, blockedNote].filter(Boolean).join(' · ');
   }
   const calm = isCalm(summary);
   const planSummary: PlanSummary = {

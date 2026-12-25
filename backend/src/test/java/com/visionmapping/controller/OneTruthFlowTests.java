@@ -74,6 +74,30 @@ class OneTruthFlowTests extends ArchivePlanSupport {
     }
 
     @Test
+    void hiddenTroubleStillCountsButIsNotNamed() throws Exception {
+        Plan plan = plan(register("hidden-critical"));
+        String user = plan.user();
+        jdbc.update("update task_items set status = 'BLOCKED' where id = ?", plan.tasks().get(0));
+        obstacle(user, "relatedTaskId", plan.tasks().get(4), "No budget", "CRITICAL");
+        jdbc.update("update task_items set hidden = true where id in (?, ?)", plan.tasks().get(0), plan.tasks().get(4));
+        JsonNode signals = sameAnswer(user, "");
+        // The step of the second task is in view, but the obstacle on the hidden task is not named.
+        assertThat(signals.get("blocked").asLong()).isEqualTo(2);
+        assertThat(signals.get("goalsOffTrack").asLong()).isEqualTo(1);
+        assertThat(signals.get("blockedTasks").isEmpty()).isTrue();
+        assertThat(signals.get("blockedSteps").size()).isEqualTo(1);
+        assertThat(signals.get("blockedSteps").get(0).get("reason").isNull()).isTrue();
+        assertThat(signals.get("criticalObstacles").isEmpty()).isTrue();
+        assertThat(signals.get("hiddenCriticalObstacles").asLong()).isEqualTo(1);
+        assertThat(signals.toString()).doesNotContain("No budget");
+
+        jdbc.update("update vision_steps set hidden = true where id = ?", plan.steps().get(1));
+        signals = sameAnswer(user, "");
+        assertThat(signals.get("blocked").asLong()).isEqualTo(2);
+        assertThat(signals.get("blockedSteps").isEmpty()).isTrue();
+    }
+
+    @Test
     void nobodyElseIsCounted() throws Exception {
         Plan plan = plan(register("mine"));
         obstacle(plan.user(), "relatedStepId", plan.steps().get(0), "Mine", "CRITICAL");
@@ -90,14 +114,16 @@ class OneTruthFlowTests extends ArchivePlanSupport {
         JsonNode headline = json(user, "/api/v1/reports/management" + scope.replace("visionAreaId", "areaId")).get("headline");
         assertThat(dashboard.get("overdueTasks").asLong()).as("late").isEqualTo(headline.get("overdueTasks").asLong());
         assertThat(signals.get("blocked").asLong()).as("blocked")
-                .isEqualTo(headline.get("blockedTasks").asLong() + headline.get("blockedSteps").asLong())
-                .isEqualTo((long) signals.get("blockedTasks").size() + signals.get("blockedSteps").size());
+                .isEqualTo(headline.get("blockedTasks").asLong() + headline.get("blockedSteps").asLong());
         assertThat(signals.get("goalsOffTrack").asLong()).as("off track").isEqualTo(headline.get("goalsByHealth").get("RED").asLong());
         assertThat(signals.get("goalsAtRisk").asLong()).as("at risk").isEqualTo(headline.get("goalsByHealth").get("AMBER").asLong());
         return signals;
     }
 
+    /** The figures of a plan without hidden records, where the lists hold all that is counted. */
     private static String figures(JsonNode signals) {
+        assertThat(signals.get("blocked").asLong()).as("listed").isEqualTo((long) signals.get("blockedTasks").size() + signals.get("blockedSteps").size());
+        assertThat(signals.get("hiddenCriticalObstacles").asLong()).isZero();
         return "blocked " + signals.get("blocked").asLong() + ", off track " + signals.get("goalsOffTrack").asLong()
                 + ", at risk " + signals.get("goalsAtRisk").asLong() + ", critical " + signals.get("criticalObstacles").size();
     }

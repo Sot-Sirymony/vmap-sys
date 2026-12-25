@@ -93,6 +93,9 @@
     "name" : "Follow-ups",
     "description" : "Tasks and steps that act on an obstacle, helper, partner or message"
   }, {
+    "name" : "Visibility",
+    "description" : "Show or hide a plan record; the work is not changed"
+  }, {
     "name" : "Streamline reviews",
     "description" : "The five-stage Streamline review and its AI help"
   }, {
@@ -13617,6 +13620,14 @@
           "schema" : {
             "type" : "boolean",
             "default" : false
+          }
+        }, {
+          "name" : "includeHidden",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
           }
         }, {
           "name" : "pageable",
@@ -37256,6 +37267,95 @@
         }
       }
     },
+    "/api/v1/vision-areas/{id}/visibility" : {
+      "patch" : {
+        "tags" : [ "Visibility" ],
+        "summary" : "Show or hide a vision area",
+        "operationId" : "visionArea",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisibilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisibilityResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vision-areas/{id}/status" : {
       "patch" : {
         "tags" : [ "Vision areas" ],
@@ -37363,6 +37463,95 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{id}/visibility" : {
+      "patch" : {
+        "tags" : [ "Visibility" ],
+        "summary" : "Show or hide a task",
+        "operationId" : "task",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisibilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisibilityResponse"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -37668,6 +37857,95 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/steps/{id}/visibility" : {
+      "patch" : {
+        "tags" : [ "Visibility" ],
+        "summary" : "Show or hide a step",
+        "operationId" : "step",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisibilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisibilityResponse"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -38651,6 +38929,95 @@
         }
       }
     },
+    "/api/v1/goals/{id}/visibility" : {
+      "patch" : {
+        "tags" : [ "Visibility" ],
+        "summary" : "Show or hide a goal",
+        "operationId" : "goal",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisibilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisibilityResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/goals/{id}/status" : {
       "patch" : {
         "tags" : [ "Goals" ],
@@ -38924,6 +39291,95 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dreams/{id}/visibility" : {
+      "patch" : {
+        "tags" : [ "Visibility" ],
+        "summary" : "Show or hide a dream",
+        "operationId" : "dream",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisibilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisibilityResponse"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -41557,6 +42013,14 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          }
+        }, {
+          "name" : "includeHidden",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         } ],
         "responses" : {
@@ -53452,6 +53916,25 @@
         },
         "required" : [ "name", "priority", "status" ]
       },
+      "HiddenByResponse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "VISION_AREA", "DREAM", "GOAL", "STEP", "TASK", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
       "VisionAreaResponse" : {
         "type" : "object",
         "properties" : {
@@ -53496,6 +53979,12 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "hiddenBy" : {
+            "$ref" : "#/components/schemas/HiddenByResponse"
           }
         }
       },
@@ -53802,6 +54291,12 @@
           "plannedWeek" : {
             "type" : "string",
             "format" : "date"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "hiddenBy" : {
+            "$ref" : "#/components/schemas/HiddenByResponse"
           }
         }
       },
@@ -54576,6 +55071,12 @@
           "startDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "hiddenBy" : {
+            "$ref" : "#/components/schemas/HiddenByResponse"
           }
         }
       },
@@ -58266,6 +58767,12 @@
           "startDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "hiddenBy" : {
+            "$ref" : "#/components/schemas/HiddenByResponse"
           }
         }
       },
@@ -58567,6 +59074,12 @@
           "startDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "hiddenBy" : {
+            "$ref" : "#/components/schemas/HiddenByResponse"
           }
         }
       },
@@ -68428,6 +68941,42 @@
           }
         }
       },
+      "VisibilityRequest" : {
+        "type" : "object",
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ]
+      },
+      "VisibilityResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "hiddenBy" : {
+            "$ref" : "#/components/schemas/HiddenByResponse"
+          },
+          "dreams" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "goals" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "steps" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tasks" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "StatusUpdateRequestLifecycleStatus" : {
         "type" : "object",
         "properties" : {
@@ -71315,6 +71864,10 @@
             "items" : {
               "$ref" : "#/components/schemas/NextActionItem"
             }
+          },
+          "hiddenNeedingAttention" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -71590,6 +72143,10 @@
             "items" : {
               "$ref" : "#/components/schemas/SignalItem"
             }
+          },
+          "hiddenCriticalObstacles" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

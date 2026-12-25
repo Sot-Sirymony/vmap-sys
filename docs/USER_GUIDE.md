@@ -2249,6 +2249,24 @@ history. Partners, journals, logs, reviews and messages are never named there.
   button of that page.
 - **Going back** in the browser returns you to the place on the page where you were.
 
+## Show and hide (V102.1)
+
+Press the **eye** on a vision area, dream, goal, step or task to take it off your lists. A message says what was hidden,
+with **Undo**. A crossed eye shows it again.
+
+- Hiding a parent hides everything under it. Show the parent and each child returns to its own setting.
+- A row under a hidden parent says which one, such as "Hidden with goal G-004", and offers **Show goal G-004**.
+- Turn on **Show hidden** to see hidden rows, faded and marked "Hidden". With it off, a list says "3 hidden. Show".
+- Today, the Dashboard lists, Search and the choices in forms leave hidden records out. Search has its own **Show hidden**.
+
+| | Hide | Archive |
+|---|---|---|
+| What changes | Only what the screens show | The record is put away, with what is under it |
+| Progress and reports | Still counted | No longer counted |
+| Undo | The eye, at any time | Restore |
+
+Hiding is not privacy: reports, the PDF, the Excel file and your account export include hidden records.
+
 ## The same numbers everywhere (V102)
 
 - **Late, blocked, at risk and off track** mean the same on the Dashboard and in the Management report. **What is this?** next to

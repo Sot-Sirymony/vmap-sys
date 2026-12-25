@@ -2234,3 +2234,23 @@ Each result is `{ kind, id, code, title, parentTitle }`. `kind` is `VISION_AREA`
 
 `GET /api/v1/nav/preferences` has a new field, `knewOldOrder`: true for an account from before V77, which is told
 once about the new order.
+
+## Show and hide (V102.1)
+
+```text
+PATCH /api/vision-areas/{id}/visibility
+PATCH /api/dreams/{id}/visibility
+PATCH /api/goals/{id}/visibility
+PATCH /api/steps/{id}/visibility
+PATCH /api/tasks/{id}/visibility
+```
+
+Body `{"hidden": true}`. The answer gives `hidden`, `hiddenBy` and how many `dreams`, `goals`, `steps` and `tasks` under
+the record follow it. An archived record cannot be hidden or shown (400); another person's record is 404.
+
+- Records of the five levels carry `hidden` (their own setting) and `hiddenBy` (the highest hidden record, themselves
+  included: `kind`, `id`, `code`, `title`; null when in view).
+- `GET /api/tasks?includeHidden=false` leaves out what is out of view, on the server, so page totals match. Default `true`.
+- `GET /api/search?q=…` leaves hidden plan records out; add `includeHidden=true` to find them.
+- `GET /api/dashboard`: `attention.hiddenNeedingAttention` counts blocked tasks and critical obstacles on hidden records.
+- Claude connector: `set_visibility` (write access); plan records say `hidden` and `hidden_with`.

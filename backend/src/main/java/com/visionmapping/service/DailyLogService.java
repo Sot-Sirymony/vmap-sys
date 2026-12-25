@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.GrowthRequests.DailyEntryRequest;
 import com.visionmapping.dto.response.GrowthResponses.DailyEntryView;
 import com.visionmapping.dto.response.GrowthResponses.DailyLogResponse;
@@ -276,7 +277,7 @@ public class DailyLogService {
 
     /** The current dream's open steps, by goal order, then step order. */
     private List<VisionStep> openSteps(Long userId, Dream current) {
-        return visionStepRepository.findActiveForDream(userId, current.getId()).stream()
+        return inView(visionStepRepository.findActiveForDream(userId, current.getId())).stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED)
                 .sorted(Comparator.comparing((VisionStep step) -> orderOf(step.getGoal()))
                         .thenComparing(step -> Objects.requireNonNullElse(step.getSequenceNumber(), Integer.MAX_VALUE))

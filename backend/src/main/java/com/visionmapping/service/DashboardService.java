@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.response.DashboardSummaryResponse;
 import com.visionmapping.dto.response.GratitudeEntryResponse;
@@ -146,8 +147,8 @@ public class DashboardService {
                 .reviewCadence(reviewCadence(data.reviews()))
                 .progressTrend(DashboardTrend.build(data.progressLogs(), today, clock.getZone()))
                 .visionAreaProgress(buildAreaProgress(data.areas(), data.goals()))
-                .priorityTasks(topPriorityTasks(data.tasks()))
-                .nextUpTasks(nextUpTasks(data.tasks(), today))
+                .priorityTasks(topPriorityTasks(inView(data.tasks())))
+                .nextUpTasks(nextUpTasks(inView(data.tasks()), today))
                 .weeksWithDiligence(countWeeksWithDiligence(data.reviews(), today))
                 .moonshotGoals(data.goals().stream().filter(Goal::isMoonshot).count())
                 .moonshotDreams(data.dreams().stream().filter(Dream::isMoonshot).count())

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ShowHiddenToggle } from '../components/common/ShowHiddenToggle';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -52,6 +53,7 @@ export function VisionTimelinePage() {
   const priority = searchParams.get('priority') ?? '';
   const status = searchParams.get('status') ?? '';
   const showArchived = searchParams.get('archived') === 'true';
+  const showHidden = searchParams.get('hidden') === 'true';
   const zoomParam = searchParams.get('zoom') as TimelineZoom | null;
   const zoom: TimelineZoom = zoomParam && ZOOMS.includes(zoomParam) ? zoomParam : 'month';
   // FR-49-04: the quick filters live in the address like the rest of this page's view (TL-FR-36).
@@ -149,6 +151,7 @@ export function VisionTimelinePage() {
     ...(priority ? [chip('priority', `${tr('Priority')}: ${priorityLabels[priority as Priority] ?? priority}`)] : []),
     ...(status ? [chip('status', `${tr('Status')}: ${workStatusLabels[status as WorkStatus] ?? status}`)] : []),
     ...(showArchived ? [chip('archived', tr('Show archived'))] : []),
+    ...(showHidden ? [chip('hidden', tr('Show hidden'))] : []),
   ];
 
   return (
@@ -169,7 +172,7 @@ export function VisionTimelinePage() {
         // V98 (FR-98-28, BR-98-1): behind Filters on a phone, and what is in use always shows as a chip.
         <div className="vm-timeline-filters">
           <FilterPanel activeCount={chips.length} chips={chips}
-            onClearAll={() => setParams({ visionAreaId: null, dreamId: null, priority: null, status: null, archived: null })}>
+            onClearAll={() => setParams({ visionAreaId: null, dreamId: null, priority: null, status: null, archived: null, hidden: null })}>
             <FilterSelect
               label={tr('Vision Area')}
               value={visionAreaId}
@@ -187,6 +190,7 @@ export function VisionTimelinePage() {
             <FilterSelect label={tr('Priority')} value={priority} onChange={(value) => setParams({ priority: value })} options={optionsFromLabels(priorityLabels)} />
             <FilterSelect label={tr('Status')} value={status} onChange={(value) => setParams({ status: value })} options={optionsFromLabels(workStatusLabels)} />
             <ShowArchivedToggle checked={showArchived} onToggle={() => setParams({ archived: showArchived ? null : 'true' })} />
+            <ShowHiddenToggle shown={showHidden} toggle={() => setParams({ hidden: showHidden ? null : 'true' })} />
           </FilterPanel>
         </div>
       )}
@@ -207,6 +211,7 @@ export function VisionTimelinePage() {
 
       {!loading && !error && shownDreams.length > 0 && (
         <PlanTimeline
+          showHidden={showHidden}
           areas={areas}
           dreams={shownDreams}
           goals={goals}
