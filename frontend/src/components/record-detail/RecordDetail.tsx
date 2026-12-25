@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { isInView } from '../../utils/visibility';
+import { VisibilityControl } from '../common/VisibilityControl';
+import { HiddenBanner } from '../common/HiddenBanner';
 import { Link } from 'react-router';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -110,6 +113,8 @@ function relativeInstant(iso?: string): string {
 function exactTime(iso: string): string {
   return new Date(iso).toLocaleString();
 }
+
+const PLAN_RECORD_KIND = { goal: 'GOAL', step: 'STEP', task: 'TASK' } as const;
 
 /**
  * BRD 41 §5.1 — the record detail for a task, step or goal: a sticky top bar
@@ -388,8 +393,10 @@ export function RecordDetail({
   const status = record.status as WorkStatus;
 
   /* ---------- child records (hidden when there are none) ---------- */
-  const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && !item.archived).sort(byStepOrder) : [];
-  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && !item.archived) : [];
+  // V102.1: a hidden record opened by its address shows what is under it (FR-102.1-19).
+  const listed = (item: VisionStep | TaskItem) => !item.archived && (isInView(item) || !isInView(record));
+  const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && listed(item)).sort(byStepOrder) : [];
+  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && listed(item)) : [];
   const obstacles = plan.obstacles.filter((item) => !item.archived && (
     kind === 'task' ? item.relatedTaskId === id : kind === 'step' ? item.relatedStepId === id : item.relatedGoalId === id));
   const partners = plan.partners.filter((item) => !item.archived && (
@@ -690,6 +697,10 @@ export function RecordDetail({
           )}
         </div>
       </header>
+
+      {!readOnly && (isInView(record)
+        ? <div className="record-visibility"><VisibilityControl kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} /></div>
+        : <HiddenBanner kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />)}
 
       {/* V71 (FR-71-20): on a phone the drawer's main action stays at the bottom, in reach. */}
       {variant === 'drawer' && !readOnly && !locked && !record.archived && (stuckRecord || status !== 'COMPLETED') && (

@@ -1,3 +1,4 @@
+import { isInView, type Hideable } from './visibility';
 import type { CommunicationMessage, Dream, Goal, Milestone, Priority, Review, TaskItem, VisionArea, VisionStep } from '../types/vision';
 
 /**
@@ -506,3 +507,23 @@ export function busyCounts(rows: TimelineRow[], periods: { start: number; days: 
   });
 }
 
+
+/** V102.1: the timeline without the rows of records that are out of view. Bars and progress stay as worked out. */
+export function withoutHidden(
+  timeline: DreamTimeline, dreams: Dream[], goals: Goal[], steps: VisionStep[], tasks: TaskItem[],
+): DreamTimeline {
+  const hidden = new Set<string>();
+  const add = (kind: TimelineKind, records: (Hideable & { id: number })[]) =>
+    records.filter((record) => !isInView(record)).forEach((record) => hidden.add(`${kind}-${record.id}`));
+  add('dream', dreams);
+  add('goal', goals);
+  add('step', steps);
+  add('task', tasks);
+  if (hidden.size === 0) return timeline;
+  const kept = timeline.rows.filter((row) => !hidden.has(`${row.kind}-${row.id}`));
+  const parents = new Set(kept.map((row) => row.parentKey));
+  return {
+    rows: kept.map((row) => ({ ...row, hasChildren: parents.has(row.key) })),
+    undated: timeline.undated.filter((row) => !hidden.has(`${row.kind}-${row.id}`)),
+  };
+}

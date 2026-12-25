@@ -16,6 +16,9 @@ public record VisionAreaResponse(
         Integer sortOrder,
         boolean archived,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        // V102.1 (FR-102.1-06, -07): its own setting, and what keeps it out of view (null when in view).
+        boolean hidden,
+        HiddenByResponse hiddenBy
 ) {
 }

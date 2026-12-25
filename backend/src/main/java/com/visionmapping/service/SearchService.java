@@ -43,14 +43,20 @@ public class SearchService {
                 new Source(SearchKind.GOAL, Permission.USE_OWN_PLAN, repository::findGoals),
                 new Source(SearchKind.STEP, Permission.USE_OWN_PLAN, repository::findSteps),
                 new Source(SearchKind.TASK, Permission.USE_OWN_PLAN, repository::findTasks),
-                new Source(SearchKind.OBSTACLE, Permission.USE_OWN_PLAN, repository::findObstacles),
-                new Source(SearchKind.PARTNER, Permission.USE_OWN_PLAN, repository::findPartners),
-                new Source(SearchKind.RESOURCE, Permission.USE_OWN_PLAN, repository::findResources),
-                new Source(SearchKind.MESSAGE, Permission.USE_OWN_PLAN, repository::findMessages));
+                new Source(SearchKind.OBSTACLE, Permission.USE_OWN_PLAN, (userId, text, limit, includeHidden) -> repository.findObstacles(userId, text, limit)),
+                new Source(SearchKind.PARTNER, Permission.USE_OWN_PLAN, (userId, text, limit, includeHidden) -> repository.findPartners(userId, text, limit)),
+                new Source(SearchKind.RESOURCE, Permission.USE_OWN_PLAN, (userId, text, limit, includeHidden) -> repository.findResources(userId, text, limit)),
+                new Source(SearchKind.MESSAGE, Permission.USE_OWN_PLAN, (userId, text, limit, includeHidden) -> repository.findMessages(userId, text, limit)));
     }
 
     @Transactional(readOnly = true)
     public List<SearchResultResponse> search(String typed) {
+        return search(typed, false);
+    }
+
+    /** V102.1 (BRD 6.4): hidden plan records are found only when asked for. */
+    @Transactional(readOnly = true)
+    public List<SearchResultResponse> search(String typed, boolean includeHidden) {
         if (typed.strip().length() < SHORTEST) {
             return List.of();
         }
@@ -59,7 +65,7 @@ public class SearchService {
         List<SearchResultResponse> results = new ArrayList<>();
         for (Source source : sources) {
             if (permissions.has(user, source.page())) {
-                source.finder().find(user.getId(), text, Limit.of(PER_KIND)).stream()
+                source.finder().find(user.getId(), text, Limit.of(PER_KIND), includeHidden).stream()
                         .map(hit -> new SearchResultResponse(source.kind(), hit.id(), hit.code(), hit.title(), hit.parentTitle()))
                         .forEach(results::add);
             }
@@ -72,6 +78,6 @@ public class SearchService {
 
     @FunctionalInterface
     private interface Finder {
-        List<SearchHit> find(Long userId, SearchText text, Limit limit);
+        List<SearchHit> find(Long userId, SearchText text, Limit limit, boolean includeHidden);
     }
 }
