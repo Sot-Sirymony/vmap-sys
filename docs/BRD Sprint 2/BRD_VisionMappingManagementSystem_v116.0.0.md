@@ -17,8 +17,8 @@
 > Touch was imitated by the browser (820 × 1,180 and 1,180 × 820 px), and an enlarged page by a small window. Each
 > finding says **(measured)** or **(code)**. Nothing is built yet.
 >
-> **Other new documents**, as seen on 25 Dec 2026: V105 is on `main` as a document, not built. V103, V104, V106 to V111,
-> V114 and V115 are open pull requests; V112 has a branch; V113 and V117 to V119 could not be seen. More may reach `main`
+> **Other new documents**, as seen on 25 Dec 2026: V105 and V108 are on `main` as documents, not built. V103, V104,
+> V106, V107, V109 to V114 and V115 are open pull requests; V117 to V119 could not be seen. More may reach `main`
 > before this one. They are named here in plain text, as drafts.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v116.0.0 · **Status:** Draft for product owner review; decisions
