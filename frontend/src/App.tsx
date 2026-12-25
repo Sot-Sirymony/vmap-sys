@@ -6,7 +6,6 @@ import { PageErrorBoundary } from './components/common/PageErrorBoundary';
 import { LanguageSync } from './components/layout/LanguageSync';
 import { PageNavigation } from './components/layout/PageNavigation';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
-import { StartOnToday } from './components/today/StartOnToday';
 import { useAuth } from './context/AuthContext';
 import { useFailureCare } from './hooks/useFailureCare';
 import { useKhmerMissing } from './hooks/useKhmerMissing';
@@ -22,6 +21,8 @@ import { RegisterPage } from './pages/RegisterPage';
 // exports, so each import maps its name onto the default lazy() expects. V100: lazyPart()
 // is lazy() that can load a file again after a failure.
 // V100 (NFR-100-01): the menu and top bar too; the sign-in page does not need them.
+// Only for someone signed in, so the sign-in page does not carry it (NFR-100-01).
+const StartOnToday = lazyPart(() => import('./components/today/StartOnToday').then((m) => ({ default: m.StartOnToday })));
 const AppLayout = lazyPart(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
 const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
