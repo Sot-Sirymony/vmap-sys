@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type RefObject } from 'react';
-import { ChevronDown, ChevronUp, CircleHelp, Filter, ListChecks, MoreHorizontal, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Filter, MoreHorizontal, Search, X } from 'lucide-react';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -7,6 +7,7 @@ import Divider from '@mui/material/Divider';
 import ListSubheader from '@mui/material/ListSubheader';
 import type { FilterOption } from '../../common/FilterSelect';
 import { tr } from '../../../i18n/translate';
+import { ChoiceChips, focusViewMenu, pageChoices, PageFilters, ViewMenu, type PageTools } from './PageTools';
 import { ProgressLegend } from './TreeRowParts';
 import type { FoldChoice, QuickFilter } from './treeModel';
 import { ICON_SIZE } from '../../../design/sizes';
@@ -33,6 +34,7 @@ const KEYS: [string, string][] = [
   ['*', 'Open everything under the row'],
   ['-', 'Close every branch'],
   ['S', 'Turn Select on or off'],
+  ['?', 'Open this help'],
 ];
 
 /**
@@ -71,17 +73,21 @@ type Props = {
   onToggleHelp: () => void;
   isPhone: boolean;
   phone?: PhoneTreeTools;
+  /** V101: the page's filters, assistant and dream panel, on a wider screen. */
+  page?: PageTools;
 };
+
+/** V101 (FR-101-19): these stay in the row; Hide completed is in the View menu. */
+const ROW_FILTERS: QuickFilter[] = ['attention', 'week'];
 
 /**
  * FR-47-01: the Tree's toolbar, above the dream row and sticky while the Tree
- * scrolls. On a phone (FR-47-18) it keeps Find, and folds the quick filters
+ * scrolls. V101: one row, with everything else in Filters and View. On a phone (FR-47-18) it keeps Find, and folds the quick filters
  * into Filters and the rest into ⋯.
  */
 export function TreeToolbar(props: Props) {
   const { find, onFindChange, findRef, matchCount, matchIndex, onJump, quick, onToggleQuick, onFold, selectMode, onToggleSelect,
-    helpOpen, onToggleHelp, isPhone, phone } = props;
-  const [foldMenu, setFoldMenu] = useState<HTMLElement | null>(null);
+    helpOpen, onToggleHelp, isPhone, phone, page } = props;
   const [filterMenu, setFilterMenu] = useState<HTMLElement | null>(null);
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
   const finding = find.trim() !== '';
@@ -130,7 +136,7 @@ export function TreeToolbar(props: Props) {
 
   const quickButtons = (
     <div className="map-quick" role="group" aria-label={tr('Quick filters')}>
-      {(Object.keys(QUICK_LABELS) as QuickFilter[]).map((filter) => (
+      {ROW_FILTERS.map((filter) => (
         <button key={filter} type="button" className={`map-quick-filter${quick.includes(filter) ? ' map-quick-filter--on' : ''}`}
           aria-pressed={quick.includes(filter)} onClick={() => onToggleQuick(filter)}>
           {tr(QUICK_LABELS[filter])}
@@ -142,6 +148,12 @@ export function TreeToolbar(props: Props) {
   const foldItems = (close: () => void) => (Object.keys(FOLD_LABELS) as FoldChoice[]).map((choice) => (
     <MenuItem key={choice} onClick={() => { close(); onFold(choice); }}>{tr(FOLD_LABELS[choice])}</MenuItem>
   ));
+
+  const chips = [
+    ...(quick.includes('hideCompleted') ? [{ label: tr('Hide completed'), off: () => onToggleQuick('hideCompleted') }] : []),
+    ...(selectMode ? [{ label: tr('Select'), off: onToggleSelect }] : []),
+    ...(page ? pageChoices(page) : []),
+  ];
 
   return (
     <>
@@ -180,22 +192,24 @@ export function TreeToolbar(props: Props) {
         ) : (
           <>
             {quickButtons}
-            <ToolButton label={tr('Fold')} icon={<ChevronDown size={ICON_SIZE.control} />} onClick={(event) => setFoldMenu(event)} haspopup />
-            <Menu anchorEl={foldMenu} open={Boolean(foldMenu)} onClose={() => setFoldMenu(null)}>
-              {foldItems(() => setFoldMenu(null))}
-            </Menu>
-            <button type="button" className={`map-tool${selectMode ? ' map-tool--on' : ''}`} aria-pressed={selectMode} onClick={onToggleSelect}>
-              <ListChecks size={ICON_SIZE.control} aria-hidden="true" /> {tr('Select')}
-            </button>
-            <IconButton size="small" aria-label={tr('Tree help')} aria-expanded={helpOpen} onClick={onToggleHelp}>
-              <CircleHelp size={ICON_SIZE.nav} />
-            </IconButton>
+            {page && <PageFilters page={page} />}
+            <ViewMenu page={page} tree={{
+              hideCompleted: quick.includes('hideCompleted'), onToggleHideCompleted: () => onToggleQuick('hideCompleted'),
+              folds: (Object.keys(FOLD_LABELS) as FoldChoice[]).map((choice) => ({ label: tr(FOLD_LABELS[choice]), fold: () => onFold(choice) })),
+              selectMode, onToggleSelect, helpOpen, onToggleHelp,
+            }} />
           </>
         )}
       </div>
+      {!isPhone && <ChoiceChips choices={chips} />}
     </div>
     {/* V85 (FR-85-22): help opens below the sticky toolbar, never inside it, so it cannot cover the rows. */}
-    {helpOpen && <TreeHelp onClose={onToggleHelp} />}
+    {helpOpen && (
+      <TreeHelp onClose={() => {
+        focusViewMenu();
+        onToggleHelp();
+      }} />
+    )}
     </>
   );
 }

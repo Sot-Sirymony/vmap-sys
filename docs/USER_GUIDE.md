@@ -274,14 +274,18 @@ Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, th
   - **Find in plan** looks for a title or a code (such as T-014). Matching rows stay with their parents; the rest
     fold away. **Enter** goes to the next match, **Shift+Enter** to the previous one, **Esc** clears it and brings
     the Tree back as it was.
-  - **Needs attention** shows only late or blocked work, **Due this week** what is due by Sunday, and
-    **Hide completed** hides what is finished. They combine with each other and with the page's Priority and
-    Status filters. When nothing matches, **Clear filters** turns them all off.
+  - **Needs attention** shows only late or blocked work, **Due this week** what is due by Sunday.
+  - **Filters** holds Vision Area, Priority, Status and **Show archived**. When nothing matches, **Clear filters** turns
+    them all off.
+  - **View** holds everything about how the plan is shown: **Hide completed**, **Select**, **Fold**, **Show assistant**,
+    **Show dream panel** and **Tree help**. What is on shows as a small chip below; press the chip to turn it off.
   - **Fold** opens or closes every branch at once: **Expand all**, **Collapse all**, **Goals only**, **Down to steps**.
+    The first time you open a dream with more than 15 tasks, its tasks are closed: each step says how many it has and how
+    many are late or blocked. What you open stays open.
   - **Select** shows a tick box on every row, to archive, restore or delete several rows at once. **Done** leaves
     Select and clears the ticks. Without Select, a row's tick box shows when you point at the row or move to it with
     the keyboard.
-  - **?** lists the keys and what the progress colours mean. It opens by itself the first time.
+  - **Tree help** (or **?** on a row) lists the keys and what the progress colours mean.
 - **What needs you.** The dream row sums up the plan, for example "4 late · 2 blocked · 6 due this week"; choose a
   part to show just those. Late and blocked tasks say **Late** or **Blocked**, and their steps and goals say how many
   sit under them ("2 late").
@@ -295,7 +299,7 @@ Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, th
   every field. The dream keeps its own form.
 - **Dream panel.** On a wide screen the dream's commitment, sharing and Build my plan sit in a panel to the right of
   the Tree. The panel is hidden at first: **Show dream panel** opens it, and it stays open for that dream in this browser
-  until you choose **Hide dream panel**. On smaller screens these parts come after the Tree.
+  until you turn it off. On smaller screens these parts come after the Tree.
 - **Keys.** ↑ ↓ move · → ← open or close · **Enter** rename · **N** add · **/** or **Ctrl/⌘+F** find · **\*** open all
   under the row · **-** close all · **S** Select.
 - **Phone.** Each row is one line (title, status, progress); owner, date and Late or Blocked go on a second line when
@@ -652,7 +656,7 @@ period.
 
 ## Management Report (V18)
 
-Open the `Management Report` tab at the top of the Vision Map, or use the `Management report` button on the Vision Map or
+Open the `Management Report` tab at the top of the Vision Map, or use the `Management report` button on the
 Timeline. From a dream's map, the report opens on that dream.
 
 Choose what to report on: **All dreams**, **One vision area** or **One dream**. The choice and the tab are kept in the
@@ -1355,7 +1359,7 @@ Coaches see a participant's story read-only, without Copy, Open in email, I sent
 
 The Timeline shows your goals, steps and tasks on a calendar. There are two ways to see it:
 
-- **In a dream:** choose **Tree / Timeline** above the map. **See with other dreams** opens the Timeline tab with
+- **In a dream:** choose the **Timeline** tab; **Map** brings the Tree back. **See with other dreams** opens the Timeline tab with
   this dream open.
 - **The Timeline tab** (at the top of the Vision Map) shows every dream, grouped by vision area. **New dream** is at
   the top of the page.
@@ -1731,14 +1735,20 @@ Goals can have a **life area**, and each goal shows how many of its steps are do
 
 ### Daily Log (a few minutes, morning and evening)
 
-1. **Read**: the chapter of Proverbs for today's date (day 16 → chapter 16). Tick **I have read it**.
+The page opens at the next step that is not done. The other steps are one line each, with what you did. When you save a step
+it closes and the next one opens. Press the line of any step to open it yourself, also one that is done.
+
+1. **Read**: the chapter of Proverbs for today's date (day 16 → chapter 16). Press **I have read it**, or choose a verse and
+   press **Capture this verse**.
 2. **Capture**: write one verse of the day in your own words, with a life area and why it matters. More verses go to the
    **Verse Library**.
-3. **Plan**: one action for today from the verse, and one dream step. The log suggests the next open step planned for
-   this week; use it or choose another. Mark it done and log your minutes.
-4. **Reflect** (evening): did you live it out today? **Yes**, **Partly** or **No**, and one lesson.
+3. **Plan**: one action for today from the verse, one dream step and your top 3. The log suggests the next open step planned
+   for this week; use it or choose another. Mark it done and log your minutes.
+4. **Execute** (optional): score your top 3, then press **Done scoring**. Without a top 3 there is nothing to score.
+5. **Reflect** (evening): did you live it out today? **Yes**, **Partly** or **No**, and one lesson. It opens by itself from
+   5 p.m., or once the four other steps are done.
 
-A day with all four is **complete**; complete days in a row make your **streak**. Today does not break the streak until
+A day with Read, Capture, Plan and Reflect is **complete**; complete days in a row make your **streak**. Today does not break the streak until
 it is over. **Today** shows a short Daily Log card.
 
 ### Today's top 3 and task diligence
@@ -2157,6 +2167,19 @@ then press **Update**.
 **In Khmer.** VMS loads the Khmer texts when you choose Khmer. If they cannot be loaded, VMS opens in English and tells you in Khmer.
 Press **ព្យាយាមម្តងទៀត** (Try again); your choice of language is kept.
 
+## Changing a status, and taking it back (V100)
+
+In the lists of tasks, steps and goals, press the status and choose the new one. This now works on a computer as on a phone. **Blocked**
+on a task asks what is blocking it.
+
+After each change of status a message says what changed and has **Undo**. It puts back the status, the progress and the reason for being
+blocked. It stays until you close it or go to another page. This works in the lists, on the boards, on the Dashboard, on Today, on the page
+of a task, step or goal, and in the Vision Map.
+
+- The row stays where it is until the list is loaded again, also when it no longer fits your filter.
+- If finishing a task also finished its step or goal, Undo opens those again.
+- If the item was changed somewhere else in the meantime, Undo changes nothing and tells you.
+
 ## Archive and restore (V102)
 
 **Archive** hides a record and everything under it. Nothing is deleted. **Undo** in the message, or **Restore** later, brings all
@@ -2177,3 +2200,19 @@ of it back as it was: status, progress, dates, order and links.
   archived." offers **Look at them**, **Restore all** and **Leave them archived**. It shows until you choose one.
 - **Delete permanently** is for archived records only and cannot be undone. The question names the record and says how many
   goals, steps and tasks go with it, archived ones included.
+
+## Names, keyboard, Daily Log and the page of a dream (V101)
+
+### Page names
+
+Each page has its own name in the browser tab, the history and your bookmarks, for example "Tasks | Vision Map". The page of a
+dream, goal, step or task shows its title. Other people who use the same computer can read these titles in the browser
+history. Partners, journals, logs, reviews and messages are never named there.
+
+### Using VMS with the keyboard
+
+- **Skip to the page** appears when you press **Tab** once on a page. Press **Enter** to go past the menu; the next **Tab** is
+  the first button of the page.
+- **After you open another page,** you are at its heading, and a screen reader reads it. The next **Tab** goes to the first
+  button of that page.
+- **Going back** in the browser returns you to the place on the page where you were.
