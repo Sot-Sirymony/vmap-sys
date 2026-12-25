@@ -70,6 +70,14 @@
 **Priority:** P1
 **Depends on:** Product owner decision
 
+### Status chips in sentence case (rest of R2-004)
+
+**What:** The status chips in lists still read "NOT STARTED". DESIGN.md: sentence case. The table headers, section labels, tabs and view toggles are done (V98).
+
+**Effort:** S
+**Priority:** P3
+**Depends on:** None
+
 ### One primary button on Dashboard and Obstacles (R2-001 rest)
 
 **What:** Dashboard shows New Task and Run a Streamline review as solid buttons; Obstacles shows Add obstacle and Get help. Keep one each.

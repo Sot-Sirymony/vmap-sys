@@ -210,7 +210,8 @@ Implements [BRD 98.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v98.0
   the Vision Map" are gone, because the tabs lead there. Controls on these pages are at least 44 px high.
 - **Phase 4, names and small things (FR-98-30):** the title, the top bar and the menu use one name: Requests (was Communication),
   Tasks (Tasks Board), Session Path (Modules), Strengths & gaps, Chain Assessment and Chain Plans. The note about the new order of the
-  sidebar shows only to accounts from before V77. Tabs and switches are in sentence case (R2-004). Links and buttons in tables take
+  sidebar shows only to accounts from before V77. Tabs and switches are in sentence case (R2-004; the
+  status chips are still to do). Links and buttons in tables take
   a press of at least 24 px.
 - Tests: `SearchFlowTests`, `SearchServiceTest`, `NavFlowTests`; `e2e/listsV98`, `e2e/draftsV98`, `e2e/searchV98`, `e2e/phonePagesV98`;
   `docs/UAT_V98.md`. `docs/UX_TEST_V98.md` is ready but not run: it needs five people (FR-98-31). The Khmer texts are drafts
