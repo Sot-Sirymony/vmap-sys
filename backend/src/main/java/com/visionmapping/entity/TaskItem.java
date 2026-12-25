@@ -215,6 +215,21 @@ public class TaskItem extends HideableEntity {
         changeStatus(WorkStatus.BLOCKED, clock);
     }
 
+    /**
+     * V103 (FR-103-06): puts back the values a change replaced, completion time
+     * and block count included. Only {@code RecordSnapshots} calls it, with
+     * values it signed itself, so the rules above are not run again.
+     */
+    public void putBack(WorkStatus oldStatus, BigDecimal oldProgress, Instant oldCompletedAt, Instant oldStartedAt,
+                        String oldBlockerReason, int oldBlockedCount) {
+        status = Objects.requireNonNull(oldStatus, "status");
+        progressPercent = Objects.requireNonNull(oldProgress, "progress");
+        completedAt = oldCompletedAt;
+        startedAt = oldStartedAt;
+        blockerReason = oldBlockerReason;
+        blockedCount = oldBlockedCount;
+    }
+
     /** Applies the same rules to a task made with the builder, before its first save. */
     public void checkNewTask(Clock clock) {
         requireBlockerReason(status, blockerReason);
