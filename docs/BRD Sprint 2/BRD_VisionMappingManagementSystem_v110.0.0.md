@@ -13,11 +13,11 @@
 > **How the request was read:** the request names no part of the system. **The coordinator of the work chose this scope,
 > not the product owner:** the pages for looking back and sharing, which V94 to V102 hardly touch. V109, written at the
 > same time, covers partners, helpers, Who can help, the Communication builder and follow-ups; V110 leaves those out.
-> V103, V104, V106 and V107 are drafts in open pull requests; section 4 says where they meet V110. V105 and V108 are
-> planned in those drafts, but were not published when this was written. **V107 expects these same pages (summaries,
-> Insights, reports, export and sharing) in V108.** Only one of the two should own them; see section 4.
+> V103 to V108 are drafts in open pull requests; section 4 says where they meet V110. **V108 covers nearly the same
+> pages.** Its section 6.6 lists what both need. It recommends that V110 holds those requirements and V108 adds the
+> rest. That is its decision D-108-2, which is still open for the product owner.
 >
-> **Checked against** `main` at `4f8e4c5f` (V101 merged), by **reading the code** of the pages, their components and
+> **Checked against** `main` at `656531a8` (V98 to V101 merged), by **reading the code** of the pages, their components and
 > the server parts behind them. The app was not run in a browser for this document, and nobody was interviewed. So there are no measured
 > pixels, times or user figures here; what a person sees is worked out from the code. Files and lines are given, so that
 > each finding can be checked.
@@ -55,8 +55,8 @@
 "After" is what the requirements ask for. It was not tried in the browser.
 
 **About the order of work.** V102 advises not to write another BRD before the open phases of V98 to V102 are in use.
-That advice is still good. V110 is written because the product owner asked for it. It is recommended to build only its
-small phase 2 early, and the rest after the open phases it depends on; see section 9.
+That advice is still good. V110 is written because the product owner asked for it. Since then most of
+those phases were built. It is recommended to finish V102 phase 3 first; see section 9.
 
 ## 2. Project Background
 
@@ -81,13 +81,13 @@ after the plan has changed.
 
 | Link | Leads to | Where |
 |---|---|---|
-| Today: "Your weekly review is due" → **Start review** | `/reviews`, which opens Past reviews (as V81 decided for that address) | `pages/TodayPage.tsx:245-248`; `pages/ReviewsPage.tsx:40-41` |
+| Today: "Your weekly review is due" → **Start review** | `/reviews`, which opens Past reviews (as V81 decided for that address) | `pages/TodayPage.tsx:254-257`; `pages/ReviewsPage.tsx:40-41` |
 | Dashboard, Reviews tab: "Your first one takes five minutes." | The same: an empty list | `components/dashboard/InsightTabs.tsx:84` |
 | Insights: "Weekly review" on a lesson | `/reviews`, the list of all reviews | `pages/InsightsPage.tsx:38-40` |
 | Insights: "Obstacle: …" on a lesson | `/obstacles`, the list of all obstacles | `pages/InsightsPage.tsx:38-40` |
 
 The server already sends the number of the review or obstacle with each lesson (`InsightResponse.java`, `sourceId`), and
-the Obstacles page can already open one record by its address (`pages/ObstaclesPage.tsx:163-179`). The page of insights
+the Obstacles page can already open one record by its address (`pages/ObstaclesPage.tsx:162-178`). The page of insights
 does not use them. A comment there says that "every card links back to its source record" (`InsightsPage.tsx:49-52`).
 
 ### 2.3 What the reader of a shared report sees
@@ -115,8 +115,8 @@ does not use them. A comment there says that "every card links back to its sourc
 | The same after **Save and finish later** | the same lines |
 | The button always says "Write this week's review" and "Write this month's review", whatever week or month is shown, and also when its review is finished. Then an empty second review opens, because only an **unfinished** one is looked up | `components/growth/WeeklySummaryPanel.tsx:218`; `MonthlySummaryPanel.tsx:113`; `components/reviews/weeklyReviewModel.ts:195-198` |
 | **Next week** and **Next month** have no end; reviews of weeks to come can be started | `WeeklySummaryPanel.tsx:210`; `MonthlySummaryPanel.tsx:67` |
-| Esc in a half-written guided review asks first. A reload or Back does not ask, and no draft is kept | `GuidedWeeklyReview.tsx:168-174`; no use of `useSessionDraft` or `useUnsavedChangesPrompt` in `components/reviews` |
-| On Past reviews all filters are open on a computer, and search and filters are lost on leaving. The Status column says ACTIVE for a finished review | `pages/ReviewsHistoryPage.tsx:404-433`, `:109-114`, `:265-267` |
+| Esc in a half-written guided review asks first. A reload or Back does not ask, and no draft is kept | `GuidedWeeklyReview.tsx:168-174`; no use of `useFormDraft` or `useUnsavedChangesPrompt` in `components/reviews` |
+| On Past reviews all filters are open on a computer, and search and filters are lost on leaving. The Status column says ACTIVE for a finished review | `pages/ReviewsHistoryPage.tsx:406-435`, `:109-114`, `:267-269` |
 
 ### 2.6 Insights and reports
 
@@ -141,7 +141,7 @@ checks Insights, but not Reports, a saved report or Import / Export.
 | S-2 | For the same reason the name of an exported file carries yesterday's date before 7 a.m. in Cambodia, and so does the day named when a link is made | `pages/ImportExportPage.tsx:34`; `ReportShareCard.tsx:33-37` |
 | S-3 | Dates and months as computers write them: "Weekly review: week of 2026-12-21", "Monthly review: 2026-12", "Week of 2026-12-21 to …", "was due 2026-12-18" | `GuidedWeeklyReview.tsx:194`; `GuidedMonthlyReview.tsx:223`; `WeeklySummaryPanel.tsx:207`; `MonthlySummaryPanel.tsx:65`; `WeeklyReviewSections.tsx:133`; `ReportDetailsTab.tsx:111` |
 | S-4 | The monthly summary shows the status of a goal as the code stores it: "IN_PROGRESS" | `MonthlySummaryPanel.tsx:92` |
-| S-5 | Texts that stay English in Khmer: two hints, the heading of the questions and the window title on Past reviews; "Selected:" on Import / Export | `ReviewsHistoryPage.tsx:327`, `:349`, `:380`, `:395`; `ImportExportPage.tsx:74` |
+| S-5 | Texts that stay English in Khmer: two hints, the heading of the questions and the window title on Past reviews; "Selected:" on Import / Export | `ReviewsHistoryPage.tsx:329`, `:351`, `:382`, `:397`; `ImportExportPage.tsx:74` |
 
 "(s)" as in "3 report(s)" also stands on these pages. V102 (FR-102-24) already asks for its correction everywhere.
 
@@ -187,11 +187,12 @@ checks Insights, but not Reports, a saved report or Import / Export.
 
 | Draft | Meets V110 at | Who does what |
 |---|---|---|
-| V103, lists and boards | Nothing | – |
+| V103, lists and boards; V105, look and settings | Nothing, or only the look | – |
 | V104, coach and admin | A shared report as the **coach** sees it | V104. V110 changes only the participant's side: sharing with the coach, and the public page |
 | V106, getting help | "Follow up with …" in the weekly review; the import accepts one more status | V106. V110 leaves that link and the statuses alone |
 | V107, learning and growth | Links from the summaries to the growth logs | Left out by both. V107 points to V108 for it |
-| V108, not published | By V107's plan: weekly and monthly summaries, Insights, reports, export and sharing | **The same pages as V110.** If V108 is written, it should leave out what V110 holds, or replace it. That is for the product owner |
+| V108, looking back and keeping | Import check and Undo, the end of a review, links from Insights, the shared report, stopping a link, Past reviews and Reports (its section 6.6) | Each is built **once**. V108 recommends: V110 holds them, V108 adds the rest (D-108-2, open). V110 is written that way |
+| V108, D-108-7 | FR-110-08: V110 only tells that vision areas with the same name exist. V108 finds every row that is already in the plan and offers to leave it out | If D-108-7 is answered with A, the V108 rule takes the place of FR-110-08. If with B, FR-110-08 stays (open) |
 
 ### Project Deliverables
 
@@ -276,7 +277,7 @@ whole; another answer changes them.
 | FR-110-19 | After **Save and finish later** a message says that it is saved, and where to continue. |
 | FR-110-20 | The button names the week or month shown, and what it does, such as **Write the review of 21 to 27 Dec**: **Write** when there is none, **Continue** for an unfinished one, **Open** for a finished one. It waits until VMS knows which reviews exist. For a finished one, **Write another** stands beside it (D-110-4). |
 | FR-110-21 | **Next week** and **Next month** are off at the present week and month. |
-| FR-110-22 | Unsaved answers in a guided review, and in the form for daily and quarterly reviews, survive a reload and Back, with the bar and the rules of V98 (FR-98-14 to FR-98-18, in pull request #90). |
+| FR-110-22 | Unsaved answers in a guided review, and in the form for daily and quarterly reviews, survive a reload and Back, with the bar and the rules of V98 (FR-98-14 to FR-98-18). |
 | FR-110-23 | Past reviews uses the toolbar and the list memory of V98 (FR-98-01 to FR-98-11). Status says Finished, Unfinished or Archived. |
 | FR-110-24 | On a phone a past review is one card: kind and day, state, and the first line of its summary. |
 
@@ -405,20 +406,19 @@ Each phase is one pull request and ends with a stop for the product owner. Nothi
 | 4 Reviews and Insights | The rest of WP4; WP5 | Medium |
 | 5 Reports and their readers | FR-110-16; the rest of WP6 | Medium |
 
-### Order with the open phases of V98 to V102
+### Order with the open phases of V102
 
-On `main` at `4f8e4c5f`, V97, V98 phase 2, V99 phase 2, V100, V101 and V102 phase 2 are built. V98 phase 3, V99 phase 3
-and V102 phase 3 are built in open pull requests (#90, #89, #88). V98 phase 4 and V102 phase 4 are not. This table places
-V110 among the rest. It is a recommendation; the place among V103 to V109 is for the product owner.
+On `main` at `656531a8`, V97 to V101 and V102 phase 2 are built. V102 phase 3 is built in an open pull request (#88).
+V102 phase 4 is not built. This table places V110 among the rest. It is a recommendation; the place among V102.1 to V109
+is for the product owner. D-108-2 should be answered before phase 2, because shared requirements begin there.
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | V102 phase 3, V99 phase 3 and V98 phase 3 | Finish what was begun. They change some of the same files, and V110 uses their drafts, dates and rules |
+| 1 | V102 phase 3 | Finish what was begun. It changes some of the same files, and V110 uses its dates and rules |
 | 2 | **V110 phase 2** | Small, and it stops wrong messages and lost links |
-| 3 | **V110 phase 3** (import) | It needs only V102 phase 2, which is built |
+| 3 | **V110 phase 3** (import), with D-108-7 answered | It needs only V102 phase 2, which is built |
 | 4 | V102 phase 4 (Dashboard) | As V102 has it |
-| 5 | **V110 phases 4 and 5** | They reuse the toolbar and the drafts |
-| 6 | V98 phase 4 (search, phone pages) | A larger server change |
+| 5 | **V110 phases 4 and 5** | They reuse the toolbar and the drafts of V98, which are built |
 
 ### Where the work goes
 
@@ -426,7 +426,7 @@ V110 among the rest. It is a recommendation; the place among V103 to V109 is for
 |---|---|
 | 2 | `TodayPage.tsx`, `InsightTabs.tsx`, `InsightsPage.tsx`, `ReviewsHistoryPage.tsx` (open one review by its address), `SharedReportPage.tsx`, `SharedReportView.tsx`, `ReportShareCard.tsx`, `SavedReportPage.tsx`, `ReportSummary.tsx`, the two summary panels, `i18n/km.ts` |
 | 3 | `ImportExportPage.tsx`, `api/excelApi.ts`; `ExcelController`, `ExcelService`, `HierarchyImport`, `ExcelImportSummaryResponse`; the archive methods of V102 |
-| 4 | `components/reviews/*`, `ReviewsPage.tsx`, `ReviewsHistoryPage.tsx`, `InsightsPage.tsx`; `useListAddress.ts`, `FilterPanel.tsx` and `useSessionDraft.ts` as they are |
+| 4 | `components/reviews/*`, `ReviewsPage.tsx`, `ReviewsHistoryPage.tsx`, `InsightsPage.tsx`; `useListAddress.ts`, `FilterPanel.tsx` and `useFormDraft.ts` as they are |
 | 5 | `SharedReportPage.tsx`, `components/report/*`, `SavedReportPage.tsx`, `SavedReportsPage.tsx`; `frontend/e2e/primaryActionV78.e2e.ts` |
 
 ### Tests to add
@@ -451,7 +451,8 @@ V110 among the rest. It is a recommendation; the place among V103 to V109 is for
 | A share link is left open in a window that does not close | Only the window with a new link waits, and **Done** is in view |
 | People look for the Export tab | Old addresses and the steps panel lead to the new tab; the User Guide shows it |
 | A clearer message on the shared page helps somebody guess links | "No longer shared" stays the same for every unknown link (NFR-110-05) |
-| V98 to V107 change some of the same files | Order in section 9; `main` is merged before each phase (CLAUDE.md) |
+| V108 and V110 ask for the same thing in two ways | D-108-2 is answered first; section 4 says what is shared |
+| V102 to V108 change some of the same files | Order in section 9; `main` is merged before each phase (CLAUDE.md) |
 | Findings come from reading, not from using the app | Phase 2 begins by trying each finding in the browser; one that does not hold is struck out |
 
 ## 11. Project Team
