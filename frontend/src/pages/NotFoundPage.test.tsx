@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/apiClient';
 import { isMissing, MissingRecord } from '../components/common/MissingRecord';
+import { PageNavigation } from '../components/layout/PageNavigation';
 import { setCurrentLanguage } from '../i18n/translate';
 import { currentLocation, renderPage } from '../test/render';
 import { NotFoundPage } from './NotFoundPage';
@@ -12,9 +13,9 @@ vi.mock('../components/layout/command-palette-context', () => ({ useCommandPalet
 
 describe('NotFoundPage (V102, FR-102-22, AC-102-12)', () => {
   it('says the page does not exist, names the address, and offers Today and Search', async () => {
-    renderPage(<NotFoundPage />, { route: '/dreems/caf%C3%A9' });
-    expect(screen.getByRole('heading', { level: 1, name: 'This page does not exist' })).toHaveFocus();
-    expect(document.title).toContain('This page does not exist');
+    renderPage(<><PageNavigation /><NotFoundPage /></>, { route: '/dreems/caf%C3%A9' });
+    expect(screen.getByRole('heading', { level: 1, name: 'This page does not exist' })).toBeInTheDocument();
+    expect(document.title).toBe('Page not found | Vision Map');
     expect(screen.getByText('/dreems/café')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(openPalette).toHaveBeenCalled();

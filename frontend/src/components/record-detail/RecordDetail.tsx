@@ -48,6 +48,7 @@ import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
 import { InlineEditText } from './InlineEditText';
 import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { askServer } from '../../utils/formErrors';
 import { BlockerReasonDialog } from './BlockerReasonDialog';
 import { useStatusUndo } from '../../hooks/useStatusUndo';
@@ -205,6 +206,8 @@ export function RecordDetail({
     if (kind === 'step') return plan.steps.find((item) => item.id === id) ?? null;
     return plan.goals.find((item) => item.id === id) ?? null;
   }, [plan, kind, id]);
+  // V101 (FR-101-02): only the full page names the browser tab; a drawer stands over another page.
+  usePageTitle(variant === 'page' ? record?.title : undefined);
 
   const task = kind === 'task' ? (record as TaskItem | null) : null;
   // V42 (D-42-7): the newest follow-up this task or step is, if any.

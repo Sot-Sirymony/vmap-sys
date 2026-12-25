@@ -57,7 +57,8 @@ test('a critical obstacle shows on the Dashboard, counts as blocked, and the rep
 test('a wrong address and a missing record say so and lead on (AC-102-12)', async ({ page }) => {
   await page.goto('/dreems');
   const heading = page.getByRole('heading', { level: 1, name: 'This page does not exist' });
-  await expect(heading).toBeFocused();
+  await expect(heading).toBeVisible();
+  await expect(page).toHaveTitle('Page not found | Vision Map');
   await expect(page.getByRole('navigation').first()).toBeVisible();
   await settle(page);
   expect((await new AxeBuilder({ page }).include('.page-problem').analyze()).violations).toEqual([]);

@@ -4,6 +4,7 @@ import { lazyPart } from './components/common/lazyPart';
 import { Loading } from './components/common/Loading';
 import { PageErrorBoundary } from './components/common/PageErrorBoundary';
 import { LanguageSync } from './components/layout/LanguageSync';
+import { PageNavigation } from './components/layout/PageNavigation';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { StartOnToday } from './components/today/StartOnToday';
 import { useAuth } from './context/AuthContext';
@@ -133,6 +134,7 @@ export function App() {
     // V100 (FR-100-01): for the pages without the menu; AppLayout has its own around the page.
     <PageErrorBoundary frame={(message) => <AuthLayout>{message}</AuthLayout>}>
     <Suspense fallback={<Loading />}>
+      <PageNavigation />
       <LanguageSync />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
