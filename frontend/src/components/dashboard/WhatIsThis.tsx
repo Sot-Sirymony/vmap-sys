@@ -8,7 +8,7 @@ export function WhatIsThis({ rules, about }: Readonly<{ rules: Rule[]; about: st
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <Box sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)' }}>
+    <Box sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)', '& .link-button': { color: 'inherit', textDecorationColor: 'currentColor' } }}>
       <button type="button" className="link-button" aria-expanded={open} aria-controls={id} aria-describedby={`${id}-about`} onClick={() => setOpen(!open)}>
         {tr('What is this?')}
       </button>

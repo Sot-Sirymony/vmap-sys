@@ -62,8 +62,16 @@ async function snapshot() {
 
 /** The part V102 adds. The list behind it has older findings of its own, such as the grey of archived rows. */
 async function expectAccessible(page: Page, part: string) {
+  await settle(page); // a message fades in, and is lighter until then
   const { violations } = await new AxeBuilder({ page }).include(part).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html.slice(0, 130)}`)).toEqual([]);
+}
+
+/** V98 (FR-98-01): "Show archived" stands in the list's Filters panel. */
+async function showArchived(page: Page) {
+  const box = page.getByRole('checkbox', { name: 'Show archived' });
+  if (!(await box.isVisible())) await page.getByRole('button', { name: /^Filters/ }).click();
+  await box.check();
 }
 
 const rowOf = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name });
@@ -95,7 +103,7 @@ test('a goal comes back with its 2 steps and 6 tasks, and nothing else (AC-102-0
   // Undo of the restore archives exactly the same nine again; then Restore from the list.
   await press(page, 'Undo');
   expect((await snapshot()).filter((row) => row.archived)).toHaveLength(10);
-  await page.getByRole('checkbox', { name: 'Show archived' }).check();
+  await showArchived(page);
   await expect(rowOf(page, 'Learn two AI')).toHaveClass(/row-archived/);
   await rowOf(page, 'Learn two AI').getByRole('button', { name: 'Goal actions' }).click();
   await expect(page.getByRole('menuitem', { name: 'Restore' })).toBeVisible();
@@ -111,7 +119,7 @@ test('one task of a group comes back with what is above it, and Restore all brin
   await api(seed.token, `/goals/${plan.goal}/archive`, 'POST');
   await page.goto('/tasks');
   await settle(page);
-  await page.getByRole('checkbox', { name: 'Show archived' }).check();
+  await showArchived(page);
   await expect(rowOf(page, 'Practise on one paper: part one')).toBeVisible();
   await rowAction(page, 'Practise on one paper: part one', 'Task actions', 'Restore');
   await expect(page.getByText('Restored: 1 goal, 1 step, 1 task. Archived with it and still archived: 1 step, 5 tasks.')).toBeVisible();
@@ -138,9 +146,7 @@ test('Delete permanently names the record and its numbers, archived ones include
   await api(seed.token, `/goals/${plan.goal}/archive`, 'POST');
   await page.goto('/goals');
   await settle(page);
-  if (!(await page.getByRole('checkbox', { name: 'Show archived' }).isChecked())) {
-    await page.getByRole('checkbox', { name: 'Show archived' }).check();
-  }
+  await showArchived(page);
   await rowAction(page, 'Learn two AI', 'Goal actions', 'Delete permanently');
   await expect(page.getByText('Delete "Learn two AI research tools" for good? 2 steps and 7 tasks under it are deleted too, archived ones included. This cannot be undone.')).toBeVisible();
   await expectAccessible(page, '[role=dialog]');
