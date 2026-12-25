@@ -13,12 +13,15 @@
 > so that this document does not repeat the other open drafts. The product owner has not chosen or confirmed it.
 > Section 11 lists what was considered and left out.
 >
-> **Checked against** `main` at `656531a8`, by reading the code. **The running app has not been used for this draft yet;
-> every finding below comes from the code alone.** Nothing is built yet.
+> **Checked against** `main` at `656531a8`, by **using the running app** in a browser (Chromium) on 25 Dec 2026 with an
+> example plan (2 dreams, 5 goals, 7 steps, 12 tasks; 12 items late), at 1,280 × 800 px, 390 × 844 px (phone) and
+> 820 × 1,180 px (tablet), and by reading the code. In section 2, **M** means seen or measured in the app, **C** means
+> found in the code alone. Reminders were not sent, only read in the code. Nothing is built yet.
 >
-> **Other documents:** V103 to V110 are open drafts, not on `main`. V111 was announced and is not on the remote. V113
-> (building a plan, Streamline, AI help) and V114 (sign-in, language, sharing a plan) are written at the same time as
-> this one. V112 needs none of them; see section 9.
+> **Other documents:** V105 is on `main` as a document. V103, V104, V106 to V111 and V114 to V116 are open drafts, not on
+> `main` (25 Dec 2026). V113 (building a plan, Streamline, AI help) and V114 (sign-in, language, sharing a plan) are
+> written together with this one. V111 (your day and your week) and V115 (the plan as one map) leave dates to V112.
+> V112 needs none of them; see section 9.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v112.0.0 · **Status:** **Draft.** Nothing is built. Decisions
 > D-112-1 to D-112-5 are open and wait for the product owner · **Date:** 25 Dec 2026
@@ -30,22 +33,24 @@
 | # | Problem found | What V112 does |
 |---|---|---|
 | P-1 | **Catch up says "moved" when nothing moved.** It counts an item as moved, or done, before the server has answered. If the server refuses, for example because a task of the step is due later, the summary still says "1 moved" | The summary tells what was really saved, and a refusal offers a way on |
-| P-2 | **"Move all" leaves the start dates behind.** Moving a goal or step on the Timeline by 14 days moves its target date and the dates of its tasks, but not its own start date | Moving something whole moves all its dates |
-| P-3 | **A date typed with the keyboard is saved while it is being typed.** In the record window each change of the field is saved at once, so a half-typed year can be stored | The date is saved when it is complete |
+| P-2 | **Undo after "Move all" can stop halfway.** A goal with 2 steps and 4 tasks was moved 14 days on the Timeline. Undo put back 5 of the 7 records; the goal and one step stayed moved, with only "Could not undo the change." The start dates of the goal and its steps had not moved at all | A move and its Undo are complete, start dates included |
+| P-3 | **A date typed with the keyboard is saved wrong.** Typing Feb 15, 2027 as the due date of a task sent 5 changes and saved **Feb 27, 2027** | One change, with the date that was typed |
 | P-4 | **After a pause, sorting late work takes one decision for each item.** Several items of one goal cannot be moved together in Catch up. A whole dream cannot be moved anywhere, and on a phone or tablet the Timeline has no "Move dates" at all | One window "Move dates", on every device, for an item, a goal or a whole dream, with a preview and one Undo |
 | P-5 | **Setting missing dates and mending date problems is work without help.** The page "Steps with no date" does not show the date of the goal, suggests nothing and has no Undo. A step that starts before its goal is not found | One page for all items without a date, with suggested dates; more problems found, each with a fix that works |
 | P-6 | **A paused dream goes on being late.** Its steps and tasks stay on Today and in the reminders | Work under a paused dream rests (a decision) |
 
-**P-1 to P-3 are defects.** They are small, and people can trust their dates less because of them. They are proposed as
-the first phase, alone if the product owner wants no more.
+**P-1 to P-3 are defects.** They store or show wrong dates in functions that people use now. They are proposed as the
+first phase, alone if the product owner wants no more.
 
 ### Before and after
 
 | | Today | After |
 |---|---|---|
+| Undo after "Move all" in the example | 5 of 7 records back | **7 of 7** |
+| Changes sent, and date saved, when Feb 15 is typed | 5 changes, Feb 27 | **1 change, Feb 15** |
 | Catch up after a refused move | "1 moved" | **"0 moved, 1 not changed", with the reason** |
 | Dates moved by "Move all" on a goal with a start date | Target date, steps' target dates, tasks | **All of them, start dates too** |
-| Decisions in Catch up for 8 late items of one goal | 8 | **1, or 8 for those who want it** |
+| Decisions in Catch up for 12 late items in 4 goals | 12 | **4, or 12 for those who want it** |
 | Moving a whole dream by two weeks | Not possible in the app | **One window, one Undo** |
 | Moving a goal with its steps on a phone | Not possible | **The same window** |
 | Items found by "no date" on one page | Steps only | **Dreams, goals and steps** |
@@ -72,44 +77,49 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 
 ### 2.2 Dates that do not keep their word
 
-| # | Finding | Where |
-|---|---|---|
-| A-1 | In Catch up, **Move** and **Done** start the change and go to the next item at once. The outcome is counted without waiting. A refusal goes to the row on Today, behind the window. **Do today** and **Archive** do wait | `CatchUpDialog.tsx` (`move`, Done); `useTodayDay.ts` (`move`, `complete`) |
-| A-2 | "Move all" sends for goals and steps the old start date with the new target date. Moved later, the bar becomes longer; moved earlier than its start, the server refuses with "The start date must be on or before the target date." Tasks are moved correctly. Goals and steps got their start date in V72.1, after this function was built in V49 | `useTimelineReschedule.ts` (`shiftUpdates`) |
-| A-3 | The date fields of the record window save on every change of the field. A browser reports a change as soon as day, month and year hold something, so typing "2027" can report the years 2, 20 and 202 first | `RecordDetail.tsx` (`dateInput`) |
-| A-4 | "Move all" is one call for each record, sent by the browser. If a call is refused, the browser puts the others back one by one, and errors while doing so are ignored. If the page is closed halfway, a part has moved | `useTimelineReschedule.ts` |
-| A-5 | A suggested date for a slipping step is saved with "New date saved." and without Undo | `SlippingStepsCard.tsx` |
+| # | Finding | Seen | Where |
+|---|---|---|---|
+| A-1 | In Catch up, **Move** and **Done** start the change and go to the next item at once. The outcome is counted without waiting. A refusal goes to the row on Today, behind the window. In the test the step stayed on Dec 19 and the summary said "1 moved". **Do today** and **Archive** do wait | M | `CatchUpDialog.tsx` (`move`, Done); `useTodayDay.ts` (`move`, `complete`) |
+| A-2 | "Move all" sends for goals and steps the old start date with the new target date. Moved later, the bar becomes longer (goal in the test: Nov 25 to Jan 24 became Nov 25 to Feb 7). The same happens with "Move only". Moved earlier than its start, the server refuses with "The start date must be on or before the target date." Tasks are moved correctly. Goals and steps got their start date in V72.1, after this function was built in V49 | M | `useTimelineReschedule.ts` (`shiftUpdates`) |
+| A-3 | The date fields of the record window save on every change of the field. After each save the field starts again, so the next digit goes to the wrong place. Typed at three speeds (60, 200 and 700 ms for each key), Feb 15, 2027 was saved as Feb 7 or Feb 27. Choosing a day in the calendar works | M; the calendar C | `RecordDetail.tsx` (`dateInput`) |
+| A-4 | "Move all" is one call for each record, sent by the browser: 7 calls in the test. If the page is closed halfway, a part has moved | M; closing C | `useTimelineReschedule.ts` |
+| A-5 | Undo sends the old dates one by one, tasks first. If a task was already due after its step, which is allowed, the step cannot go back before it, and Undo stops there. The same way back is used when "Move all" itself is refused, and there errors are ignored, although the message says "Nothing was changed." | M; the second part C | `useTimelineReschedule.ts` |
+| A-6 | The Timeline says "Shift + ← → moves a focused bar a day". For goals and steps the keys change only the end date; moving them whole works only with a mouse | C | `useBarShift.ts` |
+| A-7 | A suggested date for a slipping step is saved with "New date saved." and without Undo | C | `SlippingStepsCard.tsx` |
 
 ### 2.3 Late work after a pause
 
 - Catch up opens with 5 late items, or after 3 quiet days with one late item. It shows one item at a time, oldest first,
-  with five choices. Nothing says that the next items belong to the same step or goal.
+  with five choices (M: "1 of 12"). Nothing says that the next items belong to the same step or goal.
 - When more than 5 items are late and the Catch up line is hidden, Today says "Lots of late items? Move the ones that can
   wait." with the link **Move dates**. The link opens the whole Timeline, not the late items and not the function "Move
   dates".
-- "Move dates" of the Timeline is for a mouse: it is switched off on touch screens and at a width of 600 px or less. There
-  a person opens each record and changes its date.
-- "Move dates" moves steps and goals with what is under them, but not a dream.
+- "Move dates" of the Timeline is for a mouse: the button is missing on the phone and on the tablet (M). There a person
+  opens each record and changes its date, or goes through Date problems, again one item at a time.
+- "Move dates" moves steps and goals with what is under them, but not a dream (C).
 - The server already has a function that moves a whole branch, start dates included. Only the connector for Claude uses it
   (`shift_dates`, `McpTimelineTools.java`). A person who works without Claude cannot reach it.
 
 ### 2.4 Missing dates and date problems
 
-| # | Finding | Where |
-|---|---|---|
-| B-1 | "Steps with no date" shows the step and the name of its goal, but not the goal's date or the steps before and after it. The field is empty, with no suggestion | `UndatedStepsPage.tsx` |
-| B-2 | It has no Undo and no word after saving: the line just goes away. An error stands at the top of the page, not at its step | same |
-| B-3 | The step's name is not a link, so a person who does not remember the step must look for it elsewhere | same |
-| B-4 | Finished steps without a date are listed and counted on Today too, though a date no longer helps | same; `VisionStepRepository` (count) |
-| B-5 | Dreams and goals without a date are listed only on the Timeline. There on a phone they are links without a date field | `UndatedBanner.tsx`, `TimelineAlternateViews.tsx` |
-| B-6 | Date problems looks only at end dates. A step that starts before its goal starts, or after the step it must wait for should have ended, is not found | `dateProblems.ts` |
-| B-7 | For a late item the only fix is an empty date field. "Tomorrow" and "Next Monday", known from Today, are missing | `DateProblemsPanel.tsx` |
-| B-8 | When the server refuses a fix, its reason is shown, but no button follows. The person must find the task named only by its date | `DateProblemsPanel.tsx`, `VisionStepService.java` |
+| # | Finding | Seen | Where |
+|---|---|---|---|
+| B-1 | "Steps with no date" shows the step and the name of its goal, but not the goal's date or the steps before and after it. The field is empty, with no suggestion. A date 55 days after the end of the goal was saved without a word | M | `UndatedStepsPage.tsx` |
+| B-2 | It has no Undo and no word after saving: the line just goes away. An error stands at the top of the page, not at its step | M; the error C | same |
+| B-3 | The step's name is not a link, so a person who does not remember the step must look for it elsewhere | M | same |
+| B-4 | Finished steps without a date are listed and counted on Today too, though a date no longer helps | M | same; `VisionStepRepository` (count) |
+| B-5 | Dreams and goals without a date are listed only on the Timeline. There on a phone they are links without a date field | M | `UndatedBanner.tsx`, `TimelineAlternateViews.tsx` |
+| B-6 | Date problems looks only at end dates. A step that starts before its goal starts is not found (in the test: 55 days before). Nor is a step that starts before the step it waits for has ended | M; the second part C | `dateProblems.ts` |
+| B-7 | For a late item the only fix is an empty date field. "Tomorrow" and "Next Monday", known from Today, are missing | M | `DateProblemsPanel.tsx` |
+| B-8 | When the server refuses a fix, its reason is shown, but no button follows. The reason names no task, only its date, and writes it as "2026-12-29" | M on Today, C here | `DateProblemsPanel.tsx`, `VisionStepService.java` |
+| B-9 | A task that ends after its late step is offered **Move to Sat, Dec 19** on Dec 25: a day in the past. The fix would end one problem and make the task late | M | `dateProblems.ts` |
 
 ### 2.5 Paused dreams and reminders
 
 - A dream can be Paused. Today, the late count and the reminders look at the status of the step or task itself, not of the
-  dream. A person who pauses a dream for three months goes on reading that its work is late.
+  dream. In the test a dream was paused: its late step and task stayed on Today and in the late list of the Dashboard, and
+  Today did not say that the dream is paused (M; reminders C). A person who pauses a dream for three months goes on
+  reading that its work is late.
 - A reminder offers **Done**, **Move to tomorrow** and **Open**. For something that will not happen this week, "tomorrow"
   brings the same line back the next morning.
 
@@ -117,7 +127,8 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 
 - Late work is described calmly: "3 days late", never "Failed". Catch up changes nothing without a press.
 - Date problems explains each problem in one sentence with its number of days.
-- "Move all" is all or nothing in its intention, and every move on the Timeline and on Today has an Undo.
+- Before "Move all" a question says how many steps and tasks go along, and that nothing moves if one cannot.
+- Moves on the Timeline and on Today offer an Undo.
 - The Timeline has a table view and a phone list with Late, This week, Next week and Later.
 - Reminder links change nothing until a button is pressed (V87).
 
@@ -126,7 +137,7 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 | ID | Objective | Measure |
 |---|---|---|
 | BO-112-1 | A date shown is the date saved | In tests, no message says "moved", "done" or "saved" after a refused change |
-| BO-112-2 | Late work is sorted fast | 4 of 5 people sort the example with 12 late items of 3 goals in under 2 minutes; today's time is measured first |
+| BO-112-2 | Late work is sorted fast | 4 of 5 people sort an example with 12 late items of 3 goals in under 2 minutes; today's time is measured first |
 | BO-112-3 | A plan can be moved whole, on any device | Moving a dream with 30 steps and tasks takes one window and one Undo, also at 390 px |
 | BO-112-4 | No item without a date by accident | After opening the page once, 4 of 5 people have given a date to every item of the example or said "not now" |
 
@@ -144,9 +155,11 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 **Out of scope**
 
 - Dates in the lists, for one or several rows (open draft V103). Both should use the same server call (FR-112-08).
+- Which day "today" is and whose time zone counts, and planning the week and the hours of a day (open draft V111).
+- Moving an item to another parent (open draft V115). It changes no date; the window of V112 can be offered after it.
 - Follow-ups for messages and helpers (open draft V106).
 - Dates while a plan is being built, and "Suggest dates" (V113).
-- The place and look of the reminder settings (open draft V105); new kinds of reminders.
+- The place and look of the reminder settings (V105); new kinds of reminders.
 - Times of day, calendar files, and repeating tasks.
 - The rules of section 2.1. V112 explains them and offers a way through; it does not loosen them.
 
@@ -154,7 +167,7 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 
 | ID | Deliverable |
 |---|---|
-| DL-112-1 | The defects A-1, A-2, A-3 and A-5 repaired |
+| DL-112-1 | The defects A-1, A-2, A-3, A-5, A-6 and A-7 repaired |
 | DL-112-2 | One server call that shows and saves a move of a whole branch |
 | DL-112-3 | The window "Move dates" on Today, Timeline and record pages, on all devices |
 | DL-112-4 | Catch up in groups |
@@ -166,7 +179,8 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 
 ### Assumptions
 
-- People come back after a pause of days or weeks, and then most of their dates are wrong by about the same number of days.
+- People come back after a pause of days or weeks, and then most of their dates are wrong by about the same number of
+  days.
 - How many steps have no date, and how many dreams are paused, is not known. Both can be counted before phase 4.
 
 ### Constraints
@@ -175,7 +189,7 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 - No migration is expected. If Undo of a large move must survive closing the page, V103's idea of an Undo on the server is
   used, not a second one.
 - Existing calls of the API go on working (API version 1).
-- Dates are days without a time. "Today" is the person's own day (V95.0.1).
+- Dates are days without a time. "Today" is the day that Today and the Timeline use now; V111 proposes one rule for it.
 - New-code coverage at least 80%. Files stay under 800 lines.
 
 ### 5.3 Decisions for the product owner
@@ -197,8 +211,8 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 | FR-112-01 | Catch up goes to the next item only when the change is saved. While it waits, the buttons are off and the state says "Saving...". |
 | FR-112-02 | If a change is refused, the item stays, with the reason and the ways on of FR-112-11. **Skip** is always possible. |
 | FR-112-03 | The summary of Catch up counts only what was saved, and says "{n} not changed" for the rest. The Undo of the last change can be reached while the window is open. |
-| FR-112-04 | Moving a goal or step whole moves its start date and its target date by the same number of days. An empty date stays empty. Its bar keeps its length. |
-| FR-112-05 | Moving **only** the goal or step moves both its dates too. Changing only its end stays possible by dragging the end of the bar, or in the record window. |
+| FR-112-04 | Moving a goal or step whole moves its start date and its target date by the same number of days, with what is under it or alone. An empty date stays empty. The bar keeps its length. Shift + ← → on a focused goal or step does the same as dragging it. Changing only the end stays possible by dragging the end of the bar, or in the record window. |
+| FR-112-05 | Undo after a move brings back all its dates, also when a task was due after its step before the move. The same holds when a move is refused halfway. If something cannot be put back, VMS names it with its present date and never says "Nothing was changed". |
 | FR-112-06 | In the record window a date is saved when the field is left, when Enter is pressed, or when a day is chosen in the calendar of the browser, never while it is being typed. Escape brings back the old date. |
 | FR-112-07 | A year before 2000 or after 2100 is not sent. The field says "Check the year." After a date is saved in the record window or for a slipping step, an Undo is offered for 10 seconds, as on the Timeline. |
 
@@ -236,7 +250,7 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 | FR-112-25 | The title opens the record. An error stands at its line. **Not now** takes an item off the page for 30 days on this device. |
 | FR-112-26 | Date problems also finds: a start before the start of the parent, and a step that starts before the step it starts after has ended. |
 | FR-112-27 | For a late item, Date problems offers **Tomorrow**, **Next Monday** and **Other date…** (the window of WP2). |
-| FR-112-28 | A fix is offered only when the rules allow it. If a fix would cause a new problem, its button says so: "Extend the goal to Mar 14 (2 days after its dream)". |
+| FR-112-28 | A fix is offered only when the rules allow it, and never with a day in the past. If a fix would cause a new problem, its button says so: "Extend the goal to Mar 14 (2 days after its dream)". |
 | FR-112-29 | On a phone, items without a date can be given one in the Timeline list, and Date problems has the same fixes as on a computer. |
 
 ### 6.5 WP5 Rest, and reminders (D-112-4)
@@ -300,7 +314,7 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 | ID | Criterion | Covers |
 |---|---|---|
 | AC-112-01 | In Catch up I move a late step to tomorrow while one of its tasks is due next week. I read why it cannot move, and the summary does not say "1 moved". | FR-112-01 to 03 |
-| AC-112-02 | I move a goal with a start date 14 days later on the Timeline. Start and target both change by 14 days, and the bar is as long as before. With "only this goal" too. | FR-112-04, 05 |
+| AC-112-02 | I move a goal with a start date 14 days later on the Timeline. Start and target both change by 14 days, and the bar is as long as before. With "Move only" and with the keyboard too. | FR-112-04 |
 | AC-112-03 | I type a date with the year 2027 in the record window. The server gets one change, with 2027. Escape brings back the old date, and the year 0202 is refused in words. | FR-112-06, 07 |
 | AC-112-04 | I accept a new date for a slipping step and press Undo: the old date is back. | FR-112-07 |
 | AC-112-05 | I move a whole dream two weeks later, read the sentence with the numbers first, and press Undo once: every date is as before. | FR-112-08, 09, 14, 15 |
@@ -316,6 +330,7 @@ child. A step that is late, with a task due next week, cannot be moved to tomorr
 | AC-112-15 | I pause a dream with late steps: Today, the Dashboard and the next reminder no longer call them late. The Timeline says "Paused". | FR-112-30, 31 |
 | AC-112-16 | I make the dream active again and VMS offers to move its dates by the length of the pause. | FR-112-32, 33 |
 | AC-112-17 | From a reminder I move a task to next Monday, and Undo works. | FR-112-34 |
+| AC-112-18 | I move a goal in which one task is due after its step, and press Undo: all dates are as before. | FR-112-05 |
 
 ## 9. Project Timeline and Deliverables
 
@@ -346,7 +361,7 @@ call. The paused rule (FR-112-30, 31) must use the one set of rules of V102 phas
 
 | Phase | Files |
 |---|---|
-| 2 | `CatchUpDialog.tsx`, `useTodayDay.ts`, `useTimelineReschedule.ts`, `RecordDetail.tsx`, `SlippingStepsCard.tsx` |
+| 2 | `CatchUpDialog.tsx`, `useTodayDay.ts`, `useTimelineReschedule.ts`, `useBarShift.ts`, `RecordDetail.tsx`, `SlippingStepsCard.tsx` |
 | 3, server | A new service for moving dates, taken from `McpTimelineTools.java`; its controller; `VisionStepService.java` (number of delays) |
 | 3, browser | A new window; `TodayRow.tsx`, `TodayPage.tsx`, `CatchUpDialog.tsx`, `VisionMapTimeline.tsx` and `timeline/*`, `RecordDetail.tsx` |
 | 4, server | `DailyPlanService.java`, `MorningReminder.java`, `VisionStepRepository.java`, the late rule of the Dashboard and reports, `ReminderLinkActions.java` |
@@ -357,8 +372,8 @@ call. The paused rule (FR-112-30, 31) must use the one set of rules of V102 phas
 - Backend: a move on each level; fixed schedules; finished and archived items; everything or nothing on an error; two
   people; the same result through the connector; the number of delays after Undo; paused dreams on Today, in counts and in
   reminders.
-- Unit: Catch up with a refused move and a refused Done; start dates in "Move all"; a date typed digit by digit; each rule
-  of FR-112-23 and FR-112-26.
+- Unit: Catch up with a refused move and a refused Done; start dates in "Move all"; Undo with a task due after its step;
+  a date typed digit by digit; each rule of FR-112-23 and FR-112-26.
 - Browser: Catch up with 12 late items, the window at 1,280 px and 390 px and by keyboard, "Items with no date", Date
   problems on a phone.
 
