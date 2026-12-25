@@ -138,6 +138,29 @@ class PlanBatchConnectorFlowTests extends PlanBatchTestSupport {
         assertThat(archive.at("/refused/0/failure").asString()).isEqualTo("NOT_ALLOWED");
     }
 
+    /** V102 (FR-102-28): an archive in a batch is undone as a whole; a restore that needs an answer is not saved. */
+    @Test
+    void anArchiveInABatchKeepsItsGroup() throws Exception {
+        Person person = person("batch-archive");
+        String token = connect(person, List.of("plan.read", "plan.write", "plan.archive"), SCOPES + " plan.archive").access();
+        assertOk(tool(token, "add_task", Map.of("step", person.step(), "title", "Goes along", "due_date", TODAY.plusDays(4).toString())));
+        JsonNode started = result(tool(token, "start_plan_batch", Map.of("changes",
+                List.of(Map.of("tool", "archive_item", "input", Map.of("item", person.goal()))))));
+        String id = started.get("batch_id").asString();
+        worker.drain();
+        assertThat(result(tool(token, "get_plan_batch", Map.of("batch_id", id))).get("state").asString()).isEqualTo("DONE");
+        assertThat(jdbcTemplate.queryForObject("select count(distinct archive_group) from task_items where title = 'Goes along' and archived",
+                Integer.class)).isEqualTo(1);
+
+        jdbcTemplate.update("update goals set archive_group = null");
+        jdbcTemplate.update("update task_items set archive_group = null");
+        jdbcTemplate.update("update vision_steps set archive_group = null");
+        JsonNode refused = result(tool(token, "start_plan_batch", Map.of("changes",
+                List.of(Map.of("tool", "restore_item", "input", Map.of("item", person.goal()))))));
+        assertThat(refused.toString()).contains("Restore them as well?");
+        assertThat(jdbcTemplate.queryForObject("select archived from task_items where title = 'Goes along'", Boolean.class)).isTrue();
+    }
+
     @Test
     void theSameRequestIdAddsOnce() throws Exception {
         Person person = person("once");

@@ -3,6 +3,7 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.SimpleReorderRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.request.VisionAreaRequest;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.entity.enums.LifecycleStatus;
@@ -86,8 +87,10 @@ public class VisionAreaController {
     }
     @Operation(summary = "Restore an archived vision area")
     @PostMapping("/{id}/restore")
-    public ResponseEntity<Void> restore(@PathVariable @Positive Long id) {
-        service.restoreVisionArea(id);
+    public ResponseEntity<Void> restore(@PathVariable @Positive Long id,
+                                        @RequestParam(defaultValue = "false") boolean includeBelow) {
+        // V102: what was archived with it comes back too; includeBelow also brings back older archived records under it.
+        service.restoreVisionArea(id, includeBelow);
         return ResponseEntity.noContent().build();
     }
 
@@ -104,4 +107,9 @@ public class VisionAreaController {
         return ResponseEntity.ok(service.visionAreaArchiveImpact(id));
     }
 
+    @Operation(summary = "Count what restoring a vision area would bring back, and what would stay archived")
+    @GetMapping("/{id}/restore-impact")
+    public ResponseEntity<RestoreImpactResponse> restoreImpact(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.visionAreaRestoreImpact(id));
+    }
 }

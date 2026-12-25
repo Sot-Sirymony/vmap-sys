@@ -215,7 +215,7 @@ class CoreEntityRulesTest {
     class ArchiveRules {
 
         @Test
-        void anArchivedDreamComesBackPaused() {
+        void anArchivedDreamComesBackWithItsStatus() {
             Dream dream = Dream.builder().status(DreamStatus.ACTIVE).build();
 
             dream.archive();
@@ -224,7 +224,37 @@ class CoreEntityRulesTest {
 
             dream.restore();
             assertThat(dream.isArchived()).isFalse();
+            assertThat(dream.getStatus()).isEqualTo(DreamStatus.ACTIVE);
+        }
+
+        /** V102 (FR-102-07): Paused only when the status before is not known, as for records archived before V102. */
+        @Test
+        void withoutAKnownStatusTheyComeBackPaused() {
+            Dream dream = Dream.builder().status(DreamStatus.ARCHIVED).archived(true).build();
+            VisionArea area = VisionArea.builder().status(LifecycleStatus.ARCHIVED).build();
+
+            dream.restore();
+            area.archive();
+            area.restore();
+
             assertThat(dream.getStatus()).isEqualTo(DreamStatus.PAUSED);
+            assertThat(area.getStatus()).isEqualTo(LifecycleStatus.PAUSED);
+        }
+
+        /** V102 (FR-102-30): a status chosen while it was archived stays; an earlier mark is never replaced. */
+        @Test
+        void aLaterStatusAndTheFirstMarkStay() {
+            Dream dream = Dream.builder().status(DreamStatus.ACTIVE).build();
+            dream.archive("why", "first");
+            dream.archive("again", "second");
+            assertThat(dream.getArchiveGroup()).isEqualTo("first");
+            assertThat(dream.getArchiveReason()).isEqualTo("why");
+            dream.changeStatus(DreamStatus.COMPLETED);
+
+            dream.restore();
+
+            assertThat(dream.getStatus()).isEqualTo(DreamStatus.COMPLETED);
+            assertThat(dream.getArchiveGroup()).isNull();
         }
 
         @Test
@@ -237,7 +267,7 @@ class CoreEntityRulesTest {
         }
 
         @Test
-        void anArchivedVisionAreaComesBackPaused() {
+        void anArchivedVisionAreaComesBackWithItsStatus() {
             VisionArea area = VisionArea.builder().status(LifecycleStatus.ACTIVE).build();
 
             area.archive();
@@ -245,7 +275,7 @@ class CoreEntityRulesTest {
 
             area.restore();
             assertThat(area.isArchived()).isFalse();
-            assertThat(area.getStatus()).isEqualTo(LifecycleStatus.PAUSED);
+            assertThat(area.getStatus()).isEqualTo(LifecycleStatus.ACTIVE);
         }
 
         @Test

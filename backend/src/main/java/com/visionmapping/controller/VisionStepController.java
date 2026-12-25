@@ -5,6 +5,7 @@ import com.visionmapping.dto.request.GapStepRequest;
 import com.visionmapping.dto.request.ReorderRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.GapStepResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
@@ -115,8 +116,10 @@ public class VisionStepController {
 
     @Operation(summary = "Restore an archived step")
     @PostMapping("/{id}/restore")
-    public ResponseEntity<Void> restore(@PathVariable @Positive Long id) {
-        service.restoreStep(id);
+    public ResponseEntity<Void> restore(@PathVariable @Positive Long id,
+                                        @RequestParam(defaultValue = "false") boolean includeBelow) {
+        // V102: what was archived with it comes back too; includeBelow also brings back older archived records under it.
+        service.restoreStep(id, includeBelow);
         return ResponseEntity.noContent().build();
     }
 
@@ -147,5 +150,11 @@ public class VisionStepController {
     public ResponseEntity<VisionStepResponse> updatePath(@PathVariable @Positive Long id,
             @Valid @RequestBody GrowthRequests.StepPathRequest request) {
         return ResponseEntity.ok(service.updateStepPath(id, request));
+    }
+
+    @Operation(summary = "Count what restoring a step would bring back, and what would stay archived")
+    @GetMapping("/{id}/restore-impact")
+    public ResponseEntity<RestoreImpactResponse> restoreImpact(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.stepRestoreImpact(id));
     }
 }

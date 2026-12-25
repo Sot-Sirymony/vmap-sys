@@ -48,13 +48,6 @@ export function archiveVisionArea(token: string, id: number) {
   });
 }
 
-export function restoreVisionArea(token: string, id: number) {
-  return apiClient<void>(`/vision-areas/${id}/restore`, {
-    method: 'POST',
-    token,
-  });
-}
-
 export function getVisionAreaArchiveImpact(token: string, id: number) {
   return apiClient<ArchiveImpact>(`/vision-areas/${id}/archive-impact`, { token });
 }

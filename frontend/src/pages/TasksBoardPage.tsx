@@ -7,7 +7,7 @@ import { listGoals } from '../api/goalApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listSteps } from '../api/stepApi';
 import { listVisionAreas } from '../api/visionAreaApi';
-import { archiveTask, permanentlyDeleteTask, createTask, listTasks, planTasksWeek, reorderTaskList, reorderTasks, restoreTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { archiveTask, permanentlyDeleteTask, createTask, listTasks, planTasksWeek, reorderTaskList, reorderTasks, updateTask, updateTaskStatus } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import FormControl from '@mui/material/FormControl';
@@ -38,6 +38,7 @@ import { ViewToggle, type TaskViewMode, type ViewMode } from '../components/comm
 import { TaskBoardCard } from '../components/tasks/TaskBoardCard';
 import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { thisMonday } from '../components/tasks/PlannedWeekField';
+import { deleteQuestion } from '../utils/archiveTexts';
 import { addDays } from '../utils/growthContent';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
@@ -114,8 +115,7 @@ export function TasksBoardPage() {
     update: updateTask,
     archive: archiveTask,
     permanentlyDelete: permanentlyDeleteTask,
-    restore: restoreTask,
-    undoableArchive: true,
+    planKind: 'TASK',
   });
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('task', () => void crud.reload());
@@ -631,6 +631,8 @@ export function TasksBoardPage() {
           onArchive={() => crud.archive(task.id)}
           onRestore={() => void crud.restore(task.id)}
           onDeletePermanently={() => crud.permanentlyDelete(task.id)}
+          confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
+          confirmArchive={false}
           archived={task.archived}
           extraActions={breakDownActions(task)}
           label={tr('Task actions')}
@@ -661,6 +663,8 @@ export function TasksBoardPage() {
             onArchive={() => crud.archive(task.id)}
             onRestore={() => void crud.restore(task.id)}
             onDeletePermanently={() => crud.permanentlyDelete(task.id)}
+            confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
+            confirmArchive={false}
             archived={task.archived}
             extraActions={[...breakDownActions(task), ...(task.archived ? [] : tools.moveActions)]}
             label={tr('Task actions')}
@@ -912,6 +916,7 @@ export function TasksBoardPage() {
                       entityLabel={tr('task(s)')}
                       onArchive={crud.archiveMany}
                       onRestore={crud.restoreMany}
+                      restoreDirectly
                       onDeletePermanently={crud.permanentlyDeleteMany}
                     />
                   </>
@@ -962,6 +967,8 @@ export function TasksBoardPage() {
               onArchive={() => crud.archive(task.id)}
               onRestore={() => void crud.restore(task.id)}
               onDeletePermanently={() => crud.permanentlyDelete(task.id)}
+              confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
+              confirmArchive={false}
               archived={task.archived}
               extraActions={breakDownActions(task)}
               label={tr('Task actions')}

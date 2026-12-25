@@ -33,6 +33,7 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.PermanentDeleteCascade;
 import com.visionmapping.service.support.ProgressCalculator;
@@ -82,10 +83,13 @@ class VisionStepServiceTest {
         ProgressCalculator progress = new ProgressCalculator(visionStepRepository, taskItemRepository);
         ArchiveCascade archiveCascade = new ArchiveCascade(lookup, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, idealPartnerProfileRepository);
+        ArchiveRestorer archiveRestorer = new ArchiveRestorer(lookup, visionAreaRepository, dreamRepository, goalRepository,
+                visionStepRepository, taskItemRepository, partnerRepository, archiveCascade,
+                new ProgressCalculator(visionStepRepository, taskItemRepository));
         PermanentDeleteCascade permanentDeleteCascade = new PermanentDeleteCascade(lookup, visionAreaRepository,
                 dreamRepository, goalRepository, visionStepRepository, taskItemRepository, partnerRepository,
                 communicationMessageRepository, reviewRepository, obstacleRepository, progressLogRepository, gratitudeEntryRepository, idealPartnerProfileRepository);
-        service = new VisionStepService(lookup, progress, archiveCascade, permanentDeleteCascade,
+        service = new VisionStepService(lookup, progress, archiveCascade, archiveRestorer, permanentDeleteCascade,
                 new VisionMappingMapper(), visionStepRepository, taskItemRepository, java.time.Clock.systemDefaultZone(),
                 new com.visionmapping.service.support.ObstacleAnchorSync(org.mockito.Mockito.mock(com.visionmapping.repository.ObstacleRepository.class)));
         testUser = AppUser.builder().id(1L).fullName("Test User").email("test@example.com")

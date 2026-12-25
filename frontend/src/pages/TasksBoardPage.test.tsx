@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as progressLogApi from '../api/progressLogApi';
@@ -13,6 +15,7 @@ import { aDream, aGoal, aStep, aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { TasksBoardPage } from './TasksBoardPage';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/progressLogApi');
@@ -42,6 +45,7 @@ const openActions = (title: string) => userEvent.click(within(row(title)).getByR
 describe('TasksBoardPage (CLAUDE.md page 7)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([dreamApi, goalApi, idealPartnerProfileApi, stepApi, taskApi, visionAreaApi]);
     vi.mocked(taskApi.listTasks).mockResolvedValue([pubmed, scholar, venue]);
@@ -169,13 +173,14 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     expect(await screen.findByRole('button', { name: 'Complete step' })).toBeInTheDocument();
   });
 
-  it('archives a task after confirming', async () => {
+  it('archives a task with one press, with Undo (V102, FR-102-09)', async () => {
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search Google Scholar', { selector: 'td *, td' });
     await openActions('Search Google Scholar');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
     expect(taskApi.archiveTask).toHaveBeenCalledWith('token', 11);
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'TASK', id: 11 }] });
   });
 
   it('filters by owner, overdue, one step, and search (CLAUDE.md page 7 filters)', async () => {
@@ -397,8 +402,9 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     const card = screen.getByText('Search Google Scholar').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('button', { name: 'Task actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
     expect(taskApi.archiveTask).toHaveBeenCalledWith('token', 11);
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'TASK', id: 11 }] });
   });
 
   it('starts with Completed and Paused folded, and shows the 20 most recently completed (V88, AC-88-07, AC-88-12)', async () => {

@@ -13,6 +13,7 @@ import { archiveHabit, restoreHabit } from '../api/habitApi';
 import { createReview } from '../api/reviewApi';
 import { getStep, updateStep, updateStepStatus } from '../api/stepApi';
 import { getTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { ArchiveProvider } from '../context/ArchiveContext';
 import { ToastProvider } from '../context/ToastContext';
 import type { DailyPlan, DailyPlanItem, TaskItem, VisionStep } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
@@ -73,7 +74,7 @@ const plan: DailyPlan = {
 };
 
 function renderPage() {
-  return render(<MemoryRouter><ToastProvider><TodayPage /></ToastProvider></MemoryRouter>);
+  return render(<MemoryRouter><ToastProvider><ArchiveProvider><TodayPage /></ArchiveProvider></ToastProvider></MemoryRouter>);
 }
 
 describe('TodayPage (V52)', () => {

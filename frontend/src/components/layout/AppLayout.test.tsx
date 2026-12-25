@@ -54,6 +54,15 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     localStorage.setItem('vms.sidebar.v77NoticeSeen', 'true');
   });
 
+  it('V100 (FR-100-17): shows the menu but no page while the session is renewed', () => {
+    renderPage(
+      <Routes><Route element={<AppLayout />}><Route path="*" element={<p>Page body</p>} /></Route></Routes>,
+      { route: '/goals', auth: { token: null, isAuthenticated: false, restoring: true } },
+    );
+    expect(sidebar()).toBeInTheDocument();
+    expect(screen.queryByText('Page body')).not.toBeInTheDocument();
+  });
+
   it('shows Home with no heading, My plan open, and the other groups folded (V77 FR-77-01, FR-77-05)', async () => {
     renderLayout('/today');
     expect(await screen.findByText('Page body')).toBeInTheDocument();

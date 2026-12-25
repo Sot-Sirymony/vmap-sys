@@ -54,6 +54,9 @@ public class McpBatchOps {
     private static final String TITLE = "title";
     private static final String FIELDS = "fields";
 
+    /** Changes whose stored values are not fields of the record, so they are neither shown nor compared. */
+    private static final Set<String> NOT_FIELDS = Set.of("reordered", "archived", "restored");
+
     public enum Action { ADD, EDIT, MOVE, SHIFT, ARCHIVE, RESTORE, OTHER }
 
     /** One change: its short name for later rows, the tool and what goes in. */
@@ -362,7 +365,8 @@ public class McpBatchOps {
             }
             JsonNode answer = support.merge().tree(tool(row).handler().apply(input));
             if (made.isEmpty() && (answer.path("saved").isBoolean() && !answer.path("saved").asBoolean(true)
-                    || answer.path("archived").isBoolean() && !answer.path("archived").asBoolean(true))) {
+                    || answer.path("archived").isBoolean() && !answer.path("archived").asBoolean(true)
+                    || answer.path("restored").isBoolean() && !answer.path("restored").asBoolean(true))) {
                 throw new McpToolException(questions(answer));
             }
             return saved(row, made, answer.get("went_with_it"));
@@ -464,7 +468,7 @@ public class McpBatchOps {
             if (change.getRecordCode() != null) {
                 touched.add(change.getRecordCode());
             }
-            if (change.getBeforeValues() == null || "reordered".equals(change.getAction())) {
+            if (change.getBeforeValues() == null || NOT_FIELDS.contains(change.getAction())) {
                 continue;
             }
             JsonNode before = support.merge().read(change.getBeforeValues());

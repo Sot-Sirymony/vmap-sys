@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
@@ -14,6 +16,7 @@ import { currentLocation, renderPage } from '../test/render';
 import type { IdealPartnerProfile, WorkStyleProfile } from '../types/vision';
 import { StepsPage } from './StepsPage';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
@@ -34,6 +37,7 @@ const openActions = (title: string) => userEvent.click(within(row(title)).getByR
 describe('StepsPage (CLAUDE.md page 6)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([dreamApi, goalApi, idealPartnerProfileApi, stepApi, taskApi, visionAreaApi]);
     vi.mocked(stepApi.listSteps).mockResolvedValue([selectTopic, searchLiterature, writeRationale, tryTools]);
@@ -132,7 +136,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
 
     await openActions('Try three AI tools');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 4 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 4 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(stepApi.archiveStep).toHaveBeenCalledWith('token', 13);
   });

@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as stepApi from '../api/stepApi';
@@ -11,6 +13,7 @@ import { expectErrorInDialog } from '../test/dialogErrors';
 import { renderPage } from '../test/render';
 import { useTimelineActions, type TimelineActionTarget } from './useTimelineActions';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/stepApi');
@@ -49,6 +52,7 @@ function setup(onDreamArchived?: (id: number) => void, planSteps = steps) {
 describe('useTimelineActions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     vi.mocked(goalApi.createGoal).mockResolvedValue(aGoal());
     vi.mocked(stepApi.createStep).mockResolvedValue(aStep());
     vi.mocked(taskApi.createTask).mockResolvedValue(aTask());
@@ -126,31 +130,31 @@ describe('useTimelineActions', () => {
   it('archives after confirming, shows what else is archived, and offers Undo', async () => {
     const onChanged = setup();
     await userEvent.click(screen.getByRole('button', { name: 'archive goal' }));
-    expect(await screen.findByText(/also archives 3 step\(s\) and 4 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 3 steps and 4 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(goalApi.archiveGoal).toHaveBeenCalledWith('token', 10);
     expect(onChanged).toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-    expect(goalApi.restoreGoal).toHaveBeenCalledWith('token', 10);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'GOAL', id: 10 }] });
   });
 
   it('tells the page when a dream is archived', async () => {
     const onDreamArchived = vi.fn();
     setup(onDreamArchived);
     await userEvent.click(screen.getByRole('button', { name: 'archive dream' }));
-    await screen.findByText(/also archives 2 goal\(s\), 3 step\(s\), and 4 task\(s\)/);
+    await screen.findByText(/also archives 2 goals, 3 steps and 4 tasks/);
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(onDreamArchived).toHaveBeenCalledWith(1));
     expect(dreamApi.archiveDream).toHaveBeenCalledWith('token', 1);
   });
 
-  it('archives and restores a task', async () => {
+  it('archives a task with one press and restores a step (V102, FR-102-09)', async () => {
     setup();
     await userEvent.click(screen.getByRole('button', { name: 'archive task' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(taskApi.archiveTask).toHaveBeenCalledWith('token', 31);
     await userEvent.click(screen.getByRole('button', { name: 'restore step' }));
-    expect(stepApi.restoreStep).toHaveBeenCalledWith('token', 20);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'STEP', id: 20 }] });
   });
 
   it('V94: says in the question why a record was not archived, and archives it on the next try', async () => {

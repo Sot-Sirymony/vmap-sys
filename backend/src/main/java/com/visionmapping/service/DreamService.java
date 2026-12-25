@@ -8,12 +8,14 @@ import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.DreamCommitmentRequest;
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.VisionArea;
+import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.entity.enums.Priority;
@@ -25,6 +27,7 @@ import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.PermanentDeleteCascade;
@@ -54,6 +57,7 @@ public class DreamService {
 
     private final EntityLookup lookup;
     private final ArchiveCascade archiveCascade;
+    private final ArchiveRestorer archiveRestorer;
     private final PermanentDeleteCascade permanentDeleteCascade;
     private final VisionMappingMapper mapper;
     private final DreamRepository dreamRepository;
@@ -298,9 +302,7 @@ public class DreamService {
 
     /** V29 AR-FR-04, AR-FR-05: archives with an optional reason, copied to what the cascade newly archives. */
     public void archiveDream(Long id, @Nullable String reason) {
-        Dream entity = lookup.dream(id);
-        entity.archive(reason);
-        archiveCascade.archiveGoalsUnder(entity.getId(), reason);
+        archiveCascade.archiveDream(lookup.dream(id), reason);
     }
 
     @Transactional(readOnly = true)
@@ -309,7 +311,18 @@ public class DreamService {
     }
 
     public void restoreDream(Long id) {
-        archiveCascade.unarchiveDreamChain(lookup.dream(id));
+        restoreDream(id, false);
+    }
+
+    /** V102 (FR-102-02): brings back what was archived with it; {@code includeBelow} also what else is archived under it. */
+    public void restoreDream(Long id, boolean includeBelow) {
+        archiveRestorer.restore(ArchivedKind.DREAM, id, includeBelow);
+    }
+
+    /** V102: what restoring it would bring back, and what would stay archived. */
+    @Transactional(readOnly = true)
+    public RestoreImpactResponse dreamRestoreImpact(Long id) {
+        return archiveRestorer.impact(ArchivedKind.DREAM, id);
     }
 
     public void permanentlyDeleteDream(Long id) {

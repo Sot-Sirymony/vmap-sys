@@ -2181,3 +2181,30 @@ trying again helps, `retry_after_seconds`. `apply_plan_changes` saves what it ca
 
 Settings: `BATCH_PARALLEL` (3 items at once on a server), `BATCH_BACKGROUND` (`true`), `BATCH_CRON` (every 15 seconds, looks
 for work left by a restart). Migration `V179` adds `plan_batches`, `plan_batch_items` and `connector_requests`.
+
+## Archive and restore (V102)
+
+What one action archives, one action restores. `DELETE /{resource}/{id}` and `POST /{resource}/{id}/archive` on vision areas,
+dreams, goals, steps and tasks give the record and all that is archived with it one new mark. A record that was already
+archived keeps its own.
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/{resource}/{id}/restore?includeBelow=false` | | 204, as before. **Changed:** it brings back the record's whole group and the archived records above it. For a record that only went with another one it brings back that record and what stood under it. A record archived before V102 has no mark: it comes back alone, unless `includeBelow=true`, which also brings back the archived records under it |
+| GET | `/api/{resource}/{id}/restore-impact` | | What a restore would do, the counterpart of `archive-impact`: `comesBack`, `staysBelow` (back only with `includeBelow`), `archivedAlone` (archived on their own, never brought back by this), `staysInGroup`, `everythingBelow` (what a permanent delete takes along) and `ask` (whether to ask the person first). Each holds `visionAreas`, `dreams`, `goals`, `steps`, `tasks`, `partners` |
+| POST | `/api/v1/archive/restore` | `{ items: [{ kind, id }], groups: [text], includeBelow }` | Restores several records, or whole groups, together: `{ restored, stillArchived, openGroups, records }`. `kind` is `VISION_AREA`, `DREAM`, `GOAL`, `STEP`, `TASK` or `PARTNER`. `openGroups` sent back as `groups` restores the rest |
+| POST | `/api/v1/archive/undo-restore` | `{ records }` from the answer above | 204. Archives exactly those records again, with their marks and reasons. 400 when something new stands under one of them |
+
+`{resource}` is `vision-areas`, `dreams`, `goals`, `steps` or `tasks`. Every call saves all of it or nothing. A record of someone
+else answers 404 and changes nothing.
+
+A vision area or dream comes back with the status it had; `PAUSED` only when that is not known. Archiving and restoring
+change no other status: archiving the last open task of a step no longer completes the step or its goal. A partner
+archived with the step that created it (`removePartner=true`) comes back with the step.
+
+**Connector (MCP).** `restore_item` follows the same rules and answers with the numbers. When records from before V102 lie under
+the item it restores nothing: it answers `restored: false`, the numbers and a question for the person. Call it again with
+`include_below` true or false for their answer. `undo_change` of an archive brings back all of it.
+
+Migration `V180` adds the optional columns `archive_group` (vision areas, dreams, goals, steps, tasks, partners) and
+`status_before_archive` (vision areas, dreams). It changes no existing row.

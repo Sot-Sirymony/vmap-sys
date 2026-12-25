@@ -37,7 +37,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "goals")
-public class Goal extends BaseAuditableEntity {
+public class Goal extends ArchivableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -175,8 +175,14 @@ public class Goal extends BaseAuditableEntity {
      * not archived yet, so an earlier archive keeps its own reason.
      */
     public void archive(@org.jspecify.annotations.Nullable String reason) {
+        archive(reason, null);
+    }
+
+    /** V102 (FR-102-01): the same, and marks it as part of what one action archived; an earlier mark stays. */
+    public void archive(@org.jspecify.annotations.Nullable String reason, @org.jspecify.annotations.Nullable String group) {
         if (!archived) {
             archiveReason = reason == null || reason.isBlank() ? null : reason.strip();
+            joinArchiveGroup(group);
         }
         archive();
     }
@@ -190,6 +196,7 @@ public class Goal extends BaseAuditableEntity {
     public void restore() {
         archived = false;
         archiveReason = null;
+        leaveArchiveGroup();
     }
 
     /** The id of its dream's area, or null while the link is missing. */

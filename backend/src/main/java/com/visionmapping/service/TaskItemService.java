@@ -9,6 +9,7 @@ import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.TaskSplitRequest;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.TaskSplitResponse;
@@ -16,6 +17,7 @@ import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ProgressLog;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.enums.TaskSplitOutcome;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -23,6 +25,7 @@ import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.ProgressLogRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ObstacleAnchorSync;
@@ -62,6 +65,7 @@ public class TaskItemService {
     private final EntityLookup lookup;
     private final ProgressCalculator progress;
     private final ArchiveCascade archiveCascade;
+    private final ArchiveRestorer archiveRestorer;
     private final PermanentDeleteCascade permanentDeleteCascade;
     private final VisionMappingMapper mapper;
     private final TaskItemRepository taskItemRepository;
@@ -222,7 +226,7 @@ public class TaskItemService {
         if (request.originalOutcome() == TaskSplitOutcome.REPLACE) {
             String note = "Split into " + created.get(0).getCode() + " to " + created.get(count - 1).getCode();
             original.setDescription(appendLine(original.getDescription(), note));
-            original.archive();
+            archiveCascade.archiveTask(original, null);
             saveLog(original, original.getProgressPercent(), note);
         }
         progress.recalculateStep(step);
@@ -326,16 +330,18 @@ public class TaskItemService {
     /** V29 AR-FR-04: archives with an optional reason. */
     public void archiveTask(Long id, @Nullable String reason) {
         TaskItem entity = lookup.task(id);
-        entity.archive(reason);
-        progress.recalculateStep(entity.getStep());
+        archiveCascade.archiveTask(entity, reason);
+        progress.refreshAfterArchiveChange(List.of(entity.getStep()), List.of(entity.getStep().getGoal()));
     }
 
     public void restoreTask(Long id) {
-        TaskItem entity = lookup.task(id);
-        archiveCascade.unarchiveGoalChain(entity.getStep().getGoal());
-        entity.getStep().restore();
-        entity.restore();
-        progress.recalculateStep(entity.getStep());
+        archiveRestorer.restore(ArchivedKind.TASK, id, false);
+    }
+
+    /** V102: what restoring it would bring back, and what would stay archived. */
+    @Transactional(readOnly = true)
+    public RestoreImpactResponse taskRestoreImpact(Long id) {
+        return archiveRestorer.impact(ArchivedKind.TASK, id);
     }
 
     public void permanentlyDeleteTask(Long id) {
