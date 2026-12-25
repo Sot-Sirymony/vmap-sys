@@ -119,6 +119,7 @@ Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
 - **One progress chart (FR-102-19):** steps and tasks done each week, with a shape for each line. The chart "Progress trend" is
   gone; every other figure is still there.
 - **Figures that cannot be measured yet are one line (FR-102-20),** and no heading appears twice (FR-102-21).
+- **On a phone in Khmer** the labels Due, Late and Blocked stand on one line again with the taller Khmer lines of V105.
 
 ---
 
