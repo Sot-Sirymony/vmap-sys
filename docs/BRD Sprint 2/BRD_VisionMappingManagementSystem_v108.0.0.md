@@ -16,7 +16,7 @@
 >
 > **Overlap with V110:** another draft, V110 "Looking back and sharing" (pull request 85, open when this was written),
 > covers nearly the same area. It says that V108 should leave out what V110 holds, or replace it. V108 is kept to
-> **what V110 leaves out**. What both need stands only in section 6.6 and must be built **once** (D-108-2).
+> **what V110 leaves out**. What both need stands only in section 6.6 and must be built **once**: V110 holds it (D-108-2, option A).
 >
 > **Checked against** `main` at `0d5a7d3b`, by reading the code and by **using the running app** in a browser, with an
 > example plan made for the purpose (1 dream, 3 goals, 9 steps, 18 tasks, 1 obstacle) at 1,280 × 800 and 390 × 844 px.
@@ -29,7 +29,7 @@
 > the go-ahead.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v108.0.0 · **Status:** **Draft for product owner review**.
-> Decisions D-108-1 to D-108-7 are open; building is not approved · **Date:** 24 Dec 2026, updated 25 Dec 2026
+> D-108-2 is answered (option A, 25 Dec 2026); D-108-1 and D-108-3 to D-108-7 are open; building is not approved · **Date:** 24 Dec 2026, updated 25 Dec 2026
 
 ---
 
@@ -236,7 +236,7 @@ The requirements in section 6 are written for the recommended options. Another a
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
 | D-108-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only phase 2 (reviews lead to the plan) and phase 3 (sharing). **C.** Nothing until people have used V100 to V102 for some weeks. | **A**, one phase at a time. With little time, **B** | Open |
-| D-108-2 | V108 and V110 overlap. Which one holds the shared requirements in section 6.6? | **A.** V110 holds them; V108 adds the rest. **B.** V108 holds them; V110 drops them. **C.** One new document replaces both. | **A**: V110 describes them in more detail. If V110 is not accepted, V108 takes them over as written in 6.6 | Open |
+| D-108-2 | V108 and V110 overlap. Which one holds the shared requirements in section 6.6? | **A.** V110 holds them; V108 adds the rest. **B.** V108 holds them; V110 drops them. **C.** One new document replaces both. | **A**: V110 describes them in more detail. If V110 is not accepted, V108 takes them over as written in 6.6 | **A** (recommended; chosen by the product owner) |
 | D-108-3 | How does a next action become a task? | **A.** Each line has **Make a task**; nothing is made unasked. **B.** All lines become tasks on Finish. | **A**: some lines are only thoughts, and B fills the plan with them | Open |
 | D-108-4 | What does "Then and now" compare? | **A.** The review with the plan of today: its top 3, late work and next actions. **B.** Two reviews side by side. | **A**: it answers "Did I do it?". B can follow when asked for | Open |
 | D-108-5 | Where does Shared by me stand? | **A.** In the account menu, beside Import / Export, with links from the dream and from Reports. **B.** As a new entry under Look back. **C.** In Settings → Security. | **A**: it is about all of the person's data, and the main menu is long already | Open |
@@ -308,7 +308,7 @@ The requirements in section 6 are written for the recommended options. Another a
 
 ### 6.6 Requirements that V110 also has
 
-These are needed for V108, and V110 (draft) already describes them. They are **built once** (D-108-2). If V110 is not
+These are needed for V108, and V110 (draft) already describes them. They are **built once**, by V110 (D-108-2, option A). If V110 is not
 accepted, V108 takes them over in this short form.
 
 | Needed | In V110 | Short form |
@@ -391,7 +391,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Decide | D-108-1 to D-108-7, D-108-2 first | – |
+| 1 Decide | D-108-1 and D-108-3 to D-108-7 (D-108-2 is answered) | – |
 | 2 Reviews lead to the plan | WP1 and the closing screen (6.6) | Medium, one small migration |
 | 3 Sharing, both sides | WP3 and WP4; S-1, S-2 | Medium |
 | 4 Past reviews | WP2 | Medium |
@@ -431,7 +431,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Risk | Mitigation |
 |---|---|
-| V108 and V110 ask for the same thing in two ways | D-108-2 is answered first; section 6.6 lists every shared point |
+| V108 and V110 ask for the same thing in two ways | D-108-2 is answered: V110 holds the shared points; section 6.6 lists every shared point |
 | A review becomes longer and is done less often | Make a task is optional; the number of sections stays five. UAT asks someone who writes reviews every week |
 | Reviews fill the plan with small tasks | Nothing is made unasked (BR-108-1) |
 | A row is recognised by mistake because two tasks have the same title | Kind, title and place must all be the same; the check lists them, and Add them again is there |
@@ -463,8 +463,9 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ### Signatories
 
-No decision has been taken yet.
+Only D-108-2 has been answered.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-108-1 to D-108-7: open; building not approved | |
+| | Product owner | D-108-2: option A | 25 Dec 2026 |
+| | Product owner | D-108-1, D-108-3 to D-108-7: open; building not approved | |
