@@ -8,6 +8,7 @@ import com.visionmapping.service.report.ManagementReport.BlockerInfo;
 import com.visionmapping.service.report.ManagementReport.GoalInfo;
 import com.visionmapping.service.report.ManagementReport.GoalNode;
 import com.visionmapping.service.report.ManagementReport.StepInfo;
+import com.visionmapping.service.report.ManagementReport.StepNode;
 import com.visionmapping.service.report.ManagementReport.TaskInfo;
 import com.visionmapping.service.report.ManagementReport.TaskNode;
 import com.visionmapping.util.Copies;
@@ -15,11 +16,15 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
  * V18 (BRD 18.0.0, "Definitions"): the rules the Summary tab, the Excel report
- * and the deck share, so their figures always agree (MR-NFR-03).
+ * and the deck share, so their figures always agree (MR-NFR-03). V102
+ * (FR-102-12): the one place that decides blocked, late, at risk and off
+ * track; the Dashboard uses it too, through {@link PlanSignals}.
  */
 public final class ReportRules {
 
@@ -97,6 +102,26 @@ public final class ReportRules {
                 && (obstacle.getStatus() == ObstacleStatus.OPEN || obstacle.getStatus() == ObstacleStatus.IN_PROGRESS);
     }
 
+    /** V102 (FR-102-13): a blocked task has the status Blocked. */
+    public static boolean isBlocked(TaskInfo task) {
+        return task.status() == WorkStatus.BLOCKED;
+    }
+
+    /** V102 (FR-102-13): a step is blocked by an open Critical blocker on it or on one of its tasks. */
+    public static boolean isBlocked(StepNode step) {
+        return criticalOn(step).isPresent();
+    }
+
+    /** The first open Critical blocker on the step or on one of its tasks. */
+    public static Optional<BlockerInfo> criticalOn(StepNode step) {
+        return Stream.concat(step.blockers().stream(), step.tasks().stream().flatMap(task -> task.blockers().stream()))
+                .filter(ReportRules::isCritical).findFirst();
+    }
+
+    public static boolean isCritical(BlockerInfo blocker) {
+        return blocker.severity() == Severity.CRITICAL;
+    }
+
     public static Health health(GoalNode node, LocalDate today) {
         return assessmentOf(node, today).health();
     }
@@ -126,11 +151,11 @@ public final class ReportRules {
         if (isOverdue(goal, today)) {
             red.add(Reason.of("GOAL_OVERDUE", ChronoUnit.DAYS.between(goal.targetDate(), today)));
         }
-        long blockedTasks = node.tasks().filter(task -> task.task().status() == WorkStatus.BLOCKED).count();
+        long blockedTasks = node.tasks().filter(task -> isBlocked(task.task())).count();
         if (blockedTasks > 0) {
             red.add(Reason.of("BLOCKED_TASKS", blockedTasks));
         }
-        List<BlockerInfo> critical = node.blockers().filter(blocker -> blocker.severity() == Severity.CRITICAL).toList();
+        List<BlockerInfo> critical = node.blockers().filter(ReportRules::isCritical).toList();
         if (!critical.isEmpty()) {
             red.add(new Reason("CRITICAL_BLOCKER", (long) critical.size(), null, critical.get(0).title()));
         }

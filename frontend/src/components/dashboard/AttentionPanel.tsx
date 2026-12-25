@@ -8,11 +8,12 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Ban, CheckCircle2, CircleAlert, GitBranch, MapPinOff, Rocket, TrendingDown } from 'lucide-react';
-import { DreamsIcon, GoalsIcon } from '../common/concept-icons';
+import { DreamsIcon, GoalsIcon, ObstaclesIcon } from '../common/concept-icons';
 import type { LucideIcon } from 'lucide-react';
-import type { DashboardAttention } from '../../types/vision';
+import type { DashboardAttention, DashboardSignals } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { hiddenText } from './planSignals';
 
 type Finding = {
   key: string;
@@ -35,12 +36,31 @@ function scoped(base: string, visionAreaId?: string) {
   return `${base}${base.includes('?') ? '&' : '?'}visionAreaId=${visionAreaId}`;
 }
 
-function buildFindings(attention: DashboardAttention, visionAreaId?: string): Finding[] {
+function buildFindings(attention: DashboardAttention, signals?: DashboardSignals, visionAreaId?: string): Finding[] {
   // Ranked: hard blockers first, structural gaps after. Plain time pressure
   // (overdue / due soon) is NOT repeated here — the Task pressure tiles above
   // already carry those counts with the same links; this panel holds only the
   // findings that need a structural fix, not just work.
   const findings: Finding[] = [
+    {
+      // V102 (FR-102-14): "Your map holds together" never shows beside one of these two.
+      key: 'critical-obstacles',
+      icon: ObstaclesIcon,
+      count: signals?.criticalObstacles.length ?? 0,
+      title: tr('Open critical obstacles'),
+      why: tr('Work under them cannot be finished until they are solved.'),
+      to: '/obstacles?severity=CRITICAL',
+      action: tr('Solve them'),
+    },
+    {
+      key: 'goals-off-track',
+      icon: GoalsIcon,
+      count: signals?.goalsOffTrack ?? 0,
+      title: tr('Goals off track'),
+      why: tr('A goal past its target date, or with a blocked task or a critical obstacle.'),
+      to: visionAreaId ? `/vision-map/report?areaId=${visionAreaId}` : '/vision-map/report',
+      action: tr('See why'),
+    },
     {
       key: 'blocked-no-partner',
       icon: Ban,
@@ -128,17 +148,17 @@ function buildFindings(attention: DashboardAttention, visionAreaId?: string): Fi
  * so it disappears entirely when there is nothing to fix, rather than sitting
  * there as a permanent scold.
  */
-export function AttentionPanel({ attention, visionAreaId }: { attention: DashboardAttention | undefined; visionAreaId?: string }) {
+export function AttentionPanel({ attention, signals, visionAreaId }: Readonly<{ attention: DashboardAttention | undefined; signals?: DashboardSignals; visionAreaId?: string }>) {
   if (!attention) {
     return null;
   }
 
-  const findings = buildFindings(attention, visionAreaId);
+  const findings = buildFindings(attention, signals, visionAreaId);
   // V102.1 (BRD 6.4): hidden trouble is counted, not named, and the map is not called clear over it.
-  const hidden = attention.hiddenNeedingAttention ?? 0;
+  const hidden = Math.max(attention.hiddenNeedingAttention ?? 0, signals?.hiddenCriticalObstacles ?? 0);
   const hiddenLine = hidden > 0 && (
     <Typography variant="body2" color="text.secondary" sx={{ pt: 1.5 }}>
-      {tr(hidden === 1 ? '1 more in hidden items' : '{count} more in hidden items', { count: hidden })}
+      {hiddenText(hidden)}
     </Typography>
   );
 

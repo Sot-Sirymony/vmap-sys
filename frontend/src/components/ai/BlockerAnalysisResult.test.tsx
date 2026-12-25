@@ -46,9 +46,9 @@ describe('BlockerAnalysisResult', () => {
   it('shows the built-in facts, the helper to look for and links that prefill the next page', () => {
     show(analysis());
     const card = screen.getByLabelText('Blocker 1: Ask for the dataset');
-    expect(within(card).getByText('Stuck 6 day(s)')).toBeInTheDocument();
+    expect(within(card).getByText('Stuck 6 days')).toBeInTheDocument();
     expect(within(card).getByText('Blocked 2 times')).toBeInTheDocument();
-    expect(within(card).getByText('Holds up 2 later step(s)')).toBeInTheDocument();
+    expect(within(card).getByText('Holds up 2 later steps')).toBeInTheDocument();
     expect(within(card).getByText('Goal date at risk')).toBeInTheDocument();
     expect(within(card).getByText('No reply from the data office')).toBeInTheDocument();
     expect(within(card).getByText(/Mentor \/ Expert \/ Book \/ Course/)).toBeInTheDocument();
@@ -89,8 +89,8 @@ describe('BlockerAnalysisResult', () => {
     expect(screen.getByText('Nothing is marked as blocked yet, but some work looks stuck.')).toBeInTheDocument();
     const card = screen.getByLabelText('Possibly blocked: Send the survey');
     expect(within(card).getByText('Overdue, no change')).toBeInTheDocument();
-    expect(within(card).getByText('Overdue 9 day(s)')).toBeInTheDocument();
-    expect(within(card).getByText('No change for 12 day(s)')).toBeInTheDocument();
+    expect(within(card).getByText('Overdue 9 days')).toBeInTheDocument();
+    expect(within(card).getByText('No change for 12 days')).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole('button', { name: 'Not blocked' }));
     expect(screen.queryByLabelText('Possibly blocked: Send the survey')).not.toBeInTheDocument();

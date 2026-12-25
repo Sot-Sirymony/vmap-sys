@@ -67,6 +67,7 @@ import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { askServer, fieldFailure, toFailure } from '../utils/formErrors';
+import { countOf } from '../utils/plural';
 
 export function StepsPage() {
   const { token, user } = useAuth();
@@ -702,7 +703,7 @@ export function StepsPage() {
           renderCard={(step) => (
             <>
               <strong>{step.title}</strong>
-              <p><RecordCode code={step.code} /> · Seq {step.sequenceNumber} · {taskCountFor(step)} task(s)</p>
+              <p><RecordCode code={step.code} /> · {tr('Seq')} {step.sequenceNumber} · {countOf('tasks', taskCountFor(step))}</p>
               {step.targetDate && <p>{tr('Target')} <RelativeDate date={step.targetDate} completed={step.status === 'COMPLETED'} /></p>}
               <div className="inline-meta">
                 <PriorityBadge priority={step.priority} />
@@ -743,7 +744,7 @@ export function StepsPage() {
                     selectedIds={selectedIds}
                     onSelectionChange={setSelectedIds}
                     items={crud.items}
-                    entityLabel={tr('step(s)')}
+                    entityLabel={tr('steps')} singularLabel={tr('step')}
                     onArchive={crud.archiveMany}
                     onRestore={crud.restoreMany}
                     restoreDirectly

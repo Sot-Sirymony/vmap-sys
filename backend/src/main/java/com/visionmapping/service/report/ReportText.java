@@ -8,6 +8,7 @@ import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.util.HelperCategories;
+import com.visionmapping.util.Plurals;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
@@ -318,7 +319,7 @@ public final class ReportText {
     }
 
     public String format(Key key, Object... args) {
-        return String.format(Locale.ROOT, get(key), args);
+        return String.format(Locale.ROOT, Plurals.resolve(get(key), args), args);
     }
 
     public String status(WorkStatus status) {

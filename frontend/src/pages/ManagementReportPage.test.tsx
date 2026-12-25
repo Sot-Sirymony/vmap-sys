@@ -98,13 +98,13 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     // Tiles link to exactly the rows they count.
     expect(screen.getByRole('link', { name: /Overdue tasks/ })).toHaveAttribute('href', '/tasks?overdue=true');
     expect(screen.getByRole('link', { name: /Blocked tasks/ })).toHaveAttribute('href', '/tasks?status=BLOCKED');
-    expect(screen.getByText('2 blocker(s) are not on a step yet, so they are not counted on any goal.')).toBeInTheDocument();
+    expect(screen.getByText('2 blockers are not on a step yet, so they are not counted on any goal.')).toBeInTheDocument();
   });
 
   it('says how many open blockers have no helper yet and links to the obstacles in scope (V38.5)', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ blockersWithoutHelper: 3 }));
     open('/vision-map/report?dreamId=1');
-    expect(await screen.findByText('3 open blocker(s) have no helper yet.')).toBeInTheDocument();
+    expect(await screen.findByText('3 open blockers have no helper yet.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add helpers' })).toHaveAttribute('href', '/obstacles?dreamId=1');
   });
 
@@ -117,11 +117,11 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
 
   it('fr50_02_03: reads as a briefing: the executive summary, then attention, health, numbers; charts wait under Charts', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
-      executiveSummary: ['0 goal(s) on track, 1 at risk, 1 off track, 1 done.', '5 task(s) overdue.', 'Nothing needs a decision right now.'],
+      executiveSummary: ['0 goals on track, 1 at risk, 1 off track, 1 done.', '5 tasks overdue.', 'Nothing needs a decision right now.'],
     }));
     open();
     const summary = await screen.findByTestId('executive-summary');
-    expect(summary).toHaveTextContent('0 goal(s) on track, 1 at risk, 1 off track, 1 done. 5 task(s) overdue. Nothing needs a decision right now.');
+    expect(summary).toHaveTextContent('0 goals on track, 1 at risk, 1 off track, 1 done. 5 tasks overdue. Nothing needs a decision right now.');
     const order = ['In short', 'Needs attention', 'Goal health', 'Key metrics', 'This period']
       .map((name) => screen.getByRole('region', { name }));
     order.slice(1).forEach((region, index) => {
@@ -140,7 +140,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     open();
     const tiles = await screen.findByRole('region', { name: 'Key metrics' });
     expect(within(tiles).getByText('1 at risk · 1 off track')).toBeInTheDocument();
-    expect(within(tiles).getByText('Across 2 active goal(s)')).toBeInTheDocument();
+    expect(within(tiles).getByText('Across 2 active goals')).toBeInTheDocument();
     expect(within(tiles).getByText('2 money, 1 knowledge')).toBeInTheDocument();
     expect(within(tiles).getByText(/^Due by /)).toBeInTheDocument();
     const meaning = screen.getByRole('button', { name: 'What do these mean?' });
@@ -159,13 +159,13 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     expect(screen.getAllByRole('region', { name: 'Progress by goal' })).toHaveLength(1);
     expect(screen.getAllByRole('region', { name: 'Open tasks by priority' })).toHaveLength(1);
     const progress = screen.getByRole('region', { name: 'Progress by goal' });
-    expect(progress).toHaveTextContent('1 of 3 goal(s) are above 70%; the lowest is Collect the data at 20%.');
+    expect(progress).toHaveTextContent('1 of 3 goals are above 70%; the lowest is Collect the data at 20%.');
     await userEvent.click(within(progress).getByRole('button', { name: 'Show as table' }));
     const redRow = within(progress).getByRole('cell', { name: 'Collect the data' }).closest('tr') as HTMLElement;
     expect(within(redRow).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Collect the data', '20%', 'Off track']);
 
     const priority = screen.getByRole('region', { name: 'Open tasks by priority' });
-    expect(within(priority).getByText('4 of 5 overdue task(s) are high or critical priority.')).toBeInTheDocument();
+    expect(within(priority).getByText('4 of 5 overdue tasks are high or critical priority.')).toBeInTheDocument();
     expect(within(priority).getByText('High priority (8 on track, 3 overdue)')).toBeInTheDocument();
     await userEvent.click(within(priority).getByRole('button', { name: 'Show as table' }));
     const highRow = within(priority).getByRole('cell', { name: 'High' }).closest('tr') as HTMLElement;
@@ -180,7 +180,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     expect(within(status).queryByRole('table')).not.toBeInTheDocument();
 
     const blockers = screen.getByRole('region', { name: 'Blocked items' });
-    expect(within(blockers).getByText('2 blocked task(s) and 3 open blocker(s) on steps or tasks.')).toBeInTheDocument();
+    expect(within(blockers).getByText('2 blocked tasks and 3 open blockers on steps or tasks.')).toBeInTheDocument();
     await userEvent.click(within(blockers).getByRole('button', { name: 'Show as table' }));
     expect(within(blockers).getByRole('cell', { name: 'Money' })).toBeInTheDocument();
     unmount();
@@ -193,7 +193,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     const { unmount } = open();
     await userEvent.click(await screen.findByRole('button', { name: 'Charts' }));
     const trend = screen.getByRole('region', { name: 'Progress over the last 12 weeks' });
-    expect(within(trend).getByText('Average task progress went from 20% to 42% over 3 week(s).')).toBeInTheDocument();
+    expect(within(trend).getByText('Average task progress went from 20% to 42% over 3 weeks.')).toBeInTheDocument();
     await userEvent.click(within(trend).getByRole('button', { name: 'Show as table' }));
     const row = within(trend).getByRole('cell', { name: '2026-11-09' }).closest('tr') as HTMLElement;
     expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['2026-11-09', '33%']);
@@ -263,7 +263,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
   it('rmFr01: says why each goal has its health, in words under the label', async () => {
     open();
     await screen.findByRole('region', { name: 'Goal health' });
-    expect(within(screen.getByTestId('goal-health-1')).getByText('Target date passed 15 day(s) ago · Critical blocker: No budget')).toBeInTheDocument();
+    expect(within(screen.getByTestId('goal-health-1')).getByText('Target date passed 15 days ago · Critical blocker: No budget')).toBeInTheDocument();
     expect(within(screen.getByTestId('goal-health-2')).getByText('Progress 45% with 70% of the time gone')).toBeInTheDocument();
   });
 
@@ -278,7 +278,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     open();
     const health = await screen.findByRole('region', { name: 'Goal health' });
     expect(within(health).getByText('Done – open work')).toBeInTheDocument();
-    expect(within(health).getByText('Completed, but 2 task(s) are still open')).toBeInTheDocument();
+    expect(within(health).getByText('Completed, but 2 tasks are still open')).toBeInTheDocument();
     const attention = screen.getByRole('region', { name: 'Needs attention' });
     expect(within(attention).getByText(/Reopen or finish/)).toBeInTheDocument();
     await userEvent.click(within(attention).getByRole('button', { name: /Open goal\s*: Build the team/ }));
@@ -377,7 +377,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     expect(reportApi.getReportRows).toHaveBeenCalledWith('token', {}, 'en');
     await userEvent.click(within(details).getByRole('button', { name: 'Overdue' }));
     expect(within(details).queryByText('Book room')).not.toBeInTheDocument();
-    expect(within(details).getByText('1 of 2 row(s)')).toBeInTheDocument();
+    expect(within(details).getByText('1 of 2 rows')).toBeInTheDocument();
     await userEvent.click(within(details).getByRole('button', { name: 'Overdue' }));
     await userEvent.type(within(details).getByRole('searchbox', { name: 'Search the rows' }), 'book');
     expect(within(details).getByText('Book room')).toBeInTheDocument();

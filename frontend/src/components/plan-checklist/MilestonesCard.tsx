@@ -41,7 +41,7 @@ function hiddenGoals(dreamId: number): number[] {
 
 /** A milestone date in the user's language (FR-54-14). */
 export function milestoneDate(iso: string) {
-  return formatDate(new Date(`${iso}T00:00:00`), { year: true });
+  return formatDate(new Date(`${iso}T00:00:00`));
 }
 
 /**

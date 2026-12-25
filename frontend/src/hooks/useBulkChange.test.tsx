@@ -111,7 +111,7 @@ describe('useBulkChange (V103 WP2)', () => {
     await choose('Date', 'Move by…');
     const dialog = await screen.findByRole('dialog', { name: 'Move dates' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
-    expect(await screen.findByText('1 task moved 1 weeks later. 1 archived left out. 1 completed left out. 1 without a date left out.'))
+    expect(await screen.findByText('1 task moved 1 week later. 1 archived left out. 1 completed left out. 1 without a date left out.'))
       .toBeInTheDocument();
   });
 

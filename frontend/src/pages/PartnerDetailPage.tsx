@@ -23,6 +23,7 @@ import Typography from '@mui/material/Typography';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { isMissing, MissingRecord } from '../components/common/MissingRecord';
 import { Loading } from '../components/common/Loading';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
@@ -49,6 +50,7 @@ export function PartnerDetailPage() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     if (!token || !partnerId) {
@@ -74,12 +76,18 @@ export function PartnerDetailPage() {
         setTasks(taskData);
         setError('');
       })
-      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : tr('Unable to load partner.')))
+      .catch((loadError) => {
+        setMissing(isMissing(loadError));
+        setError(loadError instanceof Error ? loadError.message : tr('Unable to load partner.'));
+      })
       .finally(() => setLoading(false));
   }, [token, partnerId]);
 
   if (loading) {
     return <PageSection title={tr('Partner')} subtitle={tr('Loading partner details.')}><Loading /></PageSection>;
+  }
+  if (missing) {
+    return <PageSection title={tr('Partner')} subtitle={tr('Partner details.')}><MissingRecord kind="partner" /></PageSection>;
   }
   if (error || !partner) {
     return (

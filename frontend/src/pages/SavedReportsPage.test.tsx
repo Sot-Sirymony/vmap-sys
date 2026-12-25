@@ -43,7 +43,7 @@ describe('SavedReportsPage (V19 RM-FR-17, V50 FR-50-07, V51)', () => {
     renderPage(<SavedReportsPage />, { route: '/vision-map/reports' });
     expect(await screen.findByRole('heading', { name: 'Reports', level: 1 })).toBeInTheDocument();
     const cards = await screen.findByRole('region', { name: 'Series (2)' });
-    const dream = within(cards).getByRole('listitem', { name: 'Publish a study · Monthly · 2 report(s)' });
+    const dream = within(cards).getByRole('listitem', { name: 'Publish a study · Monthly · 2 reports' });
     expect(within(dream).getByRole('link', { name: 'November draft' })).toHaveAttribute('href', '/vision-map/reports/2');
     expect(within(dream).getByText('Who can see it: Not shared')).toBeInTheDocument();
     expect(within(dream).getByText('In progress')).toBeInTheDocument();
@@ -58,9 +58,9 @@ describe('SavedReportsPage (V19 RM-FR-17, V50 FR-50-07, V51)', () => {
     expect(headers).toEqual(expect.arrayContaining(['Name', 'Period', 'State', 'Shared', 'Last changed']));
     expect(headers).not.toContain('Code');
     const row = within(all).getByRole('link', { name: 'October progress' }).closest('tr') as HTMLElement;
-    expect(within(row).getByText('Link and coach · 3 view(s)')).toBeInTheDocument();
+    expect(within(row).getByText('Link and coach · 3 views')).toBeInTheDocument();
     const other = within(all).getByRole('link', { name: 'Everything' }).closest('tr') as HTMLElement;
-    expect(within(other).getByText('Link · 0 view(s)')).toBeInTheDocument();
+    expect(within(other).getByText('Link · 0 views')).toBeInTheDocument();
 
     await userEvent.click(within(all).getByRole('button', { name: 'Columns' }));
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Code' }));

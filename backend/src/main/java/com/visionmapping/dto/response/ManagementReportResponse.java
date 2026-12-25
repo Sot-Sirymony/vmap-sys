@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V18 (BRD 18.0.0, MR-FR-07 to MR-FR-13): the Management Report's Summary.
@@ -136,8 +137,9 @@ public record ManagementReportResponse(
     public record Scope(String kind, Long areaId, Long dreamId, String label) {
     }
 
+    /** V102 (FR-102-13): blockedSteps, steps held up by an open Critical blocker; null in a report frozen before V102. */
     public record Headline(BigDecimal overallProgress, Map<String, Long> goalsByHealth, long totalTasks, long completedTasks,
-                           long overdueTasks, long blockedTasks, long openBlockers, long dueSoonTasks) {
+                           long overdueTasks, long blockedTasks, long openBlockers, long dueSoonTasks, @Nullable Long blockedSteps) {
 
         public Headline {
             goalsByHealth = Copies.map(goalsByHealth);

@@ -1,3 +1,4 @@
+import { formatDate } from '../../i18n/formatDate';
 import { useState, type ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import Box from '@mui/material/Box';
@@ -140,7 +141,7 @@ export function BlockersChart({ report }: Readonly<{ report: ManagementReport }>
 
 /** MR-FR-14: average task progress per week for the last 12 weeks, the same measure as the dashboard trend. */
 export function ProgressTrendCard({ report }: Readonly<{ report: ManagementReport }>) {
-  const data = report.trend.map((point) => ({ name: point.weekEnd.slice(5), weekEnd: point.weekEnd, progress: Number(point.progress) }));
+  const data = report.trend.map((point) => ({ name: formatDate(new Date(`${point.weekEnd}T00:00:00`), { year: false }), weekEnd: point.weekEnd, progress: Number(point.progress) }));
   const first = data[0];
   const last = data[data.length - 1];
   return (

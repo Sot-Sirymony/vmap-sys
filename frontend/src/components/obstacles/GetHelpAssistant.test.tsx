@@ -275,7 +275,7 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
     }));
     await userEvent.click(screen.getByRole('button', { name: 'Suggest a task' }));
     const card = await screen.findByRole('region', { name: 'A task from the Dream Coach' });
-    expect(within(card).getByText('2 hour(s)')).toBeInTheDocument();
+    expect(within(card).getByText('2 hours')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Use' }));
     expect(await screen.findByDisplayValue('Read chapter 4 of Research Design')).toBeInTheDocument();
     expect(screen.getByDisplayValue('2099-01-05')).toBeInTheDocument();

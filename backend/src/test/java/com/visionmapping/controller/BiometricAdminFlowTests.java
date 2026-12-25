@@ -76,7 +76,7 @@ class BiometricAdminFlowTests {
         assertThat(jdbc.queryForObject("select count(*) from auth_sessions where user_id = ? and revoked_at is null",
                 Long.class, personId)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from security_events where event_type = 'BIOMETRIC_DEVICE_REMOVED_BY_ADMIN' "
-                + "and target_id = ? and detail like '2 device(s): Lost phone%'", Long.class, personId)).isEqualTo(1);
+                + "and target_id = ? and detail like '2 devices: Lost phone%'", Long.class, personId)).isEqualTo(1);
 
         send(post("/api/admin/users/" + personId + "/biometric-devices/remove"), admin, Map.of("reason", "again"))
                 .andExpect(status().isBadRequest())

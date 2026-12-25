@@ -2209,6 +2209,17 @@ the item it restores nothing: it answers `restored: false`, the numbers and a qu
 Migration `V180` adds the optional columns `archive_group` (vision areas, dreams, goals, steps, tasks, partners) and
 `status_before_archive` (vision areas, dreams). It changes no existing row.
 
+## One truth (V102)
+
+`GET /api/dashboard` has a new part `signals`, decided by the same rules as `GET /api/reports/management`:
+`{ blocked, blockedTasks, blockedSteps, goalsOffTrack, goalsAtRisk, criticalObstacles,
+hiddenCriticalObstacles }`. `blocked` is the blocked tasks and the
+blocked steps together; a step is blocked by an open critical obstacle on it or on one of its tasks. The lists hold
+`{ id, title, where, reason }` and leave out what is hidden (V102.1): `blocked` counts it all the same, and
+`hiddenCriticalObstacles` says how many critical obstacles are not in the list. All fields of before keep their meaning, `blockedTasks` (a number, tasks only) included.
+
+The Management report's `headline` has a new `blockedSteps`; it is null in a report saved before V102.
+
 ## Search (V98)
 
 | Method | Path | What it does |

@@ -500,7 +500,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
                   selectedIds={selectedIds}
                   onSelectionChange={setSelectedIds}
                   items={crud.items}
-                  entityLabel={tr('partner(s)')}
+                  entityLabel={tr('partners')} singularLabel={tr('partner')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
                   onDeletePermanently={crud.permanentlyDeleteMany}

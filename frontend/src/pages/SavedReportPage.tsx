@@ -26,6 +26,7 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { isMissing, MissingRecord } from '../components/common/MissingRecord';
 import { Field } from '../components/common/Field';
 import { FormError } from '../components/common/FormError';
 import { FormErrorScope } from '../components/common/formErrorScope';
@@ -154,6 +155,7 @@ export function SavedReportPage() {
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [others, setOthers] = useState<SavedReport[]>([]);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   // V94: the rename, move and finalise dialogs; only one is open at a time.
@@ -198,7 +200,11 @@ export function SavedReportPage() {
         setCommentary(report.commentary);
         lastSaved.current = JSON.stringify(report.commentary);
       })
-      .catch((loadError) => active && setError(loadError instanceof Error ? loadError.message : tr('Unable to load the report.')));
+      .catch((loadError) => {
+        if (!active) return;
+        setMissing(isMissing(loadError));
+        setError(loadError instanceof Error ? loadError.message : tr('Unable to load the report.'));
+      });
     void Promise.all([listVisionAreas(token), listDreams(token)])
       .then(([areaData, dreamData]) => {
         if (!active) return;
@@ -481,6 +487,7 @@ export function SavedReportPage() {
     }));
   }, [others, saved]);
 
+  if (missing && !saved) return <PageSection title={tr('Report')} subtitle=""><MissingRecord kind="report" /></PageSection>;
   if (error && !saved) return <PageSection title={tr('Report')} subtitle=""><ErrorMessage message={error} /></PageSection>;
   if (!saved || !commentary || !token) return <Loading />;
 

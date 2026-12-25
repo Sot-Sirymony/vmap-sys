@@ -1,11 +1,12 @@
 import Chip from '@mui/material/Chip';
 import { useNavigate } from 'react-router';
 import { tr } from '../../i18n/translate';
+import { shortDate } from '../../i18n/formatDate';
 import type { StreamlineListItem } from '../../types/streamline';
 
 /** BRD 27 §5: "Streamlined 12 Nov: −5 steps" on a goal or step, linking to the review. */
 export function streamlineChipLabel(review: StreamlineListItem): string {
-  const date = new Date(review.completedAt as string).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const date = shortDate(review.completedAt as string);
   const goal = review.anchorType === 'GOAL';
   const cut = goal ? review.stepsBefore - review.stepsAfter : review.tasksBefore - review.tasksAfter;
   if (cut <= 0) {

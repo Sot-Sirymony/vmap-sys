@@ -461,7 +461,8 @@ public class PlanRuleService {
         List<String> keys = run.aiUnchanged.stream().filter(key -> !run.goalKeys.contains(key)).sorted().toList();
         if (!keys.isEmpty()) {
             run.add("R-07", SHOULD, "AI_UNCHANGED", null, keys.get(0), null, null,
-                    keys.size() + " suggested step(s) or task(s) are kept exactly as the AI wrote them.",
+                    (keys.size() == 1 ? "1 suggested step or task is kept exactly as the AI wrote it."
+                            : keys.size() + " suggested steps or tasks are kept exactly as the AI wrote them."),
                     "Read them once more: every detail should be true for you.", null, null);
         }
     }

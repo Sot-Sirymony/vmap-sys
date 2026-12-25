@@ -49,7 +49,9 @@ public record DashboardSummaryResponse(
         EnergyBudget energyBudget,
         Gratitude gratitude,
         // V27 SR-FR-13: the Streamline card; null where the dashboard is built without it.
-        Streamline streamline
+        Streamline streamline,
+        // V102 (FR-102-12 to -14): what the Management report also says about late, blocked and off track.
+        Signals signals
 ) {
 
     public DashboardSummaryResponse {
@@ -66,6 +68,25 @@ public record DashboardSummaryResponse(
         nextUpTasks = Copies.list(nextUpTasks);
     }
 
+
+    /**
+     * V102: the plan's warning signs, decided by the rules of the Management report. blocked counts blockedTasks and
+     * blockedSteps; criticalObstacles also holds those that are not on a step yet. V102.1: every number counts hidden
+     * records too; the lists leave them out, so blocked can be more than the two lists, and hiddenCriticalObstacles
+     * says how many critical obstacles are not in the list.
+     */
+    public record Signals(long blocked, List<SignalItem> blockedTasks, List<SignalItem> blockedSteps, long goalsOffTrack,
+                          long goalsAtRisk, List<SignalItem> criticalObstacles, long hiddenCriticalObstacles) {
+        public Signals {
+            blockedTasks = Copies.list(blockedTasks);
+            blockedSteps = Copies.list(blockedSteps);
+            criticalObstacles = Copies.list(criticalObstacles);
+        }
+    }
+
+    /** One task, step or obstacle: where it stands ("Goal › Step", null when not on a step) and what holds it up (null when not said). */
+    public record SignalItem(Long id, String title, String where, String reason) {
+    }
 
     /** V27 SR-FR-13: open reviews, items cut and brought back this quarter, and cycle time. */
     /** V32 (D-32-11): nudge is the week's Streamline suggestion, or null. */
