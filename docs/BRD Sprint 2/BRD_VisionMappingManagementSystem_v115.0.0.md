@@ -15,7 +15,8 @@
 >
 > **Checked against** `main` at `656531a8`, in two ways. **Measured in the browser** means: tried in the
 > running app with Chromium on 1280 × 800, and on 390 × 844 where a phone differs, with an invented plan (one dream,
-> 2 goals, 4 steps, 8 tasks). **Read from code** means: seen in the source, not tried. No people were observed.
+> 2 goals, 4 steps, 8 tasks). **Read from code** means: seen in the source, not tried. No people were observed. V102.1
+> reached `main` afterwards; at `8be2bda3` the causes of P-1, P-2 and P-6 were read again in the code and are unchanged.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v115.0.0 · **Status:** Draft. Decisions D-115-1 to D-115-6 are
 > **waiting for the product owner's answer**; building is not approved · **Date:** 25 Dec 2026
@@ -355,9 +356,9 @@ State on 25 Dec 2026, from `main` and the open pull requests:
 | V97, V101, V102.1 | Built, on `main` |
 | V98, V99, V100 | On `main`: V98 phases 2 to 4, V99 phases 2 and 3, V100 phases 2 to 4 |
 | V102 | Phase 2 on `main`; phase 3 is an open pull request (88); phase 4 is not built |
-| V103 to V110 | Documents in open pull requests; nothing built |
-| V116 | Document on a branch of its own |
-| V111 to V114, V117 to V119 | Written elsewhere; not seen in the repository |
+| V105, V108 | Documents on `main`; not built |
+| V103, V104, V106, V107, V109 to V114, V116 | Documents in open pull requests; nothing built |
+| V117 to V119 | Written elsewhere; not seen in the repository |
 
 | Order | Build | Why |
 |---|---|---|
