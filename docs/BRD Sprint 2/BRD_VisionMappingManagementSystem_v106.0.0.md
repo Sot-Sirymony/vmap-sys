@@ -17,9 +17,10 @@
 > code** of the browser and the server. The app was **not** opened in a browser for this document. Numbers
 > of presses are counted from the code. Nothing was measured, and no person was asked. Nothing is built yet.
 >
-> **V97 to V102** are approved. V97 to V101 and V102.1 are built, and phase 2 of V102; UAT is to do for all. V103, V104, V105, V107
-> and V108 are separate documents, written at the same time. V106 needs none of them; see section 9. **V109**, a draft in
-> pull request 92, is about the same people and pages; section 4 says how the two divide the work.
+> **V97 to V102** are approved. V97 to V101 and V102.1 are built, and phase 2 of V102; UAT is to do
+> for all. V103, V104, V105, V107 and V108 are separate documents, written at the same time. V106 needs none of them;
+> see section 9. **[V109](BRD_VisionMappingManagementSystem_v109.0.0.md)**, also a draft, is about the same people and
+> pages; section 4 says how the two divide the work.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v106.0.0 · **Status:** Draft for product owner review; decisions
 > D-106-1 to D-106-6 are open · **Date:** 24 Dec 2026
