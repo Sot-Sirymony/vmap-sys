@@ -7,7 +7,8 @@ import AxeBuilder from '@axe-core/playwright';
  * light and dark mode and in English and Khmer, with records that are archived,
  * late, blocked and have an energy value.
  */
-const PAGES = ['/', '/today', '/vision-areas', '/dreams', '/goals', '/steps', '/tasks?archived=true', '/obstacles', '/settings/appearance', '/settings/account'];
+const PAGES = ['/', '/today', '/vision-areas', '/dreams', '/goals', '/steps', '/tasks?archived=true', '/obstacles', '/settings/appearance', '/settings/account',
+  '/settings/appearance#theme', '/settings/appearance#colours', '/settings/account#reminders', '/settings/account#data'];
 
 let seed: Seed;
 

@@ -836,8 +836,14 @@ are protected by passwords only until `MAIL_HOST` is set.
 
 ## Appearance
 
-Open `Appearance` from your account menu (click your name at the bottom of the sidebar), or click the sun/moon icon in the header for
-the same controls without leaving the page.
+Open `Appearance` from your account menu (click your name at the bottom of the sidebar). The sun/moon icon in the header
+changes **Mode**, **Text size** and **High contrast** without leaving the page, and leads to **All appearance settings**.
+
+The page lists its topics with your present choice of each: **Reading** (text size, high contrast, reduce motion,
+density), **Theme and mode**, **Colours**, **Font**, **Interface style** and **Menu and tools**. One topic is open at a
+time; on a phone, **Back** returns to the list. **Account** works the same way (Language, Reminders, Time for your plans,
+Role and cohort, AI and connected apps, Sign-in, Your data, Delete your account). Search (Ctrl K) finds each topic, for
+example "dark mode" or "export". If you have typed something and not saved it, the app asks before it opens another topic.
 
 Everything here applies immediately and is saved to your account, so the look you
 choose follows you to any browser or device you sign in from.
@@ -861,7 +867,7 @@ Pick a preset again to go back to one.
 **Mode** — Light, Dark, or System. System follows your device and updates live
 when your device switches.
 
-**Accent** — twelve colours. Every one has been checked for readable contrast in
+**Accent** — the first colours show in one row; **Show all** shows the rest. The same is true of backgrounds. Every one has been checked for readable contrast in
 both light and dark, so no choice can leave text hard to read.
 
 **Background** — changes the page, cards, and sidebar together:
@@ -904,7 +910,7 @@ Liquid Glass turns its panels solid when **High contrast** is on, when your
 device asks for less transparency or more contrast, or when your browser cannot
 blur. The Liquid Glass card then tells you why. Shape and spacing stay as you chose.
 
-**Font** — the default is your device's own font and appears instantly. You can
+**Font** — the default is Nunito Sans. **System default** is your device's own font. You can
 also choose from **100 popular fonts** in five groups: Sans serif, Serif, Display,
 Handwriting and Monospace. Type in **Search fonts** to find one by name, or pick a
 group. Each card shows the font in its own face. A font downloads once, the first
@@ -913,8 +919,7 @@ so it keeps working offline.
 
 Display and Handwriting fonts change **headings only**. Body text, tables and forms
 stay in your device's font, so they are always easy to read. Khmer text always uses
-a proper Khmer font, whatever you pick. The Appearance quick menu lists the eight
-most used fonts; **More fonts…** opens the full list.
+a proper Khmer font, whatever you pick.
 
 **Density** — Comfortable or Compact. Compact fits more rows on screen without
 hiding anything.
@@ -931,7 +936,8 @@ motion, that continues to apply whether or not this is switched on.
 
 The **Preview** panel on the settings page shows real badges, buttons, tables,
 and progress bars — not mock-ups — so you can judge a choice before keeping it.
-Use **Reset to defaults** to go back to the shipped appearance.
+**Reset to defaults** goes back to the shipped appearance and says what it changed; **Undo** brings your choices back.
+On a phone a small preview stays at the top while you choose, and can be closed.
 
 If a change can't reach your account (you're offline, for example), it still
 applies on the device you're using and a notice explains that it wasn't saved.

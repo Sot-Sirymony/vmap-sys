@@ -23,7 +23,9 @@ vi.mock('../api/oauthApi', () => ({ getSignInMethods: vi.fn() }));
 
 const LOGIN = 'me@example.com';
 
-const render = (page: ReactElement) => renderPlain(<MemoryRouter>{page}</MemoryRouter>);
+/** V105: one topic is open at a time, named by the address. */
+const render = (page: ReactElement, topic = 'reminders') =>
+  renderPlain(<MemoryRouter initialEntries={[`/settings/account#${topic}`]}>{page}</MemoryRouter>);
 
 describe('AccountSettingsPage', () => {
   beforeEach(() => {
@@ -105,17 +107,27 @@ describe('AccountSettingsPage', () => {
     expect(await screen.findByRole('button', { name: 'Send a test' })).toBeDisabled();
   });
 
+  it('shows the ways to sign in under Sign-in and leads to Security (FR-105-27)', async () => {
+    vi.mocked(getSignInMethods).mockResolvedValue({
+      passwordSet: false,
+      linkedAccounts: [{ provider: 'GOOGLE', email: 'pat@gmail.com', linkedAt: '2026-11-21T10:00:00Z' }],
+    });
+    render(<AccountSettingsPage />, 'signin');
+    expect(await screen.findByText('Google: connected as pat@gmail.com')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Security' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Type DELETE to confirm')).not.toBeInTheDocument();
+  });
+
   it('deletes an account created with Google with the word and the email code only (V14 GA-FR-32)', async () => {
     vi.mocked(getSignInMethods).mockResolvedValue({
       passwordSet: false,
       linkedAccounts: [{ provider: 'GOOGLE', email: 'pat@gmail.com', linkedAt: '2026-11-21T10:00:00Z' }],
     });
     vi.mocked(deleteAccount).mockResolvedValue(undefined);
-    render(<AccountSettingsPage />);
+    render(<AccountSettingsPage />, 'delete');
 
     expect(await screen.findByText(/You signed up with Google, so no password is needed/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Your password')).not.toBeInTheDocument();
-    expect(screen.getByText('Google: connected as pat@gmail.com')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Type DELETE to confirm'), 'DELETE');
     await userEvent.click(screen.getByRole('button', { name: 'Permanently delete my account' }));
 
@@ -125,7 +137,7 @@ describe('AccountSettingsPage', () => {
 
   it('keeps delete disabled until the password and the word are both given, then signs out', async () => {
     vi.mocked(deleteAccount).mockResolvedValue(undefined);
-    render(<AccountSettingsPage />);
+    render(<AccountSettingsPage />, 'delete');
     const button = screen.getByRole('button', { name: 'Permanently delete my account' });
     expect(button).toBeDisabled();
 
@@ -145,7 +157,7 @@ describe('AccountSettingsPage', () => {
 
   it('stays signed in and shows the reason when deletion is refused', async () => {
     vi.mocked(deleteAccount).mockRejectedValue(new Error('That password is not correct.'));
-    render(<AccountSettingsPage />);
+    render(<AccountSettingsPage />, 'delete');
 
     await userEvent.type(screen.getByLabelText('Your password'), 'wrong');
     await userEvent.type(screen.getByLabelText('Type DELETE to confirm'), 'DELETE');
@@ -160,7 +172,7 @@ describe('AccountSettingsPage', () => {
     URL.revokeObjectURL = vi.fn();
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     vi.mocked(exportAccountFile).mockResolvedValueOnce(new Blob(['zip'])).mockRejectedValueOnce(new Error('Export failed.'));
-    render(<AccountSettingsPage />);
+    render(<AccountSettingsPage />, 'data');
 
     await userEvent.click(await screen.findByRole('button', { name: 'As CSV files (zip)' }));
     await waitFor(() => expect(exportAccountFile).toHaveBeenCalledWith('token', 'csv', undefined));
