@@ -9,9 +9,11 @@ import * as growthApi from '../api/growthApi';
 import * as streamlineApi from '../api/streamlineApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { setCurrentLanguage } from '../i18n/translate';
-import { aTask, aVisionArea } from '../test/builders';
+import { aDream, aTask, aVisionArea } from '../test/builders';
+import { resetHideWisdom } from '../hooks/useHideWisdom';
 import { currentLocation, renderPage } from '../test/render';
 import { stubScreen } from '../test/screenSize';
+import type { GrowthDashboard } from '../types/growth';
 import type { DashboardSummary } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
 import { DashboardPage } from './DashboardPage';
@@ -38,6 +40,12 @@ const empty: DashboardSummary = {
   visionAreaProgress: [], priorityTasks: [], nextUpTasks: [], weeksWithDiligence: 0, moonshotGoals: 0, moonshotDreams: 0, attention: noAttention,
   energyBudget: { charge: 0, neutral: 0, drain: 0, net: 0 }, gratitude: { countThisWeek: 0, recent: [] },
 };
+
+const growth = {
+  currentDreamId: 7, currentDreamTitle: 'Open a clinic', launchStage: { stage: 'CLIMB', goalsDone: 2, goalsTotal: 4, percent: 50 },
+  thisWeek: { daysComplete: 3, taskDiligencePercent: null, stepsPlanned: 5, stepsDone: 1, stepsDonePercent: 20 },
+  streak: 5, longestStreak: 9, wisdom: [], mentoring: [], dreamConversion: [], profileBand: null, focusChain: null, weeks: [],
+} as unknown as GrowthDashboard;
 
 const ethics = aTask({ id: 1, title: 'Submit ethics form', dueDate: '2020-01-10', priority: 'CRITICAL', status: 'BLOCKED', progressPercent: 20, blockerReason: 'Waiting for the faculty form' });
 const pubmed = aTask({ id: 2, title: 'Search PubMed', dueDate: '2099-01-31', priority: 'HIGH', status: 'IN_PROGRESS', progressPercent: 60 });
@@ -67,6 +75,9 @@ function preferReducedMotion() {
   }));
 }
 
+/** V102 (FR-102-18): the topics the person of the tests has open. */
+const openTopics = (...topics: string[]) => window.localStorage.setItem('vms.v102.dashboardTopics.1', JSON.stringify(topics));
+
 const pressure = () => screen.getByRole('region', { name: 'Task pressure' });
 const kpi = (label: string) => within(pressure()).getByText(label).closest('a, div') as HTMLElement;
 
@@ -86,14 +97,15 @@ describe('DashboardPage (BRD 25)', () => {
   });
   afterEach(() => {
     setCurrentLanguage('en');
+    window.localStorage.clear();
     vi.unstubAllGlobals();
   });
 
-  it('greets the person and reads Today → Plan health → Insights (D-25-2)', async () => {
+  it('greets the person and reads Today, then three folded topics (D-25-2, D-102-4)', async () => {
     renderPage(<DashboardPage />);
     expect(await screen.findByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Test$/ })).toBeInTheDocument();
     const zones = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(zones).toEqual(['Today', 'Plan health', 'Insights']);
+    expect(zones).toEqual(['Today', 'Progress', expect.stringMatching(/^Habits and growth/), expect.stringMatching(/^Plan quality/)]);
   });
 
   it('shows the task pressure figures, each linked to the list it counts (D-25-3)', async () => {
@@ -139,12 +151,13 @@ describe('DashboardPage (BRD 25)', () => {
     it('says nothing green with a goal off track or a critical obstacle (FR-102-14, AC-102-09)', async () => {
       vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, overdueTasks: 0, blockedTasks: 0,
         signals: { ...signals, blocked: 0, blockedTasks: [], blockedSteps: [] } });
-      renderPage(<DashboardPage />);
+      openTopics('plan');
+    renderPage(<DashboardPage />);
       await screen.findByText('Overdue Tasks');
       expect(screen.queryByText('All clear')).not.toBeInTheDocument();
       expect(screen.queryByText('Your map holds together')).not.toBeInTheDocument();
-      expect(screen.getByText('Goals off track')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /Solve them/ })).toHaveAttribute('href', '/obstacles?severity=CRITICAL');
+      expect(await screen.findByText('Goals off track')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '1 open critical obstacle No money for a nurse Solve them' })).toHaveAttribute('href', '/obstacles?severity=CRITICAL');
     });
 
     it('counts hidden trouble without naming it, and calls nothing clear over it (V102.1)', async () => {
@@ -159,6 +172,15 @@ describe('DashboardPage (BRD 25)', () => {
       expect(within(await screen.findByRole('dialog', { name: 'Blocked' })).getByText('1 more in hidden items')).toBeInTheDocument();
     });
 
+    it('says in Needs attention how much is on hidden items, not that nothing is wrong (V102.1)', async () => {
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, overdueTasks: 0,
+        signals: { ...signals, blocked: 0, goalsOffTrack: 0, blockedSteps: [], blockedTasks: [], criticalObstacles: [], hiddenCriticalObstacles: 1 } });
+      renderPage(<DashboardPage />);
+      const card = within(await screen.findByRole('region', { name: 'Needs attention' }));
+      expect(await card.findByText('1 more in hidden items')).toBeInTheDocument();
+      expect(card.queryByText('Nothing is blocked, late or missing in your plan.')).not.toBeInTheDocument();
+    });
+
     it('explains each figure behind "What is this?" (FR-102-15)', async () => {
       renderPage(<DashboardPage />);
       await screen.findByText('Overdue Tasks');
@@ -168,6 +190,87 @@ describe('DashboardPage (BRD 25)', () => {
       expect(button).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByText('The average progress of your goals.')).toBeInTheDocument();
       expect(screen.getByText(/^Tasks with the status Blocked, and steps with/)).toBeInTheDocument();
+    });
+  });
+
+  describe('the shorter Dashboard (V102)', () => {
+    const topic = (name: RegExp) => screen.findByRole('button', { name });
+    const needs = () => screen.findByRole('list', { name: 'Needs attention' });
+    const item = (id: number, title: string, reason: string | null = null) => ({ id, title, where: null, reason });
+
+    it('says what is wrong in at most three lines, the most serious first (FR-102-17)', async () => {
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, attention: { ...noAttention, dreamsWithoutGoals: [aDream()] },
+        signals: { blocked: 1, goalsOffTrack: 1, goalsAtRisk: 0, blockedTasks: [item(1, 'Submit ethics form', 'Waiting')], blockedSteps: [], criticalObstacles: [item(3, 'No money'), item(4, 'No time')] } });
+      renderPage(<DashboardPage />);
+      const lines = within(await needs()).getAllByRole('link');
+      expect(lines.map((line) => line.textContent)).toEqual([
+        '2 open critical obstaclesNo money, No timeSolve them', '1 blockedSubmit ethics form: WaitingSee why', '2 late tasksOpen the list',
+      ]);
+      expect(lines.map((line) => line.getAttribute('href'))).toEqual(['/obstacles?severity=CRITICAL', '/?show=blocked', '/tasks?overdue=true']);
+    });
+
+    it('goes on with the gaps in the plan, and says so in one line when nothing is wrong (FR-102-17)', async () => {
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, overdueTasks: 0, attention: { ...noAttention, dreamsWithoutGoals: [aDream()] } });
+      const { unmount } = renderPage(<DashboardPage />);
+      expect(within(await needs()).getAllByRole('link').map((line) => line.textContent)).toEqual(['Dreams with no goals: 1Add goals']);
+      unmount();
+      vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, overdueTasks: 0 });
+      renderPage(<DashboardPage />);
+      expect(await screen.findByText('Nothing is blocked, late or missing in your plan.')).toBeInTheDocument();
+      expect(await topic(/^Plan quality.*Nothing to fix$/)).toBeInTheDocument();
+    });
+
+    it('folds the topics behind their most important figure, and still has an opened one open tomorrow (FR-102-18, AC-102-10)', async () => {
+      vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue(growth);
+      const { unmount } = renderPage(<DashboardPage />);
+      expect(await topic(/^Progress.*This week: 1 of 5 planned steps done$/)).toHaveAttribute('aria-expanded', 'false');
+      const habits = await topic(/^Habits and growth.*Streak: 5 days$/);
+      expect(screen.queryByText('Energy budget')).not.toBeInTheDocument();
+      expect(accountApi.getProgressMetrics).not.toHaveBeenCalled();
+      expect(streamlineApi.listStreamlineCandidates).not.toHaveBeenCalled();
+
+      await userEvent.click(habits);
+      expect(habits).toHaveAttribute('aria-expanded', 'true');
+      expect(await screen.findByText('Energy budget')).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'This week' })).toBeInTheDocument();
+      unmount();
+      const again = renderPage(<DashboardPage />);
+      expect(await topic(/^Habits and growth/)).toHaveAttribute('aria-expanded', 'true');
+      expect(await topic(/^Progress/)).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(await topic(/^Habits and growth/));
+      expect(screen.queryByText('Energy budget')).not.toBeInTheDocument();
+      again.unmount();
+      renderPage(<DashboardPage />);
+      expect(await topic(/^Habits and growth/)).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('shows the current dream with the overall progress, and the gratitude count with the wisdom tools hidden', async () => {
+      resetHideWisdom();
+      vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: true });
+      vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue({ ...growth, thisWeek: { ...growth.thisWeek, stepsPlanned: 0 } });
+      renderPage(<DashboardPage />);
+      expect(within(await screen.findByRole('region', { name: 'Overall progress' })).getByRole('link', { name: 'Current dream: Open a clinic' })).toHaveAttribute('href', '/dreams/7');
+      expect(await topic(/^Habits and growth.*0 logged this week$/)).toBeInTheDocument();
+      expect(await topic(/No steps planned for this week$/)).toBeInTheDocument();
+      resetHideWisdom();
+    });
+
+    it('loads the growth figures again after an error, in the topics that need them', async () => {
+      vi.mocked(growthApi.getGrowthDashboard).mockRejectedValueOnce(new Error('Down')).mockResolvedValue(growth);
+      openTopics('progress', 'habits');
+      renderPage(<DashboardPage />);
+      const card = await screen.findByRole('region', { name: 'Steps and tasks done each week' });
+      await userEvent.click(await within(card).findByRole('button', { name: 'Try again' }));
+      expect(await screen.findByText('Streak: 5 days · Longest streak: 9 days')).toBeInTheDocument();
+    });
+
+    it('has no heading twice with every topic open (FR-102-21)', async () => {
+      vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue(growth);
+      openTopics('progress', 'habits', 'plan');
+      renderPage(<DashboardPage />);
+      await screen.findByRole('heading', { name: 'Routine' });
+      const names = screen.getAllByRole('heading').map((heading) => heading.textContent);
+      expect(new Set(names).size).toBe(names.length);
     });
   });
 
@@ -182,9 +285,10 @@ describe('DashboardPage (BRD 25)', () => {
       ...known,
       progressTrend: [{ weekEnd: '2026-10-31', progress: 30 }, { weekEnd: '2026-11-07', progress: 42 }],
     });
+    openTopics('progress');
     renderPage(<DashboardPage />);
     expect(await screen.findByText('+12 pts')).toBeInTheDocument();
-    expect(screen.queryByText(/No progress logged yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Progress trend')).not.toBeInTheDocument(); // V102 (D-102-5): one progress chart remains
   });
 
   it('asks for this calendar month by default, and links the due figure to the same window', async () => {
@@ -247,6 +351,7 @@ describe('DashboardPage (BRD 25)', () => {
       ...known,
       visionAreaProgress: [{ name: 'Career', progress: 55 }, { name: 'Health', progress: 20 }],
     });
+    openTopics('progress');
     renderPage(<DashboardPage />);
     const list = await screen.findByRole('list', { name: 'Vision Area progress' });
     const rows = within(list).getAllByRole('link');
@@ -257,6 +362,7 @@ describe('DashboardPage (BRD 25)', () => {
   });
 
   it('shows goals and tasks as stacked status bars, with a table that links each count', async () => {
+    openTopics('progress');
     renderPage(<DashboardPage />);
     expect(await screen.findByRole('img', { name: /^Goals: 6\. Not started 2, In progress 4/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /^Tasks: 6\./ })).toBeInTheDocument();
@@ -266,12 +372,14 @@ describe('DashboardPage (BRD 25)', () => {
   });
 
   it('shows dreams by vision area as linked counts', async () => {
+    openTopics('progress');
     renderPage(<DashboardPage />);
     await screen.findByText('Dreams by vision area');
     await waitFor(() => expect(screen.getByRole('link', { name: 'Career 3' })).toHaveAttribute('href', '/dreams?visionAreaId=1'));
   });
 
   it('names the obstacle types, largest first, in the Insights card', async () => {
+    openTopics('plan');
     renderPage(<DashboardPage />);
     const obstacles = await screen.findByRole('list', { name: 'Top obstacles' });
     expect(within(obstacles).getByRole('link', { name: 'Time' })).toHaveAttribute('href', '/obstacles?type=TIME');
@@ -279,6 +387,7 @@ describe('DashboardPage (BRD 25)', () => {
   });
 
   it('shows the partner pipeline with links to each status', async () => {
+    openTopics('plan');
     renderPage(<DashboardPage />);
     await userEvent.click(await screen.findByRole('tab', { name: 'Partners' }));
     expect(screen.getByRole('link', { name: 'To Contact (2)' })).toHaveAttribute('href', '/partners?status=TO_CONTACT');
@@ -287,6 +396,7 @@ describe('DashboardPage (BRD 25)', () => {
   });
 
   it('moves between Insights tabs with the arrow keys', async () => {
+    openTopics('plan');
     renderPage(<DashboardPage />);
     const first = await screen.findByRole('tab', { name: 'Obstacles' });
     first.focus();
@@ -297,6 +407,7 @@ describe('DashboardPage (BRD 25)', () => {
 
   it('shows the review habit: streak, heatmap and diligence', async () => {
     vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...known, reviewCadence: { [localDateIso()]: 2 } });
+    openTopics('plan');
     renderPage(<DashboardPage />);
     await userEvent.click(await screen.findByRole('tab', { name: 'Reviews' }));
     expect(screen.getByText('week review streak')).toBeInTheDocument();
@@ -306,11 +417,13 @@ describe('DashboardPage (BRD 25)', () => {
 
   it('says plainly when a card has nothing to show yet', async () => {
     vi.mocked(dashboardApi.getDashboardSummary).mockResolvedValue({ ...empty, totalVisionAreas: 1, activeDreams: 1, activeGoals: 1 });
+    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue(growth);
+    openTopics('progress', 'plan');
     renderPage(<DashboardPage />);
     expect(await screen.findByText('Nothing open right now. Add a task to a goal to see it here.')).toBeInTheDocument();
-    expect(screen.getByText('No vision areas yet.')).toBeInTheDocument();
+    expect(await screen.findByText('No vision areas yet.')).toBeInTheDocument();
     expect(screen.getByText('No goals or tasks yet.')).toBeInTheDocument();
-    expect(screen.getByText(/No progress logged yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Nothing to chart yet/)).toBeInTheDocument();
     expect(screen.getByText('No open obstacles.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Partners' }));
     expect(screen.getByText('No partners yet.')).toBeInTheDocument();
@@ -431,6 +544,7 @@ describe('DashboardPage (BRD 25)', () => {
   });
 
   it('has one reminders line instead of the settings card, at every width (D-89-1)', async () => {
+    openTopics('habits');
     renderPage(<DashboardPage />);
     expect(await screen.findByRole('link', { name: 'Reminders · Change' })).toHaveAttribute('href', '/settings/account#reminders');
     expect(screen.queryByLabelText('Send reminders to')).not.toBeInTheDocument();
@@ -499,28 +613,10 @@ describe('DashboardPage (BRD 25)', () => {
       expect(currentLocation()).toBe('/?open=3&openKind=task');
     });
 
-    it('folds the lower cards behind their one-line answers, and remembers an open one for the visit (FR-89-13, FR-89-14)', async () => {
-      const { unmount } = renderPage(<DashboardPage />);
-      const energy = await screen.findByRole('button', { name: 'Energy: 0 charge · 5 neutral · 0 drain' });
-      expect(energy).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.getByRole('button', { name: 'Gratitude: 1 logged this week' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Streamline: 1 open review' })).toBeInTheDocument();
-      expect(await screen.findByRole('button', { name: 'Your objectives: 1 of 2 met' })).toBeInTheDocument();
-      expect(streamlineApi.listStreamlineCandidates).not.toHaveBeenCalled();
-
-      await userEvent.click(energy);
-      expect(screen.getByText('Energy budget')).toBeInTheDocument();
-      unmount();
-      renderPage(<DashboardPage />);
-      expect(await screen.findByRole('button', { name: /^Energy:/ })).toHaveAttribute('aria-expanded', 'true');
-      await userEvent.click(screen.getByRole('button', { name: /^Energy:/ }));
-      expect(screen.queryByText('Energy budget')).not.toBeInTheDocument();
-    });
-
     it('asks what went well, with the text before the category (FR-89-21)', async () => {
+      openTopics('habits');
       renderPage(<DashboardPage />);
-      await userEvent.click(await screen.findByRole('button', { name: 'Gratitude: 1 logged this week' }));
-      const text = screen.getByPlaceholderText('What went well?');
+      const text = await screen.findByPlaceholderText('What went well?');
       const category = screen.getByRole('combobox', { name: 'Category' });
       expect(text.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
@@ -532,15 +628,13 @@ describe('DashboardPage (BRD 25)', () => {
       expect(screen.getByRole('link', { name: '1 Critical · 4 High open View all tasks' })).toHaveAttribute('href', '/tasks');
     });
 
-    it('puts the menus back in the header and opens every card on a tablet (FR-89-04, FR-89-24)', async () => {
+    it('puts the menus back in the header on a tablet (FR-89-04, FR-89-24)', async () => {
       stubScreen(768);
       renderPage(<DashboardPage />);
       expect(await screen.findByRole('button', { name: 'Start next task' })).toHaveClass('MuiButton-contained');
       expect(screen.getByRole('combobox', { name: 'Period' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
       expect(screen.getByRole('region', { name: 'Summary' })).toBeInTheDocument();
-      expect(screen.getByText('Energy budget')).toBeInTheDocument();
-      expect(screen.getAllByRole('tablist', { name: 'Insights' })).toHaveLength(1);
     });
   });
 });

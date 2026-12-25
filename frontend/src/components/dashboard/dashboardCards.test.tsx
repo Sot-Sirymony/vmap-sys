@@ -24,7 +24,7 @@ describe('AttentionPanel', () => {
 
   it('shows nothing before data arrives, and a reassurance when the map has no dead ends', () => {
     const { unmount } = renderPage(<AttentionPanel attention={undefined} />);
-    expect(screen.queryByText('Needs your attention')).not.toBeInTheDocument();
+    expect(screen.queryByText('Everything to fix in the plan')).not.toBeInTheDocument();
     unmount();
     renderPage(<AttentionPanel attention={empty} />);
     expect(screen.getByText('Your map holds together')).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('AttentionPanel', () => {
         }}
       />,
     );
-    expect(screen.getByText('Needs your attention')).toBeInTheDocument();
+    expect(screen.getByText('Everything to fix in the plan')).toBeInTheDocument();
     expect(screen.getByText('Blocked tasks with no partner')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Find a partner/ })).toHaveAttribute('href', '/tasks?status=BLOCKED&visionAreaId=2');
     expect(screen.getByRole('link', { name: /Break into tasks/ })).toHaveAttribute('href', '/steps?complex=true&visionAreaId=2');

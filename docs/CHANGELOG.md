@@ -88,7 +88,7 @@ D-102.1-5 (all option A). Migration V181 adds `hidden` to vision areas, dreams, 
 
 ---
 
-## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 and 3 built and verified; Khmer review and UAT to do)
+## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 to 4 built and verified; Khmer review and UAT to do)
 
 Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
 
@@ -127,6 +127,16 @@ Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
   files always show the year, because they are kept and read later.
 - **With show and hide (V102.1):** hidden items count in every figure, as in the report, and are not named; "1 more in hidden
   items" says how many. A hidden critical obstacle also keeps "All clear" away.
+
+**Phase 4, a shorter Dashboard (WP3).** Screens only: no migration, no change of the server, no new library.
+
+- **The first screen (FR-102-16)** holds Next up, **Needs attention**, Overall progress and the current dream.
+- **Needs attention (FR-102-17)** has at most three lines, the most serious first, each with one way on.
+- **Three folded topics (FR-102-18):** Progress, Habits and growth, Plan quality. Each line shows its main figure; what a person
+  opened stays open for them on that device. They take the place of the folds for phones of V89.
+- **One progress chart (FR-102-19):** steps and tasks done each week, with a shape for each line. The chart "Progress trend" is
+  gone; every other figure is still there.
+- **Figures that cannot be measured yet are one line (FR-102-20),** and no heading appears twice (FR-102-21).
 
 ---
 

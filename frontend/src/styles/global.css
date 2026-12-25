@@ -8731,8 +8731,90 @@ html[lang='km'] .next-row-title {
   font-weight: 600;
 }
 
+/* V102 (FR-102-17): one line of Needs attention, all of it one link. */
+.attention-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  color: inherit;
+  font-size: var(--font-meta);
+  text-decoration: none;
+}
+
+.attention-line b {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.attention-line:hover b {
+  text-decoration: underline;
+}
+
+/* V102 (FR-102-18): the folded topics, one line each. */
+.dash-topic {
+  border-top: 1px solid var(--divider);
+}
+
+.dash-topic:last-child {
+  border-bottom: 1px solid var(--divider);
+}
+
+.dash-topic h2 {
+  margin: 0;
+  font-size: var(--font-body);
+}
+
+.dash-topic h2 > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dash-topic h2 > button:hover {
+  background: var(--surface-sunken);
+}
+
+.dash-topic h2 svg {
+  flex: none;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+
+.dash-topic h2 > button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.dash-topic-label {
+  flex: 1 1 0;
+  font-weight: 600;
+}
+
+.dash-topic-answer {
+  color: var(--text-secondary);
+  font-size: var(--font-meta);
+  font-weight: 400;
+}
+
+@media (max-width: 599.95px) {
+  .dash-topic-answer {
+    flex: 1 0 100%;
+    padding-inline-start: 32px;
+  }
+}
+
 /* FR-89-18: the chart's legend as chips, and its table. */
-.growth-chart-switch,
 .growth-chart-lines > button {
   display: inline-flex;
   align-items: center;
@@ -8747,21 +8829,11 @@ html[lang='km'] .next-row-title {
   cursor: pointer;
 }
 
-.growth-chart-switch {
-  padding: 0 4px;
-  border-color: transparent;
-  color: var(--text-secondary);
-}
-
 .growth-chart-lines {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
-}
-
-.growth-chart-lines > button > span {
-  width: 16px;
 }
 
 .growth-chart-table th,
@@ -9168,9 +9240,13 @@ tr:has([data-out-of-view]) td,
   color: var(--muted-foreground);
 }
 
-/* V104 (NFR-104-04): the Filters button of the shared list line is a full 44px target on a phone. */
+/* V104 (NFR-104-04): the Filters button and the rows-per-page box of the lists are full 44px targets on a phone. */
 @media (max-width: 599.98px) {
   .filter-panel.filter-panel--compact .filter-panel-toggle {
+    min-height: 44px;
+  }
+
+  .MuiTablePagination-root .MuiTablePagination-input {
     min-height: 44px;
   }
 }

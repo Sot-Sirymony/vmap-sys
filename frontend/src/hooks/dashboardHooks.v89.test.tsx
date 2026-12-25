@@ -1,41 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useScrollToSection } from './useScrollToSection';
-import { useSeenOnce } from './useSeenOnce';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
-});
-
-function Probe({ waiting }: { waiting: boolean }) {
-  const { ref, seen } = useSeenOnce(waiting);
-  return <div ref={ref}>{seen ? 'seen' : 'waiting'}</div>;
-}
-
-describe('useSeenOnce (V89, NFR-89-03)', () => {
-  it('waits until the element comes near the screen, then stops watching', () => {
-    let tell: (entries: Array<{ isIntersecting: boolean }>) => void = () => undefined;
-    const disconnect = vi.fn();
-    vi.stubGlobal('IntersectionObserver', class {
-      constructor(callback: typeof tell) { tell = callback; }
-      observe = vi.fn();
-      disconnect = disconnect;
-    });
-    render(<Probe waiting />);
-    act(() => tell([{ isIntersecting: false }]));
-    expect(screen.getByText('waiting')).toBeInTheDocument();
-    act(() => tell([{ isIntersecting: true }]));
-    expect(screen.getByText('seen')).toBeInTheDocument();
-    expect(disconnect).toHaveBeenCalled();
-  });
-
-  it('is seen at once when it need not wait, or the browser cannot tell', () => {
-    vi.stubGlobal('IntersectionObserver', undefined);
-    render(<Probe waiting />);
-    expect(screen.getByText('seen')).toBeInTheDocument();
-  });
 });
 
 function Section() {

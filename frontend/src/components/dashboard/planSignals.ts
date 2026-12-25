@@ -1,5 +1,5 @@
 import { tr } from '../../i18n/translate';
-import type { DashboardSignals, DashboardSummary } from '../../types/vision';
+import type { DashboardAttention, DashboardSignals, DashboardSummary } from '../../types/vision';
 
 /** V102 (FR-102-14, BR-102-3): green words need that no goal is off track and no critical obstacle is open anywhere, also on a hidden record (V102.1). */
 export function isCalm(summary: DashboardSummary | null): boolean {
@@ -28,6 +28,11 @@ export function mainRules(): Rule[] {
 /** V102.1: how many of the blocked steps and tasks are hidden: counted, but not in the lists. */
 export function hiddenBlocked(signals: DashboardSignals): number {
   return signals.blocked - signals.blockedSteps.length - signals.blockedTasks.length;
+}
+
+/** V102.1 (BRD 6.4): blocked tasks and critical obstacles on hidden records: said as a number, never named. */
+export function hiddenTrouble(attention: DashboardAttention | undefined, signals?: DashboardSignals): number {
+  return Math.max(attention?.hiddenNeedingAttention ?? 0, signals?.hiddenCriticalObstacles ?? 0);
 }
 
 /** V102.1: "1 more in hidden items", or null when there are none. */
