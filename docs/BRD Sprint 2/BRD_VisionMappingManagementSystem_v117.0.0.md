@@ -2,7 +2,7 @@
 
 > **Document note:** BRD **V117.0.0** for the Vision Mapping Management System (VMS). It adds to the consolidated
 > baseline, [BRD_VisionMappingManagementSystem_v70.0.0.md](BRD_VisionMappingManagementSystem_v70.0.0.md), and to
-> V71.0.0 to V102.1.0, V105.0.0 and V108.0.0. Everything in those documents stays in force unless a requirement below
+> V71.0.0 to V102.1.0 and the later documents on `main`. Everything in those documents stays in force unless a requirement below
 > changes it. V117 is about **finding one's way**: the menu and its numbers, the search window, the top bar, the phone
 > menu and the shortcuts. It does not remove a page, a menu entry or any data.
 >
@@ -17,8 +17,8 @@
 > reading the code. The code named here was read again at `8be2bda3` (V102.1) and has not changed on these points.
 > **(measured)** means seen in the browser; **(code)** means read only. No users were asked.
 >
-> **State of the other BRDs:** V102.1, V105 and V108 are on `main` (V105 and V108 as documents). V103, V104, V106, V107
-> and V109 to V116 are drafts in open pull requests. V117 needs none of them.
+> **State of the other BRDs:** V102.1 is built. Of V103 to V119, documents only: some are on `main` already (V105, V108 to
+> V110, V115, V116, V119), the others are drafts in open pull requests on the day of writing. V117 needs none of them.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v117.0.0 · **Status:** **Draft**. Decisions D-117-1 to D-117-6 are
 > open; nothing is built · **Date:** 25 Dec 2026
