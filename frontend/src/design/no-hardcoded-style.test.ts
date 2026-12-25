@@ -198,7 +198,7 @@ describe('type and icon sizes come from tokens (V77.1)', () => {
 
   it('never sets text under 12px in the type tokens', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
-    for (const match of css.matchAll(/--font-[a-z-]+:\s*([0-9.]+)rem/g)) {
+    for (const match of css.matchAll(/--font-[a-z-]+:\s*(?:max\()?([0-9.]+)rem/g)) {
       expect(Number(match[1]) * 16).toBeGreaterThanOrEqual(12);
     }
   });

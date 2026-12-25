@@ -281,6 +281,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
         onDrop={(event) => handleCardDrop(event, item)}
       >
         {handle && <div className="list-card-handle">{handle}</div>}
+        {item.archived && <span className="archived-word">{tr('Archived')}</span>}
         {renderCard(item)}
         <div className="row-actions">
           {onMove && canChangeStatus && !item.archived && (
