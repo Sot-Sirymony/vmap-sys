@@ -2208,3 +2208,20 @@ the item it restores nothing: it answers `restored: false`, the numbers and a qu
 
 Migration `V180` adds the optional columns `archive_group` (vision areas, dreams, goals, steps, tasks, partners) and
 `status_before_archive` (vision areas, dreams). It changes no existing row.
+
+## Search (V98)
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/api/v1/search?q=…` | Finds the signed-in person's records by a part of the title or name, or of the code, in any letter case. At most 5 of each kind, in the order of the kinds below |
+
+Each result is `{ kind, id, code, title, parentTitle }`. `kind` is `VISION_AREA`, `DREAM`, `GOAL`, `STEP`, `TASK`, `OBSTACLE`, `PARTNER`,
+`RESOURCE` or `MESSAGE`; `code` and `parentTitle` are left out when there are none. A message is found by its subject.
+
+- Fewer than 2 characters give an empty list; more than 200 answer 400. `%` and `_` are ordinary characters.
+- Only the person's own records, never archived ones, and only the kinds their role may open. Journal entries, gratitude, reviews and
+  other private reflections are never searched.
+- `q` is never written to a log.
+
+`GET /api/v1/nav/preferences` has a new field, `knewOldOrder`: true for an account from before V77, which is told
+once about the new order.
