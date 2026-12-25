@@ -18,8 +18,8 @@
 > 820 × 1,180 px (tablet), and by reading the code. In section 2, **M** means seen or measured in the app, **C** means
 > found in the code alone. Reminders were not sent, only read in the code. Nothing is built yet.
 >
-> **Other documents:** V105 is on `main` as a document. V103, V104, V106 to V111 and V114 to V116 are open drafts, not on
-> `main` (25 Dec 2026). V113 (building a plan, Streamline, AI help) and V114 (sign-in, language, sharing a plan) are
+> **Other documents:** V105 and V108 are on `main` as documents. V103, V104, V106, V107, V109 to V111 and V113 to V116 are
+> open drafts (25 Dec 2026). V113 (building a plan, Streamline, AI help) and V114 (sign-in, language, Claude) are
 > written together with this one. V111 (your day and your week) and V115 (the plan as one map) leave dates to V112.
 > V112 needs none of them; see section 9.
 >
