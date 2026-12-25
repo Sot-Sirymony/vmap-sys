@@ -39,12 +39,12 @@ describe('CohortsPage (V9 FR-01, FR-20; BR-14)', () => {
     renderPage(<CohortsPage />, { role: 'ADMIN' });
     await screen.findByText('Spring 2027');
     const card = cohortCard('Spring 2027');
-    expect(within(card).getByText('Coach: Coach Dara · Starts: 2027-03-01 · 2 member(s)')).toBeInTheDocument();
+    expect(within(card).getByText('Coach: Coach Dara · Starts: 2027-03-01 · 2 members')).toBeInTheDocument();
     expect(within(card).getByText('ABC123')).toBeInTheDocument();
     expect(within(card).getByRole('switch', { name: 'AI help is on for this cohort' })).toBeChecked();
 
     const pilotCard = cohortCard('Pilot');
-    expect(within(pilotCard).getByText('No coach yet · 0 member(s)')).toBeInTheDocument();
+    expect(within(pilotCard).getByText('No coach yet · 0 members')).toBeInTheDocument();
     expect(within(pilotCard).getByText('Archived')).toBeInTheDocument();
     expect(within(pilotCard).getByRole('button', { name: 'Restore' })).toBeInTheDocument();
   });

@@ -27,7 +27,7 @@ export function SignInMethodsCard({ methods }: { methods: SignInMethods | null }
             <Typography variant="body2">
               {tr('Google: connected as {email}', { email: google.email })}
               <Typography component="span" variant="caption" color="text.secondary">
-                {' · '}{tr('since {date}', { date: formatDate(new Date(google.linkedAt), { year: true }) })}
+                {' · '}{tr('since {date}', { date: formatDate(new Date(google.linkedAt)) })}
               </Typography>
             </Typography>
           )}

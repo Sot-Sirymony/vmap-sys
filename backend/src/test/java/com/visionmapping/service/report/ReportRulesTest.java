@@ -94,13 +94,13 @@ class ReportRulesTest {
     void everyReasonReadsAsASentenceInEnglishAndKhmer() {
         ReportText english = ReportText.of("en");
         assertThat(english.reason(new HealthReason("COMPLETED", null, null, null))).isEqualTo("Completed");
-        assertThat(english.reason(new HealthReason("COMPLETED_OPEN_WORK", 2L, null, null))).isEqualTo("Completed, but 2 task(s) are still open");
-        assertThat(english.reason(new HealthReason("GOAL_OVERDUE", 3L, null, null))).isEqualTo("Target date passed 3 day(s) ago");
-        assertThat(english.reason(new HealthReason("BLOCKED_TASKS", 1L, null, null))).isEqualTo("1 blocked task(s)");
+        assertThat(english.reason(new HealthReason("COMPLETED_OPEN_WORK", 2L, null, null))).isEqualTo("Completed, but 2 tasks are still open");
+        assertThat(english.reason(new HealthReason("GOAL_OVERDUE", 3L, null, null))).isEqualTo("Target date passed 3 days ago");
+        assertThat(english.reason(new HealthReason("BLOCKED_TASKS", 1L, null, null))).isEqualTo("1 blocked task");
         assertThat(english.reason(new HealthReason("CRITICAL_BLOCKER", 1L, null, "No budget"))).isEqualTo("Critical blocker: No budget");
         assertThat(english.reason(new HealthReason("CRITICAL_BLOCKER", 3L, null, "No budget"))).isEqualTo("Critical blocker: No budget and 2 more");
-        assertThat(english.reason(new HealthReason("OVERDUE_WORK", 2L, null, null))).isEqualTo("2 overdue task(s) or step(s)");
-        assertThat(english.reason(new HealthReason("OPEN_BLOCKERS", 1L, null, null))).isEqualTo("1 open blocker(s)");
+        assertThat(english.reason(new HealthReason("OVERDUE_WORK", 2L, null, null))).isEqualTo("2 overdue tasks or steps");
+        assertThat(english.reason(new HealthReason("OPEN_BLOCKERS", 1L, null, null))).isEqualTo("1 open blocker");
         assertThat(english.reason(new HealthReason("BEHIND_SCHEDULE", 25L, 70L, null))).isEqualTo("Progress 25% with 70% of the time gone");
         assertThat(english.reason(new HealthReason("ON_TRACK", null, null, null))).isEqualTo("No overdue work or open blockers");
         assertThat(english.reason(new HealthReason("SOMETHING_NEW", null, null, null))).isEqualTo("SOMETHING_NEW");

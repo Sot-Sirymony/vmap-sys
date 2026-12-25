@@ -180,7 +180,7 @@ class SavedReportFlowTests {
                 .andExpect(status().isOk());
 
         JsonNode suggestion = read(send(post("/api/reports/saved/" + id + "/commentary-draft"), token, Map.of()).andExpect(status().isOk()));
-        assertThat(suggestion.get("highlights").asString()).contains("Fixture goal: completed 1 task(s) (Book the hall)");
+        assertThat(suggestion.get("highlights").asString()).contains("Fixture goal: completed 1 task (Book the hall)");
         assertThat(suggestion.get("risks").isNull()).as("risks already has text").isTrue();
         assertThat(suggestion.get("nextFocus").asString()).contains("Fixture goal: Email the list");
 

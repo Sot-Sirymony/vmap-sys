@@ -61,8 +61,8 @@ class ReportSnapshotCodecTest {
         Snapshot snapshot = sample();
         assertThat(codec.json(snapshot)).doesNotContain("executiveSummary");
         ManagementReportResponse withSentences = ExecutiveSummary.attach(snapshot.report(), snapshot.summary(), "en");
-        assertThat(withSentences.executiveSummary()).containsExactly("0 goal(s) on track, 0 at risk, 1 off track, 0 done.",
-                "1 task(s) overdue.", "1 item(s) need a decision or support.");
+        assertThat(withSentences.executiveSummary()).containsExactly("0 goals on track, 0 at risk, 1 off track, 0 done.",
+                "1 task overdue.", "1 item needs a decision or support.");
         // The sentences travel with a comparison, and the Summary without them is the stored one.
         assertThat(withSentences.withComparison(null).executiveSummary()).hasSize(3);
         assertThat(withSentences.withExecutiveSummary(null)).isEqualTo(snapshot.summary());
@@ -128,7 +128,7 @@ class ReportSnapshotCodecTest {
                 new ManagementReportResponse.Scope("DREAM", null, 1L, "Publish a study"), AS_OF,
                 new ManagementReportResponse.Period("THIS_MONTH", AS_OF.withDayOfMonth(1), AS_OF, false, false),
                 new ManagementReportResponse.PeriodFigures(2, new BigDecimal("12.5"), 1, 0, 1),
-                new ManagementReportResponse.Headline(new BigDecimal("40.0"), Map.of("RED", 1L), 1, 0, 1, 1, 1, 0),
+                new ManagementReportResponse.Headline(new BigDecimal("40.0"), Map.of("RED", 1L), 1, 0, 1, 1, 1, 0, 1L),
                 Map.of("BLOCKED", 1L), List.of(), Map.of("MONEY", 1L), 0, 1, List.of(), List.of(), List.of(),
                 new ManagementReportResponse.Filters(List.of("HIGH"), null, List.of(), true), List.of("Dara"), null);
         return new Snapshot(report, summary);

@@ -5,9 +5,11 @@ import { tr } from '../../i18n/translate';
 import { ConfettiBurst } from './Celebration';
 import { span } from './grid';
 import { KpiCard } from './KpiCard';
+import { mainRules } from './planSignals';
 import { ProgressRing } from './ProgressRing';
 import { cardSurface } from './surface';
 import { MoonshotLine, TrendDelta, type PlanSummary } from './SummaryCard';
+import { WhatIsThis } from './WhatIsThis';
 
 /** The hero keeps the card's radius and padding, and takes the floating material. */
 const heroSurface = {
@@ -53,6 +55,7 @@ export function OverallProgress({ loading, progress, delta, counts, moonshots, f
         {figures.map((figure) => (
           <KpiCard key={figure.key} label={figure.full} value={figure.value} clearWhenZero={figure.calmWhenZero} caption={figure.caption} to={figure.to} />
         ))}
+        {!loading && <Box sx={{ gridColumn: '1 / -1' }}><WhatIsThis rules={mainRules()} about={tr('Task pressure')} /></Box>}
       </Box>
     </>
   );

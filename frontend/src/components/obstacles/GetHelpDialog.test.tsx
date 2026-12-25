@@ -148,7 +148,7 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
 
     const summary = await screen.findByRole('status');
     expect(within(summary).getByRole('link', { name: 'Obstacle: Not sure how to write methods' })).toHaveAttribute('href', '/obstacles?edit=44');
-    expect(within(summary).getByRole('link', { name: '1 helper(s) on it' })).toHaveAttribute('href', '/helpers?obstacleId=44');
+    expect(within(summary).getByRole('link', { name: '1 helper on it' })).toHaveAttribute('href', '/helpers?obstacleId=44');
     expect(within(summary).getByText(/Message to Dr Lina: Could you help with Not sure how to write methods\?/)).toBeInTheDocument();
     expect(within(summary).getByRole('link', { name: 'Dr Lina is now Contacted' })).toBeInTheDocument();
     expect(within(summary).getByRole('link', { name: /Follow-up task: Follow up: Help/ })).toHaveAttribute('href', '/tasks/77');
@@ -300,7 +300,7 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     expect(screen.getByText('Helper 2 of 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Research Design · Book' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Skip this helper' }));
-    expect(await screen.findByRole('link', { name: '2 helper(s) on it' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '2 helpers on it' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onClose).toHaveBeenCalled();
   });

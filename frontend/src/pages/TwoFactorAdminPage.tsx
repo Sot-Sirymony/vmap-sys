@@ -73,7 +73,7 @@ export function TwoFactorAdminPage() {
   function state(row: TwoFactorReportRow) {
     if (row.enabled) return row.method === 'EMAIL' ? tr('On (email code)') : tr('On (authenticator app)');
     if (row.overdue) return tr('Off, overdue');
-    return row.dueAt ? tr('Off, due {date}', { date: formatDate(new Date(row.dueAt), { year: true }) }) : tr('Off');
+    return row.dueAt ? tr('Off, due {date}', { date: formatDate(new Date(row.dueAt)) }) : tr('Off');
   }
 
   // V91 (FR-91-36): only when the server reports devices.

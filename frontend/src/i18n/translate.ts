@@ -1,3 +1,4 @@
+import { englishFor } from './englishPlurals';
 import { khmerTexts } from './khmerTexts';
 
 export type Language = 'en' | 'km';
@@ -63,16 +64,16 @@ const SERVER_PATTERNS: [RegExp, string, string[]][] = [
   [/^(\d+)% or more of the last 7 days' steps$/, "{percent}% or more of the last 7 days' steps", ['percent']],
   [/^(\d+) of (\d+) \((\d+)%\)$/, '{done} of {total} ({percent}%)', ['done', 'total', 'percent']],
   // V9 (AI-FR-19): risk signals from CoachRiskSignals.
-  [/^Finished (\d+) item\(s\) this week, down from (\d+) the week before\.$/,
+  [/^Finished (\d+) item(?:s|\(s\))? this week, down from (\d+) the week before\.$/,
     'Finished {now} item(s) this week, down from {before} the week before.', ['now', 'before']],
-  [/^(\d+) step\(s\) overdue again after being given a new date\.$/, '{count} step(s) overdue again after being given a new date.', ['count']],
+  [/^(\d+) step(?:s|\(s\))? overdue again after being given a new date\.$/, '{count} step(s) overdue again after being given a new date.', ['count']],
   [/^(\d+) items overdue\.$/, '{count} items overdue.', ['count']],
   [/^Attitude averaged ([\d.]+) this week, down from ([\d.]+)\.$/, 'Attitude averaged {now} this week, down from {before}.', ['now', 'before']],
   [/^Attitude averaged ([\d.]+) of 5 this week\.$/, 'Attitude averaged {score} of 5 this week.', ['score']],
   // V31 (BRD 31): plan check rules from PlanRuleService.
   [/^This draft has (\d+) new goals\. Five or fewer keeps the dream focused\.$/,
     'This draft has {count} new goals. Five or fewer keeps the dream focused.', ['count']],
-  [/^(\d+) suggested step\(s\) or task\(s\) are kept exactly as the AI wrote them\.$/,
+  [/^(\d+) suggested step(?:s|\(s\))? or task(?:s|\(s\))? (?:is|are) kept exactly as the AI wrote (?:it|them)\.$/,
     '{count} suggested step(s) or task(s) are kept exactly as the AI wrote them.', ['count']],
 ];
 
@@ -143,7 +144,8 @@ function lookup(language: Language, text: string, values?: Record<string, string
   for (const [pattern, key, names] of SERVER_PATTERNS) {
     const match = pattern.exec(text);
     const template = match ? textFor(language, key) : undefined;
-    if (match && template !== undefined && template !== key) {
+    // V102: a text the server sent before it knew plurals, "2 step(s) ...", gets the right word in English too.
+    if (match && template !== undefined && (template !== key || text.includes('(s)'))) {
       return [template, Object.fromEntries(names.map((name, index) => [name, match[index + 1]]))];
     }
   }
@@ -152,9 +154,10 @@ function lookup(language: Language, text: string, values?: Record<string, string
 
 export function translate(language: Language, text: string, values?: Record<string, string | number>) {
   const [template, filled] = lookup(language, text, values);
-  return filled
-    ? template.replace(/\{(\w+)\}/g, (match, key: string) => (key in filled ? String(filled[key]) : match))
-    : template;
+  if (!filled) {
+    return template;
+  }
+  return (language === 'en' ? englishFor(template, filled) : template).replace(/\{(\w+)\}/g, (match, key: string) => (key in filled ? String(filled[key]) : match));
 }
 
 /**

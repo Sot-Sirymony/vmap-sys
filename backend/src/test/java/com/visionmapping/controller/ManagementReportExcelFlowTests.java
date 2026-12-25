@@ -94,7 +94,7 @@ class ManagementReportExcelFlowTests {
             assertThat(report.isColumnHidden(9)).isTrue();
 
             Row late = rowWithTask(report, "Run the model");
-            assertThat(text(late, 3)).contains("Overdue by 4 day(s)");
+            assertThat(text(late, 3)).contains("Overdue by 4 days");
             assertThat(late.getCell(6).getCellType()).isEqualTo(CellType.NUMERIC);
             assertThat(late.getCell(6).getLocalDateTimeCellValue().toLocalDate()).isEqualTo(TODAY.minusDays(4));
             assertThat(text(late, 9)).isEqualTo("Y");

@@ -52,6 +52,7 @@ import com.visionmapping.service.report.ReportPeriod;
 import com.visionmapping.service.report.ReportRows;
 import com.visionmapping.service.report.ReportRules.Assessment;
 import com.visionmapping.service.report.ReportRules.Health;
+import com.visionmapping.service.report.PlanNodes;
 import com.visionmapping.service.report.ReportRules;
 import com.visionmapping.service.report.ReportText;
 import com.visionmapping.service.support.EntityLookup;
@@ -344,15 +345,15 @@ public class ManagementReportService {
         for (Goal goal : loaded.goals()) {
             List<VisionStep> goalSteps = loaded.stepsByGoal().getOrDefault(goal.getId(), List.of());
             List<StepNode> stepNodes = goalSteps.stream()
-                    .map(step -> new StepNode(step(step),
+                    .map(step -> new StepNode(PlanNodes.step(step),
                             loaded.tasksByStep().getOrDefault(step.getId(), List.of()).stream()
-                                    .map(task -> new TaskNode(task(task), openByTask.getOrDefault(task.getId(), List.of())))
+                                    .map(task -> new TaskNode(PlanNodes.task(task, clock.getZone()), openByTask.getOrDefault(task.getId(), List.of())))
                                     .toList(),
                             openByStep.getOrDefault(step.getId(), List.of()),
                             gapNeedsHelp(step, goalSteps, stepsWithPartner, openByStep, openByTask, loaded.tasksByStep())))
                     .toList();
             Dream dream = loaded.dreamById().get(goal.getDream().getId());
-            all.add(GoalNode.assessed(goal(goal), new DreamInfo(dream.getId(), dream.getTitle()), stepNodes, today));
+            all.add(GoalNode.assessed(PlanNodes.goal(goal, clock.getZone()), new DreamInfo(dream.getId(), dream.getTitle()), stepNodes, today));
         }
         List<TaskItem> allTasks = loaded.tasksByStep().values().stream().flatMap(List::stream).toList();
         List<String> owners = allTasks.stream().map(TaskItem::getOwner).filter(owner -> owner != null && !owner.isBlank())
@@ -521,42 +522,11 @@ public class ManagementReportService {
 
     @Nullable
     private LocalDate day(@Nullable Instant instant) {
-        return instant == null ? null : instant.atZone(clock.getZone()).toLocalDate();
+        return PlanNodes.day(instant, clock.getZone());
     }
 
-    // ---------- entity to report value (RM-NFR-02: only the fields the report may show) ----------
-
-    private GoalInfo goal(Goal goal) {
-        return new GoalInfo(goal.getId(), goal.getCode(), goal.getTitle(), goal.getStatus(), goal.getPriority(),
-                orZero(goal.getProgressPercent()), goal.getTargetDate(), day(goal.getCreatedAt()));
-    }
-
-    private static StepInfo step(VisionStep step) {
-        return new StepInfo(step.getId(), step.getTitle(), step.getStatus(), step.getPriority(), orZero(step.getProgressPercent()),
-                step.getTargetDate(), step.getGapKind());
-    }
-
-    private TaskInfo task(TaskItem task) {
-        return new TaskInfo(task.getId(), task.getTitle(), task.getStatus(), task.getPriority(), orZero(task.getProgressPercent()),
-                task.getDueDate(), task.getOwner(), task.getNextAction(), task.getBlockerReason(), day(task.getUpdatedAt()),
-                day(task.getCompletedAt()));
-    }
-
-    /** Title, kind, severity, status, solution and helpers only (MR-NFR-02); never conflict or criticism notes. */
     private BlockerInfo blocker(Obstacle obstacle, Loaded loaded) {
-        String context = "";
-        if (obstacle.getRelatedGoal() != null) {
-            context = obstacle.getRelatedGoal().getTitle();
-        } else if (obstacle.getRelatedDream() != null) {
-            context = obstacle.getRelatedDream().getTitle();
-        }
-        return new BlockerInfo(obstacle.getId(), obstacle.getTitle(), obstacle.getObstacleType(), obstacle.getSeverity(),
-                obstacle.getStatus(), obstacle.getSolution(), day(obstacle.getCreatedAt()), context,
-                loaded.helpersByObstacle().getOrDefault(obstacle.getId(), List.of()));
-    }
-
-    private static BigDecimal orZero(@Nullable BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
+        return PlanNodes.blocker(obstacle, loaded.helpersByObstacle().getOrDefault(obstacle.getId(), List.of()), clock.getZone());
     }
 
     /** An unplaced obstacle belongs to the scope through its dream; with all dreams, one with no dream counts too. */
@@ -626,7 +596,7 @@ public class ManagementReportService {
             health.merge(assessment.health(), 1L, Long::sum);
             GoalInfo goal = node.goal();
             long overdueTasks = node.tasks().filter(task -> ReportRules.isOverdue(task.task(), today)).count();
-            long blockedItems = node.tasks().filter(task -> task.task().status() == WorkStatus.BLOCKED).count()
+            long blockedItems = node.tasks().filter(task -> ReportRules.isBlocked(task.task())).count()
                     + node.blockers().count();
             List<HealthReason> reasons = assessment.reasons().stream()
                     .map(reason -> new HealthReason(reason.code(), reason.value(), reason.elapsed(), reason.title()))
@@ -647,9 +617,10 @@ public class ManagementReportService {
         Headline headline = new Headline(overall, healthCounts, tasks.size(),
                 tasksByStatus.get(WorkStatus.COMPLETED.name()),
                 tasks.stream().filter(task -> ReportRules.isOverdue(task, today)).count(),
-                tasksByStatus.get(WorkStatus.BLOCKED.name()),
+                tasks.stream().filter(ReportRules::isBlocked).count(),
                 blockers.size(),
-                tasks.stream().filter(task -> ReportRules.isDueSoon(task, today)).count());
+                tasks.stream().filter(task -> ReportRules.isDueSoon(task, today)).count(),
+                report.steps().filter(ReportRules::isBlocked).count());
 
         ReportPeriod period = report.period();
         PeriodFigures figures = report.periodFigures();
@@ -680,10 +651,10 @@ public class ManagementReportService {
         LocalDate today = report.asOf();
         List<AttentionItem> items = new ArrayList<>();
         addCriticalBlockers(report, items);
-        addTasks(report, items, "BLOCKED_TASK", task -> task.status() == WorkStatus.BLOCKED);
-        addTasks(report, items, "OVERDUE_URGENT", task -> task.status() != WorkStatus.BLOCKED && ReportRules.isOverdue(task, today)
+        addTasks(report, items, "BLOCKED_TASK", ReportRules::isBlocked);
+        addTasks(report, items, "OVERDUE_URGENT", task -> !ReportRules.isBlocked(task) && ReportRules.isOverdue(task, today)
                 && (task.priority() == Priority.HIGH || task.priority() == Priority.CRITICAL));
-        addTasks(report, items, "OVERDUE", task -> task.status() != WorkStatus.BLOCKED && ReportRules.isOverdue(task, today)
+        addTasks(report, items, "OVERDUE", task -> !ReportRules.isBlocked(task) && ReportRules.isOverdue(task, today)
                 && task.priority() != Priority.HIGH && task.priority() != Priority.CRITICAL);
         for (GoalNode goal : report.goals()) {
             if (ReportRules.health(goal, today) == Health.DONE_OPEN_WORK) {
@@ -702,10 +673,10 @@ public class ManagementReportService {
         for (GoalNode goal : report.goals()) {
             for (StepNode step : goal.steps()) {
                 String where = goal.goal().title() + " › " + step.step().title();
-                step.blockers().stream().filter(obstacle -> obstacle.severity() == Severity.CRITICAL)
+                step.blockers().stream().filter(ReportRules::isCritical)
                         .forEach(obstacle -> items.add(item("CRITICAL_BLOCKER", "OBSTACLE", obstacle.id(), obstacle.title(), where, step, goal)));
                 for (TaskNode task : step.tasks()) {
-                    task.blockers().stream().filter(obstacle -> obstacle.severity() == Severity.CRITICAL)
+                    task.blockers().stream().filter(ReportRules::isCritical)
                             .forEach(obstacle -> items.add(item("CRITICAL_BLOCKER", "OBSTACLE", obstacle.id(),
                                     obstacle.title(), where + " › " + task.task().title(), step, goal)));
                 }

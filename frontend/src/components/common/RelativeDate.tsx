@@ -10,7 +10,7 @@ function daysFromToday(iso: string): number {
 }
 
 function shortDate(iso: string): string {
-  return formatDate(new Date(`${iso}T00:00:00`), { year: true });
+  return formatDate(new Date(`${iso}T00:00:00`));
 }
 
 /**

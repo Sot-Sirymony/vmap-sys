@@ -35,7 +35,7 @@ function FullWords({ x = 0, y = 0, width = 0, value, style }: LabelShape & { sty
 export default function WeekChart({ weeks, hoursPerWeek }: Readonly<{ weeks: LoadWeek[]; hoursPerWeek?: number | null }>) {
   const theme = useChartTheme();
   const data = weeks.map((week) => ({
-    label: formatDate(new Date(`${week.weekStart}T00:00:00`)), saved: Number(week.saved), draft: Number(week.draft),
+    label: formatDate(new Date(`${week.weekStart}T00:00:00`), { year: false }), saved: Number(week.saved), draft: Number(week.draft),
     full: week.full ? tr('Too full') : '',
   }));
   const most = Math.max(hoursPerWeek ?? 0, ...data.map((week) => week.saved + week.draft));

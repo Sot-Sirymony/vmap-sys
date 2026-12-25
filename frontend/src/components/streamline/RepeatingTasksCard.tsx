@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { listTaskRepeatRules, updateTaskRepeatRule } from '../../api/streamlineApi';
 import { surface } from '../../design/surface';
 import { tr } from '../../i18n/translate';
+import { shortDate } from '../../i18n/formatDate';
 import type { RepeatCadence, StreamlineRepeatRule } from '../../types/streamline';
 import { Button } from '../common/Button';
 import { CADENCE_LABELS } from './streamlineLabels';
@@ -51,7 +52,7 @@ export function RepeatingTasksCard({ token }: { token: string }) {
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body1" sx={{ fontWeight: 600 }}>{rule.title}</Typography>
               <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>
-                {rule.active ? tr('Next due {date}', { date: new Date(rule.nextDue).toLocaleDateString() }) : tr('Stopped')}
+                {rule.active ? tr('Next due {date}', { date: shortDate(rule.nextDue) }) : tr('Stopped')}
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>

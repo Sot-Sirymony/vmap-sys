@@ -141,7 +141,7 @@ export function SlippingStepsCard({ token }: { token: string | null }) {
                     {idea.newDate && (
                       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                         <Typography variant="body2">
-                          {tr('New date: {date}', { date: formatDate(new Date(`${idea.newDate}T00:00:00`), { year: true }) })}
+                          {tr('New date: {date}', { date: formatDate(new Date(`${idea.newDate}T00:00:00`)) })}
                         </Typography>
                         <Button variant="secondary" disabled={busyId !== null} onClick={() => void applyDate(step, idea.newDate as string)}>
                           {tr('Use this date')}

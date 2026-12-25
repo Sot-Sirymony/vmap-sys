@@ -41,7 +41,7 @@ type Props = {
 };
 
 const chainOf = (key: ChainScoreKey) => CHAINS.find((chain) => chain.key === key);
-const dayText = (date: string) => formatDate(new Date(`${date.slice(0, 10)}T00:00:00`), { year: true });
+const dayText = (date: string) => formatDate(new Date(`${date.slice(0, 10)}T00:00:00`));
 const SCALE = [1, 2, 3, 4, 5];
 
 /**

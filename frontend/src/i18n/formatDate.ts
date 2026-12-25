@@ -3,7 +3,10 @@ import { currentLanguage } from './translate';
 const KM_WEEKDAYS = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
 
-/** `weekday: 'short'` gives "Fri, Dec 20" (V49, FR-49-11). */
+/**
+ * `weekday: 'short'` gives "Fri, Dec 20" (V49, FR-49-11).
+ * V102 (FR-102-25): without `year` the year shows only when it is not the present one; `year: true` always shows it, `false` never.
+ */
 type DateParts = { weekday?: boolean | 'short'; year?: boolean };
 
 /**
@@ -11,7 +14,7 @@ type DateParts = { weekday?: boolean | 'short'; year?: boolean };
  * date names (Chrome falls back to English), so Khmer is built here instead
  * of relying on toLocaleDateString('km-KH').
  */
-export function formatDate(date: Date, { weekday = false, year = false }: DateParts = {}) {
+export function formatDate(date: Date, { weekday = false, year = date.getFullYear() !== new Date().getFullYear() }: DateParts = {}) {
   if (currentLanguage() === 'km') {
     const parts = [`${date.getDate()}`, KM_MONTHS[date.getMonth()]];
     if (year) {
@@ -28,6 +31,11 @@ export function formatDate(date: Date, { weekday = false, year = false }: DatePa
     ...(weekday ? { weekday: 'long' } : {}),
     ...(year ? { year: 'numeric' } : {}),
   });
+}
+
+/** V102 (FR-102-25): the short form from an ISO date or time, "2026-12-20" or "2026-12-20T08:00:00Z". */
+export function shortDate(iso: string) {
+  return formatDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
 }
 
 /** V31 v1 step 3: a month and year, such as "Apr 2027" or "មេសា 2027". */

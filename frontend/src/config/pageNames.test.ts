@@ -8,8 +8,8 @@ import { browserName, pageFor, pageKey, pageNames, shortTitle } from './pageName
 /** Every path in App.tsx. */
 const ROUTES = [...readFileSync(resolve(__dirname, '../App.tsx'), 'utf8').matchAll(/<Route\s[^>]*?path="([^"]+)"/g)].map((match) => match[1]);
 
-/** Only a link that sends on to /helpers?category=…: it shares the name of that page. */
-const SENDS_ON = ['/helpers/:category'];
+/** Only links that send on, to /helpers?category=… and to / (V102): they share the name of that page. */
+const SENDS_ON = ['/helpers/:category', '/dashboard'];
 
 const PRIVATE_PAGES = [
   '/partners/5', '/coach/participants/5', '/coach/participants/5/reports/6', '/coach/participants/5/streamline/6', '/journal',
