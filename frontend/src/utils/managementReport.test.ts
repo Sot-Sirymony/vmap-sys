@@ -4,13 +4,13 @@ import { customPeriodProblem, healthReasonText, periodLabel } from './management
 describe('managementReport helpers (V19 RM-FR-01, RM-FR-06)', () => {
   it('puts every health reason into words', () => {
     expect(healthReasonText({ code: 'COMPLETED' })).toBe('Completed');
-    expect(healthReasonText({ code: 'COMPLETED_OPEN_WORK', value: 2 })).toBe('Completed, but 2 task(s) are still open');
-    expect(healthReasonText({ code: 'GOAL_OVERDUE', value: 3 })).toBe('Target date passed 3 day(s) ago');
-    expect(healthReasonText({ code: 'BLOCKED_TASKS', value: 1 })).toBe('1 blocked task(s)');
+    expect(healthReasonText({ code: 'COMPLETED_OPEN_WORK', value: 2 })).toBe('Completed, but 2 tasks are still open');
+    expect(healthReasonText({ code: 'GOAL_OVERDUE', value: 3 })).toBe('Target date passed 3 days ago');
+    expect(healthReasonText({ code: 'BLOCKED_TASKS', value: 1 })).toBe('1 blocked task');
     expect(healthReasonText({ code: 'CRITICAL_BLOCKER', value: 1, title: 'No budget' })).toBe('Critical blocker: No budget');
     expect(healthReasonText({ code: 'CRITICAL_BLOCKER', value: 3, title: 'No budget' })).toBe('Critical blocker: No budget and 2 more');
-    expect(healthReasonText({ code: 'OVERDUE_WORK', value: 2 })).toBe('2 overdue task(s) or step(s)');
-    expect(healthReasonText({ code: 'OPEN_BLOCKERS', value: 1 })).toBe('1 open blocker(s)');
+    expect(healthReasonText({ code: 'OVERDUE_WORK', value: 2 })).toBe('2 overdue tasks or steps');
+    expect(healthReasonText({ code: 'OPEN_BLOCKERS', value: 1 })).toBe('1 open blocker');
     expect(healthReasonText({ code: 'BEHIND_SCHEDULE', value: 25, elapsed: 70 })).toBe('Progress 25% with 70% of the time gone');
     expect(healthReasonText({ code: 'ON_TRACK' })).toBe('No overdue work or open blockers');
     // A code from a newer server is shown as it is, never dropped.

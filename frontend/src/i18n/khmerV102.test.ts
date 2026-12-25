@@ -10,6 +10,12 @@ const CHANGED = [
   'utils/plural.ts',
   'context/ArchiveContext.tsx',
   'components/common/ArchivedBelowNotice.tsx',
+  'components/common/MissingRecord.tsx',
+  'components/dashboard/BlockedDialog.tsx',
+  'components/dashboard/WhatIsThis.tsx',
+  'components/dashboard/planSignals.ts',
+  'components/dashboard/AttentionPanel.tsx',
+  'pages/NotFoundPage.tsx',
 ];
 
 /** Chosen by a count or a kind, so not written inside tr(). */

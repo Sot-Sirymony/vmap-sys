@@ -54,7 +54,7 @@ class ReportBriefingFlowTests {
         JsonNode english = read(mockMvc.perform(get("/api/reports/management").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));
         assertThat(english.get("executiveSummary")).extracting(JsonNode::asString).containsExactly(
-                "0 goal(s) on track, 1 at risk, 0 off track, 0 done.", "1 task(s) overdue.", "Nothing needs a decision right now.");
+                "0 goals on track, 1 at risk, 0 off track, 0 done.", "1 task overdue.", "Nothing needs a decision right now.");
 
         JsonNode khmer = read(mockMvc.perform(get("/api/reports/management?language=km").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()));

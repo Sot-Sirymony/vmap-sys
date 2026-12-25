@@ -19,6 +19,7 @@ import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Copies;
+import com.visionmapping.util.Plurals;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -140,7 +141,7 @@ public class ConnectorAccessService {
         int ended = grants.revokeAllForUser(userId, fit(reason), now);
         if (ended > 0) {
             securityEvents.recordFor(userId, SecurityEventType.CONNECTOR_DISCONNECTED, SecurityOutcome.SUCCESS,
-                    ended + " connected app(s): " + fit(reason));
+                    Plurals.count(ended, "connected app", "connected apps") + ": " + fit(reason));
         }
         return ended;
     }

@@ -29,19 +29,20 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { tr } from '../i18n/translate';
+import { shortDate } from '../i18n/formatDate';
 import type { AdminUserFilter, AdminUserPage, AdminUserSummary, RoleInfo } from '../types/admin';
 import { can } from '../utils/permissions';
 import { PageSection } from './PageSection';
 
 const PAGE_SIZES = [10, 25, 50, 100];
 
-function shortDate(iso?: string | null) {
-  return iso ? new Date(iso).toLocaleDateString() : '—';
+function dateOrDash(iso?: string | null) {
+  return iso ? shortDate(iso) : '—';
 }
 
 function twoFactorLabel(user: AdminUserSummary) {
   if (user.twoFactor === 'ON') return tr('On');
-  if (user.twoFactor === 'DUE') return tr('Due by {date}', { date: shortDate(user.twoFactorDueAt) });
+  if (user.twoFactor === 'DUE') return tr('Due by {date}', { date: dateOrDash(user.twoFactorDueAt) });
   return tr('Off');
 }
 
@@ -213,8 +214,8 @@ export function UsersPage() {
                       </TableCell>
                       <TableCell>{item.cohortName ?? '—'}</TableCell>
                       <TableCell>{twoFactorLabel(item)}</TableCell>
-                      <TableCell>{shortDate(item.joinedAt)}</TableCell>
-                      <TableCell>{item.lastSignInAt ? shortDate(item.lastSignInAt) : tr('Never')}</TableCell>
+                      <TableCell>{dateOrDash(item.joinedAt)}</TableCell>
+                      <TableCell>{item.lastSignInAt ? dateOrDash(item.lastSignInAt) : tr('Never')}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

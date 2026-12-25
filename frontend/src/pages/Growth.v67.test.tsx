@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dailyPlanApi from '../api/dailyPlanApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
@@ -39,8 +39,14 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
+  // Eight in the morning of the log's day, so Reflect does not open by itself (D-101-4).
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-28T08:00:00Z') });
   resetHideWisdom();
   vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: false });
   vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 3, name: 'Health' })]);

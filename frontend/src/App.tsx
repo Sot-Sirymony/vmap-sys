@@ -104,6 +104,7 @@ const SetbacksPage = lazyPart(() => import('./pages/SetbacksPage').then((m) => (
 const CriticismLogPage = lazyPart(() => import('./pages/CriticismLogPage').then((m) => ({ default: m.CriticismLogPage })));
 const CharacterLogPage = lazyPart(() => import('./pages/CharacterLogPage').then((m) => ({ default: m.CharacterLogPage })));
 const RelationshipLogPage = lazyPart(() => import('./pages/RelationshipLogPage').then((m) => ({ default: m.RelationshipLogPage })));
+const NotFoundPage = lazyPart(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const BuildMyPlanPage = lazyPart(() => import('./pages/BuildMyPlanPage').then((m) => ({ default: m.BuildMyPlanPage })));
 
 /** V100 (FR-100-16): fetched in advance once a signed-in person's first page is there. */
@@ -248,9 +249,11 @@ export function App() {
             <Route path="/coach/participants/:userId/streamline/:reviewId" element={<StreamlineReviewPage coach />} />
             <Route path="/settings/account" element={<AccountSettingsPage />} />
             <Route path="/settings/security" element={<SecuritySettingsPage />} />
+            {/* V102 (FR-102-22): the Dashboard's own name leads to it; any other unknown address says so. */}
+            <Route path="/dashboard" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
     </PageErrorBoundary>

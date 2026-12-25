@@ -278,7 +278,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       selectedIds={selectedIds}
       onSelectionChange={setSelectedIds}
       items={shown ?? []}
-      entityLabel={tr('helper(s)')}
+      entityLabel={tr('helpers')} singularLabel={tr('helper')}
       onArchive={(ids) => runMany(ids, (id) => archiveHelper(token ?? '', id), (count) => tr('{count} helper(s) archived.', { count }))}
       onRestore={(ids) => runMany(ids, (id) => restoreHelper(token ?? '', id), (count) => tr('{count} helper(s) restored.', { count }))}
       onDeletePermanently={(ids) => runMany(ids, (id) => permanentlyDeleteHelper(token ?? '', id),

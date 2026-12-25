@@ -510,7 +510,7 @@ export function CommunicationBuilderPage() {
                 selectedIds={selectedIds}
                 onSelectionChange={setSelectedIds}
                 items={crud.items}
-                entityLabel={tr('message(s)')}
+                entityLabel={tr('messages')} singularLabel={tr('message')}
                 onArchive={crud.archiveMany}
                 onRestore={crud.restoreMany}
                 onDeletePermanently={crud.permanentlyDeleteMany}

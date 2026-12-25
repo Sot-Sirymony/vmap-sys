@@ -32,7 +32,7 @@ const TEXT: Record<AddKind, { link: string; title: string; owner: string; date: 
   },
 };
 
-const dateText = (date: string) => formatDate(new Date(`${date}T00:00:00`), { year: true });
+const dateText = (date: string) => formatDate(new Date(`${date}T00:00:00`));
 
 /**
  * FR-47-09: the place to add a child, at the end of its parent's children. It

@@ -1,3 +1,4 @@
+import { shortDate } from '../../i18n/formatDate';
 import { Link } from 'react-router';
 import Box from '@mui/material/Box';
 import { Check, ChevronRight, Flag } from 'lucide-react';
@@ -82,7 +83,7 @@ export function dueLabel(dueDate: string | null | undefined, today: string): { t
   if (days < 7) {
     return { text: new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date), tone: 'soon' };
   }
-  return { text: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(date), tone: 'later' };
+  return { text: shortDate(dueDate), tone: 'later' };
 }
 
 const DUE_STYLE: Record<DueTone, { color: string; fontWeight: number }> = {

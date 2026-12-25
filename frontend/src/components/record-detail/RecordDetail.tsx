@@ -39,6 +39,7 @@ import { archiveQuestion, PLAN_KIND } from '../../utils/archiveTexts';
 import { ArchivedBelowNotice } from '../common/ArchivedBelowNotice';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { MissingRecord } from '../common/MissingRecord';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
 import { Lozenge } from '../common/Lozenge';
@@ -107,7 +108,7 @@ function relativeInstant(iso?: string): string {
   if (hours < 24) return hours === 1 ? tr('1 hour ago') : tr('{count} hours ago', { count: hours });
   const days = Math.round(hours / 24);
   if (days < 30) return days === 1 ? tr('1 day ago') : tr('{count} days ago', { count: days });
-  return formatDate(new Date(iso), { year: true });
+  return formatDate(new Date(iso));
 }
 
 function exactTime(iso: string): string {
@@ -383,8 +384,9 @@ export function RecordDetail({
   if (!record) {
     return (
       <div className="record-detail record-detail--message">
-        <ErrorMessage message={tr('This record was not found. It may belong to someone else or have been deleted.')} />
-        {onClose && <Button type="button" variant="secondary" onClick={onClose}>{tr('Close')}</Button>}
+        <MissingRecord kind={kind}>
+          {onClose && <Button type="button" variant="secondary" onClick={onClose}>{tr('Close')}</Button>}
+        </MissingRecord>
       </div>
     );
   }
@@ -953,7 +955,7 @@ export function RecordDetail({
 
           {(timestamps.createdAt || timestamps.updatedAt) && (
             <p className="record-audit">
-              {timestamps.createdAt && <span title={exactTime(timestamps.createdAt)}>{tr('Created {date}', { date: formatDate(new Date(timestamps.createdAt), { year: true }) })}</span>}
+              {timestamps.createdAt && <span title={exactTime(timestamps.createdAt)}>{tr('Created {date}', { date: formatDate(new Date(timestamps.createdAt)) })}</span>}
               {timestamps.createdAt && timestamps.updatedAt && ' · '}
               {timestamps.updatedAt && <span title={exactTime(timestamps.updatedAt)}>{tr('Updated {when}', { when: relativeInstant(timestamps.updatedAt) })}</span>}
             </p>

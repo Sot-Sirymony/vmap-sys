@@ -68,11 +68,11 @@ describe('RowActionsMenu', () => {
 
   it('shows what else an archive would take with it, and keeps the record when cancelled', async () => {
     const onArchive = vi.fn();
-    const impact = vi.fn().mockResolvedValue('Archiving "Career" also archives 2 dream(s).');
+    const impact = vi.fn().mockResolvedValue('Archiving "Career" also archives 2 dreams.');
     render(<RowActionsMenu onEdit={vi.fn()} onArchive={onArchive} confirmArchive={impact} />);
     await userEvent.click(screen.getByRole('button', { name: 'Row actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText('Archiving "Career" also archives 2 dream(s).')).toBeInTheDocument();
+    expect(await screen.findByText('Archiving "Career" also archives 2 dreams.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onArchive).not.toHaveBeenCalled();
   });

@@ -226,7 +226,7 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
               {adding.kind === 'task' && !endDate && (
                 <span className="field-hint">
                   {fallback
-                    ? tr(DUE_WITH[fallback.parent], { date: formatDate(new Date(`${fallback.date}T00:00:00`), { year: true }) })
+                    ? tr(DUE_WITH[fallback.parent], { date: formatDate(new Date(`${fallback.date}T00:00:00`)) })
                     : tr('Its step, goal and dream have no date, so choose a due date.')}
                 </span>
               )}

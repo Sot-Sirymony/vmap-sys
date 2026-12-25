@@ -58,6 +58,7 @@ import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { ICON_SIZE } from '../design/sizes';
+import { countOf } from '../utils/plural';
 
 export function DreamsPage() {
   const { token } = useAuth();
@@ -588,7 +589,7 @@ export function DreamsPage() {
                   selectedIds={selectedIds}
                   onSelectionChange={setSelectedIds}
                   items={crud.items}
-                  entityLabel={tr('dream(s)')}
+                  entityLabel={tr('dreams')} singularLabel={tr('dream')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
                   restoreDirectly
@@ -629,7 +630,7 @@ export function DreamsPage() {
                 )}
                 {dream.title}
               </strong>
-              <p><RecordCode code={dream.code} /> · {goalCounts.get(dream.id) ?? 0} goal(s){dream.targetDate ? <> {tr('· Target')} <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)}{dream.targetDate ? <> {tr('· Target')} <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} /></> : ''}</p>
               <div className="inline-meta">
                 <PriorityBadge priority={dream.priority} />
                 {dream.letterRank && <span>Rank {dream.letterRank}</span>}
