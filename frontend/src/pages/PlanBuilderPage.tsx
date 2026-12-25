@@ -222,7 +222,9 @@ export function PlanBuilderPage() {
   // V99 (AC-99-07): one save at a time. Two first saves at once were both a new draft, and the second was refused.
   const lastSave = useRef<Promise<unknown>>(Promise.resolve());
   const sendDraft = useCallback(() => {
-    const sending = lastSave.current.then(() => savePlanDraft(token ?? '', id, latest.current.stage, latest.current.content));
+    // Taken now: by the time an earlier save is done, the page may show another dream.
+    const { stage: atStage, content: atContent } = latest.current;
+    const sending = lastSave.current.then(() => savePlanDraft(token ?? '', id, atStage, atContent));
     lastSave.current = sending.catch(() => undefined);
     return sending;
   }, [token, id]);
