@@ -250,6 +250,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "goalApi.archiveGoal(token, id, reason) -> POST /goals/11/archive [auth] {"reason":"text"}",
   "goalApi.clearGoalCustomProgress(token, id) -> DELETE /goals/11/progress [auth]",
   "goalApi.createGoal(token, request) -> POST /goals [auth] {"sample":"value"}",
+  "goalApi.getGoal(token, id) -> GET /goals/11 [auth]",
   "goalApi.getGoalArchiveImpact(token, id) -> GET /goals/11/archive-impact [auth]",
   "goalApi.goalHasLinkedPartner(token, id) -> GET /goals/11/has-linked-partner [auth]",
   "goalApi.listGoals(token, includeArchived) -> GET /goals?includeArchived=true [auth]",
