@@ -2159,6 +2159,14 @@ that other people use.
 
 **Today's top 3** on Tasks is one line. Press **Score today** to score your three tasks.
 
+**Unsaved text is kept.** You closed a form by accident, or the page reloaded? Open the same form again. It says "You have text here
+that was not saved." Press **Restore what you typed** to go on, or **Discard** to remove it.
+
+- It works for new and saved vision areas, dreams, goals, steps, tasks, obstacles, people, resources and messages.
+- The text belongs to that form and that record, and stays in this browser tab only. It goes when you save, discard, sign out or
+  close the tab.
+- Your private notes about a conflict, passwords, codes and settings are never kept this way.
+
 ## When a page cannot be opened, and new versions (V100)
 
 VMS no longer turns white when something goes wrong. The menu stays, and the place of the page says what happened.

@@ -7,12 +7,14 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { createDream } from '../../api/dreamApi';
 import { createGoal } from '../../api/goalApi';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import type { Dream, DreamType, Priority, VisionArea } from '../../types/vision';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
@@ -62,9 +64,25 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
     }
   }, [visionAreas, visionAreaId]);
 
+  const draft = useFormDraft({
+    name: 'dream-guide', id: null, open: createdDream === null,
+    values: { visionAreaId, title, dreamType, whyImportant, successDefinition, targetDate, priority },
+    onRestore: (kept) => {
+      setVisionAreaId(kept.visionAreaId);
+      setTitle(kept.title);
+      setDreamType(kept.dreamType);
+      setWhyImportant(kept.whyImportant);
+      setSuccessDefinition(kept.successDefinition);
+      setTargetDate(kept.targetDate);
+      setPriority(kept.priority);
+    },
+    counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
+  });
+
   async function handleCreateDream() {
     setSaving(true);
     setError('');
+    const forgetDraft = draft.saving();
     try {
       const dream = await createDream(token, {
         visionAreaId: Number(visionAreaId),
@@ -79,6 +97,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
       });
+      forgetDraft();
       setCreatedDream(dream);
       setStep(3);
     } catch (saveError) {
@@ -138,6 +157,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
 
   return (
     <Modal title={stepTitles[step]} onClose={handleClose}>
+      {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
       {step < 3 && <p className="wizard-progress">Step {step + 1} of 3</p>}
 
       {step === 0 && (

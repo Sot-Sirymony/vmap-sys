@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
@@ -16,6 +16,9 @@ import { Field } from '../common/Field';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { useDialogAction } from '../../hooks/useDialogAction';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { useFormValues } from '../../hooks/useFormValues';
+import { dreamFormValues } from '../forms/DreamFormFields';
 import { tr } from '../../i18n/translate';
 
 const DREAM_STATUSES: { value: DreamStatus; label: string }[] = [
@@ -49,21 +52,7 @@ type Props = {
  */
 export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved }: Readonly<Props>) {
   const form = useDialogAction();
-  const [dreamTitle, setDreamTitle] = useState(dream.title);
-  const [dreamDescription, setDreamDescription] = useState(dream.description ?? '');
-  const [dreamWhyImportant, setDreamWhyImportant] = useState(dream.whyImportant ?? '');
-  const [dreamSuccessDefinition, setDreamSuccessDefinition] = useState(dream.successDefinition ?? '');
-  const [dreamTypeField, setDreamTypeField] = useState<DreamType>(dream.dreamType);
-  const [dreamPriority, setDreamPriority] = useState<Priority>(dream.priority);
-  const [dreamLetterRank, setDreamLetterRank] = useState(dream.letterRank ?? '');
-  const [dreamTargetDate, setDreamTargetDate] = useState(dream.targetDate ?? '');
-  // V72.1 (FR-72.1-35): optional start date.
-  const [dreamStartDate, setDreamStartDate] = useState(dream.startDate ?? '');
-  const [dreamStatusField, setDreamStatusField] = useState<DreamStatus>(initialStatus ?? dream.status);
-  const [dreamMoonshot, setDreamMoonshot] = useState(dream.moonshot);
-  const [dreamMoonshotVision, setDreamMoonshotVision] = useState(dream.moonshotVision ?? '');
-  const [dreamImageUrl, setDreamImageUrl] = useState(dream.imageUrl ?? '');
-  const [dreamScheduleMode, setDreamScheduleMode] = useState<ScheduleMode>(dream.scheduleMode);
+  const { values, change, replace } = useFormValues({ ...dreamFormValues(dream), status: initialStatus ?? dream.status });
   const [dreamDecisionAnswers, setDreamDecisionAnswers] = useState<Record<DecisionChecklistKey, boolean | null>>(() => ({
     decisionSkippedResearch: dream.decisionSkippedResearch ?? null,
     decisionAssumedNoChange: dream.decisionAssumedNoChange ?? null,
@@ -81,29 +70,39 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
   // FR-55.1: same gate as DreamsPage's flat form — Gate B (two linked
   // counselors) isn't checked here; the backend enforces the real either/or rule.
   const showDreamDecisionChecklist = !dreamDecisionGateClearedAt
-    && dreamMoonshot
-    && (dreamPriority === 'HIGH' || dreamPriority === 'CRITICAL')
-    && dreamStatusField === 'ACTIVE';
+    && values.moonshot
+    && (values.priority === 'HIGH' || values.priority === 'CRITICAL')
+    && values.status === 'ACTIVE';
+
+  // The same draft as on the Dreams page: it is the same form for the same dream.
+  const draft = useFormDraft({
+    name: 'dream', id: dream.id, open: true,
+    values: useMemo(() => ({ ...values, decisionAnswers: dreamDecisionAnswers }), [values, dreamDecisionAnswers]),
+    onRestore: ({ decisionAnswers, ...fields }) => {
+      replace(fields);
+      setDreamDecisionAnswers(decisionAnswers);
+    },
+  });
 
   async function submitDreamEdit(event: FormEvent) {
     event.preventDefault();
     return form.run(async () => {
       const request: DreamRequest = {
         visionAreaId: dream.visionAreaId,
-        title: dreamTitle,
-        description: dreamDescription,
-        whyImportant: dreamWhyImportant,
-        successDefinition: dreamSuccessDefinition,
-        dreamType: dreamTypeField,
-        priority: dreamPriority,
-        letterRank: dreamLetterRank || undefined,
-        startDate: dreamStartDate || null,
-        targetDate: dreamTargetDate || undefined,
-        status: dreamStatusField,
-        moonshot: dreamMoonshot,
-        moonshotVision: dreamMoonshot ? dreamMoonshotVision : undefined,
-        imageUrl: dreamImageUrl.trim() || undefined,
-        scheduleMode: dreamScheduleMode,
+        title: values.title,
+        description: values.description,
+        whyImportant: values.whyImportant,
+        successDefinition: values.successDefinition,
+        dreamType: values.dreamType,
+        priority: values.priority,
+        letterRank: values.letterRank || undefined,
+        startDate: values.startDate || null,
+        targetDate: values.targetDate || undefined,
+        status: values.status,
+        moonshot: values.moonshot,
+        moonshotVision: values.moonshot ? values.moonshotVision : undefined,
+        imageUrl: values.imageUrl.trim() || undefined,
+        scheduleMode: values.scheduleMode,
         decisionSkippedResearch: dreamDecisionAnswers.decisionSkippedResearch ?? undefined,
         decisionAssumedNoChange: dreamDecisionAnswers.decisionAssumedNoChange ?? undefined,
         decisionTrustedUnverifiedClaim: dreamDecisionAnswers.decisionTrustedUnverifiedClaim ?? undefined,
@@ -127,15 +126,16 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       form={form}
       onSubmit={submitDreamEdit}
       onCancelEdit={() => { form.close(); onClose(); }}
+      draft={draft}
     >
       <Field name="title">
         {tr('Title')}
-        <Input value={dreamTitle} onChange={(event) => setDreamTitle(event.target.value)} required autoFocus />
+        <Input value={values.title} onChange={(event) => change({ title: event.target.value })} required autoFocus />
       </Field>
       <Field name="dreamType">
         {tr('Type')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Type') }} value={dreamTypeField} onChange={(event) => setDreamTypeField(event.target.value as DreamType)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Type') }} value={values.dreamType} onChange={(event) => change({ dreamType: event.target.value as DreamType })}>
             <MenuItem value="SHORT_TERM">{tr('Short Term')}</MenuItem>
             <MenuItem value="LONG_TERM">{tr('Long Term')}</MenuItem>
             <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
@@ -144,17 +144,17 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       </Field>
       <Field name="startDate">
         {tr('Start Date (optional)')}
-        <Input type="date" value={dreamStartDate} max={dreamTargetDate || undefined}
-          onChange={(event) => setDreamStartDate(event.target.value)} />
+        <Input type="date" value={values.startDate} max={values.targetDate || undefined}
+          onChange={(event) => change({ startDate: event.target.value })} />
       </Field>
       <Field name="targetDate">
         {tr('Target Date (optional)')}
-        <Input type="date" value={dreamTargetDate} onChange={(event) => setDreamTargetDate(event.target.value)} />
+        <Input type="date" value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
       </Field>
       <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={dreamPriority} onChange={(event) => setDreamPriority(event.target.value as Priority)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={values.priority} onChange={(event) => change({ priority: event.target.value as Priority })}>
             {PRIORITY_OPTIONS.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
           </Select>
         </FormControl>
@@ -162,8 +162,8 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       <Field name="letterRank">
         {tr('Rank within this area')}
         <Input
-          value={dreamLetterRank}
-          onChange={(event) => setDreamLetterRank(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))}
+          value={values.letterRank}
+          onChange={(event) => change({ letterRank: event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, '') })}
           placeholder={tr('e.g. A')}
           maxLength={1}
         />
@@ -171,31 +171,31 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={dreamStatusField} onChange={(event) => setDreamStatusField(event.target.value as DreamStatus)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={values.status} onChange={(event) => change({ status: event.target.value as DreamStatus })}>
             {DREAM_STATUSES.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
           </Select>
         </FormControl>
       </Field>
       <label className="field-full">
         <span className="inline-meta">
-          <Checkbox checked={dreamMoonshot} onChange={(event) => setDreamMoonshot(event.target.checked)} />
+          <Checkbox checked={values.moonshot} onChange={(event) => change({ moonshot: event.target.checked })} />
           {tr('Moonshot dream')}
         </span>
       </label>
-      {dreamMoonshot && (
+      {values.moonshot && (
         <Field name="moonshotVision" className="field-full">
           {tr('Moonshot vision')}
-          <Textarea value={dreamMoonshotVision} onChange={(event) => setDreamMoonshotVision(event.target.value)} />
+          <Textarea value={values.moonshotVision} onChange={(event) => change({ moonshotVision: event.target.value })} />
         </Field>
       )}
       <Field name="imageUrl" className="field-full">
         Visual anchor (image link)
-        <Input type="url" value={dreamImageUrl} onChange={(event) => setDreamImageUrl(event.target.value)} placeholder="https://..." />
+        <Input type="url" value={values.imageUrl} onChange={(event) => change({ imageUrl: event.target.value })} placeholder="https://..." />
       </Field>
       <Field name="scheduleMode" className="field-full">
         {tr('Target date scheduling')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Target date scheduling') }} value={dreamScheduleMode} onChange={(event) => setDreamScheduleMode(event.target.value as ScheduleMode)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Target date scheduling') }} value={values.scheduleMode} onChange={(event) => change({ scheduleMode: event.target.value as ScheduleMode })}>
             <MenuItem value="BOTTOM_UP">{scheduleModeLabels.BOTTOM_UP}</MenuItem>
             <MenuItem value="TOP_DOWN_FIXED">{scheduleModeLabels.TOP_DOWN_FIXED}</MenuItem>
           </Select>
@@ -235,18 +235,18 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
         </div>
       )}
       {/* V17 BL-FR-11, BL-FR-13: the dream is the outcome only. */}
-      <OutcomeOnlyHint level="dream" texts={[dreamTitle, dreamDescription, dreamSuccessDefinition]} recordKey={`dream-${dream.id}`} />
+      <OutcomeOnlyHint level="dream" texts={[values.title, values.description, values.successDefinition]} recordKey={`dream-${dream.id}`} />
       <Field name="whyImportant" className="field-full">
         {tr('Why Important')}
-        <Textarea value={dreamWhyImportant} onChange={(event) => setDreamWhyImportant(event.target.value)} />
+        <Textarea value={values.whyImportant} onChange={(event) => change({ whyImportant: event.target.value })} />
       </Field>
       <Field name="successDefinition" className="field-full">
         {tr('Success Definition')}
-        <Textarea value={dreamSuccessDefinition} onChange={(event) => setDreamSuccessDefinition(event.target.value)} />
+        <Textarea value={values.successDefinition} onChange={(event) => change({ successDefinition: event.target.value })} />
       </Field>
       <Field name="description" className="field-full">
         {tr('Description')}
-        <Textarea value={dreamDescription} onChange={(event) => setDreamDescription(event.target.value)} />
+        <Textarea value={values.description} onChange={(event) => change({ description: event.target.value })} />
       </Field>
     </CrudModalForm>
   );

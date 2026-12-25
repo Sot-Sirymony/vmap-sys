@@ -52,6 +52,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
 import { useFormValues } from '../hooks/useFormValues';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import type { Dream, Goal, GoalRequest, Priority, VisionArea, WorkStatus } from '../types/vision';
@@ -189,6 +190,11 @@ export function GoalsPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  const draft = useFormDraft({
+    name: 'goal', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
+    counts: ({ dreamId: _filledIn, ...typed }) => typed,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -602,6 +608,7 @@ export function GoalsPage() {
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
       </CrudModalForm>

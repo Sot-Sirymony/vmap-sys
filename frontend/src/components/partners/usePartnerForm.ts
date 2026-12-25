@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { OfferType, Partner, PartnerMotivator, PartnerRequest, PartnerStatus, PartnerSupportType, WorkStyleArchetype } from '../../types/vision';
 import { INTEGRITY_CHECKLIST_QUESTIONS, type IntegrityFlagKey } from '../../utils/enumLabels';
 
@@ -128,8 +128,22 @@ export function usePartnerForm() {
     };
   }
 
+  /** V98 (FR-98-13): what an unfinished form keeps for this tab. */
+  const kept = useMemo(() => ({ values, supportType, offerType, status, primaryMotivator, workStyleType, integrityFlags }),
+    [values, supportType, offerType, status, primaryMotivator, workStyleType, integrityFlags]);
+
+  function restoreKept(draft: typeof kept) {
+    setValues({ ...EMPTY, ...draft.values });
+    setSupportType(draft.supportType);
+    setOfferType(draft.offerType);
+    setStatus(draft.status);
+    setPrimaryMotivator(draft.primaryMotivator);
+    setWorkStyleType(draft.workStyleType);
+    setIntegrityFlags(draft.integrityFlags);
+  }
+
   return {
-    values, set, supportType, setSupportType, offerType, setOfferType, status, setStatus, primaryMotivator, setPrimaryMotivator,
+    kept, restoreKept, values, set, supportType, setSupportType, offerType, setOfferType, status, setStatus, primaryMotivator, setPrimaryMotivator,
     workStyleType, setWorkStyleType, integrityFlags, setIntegrityFlags, showIntegrityChecklist, flagged, hasMoreAbout,
     load, reset, clearAfterSave, toRequest,
   };
