@@ -85,9 +85,7 @@ The pages were built in different versions, and each has its own way to save:
 | AI settings: change a number, choose Tasks in the menu, press Back | The old number is back, no question | No check on the page |
 | Security access: change a switch, choose Tasks in the menu, press Back | The change is gone, no question | Only closing the tab is watched (`SecurityAccessPage.tsx:119-124`) |
 | Interface text: type a new text, choose Tasks in the menu | Page left, no question | No check on the page |
-
-By the code, on Interface text a typed text also goes when the search or the language changes, because the row leaves the
-list (`InterfaceTextPage.tsx:132-141`).
+| Interface text: type a new text, search for another word, search for the first one again | The text is gone, no question | The row leaves the list, and its text with it (`InterfaceTextPage.tsx:132-141`) |
 
 VMS already has the right tool: `useUnsavedChangesPrompt` (V51) asks when a link is followed or the tab is closed. Only the
 page of a saved report uses it. V98 keeps unsaved text in the forms of the plan and leaves settings out on purpose
@@ -106,7 +104,7 @@ The same is possible for a moment on a slow connection, between choosing the lan
 code, `ModuleContentPage.tsx:49-60`, `:76-88`).
 
 Saving replaces the text. The server keeps no earlier one (`LearningModuleAdminService.updateContent`). A module has no
-"Reset to default", as Interface text has. The security log says that module text was changed, but not what it was.
+"Reset to default", as Interface text has. The security log says that module text was changed, but not what it was (read from code).
 
 ### 2.4 Saved or not? (P-3)
 
@@ -120,8 +118,8 @@ Saving replaces the text. The server keeps no earlier one (`LearningModuleAdminS
   not.
 - The page can show two bars at once, "1 unsaved change(s)" at the bottom and another inside Behaviour check, each with its
   own **Discard** and Save.
-- **AI settings** mixes both ways too: Assistant tools save at each press; the parts below wait for a button 2,500 px
-  further down.
+- **AI settings** mixes both ways too: Assistant tools save at each press; the parts below wait for a button about
+  3,200 px further down.
 
 ### 2.5 AI settings as a page (P-4)
 
@@ -147,8 +145,10 @@ Saving replaces the text. The server keeps no earlier one (`LearningModuleAdminS
 **Interface text**
 
 - 8,569 px on a computer, 9,459 px on a phone: 50 boxes, each with a solid **Save**, although DESIGN.md allows one.
-- "Showing 50 of 7943. Search to narrow the list." There is no next page. The list is in the order of the alphabet, so it
+- "Showing 50 of 7943. Search to narrow the list." There is no next page. Even a search for "Save"
+  finds 267 texts, and only 50 of them can be reached. The list is in the order of the alphabet, so it
   starts with pieces such as "or", ", day closed" and "· Due this week".
+- After Save no message appears; only the line "Default: …" and **Reset to default** show that something happened.
 - Nothing says on which page a text stands. Pieces of a sentence cannot be judged alone.
 - The only filter is **Changed only**. A Khmer editor cannot list the texts that have no Khmer yet, or that a Khmer speaker
   has not checked.
@@ -226,7 +226,7 @@ Saving replaces the text. The server keeps no earlier one (`LearningModuleAdminS
 - The stack does not change. No new library.
 - One small migration is expected for D-119-2, option A: the earlier text of a module. Its number is the next free one at
   the time of merging. Everything else needs none.
-- V83 decided that Assistant tools save at each change (FR-83-25). That stays; V119 only makes it visible.
+- Assistant tools were built in V83 to save at each change. That stays; V119 only makes it visible.
 - Existing addresses and API calls go on working. New-code coverage at least 80%.
 
 ### 5.3 Decisions for the product owner
