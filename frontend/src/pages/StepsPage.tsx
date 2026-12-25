@@ -42,6 +42,7 @@ import Chip from '@mui/material/Chip';
 import { StepPathDialog } from '../components/growth/StepPathDialog';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormValues } from '../hooks/useFormValues';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
@@ -213,6 +214,11 @@ export function StepsPage() {
       crud.setError(toFailure(error, tr('Unable to load the ideal partner profiles.'), { keepsText: false }).message);
     }
   }
+
+  const draft = useFormDraft({
+    name: 'step', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
+    counts: ({ goalId: _filledIn, ...typed }) => typed,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -584,6 +590,7 @@ export function StepsPage() {
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         <StepFormFields values={form} change={changeForm} goals={goals} />
       </CrudModalForm>

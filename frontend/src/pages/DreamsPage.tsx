@@ -52,8 +52,7 @@ import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { ICON_SIZE } from '../design/sizes';
 
 export function DreamsPage() {
@@ -167,12 +166,15 @@ export function DreamsPage() {
     && (form.priority === 'HIGH' || form.priority === 'CRITICAL')
     && form.status === 'ACTIVE';
 
-  // V71 (FR-71-18): the dream's text survives a reload in this tab, until saved or cancelled.
-  const dreamFormOpen = flatCreateOpen || crud.editingId != null;
-  const { title, description, whyImportant, successDefinition } = form;
-  const dreamDraft = useSessionDraft(dreamFormOpen ? `dream:${crud.editingId ?? 'new'}` : null,
-    useMemo(() => ({ title, description, whyImportant, successDefinition }), [title, description, whyImportant, successDefinition]),
-    (draft) => !draft.title.trim() && !draft.description.trim() && !draft.whyImportant.trim() && !draft.successDefinition.trim());
+  const draft = useFormDraft({
+    name: 'dream', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null,
+    values: useMemo(() => ({ ...form, decisionAnswers }), [form, decisionAnswers]),
+    onRestore: ({ decisionAnswers: answers, ...fields }) => {
+      setForm(fields);
+      setDecisionAnswers(answers);
+    },
+    counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -202,7 +204,6 @@ export function DreamsPage() {
       decisionDismissedDisagreeingAdvice: decisionAnswers.decisionDismissedDisagreeingAdvice ?? undefined,
     });
     if (success) {
-      dreamDraft.clear();
       // The next one starts with the same area, date and priority; the fields behind More details start again.
       setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       setDecisionAnswers(EMPTY_DECISION_ANSWERS);
@@ -231,7 +232,6 @@ export function DreamsPage() {
   }
 
   function cancelEdit() {
-    dreamDraft.clear();
     crud.cancelEdit();
     setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId }));
     setDecisionAnswers(EMPTY_DECISION_ANSWERS);
@@ -469,14 +469,6 @@ export function DreamsPage() {
 
   const formFields = (
     <>
-      {dreamDraft.offer && (
-        <DraftRestoreBar
-          onRestore={() => {
-            const draft = dreamDraft.restore();
-            if (draft) changeForm(draft);
-          }}
-          onDiscard={dreamDraft.discard} />
-      )}
       <DreamFormFields values={form} change={changeForm} visionAreas={visionAreas} editingId={crud.editingId}
         asksDecision={showDecisionChecklist} decisions={decisionAnswers} onDecisions={setDecisionAnswers} />
     </>
@@ -518,6 +510,7 @@ export function DreamsPage() {
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         {formFields}
       </CrudModalForm>

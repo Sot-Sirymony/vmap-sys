@@ -51,8 +51,7 @@ import { currentLanguage, tr } from '../i18n/translate';
 import { draftOutreach } from '../api/aiDailyApi';
 import { PitchCoachCard } from '../components/ai/PitchCoachCard';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useFormDraft } from '../hooks/useFormDraft';
 
 /** The link parameters a new message may be filled from (AH-FR-36, V38.12). */
 const LINK_FILL: [string, MessageTextField][] = [
@@ -247,24 +246,14 @@ export function CommunicationBuilderPage() {
     }
   }
 
-  // V71 (FR-71-18): the message survives a reload in this tab, until saved or cancelled.
-  const messageDraft = useSessionDraft((createOpen || crud.editingId !== null) ? `message:${crud.editingId ?? 'new'}` : null,
-    form.values, (draft) => !draft.subject.trim() && !draft.request.trim() && !draft.messageBody.trim() && !draft.purpose.trim());
-
-  function restoreMessageDraft() {
-    const draft = messageDraft.restore();
-    if (!draft) return;
-    const fields = Object.keys(draft) as MessageTextField[];
-    // Subject and body last, so the restored text is kept as written.
-    [...fields.filter((field) => field !== 'subject' && field !== 'messageBody'), 'subject' as const, 'messageBody' as const]
-      .forEach((field) => form.set(field)(draft[field] ?? ''));
-  }
+  const draft = useFormDraft({
+    name: 'message', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const success = await crud.save(form.toRequest());
     if (success) {
-      messageDraft.clear();
       setDueReload((count) => count + 1);
     }
     if (success && returnToObstacle) {
@@ -288,7 +277,6 @@ export function CommunicationBuilderPage() {
   }
 
   function cancelEdit() {
-    messageDraft.clear();
     crud.cancelEdit();
     form.reset();
     setReturnToObstacle(null);
@@ -416,8 +404,8 @@ export function CommunicationBuilderPage() {
         form={crud.form}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
-        {messageDraft.offer && <DraftRestoreBar onRestore={restoreMessageDraft} onDiscard={messageDraft.discard} />}
         <MessageFormFields
           key={crud.editingId ?? 'new'}
           form={form} token={token} editingId={crud.editingId} partners={partners} dreams={dreams} goals={goals} tasks={tasks}

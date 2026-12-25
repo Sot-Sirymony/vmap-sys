@@ -2,8 +2,11 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { FormError } from './FormError';
+import { focusFirstField } from './focusFirstField';
 import { FormErrorScope } from './formErrorScope';
 import type { DialogAction } from '../../hooks/useDialogAction';
+import type { FormDraft } from '../../hooks/useFormDraft';
+import { DraftRestoreBar } from './DraftRestoreBar';
 import { tr } from '../../i18n/translate';
 
 type CrudModalFormProps = {
@@ -35,7 +38,10 @@ type CrudModalFormProps = {
   onSubmit: (event: FormEvent) => void | Promise<boolean>;
   /** FR-70-04: called after a successful create; keptOpen is true for "Save & add another". */
   onCreated?: (keptOpen: boolean) => void;
+  /** Closes the edit form and empties the fields; also called when the create form is closed without saving. */
   onCancelEdit: () => void;
+  /** V98 (FR-98-13, FR-98-14): from `useFormDraft`; offers the text of the last time and forgets it after a save. */
+  draft?: FormDraft;
   children: ReactNode;
 };
 
@@ -68,6 +74,7 @@ export function CrudModalForm({
   onSubmit,
   onCreated,
   onCancelEdit,
+  draft,
   children,
 }: CrudModalFormProps) {
   const [creatingInternal, setCreatingInternal] = useState(false);
@@ -98,7 +105,7 @@ export function CrudModalForm({
       return;
     }
     const timer = setTimeout(() => {
-      formRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      focusFirstField(formRef.current);
     }, 80);
     return () => clearTimeout(timer);
   }, [formKey]);
@@ -125,9 +132,14 @@ export function CrudModalForm({
       return false;
     }
     submitting.current = true;
+    const forgetDraft = draft?.saving();
     try {
       const result = onSubmit(event);
-      return result instanceof Promise ? await result : true;
+      const saved = result instanceof Promise ? await result : true;
+      if (saved) {
+        forgetDraft?.();
+      }
+      return saved;
     } finally {
       submitting.current = false;
     }
@@ -135,8 +147,19 @@ export function CrudModalForm({
 
   function closeCreate() {
     form.close();
+    onCancelEdit();
     setCreating(false);
   }
+
+  /** The form starts again, so its closed sections open when the restored text fills them. */
+  function restoreDraft() {
+    draft?.restore();
+    setFormKey((key) => key + 1);
+  }
+
+  const draftBar = draft?.offered && (
+    <div className="field-full"><DraftRestoreBar onRestore={restoreDraft} onDiscard={draft.discard} /></div>
+  );
 
   async function handleCreateSubmit(event: FormEvent) {
     const keepOpen = addAnotherRef.current;
@@ -160,7 +183,8 @@ export function CrudModalForm({
             <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>
           </FormActions>
         )}>
-          <form className="form-grid" id={formId} onSubmit={(event) => void submitOnce(event)}>
+          <form className="form-grid" id={formId} key={formKey} ref={formRef} onSubmit={(event) => void submitOnce(event)}>
+            {draftBar}
             {children}
           </form>
         </Modal>
@@ -185,6 +209,7 @@ export function CrudModalForm({
             </FormActions>
           )}>
             <form className="form-grid" id={formId} key={formKey} ref={formRef} onSubmit={(event) => void handleCreateSubmit(event)}>
+              {draftBar}
               {children}
             </form>
           </Modal>

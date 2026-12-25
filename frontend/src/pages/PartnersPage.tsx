@@ -37,6 +37,7 @@ import { SUPPORT_TYPES, partnerRequestFrom, usePartnerForm } from '../components
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { useSearchParams } from 'react-router';
 import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
@@ -223,6 +224,10 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId]);
 
+  const draft = useFormDraft({
+    name: 'partner', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
+  });
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (form.showIntegrityChecklist && form.flagged && !form.values.riskOverrideNote.trim()) {
@@ -370,6 +375,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         <PartnerFormFields key={crud.editingId ?? 'new'} form={form} visionAreas={visionAreas} dreams={dreams} goals={goals} steps={steps} tasks={tasks} />
       </CrudModalForm>

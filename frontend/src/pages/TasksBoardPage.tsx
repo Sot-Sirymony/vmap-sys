@@ -45,6 +45,7 @@ import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormValues } from '../hooks/useFormValues';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useListAddress } from '../hooks/useListAddress';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
@@ -318,6 +319,11 @@ export function TasksBoardPage() {
       crud.setError(addError instanceof Error ? addError.message : tr('Unable to add task.'));
     }
   }
+
+  const draft = useFormDraft({
+    name: 'task', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
+    counts: ({ stepId: _filledIn, ...typed }) => typed,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -765,6 +771,7 @@ export function TasksBoardPage() {
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         {formFields}
       </CrudModalForm>
