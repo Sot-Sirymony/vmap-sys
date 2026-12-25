@@ -17,6 +17,38 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 101.0.0 — Know where you are, and get to work sooner (phases 2 to 4 built; Khmer review, screen reader and UAT to do)
+
+Implements [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v101.0.0.md) on the answers to D-101-1 to D-101-5 (all option A). Frontend only: no migration, no new endpoint, no
+new library.
+
+- **Phase 2, names and keyboard (FR-101-01 to FR-101-07):** every page has its own name in the browser tab, the history and
+  bookmarks: "Tasks | Vision Map". A dream, goal, step or task shows its title, cut after 60 letters. All names stand in one
+  list, `config/pageNames.ts`; a test fails when a route has no name of its own (BR-101-2). Only those four pages may use a
+  title, so partners, participants, journals, logs, reviews and reports never show one (BR-101-1).
+- **Skip to the page** is the first stop of the keyboard on every page. After a change of page the focus goes to the main
+  heading and the page starts at the top; going back returns to the same place. A filter, a search word, a tab inside a page
+  and the dream picker never move the focus.
+- **Two defects of the Daily Log (FR-101-13, FR-101-14):** a screen reader now reads the verse, not only "Verse 1", and the
+  verses use the full width of their box, at 16 px with 12 px numbers.
+- **Phase 3, Daily Log (FR-101-08 to FR-101-16):** the five steps stand in order, one open and the others one line each with
+  their state and result. A saved step closes and the next opens with the focus on its heading, never while someone types.
+  Reflect opens by itself from 5 p.m. or when the other four are done; Execute is passed over without a top 3. There is one
+  blue button. The chapter has no scroll box; its buttons stay in view. What makes a day complete and the streak did not change.
+- **Phase 4, the page of a dream (FR-101-17 to FR-101-22):** the plan starts 362 px from the top at 1,280 × 800 px (asked: at
+  most 400). Search, Needs attention, Due this week, **Filters** and **View** stand in one row; what is on shows as a chip.
+  The first visit to a dream with more than 15 tasks shows goals and steps, each step with its number of tasks and how many
+  are late or blocked. Tree help is closed at first. Map and Timeline are offered once, as tabs; old links work. The
+  "Management report" button beside the title is gone; its tab opens on the dream you are in.
+- **Not reached:** the Daily Log on opening is 2,344 px high with Proverbs 24, more than the 1,200 px asked for: it shows the
+  whole chapter without a scroll box (FR-101-13), and 34 verses of at least 44 px each are already 1,496 px. The other steps are shorter than 1,200 px.
+- Tests: `config/pageNames.test.ts`, `components/layout/PageNavigation.test.tsx`, `components/daily-log/*.test.*`,
+  `e2e/pageNamesV101.e2e.ts`, `e2e/dailyLogV101.e2e.ts`,
+  `e2e/dreamPageV101.e2e.ts`;
+  `docs/UAT_V101.md`, `docs/km-review-v101.csv`.
+
+---
+
 ## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phase 2 built and verified; Khmer review and UAT to do)
 
 Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
