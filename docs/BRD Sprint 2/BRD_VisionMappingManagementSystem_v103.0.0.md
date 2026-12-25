@@ -14,12 +14,12 @@
 > more documents were asked for at the same time: **V104** (coach and admin workspaces) and **V105** (visual consistency
 > and the settings pages). V103 does not touch their pages.
 >
-> **Checked against** `main` at `4f8e4c5f`, **by reading the code only**, frontend and server. The app was not opened in
+> **Checked against** `main` at `656531a8`, **by reading the code only**, frontend and server. The app was not opened in
 > a browser for this document and nobody was asked. Numbers of presses are counted from the code. Nothing is built yet.
 >
-> **Built since V102 was written:** V97, V98 phase 2, V99 phase 2, V100 (all phases), V101 and V102 phase 2. V100 phase 4
-> put the status in the lists of tasks, steps and goals, with Undo; **V103 leaves out what it built.** Open as pull requests
-> on 25 Dec 2026: V98 phase 3 (#90), V99 phase 3 (#89) and V102 phase 3 (#88).
+> **Built since V102 was written:** V97 to V101 (all phases) and V102 phase 2. V100 phase 4 put the status in the lists of
+> tasks, steps and goals, with Undo; **V103 leaves out what it built.** Not merged on 25 Dec 2026: V102 phase 3 (pull request
+> #88). **V102.1** (an eye icon that hides items) is answered by the product owner and not built.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v103.0.0 · **Status:** Draft for product owner review; decisions
 > D-103-1 to D-103-8 are open · **Date:** 25 Dec 2026
@@ -56,7 +56,7 @@
 V102 advised **not to write a V103** before phase 2 of V100, V101 and V102 is in use. The product owner asked for it, so it is
 written. All three are merged now. Whether people already use them is not known: the CHANGELOG still marks their acceptance
 tests (UAT) as "to do". So V103 rests on the code, not on what people said. **It should not jump the queue:** phase 2, the
-defects, comes after the three open pull requests, which change the same pages (section 9). Phases 3 and 4 should be looked
+defects, comes after V102 phase 3, which is built and waits as a pull request (section 9). Phases 3 and 4 should be looked
 at again after the short round of acceptance tests that V102 advises.
 
 ## 2. Project Background
@@ -199,7 +199,7 @@ Monday".
 
 - **Assumption:** people often change priority and dates of several tasks in one sitting, for example after a weekly
   review. This was not measured.
-- **Assumption:** the pull requests #88, #89 and #90 are merged before V103 is built. They change the same list pages.
+- **Assumption:** V102 phase 3 (#88) is merged before V103 is built.
 - How many records people select at once: `[TBC]`. The limit of 100 (FR-103-05) is a guess.
 
 ### Constraints
@@ -208,7 +208,7 @@ Monday".
 - Existing calls of the API go on working (API version 1).
 - The rules on the server decide. The browser may explain them earlier, never replace them.
 - The titles keep their room (V96, V97): the new controls must fit in the columns of today.
-- `TasksBoardPage.tsx` has 1,042 lines. The new behaviour lives in shared code.
+- `TasksBoardPage.tsx` has 1,066 lines. The new behaviour lives in shared code.
 - New-code coverage at least 80%.
 
 ### 5.3 Decisions for the product owner
@@ -218,7 +218,7 @@ All answers are open.
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
 | D-103-1 | How much of this to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 (several records, and the values in the row), without phone selection and Columns. **C.** Only phase 2, the defects P-1 to P-3. | **A**, with a stop after each phase | Open |
-| D-103-2 | When? | **A.** Phase 2 directly after the open pull requests #88 to #90; phases 3 and 4 after the round of acceptance tests that V102 advises. **B.** Everything after those tests. | **A**: phase 2 corrects defects and needs no opinion; for the rest, people should first try the new status button | Open |
+| D-103-2 | When? | **A.** Phase 2 directly after V102 phase 3 (#88); phases 3 and 4 after the round of acceptance tests that V102 advises. **B.** Everything after those tests. | **A**: phase 2 corrects defects and needs no opinion; for the rest, people should first try the new status button | Open |
 | D-103-3 | How is one field saved? | **A.** A small new server call that changes only the named fields and compares the old value; the server also does the Undo. **B.** The whole record, as today, with the Undo of V100 in the browser. | **A**: **B** keeps the refusals and the overwriting of section 2.4 and the gaps of section 2.5 | Open |
 | D-103-4 | May priority and date of a **completed** record be changed in the row? | **A.** No: they are plain text there. The drawer still allows it, and setting the status back opens them again. **B.** Yes, as for open records. | **A**: it protects finished work from a slip; corrections stay possible | Open |
 | D-103-5 | Several tasks to **Blocked**? | **A.** VMS asks once for the reason and saves it on each task that has none. **B.** Blocked is not offered for several. | **A**: one cause often stops several tasks, for example "waiting for the budget" | Open |
@@ -255,7 +255,7 @@ The requirements are written for the recommended option of every decision.
 | FR-103-14 | Leaving Blocked asks "What changed?" once, and may be left empty, as for one task. |
 | FR-103-15 | For Completed, goals with open steps are listed first with their number: **Complete anyway**, **Only the others**, **Cancel**. One goal in the list, on the board or in the phone sheet asks as the drawer does (R-5). |
 | FR-103-16 | After completing several tasks, at most one message follows: "All tasks done in 2 steps", with a button to see them. Undo stays in view beside it (FR-100-23). |
-| FR-103-17 | Changing the search or a filter removes hidden rows from the selection. The bar says "3 left the list and are no longer selected". Turning the page keeps the selection, and the bar says how many are on other pages. A change skips archived records in the selection, and priority and date skip completed ones too (D-103-4). The answer says how many. |
+| FR-103-17 | Changing the search or a filter removes the rows that are no longer in the list from the selection. The same holds for items hidden with the eye of V102.1, once it is built. The bar says "3 left the list and are no longer selected". Turning the page keeps the selection, and the bar says how many are on other pages. A change skips archived records in the selection, and priority and date skip completed ones too (D-103-4). The answer says how many. |
 | FR-103-18 | When all rows of a page are ticked, the bar offers **Select all 48 results**, up to the limit of FR-103-05. |
 | FR-103-19 | From 20 records on, one question names the change and the number (D-103-6). |
 
@@ -397,14 +397,17 @@ The table in V102 stays in force. What is left of it on 25 Dec 2026, with V103 a
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | Merge V98 phase 3 (#90), V99 phase 3 (#89), V102 phase 3 (#88) | Built, waiting as pull requests; they change the same list pages |
+| 1 | Merge V102 phase 3 (#88) | Built, waiting as a pull request |
 | 2 | **V103 phase 2** (several records) | Corrects defects; extends the Undo of V100 |
 | 3 | A short round of acceptance tests on the lists | Advised by V102 and not done yet |
 | 4 | **V103 phase 3** (in the row) | With what the tests showed |
 | 5 | V102 phase 4 | As in V102 |
-| 6 | V98 phase 4, then **V103 phase 4** | Both change the lists on phones |
+| 6 | **V103 phase 4** (keys, phone, Columns) | The phone pages of V98 phase 4 are built |
 
-Other drafts are open: V104 (#86), V106 (#83), V107 (#84) and V110 (#85). V106 changes Requests and V110 changes import and
+V102.1 is approved and has its own plan. It changes the same list pages, so it should not be built at the same time as
+a phase of V103. Which goes first is for the product owner; V103 works with and without it.
+
+Other drafts are open: V104 to V110 (#83 to #86 and #91 to #93). V106 changes Requests and V110 changes import and
 reports, so neither asks for what V103 asks for. Their place in the order is for the product owner. Where V105 changes the
 badges or the tables' look, V103 uses the result.
 
