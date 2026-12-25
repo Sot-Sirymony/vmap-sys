@@ -735,6 +735,10 @@ class AccessControlSweepTests {
                 default -> "IN_PROGRESS";
             }));
         }
+        // V102.1: showing or hiding another person's record.
+        if (pattern.endsWith("/visibility")) {
+            return json(Map.of("hidden", true));
+        }
         // V91 (FR-91-21): renaming another person's fingerprint or face device.
         if (pattern.startsWith("/api/account/biometric-devices/")) {
             return json(Map.of("name", "Not mine"));

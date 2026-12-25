@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { offered } from '../../utils/visibility';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
@@ -134,11 +135,11 @@ export function PartnerFormFields({ form, visionAreas, dreams, goals, steps, tas
           <span className="field-hint">{tr('Your own estimate of their style, not something they told you.')}</span>
         </Field>
         {text('strength', 'Strength')}
-        {link('relatedVisionAreaId', 'Vision Area', visionAreas.map((area) => ({ id: area.id, name: area.name })))}
-        {link('relatedDreamId', 'Dream', dreams.map((dream) => ({ id: dream.id, name: dream.title })))}
-        {link('relatedGoalId', 'Goal', goals.map((goal) => ({ id: goal.id, name: goal.title })))}
-        {link('relatedStepId', 'Step', steps.map((step) => ({ id: step.id, name: step.title })))}
-        {link('relatedTaskId', 'Task', tasks.map((task) => ({ id: task.id, name: task.title })))}
+        {link('relatedVisionAreaId', 'Vision Area', offered(visionAreas, values.relatedVisionAreaId).map((area) => ({ id: area.id, name: area.name })))}
+        {link('relatedDreamId', 'Dream', offered(dreams, values.relatedDreamId).map((dream) => ({ id: dream.id, name: dream.title })))}
+        {link('relatedGoalId', 'Goal', offered(goals, values.relatedGoalId).map((goal) => ({ id: goal.id, name: goal.title })))}
+        {link('relatedStepId', 'Step', offered(steps, values.relatedStepId).map((step) => ({ id: step.id, name: step.title })))}
+        {link('relatedTaskId', 'Task', offered(tasks, values.relatedTaskId).map((task) => ({ id: task.id, name: task.title })))}
         <Field name="notes" className="field-full">
           {tr('Notes')}
           <Textarea value={values.notes} onChange={(event) => set('notes')(event.target.value)} />

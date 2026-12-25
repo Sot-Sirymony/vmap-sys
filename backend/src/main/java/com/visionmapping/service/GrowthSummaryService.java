@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.GrowthResponses.AreaCount;
 import com.visionmapping.dto.response.GrowthResponses.Engines;
 import com.visionmapping.dto.response.GrowthResponses.GoalUpdate;
@@ -206,7 +207,7 @@ public class GrowthSummaryService {
 
     /** GS-FR-07, BR-07: the current dream's open steps with no backup path. */
     private List<NamedItem> stepsWithoutBackup(Long userId, Dream current) {
-        return visionStepRepository.findActiveForDream(userId, current.getId()).stream()
+        return inView(visionStepRepository.findActiveForDream(userId, current.getId())).stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED)
                 .filter(step -> step.getBackupPath() == null || step.getBackupPath().isBlank())
                 .sorted(Comparator.comparing(VisionStep::getId))
@@ -218,6 +219,7 @@ public class GrowthSummaryService {
     private List<NamedItem> gapsWithoutSource(Long userId) {
         return goalGapRepository.findByUser_IdAndArchivedFalse(userId).stream()
                 .filter(GoalGap::sourceNeeded)
+                .filter(gap -> gap.getGoal() == null || gap.getGoal().isInView())
                 .sorted(Comparator.comparing(GoalGap::getId))
                 .map(gap -> new NamedItem(gap.getId(), gap.getDescription()))
                 .toList();

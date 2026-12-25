@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.PlanShareRequest;
 import com.visionmapping.dto.response.PlanShareResponse;
 import com.visionmapping.dto.response.SharedPlanResponse.SharedGoal;
@@ -119,6 +120,10 @@ public class PlanShareService {
                 // V23 (UM-FR-34): a blocked owner's links do not open until they are unblocked.
                 .filter(found -> found.getUser().getStatus() == com.visionmapping.entity.enums.UserStatus.ACTIVE)
                 .orElse(null);
+        // V102.1 (D-102.1-4): a hidden dream is not shown to others.
+        if (share != null && share.getDream().isOutOfView()) {
+            share = null;
+        }
         // V10 (SEC-01-07): every opening is logged, and so is every refused one.
         if (share == null) {
             securityEvents.recordFor(null, SecurityEventType.SHARE_LINK_OPENED, SecurityOutcome.DENIED,
@@ -132,12 +137,12 @@ public class PlanShareService {
 
         Dream dream = share.getDream();
         Long userId = share.getUser().getId();
-        List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId);
+        List<Goal> goals = inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId));
         List<SharedGoal> sharedGoals = goals.stream()
                 .sorted(Comparator.comparing(Goal::getTargetDate, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(Goal::getId))
                 .map(goal -> new SharedGoal(goal.getTitle(), goal.getStatus(), goal.getTargetDate(), goal.getProgressPercent(),
-                        visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), userId).stream()
+                        inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), userId)).stream()
                                 .sorted(Comparator.comparing(VisionStep::getSequenceNumber, Comparator.nullsLast(Comparator.naturalOrder()))
                                         .thenComparing(VisionStep::getId))
                                 .map(step -> new SharedStep(step.getTitle(), step.getStatus(), step.getTargetDate()))

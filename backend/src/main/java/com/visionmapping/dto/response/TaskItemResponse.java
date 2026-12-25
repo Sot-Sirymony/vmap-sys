@@ -43,6 +43,9 @@ public record TaskItemResponse(
         // V29 AR-FR-06: why it was archived, or null.
         String archiveReason,
         // V68 GM-FR-02: the Monday of the planned week, or null when the due date decides.
-        java.time.LocalDate plannedWeek
+        java.time.LocalDate plannedWeek,
+        // V102.1 (FR-102.1-06, -07): its own setting, and what keeps it out of view (null when in view).
+        boolean hidden,
+        HiddenByResponse hiddenBy
 ) {
 }

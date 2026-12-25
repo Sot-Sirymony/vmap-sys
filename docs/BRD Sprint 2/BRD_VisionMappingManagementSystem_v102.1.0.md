@@ -15,11 +15,11 @@
 > Task** (D-102.1-1). Points the request does not settle are decisions in section 5.3. Statements not taken from the
 > request or the code are marked **Assumption**.
 >
-> **Checked against** `main` at `b6791a7`, by reading the code and documents. The running app was not used. Nothing is
-> built yet.
+> **Checked against** `main` at `b6791a7`, by reading the code and documents. The running app was not used. Built since; see the Changelog for where the build differs.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v102.1.0 · **Status:** Decisions D-102.1-1 to D-102.1-5 answered by
-> the product owner (each with option A, 25 Dec 2026); **not built**, waiting for the product owner's go-ahead · **Date:** 25 Dec 2026
+> the product owner (each with option A, 25 Dec 2026); **built** (phases 2 and 3; migration V181), Khmer review,
+> screen reader check and UAT to do · **Date:** 25 Dec 2026
 
 ---
 

@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import { offered } from '../utils/visibility';
 import { FormEvent, useEffect, useState } from 'react';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -334,7 +335,7 @@ export function ReviewsHistoryPage() {
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Vision Area' }} displayEmpty value={relatedVisionAreaId} onChange={(event) => handleVisionAreaChange(event.target.value)}>
             <MenuItem value="">{tr('None')}</MenuItem>
-            {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
+            {offered(visionAreas, relatedVisionAreaId).map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
           </Select>
         </FormControl>
       </Field>
@@ -343,7 +344,7 @@ export function ReviewsHistoryPage() {
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Dream' }} displayEmpty value={relatedDreamId} onChange={(event) => setRelatedDreamId(event.target.value)}>
             <MenuItem value="">{tr('None')}</MenuItem>
-            {formDreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
+            {offered(formDreams, relatedDreamId).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
           </Select>
         </FormControl>
       </Field>

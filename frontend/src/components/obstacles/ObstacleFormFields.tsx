@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { offered } from '../../utils/visibility';
 import { Link as RouterLink } from 'react-router';
 import FormControl from '@mui/material/FormControl';
 import Link from '@mui/material/Link';
@@ -136,7 +137,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
             <MenuItem value="">{tr('Choose a step')}</MenuItem>
             {stepGroups.flatMap((group) => [
               <ListSubheader key={`group-${group.key}`}>{group.label}</ListSubheader>,
-              ...group.steps.map((step) => <MenuItem value={String(step.id)} key={step.id}>{step.title}</MenuItem>),
+              ...offered(group.steps, text.relatedStepId).map((step) => <MenuItem value={String(step.id)} key={step.id}>{step.title}</MenuItem>),
             ])}
           </Select>
         </FormControl>
@@ -156,7 +157,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
           <Select SelectDisplayProps={{ 'aria-label': tr('Task (optional)') }} displayEmpty value={text.relatedTaskId}
             disabled={!text.relatedStepId} onChange={(event) => set('relatedTaskId')(event.target.value)}>
             <MenuItem value="">{tr('The whole step')}</MenuItem>
-            {stepTasks.map((task) => <MenuItem value={String(task.id)} key={task.id}>{task.title}</MenuItem>)}
+            {offered(stepTasks, text.relatedTaskId).map((task) => <MenuItem value={String(task.id)} key={task.id}>{task.title}</MenuItem>)}
           </Select>
         </FormControl>
       </Field>
@@ -174,7 +175,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
             <Select SelectDisplayProps={{ 'aria-label': tr('Dream (for a partner conflict)') }} displayEmpty value={text.relatedDreamId}
               onChange={(event) => { set('relatedDreamId')(event.target.value); set('relatedGoalId')(''); }}>
               <MenuItem value="">{tr('None')}</MenuItem>
-              {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
+              {offered(dreams, text.relatedDreamId).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
             </Select>
           </FormControl>
           <span className="field-hint">{tr('A conflict with a person can stay off the steps once you fill in the conflict or criticism questions below.')}</span>

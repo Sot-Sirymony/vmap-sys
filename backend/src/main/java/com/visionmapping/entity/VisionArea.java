@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "vision_areas")
-public class VisionArea extends ArchivableEntity {
+public class VisionArea extends HideableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -125,5 +125,21 @@ public class VisionArea extends ArchivableEntity {
             status = statusBeforeArchive == null ? LifecycleStatus.PAUSED : statusBeforeArchive;
         }
         statusBeforeArchive = null;
+    }
+
+    @Override
+    public com.visionmapping.entity.enums.ArchivedKind hideableKind() {
+        return com.visionmapping.entity.enums.ArchivedKind.VISION_AREA;
+    }
+
+    @Override
+    public String visibleName() {
+        return getName();
+    }
+
+    @Override
+    @Nullable
+    public HideableEntity visibilityParent() {
+        return null;
     }
 }
