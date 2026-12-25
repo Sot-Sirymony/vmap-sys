@@ -20,8 +20,8 @@
 > **Advice of V102:** V102 advised to build the approved versions before writing more BRDs. The product owner asked for
 > this one, so it is written; the advice still holds for the order of building.
 >
-> **Other versions:** V105, V108, V109 and V115 are merged as documents. The rest of V103 to V116 are open drafts, named here
-> without links. V117 and V119 are being written at the same time.
+> **Other versions:** on 25 Dec 2026 the documents V105, V108 to V110, V115, V116 and V119 are on `main`; V103, V104,
+> V106, V107, V111 to V114 and V117 are open drafts. All are named here without links.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v118.0.0 · **Status:** Draft, nothing built; decisions D-118-1 to
 > D-118-6 are open and wait for the product owner · **Date:** 25 Dec 2026
