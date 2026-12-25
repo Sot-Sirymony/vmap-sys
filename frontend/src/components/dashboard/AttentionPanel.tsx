@@ -134,6 +134,17 @@ export function AttentionPanel({ attention, visionAreaId }: { attention: Dashboa
   }
 
   const findings = buildFindings(attention, visionAreaId);
+  // V102.1 (BRD 6.4): hidden trouble is counted, not named, and the map is not called clear over it.
+  const hidden = attention.hiddenNeedingAttention ?? 0;
+  const hiddenLine = hidden > 0 && (
+    <Typography variant="body2" color="text.secondary" sx={{ pt: 1.5 }}>
+      {tr(hidden === 1 ? '1 more in hidden items' : '{count} more in hidden items', { count: hidden })}
+    </Typography>
+  );
+
+  if (findings.length === 0 && hidden > 0) {
+    return <Card><CardContent>{hiddenLine}</CardContent></Card>;
+  }
 
   if (findings.length === 0) {
     return (
@@ -219,6 +230,7 @@ export function AttentionPanel({ attention, visionAreaId }: { attention: Dashboa
             </Stack>
           ))}
         </Stack>
+        {hiddenLine}
       </CardContent>
     </Card>
   );

@@ -5,6 +5,7 @@ import Menu from '@mui/material/Menu';
 import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
 import { ConfirmDialog } from './ConfirmDialog';
+import { VisibilityControl, type VisibilityTarget } from './VisibilityControl';
 import { useOptionalToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
@@ -40,9 +41,11 @@ type RowActionsMenuProps = {
    */
   extraActions?: { label: string; onClick: () => void }[];
   label?: string;
+  /** V102.1: the record's eye, before the menu. */
+  visibility?: VisibilityTarget;
 };
 
-export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanently, archived = false, confirmArchive, confirmDelete, extraActions = [], label = 'Row actions' }: RowActionsMenuProps) {
+export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanently, archived = false, confirmArchive, confirmDelete, extraActions = [], label = 'Row actions', visibility }: RowActionsMenuProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
@@ -94,6 +97,7 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
 
   return (
     <>
+      {visibility && <VisibilityControl {...visibility} />}
       <IconButton size="small" onClick={handleOpen} aria-label={label}>
         <MoreVertical size={ICON_SIZE.control} />
       </IconButton>

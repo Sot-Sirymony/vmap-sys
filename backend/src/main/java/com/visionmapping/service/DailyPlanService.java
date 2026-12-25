@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.AttitudeCheckInResponse;
 import com.visionmapping.dto.response.DailyPlanResponse.Item;
 import com.visionmapping.dto.response.DailyPlanResponse.ItemRef;
@@ -142,9 +143,9 @@ public class DailyPlanService {
         Instant from = date.atStartOfDay(zone).toInstant();
         Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
         return Stream.concat(
-                        visionStepRepository.findCompletedBetween(userId, from, to).stream()
+                        inView(visionStepRepository.findCompletedBetween(userId, from, to)).stream()
                                 .map(step -> new Done(step.getCompletedAt(), toItem(step, date))),
-                        taskItemRepository.findCompletedBetween(userId, from, to).stream()
+                        inView(taskItemRepository.findCompletedBetween(userId, from, to)).stream()
                                 .map(task -> new Done(task.getCompletedAt(), toItem(task, date))))
                 .sorted(Comparator.comparing(Done::at))
                 .map(Done::item)
@@ -196,8 +197,8 @@ public class DailyPlanService {
     /** Takes the user explicitly because the reminder job runs with nobody signed in. */
     public List<Item> itemsFor(Long userId, LocalDate date) {
         return Stream.concat(
-                        visionStepRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE).stream().map(step -> toItem(step, date)),
-                        taskItemRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE).stream().map(task -> toItem(task, date)))
+                        inView(visionStepRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE)).stream().map(step -> toItem(step, date)),
+                        inView(taskItemRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE)).stream().map(task -> toItem(task, date)))
                 .sorted(Comparator.comparing(Item::priority).reversed()
                         .thenComparing(Item::dueDate)
                         .thenComparing(Item::title))

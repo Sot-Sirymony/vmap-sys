@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 import static com.visionmapping.service.ai.AiContextBuilder.clipLong;
 
@@ -111,8 +112,8 @@ public class AiDailyService {
         Instant weekAgo = Instant.now(clock).minus(7, ChronoUnit.DAYS);
         String records = transactions.execute(status -> {
             StringBuilder out = new StringBuilder("Today is " + today + ". The last seven days:\n");
-            List<TaskItem> tasks = taskItemRepository.findByUser_IdAndArchivedFalse(user.getId());
-            List<VisionStep> steps = visionStepRepository.findByUser_IdAndArchivedFalse(user.getId());
+            List<TaskItem> tasks = inView(taskItemRepository.findByUser_IdAndArchivedFalse(user.getId()));
+            List<VisionStep> steps = inView(visionStepRepository.findByUser_IdAndArchivedFalse(user.getId()));
             section(out, "Tasks finished", tasks.stream()
                     .filter(task -> task.getCompletedAt() != null && task.getCompletedAt().isAfter(weekAgo))
                     .map(task -> clip(task.getTitle())).toList());
@@ -224,7 +225,7 @@ public class AiDailyService {
                     .append(goal.getTargetDate() == null ? "" : ", target " + goal.getTargetDate()).append('\n');
             appendLong(out, "Goal description", goal.getDescription());
             appendLong(out, "Goal success criteria", goal.getSuccessCriteria());
-            visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId())
+            inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()))
                     .forEach(step -> out.append("Step: ").append(clip(step.getTitle()))
                             .append(step.getResources() == null ? "" : " | needs: " + clip(step.getResources())).append('\n'));
             out.append(AiResourceIdeas.describe(approved));
@@ -265,7 +266,7 @@ public class AiDailyService {
                 out.append("Step owner: ").append(clip(step.getOwner())).append('\n');
             }
             appendLong(out, "Step resources and people", step.getResources());
-            taskItemRepository.findByStep_IdAndUser_IdAndArchivedFalse(step.getId(), user.getId())
+            inView(taskItemRepository.findByStep_IdAndUser_IdAndArchivedFalse(step.getId(), user.getId()))
                     .forEach(task -> out.append("Task: ").append(clip(task.getTitle())).append(" | ").append(task.getStatus()).append('\n'));
             out.append(AiResourceIdeas.describe(approved));
             return out.toString();
@@ -277,13 +278,13 @@ public class AiDailyService {
 
     private List<Candidate> openWork(Long userId, LocalDate today) {
         List<Candidate> candidates = new ArrayList<>();
-        for (TaskItem task : taskItemRepository.findByUser_IdAndArchivedFalse(userId)) {
+        for (TaskItem task : inView(taskItemRepository.findByUser_IdAndArchivedFalse(userId))) {
             if (task.getStatus() != WorkStatus.COMPLETED) {
                 candidates.add(new Candidate("TASK", task.getId(), task.getTitle(), task.getDueDate(), line("TASK", task.getId(),
                         task.getTitle(), task.getDueDate(), today, task.getStatus(), task.getPriority().name(), task.getBlockerReason())));
             }
         }
-        for (VisionStep step : visionStepRepository.findByUser_IdAndArchivedFalse(userId)) {
+        for (VisionStep step : inView(visionStepRepository.findByUser_IdAndArchivedFalse(userId))) {
             if (step.getStatus() != WorkStatus.COMPLETED) {
                 candidates.add(new Candidate("STEP", step.getId(), step.getTitle(), step.getTargetDate(), line("STEP", step.getId(),
                         step.getTitle(), step.getTargetDate(), today, step.getStatus(), step.getPriority().name(), null)));

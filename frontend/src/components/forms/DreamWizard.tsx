@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { offered } from '../../utils/visibility';
 import { useNavigate } from 'react-router';
 import { CheckCircle2 } from 'lucide-react';
 import { DreamsIcon, GoalsIcon } from '../common/concept-icons';
@@ -172,7 +173,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
             <FormControl fullWidth size="small" required>
               <Select SelectDisplayProps={{ 'aria-label': "Which area of life or work does this belong to?" }} displayEmpty value={visionAreaId} onChange={(event) => setVisionAreaId(event.target.value)}>
                 <MenuItem value="" disabled><em>{tr('Select a vision area')}</em></MenuItem>
-                {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
+                {offered(visionAreas, visionAreaId).map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
               </Select>
             </FormControl>
           </label>
