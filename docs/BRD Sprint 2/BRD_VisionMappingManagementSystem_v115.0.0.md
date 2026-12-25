@@ -18,8 +18,8 @@
 > 2 goals, 4 steps, 8 tasks). **Read from code** means: seen in the source, not tried. No people were observed. V102.1
 > reached `main` afterwards; at `8be2bda3` the causes of P-1, P-2 and P-6 were read again in the code and are unchanged.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v115.0.0 · **Status:** Draft. Decisions D-115-1 to D-115-6 are
-> **waiting for the product owner's answer**; building is not approved · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v115.0.0 · **Status:** Decisions D-115-1 to D-115-6
+> answered by the product owner (each with option A, 25 Dec 2026); **not built**, waiting for the go-ahead · **Date:** 25 Dec 2026
 
 ---
 
@@ -215,16 +215,16 @@ How often people move items today is not known. **Assumption:** it happens mostl
 
 ### 5.3 Decisions for the product owner
 
-All answers are open.
+The product owner chose the recommended option A for every decision on 25 Dec 2026. Building has not been approved yet.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-115-1 | How much of this to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 (moving, and going through the plan). **C.** Only phase 2, which corrects P-1 to P-3 and P-6. | **A**, with a stop after each phase | Waiting |
-| D-115-2 | How is an item moved to another parent on a computer? | **A.** **Move to…** in the menu, as on a phone; dragging goes on changing the order only, and says so. **B.** The same, and dragging onto another goal or step moves the item there. | **A**: a slip with the mouse then never changes the plan. **B** can follow when people ask for it | Waiting |
-| D-115-3 | What does a press on a title in the map do on a computer? | **A.** It opens the record, as on a phone. Renaming moves to **Rename** in the menu; Enter and F2 stay. **B.** As today: a double press renames, and a small **Open** button shows in the row. | **A**: the same press does the same everywhere. It changes a habit (FR-TRE-06), so the first time a short line names the new way to rename | Waiting |
-| D-115-4 | Where do links to goals, steps and tasks inside a drawer lead? | **A.** The same drawer shows the other record; the page behind it stays. **B.** To the full page, as today. | **A**. **Full screen** stays for those who want the page | Waiting |
-| D-115-5 | What if the moved item ends later than its new parent? | **A.** It is moved, its dates stay, and the message says so with a link. **B.** The move is refused until the date is changed. | **A**: this is how a task with a late date is treated today; V112 deals with dates | Waiting |
-| D-115-6 | Should a goal without steps count in its dream? | **A.** Yes, as today, and the explanation says so. **B.** No, it counts once it has a first step. | **A**: leaving it out would raise many percentages overnight, and hide a goal that nobody has planned | Waiting |
+| D-115-1 | How much of this to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 (moving, and going through the plan). **C.** Only phase 2, which corrects P-1 to P-3 and P-6. | **A**, with a stop after each phase | **A** (recommended; chosen by the product owner) |
+| D-115-2 | How is an item moved to another parent on a computer? | **A.** **Move to…** in the menu, as on a phone; dragging goes on changing the order only, and says so. **B.** The same, and dragging onto another goal or step moves the item there. | **A**: a slip with the mouse then never changes the plan. **B** can follow when people ask for it | **A** (recommended; chosen by the product owner) |
+| D-115-3 | What does a press on a title in the map do on a computer? | **A.** It opens the record, as on a phone. Renaming moves to **Rename** in the menu; Enter and F2 stay. **B.** As today: a double press renames, and a small **Open** button shows in the row. | **A**: the same press does the same everywhere. It changes a habit (FR-TRE-06), so the first time a short line names the new way to rename | **A** (recommended; chosen by the product owner) |
+| D-115-4 | Where do links to goals, steps and tasks inside a drawer lead? | **A.** The same drawer shows the other record; the page behind it stays. **B.** To the full page, as today. | **A**. **Full screen** stays for those who want the page | **A** (recommended; chosen by the product owner) |
+| D-115-5 | What if the moved item ends later than its new parent? | **A.** It is moved, its dates stay, and the message says so with a link. **B.** The move is refused until the date is changed. | **A**: this is how a task with a late date is treated today; V112 deals with dates | **A** (recommended; chosen by the product owner) |
+| D-115-6 | Should a goal without steps count in its dream? | **A.** Yes, as today, and the explanation says so. **B.** No, it counts once it has a first step. | **A**: leaving it out would raise many percentages overnight, and hide a goal that nobody has planned | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -430,4 +430,4 @@ V115 needs none of the other new BRDs. Where V116 changes the keyboard use of th
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | | |
+| | Product owner | D-115-1 to D-115-6: option A; building not started yet | 25 Dec 2026 |
