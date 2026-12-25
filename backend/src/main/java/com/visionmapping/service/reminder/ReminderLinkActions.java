@@ -212,11 +212,11 @@ class ReminderLinkActions {
     }
 
     private Optional<TaskItem> task(ReminderLink link) {
-        return tasks.findByIdAndUser_Id(link.getItemId(), link.getUser().getId()).filter(task -> !task.isArchived());
+        return tasks.findByIdAndUser_Id(link.getItemId(), link.getUser().getId()).filter(task -> !task.isArchived() && task.isInView());
     }
 
     private Optional<VisionStep> step(ReminderLink link) {
-        return steps.findByIdAndUser_Id(link.getItemId(), link.getUser().getId()).filter(step -> !step.isArchived());
+        return steps.findByIdAndUser_Id(link.getItemId(), link.getUser().getId()).filter(step -> !step.isArchived() && step.isInView());
     }
 
     static ZoneId zone(AppUser user) {

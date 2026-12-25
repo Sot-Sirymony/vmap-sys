@@ -34,7 +34,7 @@ class SearchServiceTest {
     @Test
     void aRoleWithThePermissionGetsTheRecords() {
         signedInAs("USER");
-        when(repository.findGoals(eq(7L), any(), any())).thenReturn(List.of(new SearchHit(3L, "G-003", "Lantern", "Dream")));
+        when(repository.findGoals(eq(7L), any(), any(), eq(false))).thenReturn(List.of(new SearchHit(3L, "G-003", "Lantern", "Dream")));
 
         assertThat(service.search("lantern")).singleElement()
                 .satisfies(found -> assertThat(found.parentTitle()).isEqualTo("Dream"));

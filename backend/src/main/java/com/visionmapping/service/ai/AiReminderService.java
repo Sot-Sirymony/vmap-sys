@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 
 import com.visionmapping.entity.AiSettings;
@@ -42,7 +43,7 @@ public class AiReminderService {
             return Optional.empty();
         }
         Optional<String> apiKey = accessService.availableKey(user);
-        Optional<Dream> dream = dreamRepository.findByUser_IdAndArchivedFalse(user.getId()).stream()
+        Optional<Dream> dream = inView(dreamRepository.findByUser_IdAndArchivedFalse(user.getId())).stream()
                 .filter(candidate -> candidate.getStatus() == DreamStatus.ACTIVE)
                 .filter(candidate -> candidate.getWhyImportant() != null && !candidate.getWhyImportant().isBlank())
                 .min(Comparator.comparing(Dream::getId));

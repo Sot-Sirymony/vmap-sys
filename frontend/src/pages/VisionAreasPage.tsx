@@ -216,6 +216,7 @@ export function VisionAreasPage() {
   const hasNoDreams = (area: VisionArea) => knownNumbers(numbersOf(area))?.dreams === 0;
 
   const filteredAreas = crud.items.filter((area) => {
+    if (!crud.isShown(area)) return false;
     if (filterPriority && area.priority !== filterPriority) {
       return false;
     }
@@ -251,6 +252,7 @@ export function VisionAreasPage() {
   function renderAreaActions(area: VisionArea, moveActions: PhoneCardTools['moveActions'] = []) {
     return (
       <RowActionsMenu
+        visibility={{ kind: 'VISION_AREA', record: area, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(area)}
         onArchive={() => crud.archive(area.id)}
         onRestore={() => void crud.restore(area.id)}
@@ -384,6 +386,7 @@ export function VisionAreasPage() {
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel={tr('vision areas')} results={waitingForNumbers ? undefined : filteredAreas.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        hidden={crud.hiddenFilter}
         filters={[
           // "Archived" can only ever match hidden rows, so the option appears
           // only while "Show archived" is on — otherwise it filters to nothing.
@@ -422,7 +425,7 @@ export function VisionAreasPage() {
                   onOpen={() => navigate(areaDreamsPath(area.id))}
                 />
               )}
-              emptyMessage={hasFilters ? tr('No vision areas match these filters.') : tr('No vision areas yet.')}
+              emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No vision areas match these filters.') : tr('No vision areas yet.')}
               emptyAction={hasFilters && <Button type="button" variant="secondary" onClick={list.clearAll}>{tr('Clear filters')}</Button>}
               defaultSortKey="position"
               defaultSortDirection="asc"

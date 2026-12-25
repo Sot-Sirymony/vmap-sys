@@ -54,7 +54,8 @@ public class AssistantToolCatalog {
             Map.entry("add_record", RECORDS), Map.entry("update_record", RECORDS), Map.entry("run_action", RECORDS),
             Map.entry("export_file", RECORDS),
             Map.entry("get_insight", INSIGHTS),
-            Map.entry("archive_item", ARCHIVE), Map.entry("restore_item", ARCHIVE));
+            Map.entry("archive_item", ARCHIVE), Map.entry("restore_item", ARCHIVE),
+            Map.entry("set_visibility", PLAN_CHANGES));
 
     /** The words of a status line while a tool runs (FR-83-19); the app translates them. */
     private static final Map<String, String> LABELS = Map.ofEntries(
