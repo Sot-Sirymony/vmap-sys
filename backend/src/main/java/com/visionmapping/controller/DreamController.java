@@ -164,7 +164,6 @@ public class DreamController {
         return ResponseEntity.ok(new LinkedPartnerResponse(service.hasLinkedPartner(id)));
     }
 
-
     @Operation(summary = "Make this the current dream (V66, D-66-3)")
     @PutMapping("/{id}/current")
     public ResponseEntity<DreamResponse> markCurrent(@PathVariable @Positive Long id) {

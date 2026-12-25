@@ -144,7 +144,6 @@ public class VisionStepController {
         return ResponseEntity.ok(service.stepArchiveImpact(id));
     }
 
-
     @Operation(summary = "Change a step's backup path, switch sign, path in use and planned week (V66, GS-FR-06)")
     @PutMapping(value = "/{id}/path", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<VisionStepResponse> updatePath(@PathVariable @Positive Long id,

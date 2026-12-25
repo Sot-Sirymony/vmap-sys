@@ -50,6 +50,8 @@ export type PhoneTreeTools = {
   onPriority: (value: string) => void;
   onStatus: (value: string) => void;
   onToggleArchived: () => void;
+  showHidden: boolean;
+  onToggleHidden: () => void;
   onOpenDreamDetails: () => void;
   /** Undefined when the assistant cannot be shown (an archived dream). */
   assistantOn?: boolean;
@@ -91,7 +93,7 @@ export function TreeToolbar(props: Props) {
   const [filterMenu, setFilterMenu] = useState<HTMLElement | null>(null);
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
   const finding = find.trim() !== '';
-  const filterCount = quick.length + (phone ? [phone.priority, phone.status].filter(Boolean).length + (phone.showArchived ? 1 : 0) : 0);
+  const filterCount = quick.length + (phone ? [phone.priority, phone.status].filter(Boolean).length + (phone.showArchived ? 1 : 0) + (phone.showHidden ? 1 : 0) : 0);
 
   const findBox = (
     <div className="map-find" role="search">
@@ -269,6 +271,10 @@ function pageFilterItems(phone: PhoneTreeTools) {
     <MenuItem key="archived" role="menuitemcheckbox" aria-checked={phone.showArchived} onClick={phone.onToggleArchived}>
       <span className="map-menu-check" aria-hidden="true">{phone.showArchived ? '✓' : ''}</span>
       {tr('Show archived')}
+    </MenuItem>,
+    <MenuItem key="hidden" role="menuitemcheckbox" aria-checked={phone.showHidden} onClick={phone.onToggleHidden}>
+      <span className="map-menu-check" aria-hidden="true">{phone.showHidden ? '✓' : ''}</span>
+      {tr('Show hidden')}
     </MenuItem>,
   ];
 }

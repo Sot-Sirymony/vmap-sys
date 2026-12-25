@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.GrowthRequests.FocusScoreRequest;
 import com.visionmapping.dto.response.GrowthResponses.TopItem;
 import com.visionmapping.dto.response.GrowthResponses.TopThreeResponse;
@@ -99,11 +100,11 @@ public class TopThreeService {
     }
 
     private List<VisionStep> stepsOf(Long userId, List<Long> ids) {
-        return ids.isEmpty() ? List.of() : visionStepRepository.findOwnWithDream(userId, ids);
+        return ids.isEmpty() ? List.of() : inView(visionStepRepository.findOwnWithDream(userId, ids));
     }
 
     private List<TaskItem> tasksOf(Long userId, List<Long> ids) {
-        return ids.isEmpty() ? List.of() : taskItemRepository.findOwnWithDream(userId, ids);
+        return ids.isEmpty() ? List.of() : inView(taskItemRepository.findOwnWithDream(userId, ids));
     }
 
     private static List<Long> ids(List<DailyFocus> rows, String kind) {

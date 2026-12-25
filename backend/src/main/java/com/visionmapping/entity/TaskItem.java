@@ -43,7 +43,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "task_items")
-public class TaskItem extends ArchivableEntity {
+public class TaskItem extends HideableEntity {
 
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100).setScale(2, RoundingMode.HALF_UP);
 
@@ -311,5 +311,21 @@ public class TaskItem extends ArchivableEntity {
     @Nullable
     public Long visionAreaId() {
         return getStep() == null ? null : getStep().visionAreaId();
+    }
+
+    @Override
+    public com.visionmapping.entity.enums.ArchivedKind hideableKind() {
+        return com.visionmapping.entity.enums.ArchivedKind.TASK;
+    }
+
+    @Override
+    public String visibleName() {
+        return getTitle();
+    }
+
+    @Override
+    @org.jspecify.annotations.Nullable
+    public HideableEntity visibilityParent() {
+        return getStep();
     }
 }

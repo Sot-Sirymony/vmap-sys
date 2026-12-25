@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.GetHelpAssistRequest;
 import com.visionmapping.dto.request.GetHelpOutcomeRequest;
 import com.visionmapping.dto.response.GetHelpResponses.DescribeSuggestion;
@@ -274,13 +275,13 @@ public class GetHelpAssistantService {
     }
 
     private Lists stepList(Long userId, GetHelpAssistRequest request) {
-        List<VisionStep> steps = stepRepository.findByUser_IdAndArchivedFalse(userId).stream()
+        List<VisionStep> steps = inView(stepRepository.findByUser_IdAndArchivedFalse(userId)).stream()
                 .filter(step -> step.getStatus() == null || !"COMPLETED".equals(step.getStatus().name()))
                 .sorted(Comparator.comparing(VisionStep::getId))
                 .limit(MAX_STEPS)
                 .toList();
         Set<Long> stepIds = steps.stream().map(VisionStep::getId).collect(Collectors.toCollection(LinkedHashSet::new));
-        Map<Long, List<TaskItem>> tasksByStep = taskRepository.findByUser_IdAndArchivedFalse(userId).stream()
+        Map<Long, List<TaskItem>> tasksByStep = inView(taskRepository.findByUser_IdAndArchivedFalse(userId)).stream()
                 .filter(task -> task.getStep() != null && stepIds.contains(task.getStep().getId()))
                 .filter(task -> task.getStatus() == null || !"COMPLETED".equals(task.getStatus().name()))
                 .sorted(Comparator.comparing(TaskItem::getId))
