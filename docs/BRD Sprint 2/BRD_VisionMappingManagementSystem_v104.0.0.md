@@ -19,6 +19,8 @@
 > 1,280 × 800 px and 390 × 844 px, in English and Khmer, with **made-up example answers in place of the server**
 > (24 participants in 2 cohorts, 25 accounts, 6 cohorts). Positions and widths below come from there and depend on that
 > example. No action was carried out against a real server, and no coach or admin was asked. Nothing is built yet.
+> The code statements were **rechecked at `4f8e4c5f`** (V100 phase 4 and V101 merged): nothing changed between the two in
+> the coach and admin pages or on the server. The browser check was not repeated.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v104.0.0 · **Status:** Draft for product owner review; decisions
 > D-104-1 to D-104-6 are open · **Date:** 24 Dec 2026
@@ -53,8 +55,8 @@
 "After" is what the requirements ask for. It was not tried in the browser.
 
 **About the order of work.** V102 advised to write no further BRD before phase 2 of V100, V101 and V102 is in use. The
-product owner asked for this document anyway, and that is their decision. The state on `main` today: V97, phase 2 of V98,
-V99, V100 and V102, and phase 3 of V100 are built; V101 waits in pull request 77. Their acceptance tests are still to do,
+product owner asked for this document anyway, and that is their decision. The state on `main` at `4f8e4c5f`: V97, V100 and
+V101 are built, and phase 2 of V98, V99 and V102. Phase 3 of V98, V99 and V102 waits in pull requests 90, 89 and 88. Their acceptance tests are still to do,
 so the advice of V102 is not met yet. V104 does not ask to go ahead of that work, with one exception: its phase 2
 (wellbeing alerts and the coach's list) is worth building early, and shares almost no page with the open phases.
 
@@ -224,7 +226,7 @@ How long a round takes a coach today was not measured `[TBC]`. The first test (F
 - The stack does not change. **No new library and no migration are expected.**
 - V104 uses what V98 and V86 built: `ListToolbar`, `useListAddress`, the phone cards; and the dialogs in `UserDialogs.tsx`.
 - Reasons, codes by email and the checks of the server stay on every action that has them today.
-- Pull request 77 (V101, open) brings names for browser tabs. The name or email of a participant never stands there
+- V101 gave every page its name in the browser tab (`config/pageNames.ts`). The name or email of a participant never stands there
   (BR-101-1).
 - New-code coverage at least 80%.
 
@@ -390,12 +392,13 @@ The order of V102, section 9, stays in force for V98 to V102. V104 fits into it 
 
 | V104 | When | Why |
 |---|---|---|
-| Phase 2 | After pull request 77 (V101) is merged; may run beside the other open phases | Other pages than V98 to V102; the alerts should not wait |
-| FR-104-18, keeping a typed comment | With or after V98 phase 3 | It uses the drafts built there |
+| Phase 2 | Can start now (V101 is merged), beside the other open phases; best after pull requests 88 and 89, which touch the same shared files (`CoachRiskSignals.java`, `nav-items.ts`) | Other pages than V98 to V102; the alerts should not wait |
+| FR-104-18, keeping a typed comment | After V98 phase 3 (pull request 90) is merged | It uses the drafts built there |
 | Phase 3 | After phase 2 | Smaller group of users |
 | Phase 4 | After V98 phase 4 | The same phone cards and toolbar |
 
-V103 and V105 are written at the same time as this document. V104 needs neither. Which of the three goes first is for the
+V103, V105, V106, V107 and V110 are drafts written at the same time as this document. V104 needs none of them. V107 changes
+what the private logs say about who can read them; V104 changes nothing in who can read what. Which goes first is for the
 product owner to say. The advice of V102 still counts: finish and accept the open phases before starting many new ones.
 
 ### Where the work goes
