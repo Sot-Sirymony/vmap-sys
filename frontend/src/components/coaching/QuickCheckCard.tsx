@@ -9,7 +9,7 @@ const SKIP_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 /** True while a "Skip for now" from the last 30 days is remembered. */
-export function preDreamCardSkipped(now: number = Date.now()): boolean {
+export function quickCheckSkipped(now: number = Date.now()): boolean {
   try {
     const skippedAt = Number(localStorage.getItem(SKIP_KEY));
     return Number.isFinite(skippedAt) && skippedAt > 0 && now - skippedAt < SKIP_DAYS * DAY_MS;
@@ -27,18 +27,18 @@ function rememberSkip() {
 }
 
 /**
- * V17 BL-FR-33: before a participant's first dream, a short invitation to the
- * two-minute chain check, so inner blockers are seen before planning. Shown
- * only with no dreams and no chain check yet. Never required: "Skip for now"
- * hides it for 30 days, and nothing waits on it (BL-NFR-03).
+ * V17 BL-FR-33, moved by V99 (FR-99-19): a short invitation to the two-minute
+ * chain check, on Build my plan, after the first dream. Shown only while there
+ * is no chain check yet. Never required: "Skip for now" hides it for 30 days,
+ * and nothing waits on it (BL-NFR-03).
  */
-export function PreDreamCard({ token, hasDreams }: Readonly<{ token: string; hasDreams: boolean }>) {
+export function QuickCheckCard({ token }: Readonly<{ token: string }>) {
   const navigate = useNavigate();
   const [hasCheck, setHasCheck] = useState<boolean | null>(null);
-  const [skipped, setSkipped] = useState(preDreamCardSkipped);
+  const [skipped, setSkipped] = useState(quickCheckSkipped);
 
   useEffect(() => {
-    if (hasDreams || skipped || !token) {
+    if (skipped || !token) {
       return;
     }
     let active = true;
@@ -49,19 +49,19 @@ export function PreDreamCard({ token, hasDreams }: Readonly<{ token: string; has
     return () => {
       active = false;
     };
-  }, [token, hasDreams, skipped]);
+  }, [token, skipped]);
 
-  if (hasDreams || skipped || hasCheck !== false) {
+  if (skipped || hasCheck !== false) {
     return null;
   }
 
   return (
-    <section className="coaching-panel pre-dream-card" aria-label={tr('Before your first dream')}>
-      <strong>{tr('Before your first dream')}</strong>
-      <p>{tr('Before you map a dream, take two minutes to see what might hold you back inside.')}</p>
+    <section className="coaching-panel pre-dream-card" aria-label={tr('What might hold you back?')}>
+      <strong>{tr('What might hold you back?')}</strong>
+      <p>{tr('Before you plan further, take two minutes to see what might hold you back inside.')}</p>
       <div className="row-actions">
-        <Button type="button" onClick={() => navigate('/assessment')}>{tr('Take the 2-minute check')}</Button>
-        <Button type="button" variant="secondary" onClick={() => { rememberSkip(); setSkipped(true); }}>{tr('Skip for now')}</Button>
+        <Button type="button" variant="secondary" onClick={() => navigate('/assessment')}>{tr('Take the 2-minute check')}</Button>
+        <Button type="button" variant="text" onClick={() => { rememberSkip(); setSkipped(true); }}>{tr('Skip for now')}</Button>
       </div>
     </section>
   );

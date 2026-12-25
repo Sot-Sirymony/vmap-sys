@@ -26,6 +26,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { SummaryStrip } from '../components/common/SummaryStrip';
@@ -35,8 +36,10 @@ import { PartnerFormFields } from '../components/partners/PartnerFormFields';
 import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
 import { SUPPORT_TYPES, partnerRequestFrom, usePartnerForm } from '../components/partners/usePartnerForm';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { useSearchParams } from 'react-router';
 import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
@@ -223,6 +226,10 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId]);
 
+  const draft = useFormDraft({
+    name: 'partner', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
+  });
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (form.showIntegrityChecklist && form.flagged && !form.values.riskOverrideNote.trim()) {
@@ -370,6 +377,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         <PartnerFormFields key={crud.editingId ?? 'new'} form={form} visionAreas={visionAreas} dreams={dreams} goals={goals} steps={steps} tasks={tasks} />
       </CrudModalForm>
@@ -384,7 +392,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="partners" results={crud.loading ? undefined : totalRows}
+      <ListToolbar list={list} entityLabel="partners" results={crud.loading ? undefined : totalRows} emptyList={showFirstRun}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
@@ -402,6 +410,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           {tr('Partners are the mentors, experts, and supporters who help unblock your work — link them to a dream, goal, step, or task.')}
         </EmptyState>
       )}
+      {showFirstRun && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {!showFirstRun && viewMode === 'board' && (
         // Partners are server-paged, so the board shows the currently loaded page.
         <StatusBoard
@@ -438,17 +447,12 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           rowClassName={(partner) => (partner.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per partner on a phone.
           mobileCard={(partner) => (
-            <div className="support-card">
-              <div className="support-card__head">
-                <button type="button" className="link-button support-card__title" onClick={() => drawer.open('partner', partner.id)}>{partner.name}</button>
-                <span className="support-card__stage">{tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)])}</span>
-              </div>
-              <p className="support-card__story">
-                {[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}
-              </p>
-              <div className="support-card__next"><PartnerNextAction partner={partner} /></div>
-              <div className="support-card__actions">{renderPartnerActions(partner)}</div>
-            </div>
+            // V98 (FR-98-27): the phone card of V86.
+            <PhoneCard title={partner.name} onOpen={() => drawer.open('partner', partner.id)} menu={renderPartnerActions(partner)}
+              status={<span className="support-card__stage">{tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)])}</span>}
+              path={[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}>
+              {(partner.action || partnerHasNoNextAction(partner)) && <div className="support-card__next"><PartnerNextAction partner={partner} /></div>}
+            </PhoneCard>
           )}
           address={list.table}
           serverPaging={{

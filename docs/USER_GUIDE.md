@@ -94,7 +94,7 @@ Every status also has its word, so you never need to rely on colour alone.
      already chosen.
    - **Help me choose** (when AI is on) asks how much time you have and suggests the best next item; a suggestion
      opens that item.
-   - Nothing due? Today shows the next item due and **Start it early**, or a link to your first dream.
+   - Nothing due? Today shows the next item due and **Start it early**, or a link to your plan. No dream yet? See [The first minutes](#the-first-minutes-v99).
 4. **Also today.** Follow-ups due in the next three days and the reminders you asked Streamline for, each with
    **Done**.
 5. **Check-in.** How your attitude is today: 1 Low, 2 Flat, 3 Steady, 4 Good, 5 Great. A tap saves it. The note saves
@@ -2129,6 +2129,17 @@ are directly below it. If the table is wider than your screen, scroll it sideway
 - **Messages.** The helpers are in one line above the message; slide the line sideways to see the rest. With AI on, **More with AI** opens
   the AI helpers.
 
+## The first minutes (V99)
+
+1. A new account opens on **Today** with one button: **Start my first dream**.
+2. Choose a part of your life, press **Next**, and describe the dream. You can press **Use the form instead** for the plain form.
+3. **Build my plan** opens. Add goals, steps and first tasks, then add the plan.
+4. Until your first task exists, Today shows **Your first plan** with what is done, and a button to the next open line. **Hide** takes it
+   away.
+
+- Nothing is called due before you have a dream. Your first weekly review is due seven days after it.
+- The assessments and the 2-minute check are on **Build my plan**, once you have a dream.
+- **Create task** without a step (or a goal, or a dream) tells you what to make first and takes you there. Then the form you wanted opens.
 ## Lists, search and unsaved text (V98)
 
 **One toolbar on every list.** Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, Who can help and Requests have the same
@@ -2147,6 +2158,27 @@ Because of this, the words you search for in a list also appear in your browser'
 that other people use.
 
 **Today's top 3** on Tasks is one line. Press **Score today** to score your three tasks.
+
+**Unsaved text is kept.** You closed a form by accident, or the page reloaded? Open the same form again. It says "You have text here
+that was not saved." Press **Restore what you typed** to go on, or **Discard** to remove it.
+
+- It works for new and saved vision areas, dreams, goals, steps, tasks, obstacles, people, resources and messages.
+- The text belongs to that form and that record, and stays in this browser tab only. It goes when you save, discard, sign out or
+  close the tab.
+- Your private notes about a conflict, passwords, codes and settings are never kept this way.
+
+**Search finds your records.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** in the menu, and type at least two letters of a
+title, a name or a code such as T-012.
+
+- You see pages and actions first, then your vision areas, dreams, goals, steps, tasks, obstacles, people, resources and requests,
+  at most five of each. The small text says where a record belongs, for example the goal of a step.
+- Use the arrow keys and **Enter**, or press a result, to open it. **Show all in Tasks** opens the list with the same search.
+- Archived records and your private reflections, such as the journal, are never found. Nobody else's records are either.
+
+**On a phone,** press **+** beside the title to add a person or a resource, or to write a message. On the Timeline, press **Filters**
+to choose what you see.
+
+**One name for a page.** Communication is now called **Requests**, as in the menu, and Modules is called **Session Path**.
 
 ## When a page cannot be opened, and new versions (V100)
 

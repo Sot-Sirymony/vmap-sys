@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import { followUpsBySource } from '../components/follow-ups/FollowUpHistory';
@@ -42,6 +42,7 @@ import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
@@ -62,9 +63,7 @@ import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { tr } from '../i18n/translate';
 import { toFailure } from '../utils/formErrors';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
-import type { ObstacleTextField } from '../components/obstacles/useObstacleForm';
+import { useFormDraft } from '../hooks/useFormDraft';
 
 export { hasNoNextAction, helperSummary };
 
@@ -234,19 +233,14 @@ export function ObstaclesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  // V71 (FR-71-18): the obstacle's text survives a reload in this tab. The private note never goes into it.
-  const draftText = useMemo(() => {
-    const { conflictPrivateNote: _privateNote, ...rest } = form.text;
-    return rest;
-  }, [form.text]);
-  const obstacleDraft = useSessionDraft((createOpen || crud.editingId !== null) ? `obstacle:${crud.editingId ?? 'new'}` : null,
-    draftText, (draft) => !draft.title.trim() && !draft.description.trim() && !draft.solution.trim());
+  const draft = useFormDraft({
+    name: 'obstacle', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const success = await crud.save(form.toRequest());
     if (success) {
-      obstacleDraft.clear();
       form.clearAfterSave();
     }
     return success;
@@ -258,7 +252,6 @@ export function ObstaclesPage() {
   }
 
   function cancelEdit() {
-    obstacleDraft.clear();
     crud.cancelEdit();
     form.reset();
   }
@@ -445,6 +438,9 @@ export function ObstaclesPage() {
     setCreateOpen(true);
   }
 
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
+
   return (
     // V15 (AH-FR-01): the page assistant on the Obstacles page.
     <PageAssistantProvider page="OBSTACLES" form={formSource} current={formTopic}>
@@ -499,16 +495,8 @@ export function ObstaclesPage() {
         onSubmit={handleSubmit}
         onCreated={(keptOpen) => setOfferHelp(keptOpen ? null : lastCreated.current)}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
-        {obstacleDraft.offer && (
-          <DraftRestoreBar
-            onRestore={() => {
-              const draft = obstacleDraft.restore();
-              if (!draft) return;
-              (Object.entries(draft) as [ObstacleTextField, string][]).forEach(([field, value]) => form.set(field)(value));
-            }}
-            onDiscard={obstacleDraft.discard} />
-        )}
         <ObstacleFormFields
           key={crud.editingId ?? 'new'}
           form={form} token={token} editingId={crud.editingId}
@@ -541,7 +529,7 @@ export function ObstaclesPage() {
           onMakeObstacle={makeObstacleFromTask} />
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="obstacles" results={filteredObstacles.length}
+      <ListToolbar list={list} entityLabel="obstacles" results={filteredObstacles.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
@@ -561,7 +549,7 @@ export function ObstaclesPage() {
           </>
         )}
       />
-      {viewMode === 'board' && (
+      {viewMode === 'board' && !nothingYet && (
         <StatusBoard
           boardKey="obstacles"
           items={filteredObstacles}
@@ -582,7 +570,7 @@ export function ObstaclesPage() {
           cardActions={(obstacle) => renderObstacleActions(obstacle)}
         />
       )}
-      {viewMode === 'list' && (
+      {(viewMode === 'list' || nothingYet) && (
       <Card className="wide-title-table wide-title-table--shared">
         <CardContent sx={{ pt: 0 }}>
         <DataTable
@@ -616,6 +604,7 @@ export function ObstaclesPage() {
         </CardContent>
       </Card>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V78 (FR-78-05): the sort-order helper sits under the list, so the list starts higher. */}
       {token && <ObstaclePriorityCard token={token} />}
       {drawer.drawer}

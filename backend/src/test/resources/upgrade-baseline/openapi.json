@@ -234,6 +234,9 @@
     "name" : "Coach",
     "description" : "A coach's read-only view of their participants"
   }, {
+    "name" : "Search",
+    "description" : "Find the user's own records by title, name or code"
+  }, {
     "name" : "Excel",
     "description" : "Import and export the plan as an Excel workbook"
   }, {
@@ -41541,6 +41544,88 @@
         "security" : [ ]
       }
     },
+    "/api/v1/search" : {
+      "get" : {
+        "tags" : [ "Search" ],
+        "summary" : "Find active records by a part of their title, name or code: at most 5 of each kind",
+        "operationId" : "search",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SearchResultResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reviews/period" : {
       "get" : {
         "tags" : [ "Reviews" ],
@@ -44801,7 +44886,7 @@
       "get" : {
         "tags" : [ "Insights" ],
         "summary" : "Search insights",
-        "operationId" : "search",
+        "operationId" : "search_1",
         "parameters" : [ {
           "name" : "query",
           "in" : "query",
@@ -49512,7 +49597,7 @@
       "get" : {
         "tags" : [ "Admin: security log" ],
         "summary" : "Search the security log",
-        "operationId" : "search_1",
+        "operationId" : "search_2",
         "parameters" : [ {
           "name" : "type",
           "in" : "query",
@@ -49939,7 +50024,7 @@
       "get" : {
         "tags" : [ "Admin: failed requests" ],
         "summary" : "Search everyone's failed requests, newest first, one page at a time",
-        "operationId" : "search_2",
+        "operationId" : "search_3",
         "parameters" : [ {
           "name" : "pageKey",
           "in" : "query",
@@ -56696,6 +56781,9 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "knewOldOrder" : {
+            "type" : "boolean"
           }
         }
       },
@@ -69388,6 +69476,28 @@
           "targetDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "SearchResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "VISION_AREA", "DREAM", "GOAL", "STEP", "TASK", "OBSTACLE", "PARTNER", "RESOURCE", "MESSAGE" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "parentTitle" : {
+            "type" : "string"
           }
         }
       },

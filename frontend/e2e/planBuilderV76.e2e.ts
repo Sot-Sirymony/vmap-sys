@@ -244,3 +244,26 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     await expect(page.getByRole('combobox', { name: 'Monthly review' })).toHaveText('Last day');
   });
 }
+
+/** FR-76-48 and WCAG 1.4.3: the last answer is greyed while the check runs again, and stays readable. */
+test('the greyed answer stays readable while the plan is checked again', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, seed.email);
+  await page.goto(`/dreams/${seed.dreamId}/build?stage=STEPS&goalId=${seed.goalId}`);
+  await settle(page);
+  await page.getByRole('button', { name: 'Add a step' }).click();
+  await page.getByRole('textbox', { name: 'Step', exact: true }).fill('Edit the video');
+  await expect(page.getByText(/^Saved \d/)).toBeVisible();
+
+  const checked = page.waitForResponse(/draft-check/);
+  await page.goto(`/dreams/${seed.dreamId}/build?stage=WHEN`);
+  await checked;
+  // Every later check stays unanswered, so the screen keeps the older answer, greyed.
+  await page.route(/draft-check/, () => {});
+  await page.getByRole('button', { name: 'Suggest dates' }).click();
+  await page.getByRole('dialog', { name: 'Check these dates' }).getByRole('button', { name: 'Apply' }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Before you add' })).toBeVisible();
+  await expect(page.getByText('Checking…').first()).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+});

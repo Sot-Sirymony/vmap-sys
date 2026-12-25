@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { api, createSeedAccount, deleteSeedAccount, expectNoSidewaysScroll, settle, signIn, type Seed } from './support';
+import { animationsDone, api, createSeedAccount, deleteSeedAccount, expectNoSidewaysScroll, settle, signIn, type Seed } from './support';
 
 /**
  * V102 phase 2 (AC-102-01 to -07, -14 to -17): what one action archives, one action restores. The
@@ -62,7 +62,7 @@ async function snapshot() {
 
 /** The part V102 adds. The list behind it has older findings of its own, such as the grey of archived rows. */
 async function expectAccessible(page: Page, part: string) {
-  await settle(page); // a message fades in, and is lighter until then
+  await animationsDone(page);
   const { violations } = await new AxeBuilder({ page }).include(part).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html.slice(0, 130)}`)).toEqual([]);
 }

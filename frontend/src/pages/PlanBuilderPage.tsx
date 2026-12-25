@@ -79,23 +79,8 @@ const ASSISTANT_SECTION: Record<BuilderStage, AssistantSection> = {
 /** V35 (D-35-5): the stages a link can open; V53 (FR-53-01) maps old names to the six. */
 const OPENABLE_STAGES: PlanStage[] = ['CLARIFY', 'INNER', 'GOALS', 'STEPS', 'DATES', 'DREAM', 'TASKS', 'WHEN', 'SCHEDULE', 'REVIEW'];
 
-const AI_NOTE_KEY = 'vms.build.aiOffNoteSeen';
-
-function aiNoteSeen(): boolean {
-  try {
-    return globalThis.sessionStorage?.getItem(AI_NOTE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markAiNoteSeen() {
-  try {
-    globalThis.sessionStorage?.setItem(AI_NOTE_KEY, '1');
-  } catch {
-    // Private mode: the note simply shows again.
-  }
-}
+/** V99 (FR-99-18): the stages where AI suggests something. */
+const AI_STAGES = new Set<string>(['DREAM', 'GOALS', 'STEPS', 'TASKS']);
 
 export function PlanBuilderPage() {
   const { dreamId } = useParams();
@@ -115,6 +100,8 @@ export function PlanBuilderPage() {
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [aiAvailable, setAiReady] = useState(false);
+  // V99 (FR-99-18): said only once the answer is known.
+  const [aiOff, setAiOff] = useState(false);
   // PB-NFR-03: AI requests this session (draft) has used, and its limit.
   const [session, setSession] = useState<{ used: number; limit: number } | null>(null);
   const [content, setContent] = useState<PlanDraftContent>({ goals: [] });
@@ -130,10 +117,6 @@ export function PlanBuilderPage() {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const isPhone = useMediaQuery('(max-width:599.95px)');
-  // V86 (FR-86-17): the "AI suggestions are off" note shows once per visit on a phone.
-  const [aiNoteOnce] = useState(() => !aiNoteSeen());
-  const [aiNoteWhy, setAiNoteWhy] = useState(false);
-  useEffect(() => markAiNoteSeen(), []);
   const [addedGoals, setAddedGoals] = useState<string[]>([]);
   const [resumed, setResumed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -229,12 +212,26 @@ export function PlanBuilderPage() {
         }
       }
     })();
-    getAiStatus(token).then((status) => !cancelled && setAiReady(status.available)).catch(() => undefined);
+    getAiStatus(token).then((status) => {
+      if (cancelled) return;
+      setAiReady(status.available);
+      setAiOff(!status.available);
+    }).catch(() => undefined);
     getPlanCapacity(token).then((value) => !cancelled && setCapacity(value)).catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [token, id, loadPlan, fromCoach]);
+
+  // V99 (AC-99-07): one save at a time. Two first saves at once were both a new draft, and the second was refused.
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
+  const sendDraft = useCallback(() => {
+    // Taken now: by the time an earlier save is done, the page may show another dream.
+    const { stage: atStage, content: atContent } = latest.current;
+    const sending = lastSave.current.then(() => savePlanDraft(token ?? '', id, atStage, atContent));
+    lastSave.current = sending.catch(() => undefined);
+    return sending;
+  }, [token, id]);
 
   const save = useCallback(async () => {
     if (!token) {
@@ -243,7 +240,7 @@ export function PlanBuilderPage() {
     dirty.current = false;
     setSaveState('saving');
     try {
-      const saved = await savePlanDraft(token, id, latest.current.stage, latest.current.content);
+      const saved = await sendDraft();
       setSaveState(dirty.current ? 'saving' : 'saved');
       setSavedAt(new Date());
       if (saved?.aiRequestLimit) {
@@ -253,7 +250,7 @@ export function PlanBuilderPage() {
     } catch {
       setSaveState('error');
     }
-  }, [token, id]);
+  }, [token, sendDraft]);
 
   // PB-FR-30: save shortly after each change.
   useEffect(() => {
@@ -351,9 +348,9 @@ export function PlanBuilderPage() {
   // V53 (FR-53-17): flush a pending save when leaving the page inside the app.
   useEffect(() => () => {
     if (dirty.current && token) {
-      void savePlanDraft(token, id, latest.current.stage, latest.current.content).catch(() => undefined);
+      void sendDraft().catch(() => undefined);
     }
-  }, [token, id]);
+  }, [token, sendDraft]);
   const guard = useLeaveGuard(saveState === 'saving' || saveState === 'error');
 
   async function addPlan() {
@@ -366,7 +363,7 @@ export function PlanBuilderPage() {
     before.startAdding();
     try {
       // The server adds what it has saved, so save the latest edits first.
-      await savePlanDraft(token, id, latest.current.stage, latest.current.content);
+      await sendDraft();
       dirty.current = false;
       const result = await addPlanDraft(token, id, before.accepted());
       before.forget();
@@ -433,12 +430,12 @@ export function PlanBuilderPage() {
 
   const saveNow = useCallback(async () => {
     if (token) {
-      await savePlanDraft(token, id, latest.current.stage, latest.current.content);
+      await sendDraft();
       dirty.current = false;
       setSaveState('saved');
       setSavedAt(new Date());
     }
-  }, [token, id]);
+  }, [token, sendDraft]);
   // V53 (BR-53-15): one rule check for the whole page: stage marks, Things to fix, When and Check and add.
   const check = useRuleCheck({ content, dreamId: id, token: token ?? '', language, saveDraft: saveNow, dreamDate: dream?.targetDate });
   const problems = useMemo(() => planProblems(content, check.issues), [content, check.issues]);
@@ -505,7 +502,7 @@ export function PlanBuilderPage() {
         onDraftChange={(assistantChange) => change((current) => applyAssistantChange(current, assistantChange))}
         onDreamSaved={setDream}>
       <FocusContext.Provider value={focus}>
-      <Stack spacing={2}>
+      <Stack spacing={2} className="plan-builder-body">
         {/* V78 (FR-78-06): the standing notices share one area above the steps. */}
         <PageNotices notices={[
           !added && lastPlan,
@@ -513,12 +510,6 @@ export function PlanBuilderPage() {
           aiAvailable && sessionUsedUp && {
             key: 'session',
             text: tr('This plan session has used its {limit} AI requests. Keep building with the questions at each stage, or add your plan to start a new session.', { limit: session.limit }),
-          },
-          // V86 (FR-86-17): on a phone the note is one line with Why?, shown once per visit.
-          !aiAvailable && (!isPhone || aiNoteOnce) && {
-            key: 'ai-off',
-            text: isPhone && !aiNoteWhy ? tr('AI suggestions are off.') : tr('AI suggestions are off. You can still build your plan step by step with the questions at each stage.'),
-            action: isPhone && !aiNoteWhy ? <Button variant="text" onClick={() => setAiNoteWhy(true)}>{tr('Why?')}</Button> : undefined,
           },
         ]} />
         <Box ref={stageTop} sx={{ scrollMarginTop: 80, display: 'grid', gap: 1 }}>
@@ -551,6 +542,12 @@ export function PlanBuilderPage() {
                 {aiReady && stage !== 'DREAM' && stage !== 'INNER' && stage !== 'WHEN' && stage !== 'REVIEW' && (
                   <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -1.5, mb: 1.5 }}>
                     {tr('Suggest buttons fill this stage with ideas for you to approve, edit or remove.')}
+                  </Typography>
+                )}
+                {/* V99 (FR-99-18): said once, small, and only on a stage where AI would help. */}
+                {aiOff && AI_STAGES.has(stage) && (
+                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -1.5, mb: 1.5 }}>
+                    {tr('AI suggestions are off.')}
                   </Typography>
                 )}
                 {stage === 'DREAM' && (

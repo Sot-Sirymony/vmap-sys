@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, NewMessageDraft, Partner } from '../../types/vision';
 import { generateMessageBody, type MessageTone } from '../../utils/communicationMessageGenerator';
 
@@ -208,8 +208,19 @@ export function useMessageForm(partners: Partner[]) {
     }
   }
 
+  /** V98 (FR-98-13): what an unfinished message keeps for this tab. */
+  const kept = useMemo(() => ({ values, status, tone, subjectByHand, bodyByHand }), [values, status, tone, subjectByHand, bodyByHand]);
+
+  function restoreKept(draft: typeof kept) {
+    setValues({ ...EMPTY, ...draft.values });
+    setStatus(draft.status);
+    setTone(draft.tone);
+    setSubjectByHand(draft.subjectByHand);
+    setBodyByHand(draft.bodyByHand);
+  }
+
   return {
-    values, set, status, setStatus, tone, chooseTone, regenerate, partner,
+    kept, restoreKept, values, set, status, setStatus, tone, chooseTone, regenerate, partner,
     load, reset, clearWriting, fillDraft, fillFrom, toRequest, read, apply,
   };
 }

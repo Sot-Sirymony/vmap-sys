@@ -70,12 +70,12 @@
 **Priority:** P1
 **Depends on:** Product owner decision
 
-### Remove uppercase tracked labels (R2-004)
+### Status chips in sentence case (rest of R2-004)
 
-**What:** Table headers, section labels, chips and view toggles use `text-transform: uppercase` (9 CSS rules in `global.css`, 9 components, MUI theme). DESIGN.md: sentence case, no tracking.
+**What:** The status chips in lists still read "NOT STARTED". DESIGN.md: sentence case. The table headers, section labels, tabs and view toggles are done (V98).
 
-**Effort:** M
-**Priority:** P2
+**Effort:** S
+**Priority:** P3
 **Depends on:** None
 
 ### One primary button on Dashboard and Obstacles (R2-001 rest)

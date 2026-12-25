@@ -25,6 +25,9 @@ public interface DreamRepository extends JpaRepository<Dream, Long>, CodedReposi
 
     List<Dream> findByUser_IdAndCurrentTrue(Long userId);
 
+    /** V99 (D-99-5): the dream the person saved first, archived or not. */
+    java.util.Optional<Dream> findFirstByUser_IdOrderByCreatedAtAsc(Long userId);
+
     /** V102 (FR-102-02): the records of this user that one action archived together. */
     java.util.List<com.visionmapping.entity.Dream> findByUser_IdAndArchiveGroup(Long userId, String archiveGroup);
 

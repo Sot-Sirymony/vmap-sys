@@ -30,9 +30,14 @@ import { AreaNumbersError } from '../components/vision-areas/AreaNumberParts';
 import { VisionAreaBoardCard } from '../components/vision-areas/VisionAreaBoardCard';
 import { areaDreamsPath } from '../components/vision-areas/VisionAreaNameCell';
 import { VisionAreaPhoneCard } from '../components/vision-areas/VisionAreaPhoneCard';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { knownNumbers, useAreaNumbers } from '../hooks/useAreaNumbers';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useFormDraft } from '../hooks/useFormDraft';
+import { useFormValues } from '../hooks/useFormValues';
+import { useParentFirst } from '../hooks/useParentFirst';
+import { thenFrom } from '../utils/planChain';
 import { useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
 import type { LifecycleStatus, Priority, VisionArea, VisionAreaRequest } from '../types/vision';
@@ -60,6 +65,10 @@ function isHalfArchived(area: VisionArea) {
   return !area.archived && area.status === 'ARCHIVED';
 }
 
+const NEW_AREA: { name: string; description: string; visionStatement: string; priority: Priority; letterRank: string; status: LifecycleStatus } = {
+  name: '', description: '', visionStatement: '', priority: 'HIGH', letterRank: '', status: 'ACTIVE',
+};
+
 export function VisionAreasPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
@@ -85,6 +94,8 @@ export function VisionAreasPage() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  // V99 (FR-99-22): after the area that a dream was waiting for, the dream's form opens.
+  const parentFirst = useParentFirst('area', {});
 
   // The step-by-step guide is for first-timers only — once someone already
   // has a vision area, they know the drill and the flat form is faster.
@@ -104,18 +115,19 @@ export function VisionAreasPage() {
     if (searchParams.get('create') !== 'area' || crud.loading) {
       return;
     }
-    openCreateFlow();
+    if (thenFrom(searchParams).length > 0) {
+      setFlatCreateOpen(true);
+    } else {
+      openCreateFlow();
+    }
     const next = new URLSearchParams(searchParams);
     next.delete('create');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [visionStatement, setVisionStatement] = useState('');
-  const [priority, setPriority] = useState<Priority>('HIGH');
-  const [letterRank, setLetterRank] = useState('');
-  const [status, setStatus] = useState<LifecycleStatus>('ACTIVE');
+  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_AREA);
+  const { name, description, visionStatement, priority, letterRank, status } = form;
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   // FR-95-21: in the address, as on Dreams, so a filtered list survives a reload and can be saved.
   const list = useListAddress({
@@ -135,36 +147,30 @@ export function VisionAreasPage() {
     areasRef.current = crud.items;
   }, [crud.items]);
 
+  const draft = useFormDraft({
+    name: 'vision-area', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null, values: form, onRestore: setForm,
+  });
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const success = await crud.save({ name, description, visionStatement, priority, letterRank: letterRank || undefined, status });
+    const success = await crud.save({ ...form, letterRank: letterRank || undefined });
     if (success) {
-      setName('');
-      setDescription('');
-      setVisionStatement('');
-      setLetterRank('');
+      setForm(crud.editingId === null ? { ...NEW_AREA, priority, status } : NEW_AREA);
     }
     return success;
   }
 
   function startEdit(area: VisionArea) {
     crud.startEdit(area.id);
-    setName(area.name);
-    setDescription(area.description ?? '');
-    setVisionStatement(area.visionStatement ?? '');
-    setPriority(area.priority);
-    setLetterRank(area.letterRank ?? '');
-    setStatus(area.status);
+    setForm({
+      name: area.name, description: area.description ?? '', visionStatement: area.visionStatement ?? '', priority: area.priority,
+      letterRank: area.letterRank ?? '', status: area.status,
+    });
   }
 
   function cancelEdit() {
     crud.cancelEdit();
-    setName('');
-    setDescription('');
-    setVisionStatement('');
-    setPriority('HIGH');
-    setLetterRank('');
-    setStatus('ACTIVE');
+    setForm(NEW_AREA);
   }
 
   // Board drag/dropdown move (FR-95-31): only the status is sent.
@@ -272,12 +278,12 @@ export function VisionAreasPage() {
     <>
       <Field name="name">
         {tr('Name')}
-        <Input value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
+        <Input value={name} onChange={(event) => changeForm({ name: event.target.value })} required autoFocus />
       </Field>
       <Field name="priority">
         {tr('Priority')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={priority} onChange={(event) => changeForm({ priority: event.target.value as Priority })}>
             <MenuItem value="LOW">{tr('Low')}</MenuItem>
             <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
             <MenuItem value="HIGH">{tr('High')}</MenuItem>
@@ -289,7 +295,7 @@ export function VisionAreasPage() {
         {tr('Rank')}
         <Input
           value={letterRank}
-          onChange={(event) => setLetterRank(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))}
+          onChange={(event) => changeForm({ letterRank: event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, '') })}
           placeholder={tr('e.g. A')}
           maxLength={1}
         />
@@ -300,7 +306,7 @@ export function VisionAreasPage() {
       <Field name="status">
         {tr('Status')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={status} onChange={(event) => setStatus(event.target.value as LifecycleStatus)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={status} onChange={(event) => changeForm({ status: event.target.value as LifecycleStatus })}>
             {chosenStatuses.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
             {/* FR-95-30: shown as the current value of a half-archived area, never offered. */}
             {editsHalfArchived && <MenuItem value="ARCHIVED" disabled>{archivedColumn.label}</MenuItem>}
@@ -312,17 +318,20 @@ export function VisionAreasPage() {
       </Field>
       <Field name="visionStatement" className="field-full">
         {tr('Vision Statement')}
-        <Textarea value={visionStatement} onChange={(event) => setVisionStatement(event.target.value)} />
+        <Textarea value={visionStatement} onChange={(event) => changeForm({ visionStatement: event.target.value })} />
         <span className="field-hint">
           {tr('What does this area look like when it\'s going well? Optional, but writing it down first makes the dreams underneath it easier to judge.')}
         </span>
       </Field>
       <Field name="description" className="field-full">
         {tr('Description')}
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
+        <Textarea value={description} onChange={(event) => changeForm({ description: event.target.value })} />
       </Field>
     </>
   );
+
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     <PageSection
@@ -350,9 +359,12 @@ export function VisionAreasPage() {
         form={crud.form}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         {formFields}
       </CrudModalForm>
@@ -370,7 +382,7 @@ export function VisionAreasPage() {
       )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel={tr('vision areas')} results={waitingForNumbers ? undefined : filteredAreas.length}
+      <ListToolbar list={list} entityLabel={tr('vision areas')} results={waitingForNumbers ? undefined : filteredAreas.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           // "Archived" can only ever match hidden rows, so the option appears
@@ -385,7 +397,7 @@ export function VisionAreasPage() {
         view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} />}
       />
       {areaNumbers.failed && crud.items.length > 0 && <AreaNumbersError onRetry={() => void areaNumbers.retry()} />}
-      {!crud.loading && crud.items.length === 0 && !hasFilters ? (
+      {nothingYet ? (
         <EmptyState
           headline={tr('No vision areas yet')}
           icon={VisionAreasIcon}
@@ -468,6 +480,7 @@ export function VisionAreasPage() {
         />
         </>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V98 (FR-98-01): under the list, so that the list starts high on the page. */}
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
     </PageSection>

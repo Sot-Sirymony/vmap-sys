@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockerRollupLink } from './BlockerRollupLink';
 import { OutcomeOnlyHint } from './OutcomeOnlyHint';
-import { PreDreamCard, preDreamCardSkipped } from './PreDreamCard';
+import { QuickCheckCard, quickCheckSkipped } from './QuickCheckCard';
 
 vi.mock('../../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn() }));
 
@@ -47,35 +47,33 @@ describe('blocker roll-up link (V17 BL-FR-15, BL-FR-16)', () => {
   });
 });
 
-describe('pre-dream chain check card (V17 BL-FR-33, BLC-19)', () => {
+describe('quick check card (V17 BL-FR-33, BLC-19; V99 FR-99-19)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('shows with no dreams and no chain check, and Skip for now hides it for 30 days', async () => {
+  it('shows with no chain check, and Skip for now hides it for 30 days', async () => {
     const { getChainAssessments } = await import('../../api/chainAssessmentApi');
     vi.mocked(getChainAssessments).mockResolvedValue({ assessments: [], improvementPercent: null, retakeSuggested: false });
-    const { unmount } = render(<MemoryRouter><PreDreamCard token="t" hasDreams={false} /></MemoryRouter>);
-    expect(await screen.findByText('Before you map a dream, take two minutes to see what might hold you back inside.')).toBeInTheDocument();
+    const { unmount } = render(<MemoryRouter><QuickCheckCard token="t" /></MemoryRouter>);
+    expect(await screen.findByText('Before you plan further, take two minutes to see what might hold you back inside.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Take the 2-minute check' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     expect(screen.queryByText(/take two minutes/)).not.toBeInTheDocument();
     unmount();
 
-    render(<MemoryRouter><PreDreamCard token="t" hasDreams={false} /></MemoryRouter>);
-    expect(preDreamCardSkipped()).toBe(true);
-    expect(preDreamCardSkipped(Date.now() + 31 * 86_400_000)).toBe(false);
+    render(<MemoryRouter><QuickCheckCard token="t" /></MemoryRouter>);
+    expect(quickCheckSkipped()).toBe(true);
+    expect(quickCheckSkipped(Date.now() + 31 * 86_400_000)).toBe(false);
     expect(screen.queryByText(/take two minutes/)).not.toBeInTheDocument();
   });
 
-  it('stays hidden once a chain check exists, or when there are dreams', async () => {
+  it('stays hidden once a chain check exists', async () => {
     const { getChainAssessments } = await import('../../api/chainAssessmentApi');
     vi.mocked(getChainAssessments).mockResolvedValue({
       assessments: [{ id: 1, takenOn: '2026-11-01', settlingScore: 3, fearScore: 3, criticismScore: 3, visionScore: 3, averageScore: 3 }],
       improvementPercent: null, retakeSuggested: false,
     });
-    render(<MemoryRouter><PreDreamCard token="t" hasDreams={false} /></MemoryRouter>);
+    render(<MemoryRouter><QuickCheckCard token="t" /></MemoryRouter>);
     await waitFor(() => expect(getChainAssessments).toHaveBeenCalled());
-    expect(screen.queryByText(/take two minutes/)).not.toBeInTheDocument();
-    render(<MemoryRouter><PreDreamCard token="t" hasDreams /></MemoryRouter>);
     expect(screen.queryByText(/take two minutes/)).not.toBeInTheDocument();
   });
 });

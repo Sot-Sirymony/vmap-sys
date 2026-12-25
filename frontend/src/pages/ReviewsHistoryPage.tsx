@@ -224,6 +224,8 @@ export function ReviewsHistoryPage() {
   });
 
   const hasFilters = Boolean(searchTerm || filterReviewType || filterLetterRank || filterVisionAreaId || filterDreamId);
+  // V99 (FR-99-23): with nothing to filter, the explanation comes first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !hasFilters;
   // FR-57.4-style: only letters actually in use are offered.
   const letterRankOptions = letterRankFilterOptions(crud.items);
 
@@ -401,7 +403,7 @@ export function ReviewsHistoryPage() {
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <FilterPanel activeCount={[searchTerm, filterReviewType, filterLetterRank, filterVisionAreaId, filterDreamId].filter(Boolean).length}>
+      <FilterPanel activeCount={[searchTerm, filterReviewType, filterLetterRank, filterVisionAreaId, filterDreamId].filter(Boolean).length} emptyList={nothingYet}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="reviews" />
         <FilterSelect
           label={tr('Review Type')}
@@ -460,6 +462,7 @@ export function ReviewsHistoryPage() {
           />
         </CardContent>
       </Card>
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
     </PageSection>
   );
 }
