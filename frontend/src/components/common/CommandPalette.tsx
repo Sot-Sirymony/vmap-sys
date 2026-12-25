@@ -21,6 +21,8 @@ type Command = {
   code?: string | null;
   /** V77 (FR-77-11): a page the person hid from the sidebar. V98 (FR-98-21): where a record belongs. */
   hint?: string | null;
+  /** V105 (FR-105-30): other words a setting is looked for by. */
+  keywords?: string;
   run: () => void;
 };
 
@@ -31,6 +33,24 @@ type CommandPaletteProps = {
   onClose: () => void;
   onShowShortcuts: () => void;
 };
+
+/** V105 (FR-105-30): each topic of the settings pages, with the words people use for it. */
+const SETTING_TOPICS: [page: 'appearance' | 'account', id: string, label: string, keywords: string][] = [
+  ['appearance', 'reading', 'Reading', 'text size, high contrast, reduce motion, density'],
+  ['appearance', 'theme', 'Theme and mode', 'dark mode, light mode, theme'],
+  ['appearance', 'colours', 'Colours', 'accent, background, picture'],
+  ['appearance', 'font', 'Font', 'font, typeface'],
+  ['appearance', 'style', 'Interface style', 'interface style, corners, classic, glass'],
+  ['appearance', 'menu', 'Menu and tools', 'sidebar, wisdom tools'],
+  ['account', 'language', 'Language', 'language, khmer, english'],
+  ['account', 'reminders', 'Reminders', 'reminders, notifications, email'],
+  ['account', 'time', 'Time for your plans', 'hours, work days'],
+  ['account', 'role', 'Role and cohort', 'role, cohort, coach'],
+  ['account', 'assistant', 'AI and connected apps', 'ai, assistant, connected apps, claude'],
+  ['account', 'signin', 'Sign-in', 'sign-in, password, security'],
+  ['account', 'data', 'Your data', 'export, download, backup'],
+  ['account', 'delete', 'Delete your account', 'delete account'],
+];
 
 /** Pages shown before anything is typed, and of one group once something is. */
 const PAGES_AT_FIRST = 12;
@@ -89,6 +109,10 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
         { key: 'new-partner', label: tr('New partner'), run: go('/partners?create=partner') },
         { key: 'new-obstacle', label: tr('New obstacle'), run: go('/obstacles?create=obstacle') },
       ] },
+      { key: 'settings', label: tr('Settings'), commands: SETTING_TOPICS.map(([page, id, label, keywords]) => ({
+        key: `setting-${id}`, label: tr('{page}: {topic}', { page: tr(page === 'appearance' ? 'Appearance' : 'Account'), topic: tr(label) }),
+        keywords: `${keywords} ${tr(keywords)}`, run: go(`/settings/${page}#${id}`),
+      })) },
       { key: 'help', label: tr('Help'), commands: [
         { key: 'help', label: tr('Keyboard shortcuts'), run: () => { onClose(); onShowShortcuts(); } },
       ] },
@@ -107,7 +131,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
     };
     return [
       ...commands.map((group) => ({
-        ...group, commands: group.commands.filter((command) => command.label.toLowerCase().includes(needle)).slice(0, PER_GROUP),
+        ...group, commands: group.commands.filter((command) => (command.keywords ? needle.length > 1 && `${command.label} ${command.keywords}`.toLowerCase().includes(needle) : command.label.toLowerCase().includes(needle))).slice(0, PER_GROUP),
       })).filter((group) => group.commands.length > 0),
       ...groupByKind(records.results).map(({ kind, results }) => {
         const label = tr(SEARCH_KINDS[kind].label);

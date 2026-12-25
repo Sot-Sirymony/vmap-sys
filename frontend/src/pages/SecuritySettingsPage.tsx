@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
@@ -70,7 +70,8 @@ export function SecuritySettingsPage() {
   }
 
   return (
-    <PageSection title={tr('Security')} subtitle={firstPassword ? tr('Set a password for your account.') : tr('Change the password for your account.')}>
+    <PageSection title={tr('Security')} subtitle={firstPassword ? tr('Set a password for your account.') : tr('Change the password for your account.')}
+      actions={<Link to="/settings/account#signin">{tr('Back to Account')}</Link>}>
       <Card sx={{ maxWidth: 520 }}>
         <CardContent>
           <Stack spacing={2}>

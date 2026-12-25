@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
+import { useTopicDirty } from '../settings/topicDirty';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -20,6 +21,7 @@ export function CohortCard({ token }: { token: string | null }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  useTopicDirty(code.trim() !== '');
 
   useEffect(() => {
     if (!token) {

@@ -43,7 +43,8 @@ describe('CommandPalette (FR-29.1)', () => {
     for (const name of ['Appearance', 'Timeline', 'Dream Coach', 'Issue Reports']) {
       await userEvent.clear(search);
       await userEvent.type(search, name);
-      expect(screen.getByRole('option', { name: new RegExp(name) })).toBeInTheDocument();
+      // V105: a settings page's topics are listed too, so the page is matched by its own name.
+      expect(screen.getByRole('option', { name: new RegExp(`^${name}\\s*(Hidden from sidebar)?$`) })).toBeInTheDocument();
     }
     await userEvent.keyboard('{Enter}');
     expect(screen.getByText('At /issue-reports')).toBeInTheDocument();

@@ -68,7 +68,7 @@ test('admin, coach and participant run a cohort end to end', async ({ browser })
     await expect(page.getByText('Welcome to the pilot!')).toBeVisible();
     await page.getByRole('button', { name: 'Mark as read' }).click();
     await expect(page.getByText('All read')).toBeVisible();
-    await page.goto('/settings/account');
+    await page.goto('/settings/account#role');
     await settle(page);
     await expect(page.getByText(`You are in ${cohortName}, coached by E2E Tester.`)).toBeVisible();
     await expectNoAccessibilityViolations(page);

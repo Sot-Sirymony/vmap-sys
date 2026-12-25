@@ -24,7 +24,9 @@ test.afterAll(async () => {
 });
 
 const PAGES = ['/', '/today', '/plan', '/vision-areas', '/dreams', '/vision-map', '/goals', '/steps', '/tasks', '/obstacles',
-  '/partners', '/communication', '/reviews', '/insights', '/import-export', '/settings/security', '/settings/account'];
+  '/partners', '/communication', '/reviews', '/insights', '/import-export', '/settings/security', '/settings/account',
+  '/settings/appearance#theme', '/settings/appearance#colours', '/settings/appearance#font', '/settings/appearance#style', '/settings/appearance#menu',
+  '/settings/account#reminders', '/settings/account#assistant', '/settings/account#data', '/settings/account#delete'];
 
 function looks(page: Page) {
   return page.evaluate(() => {

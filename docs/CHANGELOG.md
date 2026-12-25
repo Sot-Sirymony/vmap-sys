@@ -34,6 +34,17 @@ new endpoint, no new library.
   now checked on every page of a signed-in person, and buttons that start a delete are outlined. On a computer the
   coach button is in the top bar; with a record panel open it stands in the other corner, and on a phone it waits until
   the panel closes. `DESIGN.md` records the decisions. New check: `e2e/oneLookV105.e2e.ts`.
+- **Phase 4, settings (FR-105-18 to FR-105-31).** Appearance and Account show their topics with the present choice of
+  each, and one topic is open at a time. The address names the topic, so `#reminders` and `#assistant` keep working; a
+  computer opens the first topic and a phone shows the list. Appearance starts with Reading. Accent and Background show
+  one row and **Show all**; **Reset to defaults** has **Undo**; on a phone a small preview stays in view. The Appearance
+  menu of the top bar holds Mode, Text size, High contrast and **All appearance settings**. Search (Ctrl K) finds every
+  topic. Typed text is not left without asking. Sign-in on Account leads to Security, and Security leads back. New check:
+  `e2e/settingsV105.e2e.ts`.
+- **Taller Khmer lines (NFR-105-05).** The Dashboard in Khmer on a 768 px tablet grew from within 3,956 px to 3,992 px;
+  the check allows 4,020 px. The three summary figures now line up at the top.
+- **Not done:** the Khmer review by a reader (`km-review-v105.csv`), a test with a screen reader, and the test with
+  five people (FR-105-33, `UAT_V105.md`).
 
 ---
 

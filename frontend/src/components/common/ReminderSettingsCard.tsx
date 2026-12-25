@@ -19,6 +19,7 @@ import { DEVICE_TEST, EMAIL_TEST } from '../reminders/reminderTexts';
 import { Button } from './Button';
 import { Input } from './Input';
 import { Select } from './Select';
+import { useTopicDirty } from '../settings/topicDirty';
 import { isStepUpCancelled, useStepUp } from '../step-up/useStepUp';
 
 /** 1 = Monday to 7 = Sunday, as the server stores them (RM-FR-49). */
@@ -140,6 +141,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
     { reportReminder: cadence, reportReminderDay: cadence === 'WEEKLY' ? day ?? 5 : null }, t('Report reminder saved.'));
 
   const unsavedEmail = reminders !== null && email.trim() !== (reminders.reminderEmail ?? '');
+  useTopicDirty(unsavedEmail);
   const place: ReminderPlace = reminders?.place ?? 'EMAIL';
   const canUseDevices = Boolean(devices?.available);
   const canTest = place === 'EMAIL' ? Boolean(reminders?.emailConfigured) : true;

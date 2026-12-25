@@ -269,7 +269,7 @@ test.describe('glass fallbacks (ISC-03)', () => {
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(300);
     expect(await blurredLayers(page)).toEqual([]);
-    await visit(page, '/settings/appearance');
+    await visit(page, '/settings/appearance#style');
     await expect(page.getByTestId('glass-fallback-note')).toHaveText('Your device asks for less transparency, so panels stay solid.');
   });
 
@@ -280,7 +280,7 @@ test.describe('glass fallbacks (ISC-03)', () => {
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(300);
     expect(await blurredLayers(page)).toEqual([]);
-    await visit(page, '/settings/appearance');
+    await visit(page, '/settings/appearance#style');
     await expect(page.getByTestId('glass-fallback-note')).toHaveText('High contrast is on, so panels stay solid.');
   });
 });

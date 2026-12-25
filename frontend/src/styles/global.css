@@ -9241,3 +9241,79 @@ tr:has([data-out-of-view]) td,
   --logo-ink: #FFFFFF;
   --logo-caption: #CCD6EF;
 }
+
+/* V105 (FR-105-18 to FR-105-23): the topics of a settings page, one open at a time. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.settings-topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-topic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: var(--style-radius-control);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.settings-topic:hover {
+  background: var(--style-inset-bg);
+}
+
+.settings-topic[aria-current="page"] {
+  background: var(--accent);
+  font-weight: 700;
+}
+
+.settings-topic__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-topic__present {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+  font-weight: 400;
+}
+
+.settings-layout__preview {
+  grid-column: 2;
+}
+
+@media (min-width: 1200px) {
+  .settings-layout[data-preview="true"] {
+    grid-template-columns: 232px minmax(0, 1fr) 340px;
+  }
+
+  .settings-layout__preview {
+    grid-column: auto;
+    position: sticky;
+    top: 88px;
+  }
+}
+
+/* FR-105-23: on a phone the preview is a small bar that stays in view. */
+.settings-preview-bar {
+  position: sticky;
+  top: 56px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
