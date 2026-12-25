@@ -10,17 +10,18 @@
 > directory docs/ BRD Sprint2/".
 >
 > **How the request was read:** the request names no part of the system. **The coordinator of the work chose the scope,
-> not the product owner:** Partners, Helpers, Who can help, the Communication builder and Follow-ups. While this document
-> was being written, a draft **V106** appeared (branch `claude/brd-v106`, pull request 83, not merged at that time). It
-> covers a large part of the same journey: asking, the answer and following up. V109 therefore asks **only for what V106
-> leaves open**. Section 2.1 shows the line between them.
+> not the product owner:** Partners, Helpers, Who can help, the Communication builder and Follow-ups. A draft
+> **V106**, written at the same time (pull request 83, not merged on 25 Dec 2026), covers a large part of the same
+> journey: asking, the answer and following up. V109 therefore asks **only for what V106 leaves open**. Section 2.1
+> shows the line between them.
 >
-> **Checked against** `main` at `0d5a7d3b`, by **reading the code** of the browser and the server. Four findings were
-> also tried with small tests on this version: B-1, R-1, R-2 and R-3. These tests used made-up data and were deleted
-> afterwards. The app was **not** opened in a browser. Nothing was measured on a screen, and no person was asked.
+> **Checked against** `main` at `4f8e4c5f`, by **reading the code** of the browser and the server. Findings B-1, R-1 and
+> R-2, and the choices named in R-3, were also seen in small tests with made-up data, run at `0d5a7d3b` and then deleted;
+> the files concerned have not changed since. The app was **not** opened in a browser. Nothing was measured on a screen,
+> and no person was asked.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v109.0.0 · **Status:** Draft. Decisions D-109-1 to D-109-5 are
-> **waiting for the product owner's answer**; building is not approved · **Date:** 24 Dec 2026
+> **waiting for the product owner's answer**; building is not approved · **Date:** 25 Dec 2026
 
 ---
 
@@ -52,8 +53,9 @@
 ### About writing a V109 now
 
 V102 advised writing no further BRD before phase 2 of V100, V101 and V102 is in use. The product owner asked for this one,
-so it is written. On 24 Dec 2026 phase 2 of V100 and V102 is on `main`; that of V101 is not. **V109 should not jump the
-queue.** Only the patch for P-1 and P-2 is worth doing soon. The rest comes after the open phases of V98 to V102 and after
+so it is written. On 25 Dec 2026 V97, V100 and V101 are on `main` in full, with phase 2 of V98, V99 and V102. Phase 3 of
+V98, V99 and V102 is in open pull requests (90, 89 and 88); phase 4 of V98 and V102 is still to be built. The acceptance
+tests by people are still to do. **V109 should not jump the queue.** Only the patch for P-1 and P-2 is worth doing soon. The rest comes after the open phases of V98 to V102 and after
 V106, if that is approved (section 9).
 
 ## 2. Project Background
@@ -133,8 +135,8 @@ reader. The date of a stage change is in a third list.
 - **Ideal partner profiles** list what a step still needs. They are text only: no link to the step, and no button to add or
   choose someone (`PartnersPage.tsx:480-506`).
 - In the panel of a task, step or goal each obstacle links to the whole page Obstacles, not to that obstacle. The line
-  shows how many helpers there are, but not who (`RecordDetail.tsx:791, 894-896`).
-- "Which message should I send first?" names up to a few drafts as plain text. To open one, it must be looked for in the
+  shows how many helpers there are, but not who (`RecordDetail.tsx:799, 902-904`).
+- "Which message should I send first?" names up to five drafts as plain text. To open one, it must be looked for in the
   list (`CommunicationListHelpers.tsx:70-89`).
 
 ### 2.7 Words and stages
@@ -187,8 +189,8 @@ should be tried by a few people, with one more: "Find out where you stand with t
 | Asking, the answer, follow-ups, windows for asking, drafts of messages, chips above People | V106 (draft) |
 | Toolbar, filters in the address, drafts of forms, look and size of phone cards, page titles, search over everything | V98 |
 | Fields of the message form | V99 |
-| A page that fails to load; status of tasks, steps and goals in lists | V100 |
-| Browser names, keyboard focus after a change of page | V101 |
+| A page that fails to load; status of tasks, steps and goals in lists, with Undo | V100 (built) |
+| Browser names, keyboard focus after a change of page | V101 (built) |
 | Archive and restore of the plan and of partners; "(s)" in texts; date style | V102 |
 | Changing the stage inside the table, and for several people at once | V103 (draft) |
 | Reviews, Insights, reports, Import / Export | V110 |
@@ -213,7 +215,8 @@ DL-109-5 is made when the phases are built. This document changes no other file.
 - **Assumption:** most people keep fewer than 200 people and 200 open messages. How many there are today is not known.
 - **Assumption:** the page of a person is opened to see where things stand, more often than to read the profile. V106
   thinks that the page is visited rarely. Neither is measured; the usability test should show it.
-- The number V109 was given by the product owner. V103 to V108 are other documents; the ones seen are still drafts.
+- V103, V104, V106, V107 and V110 are drafts in open pull requests on 25 Dec 2026. No V105 or V108 was found. V109 needs
+  none of them, and nothing here counts on their being approved.
 
 ### Constraints
 
@@ -221,7 +224,8 @@ DL-109-5 is made when the phases are built. This document changes no other file.
 - **No change of the database is expected.** Statuses, helpers, contacts and stage history are stored already.
 - The API stays at version 1. New fields and calls are additions; existing ones go on working.
 - A list answers at most 200 rows in one request (`application.yml`, V33). WP1 keeps to that.
-- The rules of V50 and V66 stay: the integrity check before Active, and a stage history that is written by the server.
+- Two rules of the baseline stay: the stage history written by the server (FR-PTN-03) and the integrity check before
+  Active (FR-PTN-04).
 - New-code coverage at least 80%.
 
 ### 5.3 Decisions for the product owner
@@ -403,19 +407,18 @@ Each phase is one pull request and ends with a stop for the product owner.
 The patch follows D-109-3 A. If the product owner prefers B, the board gets page buttons instead; FR-109-03 to FR-109-06
 do not depend on any decision.
 
-### Order with V98 to V106
+### Order with V98 to V110
 
 | Order | Build | Why |
 |---|---|---|
 | 1 | The patch of V109, together with the patch of V106 for the board of Requests, if approved | Both correct wrong or lost information, partly in the same file |
-| 2 | V101 phase 2 | Still open; it changes the frame around all pages |
-| 3 | V98 phase 3, V100 phase 4, V102 phase 3 | Drafts, Undo for a change of status, and true messages; V109 uses all three |
-| 4 | The other open phases of V98 to V102, in the order of section 9 of [V102](BRD_VisionMappingManagementSystem_v102.0.0.md), and a short round of acceptance tests | Approved and begun |
-| 5 | V106, if approved | It decides what "a request that waits" is; the page of a person shows it |
-| 6 | V109 phase 2, then 3 | On top of the rules of V106 |
-| 7 | V109 phase 4, with or after V98 phase 4 | Both touch names and the phone cards of the same pages; texts are changed only once |
+| 2 | V98 phase 3, V99 phase 3, V102 phase 3 | Already in review. V109 uses the drafts of V98; V102 changes texts and dates on the same pages |
+| 3 | V102 phase 4 and V98 phase 4, and a short round of acceptance tests | Approved; V98 phase 4 changes the phone cards and names of the same pages |
+| 4 | V106, if approved | It decides what "a request that waits" is; the page of a person shows it |
+| 5 | V109 phase 2, then 3, then 4 | On top of the rules of V106 and the phone cards of V98 |
 
-If V106 is rejected, V109 phases 2 to 4 can follow step 4. If V103 is approved, FR-109-14 and FR-103-22 should use one
+If V106 is rejected, V109 phases 2 to 4 can follow step 3. Undo for a stage can follow the pattern that V100 phase 4
+brought (`utils/statusChange.ts`). If V103 is approved, FR-109-14 and FR-103-22 should use one
 control for the stage. The order between V103 and V110 as a whole is for the product owner to decide.
 
 ### Where the work goes
@@ -451,7 +454,7 @@ control for the stage. The order between V103 and V110 as a whole is for the pro
 | A number falls after the patch, and people think that resources are lost | The CHANGELOG explains it; the text names the people who help with the same thing |
 | Waiting, Active or Completed is lost behind the five stages | FR-109-27 with tests; the finer status shows beside the stage |
 | New words confuse people who learned "partner" | The menu says it since V80; the User Guide names both words once |
-| More draft documents than the team can build | V109 asks for a patch only, until the approved phases are done |
+| More draft documents than the team can build (five others are open) | V109 asks for a patch only, until the approved phases are done |
 
 ## 11. Project Team
 
