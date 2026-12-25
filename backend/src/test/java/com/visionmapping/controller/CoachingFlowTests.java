@@ -260,6 +260,76 @@ class CoachingFlowTests {
         assertThat(jdbcTemplate.queryForObject("select count(*) from coach_comments where user_id = ?", Integer.class, participantId)).isZero();
     }
 
+    /** V104 (FR-104-07): the list says when this coach last wrote, and never counts somebody else's comment. */
+    @Test
+    void theListSaysWhenTheSignedInCoachLastWroteAndCarriesTheNewFields() throws Exception {
+        Cohort cohort = cohortWithCoach();
+        String participantEmail = email("written");
+        register(participantEmail, cohort.code);
+        long participantId = userId(participantEmail);
+        String path = "/api/coach/participants/" + participantId + "/comments";
+
+        JsonNode before = read(mockMvc.perform(get("/api/coach/participants").header("Authorization", "Bearer " + cohort.coachToken))).get(0);
+        assertThat(before.get("lastCommentAt").isNull()).isTrue();
+        assertThat(before.get("neverStarted").asBoolean()).isTrue();
+        assertThat(before.get("journalsShared").asBoolean()).isFalse();
+        assertThat(before.get("riskCodes")).isEmpty();
+
+        send(post(path), cohort.coachToken, Map.of("targetType", "GENERAL", "body", "Hello")).andExpect(status().isCreated());
+        JsonNode after = read(mockMvc.perform(get("/api/coach/participants").header("Authorization", "Bearer " + cohort.coachToken))).get(0);
+        assertThat(after.get("lastCommentAt").asString()).isNotBlank();
+
+        // A new coach has not written yet.
+        String nextEmail = email("next-coach");
+        String next = register(nextEmail, null);
+        send(put("/api/admin/cohorts/" + cohort.id), cohort.adminToken, Map.of("name", "Handed", "coachEmail", nextEmail))
+                .andExpect(status().isOk());
+        JsonNode taken = read(mockMvc.perform(get("/api/coach/participants").header("Authorization", "Bearer " + next))).get(0);
+        assertThat(taken.get("lastCommentAt").isNull()).isTrue();
+    }
+
+    /** V104 (FR-104-10, FR-104-11): open alerts follow the cohort to its coach, and are counted for the menu. */
+    @Test
+    void openAlertsPassToTheNewCoachOfTheCohort() throws Exception {
+        Cohort cohort = cohortWithCoach();
+        String participantEmail = email("alerted");
+        register(participantEmail, cohort.code);
+        jdbcTemplate.update("insert into ai_safety_alerts (user_id, coach_id, alert_type, created_at, updated_at) "
+                        + "select ?, coach_id, 'CRISIS', current_timestamp, current_timestamp from cohorts where id = ?",
+                userId(participantEmail), cohort.id);
+        mockMvc.perform(get("/api/nav/attention").header("Authorization", "Bearer " + cohort.coachToken))
+                .andExpect(jsonPath("$.openAlerts").value(1));
+
+        String nextEmail = email("next-coach");
+        String next = register(nextEmail, null);
+        send(put("/api/admin/cohorts/" + cohort.id), cohort.adminToken, Map.of("name", "Handed", "coachEmail", nextEmail))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/nav/attention").header("Authorization", "Bearer " + next))
+                .andExpect(jsonPath("$.openAlerts").value(1));
+        mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", "Bearer " + next))
+                .andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", "Bearer " + cohort.coachToken))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    /** V104 (D-104-6, FR-104-37): names only for a viewer who may view users; several kinds at once; by account. */
+    @Test
+    void theSecurityLogNamesAccountsAndFiltersByAccountAndKinds() throws Exception {
+        Cohort cohort = cohortWithCoach();
+        String participantEmail = email("logged");
+        register(participantEmail, cohort.code);
+        long participantId = userId(participantEmail);
+        mockMvc.perform(get("/api/coach/participants/" + participantId).header("Authorization", "Bearer " + cohort.coachToken))
+                .andExpect(status().isOk());
+
+        JsonNode log = read(mockMvc.perform(get("/api/admin/security-events?type=COACH_VIEWED_PARTICIPANT&type=COHORT_CHANGED&accountId=" + participantId)
+                .header("Authorization", "Bearer " + cohort.adminToken)));
+        assertThat(log.get("events").get("content")).hasSize(1);
+        assertThat(log.get("events").get("content").get(0).get("eventType").asString()).isEqualTo("COACH_VIEWED_PARTICIPANT");
+        assertThat(log.get("accountNames").get(String.valueOf(participantId)).asString()).isEqualTo("V9 Test User");
+    }
+
     private record Cohort(long id, String code, String coachToken, String adminToken) {
     }
 

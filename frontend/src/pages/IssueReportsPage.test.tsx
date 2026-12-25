@@ -28,6 +28,7 @@ async function chooseAction(title: string, action: string) {
 
 describe('IssueReportsPage (FR-38.3, FR-38.4; BR-14)', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.clearAllMocks();
     vi.mocked(issueReportApi.listMyIssueReports).mockResolvedValue([mine, archived]);
     vi.mocked(issueReportApi.listAllIssueReports).mockResolvedValue([mine, otherPersons]);
@@ -111,6 +112,14 @@ describe('IssueReportsPage (FR-38.3, FR-38.4; BR-14)', () => {
     await userEvent.click(within(screen.getByText('Type', { selector: 'label' })).getByRole('combobox'));
     await userEvent.click(await screen.findByRole('option', { name: 'Improvement' }));
     await waitFor(() => expect(issueReportApi.listAllIssueReports).toHaveBeenLastCalledWith('token', { reportType: 'IMPROVEMENT', status: '', severity: '' }));
+  });
+
+  it('remembers "All reports" for people who handle support (V104 FR-104-40)', async () => {
+    const { unmount } = renderPage(<IssueReportsPage />, { role: 'ADMIN' });
+    await userEvent.click(await screen.findByRole('button', { name: 'All reports' }));
+    unmount();
+    renderPage(<IssueReportsPage />, { role: 'ADMIN' });
+    expect(await screen.findByRole('button', { name: 'Add a dark chart theme' })).toBeInTheDocument();
   });
 
   it('says when no reports match the admin’s filters', async () => {

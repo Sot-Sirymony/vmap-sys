@@ -19,6 +19,8 @@ import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { AiCohortSummary, AiParticipantSummary } from '../../types/vision';
 import { Button } from '../common/Button';
+import { Disclosure } from '../common/Disclosure';
+import { ErrorMessage } from '../common/ErrorMessage';
 
 function Section({ title, text }: { title: string; text?: string | null }) {
   if (!text) {
@@ -51,11 +53,20 @@ function AccuracyRating({ token, summaryId, initial }: { token: string; summaryI
 function useWeeklySummary<T>(load: () => Promise<T | undefined>, deps: unknown[]) {
   const [summary, setSummary] = useState<T | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // V104 (FR-104-08, BR-104-1): "no summary yet" and "could not be loaded" are told apart.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    load().then((found) => setSummary(found ?? null)).catch(() => setSummary(null)).finally(() => setLoaded(true));
+    load()
+      .then((found) => {
+        setSummary(found ?? null);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return { summary, setSummary, loaded };
+  }, [...deps, attempt]);
+  return { summary, setSummary, loaded, failed, retry: () => setAttempt((current) => current + 1) };
 }
 
 /**
@@ -65,7 +76,7 @@ function useWeeklySummary<T>(load: () => Promise<T | undefined>, deps: unknown[]
  */
 export function ParticipantSummaryCard({ token, userId, aiConsent }: { token: string; userId: number; aiConsent: boolean }) {
   const { language } = useI18n();
-  const { summary, setSummary, loaded } = useWeeklySummary<AiParticipantSummary>(() => getParticipantSummary(token, userId), [token, userId]);
+  const { summary, setSummary, loaded, failed, retry } = useWeeklySummary<AiParticipantSummary>(() => getParticipantSummary(token, userId), [token, userId]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -98,6 +109,7 @@ export function ParticipantSummaryCard({ token, userId, aiConsent }: { token: st
               </Button>
             </Box>
           )}
+          {failed && <ErrorMessage message={tr('The weekly summary could not be loaded.')} onRetry={retry} />}
           {error && <Alert severity="error">{error}</Alert>}
           {summary && (
             <Stack spacing={1.25}>
@@ -126,10 +138,22 @@ export function ParticipantSummaryCard({ token, userId, aiConsent }: { token: st
   );
 }
 
+/** V9 (AI-FR-21): this week's patterns across a cohort. V104 (FR-104-07): one closed line until the coach opens it. */
+export function CohortSummaryLine({ token, cohortId, cohortName }: { token: string; cohortId: number; cohortName: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Disclosure label={tr('{name}: this week', { name: cohortName })} hint={tr('AI summary')} open={open} onToggle={setOpen}>
+      <div className="field-full">
+        <CohortSummaryCard token={token} cohortId={cohortId} cohortName={cohortName} />
+      </div>
+    </Disclosure>
+  );
+}
+
 /** V9 (AI-FR-21): this week's patterns across a cohort, from participants who gave AI consent. */
 export function CohortSummaryCard({ token, cohortId, cohortName }: { token: string; cohortId: number; cohortName: string }) {
   const { language } = useI18n();
-  const { summary, setSummary, loaded } = useWeeklySummary<AiCohortSummary>(() => getCohortSummary(token, cohortId), [token, cohortId]);
+  const { summary, setSummary, loaded, failed, retry } = useWeeklySummary<AiCohortSummary>(() => getCohortSummary(token, cohortId), [token, cohortId]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -157,6 +181,7 @@ export function CohortSummaryCard({ token, cohortId, cohortName }: { token: stri
               </Button>
             </Box>
           )}
+          {failed && <ErrorMessage message={tr('The summary of {name} could not be loaded.', { name: cohortName })} onRetry={retry} />}
           {error && <Alert severity="error">{error}</Alert>}
           {summary && (
             <>

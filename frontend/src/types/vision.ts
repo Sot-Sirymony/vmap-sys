@@ -1071,6 +1071,12 @@ export type CoachParticipant = {
   riskReasons: string[];
   // AI-NFR-03: AI summaries and drafts about them need their own AI consent.
   aiConsent: boolean;
+  // V104 (FR-104-03 to FR-104-06): what the coach's list orders, filters and words by.
+  riskCodes: string[];
+  lastCommentAt: string | null;
+  neverStarted: boolean;
+  joinedAt: string;
+  journalsShared: boolean;
 };
 
 /** Journal lists are null unless the participant shares them (D-8). */

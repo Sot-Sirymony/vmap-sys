@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { getCoachSharedReport } from '../api/cohortApi';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -18,6 +18,8 @@ import { PageSection } from './PageSection';
 export function CoachSharedReportPage() {
   const { token } = useAuth();
   const params = useParams();
+  const location = useLocation();
+  const fromParticipant = Boolean((location.state as { fromParticipant?: boolean } | null)?.fromParticipant);
   const userId = Number(params.userId);
   const reportId = Number(params.reportId);
   const [shared, setShared] = useState<SharedReport | null>(null);
@@ -36,7 +38,9 @@ export function CoachSharedReportPage() {
 
   return (
     <PageSection title={tr('Shared report')} subtitle={tr('Read-only view for their coach')}>
-      <Breadcrumbs crumbs={[{ label: tr('Coaching'), to: '/coach' }, { label: tr('Participant'), to: `/coach/participants/${userId}` },
+      {/* FR-104-23: the way back names the person and returns to the same place. */}
+      <Breadcrumbs crumbs={[{ label: tr('Coaching'), to: '/coach' },
+        { label: shared?.sharedBy ?? tr('Participant'), to: `/coach/participants/${userId}`, state: location.state, back: fromParticipant },
         { label: shared?.code ?? tr('Shared report') }]} />
       {error && <ErrorMessage message={error} />}
       {!shared && !error && <Loading />}

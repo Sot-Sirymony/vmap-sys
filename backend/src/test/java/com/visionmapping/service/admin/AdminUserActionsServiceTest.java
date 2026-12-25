@@ -61,7 +61,8 @@ class AdminUserActionsServiceTest {
     private final AdminUserActionsService service = new AdminUserActionsService(users, mock(CohortRepository.class), roles,
             PermissionService.withBuiltInRoles(), lookup, stepUp, mock(SecurityEventService.class), mock(AuthSessionService.class),
             notices, mock(TwoFactorRequirementService.class), mock(RequestRateLimiter.class), Clock.systemUTC(),
-            invitations, mock(PasswordResetService.class), accountService, mock(PasswordEncoder.class));
+            invitations, mock(PasswordResetService.class), accountService, mock(PasswordEncoder.class),
+            mock(com.visionmapping.service.ai.AiSafetyAlertService.class));
 
     private final AppUser actor = AppUser.builder().id(3L).fullName("Actor").role(UserRole.ADMIN).status(UserStatus.ACTIVE).build();
 

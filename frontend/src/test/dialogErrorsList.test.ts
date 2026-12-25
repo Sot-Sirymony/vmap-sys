@@ -17,6 +17,7 @@ const SHARED = 'components/common/dialogErrors.test.tsx';
 /** Groups A, B and C: the action's error used to show behind the dialog. File → the test that refuses its request. */
 const TESTED: Record<string, string> = {
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',
+  'components/cohorts/CohortRow.tsx': 'pages/CohortsPage.test.tsx',
   'components/common/ConfirmDialog.tsx': SHARED,
   'components/common/ConnectedAppsCard.tsx': GROUPS,
   'components/common/CrudModalForm.tsx': SHARED,
@@ -39,6 +40,7 @@ const TESTED: Record<string, string> = {
   'context/ArchiveContext.tsx': 'context/ArchiveContext.test.tsx',
   'hooks/useBulkChange.tsx': 'hooks/useBulkChange.test.tsx',
   'hooks/useTimelineActions.tsx': 'hooks/useTimelineActions.test.tsx',
+  'pages/CohortsPage.tsx': 'pages/CohortsPage.test.tsx',
   'pages/CommunicationBuilderPage.tsx': PAGES,
   'pages/DreamsPage.tsx': PAGES,
   'pages/GoalsPage.tsx': PAGES,
@@ -124,7 +126,7 @@ describe('every dialog says where its errors go (V94, FR-94-40)', () => {
     expect(read(test)).toMatch(/expectErrorInDialog\(|refusedFields\(/);
     if (test === PAGES || test === GROUPS) {
       const name = file.split('/').at(-1)!.replace('.tsx', '');
-      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage' }[name] ?? name;
+      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
       expect(read(test)).toContain(opened);
     }
   });

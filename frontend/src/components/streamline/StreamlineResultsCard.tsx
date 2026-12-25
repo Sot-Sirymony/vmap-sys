@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { getParticipantStreamlineResults, getStreamlineResults } from '../../api/streamlineApi';
 import { surface } from '../../design/surface';
 import { tr } from '../../i18n/translate';
+import { ErrorMessage } from '../common/ErrorMessage';
 import type { StreamlineResults } from '../../types/streamline';
 import { hours } from './streamlineLabels';
 
@@ -15,11 +16,18 @@ import { hours } from './streamlineLabels';
  */
 export function StreamlineResultsCard({ token, participantId }: { token: string; participantId?: number }) {
   const [results, setResults] = useState<StreamlineResults | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const load = participantId === undefined ? getStreamlineResults(token) : getParticipantStreamlineResults(token, participantId);
-    load.then(setResults).catch(() => setResults(null));
-  }, [token, participantId]);
+    load.then((found) => { setResults(found); setFailed(false); }).catch(() => setFailed(true));
+  }, [token, participantId, attempt]);
+
+  // V104 (FR-104-22): the coach is told; the person's own page stays as quiet as before.
+  if (failed && participantId !== undefined) {
+    return <ErrorMessage message={tr('Streamline results could not be loaded.')} onRetry={() => setAttempt((current) => current + 1)} />;
+  }
 
   if (!results || results.completed === 0) return null;
   const figures: [string, string][] = [

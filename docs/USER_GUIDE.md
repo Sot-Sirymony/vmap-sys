@@ -2303,6 +2303,24 @@ is changed. Archived records are left out, and completed ones keep their priorit
 - **A wrong address** shows "This page does not exist" with **Go to Today** and **Search**.
 - **Dates** in lists show the year only when it is not the present one.
 
+## Coach and admin pages (V104)
+
+**Coaching (coaches).** Open wellbeing alerts stand first, then **Needs you**: everyone quiet for 7 days or more, or with a
+reason such as overdue work. The row says why and when you last wrote. Search by name or filter by cohort and reason.
+
+On a participant's page the reasons and **Write a comment** are at the top; **Comment** beside a goal or step fills in what
+it is about. **Previous** and **Next** follow the list you came from. Text you have not sent is kept for that person. The
+plan is read-only.
+
+A number beside **Coaching**, and a line on Today, mean that a wellbeing alert is open. VMS is not an emergency service.
+
+**Cohorts (admins).** **New cohort** asks for the name and coach and then shows the join code. **Open** a cohort for its
+members, AI switches and actions. A new join code stops the old one and cannot be undone; archiving a cohort and removing a
+member can be undone from the message that follows.
+
+**Security log.** Choose a topic or event, an outcome and dates. With *View users* you see names; otherwise account numbers.
+From a person's panel on **Users**, **See in the security log** opens the log for that account.
+
 ## A shorter Dashboard (V102)
 
 The first screen answers three questions: what do I do next, what is wrong, and how far am I.

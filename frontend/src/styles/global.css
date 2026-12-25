@@ -9314,6 +9314,20 @@ tr:has([data-out-of-view]) td,
   }
 }
 
+/* V104 (NFR-104-04): the Filters button and the rows-per-page box of the lists are full 44px targets on a phone. */
+@media (max-width: 599.98px) {
+  .filter-panel.filter-panel--compact .filter-panel-toggle {
+    min-height: 44px;
+  }
+
+  .MuiTablePagination-root .MuiTablePagination-input .MuiTablePagination-select.MuiSelect-select {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+}
+
 /* The logo's own colours (public/brand/). They are not interface accents. */
 :root {
   --logo-violet: #443BEB;

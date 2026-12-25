@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as twoFactorApi from '../api/twoFactorApi';
@@ -19,27 +19,32 @@ describe('TwoFactorAdminPage biometric devices', () => {
     vi.mocked(twoFactorApi.getTwoFactorReport).mockResolvedValue(rows);
   });
 
+  const open = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove the fingerprint or face devices of Dara Coach' }));
+    return screen.findByRole('dialog');
+  };
+
   it('shows the count, never the devices, and removes them with a reason', async () => {
     vi.mocked(twoFactorApi.removeBiometricDevicesOf).mockResolvedValue(undefined);
-    vi.spyOn(window, 'prompt').mockReturnValue('Lost phone; called on the number on file');
     renderPage(<TwoFactorAdminPage />, { role: 'ADMIN' });
     expect(await screen.findByRole('columnheader', { name: 'Biometric devices' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove the fingerprint or face devices of Sok Participant' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Remove the fingerprint or face devices of Dara Coach' }));
+    const dialog = await open();
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Lost phone; called on the number on file');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(twoFactorApi.removeBiometricDevicesOf).toHaveBeenCalledWith(expect.anything(), 2,
       'Lost phone; called on the number on file', undefined));
     expect(await screen.findByText(/devices of Dara Coach were removed/)).toBeInTheDocument();
   });
 
   it('does nothing without a reason, and shows a refusal', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' ');
-    renderPage(<TwoFactorAdminPage />, { role: 'ADMIN' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove the fingerprint or face devices of Dara Coach' }));
-    expect(twoFactorApi.removeBiometricDevicesOf).not.toHaveBeenCalled();
-    prompt.mockReturnValue('Asked by the person');
     vi.mocked(twoFactorApi.removeBiometricDevicesOf).mockRejectedValueOnce(new Error('This person has no fingerprint or face devices.'));
-    await userEvent.click(screen.getByRole('button', { name: 'Remove the fingerprint or face devices of Dara Coach' }));
-    expect(await screen.findByText('This person has no fingerprint or face devices.')).toBeInTheDocument();
+    renderPage(<TwoFactorAdminPage />, { role: 'ADMIN' });
+    const dialog = await open();
+    expect(within(dialog).getByRole('button', { name: 'Remove' })).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Asked by the person');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    expect(await within(dialog).findByText('This person has no fingerprint or face devices.')).toBeInTheDocument();
   });
 
   it('has no column for a server that reports no devices', async () => {

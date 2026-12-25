@@ -2287,3 +2287,15 @@ records the server changed with it, and for a refusal a `code` and `reason`: `AR
 
 `POST /api/v1/record-changes/undo` takes `{ "entries": [...] }`, the `undo` texts of an earlier answer unchanged. They are
 signed and belong to one person. A record changed again since is left as it is and named.
+
+## Coach and admin pages (V104)
+
+- `GET /api/coach/participants`: each participant also has `riskCodes` (`FEWER_FINISHED`, `SLIPPING`, `OVERDUE`,
+  `ATTITUDE`), `lastCommentAt` (the newest comment by the signed-in coach, or null), `neverStarted`, `joinedAt` and
+  `journalsShared`.
+- `GET /api/nav/attention`: `openAlerts` counts the open wellbeing alerts the caller is the one to see; 0 without coaching
+  rights. The open alerts of a cohort follow it to a new coach.
+- `GET /api/admin/security-events`: `type` may be repeated; `accountId` lists the events of one account. The answer's
+  `accountNames` (account number to name) is filled only for a caller with *View users*; a number without a name is an
+  account that no longer exists.
+- The reason for resetting two-step sign-in or removing biometric devices may have 300 characters.
