@@ -52,8 +52,8 @@ holiday in the middle of a plan learns it only when the work is gone.
 
 **About V102's advice.** V102 advises not to write a V103 before phase 2 of V100, V101 and V102 is in use. Those phases
 are on `main` now, but nobody has reported yet how they work in daily use. The product owner asked for this document
-all the same. So V113 is small, its first phase repairs and adds no new page, and section 9 places it after the open
-phases of V102.
+all the same. So V113 is small, its first phase repairs and adds no new page, and section 9 places it after V102
+phase 3 and a round of UAT.
 
 ## 2. Project Background
 
@@ -125,7 +125,7 @@ V98 phase 3 keeps the text of nearly every form. The guide and the assistants ar
 | Cards on Vision Areas, Dreams and a dream's page **(code)** | Plan assistant |
 | The guide for a first dream | Dream Coach, also when no AI is there |
 
-Two things make it worse. Many people have a **human** coach, so "Ask the coach" can be read as a message to that person.
+Two things make it worse. Some people have a **human** coach, so "Ask the coach" can be read as a message to that person.
 And the "Plan assistant" on a dream's page saves straight into the plan, while the one in the builder changes a draft.
 
 ### 2.6 What a request costs
@@ -382,7 +382,7 @@ for the product owner.
 | 3 | **V113 phase 2** | People lose work without knowing it, and the change is small |
 | 4 | V102 phase 4 (Dashboard) and V102.1, if approved | As those documents have it. FR-113-02 needs V102.1 only for hidden dreams |
 | 5 | **V113 phase 3** | Best before AI is switched on for many people |
-| 6 | **V113 phase 4** | Many texts change. Together with V105, if that is approved, so that the Khmer review happens once |
+| 6 | **V113 phase 4** | Many texts change. Together with V105, once its decisions are answered, so that the Khmer review happens once |
 
 If only one part of V113 is built, it should be phase 2. If even that is too much, FR-113-01 to FR-113-04 stop the worst.
 
