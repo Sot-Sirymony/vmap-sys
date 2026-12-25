@@ -43,6 +43,7 @@ import { MilestonesCard } from '../components/plan-checklist/MilestonesCard';
 import { NothingNeededDialog } from '../components/plan-checklist/NothingNeededDialog';
 import { coreLabel, dreamThatNeedsWork, planPdfName, rowsOf, stateOf } from '../components/plan-checklist/checklistText';
 import { ICON_SIZE } from '../design/sizes';
+import { guidePath } from '../utils/planChain';
 
 export { builderPath, stagePath } from '../components/plan-checklist/checklistActions';
 
@@ -240,7 +241,7 @@ export function PlanPage() {
       {error && <ErrorMessage message={error} onRetry={() => window.location.reload()} />}
       {!dreams && !error && <Loading />}
       {activeDreams && activeDreams.length === 0 && (
-        <EmptyState action={<Button onClick={() => navigate('/dreams?create=dream')}>{t('Create your first dream')}</Button>}>
+        <EmptyState action={<Button onClick={() => navigate(guidePath())}>{t('Create your first dream')}</Button>}>
           {t('A plan starts from a dream.')}
         </EmptyState>
       )}

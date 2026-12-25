@@ -35,6 +35,7 @@ import { PartnerFormFields } from '../components/partners/PartnerFormFields';
 import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
 import { SUPPORT_TYPES, partnerRequestFrom, usePartnerForm } from '../components/partners/usePartnerForm';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
@@ -384,7 +385,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="partners" results={crud.loading ? undefined : totalRows}
+      <ListToolbar list={list} entityLabel="partners" results={crud.loading ? undefined : totalRows} emptyList={showFirstRun}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
@@ -402,6 +403,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           {tr('Partners are the mentors, experts, and supporters who help unblock your work — link them to a dream, goal, step, or task.')}
         </EmptyState>
       )}
+      {showFirstRun && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {!showFirstRun && viewMode === 'board' && (
         // Partners are server-paged, so the board shows the currently loaded page.
         <StatusBoard

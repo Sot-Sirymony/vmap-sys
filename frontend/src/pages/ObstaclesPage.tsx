@@ -42,6 +42,7 @@ import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
@@ -445,6 +446,9 @@ export function ObstaclesPage() {
     setCreateOpen(true);
   }
 
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
+
   return (
     // V15 (AH-FR-01): the page assistant on the Obstacles page.
     <PageAssistantProvider page="OBSTACLES" form={formSource} current={formTopic}>
@@ -541,7 +545,7 @@ export function ObstaclesPage() {
           onMakeObstacle={makeObstacleFromTask} />
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="obstacles" results={filteredObstacles.length}
+      <ListToolbar list={list} entityLabel="obstacles" results={filteredObstacles.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
@@ -561,7 +565,7 @@ export function ObstaclesPage() {
           </>
         )}
       />
-      {viewMode === 'board' && (
+      {viewMode === 'board' && !nothingYet && (
         <StatusBoard
           boardKey="obstacles"
           items={filteredObstacles}
@@ -582,7 +586,7 @@ export function ObstaclesPage() {
           cardActions={(obstacle) => renderObstacleActions(obstacle)}
         />
       )}
-      {viewMode === 'list' && (
+      {(viewMode === 'list' || nothingYet) && (
       <Card className="wide-title-table wide-title-table--shared">
         <CardContent sx={{ pt: 0 }}>
         <DataTable
@@ -616,6 +620,7 @@ export function ObstaclesPage() {
         </CardContent>
       </Card>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V78 (FR-78-05): the sort-order helper sits under the list, so the list starts higher. */}
       {token && <ObstaclePriorityCard token={token} />}
       {drawer.drawer}

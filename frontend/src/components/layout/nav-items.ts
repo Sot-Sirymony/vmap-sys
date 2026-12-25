@@ -65,7 +65,13 @@ export function activeNavTo(pathname: string, items: NavItem[], search = ''): st
   return best;
 }
 
+/** V99 (FR-99-26, S-2): the guide and the plan builder are both Build my plan. */
+export const isPlanBuilderPath = (pathname: string) => pathname === '/plan/new' || /^\/dreams\/\d+\/build$/.test(pathname);
+
 export function navPathname(pathname: string): string {
+  if (isPlanBuilderPath(pathname)) {
+    return '/build-my-plan';
+  }
   if (/^\/modules\/\d+/.test(pathname)) {
     return '/modules';
   }

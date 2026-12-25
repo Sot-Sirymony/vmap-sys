@@ -390,6 +390,9 @@ export function CommunicationBuilderPage() {
   const progressText = linkedTask ? progressLine(linkedTask.title, linkedTask.progressPercent)
     : progressLine(linkedGoal?.title, linkedGoal?.progressPercent);
 
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
+
   return (
     // V15 (AH-FR-01): the page assistant on the Communication page.
     <PageAssistantProvider page="COMMUNICATION" form={formSource} current={formTopic}>
@@ -449,7 +452,7 @@ export function CommunicationBuilderPage() {
       <>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel="messages" results={crud.loading ? undefined : totalRows}
+      <ListToolbar list={list} entityLabel="messages" results={crud.loading ? undefined : totalRows} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'partnerId', label: tr('Partner'), kind: 'choice', options: optionsFromEntities(partners, (partner) => partner.name) },
@@ -462,7 +465,7 @@ export function CommunicationBuilderPage() {
           </>
         )}
       />
-      {viewMode === 'board' && (
+      {viewMode === 'board' && !nothingYet && (
         // Messages are server-paged, so the board shows the currently loaded page.
         <StatusBoard
           boardKey="messages"
@@ -484,7 +487,7 @@ export function CommunicationBuilderPage() {
           cardActions={renderMessageActions}
         />
       )}
-      {viewMode === 'list' && (
+      {(viewMode === 'list' || nothingYet) && (
       <Card>
         <CardContent>
         <DataTable

@@ -34,6 +34,7 @@ import { ColumnsChooser } from '../components/common/ColumnsChooser';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { HelperForm } from '../components/forms/HelperForm';
 import { HelperActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useListAddress } from '../hooks/useListAddress';
@@ -524,7 +525,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="helpers" results={shown?.length}
+      <ListToolbar list={list} entityLabel="helpers" results={shown?.length} emptyList={showFirstRun}
         archived={obstacleId ? undefined : { shown: showArchived, toggle: () => setShowArchived((current) => !current) }}
         filters={[
           // D-38.1-3: the nine categories with their counts.
@@ -554,6 +555,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           {tr('No helpers here yet. Add one, or add them from an obstacle.')}
         </EmptyState>
       )}
+      {showFirstRun && !category && !obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
       {!showFirstRun && shown && view === 'list' && shown.length === 0 && (
         <EmptyState>{tr('No helpers match these filters.')}</EmptyState>
       )}

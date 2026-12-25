@@ -126,7 +126,7 @@ endpoint, no new library.
 
 ---
 
-## 99.0.0 — Shorter forms and the first minutes (phase 2 built and verified; phase 3 and UAT to do)
+## 99.0.0 — Shorter forms and the first minutes (built and verified; UAT and the test with new people to do)
 
 Implements [BRD 99.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v99.0.0.md) on the answers to D-99-1 to D-99-5 (all option A). No migration, no new
 endpoint, no new library.
@@ -155,6 +155,28 @@ endpoint, no new library.
 | Task | 14 | 5 | 1,152 → 684 px | 1,584 → 835 px |
 | Message | – | 5 | 1,111 → 759 px | 1,248 → 835 px |
 | Obstacle | – | 5 | 665 → 717 px | 783 → 835 px |
+
+**Phase 3, first minutes**
+
+- **Welcome on Today (FR-99-12 to FR-99-15):** a person without a dream sees one block with three steps and one blue button, and no Daily
+  Log, check-in, habits, week or "Close the day". After the dream the block is **Your first plan**: four lines with ticks, and a
+  button to the first one that is open. It goes with the first task, or with **Hide**. A person who already has a task never sees it:
+  Today asks for the dreams only until this browser knows that a task exists.
+- **One start (FR-99-16, FR-99-17):** every "Create your first dream" and the empty Dreams, Vision Map, Timeline, Plan checklist and
+  Build my plan pages open the guide; **Use the form instead** keeps the plain form. With AI off the guide shows the fields at once.
+- **AI off, said once (FR-99-18, S-3):** one small line, only on a step where AI would help.
+- **The 2-minute check (FR-99-19)** is offered on Build my plan, after the first dream.
+- **Create is never off (FR-99-20 to FR-99-22):** without a dream, goal, step or vision area a short window says what is needed first and
+  leads there; after saving it, the form that was wanted opens.
+- **Empty lists (FR-99-23)** show the explanation and its button, without filters or views; "Show archived" stays below.
+- **First weekly review (D-99-5, FR-99-13):** due seven days after the first dream, and never without one. One rule in
+  `DailyPlanService`, for Today, the sidebar, the reminders and the Streamline nudge. A person whose first dream is older sees no change.
+- **Small fixes (FR-99-26):** the assistant's round button has its own column beside Build my plan, so it never covers **Next**; the menu
+  and the top bar name the guide and the builder **Build my plan**; "Captured" and "Reflected" have Khmer words. Also: Build my plan
+  saves its draft one save at a time (two first saves at once were refused with "Not saved").
+- Tests: `pages/TodayPage.v99.test.tsx`, `utils/planChain.test.ts`, page tests, `DailyExecutionFlowTests`, `ReminderV87FlowTests`,
+  `e2e/firstMinutesV99.e2e.ts`.
+- **Not done:** the test with five new people (FR-99-27). The script is `docs/UX_TEST_FIRST_MINUTES.md`; there are no results.
 
 ---
 

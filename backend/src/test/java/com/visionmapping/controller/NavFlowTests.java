@@ -91,12 +91,12 @@ class NavFlowTests {
     @Test
     void attentionCountsDueWorkBlockingObstaclesAndTheWeeklyReview() throws Exception {
         String token = register("attention");
-        // No reviews yet and no rhythm: the 7-day rule says a weekly review is due.
+        // V99 (BR-99-3): nothing is due before there is a dream.
         send(get("/api/v1/nav/attention"), token, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.today").value(0))
                 .andExpect(jsonPath("$.blockingObstacles").value(0))
                 .andExpect(jsonPath("$.followUpsDue").value(0))
-                .andExpect(jsonPath("$.weeklyReviewDue").value(true))
+                .andExpect(jsonPath("$.weeklyReviewDue").value(false))
                 .andExpect(jsonPath("$.monthlyReviewDue").value(false));
 
         PlanFixture.Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);

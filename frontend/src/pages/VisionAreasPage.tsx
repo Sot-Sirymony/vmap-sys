@@ -30,9 +30,12 @@ import { AreaNumbersError } from '../components/vision-areas/AreaNumberParts';
 import { VisionAreaBoardCard } from '../components/vision-areas/VisionAreaBoardCard';
 import { areaDreamsPath } from '../components/vision-areas/VisionAreaNameCell';
 import { VisionAreaPhoneCard } from '../components/vision-areas/VisionAreaPhoneCard';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { knownNumbers, useAreaNumbers } from '../hooks/useAreaNumbers';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst } from '../hooks/useParentFirst';
+import { thenFrom } from '../utils/planChain';
 import { useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
 import type { LifecycleStatus, Priority, VisionArea, VisionAreaRequest } from '../types/vision';
@@ -85,6 +88,8 @@ export function VisionAreasPage() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  // V99 (FR-99-22): after the area that a dream was waiting for, the dream's form opens.
+  const parentFirst = useParentFirst('area', {});
 
   // The step-by-step guide is for first-timers only — once someone already
   // has a vision area, they know the drill and the flat form is faster.
@@ -104,9 +109,14 @@ export function VisionAreasPage() {
     if (searchParams.get('create') !== 'area' || crud.loading) {
       return;
     }
-    openCreateFlow();
+    if (thenFrom(searchParams).length > 0) {
+      setFlatCreateOpen(true);
+    } else {
+      openCreateFlow();
+    }
     const next = new URLSearchParams(searchParams);
     next.delete('create');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
@@ -324,6 +334,9 @@ export function VisionAreasPage() {
     </>
   );
 
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
+
   return (
     <PageSection
       title={tr('Vision Areas')}
@@ -350,6 +363,8 @@ export function VisionAreasPage() {
         form={crud.form}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
@@ -370,7 +385,7 @@ export function VisionAreasPage() {
       )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel={tr('vision areas')} results={waitingForNumbers ? undefined : filteredAreas.length}
+      <ListToolbar list={list} entityLabel={tr('vision areas')} results={waitingForNumbers ? undefined : filteredAreas.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           // "Archived" can only ever match hidden rows, so the option appears
@@ -385,7 +400,7 @@ export function VisionAreasPage() {
         view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} />}
       />
       {areaNumbers.failed && crud.items.length > 0 && <AreaNumbersError onRetry={() => void areaNumbers.retry()} />}
-      {!crud.loading && crud.items.length === 0 && !hasFilters ? (
+      {nothingYet ? (
         <EmptyState
           headline={tr('No vision areas yet')}
           icon={VisionAreasIcon}
@@ -468,6 +483,7 @@ export function VisionAreasPage() {
         />
         </>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V98 (FR-98-01): under the list, so that the list starts high on the page. */}
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
     </PageSection>

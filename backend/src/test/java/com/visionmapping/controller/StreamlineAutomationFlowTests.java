@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.visionmapping.service.reminder.ReminderRunner;
 import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.mail.ReminderMailer;
+import com.visionmapping.support.PlanFixture;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -362,6 +363,8 @@ class StreamlineAutomationFlowTests {
         long dream = id(send(post("/api/dreams"), token, Map.of("visionAreaId", area, "title", "Own a home", "whyImportant", "It matters",
                 "successDefinition", "Keys in hand", "dreamType", "LONG_TERM", "priority", "HIGH",
                 "targetDate", LocalDate.now().plusMonths(6).toString(), "status", "ACTIVE", "scheduleMode", "BOTTOM_UP")));
+        // V99 (D-99-5): a nudge comes with the weekly review, due once the first dream is seven days old.
+        PlanFixture.age(jdbc, dream);
         long goal = id(send(post("/api/goals"), token, Map.of("dreamId", dream, "title", "Save a deposit", "priority", "HIGH",
                 "status", "IN_PROGRESS", "moonshot", false, "scheduleMode", "BOTTOM_UP")));
         List<Long> stepIds = new ArrayList<>();
