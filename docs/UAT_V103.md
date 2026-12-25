@@ -21,3 +21,13 @@ Built on the recommended option of D-103-1 to D-103-8.
 | AC-103-08 | Rename a task in another tab, then change its priority here | The new name stays | ☐ |
 | AC-103-11 | Drag a task card to Blocked; drag a goal with open steps to Completed | Both ask first | ☐ |
 | AC-103-15 | Resolve an obstacle that blocks a task, then **Undo** | It asks for the root cause, the task goes on, and Undo blocks it again | ☐ |
+
+## Phase 3: values in the row
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-103-07 | Look at a completed goal in the list, then open it | Its priority is text in the row; the drawer can change it | ☐ |
+| AC-103-09 | Change a priority, then a due date, in the Tasks list | Two presses each; the row stays; **Saved** and **Undo** show | ☐ |
+| AC-103-10 | Set a step's date before the date of one of its tasks | The old date returns, with the earliest date offered | ☐ |
+| AC-103-16 | On a phone, press the date on a task card | A sheet with date choices and the priority | ☐ |
+| AC-103-17 | Set a task's date after its step's date | It saves, with a note and a link to the step | ☐ |

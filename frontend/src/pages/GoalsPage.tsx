@@ -11,7 +11,7 @@ import { Rocket, TriangleAlert } from 'lucide-react';
 import { GoalsIcon } from '../components/common/concept-icons';
 import { listDreams } from '../api/dreamApi';
 import { listSteps } from '../api/stepApi';
-import { archiveGoal, permanentlyDeleteGoal, createGoal, listGoals, reorderGoals, updateGoal, updateGoalStatus } from '../api/goalApi';
+import { archiveGoal, permanentlyDeleteGoal, createGoal, listGoals, reorderGoals, updateGoal } from '../api/goalApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -27,7 +27,8 @@ import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { StatusMenuButton } from '../components/common/StatusMenuButton';
-import { useStatusUndo } from '../hooks/useStatusUndo';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { DateCell, Phase, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
 import { GoalFormFields, goalFormValues, NEW_GOAL } from '../components/forms/GoalFormFields';
@@ -98,7 +99,6 @@ export function GoalsPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
-  const offerUndo = useStatusUndo(token);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [parents, setParents] = useState<ParentsState>('loading');
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
@@ -279,23 +279,24 @@ export function GoalsPage() {
     if (filterStatus && statusLoaded !== filterStatus) {
       return false;
     }
-    if (filterPriority && goal.priority !== filterPriority) {
+    if (filterPriority && crud.asLoaded(goal).priority !== filterPriority) {
       return false;
     }
     if (filterLetterRank && goal.letterRank !== filterLetterRank) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(goal.targetDate, statusLoaded)) {
+    const { targetDate: targetLoaded } = crud.asLoaded(goal);
+    if (filterOverdueOnly && !isOverdue(targetLoaded, statusLoaded)) {
       return false;
     }
     if (filterMoonshotOnly && !goal.moonshot) {
       return false;
     }
     // Target-date range: string compare is safe because targetDate is ISO yyyy-MM-dd.
-    if (filterTargetFrom && (!goal.targetDate || goal.targetDate < filterTargetFrom)) {
+    if (filterTargetFrom && (!targetLoaded || targetLoaded < filterTargetFrom)) {
       return false;
     }
-    if (filterTargetTo && (!goal.targetDate || goal.targetDate > filterTargetTo)) {
+    if (filterTargetTo && (!targetLoaded || targetLoaded > filterTargetTo)) {
       return false;
     }
     if (!matchesSearch(list.search, goal.code, goal.title, goal.description, goal.successCriteria)) {
@@ -365,20 +366,11 @@ export function GoalsPage() {
   }
 
   async function move(goal: Goal, nextStatus: WorkStatus) {
-    if (!token) {
-      return;
-    }
-    try {
-      const after = { ...goal, ...await updateGoalStatus(token, goal.id, nextStatus), status: nextStatus };
-      // V100 (FR-100-20, FR-100-24): the row shows its new status in its old place, and the message has Undo.
-      crud.replace(after);
-      offerUndo(tr('"{title}" is now {status}.', { title: goal.title, status: workStatusLabels[nextStatus] }),
-        { kind: 'GOAL', before: goal, after }, () => void crud.reload());
-      if (nextStatus === 'COMPLETED') {
-        void nudgeContributionForGoal({ token, goalId: goal.id, showToast, navigate });
-      }
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update goal status.'));
+    const result = await inRow.change(goal.id, 'STATUS', nextStatus, {
+      answers: nextStatus === 'COMPLETED' ? { confirmed: true } : undefined,
+    });
+    if (result?.saved && nextStatus === 'COMPLETED') {
+      void nudgeContributionForGoal({ token: token!, goalId: goal.id, showToast, navigate });
     }
   }
 
@@ -435,14 +427,15 @@ export function GoalsPage() {
         progress={Number(goal.progressPercent)}
         meta={(
           <>
-            {tr('Target')} <RelativeDate date={goal.targetDate ?? undefined} completed={done} />
+            {tr('Target')} {targetCell(goal)}
             {goal.moonshot && <> · {tr('Moonshot goal')}</>}
             {goal.scheduleOverrun && <> · {tr('Schedule overrun')}</>}
-            {(goal.priority === 'HIGH' || goal.priority === 'CRITICAL') && <> · <PriorityBadge priority={goal.priority} /></>}
+            {(goal.priority === 'HIGH' || goal.priority === 'CRITICAL') && <> · {priorityCell(goal)}</>}
           </>
         )}
       >
         <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
+        {noteLine(goal.id)}
       </PhoneCard>
     );
   }
@@ -491,14 +484,14 @@ export function GoalsPage() {
       key: 'targetDate',
       label: tr('Target'),
       className: 'date-col',
-      sortValue: (goal) => goal.targetDate ?? '',
-      render: (goal) => <RelativeDate date={goal.targetDate ?? undefined} completed={goal.status === 'COMPLETED'} />,
+      sortValue: (goal) => crud.asLoaded(goal).targetDate ?? '',
+      render: targetCell,
     },
     {
       key: 'priority',
       label: tr('Priority'),
-      sortValue: (goal) => priorityRank(goal.priority),
-      render: (goal) => <PriorityBadge priority={goal.priority} />,
+      sortValue: (goal) => priorityRank(crud.asLoaded(goal).priority),
+      render: priorityCell,
     },
     {
       key: 'letterRank',
@@ -511,7 +504,10 @@ export function GoalsPage() {
       label: tr('Status'),
       sortValue: (goal) => workStatusRank(crud.asLoaded(goal).status),
       render: (goal) => (goal.archived ? <StatusBadge status={goal.status} /> : (
-        <StatusMenuButton status={goal.status} title={goal.title} onStatus={(next) => void handleMove(goal, next)} />
+        <span className="row-value">
+          <StatusMenuButton status={inRow.shown(goal.id, 'STATUS', goal.status)} title={goal.title} onStatus={(next) => void handleMove(goal, next)} />
+          <Phase phase={inRow.phase(goal.id, 'STATUS')} />
+        </span>
       )),
     },
     {
@@ -553,7 +549,8 @@ export function GoalsPage() {
     },
   ];
 
-  const bulk = useBulkChange({
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
     token,
     kind: 'GOAL',
     recordOf: (id) => {
@@ -565,16 +562,32 @@ export function GoalsPage() {
     },
     statuses: statusOptions,
     level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
-    date: { optional: true },
-    selectedIds,
-    onSelectionChange: setSelectedIds,
-    visibleIds: filteredGoals.map((goal) => goal.id),
-    ready: !crud.loading,
     onSaved: (result) => {
       if (result.record) crud.replace(result.record as Goal);
     },
     openRecord: (id) => recordDrawer.open(id),
+  };
+  const bulk = useBulkChange({
+    ...changes, date: { optional: true }, selectedIds, onSelectionChange: setSelectedIds,
+    visibleIds: filteredGoals.map((goal) => goal.id), ready: !crud.loading,
   });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
+
+  function priorityCell(goal: Goal) {
+    return (
+      <ValueCell row={inRow} id={goal.id} field="PRIORITY" label={tr('Priority')} title={goal.title} value={goal.priority}
+        options={optionsFromLabels(priorityLabels)} locked={goal.archived || goal.status === 'COMPLETED'}
+        badge={(value) => <PriorityBadge priority={value} />} />
+    );
+  }
+  function targetCell(goal: Goal) {
+    return (
+      <DateCell row={inRow} id={goal.id} label={tr('Target date')} title={goal.title} date={goal.targetDate} optional
+        completed={goal.status === 'COMPLETED'} archived={goal.archived}
+        priority={{ value: goal.priority, options: optionsFromLabels(priorityLabels) }} />
+    );
+  }
 
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
@@ -622,7 +635,7 @@ export function GoalsPage() {
       {synergyGoal && token && (
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
       )}
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -694,12 +707,13 @@ export function GoalsPage() {
                 )}
                 {goal.title}
               </strong>
-              <p><RecordCode code={goal.code} /> · {tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 })}{goal.targetDate ? <> {tr('· Target')} <RelativeDate date={goal.targetDate} completed={goal.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={goal.code} /> · {tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 })} {tr('· Target')} {targetCell(goal)}</p>
               <div className="inline-meta">
-                <PriorityBadge priority={goal.priority} />
+                {priorityCell(goal)}
                 <span>{goal.progressPercent}%</span>
               </div>
               <ProgressBar value={Number(goal.progressPercent)} />
+              {noteLine(goal.id)}
             </>
           )}
           cardActions={(goal) => renderGoalActions(goal)}
@@ -718,6 +732,7 @@ export function GoalsPage() {
             defaultSortDirection="asc"
             reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderGoals(draggedId, targetId) }}
             address={list.table}
+            rowNote={(goal) => noteLine(goal.id)}
             rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}
             selection={{
               selectedIds,
@@ -745,6 +760,7 @@ export function GoalsPage() {
       </Card>
       )}
       {bulk.dialogs}
+      {inRow.dialogs}
       {completeAsk && (
         <ConfirmDialog title={tr('Complete "{title}"?', { title: completeAsk.title })}
           message={tr('{count} steps are still open.', { count: openSteps(completeAsk) })} confirmLabel={tr('Complete anyway')}

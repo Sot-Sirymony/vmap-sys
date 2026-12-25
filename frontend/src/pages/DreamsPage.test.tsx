@@ -13,7 +13,10 @@ import { aDream, aGoal, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { DECISION_CHECKLIST_QUESTIONS } from '../utils/enumLabels';
 import { DreamsPage } from './DreamsPage';
+import * as recordChangeApi from '../api/recordChangeApi';
+import { answerRecordChanges } from '../test/recordChanges';
 
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/archiveApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
@@ -43,6 +46,7 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 1, dreamId: 1 }), aGoal({ id: 2, dreamId: 1 })]);
     vi.mocked(dreamApi.createDream).mockResolvedValue(book);
     vi.mocked(dreamApi.updateDream).mockResolvedValue(book);
+    answerRecordChanges();
     vi.mocked(dreamApi.archiveDream).mockResolvedValue(undefined);
     vi.mocked(dreamApi.reorderDreams).mockResolvedValue(undefined as never);
     vi.mocked(dreamApi.getDreamArchiveImpact).mockResolvedValue({ goals: 2, steps: 5, tasks: 9 } as never);
@@ -193,7 +197,8 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     const card = screen.getByText('Write a book').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Completed' }));
-    expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 2, expect.objectContaining({ status: 'COMPLETED' }));
+    expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
+      [expect.objectContaining({ kind: 'DREAM', id: 2, field: 'STATUS', to: 'COMPLETED' })], undefined);
     await userEvent.click(await screen.findByRole('button', { name: 'Add partner' }));
     expect(currentLocation()).toBe('/partners?create=partner&relatedDreamId=2');
   });
@@ -248,11 +253,12 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     const card = screen.getByText('Write a book').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Active' }));
-    expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 2, expect.objectContaining({ status: 'ACTIVE' }));
+    expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
+      [expect.objectContaining({ kind: 'DREAM', id: 2, field: 'STATUS', to: 'ACTIVE' })], undefined);
   });
 
   it('shows why a board move failed', async () => {
-    vi.mocked(dreamApi.updateDream).mockRejectedValue(new Error('Target date is before its goals.'));
+    vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Target date is before its goals.'));
     renderPage(<DreamsPage />);
     await screen.findByText('Write a book');
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));

@@ -10,6 +10,8 @@ import Tooltip from '@mui/material/Tooltip';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import { ChevronDown, ChevronRight, Copy, Maximize2, MoreHorizontal, Plus, X } from 'lucide-react';
+import { applyRecordChanges, type RecordKind as ChangeKind } from '../../api/recordChangeApi';
+import { refusalText } from '../../utils/recordChanges';
 import { fetchAllPages } from '../../api/apiClient';
 import { listMyCoachComments } from '../../api/cohortApi';
 import { listDreams } from '../../api/dreamApi';
@@ -240,14 +242,33 @@ export function RecordDetail({
     offerUndo(tr('Status changed to {status}.', { status: workStatusLabels[change.after.status] }), change, () => void afterSave());
   }
 
+  /**
+   * V103 (FR-103-08): the priority or the date alone goes through the same call as in the lists, so that nothing else
+   * of the record is sent. Answers false for any other change.
+   */
+  async function saveOneField(recordKind: ChangeKind, saved: { id: number; priority: Priority; date?: string }, changes: object) {
+    const [name, ...others] = Object.keys(changes);
+    if (others.length > 0 || !['priority', 'dueDate', 'targetDate'].includes(name)) return false;
+    const field = name === 'priority' ? 'PRIORITY' as const : 'DATE' as const;
+    const to = (changes as Record<string, string | undefined>)[name] || null;
+    const from = (field === 'PRIORITY' ? saved.priority : saved.date) ?? null;
+    if (from === to) return true;
+    const [result] = await applyRecordChanges(token, [{ kind: recordKind, id: saved.id, field, from, to }]);
+    await afterSave();
+    if (!result.saved) throw new Error(result.reason ?? refusalText(result, (value) => value));
+    return true;
+  }
+
   async function saveTask(changes: Partial<TaskItem>) {
     if (!task) return;
     const next = { ...task, ...changes };
     const request = taskRequest(next);
     // V68 GM-FR-02: the planned week is sent only when it is the change ('' clears it).
     if ('plannedWeek' in changes) request.plannedWeek = changes.plannedWeek ?? '';
-    await updateTask(token, task.id, request);
-    await afterSave();
+    if (!await saveOneField('TASK', { id: task.id, priority: task.priority, date: task.dueDate }, changes)) {
+      await updateTask(token, task.id, request);
+      await afterSave();
+    }
     // FR-34.4: a DRAIN task that tips its week over the limit gets a prompt; it never blocks the save.
     if (plan && ('energyDemand' in changes || 'dueDate' in changes)) {
       energyNudge.maybeNudge(next.dueDate, next.energyDemand, task.id, plan.tasks);
@@ -255,13 +276,13 @@ export function RecordDetail({
   }
 
   async function saveStep(changes: Partial<VisionStep>) {
-    if (!step) return;
+    if (!step || await saveOneField('STEP', { id: step.id, priority: step.priority, date: step.targetDate }, changes)) return;
     await updateStep(token, step.id, stepRequest({ ...step, ...changes }));
     await afterSave();
   }
 
   async function saveGoal(changes: Partial<Goal>) {
-    if (!goal) return;
+    if (!goal || await saveOneField('GOAL', { id: goal.id, priority: goal.priority, date: goal.targetDate }, changes)) return;
     await updateGoal(token, goal.id, goalRequest({ ...goal, ...changes }));
     await afterSave();
   }

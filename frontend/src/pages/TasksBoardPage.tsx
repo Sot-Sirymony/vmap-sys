@@ -30,7 +30,8 @@ import { QuickAddRow } from '../components/common/QuickAddRow';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { StatusMenuButton } from '../components/common/StatusMenuButton';
-import { useStatusUndo } from '../hooks/useStatusUndo';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { DateCell, Phase, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { createProgressLog } from '../api/progressLogApi';
 import { RelativeDate } from '../components/common/RelativeDate';
@@ -124,7 +125,6 @@ export function TasksBoardPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('task', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
-  const offerUndo = useStatusUndo(token);
   const isPhone = useMediaQuery('(max-width:599.95px)');
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -362,21 +362,16 @@ export function TasksBoardPage() {
       setPendingMove({ task, nextStatus });
       return;
     }
-    void moveTask(id, nextStatus);
+    void saveMove(id, nextStatus);
   }
 
-  /** Rejects with the reason: the "No longer blocked" dialog shows it, a drag on the board shows it on the page. */
-  async function saveMove(id: number, nextStatus: WorkStatus, note?: string) {
-    const task = crud.items.find((item) => item.id === id);
-    if (!token || !task || task.status === nextStatus) {
-      return;
-    }
-    const after = await (note ? updateTaskStatus(token, id, nextStatus, note) : updateTaskStatus(token, id, nextStatus));
-    showChanged(task, { ...task, ...after, status: nextStatus });
-    if (nextStatus === 'COMPLETED') {
+  /** With `inDialog` a refusal is thrown for the dialog to show; otherwise it stands under the row. */
+  async function saveMove(id: number, nextStatus: WorkStatus, note?: string, inDialog = false) {
+    const result = await inRow.change(id, 'STATUS', nextStatus, { answers: note ? { changeNote: note } : undefined, throwOnRefusal: inDialog });
+    if (result?.saved && nextStatus === 'COMPLETED') {
       nextActionPrompts.afterComplete(followUps.byRecord.get(followUpKey('TASK', id)));
       nudgeAfterTaskComplete({
-        token,
+        token: token!,
         completedTaskId: id,
         tasks: crud.items,
         steps,
@@ -384,22 +379,6 @@ export function TasksBoardPage() {
         showToast,
         onApplied: () => void crud.reload(),
       });
-    }
-  }
-
-  /** V100 (FR-100-20, FR-100-24): the row shows its new status in its old place, and the message has Undo. */
-  function showChanged(before: TaskItem, after: TaskItem) {
-    crud.replace(after);
-    const step = steps.find((item) => item.id === before.stepId);
-    offerUndo(tr('"{title}" is now {status}.', { title: before.title, status: workStatusLabels[after.status] }),
-      { kind: 'TASK', before, after, parents: { step, goal: goals.find((item) => item.id === step?.goalId) } }, () => void crud.reload());
-  }
-
-  async function moveTask(id: number, nextStatus: WorkStatus) {
-    try {
-      await saveMove(id, nextStatus);
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update task status.'));
     }
   }
 
@@ -464,7 +443,7 @@ export function TasksBoardPage() {
     if (filterOwner && !task.owner.toLowerCase().includes(filterOwner.toLowerCase())) {
       return false;
     }
-    if (filterPriority && task.priority !== filterPriority) {
+    if (filterPriority && crud.asLoaded(task).priority !== filterPriority) {
       return false;
     }
     if (filterLetterRank && task.letterRank !== filterLetterRank) {
@@ -475,17 +454,17 @@ export function TasksBoardPage() {
     if (filterStatus && statusLoaded !== filterStatus) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(task.dueDate, statusLoaded)) {
+    if (filterOverdueOnly && !isOverdue(crud.asLoaded(task).dueDate, statusLoaded)) {
       return false;
     }
     if (filterFollowUpsOnly && !followUps.byRecord.has(followUpKey('TASK', task.id))) {
       return false;
     }
     // Due-date range: string compare is safe because dueDate is ISO yyyy-MM-dd.
-    if (filterDueFrom && task.dueDate < filterDueFrom) {
+    if (filterDueFrom && crud.asLoaded(task).dueDate < filterDueFrom) {
       return false;
     }
-    if (filterDueTo && task.dueDate > filterDueTo) {
+    if (filterDueTo && crud.asLoaded(task).dueDate > filterDueTo) {
       return false;
     }
     if (!matchesSearch(list.search, task.code, task.title, task.owner, task.description, task.nextAction, task.blockerReason)) {
@@ -511,7 +490,8 @@ export function TasksBoardPage() {
     return true;
   }).sort(inOrder);
 
-  const bulk = useBulkChange({
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
     token,
     kind: 'TASK',
     recordOf: (id) => {
@@ -523,11 +503,6 @@ export function TasksBoardPage() {
     },
     statuses: columns.map((column) => ({ value: column, label: workStatusLabels[column] })),
     level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
-    date: { optional: false },
-    selectedIds,
-    onSelectionChange: setSelectedIds,
-    visibleIds: visibleTasks.map((task) => task.id),
-    ready: !crud.loading,
     onSaved: (result) => {
       if (result.record) crud.replace(result.record as TaskItem);
       for (const related of result.related ?? []) {
@@ -537,7 +512,23 @@ export function TasksBoardPage() {
       }
     },
     openRecord: (id) => recordDrawer.open(id),
+  };
+  const bulk = useBulkChange({
+    ...changes, date: { optional: false }, selectedIds, onSelectionChange: setSelectedIds,
+    visibleIds: visibleTasks.map((task) => task.id), ready: !crud.loading,
   });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
+  const priorityCell = (task: TaskItem) => (
+    <ValueCell row={inRow} id={task.id} field="PRIORITY" label={tr('Priority')} title={task.title} value={task.priority}
+      options={optionsFromLabels(priorityLabels)} locked={task.archived || task.status === 'COMPLETED'}
+      badge={(value) => <PriorityBadge priority={value} />} />
+  );
+  const dueCell = (task: TaskItem) => (
+    <DateCell row={inRow} id={task.id} label={tr('Due date')} title={task.title} date={task.dueDate} optional={false}
+      completed={task.status === 'COMPLETED'} archived={task.archived}
+      priority={{ value: task.priority, options: optionsFromLabels(priorityLabels) }} />
+  );
 
   // "#1, #2…": each active task's place in the overall order, so numbers run
   // 1..N even before the first drag (unordered tasks follow, oldest first).
@@ -618,12 +609,12 @@ export function TasksBoardPage() {
       ),
     },
     { key: 'owner', label: tr('Owner'), sortValue: (task) => task.owner, render: (task) => task.owner },
-    { key: 'dueDate', label: tr('Due'), sortValue: (task) => task.dueDate, render: (task) => <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} /> },
+    { key: 'dueDate', label: tr('Due'), sortValue: (task) => crud.asLoaded(task).dueDate, render: dueCell },
     {
       key: 'priority',
       label: tr('Priority'),
-      sortValue: (task) => priorityRank(task.priority),
-      render: (task) => <PriorityBadge priority={task.priority} />,
+      sortValue: (task) => priorityRank(crud.asLoaded(task).priority),
+      render: priorityCell,
     },
     {
       key: 'letterRank',
@@ -636,8 +627,11 @@ export function TasksBoardPage() {
       label: tr('Status'),
       sortValue: (task) => workStatusRank(crud.asLoaded(task).status),
       render: (task) => (task.archived ? <StatusBadge status={task.status} /> : (
-        <StatusMenuButton status={task.status} title={task.title} blockerReason={task.blockerReason}
-          onStatus={(next) => handleMove(task.id, next)} onBlock={(reason) => saveBlocked(task, reason)} />
+        <span className="row-value">
+          <StatusMenuButton status={inRow.shown(task.id, 'STATUS', task.status)} title={task.title} blockerReason={task.blockerReason}
+            onStatus={(next) => handleMove(task.id, next)} onBlock={(reason) => saveBlocked(task, reason)} />
+          <Phase phase={inRow.phase(task.id, 'STATUS')} />
+        </span>
       )),
     },
     {
@@ -718,24 +712,22 @@ export function TasksBoardPage() {
         progress={Number(task.progressPercent)}
         meta={(
           <>
-            {tr('Due')} <RelativeDate date={task.dueDate} completed={done} />
+            {tr('Due')} {dueCell(task)}
             {task.owner && task.owner !== user?.fullName && <> · {task.owner}</>}
-            {(task.priority === 'HIGH' || task.priority === 'CRITICAL') && <> · <PriorityBadge priority={task.priority} /></>}
+            {(task.priority === 'HIGH' || task.priority === 'CRITICAL') && <> · {priorityCell(task)}</>}
           </>
         )}
       >
         {task.blockerReason && task.status === 'BLOCKED' && <p className="task-card-blocker">{task.blockerReason}</p>}
         {repeatedBlockNote(task)}
+        {noteLine(task.id)}
       </PhoneCard>
     );
   }
 
   /** V86 (FR-86-03, business rule 6): Blocked saves the reason with it. Rejects with why it was refused. */
   async function saveBlocked(task: TaskItem, reason: string) {
-    if (!token) return;
-    const blocked = { ...task, status: 'BLOCKED' as const, blockerReason: reason };
-    const after = await updateTask(token, task.id, taskRequest(blocked));
-    showChanged(task, { ...blocked, ...after });
+    await inRow.change(task.id, 'STATUS', 'BLOCKED', { answers: { blockerReason: reason }, throwOnRefusal: true });
   }
 
   /** The same from the phone sheet, which is closed by then: a refusal shows on the page. */
@@ -830,7 +822,7 @@ export function TasksBoardPage() {
         }} />
       )}
       {energyNudge.dialog}
-      {crud.loading && <Loading variant="cards" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="cards" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -913,6 +905,7 @@ export function TasksBoardPage() {
                 canDrop: (_draggedId, targetId) => !crud.items.find((item) => item.id === targetId)?.archived,
               }}
               address={list.table}
+              rowNote={(task) => noteLine(task.id)}
               rowClassName={(task) => (task.archived ? 'row-archived' : isOverdue(task.dueDate, task.status) ? 'row-overdue' : task.status === 'COMPLETED' ? 'row-done' : '')}
               mobileCard={taskMobileCard}
               selection={{
@@ -964,8 +957,11 @@ export function TasksBoardPage() {
           onReorder={(draggedId, targetId) => void handleReorderTasks(draggedId, targetId)}
           cardClassName={taskHighlightClass}
           renderCard={(task) => (
+            <>
             <TaskBoardCard
               task={task}
+              due={dueCell(task)}
+              priority={priorityCell(task)}
               stepTitle={stepById.get(task.stepId)?.title}
               goalTitle={goalById.get(stepById.get(task.stepId)?.goalId ?? 0)?.title}
               followUp={followUps.byRecord.get(followUpKey('TASK', task.id))}
@@ -978,6 +974,8 @@ export function TasksBoardPage() {
               onGetHelp={() => setGetHelpTask(task)}
               onBreakDown={() => setBreakTask(task)}
             />
+            {!isPhone && noteLine(task.id)}
+            </>
           )}
           cardActions={(task) => (
             <RowActionsMenu
@@ -1015,10 +1013,11 @@ export function TasksBoardPage() {
         <WhatChangedDialog
           taskTitle={pendingMove.task.title}
           onCancel={() => setPendingMove(null)}
-          onSubmit={(note) => saveMove(pendingMove.task.id, pendingMove.nextStatus, note).then(() => setPendingMove(null))}
+          onSubmit={(note) => saveMove(pendingMove.task.id, pendingMove.nextStatus, note, true).then(() => setPendingMove(null))}
         />
       )}
       {bulk.dialogs}
+      {inRow.dialogs}
       {blockAsk && (
         <BlockerReasonDialog initial={blockAsk.blockerReason ?? ''} onCancel={() => setBlockAsk(null)}
           onSave={async (reason) => {

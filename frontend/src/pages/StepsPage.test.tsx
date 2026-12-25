@@ -15,11 +15,13 @@ import { aDream, aGoal, aStep, aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { IdealPartnerProfile, WorkStyleProfile } from '../types/vision';
 import { StepsPage } from './StepsPage';
+import { answerRecordChanges } from '../test/recordChanges';
 
 vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
@@ -48,6 +50,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     vi.mocked(workStyleProfileApi.getWorkStyleProfile).mockResolvedValue({ dominant: null } as WorkStyleProfile);
     vi.mocked(stepApi.createStep).mockResolvedValue(tryTools);
     vi.mocked(stepApi.updateStep).mockResolvedValue(tryTools);
+    answerRecordChanges();
     vi.mocked(stepApi.updateStepStatus).mockResolvedValue(tryTools as never);
     vi.mocked(stepApi.archiveStep).mockResolvedValue(undefined);
     vi.mocked(stepApi.reorderSteps).mockResolvedValue(undefined as never);

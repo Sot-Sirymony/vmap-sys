@@ -19,6 +19,8 @@ import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -271,12 +273,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       form.setStatus('ACTIVE');
       return;
     }
-    try {
-      await updatePartner(token, partner.id, partnerRequestFrom(partner, nextStatus));
-      await crud.reload();
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update partner status.'));
-    }
+    await inRow.change(partner.id, 'STATUS', nextStatus);
   }
 
   // Shared by the table's action column and the board's cards, so both offer
@@ -306,7 +303,8 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   }
 
   // Column keys double as the server's sort fields, so they match Partner's JPA property names.
-  const bulk = useBulkChange({
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
     token,
     kind: 'PARTNER',
     recordOf: (id) => {
@@ -316,16 +314,29 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       };
     },
     statuses: optionsFromLabels(partnerStatusLabels),
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Partner);
+    },
+    openRecord: (id) => drawer.open('partner', id),
+  };
+  const bulk = useBulkChange({
+    ...changes,
     selectedIds,
     onSelectionChange: setSelectedIds,
     // The list is paged by the server, so only the people on this page can be selected.
     visibleIds: crud.items.map((partner) => partner.id),
     ready: !crud.loading,
-    onSaved: (result) => {
-      if (result.record) crud.replace(result.record as Partner);
-    },
-    openRecord: (id) => drawer.open('partner', id),
   });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
+
+  function stageCell(partner: Partner) {
+    return (
+      <ValueCell row={inRow} id={partner.id} field="STATUS" label={tr('Stage')} title={partner.name} value={partner.status}
+        options={changes.statuses} locked={partner.archived}
+        badge={(value) => <span>{tr(PARTNER_STAGE_LABELS[partnerStage(value as PartnerStatus)])}</span>} />
+    );
+  }
 
   const columns: DataTableColumn<Partner>[] = [
     {
@@ -348,7 +359,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       // V66 (GS-FR-21, D-66-5), FR-70-12 (D-70-2): the one progress column.
       key: 'stage',
       label: tr('Stage'),
-      render: (partner) => tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)]),
+      render: stageCell,
     },
     {
       // V80 (FR-80-14): where the help stands, in words.
@@ -403,7 +414,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       >
         <PartnerFormFields key={crud.editingId ?? 'new'} form={form} visionAreas={visionAreas} dreams={dreams} goals={goals} steps={steps} tasks={tasks} />
       </CrudModalForm>
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
@@ -450,6 +461,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
                 <span>{partnerSupportTypeLabels[partner.supportType]}</span>
               </div>
               {partner.action && <HelperActionSummary action={partner.action} />}
+              {noteLine(partner.id)}
             </>
           )}
           cardActions={(partner) => renderPartnerActions(partner)}
@@ -466,14 +478,16 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
               ? tr('No partners match these filters.')
               : tr('No partners yet.')
           }
+          rowNote={(partner) => noteLine(partner.id)}
           rowClassName={(partner) => (partner.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per partner on a phone.
           mobileCard={(partner) => (
             // V98 (FR-98-27): the phone card of V86.
             <PhoneCard title={partner.name} onOpen={() => drawer.open('partner', partner.id)} menu={renderPartnerActions(partner)}
-              status={<span className="support-card__stage">{tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)])}</span>}
+              status={<span className="support-card__stage">{stageCell(partner)}</span>}
               path={[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}>
               {(partner.action || partnerHasNoNextAction(partner)) && <div className="support-card__next"><PartnerNextAction partner={partner} /></div>}
+              {noteLine(partner.id)}
             </PhoneCard>
           )}
           address={list.table}
@@ -561,6 +575,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         />
       )}
       {bulk.dialogs}
+      {inRow.dialogs}
     </SectionShell>
   );
 }

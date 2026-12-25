@@ -28,6 +28,8 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
 import { ColumnsChooser } from '../components/common/ColumnsChooser';
 import { CrudModalForm } from '../components/common/CrudModalForm';
@@ -320,13 +322,7 @@ export function ObstaclesPage() {
     if (!token || obstacle.status === nextStatus) {
       return;
     }
-    try {
-      const moved = obstacleRequestFrom(obstacle);
-      await updateObstacle(token, obstacle.id, { ...moved, status: nextStatus });
-      await crud.reload();
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update obstacle status.'));
-    }
+    await inRow.change(obstacle.id, 'STATUS', nextStatus);
   }
 
   // Shared by the table's action column, the board's cards and the phone cards.
@@ -419,7 +415,8 @@ export function ObstaclesPage() {
     // The most severe first, whether or not the Severity column is shown.
     .sort((left, right) => severityRank(crud.asLoaded(right).severity) - severityRank(crud.asLoaded(left).severity));
 
-  const bulk = useBulkChange({
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
     token,
     kind: 'OBSTACLE',
     recordOf: (id) => {
@@ -431,10 +428,6 @@ export function ObstaclesPage() {
     },
     statuses: OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] })),
     level: { field: 'SEVERITY', options: optionsFromLabels(severityLabels) },
-    selectedIds,
-    onSelectionChange: setSelectedIds,
-    visibleIds: filteredObstacles.map((obstacle) => obstacle.id),
-    ready: !crud.loading,
     onSaved: (result) => {
       if (result.record) crud.replace(result.record as Obstacle);
       for (const related of result.related ?? []) {
@@ -442,7 +435,16 @@ export function ObstaclesPage() {
       }
     },
     openRecord: (id) => drawer.open('obstacle', id),
+  };
+  const bulk = useBulkChange({
+    ...changes,
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredObstacles.map((obstacle) => obstacle.id),
+    ready: !crud.loading,
   });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
 
   const unplacedCount = crud.items.filter(needsPlacing).length;
   const openInDrawer = (obstacle: Obstacle) => drawer.open('obstacle', obstacle.id);
@@ -450,7 +452,19 @@ export function ObstaclesPage() {
   const fitsFor = (obstacle: Obstacle) => (isOpenObstacle(obstacle) && !obstacle.archived
     ? helpers.filter((helper) => !helper.archived && helper.category === obstacle.obstacleType).length : 0);
   const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleRowActions,
-    fitsFor, onFindHelp: (obstacle) => setGetHelp({ obstacle }) });
+    fitsFor, onFindHelp: (obstacle) => setGetHelp({ obstacle }), renderStatus: statusCell, renderSeverity: severityCell });
+  function statusCell(obstacle: Obstacle) {
+    return (
+      <ValueCell row={inRow} id={obstacle.id} field="STATUS" label={tr('Status')} title={obstacle.title} value={obstacle.status}
+        options={changes.statuses} locked={obstacle.archived} badge={(value) => <StatusBadge status={value} />} />
+    );
+  }
+  function severityCell(obstacle: Obstacle) {
+    return (
+      <ValueCell row={inRow} id={obstacle.id} field="SEVERITY" label={tr('Severity')} title={obstacle.title} value={obstacle.severity}
+        options={optionsFromLabels(severityLabels)} locked={obstacle.archived} badge={(value) => <StatusBadge status={value} />} />
+    );
+  }
 
   // V15 (AH-FR-05, AH-FR-06): while the form is open, the assistant reads it as typed and a card fills one field.
   const formOpen = createOpen || crud.editingId !== null;
@@ -546,7 +560,7 @@ export function ObstaclesPage() {
           {tr('Added "{title}". Who or what could help with it?', { title: offerHelp.title })}
         </Alert>
       )}
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
@@ -590,7 +604,8 @@ export function ObstaclesPage() {
               {helperSummary(obstacle) && <p>{tr('Helpers')}: {helperSummary(obstacle)}</p>}
               {obstacle.action && <p><HelperActionSummary action={obstacle.action} /></p>}
               {hasNoNextAction(obstacle) && <p><span className="no-next-action">{tr('No next action')}</span></p>}
-              <div className="inline-meta"><StatusBadge status={obstacle.severity} /></div>
+              <div className="inline-meta">{severityCell(obstacle)}</div>
+              {noteLine(obstacle.id)}
             </>
           )}
           cardActions={(obstacle) => renderObstacleActions(obstacle)}
@@ -606,9 +621,10 @@ export function ObstaclesPage() {
           emptyMessage={list.hasFilters ? tr('No obstacles match these filters.') : tr('Nothing in your way right now. When something blocks a step, use Get help.')}
           mobileCard={(obstacle) => (
             <ObstacleCard obstacle={obstacle} followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} onOpen={openInDrawer}
-              menu={renderObstacleMenu(obstacle)} nextStep={renderNextStep(obstacle)} place={needsPlacing(obstacle) ? undefined : placementText(obstacle, steps, tasks)} />
+              menu={renderObstacleMenu(obstacle)} nextStep={renderNextStep(obstacle)} status={statusCell(obstacle)} severity={severityCell(obstacle)} place={needsPlacing(obstacle) ? undefined : placementText(obstacle, steps, tasks)} />
           )}
           address={list.table}
+          rowNote={(obstacle) => noteLine(obstacle.id)}
           rowClassName={(obstacle) => (obstacle.archived ? 'row-archived' : '')}
           selection={{
             selectedIds,
@@ -705,6 +721,7 @@ export function ObstaclesPage() {
           }} />
       )}
       {bulk.dialogs}
+      {inRow.dialogs}
     </PageSection>
     </PageAssistantProvider>
   );

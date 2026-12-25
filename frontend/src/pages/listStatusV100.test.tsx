@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
+import * as recordChangeApi from '../api/recordChangeApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import * as visionAreaApi from '../api/visionAreaApi';
@@ -19,6 +20,7 @@ import { TasksBoardPage } from './TasksBoardPage';
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
@@ -35,6 +37,30 @@ function change<T extends { id: number }>(list: T[], id: number, next: Partial<T
   return list[index];
 }
 
+/** V103: the status goes through the record-changes calls; Undo puts back the whole record. */
+function serveRecordChanges() {
+  const listOf = { TASK: () => tasks, STEP: () => steps, GOAL: () => goals } as Record<string, () => { id: number }[]>;
+  const history: { kind: string; id: number; before: object; after: string }[] = [];
+  vi.mocked(recordChangeApi.applyRecordChanges).mockImplementation(async (_t, changes, answers = {}) => changes.map(({ kind, id, to }) => {
+    const list = listOf[kind]();
+    const before = { ...list.find((item) => item.id === id)! };
+    const record = change(list, id, {
+      status: to,
+      ...(to === 'COMPLETED' && kind === 'TASK' && { progressPercent: 100 }),
+      ...(answers.blockerReason && { blockerReason: answers.blockerReason }),
+    } as object);
+    history.push({ kind, id, before, after: JSON.stringify(record) });
+    return { kind, id, saved: true, record, undo: String(history.length - 1) };
+  }));
+  vi.mocked(recordChangeApi.undoRecordChanges).mockImplementation(async (_t, entries) => entries.map((entry) => {
+    const { kind, id, before, after } = history[Number(entry)];
+    const list = listOf[kind]();
+    const now = list.find((item) => item.id === id)!;
+    const saved = JSON.stringify(now) === after;
+    return { kind: kind as 'TASK', id, saved, code: saved ? undefined : 'CHANGED_ELSEWHERE', record: saved ? (list[list.indexOf(now)] = before as { id: number }) : now };
+  }));
+}
+
 const rows = () => screen.getAllByRole('row').slice(1).map((line) => line.textContent ?? '');
 const row = (title: string) => screen.getByText(title, { selector: 'td *, td' }).closest('tr') as HTMLElement;
 
@@ -49,6 +75,7 @@ describe('status in the lists', () => {
     vi.clearAllMocks();
     localStorage.clear();
     answerEmptyLists([dreamApi, goalApi, idealPartnerProfileApi, stepApi, taskApi, visionAreaApi]);
+    serveRecordChanges();
     goals = [aGoal({ id: 1, dreamId: 1, title: 'Prepare a note', status: 'IN_PROGRESS' }), aGoal({ id: 2, dreamId: 1, title: 'Learn tools', status: 'IN_PROGRESS' })];
     steps = [aStep({ id: 1, goalId: 1, title: 'Search', status: 'IN_PROGRESS' }), aStep({ id: 2, goalId: 1, title: 'Write', status: 'IN_PROGRESS' })];
     tasks = [
@@ -109,7 +136,8 @@ describe('status in the lists', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox'), 'Budget approved');
     await userEvent.click(within(dialog).getAllByRole('button').find((button) => button.getAttribute('type') === 'submit')!);
-    await waitFor(() => expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 12, 'IN_PROGRESS', 'Budget approved'));
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
+      [expect.objectContaining({ kind: 'TASK', id: 12, to: 'IN_PROGRESS' })], { changeNote: 'Budget approved' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(tasks[2]).toMatchObject({ status: 'BLOCKED', blockerReason: 'No budget' }));
   });

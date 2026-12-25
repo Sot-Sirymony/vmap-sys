@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as archiveApi from '../api/archiveApi';
 import { mockArchiveApi } from '../test/archive';
+import { answerRecordChanges } from '../test/recordChanges';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as progressLogApi from '../api/progressLogApi';
@@ -64,9 +65,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     vi.mocked(taskApi.createTask).mockResolvedValue(scholar);
     vi.mocked(taskApi.updateTask).mockResolvedValue(scholar);
     vi.mocked(taskApi.updateTaskStatus).mockResolvedValue(scholar);
-    vi.mocked(recordChangeApi.applyRecordChanges).mockImplementation(async (_token, changes) => changes.map((change) => (
-      { kind: change.kind, id: change.id, saved: true, undo: `undo-${change.id}` }
-    )));
+    answerRecordChanges();
     vi.mocked(taskApi.archiveTask).mockResolvedValue(undefined);
     vi.mocked(taskApi.reorderTaskList).mockResolvedValue(undefined as never);
   });
@@ -160,7 +159,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
     await userEvent.type(screen.getByPlaceholderText('New task title'), 'Summarize findings');
-    await userEvent.type(screen.getByLabelText(/^Due date/), '2027-03-01');
+    await userEvent.type(screen.getByLabelText(/^Due date(?! of)/), '2027-03-01');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 1, title: 'Summarize findings', owner: 'Sok Dara', dueDate: '2027-03-01',
@@ -457,7 +456,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
     await userEvent.type(screen.getByPlaceholderText('New task title'), 'x');
-    await userEvent.type(screen.getByLabelText(/^Due date/), '2027-03-01');
+    await userEvent.type(screen.getByLabelText(/^Due date(?! of)/), '2027-03-01');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Due date is required.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
