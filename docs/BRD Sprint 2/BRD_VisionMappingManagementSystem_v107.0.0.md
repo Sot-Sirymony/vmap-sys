@@ -14,7 +14,7 @@
 > another topic. "Implement" was read as "write down what to build"; nothing is built with this document. Section 11
 > lists what was considered and left out.
 >
-> **Checked against** `main` at `4f8e4c5f`, by **reading the code** only. No browser was used and nothing was measured.
+> **Checked against** `main` at `656531a8`, by **reading the code** only. No browser was used and nothing was measured.
 > Sizes, times and what people think about these pages are therefore not known.
 >
 > **Order of building:** V102 advised not to write a further BRD before phase 2 of V100, V101 and V102 is in use. The
@@ -32,7 +32,7 @@ VMS has more than ten pages for learning and growing. Each works alone. Together
 | # | Problem found | What V107 does |
 |---|---|---|
 | P-1 | **Archived entries cannot be brought back.** In Setbacks, Criticism, Character and Relationship Log, one press on **Archive** removes an entry: no question, no Undo, no list of archived entries. Verses ask first, but cannot be brought back either | Undo and Restore, as for the plan since V102 |
-| P-2 | **Text and answers are easily lost.** None of the 12 pages with a form keeps what was typed. The checks ask for 50 answers in all, and leaving the page loses those not saved | Unsaved text and answers are kept, as V98 does for the plan |
+| P-2 | **Text and answers are easily lost.** None of the 12 pages with a form keeps what was typed. The checks ask for 50 answers in all, and leaving the page loses those not saved | Unsaved text and answers are kept, as V98 now does for the forms of the plan |
 | P-3 | **What people learn stops in the log.** "Next try", "The change I will make", "One action this week" and "First test" are plain text. None can become a task. Two of them can be ticked as done on the server, but no page offers it | **Add to my plan**, and a tick for done |
 | P-4 | **Two checks on one page point in opposite directions.** In the quick check 5 is good; in the full check 10 is bad. Both show the same six names with a number | One wording for both: "holds you back a lot, some or little" |
 | P-5 | **There is no path.** The pages stand in four groups of the menu. Five of them (Setbacks, Criticism Log, Character Log, Passion Check, Work Style) have no link from any other page. After a module, no button leads to the next one | "Where I am" at the top of the learning page, and a way on after each step |
@@ -62,19 +62,19 @@ the smallest, needs no migration, and protects private text.
 
 | Page | Address | Place in the menu | What it holds |
 |---|---|---|---|
-| Modules ("Session Path") | `/modules` | Super-achiever | 15 lessons in order; 5 have an exercise form, 10 are done on another page |
+| Session Path | `/modules` | Super-achiever | 15 lessons in order; 5 have an exercise form, 10 are done on another page |
 | Profile Assessment | `/profile-assessment` | Super-achiever | 10 statements, 1 to 5; again after 90 days |
 | Strengths & gaps | `/strengths` | Super-achiever | Made easier in V79 |
 | Setbacks & Attempts | `/setbacks` | Super-achiever | Log |
 | Work Style | `/work-style` | Super-achiever | 16 pairs of statements |
-| Assessment ("Chain Assessment") | `/assessment` | Dream conversion | Quick check (6), full check (18), results, My inner blockers |
+| Chain Assessment | `/assessment` | Dream conversion | Quick check (6), full check (18), results, My inner blockers |
 | Chain Plans | `/chain-plans` | Dream conversion | One plan for each of six chains |
 | Criticism Log | `/criticism-log` | Dream conversion | Log |
 | Passion Check | `/passion-check` | Dream conversion | One question a week |
 | Character Log, Relationship Log | `/character-log`, `/relationship-log` | Wisdom | Logs |
 | Verse Library | `/verses` | Wisdom | Saved verses |
 | Journal | `/journal` | Look back | Fear log, and attitude check-ins made on Today |
-| Module content | `/settings/module-content` | None; a button on Modules, for editors | Text and order of the lessons |
+| Module content | `/settings/module-content` | None; a button on Session Path, for editors | Text and order of the lessons |
 
 The Daily Log also stands under Wisdom; V101 covers it. The Dashboard shows gratitude and the figures of the three
 frameworks; V102 covers it.
@@ -234,7 +234,7 @@ The page of "Make a Clear Ask" does not say that the coach can read the pitch.
 |---|---|---|---|---|
 | D-107-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only phases 2 and 3 (safe entries, and from learning to the plan). **C.** Only phase 2. | **A**, and stop after each phase to see whether the next is still wanted | Open |
 | D-107-2 | What does **Add to my plan** do? | **A.** It opens the task form with the text filled in. The person chooses the step, may change the words, and saves. The entry then shows the task and its state. **B.** The same, but the entry does not remember the task. No migration. **C.** VMS makes the task by itself. | **A**: the entry shows what came of it. **C** would put private words into the plan, which a coach can read, without a look at them | Open |
-| D-107-3 | Where does a person see the path? | **A.** At the top of the Modules page, with the menu as it is. **B.** On a new page "My growth". **C.** By putting all growth pages into one group of the menu. | **A**: no new page, and the menu of V77 was chosen by the product owner. **C** can follow if the test shows that people still search | Open |
+| D-107-3 | Where does a person see the path? | **A.** At the top of the Session Path page, with the menu as it is. **B.** On a new page "My growth". **C.** By putting all growth pages into one group of the menu. | **A**: no new page, and the menu of V77 was chosen by the product owner. **C** can follow if the test shows that people still search | Open |
 | D-107-4 | How are the two checks made to agree? | **A.** Show both in words that go the same way ("holds you back a lot, some, little"), with the number behind them. Points and history stay. **B.** Turn the numbers of the quick check around on the screen. **C.** Offer only the full check. | **A**: the same number never changes its meaning for people who remember their old score | Open |
 | D-107-5 | Where does criticism belong? | **A.** The Criticism Log is its home: the Journal and the weekly practice lead there. The worksheet on Obstacles stays for a conflict that blocks work. **B.** Leave the links as they are. | **A** | Open |
 | D-107-6 | Where do half-finished answers of a check wait? | **A.** In the browser tab, like other unsaved text. They go at sign-out and when the tab is closed. **B.** On the server, so that a check started on the phone can be finished on a computer. | **A**: no half-finished private answers are stored. **B** is more useful for the 18 statements, but needs a table and a rule for how long | Open |
@@ -285,16 +285,16 @@ The requirements are written for the recommended option of every decision. They 
 | FR-107-21 | Answers of the quick check, full check, Profile Assessment and Work Style are kept when the person leaves the page or reloads (D-107-6). Coming back shows "You answered 7 of 18" with **Go on** and **Start again**. |
 | FR-107-22 | The number answered stays in view. When some are missing, **Save** is off, a line says which, and a press goes to the first of them. Each scale has its two ends in words beside the first and the last button, also on a phone. |
 | FR-107-23 | Results of both chain checks read "holds you back a lot, some or little", in the same words and order, with the points behind them. The ranges are `[TBC]` with the content advisor; proposal: quick check 1–2, 3, 4–5; full check 8–10, 4–7, 1–3. |
-| FR-107-24 | The Assessment page has two parts with their own headings, **Quick check: 2 minutes** and **Full check**, each with its result beside it, its last date and when it opens again. One sentence says what each is for. |
+| FR-107-24 | The Chain Assessment page has two parts with their own headings, **Quick check: 2 minutes** and **Full check**, each with its result beside it, its last date and when it opens again. One sentence says what each is for. |
 | FR-107-25 | One word is used for the six on all pages. Proposal: "barrier" in the texts for people; the names of the pages stay. "Inner blocker" is explained once: something in your own words. `[TBC]` with the content advisor. |
 | FR-107-26 | Below the checks and Chain Plans stands one calm line: "This is a planning tool, not therapy." When a chain of the full check scores 9 or 10, the help lines set by the Admin show above the result, with **Close** (V69, D-69-2). |
-| FR-107-27 | After a check there is one way on: from the full check to the plan of the focus chain, from the quick check to its weekly practice, from the profile to Modules, from Work Style to Strengths & gaps. |
+| FR-107-27 | After a check there is one way on: from the full check to the plan of the focus chain, from the quick check to its weekly practice, from the profile to Session Path, from Work Style to Strengths & gaps. |
 
 ### 6.5 WP5 One path
 
 | ID | Requirement |
 |---|---|
-| FR-107-28 | The Modules page starts with **Where I am**, at most four lines, each with one way on: the next lesson; this week's action of the focus chain; what is still open in the logs, as numbers; a check that can be taken again. Lines without content are left out. |
+| FR-107-28 | The Session Path page starts with **Where I am**, at most four lines, each with one way on: the next lesson; this week's action of the focus chain; what is still open in the logs, as numbers; a check that can be taken again. Lines without content are left out. |
 | FR-107-29 | The next lesson is the one solid button of that page, "Open: Write Your Plan". It replaces **Which module should I do next?**; with AI on, "Why this one?" gives the reason that the AI gives today. **How far have I come?** stays. |
 | FR-107-30 | A lesson says at the top "Do one of these to finish: the action step or the exercise". When both exist, the exercise has the solid button and the action step an outlined one. |
 | FR-107-31 | A finished lesson offers **Next lesson: {title}** and **Back to all lessons**. |
@@ -303,9 +303,8 @@ The requirements are written for the recommended option of every decision. They 
 | FR-107-34 | Long answers of an exercise are typed into fields that grow. An exercise with empty fields is kept as unsaved text; to finish the lesson all fields are needed, as today. |
 | FR-107-35 | Each page of section 2.1 has a closed line **When do I use this?** with at most three sentences: when, how long, and what comes after. The content advisor approves the texts. |
 
-Titles that differ from the menu ("Modules" and "Session Path", "Assessment" and "Chain Assessment", "Chain-Breaking
-Plans" and "Chain Plans") are corrected by V98 (FR-98-30), not here. The word "lesson" in this section stands for "module"
-or "session", whichever V98 keeps.
+The titles of these pages follow the menu since V98 (FR-98-30): Session Path, Chain Assessment, Chain Plans. V107 keeps
+these names. The word "lesson" in this section stands for what the pages themselves still call "module".
 
 ## 7. Non-Functional Requirements
 
@@ -367,7 +366,7 @@ After saving the task:
 | AC-107-08 | I tick **I made this change** on a criticism, and see the date. |
 | AC-107-09 | I read the results of both checks and can say which barrier holds me back most, without knowing the scales. |
 | AC-107-10 | I finish a lesson and am in the next one with one press. |
-| AC-107-11 | I open Modules and know my next step without scrolling, on a computer and on a phone. |
+| AC-107-11 | I open Session Path and know my next step without scrolling, on a computer and on a phone. |
 | AC-107-12 | All of this works in Khmer, on a phone, and with the keyboard alone. |
 | AC-107-13 | Every old entry, score and finished lesson is still there and unchanged. |
 
@@ -387,14 +386,14 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ### Where V107 stands in the order
 
-V102 asked to build before writing more. Much of that is done: V100 and V101 are built completely, and so is phase 2 of
-V98, V99 and V102. All of it is on `main`, but by the CHANGELOG the UAT and the Khmer review are still to do. So the
-condition of V102, "in use", is not shown to be met yet.
+V102 asked to build before writing more. Much of that is done: V98 to V101 are built completely, and so is phase 2 of
+V102. All of it is on `main`, but by the CHANGELOG the UAT, the Khmer review and the tests with people are still to do. So
+the condition of V102, "in use", is not shown to be met yet.
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | What is open of V98, V99 and V102, and the UAT of V98 to V102 | Approved, and used every day |
-| 2 | **V107 phase 2** | The smallest phase, and the only part of V107 that protects people's texts. Best after V98 phase 3, which brings the kept text to the other forms |
+| 1 | What is open of V102 (and V102.1.0, if approved), and the UAT of V98 to V102 | Approved, and used every day |
+| 2 | **V107 phase 2** | The smallest phase, and the only part of V107 that protects people's texts. V98 phase 3, whose way of keeping text it uses, is built |
 | 3 | V107 phases 3 to 5 | Only after phase 2 was tried by a few people who use these pages |
 
 Phase 2 may go first if the product owner wants one thing now. The place among V103 to V108 can be decided only when
@@ -404,7 +403,7 @@ those documents are complete. Nothing in V107 depends on them.
 
 | Phase | Files |
 |---|---|
-| 2, browser | `components/growth/LogPage.tsx`; `JournalPage`, `VersesPage`, `StrengthsPage`, `ChainPlansPage`, `PassionCheckPage`, `ModuleDetailPage`, `ConnectClaudeHelpPage`; `useSessionDraft.ts`, `DraftRestoreBar.tsx`, `ListToolbar.tsx`; `utils/assessmentContent.ts` |
+| 2, browser | `components/growth/LogPage.tsx`; `JournalPage`, `VersesPage`, `StrengthsPage`, `ChainPlansPage`, `PassionCheckPage`, `ModuleDetailPage`, `ConnectClaudeHelpPage`; `useFormDraft.ts`, `DraftRestoreBar.tsx`, `ListToolbar.tsx`; `utils/assessmentContent.ts` |
 | 2, server | `GrowthLogController`, `GrowthLogService`, `VerseController`, `VerseService` |
 | 3 | A migration; `SetbackAttempt`, `CriticismEntry`, `ChainWeekAction`, `FearEntry` and their services; `ChainPlansPage`, `CriticismLogPage`, `SetbacksPage`; the task form of `TasksBoardPage`, which already accepts a title from an address; `RecordDetail.tsx` |
 | 4 | `AssessmentPage`, `FullChainCheck.tsx`, `ScaleButtons.tsx`, `ProfileAssessmentPage`, `WorkStylePage` |
