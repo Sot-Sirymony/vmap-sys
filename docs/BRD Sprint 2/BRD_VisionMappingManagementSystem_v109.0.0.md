@@ -52,8 +52,8 @@
 ### About writing a V109 now
 
 V102 advised writing no further BRD before phase 2 of V100, V101 and V102 is in use. The product owner asked for this one,
-so it is written. On 25 Dec 2026 V97 to V101 are on `main` in full, with phase 2 of V102. Phase 3 of V102 is in an open
-pull request (88). Its phase 4 and V102.1 (show and hide) are still to be built. The acceptance tests by people are still
+so it is written. On 25 Dec 2026 V97 to V101 are on `main` in full, with phase 2 of V102 and V102.1 (show and hide, merged
+after the check above). Phase 3 of V102 is in an open pull request (88). Its phase 4 is still to be built. The acceptance tests by people are still
 to do. **V109 should not jump the queue.** Only the patch for P-1 and P-2 is worth doing soon. The rest comes after the
 open phases of V102 and after V106, if that is approved (section 9).
 
@@ -215,7 +215,7 @@ DL-109-5 is made when the phases are built. This document changes no other file.
 - **Assumption:** most people keep fewer than 200 people and 200 open messages. How many there are today is not known.
 - **Assumption:** the page of a person is opened to see where things stand, more often than to read the profile. V106
   thinks that the page is visited rarely. Neither is measured; the usability test should show it.
-- V103 to V108 and V110 are drafts in open pull requests on 25 Dec 2026. V109 needs none of them, and nothing here counts
+- V103 to V108 and V110 are drafts on 25 Dec 2026, some still in open pull requests. V109 needs none of them, and nothing here counts
   on their being approved.
 
 ### Constraints
@@ -412,7 +412,7 @@ do not depend on any decision.
 | Order | Build | Why |
 |---|---|---|
 | 1 | The patch of V109, together with the patch of V106 for the board of Requests, if approved | Both correct wrong or lost information, partly in the same file |
-| 2 | V102 phases 3 and 4, V102.1, and a short round of acceptance tests | Approved. V102 phase 3 changes texts and dates on the same pages |
+| 2 | V102 phases 3 and 4, and a short round of acceptance tests | Approved. V102 phase 3 changes texts and dates on the same pages |
 | 3 | V106, if approved | It decides what "a request that waits" is; the page of a person shows it |
 | 4 | V109 phase 2, then 3, then 4 | On top of the rules of V106, and of the drafts and phone cards that V98 brought |
 
