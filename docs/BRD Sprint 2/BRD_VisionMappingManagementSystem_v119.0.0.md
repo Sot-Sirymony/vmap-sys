@@ -17,8 +17,8 @@
 > 1,280 × 800 px and 390 × 844 px, and by **reading the code**. Each finding says which. AI had no key, and codes by email
 > were off on the test server. The code of these pages is the same on `main` at `8be2bda3`. No admin was asked.
 >
-> **Other BRDs:** V105 and V108 are on `main`. V103, V104, V106, V107 and V109 to V116 are drafts in open pull requests.
-> V117 and V118 are being written at the same time.
+> **Other BRDs:** V105, V108 and V109 are on `main`. V103, V104, V106, V107, V110 to V116 and V118 were drafts in open
+> pull requests when this was finished, and V117 was still being written.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v119.0.0 · **Status:** Draft; decisions D-119-1 to D-119-6 are open,
 > and building is not approved · **Date:** 25 Dec 2026
