@@ -13,11 +13,11 @@
 > coordinator gave each its own topic, so that they do not overlap. The topic of V106 was **chosen by the
 > coordinator, not by the product owner**. As V98 to V102, it advises what to improve next.
 >
-> **Checked against** `main` at `656531a8` (first written at `0d5a7d3b`, checked again on 25 Dec 2026), by **reading the
+> **Checked against** `main` at `8be2bda3` (first written at `0d5a7d3b`, checked again on 25 Dec 2026), by **reading the
 > code** of the browser and the server. The app was **not** opened in a browser for this document. Numbers
 > of presses are counted from the code. Nothing was measured, and no person was asked. Nothing is built yet.
 >
-> **V97 to V102** are approved. V97 to V101 are built, and phase 2 of V102; UAT is to do for all. V103, V104, V105, V107
+> **V97 to V102** are approved. V97 to V101 and V102.1 are built, and phase 2 of V102; UAT is to do for all. V103, V104, V105, V107
 > and V108 are separate documents, written at the same time. V106 needs none of them; see section 9. **V109**, a draft in
 > pull request 92, is about the same people and pages; section 4 says how the two divide the work.
 >
@@ -220,9 +220,11 @@ V109 shows it.
 
 - The stack does not change. No new library. VMS sends nothing by itself.
 - **One small migration is expected** for option A of D-106-3: the allowed values of `obstacle_helpers.help_status` are
-  checked by the database (V105). Its number is the next free one at the time of merging (V181 today).
+  checked by the database (V105). Its number is the next free one at the time of merging (V182 today).
 - Existing calls of the API go on working (API version 1). A new value of a status is an addition, but scripts that know
   only four values must be told in `docs/API.md`.
+- V102.1 (show and hide) stays as it is: a task out of view is not named on Today. The one line of FR-106-17 therefore
+  names the person, never the task. Requests go on listing every request that waits.
 - The rules of V80 for closing an obstacle do not change. An answer never closes an obstacle by itself (BR-38-5).
 - New-code coverage at least 80%.
 
