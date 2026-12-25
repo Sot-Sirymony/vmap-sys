@@ -21,8 +21,8 @@
 > V106, V107, V109 to V114 and V115 are open pull requests; V117 to V119 could not be seen. More may reach `main`
 > before this one. They are named here in plain text, as drafts.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v116.0.0 · **Status:** Draft for product owner review; decisions
-> D-116-1 to D-116-5 are open; nothing is built · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v116.0.0 · **Status:** Decisions D-116-1 to D-116-5
+> answered by the product owner (each with option A, 25 Dec 2026); **not built**, waiting for the go-ahead · **Date:** 25 Dec 2026
 
 ---
 
@@ -50,7 +50,8 @@
 | Ways to change the order without dragging, computer and tablet | 0 | **1, on every list and board with an order** |
 | Controls under 44 px on a tablet, six pages | 349 of 371 | **0**, except links inside a sentence |
 
-**No migration and no change of the API is needed.** The decisions in section 5.3 wait for the product owner. Phase 2,
+**No migration and no change of the API is needed.** The product owner chose option A for every
+decision in section 5.3 on 25 Dec 2026; building has not been approved yet. Phase 2,
 the three defects, is recommended as the first to build.
 
 **Build first, then write more.** Section 11 of V102 advised not to write a V103 before more was built. Since then V97,
@@ -227,15 +228,15 @@ The reason is in the code: the sizes for fingers depend on `max-width: 599.95px`
 
 ### 5.3 Decisions for the product owner
 
-All are open. The recommendations are those of this document.
+The product owner chose the recommended option A for every decision on 25 Dec 2026. Building has not been approved yet.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-116-1 | How much of this to build? | **A.** All, in three building phases, the defects first. **B.** Only phase 2 (P-1 to P-3). | **A**, with a stop after phase 2 | Open |
-| D-116-2 | How is Undo reached with the keyboard? | **A.** The key `u`, on every page and in an open window, except while typing. The message says so. V103 proposes the same key for its lists. **B.** The focus jumps to Undo after each action. | **A**: B takes people away from their work after every change | Open |
-| D-116-3 | Who gets the large buttons? | **A.** Every device whose main pointer is a finger, at any width, and every screen under 600 px as today. **B.** Every screen under 900 px, without looking at touch. | **A**: B makes small windows on a computer larger and leaves out a tablet held sideways | Open |
-| D-116-4 | How is the order changed without dragging? | **A.** Move up and Move down in the ⋮ menu, as on a phone, also with Alt + ↑ and Alt + ↓ on the row. **B.** A handle on every row, as on the phone board. | **A**: people know it from the phone, and no row gets a further button | Open |
-| D-116-5 | What happens to the bars in a low window? | **A.** Below a height of 480 px the top bar, the bottom bar and the buttons of a form scroll with the content. **B.** They stay, but become thinner. | **A**: at 200 px even thin bars take half | Open |
+| D-116-1 | How much of this to build? | **A.** All, in three building phases, the defects first. **B.** Only phase 2 (P-1 to P-3). | **A**, with a stop after phase 2 | **A** (recommended; chosen by the product owner) |
+| D-116-2 | How is Undo reached with the keyboard? | **A.** The key `u`, on every page and in an open window, except while typing. The message says so. V103 proposes the same key for its lists. **B.** The focus jumps to Undo after each action. | **A**: B takes people away from their work after every change | **A** (recommended; chosen by the product owner) |
+| D-116-3 | Who gets the large buttons? | **A.** Every device whose main pointer is a finger, at any width, and every screen under 600 px as today. **B.** Every screen under 900 px, without looking at touch. | **A**: B makes small windows on a computer larger and leaves out a tablet held sideways | **A** (recommended; chosen by the product owner) |
+| D-116-4 | How is the order changed without dragging? | **A.** Move up and Move down in the ⋮ menu, as on a phone, also with Alt + ↑ and Alt + ↓ on the row. **B.** A handle on every row, as on the phone board. | **A**: people know it from the phone, and no row gets a further button | **A** (recommended; chosen by the product owner) |
+| D-116-5 | What happens to the bars in a low window? | **A.** Below a height of 480 px the top bar, the bottom bar and the buttons of a form scroll with the content. **B.** They stay, but become thinner. | **A**: at 200 px even thin bars take half | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -445,4 +446,4 @@ V103 and V115 are drafts too, so this order holds only for those the product own
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | | |
+| | Product owner | D-116-1 to D-116-5: option A; building not started yet | 25 Dec 2026 |
