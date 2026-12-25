@@ -13,7 +13,9 @@
 > topic of its own. **The coordinator of the work chose this scope, not the product owner.** "Implement" was read as "write
 > down what to build"; nothing is built with this document. Section 11 lists what was considered and left out.
 >
-> **Checked against** `main` at `656531a8`, by **reading the code**. The check in the browser is still to be done.
+> **Checked against** `main` at `656531a8`, in two ways. **Measured in the browser** means: tried in the
+> running app with Chromium on 1280 × 800, and on 390 × 844 where a phone differs, with an invented plan (one dream,
+> 2 goals, 4 steps, 8 tasks). **Read from code** means: seen in the source, not tried. No people were observed.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v115.0.0 · **Status:** Draft. Decisions D-115-1 to D-115-6 are
 > **waiting for the product owner's answer**; building is not approved · **Date:** 25 Dec 2026
@@ -28,12 +30,12 @@ chain is harder than it should be.
 | # | Problem found | What V115 does |
 |---|---|---|
 | P-1 | **On a computer the map cannot move a step or task to another parent.** "Move to…" exists in the menu of the map, but only on a phone. On a computer the only way is the edit form on the Steps or Tasks page. The record itself does not offer it either | **Move to…** in the map and on the record, on every screen, with Undo |
-| P-2 | **Dragging to another goal or step looks allowed, and then does nothing.** The row under the mouse is marked as a target. After the drop nothing changes and nothing is said | Only rows that can take the item are marked; anywhere else the person is told how to move it |
+| P-2 | **Dragging to another goal or step looks allowed, but does nothing, or changes something else.** The row under the mouse is marked as a target. Usually nothing happens after the drop and nothing is said. When two items happen to have the same internal number, **other items change places**: a step dropped on a goal swapped the two goals | Only rows that can take the item are marked; anywhere else the person is told how to move it. A drop never changes an item that was not dragged |
 | P-3 | **A moved task does not go to the end, as intended.** It keeps its old place number, so it can land anywhere among the tasks of its new step. There is no Undo | It goes to the end, the message says where, and Undo puts everything back |
 | P-4 | **Going up or down loses the place.** In the drawer over the map, a press on the goal, a step or a task leaves the map for a full page. No record leads back to its place on the map, and none leads to the next one | The drawer stays open and changes its content; **Previous**, **Next** and **Show on the map** |
 | P-5 | **Links lead to a whole list.** On a record, an obstacle opens all obstacles, a message all messages, and the vision area all vision areas | Each link opens the thing it names |
 | P-6 | **A goal can list its steps in the wrong order.** The page of a goal shows them as the database returns them, not in their sequence | The order of the plan, everywhere |
-| P-7 | **A percentage does not say where it comes from.** Every child counts the same, a goal without steps counts as 0%, and a value typed by hand replaces the real one. A tooltip or the word "custom" is all that is said | **How is this worked out?** beside each percentage |
+| P-7 | **A percentage does not say where it comes from.** Every child counts the same, a goal without steps counts as 0%, and a value typed by hand replaces the real one. Beside a worked-out value stands a button "Custom", which reads as if the value were typed | **How is this worked out?** beside each percentage |
 
 **P-2, P-3 and P-6 are defects.** They can be corrected without the rest.
 
@@ -47,7 +49,7 @@ chain is harder than it should be.
 | Ways from a record to the next one of the same step or goal | None | **1 press** |
 | Links on a record that open a whole list instead of the thing named | 3 kinds | **0** |
 
-"Today" comes from section 2. "After" is what the requirements ask for: it is a target, and was not tried.
+"Today" comes from section 2, where each finding says how it was found. "After" is what the requirements ask for: it is a target, and was not tried.
 
 **About writing more BRDs.** V102 advised to write no further BRD before phase 2 of V100, V101 and V102 is in use. The
 product owner asked for this one anyway. Those phases are now on `main`, but their acceptance tests are still to do.
@@ -76,31 +78,46 @@ V115 therefore does not ask to go first; only its small phase 2 is worth an earl
 | Record page and drawer | Not possible | **Not possible** |
 | Goals, Steps, Tasks pages | Drag on the Tasks board; sequence number of a step in its form | Edit, then the field **Dream**, **Goal** or **Step** |
 
-In the code: `moveActions` in `VisionMapTree.tsx` returns nothing when the screen is not a phone. `RecordDetail.tsx` shows
+**Measured in the browser:** the menu of a task on the map is Edit, Archive on a computer, and Move down, Move to…, Edit,
+Archive on a phone. In the code, `moveActions` in `VisionMapTree.tsx` returns nothing when the screen is not a phone. `RecordDetail.tsx` shows
 the dream of a goal as a link, and offers no field for the parent of any record.
 
-**Dragging to another parent.** `useRowDrag.ts` accepts every row as a target and marks it. After the drop, `reorder` in
-`useTreeMutations.ts` looks for the dragged item among the brothers of the target, does not find it, and stops
-without a message.
+**Dragging to another parent, measured in the browser at 1280 × 800:**
+
+| Drag | Marked as a target | What happened |
+|---|---|---|
+| Task onto a task of the same step | – | The order changed. No Undo |
+| Task onto a task of another step | Yes, dashed blue line | Nothing was sent, nothing was said |
+| Task onto another step | Yes | Nothing was sent, nothing was said |
+| **Step onto the other goal** | Yes | **The two goals changed places.** Nothing was said |
+
+The cause, read from code: `useRowDrag.ts` accepts every row as a target. It then passes on only the number of the
+dragged item, not its kind. `reorder` in `useTreeMutations.ts` looks for that number among the brothers of the target.
+Usually it is not there, and the function stops without a message. Here step 1 was dragged, a goal 1 existed, and so goal 1
+was moved. Numbers are given per kind across all accounts, so in daily use this will be rare, but nobody would understand it.
 
 **What happens to a task that is moved.** The comment of `moveTo` says "at the end". For a step this is so: it gets the
 next sequence number. A task keeps its old `sortOrder`, because the server does not change it when the step changes
-(`TaskItemService.updateTask`). With place number 0 it stands first, or level with another task.
+(`TaskItemService.updateTask`). **Measured in the browser at 390 × 844:** the first task of a step, moved to a step with two
+tasks, became the **first** there, not the last. The message was "Moved to 'Find a place to teach › Agree on the rent'",
+without Undo.
 
-**What moving changes besides.** The server works out the progress of both parents again, and takes obstacles on a task
+**What moving changes besides (read from code).** The server works out the progress of both parents again, and takes obstacles on a task
 along. When a step goes to another goal, its "starts after" link to a step of the old goal is removed. Nobody is told.
 
 ### 2.3 Moving through the plan
 
-| From | To | What happens today |
-|---|---|---|
-| Drawer over the map | The dream, goal or step in its path, or a child | The map is left; a full page opens |
-| Drawer | Previous or next task of the step | No way; close, find the row, open |
-| Record page | Its place on the map | The path leads to the dream. The map opens as it was folded last, and does not show which item one came from |
-| Record page | An obstacle or a message | The whole list opens |
-| Record page | The vision area | All vision areas open |
-| Drawer of a step | **+ Task** | The Tasks page opens with a form. After saving one is on the Tasks page, not on the map |
-| Map, computer | The record of a row | Menu ⋮, then Edit. A press on the title only marks the row; a double press renames it. On a phone a press on the title opens the record |
+M = measured in the browser at 1280 × 800: the link was pressed, or its address was read from the open page. C = read from code.
+
+| From | To | What happens today | |
+|---|---|---|---|
+| Drawer over the map | The dream, goal or step in its path, or a child | The map is left; a full page opens | M |
+| Drawer | Previous or next task of the step | No way; close, find the row, open | C |
+| Record page | Its place on the map | The path leads to the dream. The map opens as it was folded last, and does not show which item one came from | C |
+| Record page | An obstacle or a message | The whole list opens | M for an obstacle, C for a message |
+| Record page | The vision area | All vision areas open | M |
+| Drawer of a step | **+ Task** | The Tasks page opens with a form. After saving one is on the Tasks page, not on the map | M up to the form |
+| Map, computer | The record of a row | Menu ⋮, then Edit. A press on the title only marks the row; a double press renames it. On a phone a press on the title opens the record | M for the press on the title, C for the rest |
 
 Files: `RecordDetail.tsx` (path, children, side panels, quick add), `usePlanRecordDrawer.tsx`, `useRecordDrawer.tsx`,
 `TreeRowParts.tsx`.
@@ -111,17 +128,24 @@ Files: `RecordDetail.tsx` (path, children, side panels, quick add), `usePlanReco
 an order (`ServiceSupport.findAllForUser`). A database may then return a changed row last. The table of steps has no
 number and no date, so the mistake is not visible as one.
 
+**Measured in the browser:** a goal had "Compare three rooms" and "Agree on the rent". After the status of the first step was
+changed, its page listed them as "Agree on the rent", "Compare three rooms". The map kept the right order.
+
 ### 2.5 Where a percentage comes from
 
 | Rule in the code today | What a person can see of it |
 |---|---|
-| A parent is the plain average of its children; a small task counts as much as a large one | Tooltip "Worked out from its 3 steps" on the map, with the mouse only; "(auto)" on the record |
-| A goal without steps keeps the number typed for it, usually 0, and still counts in the dream | Nothing |
-| A typed value ("Custom") replaces the average until **Auto** is pressed | The word "Custom", or "(custom)". The worked-out value is not shown beside it |
+| A parent is the plain average of its children; a small task counts as much as a large one | Tooltip "Worked out from its 2 goals" on the map, with the mouse only; "(auto)" on the record |
+| A goal without steps keeps the number typed for it, 0 at the start, and counts in the dream | An empty field for a number |
+| A typed value replaces the average until **Auto** is pressed | "Custom" and the button **Auto** on the map; "(custom)" on the record. The worked-out value is not shown |
 | Archived children do not count | Nothing |
 
-Example: a dream has two goals. All steps of the first are done, the second has no steps yet. The dream shows 50%, and no
-page says why.
+**Measured in the browser**, with a dream that has one finished goal and one goal without steps:
+
+- The dream showed **50%**. No text said that the empty goal counts as 0%.
+- The row read "50% **Custom**", although the value was worked out: "Custom" is there the name of a button.
+- After 20% was set for the finished goal, the dream showed **10%**. The page of the goal said "20% (custom)"; that all its
+  tasks were done was not said.
 
 ### Strengths (keep)
 
@@ -218,7 +242,7 @@ The requirements are written for the recommended option of every decision.
 | FR-115-07 | Undo brings back the old parent, the old place among its brothers and the removed link. When the old parent was archived or deleted in the meantime, nothing is changed and the message says why. |
 | FR-115-08 | While dragging, only rows that can take the item are marked. Over any other row the mouse shows that dropping is not possible. |
 | FR-115-09 | A drop on a row under another parent changes nothing and says: "Dragging changes the order. To put it under another step, use **Move to…**", with a button that opens it. |
-| FR-115-10 | Changing the order by dragging has Undo on a computer too, as Move up and Move down have on a phone. |
+| FR-115-10 | An item that was not dragged never changes, whatever its number. Changing the order by dragging has Undo on a computer too, as Move up and Move down have on a phone. |
 | FR-115-11 | While a filter or Find is on, dragging is off, as today. A drag then shows one line that says so, with **Clear filters**. |
 | FR-115-12 | When a move is refused, the item stays where it was, and the reason stands on its row with **Try again**. |
 
@@ -232,7 +256,7 @@ The requirements are written for the recommended option of every decision.
 | FR-115-16 | When text in the record is not saved yet, going to another record asks as closing does (V98 phase 3). |
 | FR-115-17 | **Show on the map** on every goal, step and task opens the map of its dream, unfolds the way to it, brings the row into view and marks it for 3 seconds. The address holds the item, so it can be shared. What was folded before stays remembered. |
 | FR-115-18 | When a filter of the map would leave the item out, the filter is put aside for this visit, and one line says so. A hidden item shows as V102.1 decides. |
-| FR-115-19 | An obstacle, message or partner on a record opens that obstacle, message or partner. The vision area opens the vision map of that area. |
+| FR-115-19 | An obstacle or a message on a record opens that obstacle or message. The vision area opens the vision map of that area. |
 | FR-115-20 | In the drawer of an obstacle, the step or task it stands on, its goal and its dream are links that follow FR-115-13. |
 | FR-115-21 | **+ Task** on a step and **+ Step** on a goal add a line inside the record, as on the map: title, owner and date. The person stays where they are. |
 | FR-115-22 | On the map a press on a title opens the record on a computer (D-115-3). **Rename** stands in the menu. |
@@ -246,7 +270,7 @@ The requirements are written for the recommended option of every decision.
 | FR-115-25 | Each worked-out percentage on the map, the record and the overview of dreams is a button: **How is this worked out?** It works with a press, not only with the mouse over it. |
 | FR-115-26 | The window lists the children with their percentages, and says the rule in one sentence: "The average of its 3 goals: 100%, 50% and 0%. Each counts the same." Each child is a link. |
 | FR-115-27 | A child that has nothing under it is marked: "No steps yet: counts as 0%", with **Add a step**. |
-| FR-115-28 | A typed value shows both: "Typed by you: 80%. Worked out from its steps: 45%", with **Use 45%**. The same shows beside the percentage on the record. |
+| FR-115-28 | A typed value shows both: "Typed by you: 80%. Worked out from its steps: 45%", with **Use 45%**. The button to type a value is named **Type my own**, not "Custom". The same shows beside the percentage on the record. |
 | FR-115-29 | Archived children are not in the list. When there are any, one line says that they do not count. |
 | FR-115-30 | The numbers in the window always give the percentage shown. Where rounding makes a difference, the window shows the exact value. |
 
@@ -296,7 +320,7 @@ The requirements are written for the recommended option of every decision.
 | AC-115-01 | On a computer I move a task to another step from the map, and it stands last there. |
 | AC-115-02 | I press Undo: it is back under its old step, in its old place. |
 | AC-115-03 | I move a step that "starts after" another one to a different goal. The message tells me that the link was removed, and Undo brings it back. |
-| AC-115-04 | I drag a task onto a task of another step: nothing changes, and VMS tells me how to move it. |
+| AC-115-04 | I drag a task onto another step, and a step onto another goal: nothing changes, and VMS tells me how to move it. |
 | AC-115-05 | I move a goal to another dream from its record. |
 | AC-115-06 | From a task in the drawer I go to its step, then to its goal, and Back twice. The map behind never closed. |
 | AC-115-07 | I go through all tasks of a step with Next, and see "Task 4 of 4" at the end. |
@@ -306,7 +330,7 @@ The requirements are written for the recommended option of every decision.
 | AC-115-11 | I add three tasks to a step in its drawer, and the drawer is still open. |
 | AC-115-12 | I press the percentage of a dream and can say why it is 50%. |
 | AC-115-13 | A goal with a typed 80% also shows me what its steps say. |
-| AC-115-14 | Two typed or changed texts in a record are not lost when I press Next. |
+| AC-115-14 | A text I have typed but not saved is not lost when I press Next. |
 | AC-115-15 | On a phone Move up, Move down and Move to… work as before. |
 
 ## 9. Project Timeline and Deliverables
@@ -324,8 +348,16 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ### Where V115 fits
 
-At the time of writing the open phases of V97 to V102 come first. V103 to V114 are not on `main`; V103 to V110 are open
-pull requests with documents only.
+State on 25 Dec 2026, from `main` and the open pull requests:
+
+| BRD | State |
+|---|---|
+| V97, V101, V102.1 | Built, on `main` |
+| V98, V99, V100 | On `main`: V98 phases 2 to 4, V99 phases 2 and 3, V100 phases 2 to 4 |
+| V102 | Phase 2 on `main`; phase 3 is an open pull request (88); phase 4 is not built |
+| V103 to V110 | Documents in open pull requests; nothing built |
+| V116 | Document on a branch of its own |
+| V111 to V114, V117 to V119 | Written elsewhere; not seen in the repository |
 
 | Order | Build | Why |
 |---|---|---|
@@ -350,7 +382,7 @@ V115 needs none of the other new BRDs. Where V116 changes the keyboard use of th
 
 - Backend: moving each kind; place at the end; Undo with the old place and link; an archived old parent; a parent of
   another person; everything or nothing; the connector.
-- Unit: which rows take a drop; the list of targets; order of steps; the numbers of the window against the percentage,
+- Unit: which rows take a drop, also with equal numbers of two kinds; the list of targets; order of steps; the numbers of the window against the percentage,
   with custom, empty and archived children.
 - Browser: section 2 again on a computer and a phone; Back through three records; Show on the map with folded rows and
   with a filter; the accessibility check in light and dark mode. The tests of V47, V85, V101 and V102 must still pass.
