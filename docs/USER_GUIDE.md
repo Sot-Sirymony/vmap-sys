@@ -2266,3 +2266,15 @@ with **Undo**. A crossed eye shows it again.
 | Undo | The eye, at any time | Restore |
 
 Hiding is not privacy: reports, the PDF, the Excel file and your account export include hidden records.
+
+## Changing several records at once (V103)
+
+1. Tick the records on Tasks, Goals, Steps, Dreams, Obstacles or People. Tick the box in the heading for a whole page;
+   **Select all … results** then takes the rest.
+2. In the bar choose **Status**, **Priority** (**Severity** on Obstacles) or **Date**. The choice is saved at once.
+   **Date** sets one date for all, or moves each date by days or weeks.
+3. Press **Undo** in the message to put everything back.
+
+VMS asks once when it needs something, such as what is blocking the tasks. When some records cannot be changed, it lists
+them with the reason; they stay selected. Records hidden by a filter or search leave the selection, so only what you see
+is changed. Archived records are left out, and completed ones keep their priority and date.

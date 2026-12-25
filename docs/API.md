@@ -2245,3 +2245,34 @@ the record follow it. An archived record cannot be hidden or shown (400); anothe
 - `GET /api/search?q=…` leaves hidden plan records out; add `includeHidden=true` to find them.
 - `GET /api/dashboard`: `attention.hiddenNeedingAttention` counts blocked tasks and critical obstacles on hidden records.
 - Claude connector: `set_visibility` (write access); plan records say `hidden` and `hidden_with`.
+
+## Changing records and Undo (V103)
+
+`POST /api/v1/record-changes` changes one field of up to 100 records of the signed-in user. Each record is saved on its
+own and answered; one refusal does not stop the others.
+
+```json
+{
+  "changes": [{ "kind": "TASK", "id": 12, "field": "PRIORITY", "from": "MEDIUM", "to": "HIGH" }],
+  "blockerReason": null, "changeNote": null, "confirmed": false, "rootCause": null
+}
+```
+
+| Part | Values |
+|---|---|
+| `kind` | `TASK`, `STEP`, `GOAL`, `DREAM`, `OBSTACLE`, `PARTNER` |
+| `field` | `STATUS`, `PRIORITY`, `SEVERITY` (obstacles), `DATE` |
+| `from`, `to` | The name of the value, or a date as `yyyy-MM-dd`; null for no date. `from` is what the person saw |
+| `blockerReason` | Saved on a task moving to Blocked that has none |
+| `changeNote` | The answer to "What changed?" |
+| `confirmed` | Completes a goal whose steps are still open |
+| `rootCause` | Saved on an obstacle moving to Resolved without one |
+
+The answer is `{ "results": [...] }`. Each result has `saved`, the `record` (as saved, or as it is now), the `related`
+records the server changed with it, and for a refusal a `code` and `reason`: `ARCHIVED`, `CHANGED_ELSEWHERE` (with
+`current`), `NEEDS_REASON`, `NEEDS_TASK`, `OPEN_STEPS`, `NEEDS_WHY`, `NEEDS_DECISION_CHECK`, `NEEDS_ROOT_CAUSE`,
+`NEEDS_FORM`, `DATE_BEFORE_CHILD` and `DATE_BEFORE_START` (with `suggestion`), `DATE_REQUIRED`, `NOT_FOUND`, `RULE`,
+`FAILED`. A saved task dated after its step has `warning.code` `AFTER_STEP_DATE`.
+
+`POST /api/v1/record-changes/undo` takes `{ "entries": [...] }`, the `undo` texts of an earlier answer unchanged. They are
+signed and belong to one person. A record changed again since is left as it is and named.

@@ -359,6 +359,17 @@ public class TaskItemService {
         permanentDeleteCascade.deleteTask(task);
     }
 
+    /**
+     * V103 (FR-103-06): after an Undo put a task's values back, keeps both moves
+     * in the status history and the progress log, and works out the step and goal
+     * again without completing them.
+     */
+    public void afterUndo(TaskItem task, WorkStatus statusUndone, BigDecimal progressUndone) {
+        statusHistory.record(task, statusUndone);
+        logChange(task, progressUndone, null);
+        progress.refreshAfterArchiveChange(List.of(task.getStep()), List.of(task.getStep().getGoal()));
+    }
+
     /** A progress-log entry when the percentage moved, or when there is a note to keep (BL-FR-27). */
     private void logChange(TaskItem entity, BigDecimal progressBefore, @Nullable String note) {
         if (progressBefore.compareTo(entity.getProgressPercent()) == 0 && note == null) {
