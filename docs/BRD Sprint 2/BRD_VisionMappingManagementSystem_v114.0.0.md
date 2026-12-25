@@ -28,7 +28,7 @@
 
 ## 1. Executive Summary
 
-VMS has five safe ways in and a careful consent page for Claude. The rules behind them are good and stay as they are.
+VMS has several safe ways in and a careful consent page for Claude. The rules behind them are good and stay as they are.
 What is weak is the path around them: the language of the first pages, and what happens when something goes wrong.
 
 | # | Problem found | What V114 does |
