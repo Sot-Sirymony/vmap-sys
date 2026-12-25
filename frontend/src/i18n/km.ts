@@ -8061,6 +8061,8 @@ export const km: Record<string, string> = {
   'A new version is ready': 'កំណែថ្មីរួចរាល់ហើយ',
   'Text you have not saved will be lost. Update now?': 'អត្ថបទដែលមិនទាន់រក្សាទុកនឹងបាត់បង់។ ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះឬ?',
   'The Khmer texts could not be loaded, so Vision Map opened in English.': 'មិនអាចផ្ទុកអត្ថបទខ្មែរបានទេ ដូច្នេះ Vision Map បានបើកជាភាសាអង់គ្លេស។',
+  '"{title}" is now {status}.': '"{title}" ឥឡូវជា {status}។',
+  '"{title}" was changed elsewhere, so nothing was undone.': '"{title}" ត្រូវបានផ្លាស់ប្តូរនៅកន្លែងផ្សេង ដូច្នេះមិនបានធ្វើអ្វីវិញទេ។',
   // V102 (BRD V102.0.0): archive and restore, one truth, the Dashboard (docs/km-review-v102.csv).
   'Archiving "{title}" also archives {records}. Everything can be restored later with "Show archived".': 'ការទុក «{title}» ក្នុងបណ្ណសារ ក៏ទុក {records} ផងដែរ។ អ្វីៗទាំងអស់អាចស្ដារវិញពេលក្រោយតាម «បង្ហាញអ្វីដែលក្នុងបណ្ណសារ»។',
   'Delete "{title}" for good? This cannot be undone.': 'លុប «{title}» ជាអចិន្ត្រៃយ៍ឬ? មិនអាចត្រឡប់វិញបានទេ។',

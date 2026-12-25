@@ -5700,6 +5700,24 @@ button.inline-edit:focus-visible .inline-edit-hint {
   background: var(--style-hover-bg);
 }
 
+/* V100 (FR-100-18): the status in a table; the badge keeps its shape, the arrow says it opens. */
+.status-menu-button {
+  min-height: 32px;
+  margin-left: -4px;
+  white-space: nowrap;
+}
+
+/* On the tint of the chosen row the quiet text colour is too light to read. */
+.status-menu-now {
+  margin-left: 6px;
+  color: var(--foreground);
+}
+
+.status-menu-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .record-status-button .lozenge {
   height: 24px;
   line-height: 22px;
