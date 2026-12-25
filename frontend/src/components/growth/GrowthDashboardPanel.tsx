@@ -1,3 +1,4 @@
+import { formatDate } from '../../i18n/formatDate';
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
@@ -57,7 +58,7 @@ export function GrowthDashboardPanel({ token }: { token: string }) {
   const week = data.thisWeek;
   // V67 (GW-FR-12): 12 weeks, the current week last and labelled "This week"; nothing to measure is a gap.
   const chart = data.weeks.map((point, index) => ({
-    week: index === data.weeks.length - 1 ? t('This week') : point.weekStart.slice(5),
+    week: index === data.weeks.length - 1 ? t('This week') : formatDate(new Date(`${point.weekStart}T00:00:00`), { year: false }),
     days: point.completeDays ?? 0,
     diligence: point.taskDiligencePercent ?? null,
     steps: point.stepsDonePercent ?? null,

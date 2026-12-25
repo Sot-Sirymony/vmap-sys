@@ -49,7 +49,7 @@ describe('AiPlanAssistant (AI-FR-07 to AI-FR-10)', () => {
     const title = screen.getByDisplayValue('Save $5,000');
     await userEvent.clear(title);
     await userEvent.type(title, 'Save $6,000');
-    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected goal(s)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected goal' }));
 
     expect(addPlan).toHaveBeenCalledTimes(1);
     expect(addPlan).toHaveBeenCalledWith('token', {
@@ -57,7 +57,7 @@ describe('AiPlanAssistant (AI-FR-07 to AI-FR-10)', () => {
       goals: [{ edited: true, goal: expect.objectContaining({ dreamId: 5, title: 'Save $6,000', targetDate: '2027-06-01' }) }],
     });
     expect(onDataChange).toHaveBeenCalled();
-    expect(await screen.findByText('1 goal(s) added to your plan.')).toBeInTheDocument();
+    expect(await screen.findByText('1 goal added to your plan.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(undoPlan).toHaveBeenCalledWith('token', { goalIds: [41], stepIds: [], requestId: 77 });
@@ -90,10 +90,10 @@ describe('AiPlanAssistant (AI-FR-07 to AI-FR-10)', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Save a deposit' }));
     await userEvent.click(screen.getByRole('button', { name: 'Suggest steps' }));
     expect(await screen.findByDisplayValue('Visit three banks')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add 0 selected step(s)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add 0 selected steps' })).toBeDisabled();
 
     await userEvent.type(screen.getByLabelText('Target date'), '2027-01-15');
-    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected step(s)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected step' }));
     expect(addPlan).toHaveBeenCalledWith('token', expect.objectContaining({
       steps: [{ edited: true, step: expect.objectContaining({
         goalId: 9, sequenceNumber: 1, targetDate: '2027-01-15', resources: 'Payslips\nPeople: A loan officer',
@@ -142,17 +142,17 @@ describe('AiPlanAssistant (AI-FR-07 to AI-FR-10)', () => {
     expect(suggestTasks).toHaveBeenCalledWith('token', 31, 'en');
     expect(await screen.findByDisplayValue('Book a meeting with a loan officer')).toBeInTheDocument();
     expect(screen.getByText('Gets a loan answer')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add 0 selected task(s)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add 0 selected tasks' })).toBeDisabled();
 
     await userEvent.type(screen.getByLabelText('Due date'), '2027-01-10');
-    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected task(s)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected task' }));
     expect(addPlan).toHaveBeenCalledWith('token', {
       requestId: 55,
       tasks: [{ edited: true, task: expect.objectContaining({
         stepId: 31, title: 'Book a meeting with a loan officer', owner: 'Me', dueDate: '2027-01-10', status: 'NOT_STARTED', progressPercent: 0,
       }) }],
     });
-    expect(await screen.findByText('1 task(s) added to your plan.')).toBeInTheDocument();
+    expect(await screen.findByText('1 task added to your plan.')).toBeInTheDocument();
   });
 
   it('asks for resource ideas for the chosen step', async () => {
@@ -190,7 +190,7 @@ describe('AiPlanAssistant (AI-FR-07 to AI-FR-10)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Analyse blockers' }));
     expect(analyseBlockers).toHaveBeenCalledWith('token', 5, 'en');
     expect(await screen.findByLabelText('Blocker 1: Ask for the dataset')).toBeInTheDocument();
-    expect(screen.getByText('Holds up 1 later step(s)')).toBeInTheDocument();
+    expect(screen.getByText('Holds up 1 later step')).toBeInTheDocument();
     // No AI request, so nothing to rate.
     expect(screen.queryByRole('button', { name: 'Helpful' })).not.toBeInTheDocument();
   });

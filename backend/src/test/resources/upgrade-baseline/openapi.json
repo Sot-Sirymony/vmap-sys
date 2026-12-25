@@ -55968,6 +55968,10 @@
           "dueSoonTasks" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "blockedSteps" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -72025,6 +72029,9 @@
           },
           "streamline" : {
             "$ref" : "#/components/schemas/Streamline"
+          },
+          "signals" : {
+            "$ref" : "#/components/schemas/Signals"
           }
         }
       },
@@ -72083,6 +72090,63 @@
           "date" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "SignalItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "where" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Signals" : {
+        "type" : "object",
+        "properties" : {
+          "blocked" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "blockedTasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SignalItem"
+            }
+          },
+          "blockedSteps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SignalItem"
+            }
+          },
+          "goalsOffTrack" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "goalsAtRisk" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "criticalObstacles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SignalItem"
+            }
+          },
+          "hiddenCriticalObstacles" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

@@ -17,6 +17,7 @@ import {
 } from '../../utils/managementReport';
 import { surface } from '../../design/surface';
 import { Button } from '../common/Button';
+import { listCounts } from '../../utils/plural';
 import { DataTable, type DataTableColumn } from '../common/DataTable';
 import { ProgressBar } from '../common/ProgressBar';
 import { BlockersChart, ProgressTrendCard, TasksByStatusChart } from './ReportCharts';
@@ -108,6 +109,7 @@ export function ReportSummary({
   const [meaningOpen, setMeaningOpen] = useState(false);
   const showGoals = !shared || report.goals.length > 0;
   const { headline } = report;
+  const blockedSteps = headline.blockedSteps ?? 0;
   const comparison = report.comparison ?? null;
   const goalRows: GoalRow[] = report.goals.map((goal) => ({ ...goal, id: goal.goalId }));
   const change = (value: number, words: string) => (comparison ? <ChangeLine value={value} words={words} /> : undefined);
@@ -196,7 +198,10 @@ export function ReportSummary({
         <SummaryTile label={tr('Overdue tasks')} value={headline.overdueTasks} tone={headline.overdueTasks > 0 ? 'red' : undefined}
           to={!shared && headline.overdueTasks > 0 ? overdueTasksLink(filter) : undefined} hint={tr('View overdue tasks')}
           extra={comparison && change(comparison.headline.overdueTasks, changeWords('count', comparison.headline.overdueTasks, tr('overdue tasks')))} />
-        <SummaryTile label={tr('Blocked tasks')} value={headline.blockedTasks} tone={headline.blockedTasks > 0 ? 'amber' : undefined}
+        {/* V102 (FR-102-12, FR-102-13): the same number as on the Dashboard; a report saved before V102 has only the tasks. */}
+        <SummaryTile label={blockedSteps > 0 ? tr('Blocked') : tr('Blocked tasks')} value={headline.blockedTasks + blockedSteps}
+          tone={headline.blockedTasks + blockedSteps > 0 ? 'amber' : undefined}
+          sub={blockedSteps > 0 ? listCounts({ steps: blockedSteps, tasks: headline.blockedTasks }) : undefined}
           to={!shared && headline.blockedTasks > 0 ? blockedTasksLink(filter) : undefined} hint={tr('View blocked tasks')}
           extra={comparison && change(comparison.headline.blockedTasks, changeWords('count', comparison.headline.blockedTasks, tr('blocked tasks')))} />
         <SummaryTile label={tr('Open blockers')} value={headline.openBlockers} sub={blockerKinds || tr('None open')}

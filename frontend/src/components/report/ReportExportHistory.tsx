@@ -40,7 +40,7 @@ export function ReportExportHistory({ token, reportId, reloadKey }: Readonly<{ t
               <li key={entry.id}>
                 <Typography variant="body2" component="span">
                   {`${tr(FORMAT_LABELS[entry.format])} · ${tr(entry.language === 'km' ? 'Khmer' : 'English')} · `
-                    + `${formatDate(new Date(entry.createdAt), { year: true })} ${timeOf(entry.createdAt)}`}
+                    + `${formatDate(new Date(entry.createdAt))} ${timeOf(entry.createdAt)}`}
                 </Typography>
               </li>
             ))}

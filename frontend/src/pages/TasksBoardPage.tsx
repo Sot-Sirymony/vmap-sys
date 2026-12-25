@@ -948,7 +948,7 @@ export function TasksBoardPage() {
                       selectedIds={selectedIds}
                       onSelectionChange={setSelectedIds}
                       items={crud.items}
-                      entityLabel={tr('task(s)')}
+                      entityLabel={tr('tasks')} singularLabel={tr('task')}
                       onArchive={crud.archiveMany}
                       onRestore={crud.restoreMany}
                       restoreDirectly

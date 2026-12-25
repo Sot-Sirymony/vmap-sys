@@ -52,6 +52,7 @@ const NAMES = {
   '/connect/claude': 'Use VMS in Claude',
   // Home and the plan.
   '/': 'Dashboard',
+  '/dashboard': 'Dashboard',
   '/today': 'Today',
   '/tasks': 'Tasks',
   '/tasks/:recordId': 'Task',

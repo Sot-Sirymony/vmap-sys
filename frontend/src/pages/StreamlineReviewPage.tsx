@@ -22,6 +22,7 @@ import {
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { isMissing, MissingRecord } from '../components/common/MissingRecord';
 import { FormError } from '../components/common/FormError';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
@@ -99,6 +100,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const participantId = Number(params.userId);
   const [review, setReview] = useState<StreamlineReview | null>(null);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
   const [actionError, setActionError] = useState('');
   const [doneError, setDoneError] = useState('');
   const [rowErrors, setRowErrors] = useState<Record<number, RowFailure>>({});
@@ -128,6 +130,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       const loaded = coach ? await getParticipantStreamlineReview(token, participantId, reviewId) : await getStreamlineReview(token, reviewId);
       setReview(loaded);
     } catch (loadError) {
+      setMissing(isMissing(loadError));
       setError(loadError instanceof Error ? tr(loadError.message) : tr('Could not load this review.'));
     }
   }, [token, coach, participantId, reviewId]);
@@ -301,6 +304,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
     });
   }, []);
 
+  if (missing && !coach) return <PageSection title={tr('Streamline review')} subtitle=""><MissingRecord kind="review" /></PageSection>;
   if (error) return <PageSection title={tr('Streamline review')} subtitle=""><ErrorMessage message={error} onRetry={() => void load()} /></PageSection>;
   if (!review || !actions || !safeActions || !token) return <PageSection title={tr('Streamline review')} subtitle=""><Loading /></PageSection>;
 

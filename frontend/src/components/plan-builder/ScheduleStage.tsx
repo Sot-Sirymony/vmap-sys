@@ -147,7 +147,7 @@ function ReviewRow({ what, where, next, children }: Readonly<{ what?: string; wh
       <Box>
         {what && <Typography variant="body2">{what}</Typography>}
         <Typography variant="caption" color="text.secondary" component="div">{tr(where)}</Typography>
-        {next && <Typography variant="body2">{tr('Next: {date}', { date: formatDate(next, { weekday: true, year: true }) })}</Typography>}
+        {next && <Typography variant="body2">{tr('Next: {date}', { date: formatDate(next, { weekday: true }) })}</Typography>}
       </Box>
     </Box>
   );

@@ -161,7 +161,7 @@ export function TwoFactorCard({ token }: { token: string | null }) {
               <Alert severity="success">
                 {tr('On: {method}, since {date}.', {
                   method: methodLabel,
-                  date: status.enabledAt ? formatDate(new Date(status.enabledAt), { year: true }) : '',
+                  date: status.enabledAt ? formatDate(new Date(status.enabledAt)) : '',
                 })}
               </Alert>
               <Typography variant="body2">
@@ -203,7 +203,7 @@ export function TwoFactorCard({ token }: { token: string | null }) {
                   <li key={device.id}>
                     {tr('{device}, last used {date}', {
                       device: device.label,
-                      date: formatDate(new Date(device.lastUsedAt), { year: true }),
+                      date: formatDate(new Date(device.lastUsedAt)),
                     })}{' '}
                     <Button variant="secondary" disabled={busy} onClick={() => void removeDevice(device.id)}
                       aria-label={tr('Remove {device}', { device: device.label })}>{tr('Remove')}</Button>

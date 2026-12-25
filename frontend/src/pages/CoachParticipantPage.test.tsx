@@ -9,6 +9,7 @@ import { aDream, aGoal, aStep, aTask } from '../test/builders';
 import { renderPage } from '../test/render';
 import type { CoachParticipantDetail } from '../types/vision';
 import { CoachParticipantPage } from './CoachParticipantPage';
+import { shortDate } from '../i18n/formatDate';
 
 vi.mock('../api/aiApi');
 vi.mock('../api/aiCoachApi');
@@ -233,6 +234,6 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
   it('shows which plans were built with the Dream Coach, and nothing else about it (V31 DC-FR-67)', async () => {
     vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({ guidePlans: [{ dreamId: 1, finishedAt: '2026-11-20T09:00:00Z' }] }));
     open();
-    expect(await screen.findByText('Planned with the Dream Coach on Nov 20, 2026')).toBeInTheDocument();
+    expect(await screen.findByText(`Planned with the Dream Coach on ${shortDate('2026-11-20')}`)).toBeInTheDocument();
   });
 });

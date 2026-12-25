@@ -65,7 +65,7 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
   it('shows every dream at a glance with its goal, step and task counts', async () => {
     renderMap('/vision-map');
     expect(await screen.findByText('Become a researcher')).toBeInTheDocument();
-    expect(screen.getByText('1 goal(s) · 1 step(s) · 1 task(s)')).toBeInTheDocument();
+    expect(screen.getByText('1 goal · 1 step · 1 task')).toBeInTheDocument();
     expect(screen.getByText('No goals yet — open to add the first')).toBeInTheDocument();
     expect(screen.getByLabelText('Moonshot')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Run a marathon'));

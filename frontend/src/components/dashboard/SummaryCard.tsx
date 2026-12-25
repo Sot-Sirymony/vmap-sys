@@ -6,7 +6,9 @@ import { ICON_SIZE } from '../../design/sizes';
 import { tr } from '../../i18n/translate';
 import { formatDelta, formatNumber } from '../../utils/format';
 import { ConfettiBurst } from './Celebration';
+import { mainRules } from './planSignals';
 import { cardSurface, srOnly, tabular } from './surface';
+import { WhatIsThis } from './WhatIsThis';
 
 export type SummaryFigure = {
   key: string;
@@ -124,6 +126,7 @@ export function SummaryCard({ loading, progress, delta, counts, moonshots, figur
           {captions.map((figure) => `${figure.short}: ${figure.caption}`).join(' · ')}
         </Box>
       )}
+      <WhatIsThis rules={mainRules()} about={tr('Summary')} />
       <ConfettiBurst play={celebration} />
     </Box>
   );

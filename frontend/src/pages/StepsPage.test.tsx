@@ -349,7 +349,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
       const title = await screen.findByRole('button', { name: 'Write rationale' });
       const card = title.closest('article') as HTMLElement;
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
-      expect(within(card).getByText(/1 tasks/)).toBeInTheDocument();
+      expect(within(card).getByText(/1 task(?!s)/)).toBeInTheDocument();
       // A complex step with no tasks yet asks to be broken down.
       const search = (screen.getByRole('button', { name: 'Search literature' }).closest('article')) as HTMLElement;
       expect(within(search).getByRole('link', { name: 'Break this into tasks →' })).toHaveAttribute('href', '/tasks?stepId=11');

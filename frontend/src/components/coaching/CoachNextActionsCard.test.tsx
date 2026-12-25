@@ -19,7 +19,7 @@ describe('CoachNextActionsCard', () => {
     expect(await screen.findByText('Ask the ethics office')).toBeInTheDocument();
     expect(screen.getByText('From obstacle: No data')).toBeInTheDocument();
     expect(screen.getByText('2 open obstacles have no next action')).toBeInTheDocument();
-    expect(screen.getByText('1 partners need a follow-up')).toBeInTheDocument();
+    expect(screen.getByText('1 partner needs a follow-up')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(followUpApi.getCoachNextActions).toHaveBeenCalledWith('token', 3);
   });

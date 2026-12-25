@@ -36,7 +36,7 @@ describe('Reminders card (V87, FR-87-17 to FR-87-30)', () => {
     vi.mocked(thisDeviceId).mockReturnValue(8);
     await userEvent.click(await screen.findByRole('button', { name: 'Turn on notifications' }));
     expect(turnOnThisDevice).toHaveBeenCalledWith('token', 1, 'BP-_');
-    expect(await screen.findByText(/^Chrome on Android, added .*2026 \(this device\)$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Chrome on Android, added [A-Z][a-z]{2} \d+(, 2026)? \(this device\)$/)).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Send my reminders to' })).toHaveValue('BOTH');
     expect(screen.getByRole('switch', { name: 'Show task names' })).not.toBeChecked();
   });

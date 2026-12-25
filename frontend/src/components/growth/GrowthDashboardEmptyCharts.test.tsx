@@ -104,7 +104,7 @@ describe('GrowthDashboardPanel on phones and tablets (V89, FR-89-13, FR-89-17, F
     await userEvent.click(screen.getByRole('button', { name: 'View as table' }));
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows).toHaveLength(13);
-    expect(rows[1]).toHaveTextContent('10-010%–30%');
+    expect(rows[1]).toHaveTextContent('Oct 10%–30%');
     expect(rows[12]).toHaveTextContent('This week55%40%30%');
     await userEvent.click(screen.getByRole('button', { name: 'View as chart' }));
     expect(screen.getByRole('img', { name: 'Task diligence and steps done, by week' })).toBeInTheDocument();

@@ -224,7 +224,7 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
     <Card>
       <CardHeader
         title={tr('Contacts')}
-        subheader={partner.lastContactOn ? tr('Last contact: {date}', { date: formatDate(new Date(`${partner.lastContactOn}T00:00:00`), { year: true }) }) : tr('No contact logged yet')}
+        subheader={partner.lastContactOn ? tr('Last contact: {date}', { date: formatDate(new Date(`${partner.lastContactOn}T00:00:00`)) }) : tr('No contact logged yet')}
         action={!readOnly && !partner.archived ? <Button type="button" variant="secondary" onClick={() => setLogging(true)}>{tr('Log contact')}</Button> : undefined}
       />
       <CardContent>
@@ -236,7 +236,7 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
               <li key={log.id} className="contact-timeline-item">
                 <div className="contact-timeline-head">
                   <strong>{channelLabel(log.channel)}</strong>
-                  <time dateTime={log.occurredOn}>{formatDate(new Date(`${log.occurredOn}T00:00:00`), { year: true })}</time>
+                  <time dateTime={log.occurredOn}>{formatDate(new Date(`${log.occurredOn}T00:00:00`))}</time>
                   {!readOnly && (
                     <Button type="button" variant="text" onClick={() => void archiveContactLog(token, log.id).then(load)}>{tr('Archive')}</Button>
                   )}
