@@ -393,7 +393,7 @@ The order of V102, section 9, stays in force for V98 to V102. V104 fits into it 
 | V104 | When | Why |
 |---|---|---|
 | Phase 2 | Can start now (V101 is merged), beside the other open phases; best after pull request 88, which touches the same `CoachRiskSignals.java` | Other pages than V98 to V102; the alerts should not wait |
-| FR-104-18, keeping a typed comment | With phase 3; V98 phase 3 is merged | It uses the drafts built there (`useFormDraft`) |
+| FR-104-18, keeping a typed comment | With phase 2; V98 phase 3 is merged | It uses the drafts built there (`useFormDraft`) |
 | Phase 3 | After phase 2 | Smaller group of users |
 | Phase 4 | After phase 3; V98 phase 4 is merged | The same phone cards and toolbar |
 
