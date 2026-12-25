@@ -1452,6 +1452,8 @@ export function createAppTheme({
       body2: { fontSize: '0.875rem', lineHeight: 1.45 },
       caption: { fontSize: '0.75rem', lineHeight: 1.4 },
       overline: { fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.4, textTransform: 'none', letterSpacing: 0 },
+      // V98 (FR-98-30, R2-004): tabs and switches take this one; MUI writes them in capitals.
+      button: { textTransform: 'none', letterSpacing: 0 },
     },
     components: {
       // MUI's contained Button defaults to uppercase text + a drop shadow;

@@ -26,6 +26,8 @@ type FilterPanelProps = {
   /** V98 (FR-98-02): the filters in use, each with a button to remove it. The line is left out when there is none. */
   chips?: FilterChip[];
   onClearAll?: () => void;
+  /** V99 (FR-99-23): the list is empty and nothing filters it, so there is nothing to choose. */
+  emptyList?: boolean;
 };
 
 /**
@@ -35,12 +37,13 @@ type FilterPanelProps = {
  * is what a phone shows above the fold. The toggle is display:none on
  * desktop, which is also what keeps the open/closed state harmless there.
  */
-export function FilterPanel({ children, activeCount = 0, lead, tail, chips, onClearAll }: FilterPanelProps) {
+export function FilterPanel({ children, activeCount = 0, lead, tail, chips, onClearAll, emptyList = false }: FilterPanelProps) {
   // FR-70-06: a compact panel starts open when a filter is already narrowing the list. V98: chips say
   // which filters those are, so with them the panel stays closed and the list starts higher.
   const [open, setOpen] = useState(Boolean(lead) && !chips && activeCount > 0);
   const contentId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
+  if (emptyList) return null;
 
   /** The button pressed goes away with its chip, so the focus moves to one that stays. */
   function leave(action: () => void) {

@@ -14,6 +14,7 @@ import com.visionmapping.entity.enums.ReminderSendState;
 import com.visionmapping.service.mail.ReminderMail;
 import com.visionmapping.service.mail.ReminderMailer;
 import com.visionmapping.service.reminder.ReminderRunner;
+import com.visionmapping.support.PlanFixture;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -110,6 +111,17 @@ abstract class ReminderFlowSupport {
 
     protected long id(ResultActions result) throws Exception {
         return objectMapper.readTree(result.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    /** V99 (D-99-5): a weekly review is only due for a person whose first dream is seven days old. */
+    protected String registerWithADream(String address) throws Exception {
+        String who = register(address);
+        reviewDue(who);
+        return who;
+    }
+
+    protected void reviewDue(String who) throws Exception {
+        PlanFixture.oldDream(mockMvc, objectMapper, jdbc, who);
     }
 
     protected String register(String address) throws Exception {
