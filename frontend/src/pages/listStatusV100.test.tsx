@@ -7,10 +7,11 @@ import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
 import * as visionAreaApi from '../api/visionAreaApi';
+import { getWorkStyleProfile } from '../api/workStyleProfileApi';
 import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aGoal, aStep, aTask, aVisionArea } from '../test/builders';
 import { renderPage } from '../test/render';
-import type { Goal, TaskItem, VisionStep, WorkStatus } from '../types/vision';
+import type { Goal, TaskItem, VisionStep, WorkStatus, WorkStyleProfile } from '../types/vision';
 import { GoalsPage } from './GoalsPage';
 import { StepsPage } from './StepsPage';
 import { TasksBoardPage } from './TasksBoardPage';
@@ -21,6 +22,7 @@ vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
+vi.mock('../api/workStyleProfileApi');
 
 /** A small server: what is saved is what is read next, as Undo needs it. */
 let tasks: TaskItem[];
@@ -68,6 +70,7 @@ describe('status in the lists', () => {
     vi.mocked(goalApi.listGoals).mockImplementation(async () => [...goals]);
     vi.mocked(goalApi.getGoal).mockImplementation(async (_t, id) => goals.find((item) => item.id === id)!);
     vi.mocked(goalApi.updateGoalStatus).mockImplementation(async (_t, id, status) => change(goals, id, { status: status as WorkStatus }));
+    vi.mocked(getWorkStyleProfile).mockResolvedValue({ dominant: null } as WorkStyleProfile);
     vi.mocked(goalApi.goalHasLinkedPartner).mockResolvedValue(true);
   });
 
