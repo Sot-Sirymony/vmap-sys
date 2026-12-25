@@ -96,10 +96,10 @@ The server knows four reasons. The test gave each page each of them **(made-up a
 
 | Action | Result |
 |---|---|
-| Guide "Start my first dream": type the dream, press Today, go back | No question. The guide starts at step 1 again, and the words are gone |
+| Guide "Start my first dream": type the dream, press Today, go back | No question. The guide starts at step 1 again, and the words are gone **(made-up answer)** |
 | The same after the AI's questions were answered | By the code, the answers and the AI's wording go too **(code)** |
-| Assistant in the builder: type a question, close, open | The field is empty **(made-up answer** for "AI is on"**)** |
-| Assistant on Today: the same | The field is empty |
+| Assistant in the builder: type a question, close, open | The field is empty **(made-up answer)** |
+| Assistant on Today: the same | The field is empty **(made-up answer)** |
 | Assistant in the builder: get suggested changes, then close it or go to another stage | The cards are gone, and the request was used **(code)** |
 
 V98 phase 3 keeps the text of nearly every form. The guide and the assistants are not among them.
@@ -140,7 +140,7 @@ the panel was closed. By the code, a review of five stages can so use 5 of the 2
 | ID | Found |
 |---|---|
 | S-1 | Deleting one or all conversations uses the browser's own question box, in the browser's language, not the app's **(code)** |
-| S-2 | Seven solid blue buttons on one Streamline stage with three suggestions open. DESIGN.md allows one |
+| S-2 | Seven solid blue buttons on one Streamline stage with three suggestions open **(made-up answer)**. DESIGN.md allows one |
 | S-3 | On the Plan checklist, Try again after a failed list of dreams loads the whole app again **(code)** |
 
 ### Strengths (keep)
@@ -155,7 +155,7 @@ the panel was closed. By the code, a review of five stages can so use 5 of the 2
 
 | ID | Objective | Measure |
 |---|---|---|
-| BO-113-1 | No plan is lost by surprise | Every page that shows a draft names the day it goes; none is deleted without a notice at least 7 days before on Build my plan |
+| BO-113-1 | No plan is lost by surprise | Every page that shows a draft names the day it goes; none is deleted without a notice on Build my plan in the 14 days before |
 | BO-113-2 | People know what they can do about missing AI | In a test, 4 of 5 people say correctly why there is no AI and what they can do, for each of the four reasons |
 | BO-113-3 | Typed words and paid suggestions stay | The five tests of 2.3 keep everything |
 | BO-113-4 | A failure is never silent | The five tests of 2.4 show a message with a way on |
@@ -177,10 +177,11 @@ the panel was closed. By the code, a review of five stages can so use 5 of the 2
 - What the AI is asked and what it answers, the model, the budget and the limits themselves.
 - The seven stages of the builder and the five of Streamline, and what they ask.
 - The first minutes of a new person and the forms (V99, built).
-- The look and the solid buttons of Build my plan, and the Account and AI settings pages (V105, open draft).
-- Dates, timeline and reminders (V112, sibling draft); sign-in, language, sharing a plan and connecting Claude (V114,
-  sibling draft).
-- The pages of coaches (V104), learning and growth (V107), reviews and sharing (V108 and V110). All four are open drafts.
+- The look and the solid buttons of Build my plan, and the Account and AI settings pages (V105).
+- Today and the week (V111); dates, timeline and reminders (V112); sign-in, language, sharing a plan and connecting
+  Claude (V114).
+- The pages of coaches (V104), learning and growth (V107), reviews and sharing (V108 and V110).
+- All versions named here from V104 on are drafts whose decisions are open.
 
 ### Project Deliverables
 
@@ -230,13 +231,13 @@ The requirements are written for option A of every decision.
 | ID | Requirement |
 |---|---|
 | FR-113-01 | An unfinished plan is kept for 90 days after its last change (D-113-2). Drafts that exist at the release get the longer time too. |
-| FR-113-02 | Build my plan shows **Unfinished plans** first: the dream, the stage, the day of the last change, "Kept until {date}" and **Continue**. The newest comes first. With none, nothing is shown. Archived dreams are left out, and hidden ones follow V102.1 once that is built. |
+| FR-113-02 | Build my plan shows **Plans in progress** first: the dream, the stage, the day of the last change, "Kept until {date}" and **Continue**. The current dream comes first, then the newest. With none, nothing is shown. Archived dreams are left out, and hidden ones follow V102.1 once that is built. |
 | FR-113-03 | In the last 14 days before a draft goes, its line says "Will be deleted on {date}" and offers **Keep it**, which starts the 90 days again. |
 | FR-113-04 | The builder's notice and the Plan checklist name the same day: "Picked up where you left off on {date}. Kept until {date}." |
 | FR-113-05 | Build my plan offers a choice of dream, with the current dream chosen first. The choice opens the builder and does not change the current dream. Without a current dream the choice still works. |
 | FR-113-06 | In the guided set-up, "Add goals" and "Add steps" open the builder at that stage. When all six are done, the list folds into one line below the builder. |
 | FR-113-07 | After **Discard draft** the message has **Undo**, as long as the page is open. It brings back the content and the number of requests already used. |
-| FR-113-08 | The guide for a new dream keeps the area, the words, the answers and the wording, by the rules of V98 (FR-98-13 to FR-98-18), and offers **Restore what you typed**. |
+| FR-113-08 | The guide for a new dream keeps the area, the words, the answers and the fields, by the rules of V98 (FR-98-13 to FR-98-18), and offers **Restore what you typed**. |
 | FR-113-09 | A message typed to the helper stays when its panel is closed, until it is sent, cleared, or the person signs out. |
 | FR-113-10 | Suggested changes that were neither applied nor dismissed stay when the panel is closed or the stage changes. They show again at the same place, with no new request, until the person leaves the builder or asks again. A card whose item is gone is left out. |
 
@@ -312,15 +313,15 @@ The texts are proposals. The Khmer texts are drafts for review.
 | Item | Change |
 |---|---|
 | Database | None expected. The time a draft is kept is one value on the server; existing drafts get a new last day at the release |
-| Server, existing calls | A draft's answer also names the day it goes. Nothing is removed |
-| Server, new calls | A list of a person's own drafts without their content; a call to keep a draft longer; a call to take back "Not now" |
+| Server, existing calls | A draft's answer already names the day it goes; the pages only have to show it. Nothing is removed |
+| Server, new calls | A list of a person's own drafts without their content (shared with V111); a call to keep a draft longer; a call to take back "Not now" |
 | Browser | The pages and components of section 9 |
 | Connector for Claude | No change |
 | Baselines | `openapi.json` and the contract snapshot are made again |
 
 ### Example: Build my plan
 
-> **Unfinished plans**
+> **Plans in progress**
 > Open a small library · Goals · changed 25 Dec · kept until 25 Mar **[Continue]**
 >
 > **Plan a dream**
@@ -344,12 +345,12 @@ The texts are proposals. The Khmer texts are drafts for review.
 | AC-113-10 | For each state of "What VMS says", the builder, the guide, Streamline and the Assistant say the same sentence. | FR-113-11 |
 | AC-113-11 | Without consent I press Allow AI on the stage Goals, agree, and can press Suggest goals at once. | FR-113-12 |
 | AC-113-12 | With AI switched off I read it once on a page, and find no AI card or button on Streamline. | FR-113-13 |
-| AC-113-13 | My last request of the day is used in the builder: the buttons give way to "They come back tomorrow". | FR-113-14, FR-113-15 |
+| AC-113-13 | My last request of the day is used in the builder: the buttons give way to "They come back tomorrow". | FR-113-14 |
 | AC-113-14 | From the menu to the panel I read one name for the helper. Searching for "Dream Coach" finds it. | FR-113-16, FR-113-17 |
 | AC-113-15 | On a dream's page I can tell that a suggestion saves straight to my plan. | FR-113-18 |
 | AC-113-16 | With 9 requests left in the draft and 4 today, I read 4. | FR-113-19 |
-| AC-113-17 | I go through all five stages of Streamline without pressing an AI button: my count for the day is the same. | FR-113-20, FR-113-21 |
-| AC-113-18 | AI fails on the second of three goals: I see the steps of the first, the error, and no third request is sent. | FR-113-22 |
+| AC-113-17 | I go through all five stages of Streamline without pressing an AI button: my count for the day is the same. | FR-113-21 |
+| AC-113-18 | The button for three goals says "uses up to 3 requests". AI fails on the second: I see the steps of the first, an error that says nothing in my plan changed, and no third request is sent. | FR-113-15, FR-113-20, FR-113-22 |
 | AC-113-19 | With the server's answers cut off, each of the pages of FR-113-24 says so, and Try again works when it is back. | FR-113-23, FR-113-24 |
 | AC-113-20 | I press Not now and then Undo: the suggestion is back, also on my phone. | FR-113-25 |
 | AC-113-21 | The question before deleting a conversation is in my language and names it. | FR-113-26 |
@@ -371,7 +372,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 ### Order with the open phases of earlier BRDs
 
 On `main` at `656531a8`, V97, V98, V99, V100 and V101 and phase 2 of V102 are built. Open are V102 phases 3 and 4, and
-V102.1 (its decisions are answered, its build is not approved). This is a recommendation; the place among V103 to V114 is
+V102.1 (its decisions are answered, its build is not approved). This is a recommendation; the place among V103 to V116 is
 for the product owner.
 
 | Order | Build | Why |
@@ -385,10 +386,15 @@ for the product owner.
 
 If only one part of V113 is built, it should be phase 2. If even that is too much, FR-113-01 to FR-113-04 stop the worst.
 
-**Other drafts.** V103 to V110 are open drafts in pull requests, and V112 and V114 are being written. V111 was not on the
-server when this was written. None of those that could be read plans a change to these pages, with three points of
-contact: V105 asks for one solid button on Build my plan and for a helper button that covers nothing; V104 changes what
-a coach sees of Streamline; V108 corrects the dates in the Streamline list. V113 leaves these three to them.
+**Other drafts.** V103 to V112 and V114 to V116 are drafts for the product owner; V105 is on `main`, the others are open
+pull requests. They touch V113 here:
+
+| Draft | Point of contact | How V113 deals with it |
+|---|---|---|
+| V111 (day and week) | It asks for the same list of plans in progress (FR-111-24, FR-111-25) and the same kept words in the guide (FR-111-26). It does not name the 14 days | **Built once**, by the version that comes first. FR-113-02 and FR-113-08 are written to fit. V113 adds the day a draft goes, the longer time and Keep it |
+| V105 (look, settings) | One solid button on Build my plan; a helper button that covers nothing | Left to V105 |
+| V104 (coaches) | What a coach sees of Streamline | Left to V104 |
+| V108, V114 | The dates in the Streamline list | Left to them |
 
 ### Where the work goes
 
