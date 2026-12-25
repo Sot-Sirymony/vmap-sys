@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecordChangeResult, RecordKind } from '../api/recordChangeApi';
 import { expectErrorInDialog, serve } from '../test/dialogErrors';
-import { renderPage } from '../test/render';
+import { currentLocation, renderPage } from '../test/render';
 import type { BulkRecord } from '../utils/recordChanges';
 import { useBulkChange } from './useBulkChange';
 
@@ -149,6 +149,20 @@ describe('useBulkChange (V103 WP2)', () => {
     renderPage(<Harness rows={[row(1)]} />);
     await choose('Status', 'In Progress');
     expect(await screen.findByText('All tasks done in 1 step.')).toBeInTheDocument();
+    // Undo stays beside it, and "See them" opens the step.
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'See them' }));
+    expect(currentLocation()).toBe('/steps?open=3');
+  });
+
+  it('opens the completed steps when the tasks finished several (FR-103-16)', async () => {
+    const done = (id: number) => ({ kind: 'STEP' as const, id, record: { status: 'COMPLETED' } });
+    serve(answered(ok(1, { related: [done(3)] }), ok(2, { related: [done(4)] })));
+    renderPage(<Harness rows={[row(1), row(2)]} />);
+    await choose('Status', 'In Progress');
+    expect(await screen.findByText('All tasks done in 2 steps.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'See them' }));
+    expect(currentLocation()).toBe('/steps?status=COMPLETED');
   });
 
   it('asks the root cause once before obstacles are resolved', async () => {

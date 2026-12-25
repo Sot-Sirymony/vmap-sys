@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   applyRecordChanges, undoRecordChanges, MAX_RECORDS,
   type RecordChangeAnswers, type RecordChangeResult, type RecordField, type RecordKind,
@@ -75,6 +75,7 @@ type Report = {
 export function useBulkChange(config: BulkChangeConfig) {
   const { token, kind, recordOf, selectedIds, onSelectionChange, visibleIds, ready, onSaved, openRecord } = config;
   const { showToast, dropFollowUps } = useToast();
+  const navigate = useNavigate();
   const [pending, setPending] = useState<Pending | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [dateDialog, setDateDialog] = useState<'all' | 'move' | null>(null);
@@ -220,7 +221,11 @@ export function useBulkChange(config: BulkChangeConfig) {
       .filter((related) => related.kind === 'STEP' && (related.record as { status?: string }).status === 'COMPLETED')
       .map((related) => related.id)));
     if (steps.size > 0) {
-      showToast(steps.size === 1 ? tr('All tasks done in 1 step.') : tr('All tasks done in {count} steps.', { count: steps.size }), { kind: 'info' });
+      // It stands beside the message with Undo, and goes when the change is undone (FR-100-23).
+      const to = steps.size === 1 ? `/steps?open=${[...steps][0]}` : '/steps?status=COMPLETED';
+      showToast(steps.size === 1 ? tr('All tasks done in 1 step.') : tr('All tasks done in {count} steps.', { count: steps.size }), {
+        kind: 'info', followUp: true, untilPageChange: true, action: { label: tr('See them'), onClick: () => void navigate(to) },
+      });
     }
   }
 
