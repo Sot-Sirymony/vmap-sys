@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { offered } from '../../utils/visibility';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import { createVisionArea } from '../../api/visionAreaApi';
@@ -63,7 +64,7 @@ export function LifeAreaSelect({ token, areas, value, onChange, onAreasAdded, la
       <TextField size="small" select label={label ?? tr('Life area')} value={value}
         onChange={(event) => (event.target.value === ADD_WISDOM ? setConfirming(true) : onChange(event.target.value))}>
         <MenuItem value="">{emptyLabel ?? tr('None')}</MenuItem>
-        {areas.map((area) => <MenuItem key={area.id} value={String(area.id)}>{area.name}</MenuItem>)}
+        {offered(areas, value).map((area) => <MenuItem key={area.id} value={String(area.id)}>{area.name}</MenuItem>)}
         {missing.length > 0 && (
           <MenuItem value={ADD_WISDOM} sx={{ fontStyle: 'italic' }}>{tr('+ Add the five wisdom life areas')}</MenuItem>
         )}

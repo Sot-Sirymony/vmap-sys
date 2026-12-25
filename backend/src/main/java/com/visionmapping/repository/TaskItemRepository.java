@@ -1,5 +1,6 @@
 package com.visionmapping.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import java.time.LocalDate;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.entity.TaskItem;
@@ -12,9 +13,12 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
 
     List<TaskItem> findByStep_IdAndUser_Id(Long stepId, Long userId);
 
+    // V102.1: the parents come with them, so that what is hidden can be told outside a transaction.
+    @EntityGraph(attributePaths = "step.goal.dream.visionArea")
     List<TaskItem> findByStep_IdAndUser_IdAndArchivedFalse(Long stepId, Long userId);
 
     /** Every task the user still works on, for the Tasks page's overall order. */
+    @EntityGraph(attributePaths = "step.goal.dream.visionArea")
     List<TaskItem> findByUser_IdAndArchivedFalse(Long userId);
 
     /**
@@ -64,7 +68,9 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
     @Query("""
             select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
             where i.user.id = :userId and i.archived = false
-              and i.dueDate > :date and i.status not in :excluded
+              and i.dueDate > :date and i.status not in :excluded and
+            """ + InView.OWN_TASK_I + """
+
             order by i.dueDate, i.id
             """)
     List<TaskItem> findDueAfter(@Param("userId") Long userId, @Param("date") LocalDate date,
@@ -101,7 +107,9 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
 
     /** V87 (FR-87-26): the shortest open task first; one without an estimate comes after those with one. */
     @Query("""
-            select i from TaskItem i where i.user.id = :userId and i.archived = false and i.status not in :excluded
+            select i from TaskItem i where i.user.id = :userId and i.archived = false and i.status not in :excluded and
+            """ + InView.OWN_TASK_I + """
+
             order by i.estimatedHours asc nulls last, i.dueDate asc, i.id asc
             """)
     List<TaskItem> findShortestOpen(@Param("userId") Long userId, @Param("excluded") List<WorkStatus> excluded, org.springframework.data.domain.Pageable page);
@@ -111,4 +119,19 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
 
     /** V102: every task under these parents, archived ones included, in one query. */
     java.util.List<com.visionmapping.entity.TaskItem> findByStep_IdInAndUser_Id(java.util.Collection<Long> parentIds, Long userId);
+
+    /** V102.1: a bulk update, so that hiding is not an edit of the record (BR-102.1-2). */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("update TaskItem r set r.hidden = :hidden where r.id = :id and r.user.id = :userId")
+    int setHidden(@org.springframework.data.repository.query.Param("id") Long id,
+                  @org.springframework.data.repository.query.Param("userId") Long userId,
+                  @org.springframework.data.repository.query.Param("hidden") boolean hidden);
+
+    /** V102.1: one page of the tasks that neither their own setting nor a parent's hides. */
+    @Query(value = "select t from TaskItem t where t.user.id = :userId and (:includeArchived = true or t.archived = false) and "
+            + InView.TASK,
+            countQuery = "select count(t) from TaskItem t where t.user.id = :userId and (:includeArchived = true or t.archived = false) and "
+            + InView.TASK)
+    org.springframework.data.domain.Page<TaskItem> findPageInView(@Param("userId") Long userId,
+            @Param("includeArchived") boolean includeArchived, org.springframework.data.domain.Pageable pageable);
 }

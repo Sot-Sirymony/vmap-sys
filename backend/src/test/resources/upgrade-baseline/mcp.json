@@ -2343,6 +2343,36 @@
           "openWorldHint" : false
         }
       }, {
+        "name" : "set_visibility",
+        "title" : "Show or hide an item",
+        "description" : "Hides or shows a vision area, dream, goal, step or task. Hiding takes it and everything under it off the app's lists and changes nothing about the work; it is not an archive. Ask the user before calling.",
+        "inputSchema" : {
+          "type" : "object",
+          "properties" : {
+            "hidden" : {
+              "type" : "boolean",
+              "description" : "true hides it, false shows it."
+            },
+            "item" : {
+              "type" : "string",
+              "description" : "The item's code, such as D-007 or T-002."
+            },
+            "request_id" : {
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
+            }
+          },
+          "required" : [ "item", "hidden" ],
+          "additionalProperties" : false
+        },
+        "annotations" : {
+          "title" : "Show or hide an item",
+          "readOnlyHint" : false,
+          "destructiveHint" : false,
+          "idempotentHint" : false,
+          "openWorldHint" : false
+        }
+      }, {
         "name" : "describe_kinds",
         "title" : "Kinds of records",
         "description" : "Lists every other kind of record in Vision Mapping that Claude can use (milestones, habits, checklists, follow-ups, inner blockers, Streamline reviews, saved reports, journals and more), each with what Claude can do and its action names. Call it again with kind to get that kind's fields (type, allowed values, required), views and action inputs before add_record, update_record or run_action. For vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages and reviews, use their own tools (update_dream, update_task, …) to change them.",

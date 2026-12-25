@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.LearningModuleDetailResponse;
 import com.visionmapping.dto.response.LearningModuleSummaryResponse;
 import com.visionmapping.entity.AppUser;
@@ -139,7 +140,7 @@ public class AiContextBuilder {
         line(out, "  Description", dream.getDescription());
         line(out, "  Why it matters", dream.getWhyImportant());
         line(out, "  Success looks like", dream.getSuccessDefinition());
-        List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId());
+        List<Goal> goals = inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()));
         if (goals.isEmpty()) {
             out.append("  No goals yet.\n");
         }
@@ -149,7 +150,7 @@ public class AiContextBuilder {
                 out.append(", target ").append(goal.getTargetDate());
             }
             out.append(", ").append(goal.getProgressPercent() == null ? 0 : goal.getProgressPercent().intValue()).append("% done)\n");
-            List<VisionStep> steps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()).stream()
+            List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId())).stream()
                     .sorted(Comparator.comparing(VisionStep::getSequenceNumber, Comparator.nullsLast(Comparator.naturalOrder())))
                     .limit(MAX_STEPS)
                     .toList();
@@ -166,7 +167,7 @@ public class AiContextBuilder {
     }
 
     private boolean appendPlan(StringBuilder out, AppUser user) {
-        List<Dream> dreams = dreamRepository.findByUser_IdAndArchivedFalse(user.getId()).stream()
+        List<Dream> dreams = inView(dreamRepository.findByUser_IdAndArchivedFalse(user.getId())).stream()
                 .filter(dream -> dream.getStatus() != DreamStatus.COMPLETED)
                 .sorted(Comparator.comparing(Dream::getStatus).thenComparing(Dream::getId))
                 .limit(MAX_DREAMS)
@@ -182,9 +183,9 @@ public class AiContextBuilder {
                 out.append(", target ").append(dream.getTargetDate());
             }
             out.append(")\n");
-            for (Goal goal : goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()).stream()
+            for (Goal goal : inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId())).stream()
                     .limit(MAX_GOALS).toList()) {
-                List<VisionStep> steps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId());
+                List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
                 long done = steps.stream().filter(step -> step.getStatus() == WorkStatus.COMPLETED).count();
                 out.append("  Goal: ").append(clip(goal.getTitle())).append(" (").append(goal.getStatus())
                         .append(", ").append(done).append(" of ").append(steps.size()).append(" steps done)\n");
@@ -195,7 +196,7 @@ public class AiContextBuilder {
 
     private boolean appendTasks(StringBuilder out, AppUser user) {
         LocalDate today = LocalDate.now(clock);
-        List<TaskItem> tasks = taskItemRepository.findByUser_IdAndArchivedFalse(user.getId()).stream()
+        List<TaskItem> tasks = inView(taskItemRepository.findByUser_IdAndArchivedFalse(user.getId())).stream()
                 .filter(task -> task.getStatus() != WorkStatus.COMPLETED)
                 .filter(task -> task.getDueDate() != null && !task.getDueDate().isAfter(today.plusDays(7)))
                 .sorted(Comparator.comparing(TaskItem::getDueDate))

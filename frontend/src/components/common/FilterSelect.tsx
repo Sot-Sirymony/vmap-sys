@@ -1,4 +1,5 @@
 import Autocomplete from '@mui/material/Autocomplete';
+import { isInView, offered, type Hideable } from '../../utils/visibility';
 import TextField from '@mui/material/TextField';
 import { tr } from '../../i18n/translate';
 
@@ -16,6 +17,16 @@ export function optionsFromEntities<T extends { id: number }>(
   labelFor: (entity: T) => string,
 ): FilterOption[] {
   return entities.map((entity) => ({ value: String(entity.id), label: labelFor(entity) }));
+}
+
+/** V102.1: the choices of a picker: nothing hidden, but the value already chosen stays and says it is hidden. */
+export function optionsOffered<T extends Hideable & { id: number }>(
+  entities: T[],
+  labelFor: (entity: T) => string,
+  chosen?: number | string | null,
+): FilterOption[] {
+  return optionsFromEntities(offered(entities, chosen), (entity) => (
+    isInView(entity) ? labelFor(entity) : tr('{name} (Hidden)', { name: labelFor(entity) })));
 }
 
 type FilterSelectProps = {

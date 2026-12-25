@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { isInView } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { archiveDream, permanentlyDeleteDream, createDream, listDreams, reorderDreams, updateDream } from '../api/dreamApi';
@@ -153,7 +154,7 @@ export function DreamsPage() {
     void crud.reload();
     void listVisionAreas(token).then((areaData) => {
       setVisionAreas(areaData.filter((area) => area.status !== 'ARCHIVED'));
-      setForm((current) => ({ ...current, visionAreaId: current.visionAreaId || String(areaData[0]?.id ?? '') }));
+      setForm((current) => ({ ...current, visionAreaId: current.visionAreaId || String(areaData.find(isInView)?.id ?? '') }));
     }).then(() => setParents('known'), () => setParents('failed'));
     void reloadGoalCounts(token);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -317,6 +318,7 @@ export function DreamsPage() {
     .map(([value, label]) => ({ value: value as DreamStatus, label }));
 
   const filteredDreams = crud.items.filter((dream) => {
+    if (!crud.isShown(dream)) return false;
     if (filterVisionAreaId && String(dream.visionAreaId) !== filterVisionAreaId) {
       return false;
     }
@@ -365,6 +367,7 @@ export function DreamsPage() {
   function renderDreamActions(dream: Dream) {
     return (
       <RowActionsMenu
+        visibility={{ kind: 'DREAM', record: dream, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(dream)}
         onArchive={() => crud.archive(dream.id)}
         onRestore={() => void crud.restore(dream.id)}
@@ -534,6 +537,7 @@ export function DreamsPage() {
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="dreams" results={filteredDreams.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        hidden={crud.hiddenFilter}
         filters={[
           { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
           { key: 'type', label: tr('Type'), kind: 'choice', options: optionsFromLabels(dreamTypeLabels) },
@@ -569,7 +573,7 @@ export function DreamsPage() {
             storageKey="dreams"
             rows={filteredDreams}
             columns={columns}
-            emptyMessage={hasFilters ? tr('No dreams match these filters.') : tr('No dreams yet.')}
+            emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No dreams match these filters.') : tr('No dreams yet.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
             reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderDreams(draggedId, targetId) }}
