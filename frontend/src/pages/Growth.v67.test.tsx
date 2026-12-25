@@ -148,8 +148,8 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.getDailyLog).mockResolvedValue(aLog({ read: true, captured: true, planned: true }));
     vi.mocked(growthApi.getTopThree).mockResolvedValue({ ...top, items: [] });
     vi.mocked(growthApi.saveDailyLog).mockResolvedValue(aLog());
-    renderPage(<DailyLogPage />);
-    await userEvent.click(await screen.findByRole('button', { name: /^5\. Reflect/ }));
+    // The evening address opens Reflect at any hour; without it, whether it is already open depends on the clock.
+    renderPage(<DailyLogPage />, { route: '/daily-log?part=evening' });
     const box = await screen.findByRole('textbox', { name: 'What happened? (optional)' });
     fireEvent.change(box, { target: { value: 'x'.repeat(2001) } });
     expect(screen.getByText('Keep it to 2,000 characters.')).toBeInTheDocument();

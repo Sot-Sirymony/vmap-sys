@@ -240,4 +240,108 @@ class RecordChangeFlowTests extends ArchivePlanSupport {
         assertThat(json(plan.user(), plan.step(0)).get("progressPercent").asDouble()).isEqualTo(100);
         assertThat(json(plan.user(), plan.step(0)).get("status").asString()).isEqualTo("COMPLETED");
     }
+
+    private long created(String user, String path, Map<String, Object> body) throws Exception {
+        return read(send(post(path), user, body).andExpect(status().isCreated())).get("id").asLong();
+    }
+
+    private String code(String user, Map<String, Object> only) throws Exception {
+        return apply(user, only).get(0).get("code").asString();
+    }
+
+    @Test
+    void changesAnObstacleAsksForItsRootCauseAndUndoBlocksTheTaskAgain() throws Exception {
+        Plan plan = plan(register("record-obstacle"));
+        long step = plan.steps().get(0);
+        long money = created(plan.user(), "/api/obstacles", Map.of("title", "No budget", "obstacleType", "MONEY",
+                "severity", "HIGH", "status", "OPEN", "relatedStepId", step));
+
+        JsonNode severity = apply(plan.user(), change("OBSTACLE", money, "SEVERITY", "HIGH", "LOW")).get(0);
+        assertThat(severity.get("record").get("severity").asString()).isEqualTo("LOW");
+        assertThat(code(plan.user(), change("OBSTACLE", money, "STATUS", "OPEN", "RESOLVED"))).isEqualTo("NEEDS_ROOT_CAUSE");
+
+        JsonNode resolved = apply(plan.user(), Map.of("rootCause", "No plan for the money"),
+                List.of(change("OBSTACLE", money, "STATUS", "OPEN", "RESOLVED"))).get(0);
+        assertThat(resolved.get("record").get("status").asString()).isEqualTo("RESOLVED");
+        undo(plan.user(), resolved);
+        undo(plan.user(), severity);
+        JsonNode after = json(plan.user(), "/api/obstacles/" + money);
+        assertThat(after.get("status").asString()).isEqualTo("OPEN");
+        assertThat(after.get("severity").asString()).isEqualTo("HIGH");
+
+        long partner = created(plan.user(), "/api/obstacles", Map.of("title", "We disagree", "obstacleType", "PARTNER",
+                "severity", "LOW", "status", "OPEN", "relatedStepId", step));
+        assertThat(code(plan.user(), change("OBSTACLE", partner, "STATUS", "OPEN", "RESOLVED"))).isEqualTo("NEEDS_FORM");
+        assertThat(code(plan.user(), change("OBSTACLE", partner, "STATUS", "OPEN", "ACCEPTED"))).isEqualTo("NEEDS_FORM");
+        assertThat(code(plan.user(), change("OBSTACLE", partner, "PRIORITY", null, "LOW"))).isEqualTo("RULE");
+    }
+
+    @Test
+    void changesAPersonsStageAndAsksForTheCheckFirst() throws Exception {
+        String user = register("record-person");
+        long mentor = created(user, "/api/partners", Map.of("name", "A Mentor", "supportType", "MENTOR", "status", "TO_CONTACT"));
+        long sponsor = created(user, "/api/partners", Map.of("name", "A Sponsor", "supportType", "FINANCIAL", "status", "TO_CONTACT"));
+
+        JsonNode moved = apply(user, change("PARTNER", mentor, "STATUS", "TO_CONTACT", "ACTIVE")).get(0);
+        assertThat(moved.get("record").get("status").asString()).isEqualTo("ACTIVE");
+        assertThat(code(user, change("PARTNER", sponsor, "STATUS", "TO_CONTACT", "ACTIVE"))).isEqualTo("NEEDS_FORM");
+        assertThat(code(user, change("PARTNER", sponsor, "STATUS", "TO_CONTACT", "NO_SUCH"))).isEqualTo("RULE");
+
+        undo(user, moved);
+        assertThat(json(user, "/api/partners/" + mentor).get("status").asString()).isEqualTo("TO_CONTACT");
+    }
+
+    @Test
+    void changesADreamsStatusPriorityAndDateAndUndoesThem() throws Exception {
+        Plan plan = plan(register("record-dream"));
+        long dream = plan.dream();
+        String path = plan.dreamPath();
+        String stored = json(plan.user(), path).path("targetDate").asString(null);
+
+        assertThat(code(plan.user(), change("DREAM", dream, "DATE", stored, TODAY.toString()))).isEqualTo("DATE_BEFORE_CHILD");
+        JsonNode dated = apply(plan.user(), change("DREAM", dream, "DATE", stored, TODAY.plusYears(1).toString())).get(0);
+        assertThat(dated.get("saved").asBoolean()).isTrue();
+        JsonNode lowered = apply(plan.user(), change("DREAM", dream, "PRIORITY", "HIGH", "LOW")).get(0);
+        JsonNode paused = apply(plan.user(), change("DREAM", dream, "STATUS", "ACTIVE", "PAUSED")).get(0);
+        assertThat(paused.get("record").get("status").asString()).isEqualTo("PAUSED");
+        assertThat(code(plan.user(), change("DREAM", dream, "STATUS", "PAUSED", "ARCHIVED"))).isEqualTo("RULE");
+
+        undo(plan.user(), paused);
+        undo(plan.user(), lowered);
+        undo(plan.user(), dated);
+        JsonNode after = json(plan.user(), path);
+        assertThat(after.get("status").asString()).isEqualTo("ACTIVE");
+        assertThat(after.get("priority").asString()).isEqualTo("HIGH");
+        assertThat(after.path("targetDate").asString(null)).isEqualTo(stored);
+
+        jdbc.update("update dreams set status = 'IDEA', why_important = '' where id = ?", dream);
+        assertThat(code(plan.user(), change("DREAM", dream, "STATUS", "IDEA", "ACTIVE"))).isEqualTo("NEEDS_WHY");
+    }
+
+    @Test
+    void checksDatesOfGoalsStepsAndTasks() throws Exception {
+        Plan plan = plan(register("record-dates"));
+        String goalDate = TODAY.plusMonths(4).toString();
+        assertThat(code(plan.user(), change("GOAL", plan.goal(), "DATE", goalDate, TODAY.toString())))
+                .isEqualTo("DATE_BEFORE_CHILD");
+        jdbc.update("update goals set start_date = ? where id = ?", java.sql.Date.valueOf(TODAY), plan.goal());
+        assertThat(code(plan.user(), change("GOAL", plan.goal(), "DATE", goalDate, TODAY.minusDays(1).toString())))
+                .isEqualTo("DATE_BEFORE_START");
+        JsonNode later = apply(plan.user(), change("GOAL", plan.goal(), "DATE", goalDate, TODAY.plusMonths(5).toString())).get(0);
+        assertThat(later.get("saved").asBoolean()).isTrue();
+        undo(plan.user(), later);
+        assertThat(json(plan.user(), plan.goalPath()).get("targetDate").asString()).isEqualTo(goalDate);
+
+        String due = TODAY.plusMonths(1).toString();
+        assertThat(code(plan.user(), change("TASK", plan.tasks().get(0), "DATE", due, null))).isEqualTo("DATE_REQUIRED");
+        assertThat(code(plan.user(), change("TASK", plan.tasks().get(0), "DATE", due, "soon"))).isEqualTo("RULE");
+        assertThat(code(plan.user(), change("TASK", plan.tasks().get(0), "SEVERITY", null, "LOW"))).isEqualTo("RULE");
+
+        jdbc.update("update vision_steps set is_complex = true where id = ?", plan.steps().get(0));
+        jdbc.update("update task_items set archived = true where step_id = ?", plan.steps().get(0));
+        assertThat(code(plan.user(), change("STEP", plan.steps().get(0), "STATUS", "IN_PROGRESS", "COMPLETED")))
+                .isEqualTo("NEEDS_TASK");
+        JsonNode waiting = apply(plan.user(), change("STEP", plan.steps().get(0), "STATUS", "IN_PROGRESS", "WAITING")).get(0);
+        assertThat(waiting.get("saved").asBoolean()).isTrue();
+    }
 }
