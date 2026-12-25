@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { isInView } from '../../utils/visibility';
 import { ChevronDown, ChevronRight, Rocket } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
@@ -119,14 +120,16 @@ export function VisionMapTree({
   const [find, setFind] = useState('');
   const [matchIndex, setMatchIndex] = useState(-1);
   const findRef = useRef<HTMLInputElement | null>(null);
-  const filters = { priority: priorityFilter, status: statusFilter, quick, find, today };
+  // V102.1: a hidden dream opened by its address shows its plan (FR-102.1-19).
+  const showHidden = (page ?? phone)?.showHidden !== false || !isInView(dream);
+  const filters = { priority: priorityFilter, status: statusFilter, quick, find, today, showHidden };
   const filtering = isFiltering(filters);
   const strict = quick.length > 0 || find.trim() !== '';
 
   const index = useMemo(() => indexPlan(dream, goals, steps, tasks), [dream, goals, steps, tasks]);
   const fullTree = useMemo(() => visibleTree(index, filters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [index, priorityFilter, statusFilter, quick.join(), find, today]);
+    [index, priorityFilter, statusFilter, quick.join(), find, today, showHidden]);
   // V85 (FR-85-20): Show only this goal (or step), until Back to the whole dream.
   const [focus, setFocus] = useState<TreeFocus | null>(null);
   const tree = useMemo(() => focusTree(fullTree, focus), [fullTree, focus]);
@@ -636,6 +639,7 @@ export function VisionMapTree({
           {markers(isLate(task.dueDate, task, today), isBlocked(task))}
           {progressCell('task', task.id, task.title, Number(task.progressPercent), null, task.archived || isPhone)}
           <RowActionsMenu
+            visibility={{ kind: 'TASK', record: task, onChanged: onDataChange }}
             onEdit={() => openEdit('task', task.id)}
             onArchive={() => mutations.archive('task', task.id)}
             onRestore={() => void mutations.restore('task', task.id)}
@@ -691,6 +695,7 @@ export function VisionMapTree({
           {progressCell('step', step.id, step.title, Number(step.progressPercent),
             taskCount, step.archived, step.progressCustom)}
           <RowActionsMenu
+            visibility={{ kind: 'STEP', record: step, onChanged: onDataChange }}
             onEdit={() => openEdit('step', step.id)}
             onArchive={() => mutations.archive('step', step.id)}
             onRestore={() => void mutations.restore('step', step.id)}
@@ -757,6 +762,7 @@ export function VisionMapTree({
           {progressCell('goal', goal.id, goal.title, Number(goal.progressPercent),
             childCount(allSteps.filter((item) => !item.archived).length, tr('1 step'), '{count} steps'), goal.archived, goal.progressCustom)}
           <RowActionsMenu
+            visibility={{ kind: 'GOAL', record: goal, onChanged: onDataChange }}
             onEdit={() => openEdit('goal', goal.id)}
             onArchive={() => mutations.archive('goal', goal.id)}
             onRestore={() => void mutations.restore('goal', goal.id)}
@@ -920,6 +926,7 @@ export function VisionMapTree({
             {progressCell('dream', dream.id, dream.title, dreamProgress,
               childCount(activeGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
             <RowActionsMenu
+              visibility={{ kind: 'DREAM', record: dream, onChanged: onDataChange }}
               onEdit={() => openDreamEdit()}
               onArchive={() => mutations.archive('dream', dream.id)}
               onRestore={() => void mutations.restore('dream', dream.id)}

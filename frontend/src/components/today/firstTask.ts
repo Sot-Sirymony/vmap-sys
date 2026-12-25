@@ -1,4 +1,5 @@
 import { getDailyPlan, saveDailyFocus } from '../../api/dailyPlanApi';
+import { inViewOnly } from '../../utils/visibility';
 import { listGoals } from '../../api/goalApi';
 import { listSteps } from '../../api/stepApi';
 import { listTasks } from '../../api/taskApi';
@@ -32,7 +33,7 @@ export function firstOpenTask(dreamId: number, goals: Goal[], steps: VisionStep[
 
 export async function findFirstOpenTask(token: string, dreamId: number): Promise<TaskItem | null> {
   const [goals, steps, tasks] = await Promise.all([listGoals(token), listSteps(token), listTasks(token)]);
-  return firstOpenTask(dreamId, goals, steps, tasks);
+  return firstOpenTask(dreamId, inViewOnly(goals), inViewOnly(steps), inViewOnly(tasks));
 }
 
 /** What putting a task on Today did. */

@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.DashboardSummaryResponse;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.dto.response.GoalResponse;
@@ -16,6 +17,7 @@ import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.LifecycleStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.mapper.VisionMappingMapper;
+import com.visionmapping.service.support.HiddenAnchors;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -61,14 +63,14 @@ final class DashboardAttention {
                 .map(TaskItem::getId)
                 .collect(Collectors.toSet());
 
-        List<TaskItemResponse> blockedTasksWithoutPartner = data.tasks().stream()
+        List<TaskItemResponse> blockedTasksWithoutPartner = inView(data.tasks()).stream()
                 .filter(task -> task.getStatus() == WorkStatus.BLOCKED)
                 .filter(task -> !taskIdsWithPartner.contains(task.getId()))
                 .map(mapper::toResponse)
                 .toList();
 
         // Business rule: a step marked complex should be broken into tasks.
-        List<VisionStepResponse> complexStepsWithoutTasks = data.steps().stream()
+        List<VisionStepResponse> complexStepsWithoutTasks = inView(data.steps()).stream()
                 .filter(VisionStep::isComplex)
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED)
                 .filter(step -> !stepIdsWithTasks.contains(step.getId()))
@@ -76,13 +78,13 @@ final class DashboardAttention {
                 .toList();
 
         // A dream with no goals is still a wish — nothing can be executed on it.
-        List<DreamResponse> dreamsWithoutGoals = data.dreams().stream()
+        List<DreamResponse> dreamsWithoutGoals = inView(data.dreams()).stream()
                 .filter(dream -> dream.getStatus() != DreamStatus.COMPLETED)
                 .filter(dream -> !dreamIdsWithGoals.contains(dream.getId()))
                 .map(mapper::toResponse)
                 .toList();
 
-        List<GoalResponse> goalsWithoutSteps = data.goals().stream()
+        List<GoalResponse> goalsWithoutSteps = inView(data.goals()).stream()
                 .filter(goal -> goal.getStatus() != WorkStatus.COMPLETED)
                 .filter(goal -> !goalIdsWithSteps.contains(goal.getId()))
                 .map(mapper::toResponse)
@@ -90,7 +92,7 @@ final class DashboardAttention {
 
         // FR-25.2: a moonshot that never started is ambition going stale —
         // surfaced so the user either starts it or consciously revises it.
-        List<GoalResponse> inactiveMoonshotGoals = data.goals().stream()
+        List<GoalResponse> inactiveMoonshotGoals = inView(data.goals()).stream()
                 .filter(Goal::isMoonshot)
                 .filter(goal -> goal.getStatus() == WorkStatus.NOT_STARTED)
                 .map(mapper::toResponse)
@@ -98,7 +100,7 @@ final class DashboardAttention {
 
         // FR-31.4: same rule one level up — a moonshot dream still at the Idea
         // stage is ambition going stale, same as an unstarted moonshot goal.
-        List<DreamResponse> inactiveMoonshotDreams = data.dreams().stream()
+        List<DreamResponse> inactiveMoonshotDreams = inView(data.dreams()).stream()
                 .filter(Dream::isMoonshot)
                 .filter(dream -> dream.getStatus() == DreamStatus.IDEA)
                 .map(mapper::toResponse)
@@ -118,6 +120,7 @@ final class DashboardAttention {
                 (int) data.partners().stream().filter(DashboardAttention::partnerWithoutNextAction).count(),
                 data.obstacles().stream()
                         .filter(DashboardAttention::obstacleWithoutNextAction)
+                        .filter(obstacle -> !HiddenAnchors.isOnHidden(obstacle))
                         .sorted(java.util.Comparator.comparing((com.visionmapping.entity.Obstacle obstacle) -> obstacle.getSeverity().ordinal()).reversed()
                                 .thenComparing(com.visionmapping.entity.Obstacle::getId))
                         .limit(NEXT_ACTION_ROWS)
@@ -131,7 +134,26 @@ final class DashboardAttention {
                         .limit(NEXT_ACTION_ROWS)
                         .map(partner -> new DashboardSummaryResponse.NextActionItem(partner.getId(), partner.getName(),
                                 partner.getStatus().name(), null, partner.getLastContactOn()))
-                        .toList());
+                        .toList(),
+                hiddenNeedingAttention(data));
+    }
+
+    /**
+     * V102.1 (BRD 6.4): blocked tasks and critical open obstacles on records that are out of view. They are not named,
+     * but the plan cannot be called clear while there are any.
+     */
+    private static int hiddenNeedingAttention(DashboardData data) {
+        long blocked = data.tasks().stream()
+                .filter(task -> task.getStatus() == WorkStatus.BLOCKED)
+                .filter(TaskItem::isOutOfView)
+                .count();
+        long critical = data.obstacles().stream()
+                .filter(obstacle -> obstacle.getSeverity() == com.visionmapping.entity.enums.Severity.CRITICAL)
+                .filter(obstacle -> obstacle.getStatus() == com.visionmapping.entity.enums.ObstacleStatus.OPEN
+                        || obstacle.getStatus() == com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)
+                .filter(HiddenAnchors::isOnHidden)
+                .count();
+        return Math.toIntExact(blocked + critical);
     }
 
     /** V44: how many obstacles and partners the dashboard lists with their actions. */
@@ -178,7 +200,7 @@ final class DashboardAttention {
                 .map(Goal::visionAreaId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        return data.areas().stream()
+        return inView(data.areas()).stream()
                 .filter(area -> area.getStatus() != LifecycleStatus.ARCHIVED)
                 .filter(area -> areasWithActiveGoal.contains(area.getId()))
                 .filter(area -> !areasWithRecentProgress.contains(area.getId()))

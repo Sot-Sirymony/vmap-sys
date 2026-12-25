@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.CoachCommentRequest;
 import com.visionmapping.dto.request.PitchRatingRequest;
 import com.visionmapping.dto.response.CoachCommentResponse;
@@ -94,10 +95,10 @@ public class CoachService {
         boolean shared = participant.isShareJournalsWithCoach();
         return new CoachParticipantDetailResponse(
                 summary(participant),
-                dreamRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
-                goalRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
-                visionStepRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
-                taskItemRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
+                inView(dreamRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
+                inView(goalRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
+                inView(visionStepRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
+                inView(taskItemRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
                 shared,
                 shared ? fearEntryRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList() : null,
                 shared ? attitudeCheckInRepository.findByUser_IdOrderByCheckInDateAsc(id).stream().map(mapper::toResponse).toList() : null,
