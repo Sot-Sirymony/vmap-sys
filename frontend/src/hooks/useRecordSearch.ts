@@ -13,7 +13,7 @@ const NOTHING: Answer = { text: '', results: [], failed: false };
  * V98 (FR-98-23, FR-98-24): the records for what was typed. An answer counts
  * only for the text it was asked for, so a slow answer never replaces a newer one.
  */
-export function useRecordSearch(token: string | null, typed: string) {
+export function useRecordSearch(token: string | null, typed: string, includeHidden = false) {
   const wanted = typed.trim().length >= SHORTEST_SEARCH ? typed.trim() : '';
   const asked = useDebouncedValue(wanted, 200);
   const [answer, setAnswer] = useState<Answer>(NOTHING);
@@ -27,14 +27,15 @@ export function useRecordSearch(token: string | null, typed: string) {
     const answerWith = (next: Answer) => {
       if (current) setAnswer(next);
     };
-    searchRecords(token, asked).then(
+    const answer = includeHidden ? searchRecords(token, asked, true) : searchRecords(token, asked);
+    answer.then(
       (results) => answerWith({ text: asked, results, failed: false }),
       () => answerWith({ text: asked, results: [], failed: true }),
     );
     return () => {
       current = false;
     };
-  }, [token, asked, attempt]);
+  }, [token, asked, attempt, includeHidden]);
 
   const retry = useCallback(() => {
     setAnswer(NOTHING);

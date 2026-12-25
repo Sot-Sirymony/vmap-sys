@@ -5,6 +5,7 @@ import { tr } from '../i18n/translate';
 import type { PlanKind } from '../utils/archiveTexts';
 import { runForEach, type BulkResult } from '../utils/bulkResult';
 import { askServer, toFailure } from '../utils/formErrors';
+import { hiddenAfterSaving, isInView, type Hideable } from '../utils/visibility';
 import { useDialogAction } from './useDialogAction';
 import { useStoredState } from './useStoredState';
 
@@ -76,6 +77,9 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   // FR-23.3: the show-archived choice is remembered per entity per browser.
   const [showArchived, setShowArchived] = useStoredState(`vms-show-archived-${entityLabel}`, false);
 
+  // V102.1 (FR-102.1-15): off at first, remembered like "Show archived".
+  const [showHidden, setShowHidden] = useStoredState(`vms-show-hidden-${entityLabel}`, false);
+
   function unableTo(action: keyof typeof UNABLE_TO) {
     return tr(UNABLE_TO[action], { items: tr(entityLabel) });
   }
@@ -126,13 +130,17 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
       return false;
     }
     return form.run(async () => {
-      await askServer(() => (editingId === null ? create(token, request) : update(token, editingId, request)), unableTo('save'),
-        { keepsText: true, onGone: () => void reload() });
+      const creating = editingId === null;
+      const before = items.find((item) => item.id === editingId) as Hideable | undefined;
+      const saved = await askServer(() => (editingId === null ? create(token, request) : update(token, editingId, request)), unableTo('save'),
+        { keepsText: true, onGone: () => void reload() }) as Hideable | undefined;
       // Only this record's form: another may have been opened after a long wait.
       setEditingId((current) => (current === editingId ? null : current));
       // FR-94-05: saved is saved. A list that cannot load again is the page's own error.
       await reload();
-      showToast(tr(saveMessage));
+      // FR-102.1-11 and -12: something new, or moved, under a hidden parent is out of view, and the message says so.
+      const newlyHidden = saved?.hiddenBy && (creating || !before?.hiddenBy);
+      showToast(newlyHidden && saved?.hiddenBy ? hiddenAfterSaving(saved.hiddenBy) : tr(saveMessage));
     }, unableTo('save'));
   }
 
@@ -235,6 +243,14 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     editingId,
     showArchived,
     toggleShowArchived,
+    /** V102.1: whether a list shows this record. */
+    isShown: (item: T) => showHidden || isInView(item as Hideable),
+    /** For ListToolbar and HiddenNote. */
+    hiddenFilter: {
+      shown: showHidden,
+      toggle: () => setShowHidden(!showHidden),
+      count: items.filter((item) => !isInView(item as Hideable)).length,
+    },
     reload,
     replace,
     asLoaded,
