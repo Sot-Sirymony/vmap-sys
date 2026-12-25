@@ -95,6 +95,11 @@ class RecordChangeFlowTests extends ArchivePlanSupport {
         undo(plan.user(), results.get(0), results.get(1));
         assertThat(task(plan, 0).get("status").asString()).isEqualTo("IN_PROGRESS");
         assertThat(jdbc.queryForObject("select blocked_count from task_items where id = ?", Integer.class, first)).isZero();
+
+        // A reason typed for one task alone replaces the one it has.
+        JsonNode typed = apply(plan.user(), Map.of("blockerReason", "A newer reason"),
+                List.of(change("TASK", second, "STATUS", "IN_PROGRESS", "BLOCKED"))).get(0);
+        assertThat(typed.get("record").get("blockerReason").asString()).isEqualTo("A newer reason");
     }
 
     @Test

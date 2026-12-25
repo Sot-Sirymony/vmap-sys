@@ -127,8 +127,10 @@ class RecordChanger {
     }
 
     private void taskStatus(TaskItem task, WorkStatus next, RecordChangeRequests.RecordChangeBatch request) {
-        if (next == WorkStatus.BLOCKED && isBlank(task.getBlockerReason())) {
-            String reason = request.blockerReason();
+        String reason = request.blockerReason();
+        // A reason typed for this one task replaces the one it has; asked once for several, it fills the empty ones only.
+        boolean typedForIt = request.changes().size() == 1 && !isBlank(reason);
+        if (next == WorkStatus.BLOCKED && (isBlank(task.getBlockerReason()) || typedForIt)) {
             if (reason == null || reason.isBlank()) {
                 throw new ChangeRefused("NEEDS_REASON", "Blocked tasks must include a blocker reason.");
             }

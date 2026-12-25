@@ -2278,6 +2278,15 @@ with **Undo**. A crossed eye shows it again.
 
 Hiding is not privacy: reports, the PDF, the Excel file and your account export include hidden records.
 
+## Changing a value where it stands (V103)
+
+- In a list or on a card, press the **priority**, **date** or **status** and choose. It is saved at once.
+- For a date choose **Today**, **Tomorrow**, **Next Monday**, **A week later**, type a date, or choose **No date**.
+- On a phone a sheet opens from the bottom. The date sheet also offers the priority.
+- **Undo** in the message puts the record back. If a change cannot be made, the reason stands under the row with
+  **Try again** or a link to what is needed.
+- Completed records show priority and date as text; change them in the record's details.
+
 ## Changing several records at once (V103)
 
 1. Tick the records on Tasks, Goals, Steps, Dreams, Obstacles or People. Tick the box in the heading for a whole page;

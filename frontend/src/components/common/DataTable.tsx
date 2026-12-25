@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useStoredState } from '../../hooks/useStoredState';
 import Checkbox from '@mui/material/Checkbox';
@@ -105,6 +105,8 @@ type DataTableProps<T> = {
   /** V48 (FR-48-17): the button that leads on from an empty list. */
   emptyAction?: ReactNode;
   rowClassName?: (row: T) => string;
+  /** V103 (FR-103-26): a line under one row, such as why a change was not made. */
+  rowNote?: (row: T) => ReactNode;
   /**
    * Optional phone card (below the sm breakpoint). When given, it replaces
    * the generic label/value card, so a page can show a short card with only
@@ -165,6 +167,7 @@ export function DataTable<T extends { id: number }>({
   emptyMessage,
   emptyAction,
   rowClassName,
+  rowNote,
   mobileCard,
   defaultSortKey,
   defaultSortDirection = 'asc',
@@ -434,6 +437,7 @@ export function DataTable<T extends { id: number }>({
               >
                 {handle}
                 {handle ? <div className="table-card-body">{body}</div> : body}
+                {rowNote?.(row)}
               </article>
             );
           })}
@@ -519,9 +523,11 @@ export function DataTable<T extends { id: number }>({
             </TableRow>
           </TableHead>
           <TableBody>
-            {visibleRows.map((row) => (
+            {visibleRows.map((row) => {
+              const note = rowNote?.(row);
+              return (
+              <Fragment key={row.id}>
               <TableRow
-                key={row.id}
                 className={`${rowClassName?.(row) ?? ''} ${rowDragClassName(row.id)}`.trim()}
                 selected={selection?.selectedIds.has(row.id) ?? false}
                 // BRD 41 §5.4: j / k move focus between rows; Enter or o opens
@@ -545,7 +551,14 @@ export function DataTable<T extends { id: number }>({
                   </TableCell>
                 ))}
               </TableRow>
-            ))}
+              {note && (
+                <TableRow className="row-note-row">
+                  <TableCell colSpan={columns.length + (selection ? 1 : 0)}>{note}</TableCell>
+                </TableRow>
+              )}
+              </Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       </TableContainer>

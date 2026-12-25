@@ -66,7 +66,7 @@ new endpoint, no new library.
 
 ---
 
-## 103.0.0 — Working directly in the lists and boards (phase 2 built; phases 3 and 4 to come)
+## 103.0.0 — Working directly in the lists and boards (phases 2 and 3 built; phase 4 to come)
 
 Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
 D-103-1 to D-103-8. No migration.
@@ -84,6 +84,12 @@ D-103-1 to D-103-8. No migration.
 - **Selection** drops what a filter or search hides, says how many are on other pages, and offers all results (up to 100).
   On People, which the server pages, only the page in view can be selected.
 - **New calls** `POST /api/v1/record-changes` and `/undo`; the existing calls are unchanged.
+- **Values in the row** (phase 3). Priority (Severity), the due or target date, and the status of dreams, obstacles and
+  people are buttons in the tables, on board cards and on phone cards. The date offers Today, Tomorrow, Next Monday, A
+  week later, a date field and, where allowed, No date. Completed records keep priority and date as text.
+- A refused change stands under its row with **Try again** or the way out; a saved one says **Saved** and offers Undo.
+  The row stays where it is, and the list no longer jumps down while it loads again.
+- The status buttons, boards, phone sheet and the priority and date in the drawer save through the same calls.
 
 ---
 

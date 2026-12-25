@@ -14,6 +14,8 @@ import { DreamsIcon } from '../components/common/concept-icons';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { DateCell, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -271,14 +273,9 @@ export function DreamsPage() {
       changeForm({ status: 'ACTIVE' });
       return;
     }
-    try {
-      await updateDream(token, dream.id, { ...dreamRequest(dream), status: nextStatus });
-      await crud.reload();
-      if (nextStatus === 'COMPLETED') {
-        void nudgeContributionForDream({ token, dreamId: dream.id, showToast, navigate });
-      }
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update dream status.'));
+    const result = await inRow.change(dream.id, 'STATUS', nextStatus);
+    if (result?.saved && nextStatus === 'COMPLETED') {
+      void nudgeContributionForDream({ token, dreamId: dream.id, showToast, navigate });
     }
   }
 
@@ -346,7 +343,8 @@ export function DreamsPage() {
     return matchesSearch(list.search, dream.code, dream.title, dream.description, dream.whyImportant, dream.successDefinition);
   });
 
-  const bulk = useBulkChange({
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
     token,
     kind: 'DREAM',
     recordOf: (id) => {
@@ -359,11 +357,6 @@ export function DreamsPage() {
     // Only the Archive action archives.
     statuses: optionsFromLabels(dreamStatusLabels).filter((option) => option.value !== 'ARCHIVED'),
     level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
-    date: { optional: true },
-    selectedIds,
-    onSelectionChange: setSelectedIds,
-    visibleIds: filteredDreams.map((dream) => dream.id),
-    ready: !crud.loading,
     onSaved: (result) => {
       if (result.record) crud.replace(result.record as Dream);
     },
@@ -371,7 +364,39 @@ export function DreamsPage() {
       const dream = crud.items.find((item) => item.id === id);
       if (dream) startEdit(dream);
     },
+  };
+  const bulk = useBulkChange({
+    ...changes,
+    date: { optional: true },
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredDreams.map((dream) => dream.id),
+    ready: !crud.loading,
   });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
+
+  // Declared with `function`, as the columns above use them.
+  function priorityCell(dream: Dream) {
+    return (
+      <ValueCell row={inRow} id={dream.id} field="PRIORITY" label={tr('Priority')} title={dream.title} value={dream.priority}
+        options={optionsFromLabels(priorityLabels)} locked={dream.archived || dream.status === 'COMPLETED'}
+        badge={(value) => <PriorityBadge priority={value} />} />
+    );
+  }
+  function statusCell(dream: Dream) {
+    return (
+      <ValueCell row={inRow} id={dream.id} field="STATUS" label={tr('Status')} title={dream.title} value={dream.status}
+        options={changes.statuses} locked={dream.archived} badge={(value) => <StatusBadge status={value} />} />
+    );
+  }
+  function targetCell(dream: Dream) {
+    return (
+      <DateCell row={inRow} id={dream.id} label={tr('Target date')} title={dream.title} date={dream.targetDate} optional
+        completed={dream.status === 'COMPLETED'} archived={dream.archived}
+        priority={{ value: dream.priority, options: optionsFromLabels(priorityLabels) }} />
+    );
+  }
 
   // FR-23.1-style ancestry: shows which vision area a dream belongs to,
   // navigable, the same pattern the Tasks board uses under each row's title.
@@ -471,7 +496,7 @@ export function DreamsPage() {
       key: 'priority',
       label: tr('Priority'),
       sortValue: (dream) => priorityRank(crud.asLoaded(dream).priority),
-      render: (dream) => <PriorityBadge priority={dream.priority} />,
+      render: priorityCell,
     },
     {
       key: 'letterRank',
@@ -483,7 +508,7 @@ export function DreamsPage() {
       key: 'status',
       label: tr('Status'),
       sortValue: (dream) => crud.asLoaded(dream).status,
-      render: (dream) => <StatusBadge status={dream.status} />,
+      render: statusCell,
     },
     {
       key: 'goals',
@@ -496,7 +521,7 @@ export function DreamsPage() {
       label: tr('Target'),
       className: 'date-col',
       sortValue: (dream) => crud.asLoaded(dream).targetDate,
-      render: (dream) => <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} />,
+      render: targetCell,
     },
     {
       key: 'actions',
@@ -563,7 +588,7 @@ export function DreamsPage() {
           parentFirst.forget();
         }} />
       )}
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="dreams" results={filteredDreams.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -608,6 +633,7 @@ export function DreamsPage() {
             defaultSortDirection="asc"
             reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderDreams(draggedId, targetId) }}
             address={list.table}
+            rowNote={(dream) => noteLine(dream.id)}
             rowClassName={(dream) => (dream.archived ? 'row-archived' : '')}
             selection={{
               selectedIds,
@@ -662,12 +688,13 @@ export function DreamsPage() {
                 )}
                 {dream.title}
               </strong>
-              <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)}{dream.targetDate ? <> {tr('· Target')} <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)} {tr('· Target')} {targetCell(dream)}</p>
               <div className="inline-meta">
-                <PriorityBadge priority={dream.priority} />
+                {priorityCell(dream)}
                 {dream.letterRank && <span>Rank {dream.letterRank}</span>}
                 <span>{dreamTypeLabels[dream.dreamType]}</span>
               </div>
+              {noteLine(dream.id)}
             </>
           )}
           cardActions={(dream) => renderDreamActions(dream)}
@@ -685,6 +712,7 @@ export function DreamsPage() {
         />
       )}
       {bulk.dialogs}
+      {inRow.dialogs}
     </PageSection>
   );
 }

@@ -8280,6 +8280,17 @@ export const km: Record<string, string> = {
   'Select all {count} results': 'ជ្រើសរើសលទ្ធផលទាំង {count}',
   'Complete "{title}"?': 'បញ្ចប់ «{title}»?',
   'Nothing was changed': 'គ្មានអ្វីត្រូវបានប្ដូរទេ',
+  '{field} of {title}:': '{field} របស់ {title}៖',
+  '"{title}" now has {priority} priority.': '«{title}» ឥឡូវមានអាទិភាព {priority}។',
+  '"{title}" now has {severity} severity.': '«{title}» ឥឡូវមានកម្រិតធ្ងន់ធ្ងរ {severity}។',
+  '"{title}" is now due {date}.': '«{title}» ឥឡូវត្រូវផុតកំណត់ {date}។',
+  '"{title}" now has the target date {date}.': '«{title}» ឥឡូវមានកាលបរិច្ឆេទគោលដៅ {date}។',
+  '"{title}" now has no date.': '«{title}» ឥឡូវគ្មានកាលបរិច្ឆេទ។',
+  'A week later': 'មួយសប្ដាហ៍ក្រោយ',
+  'Mark resolved': 'សម្គាល់ថាបានដោះស្រាយ',
+  'Open it': 'បើកវា',
+  "This is after the step's date, {date}.": 'នេះក្រោយកាលបរិច្ឆេទរបស់ជំហាន {date}។',
+  'Change it': 'ប្ដូរវា',
 
   // V105 — status words in sentence case (D-105-4).
   'Followed up': 'បានតាមដាន',

@@ -14,6 +14,7 @@ import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aGoal, anObstacle, aStep, aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { GoalsPage } from './GoalsPage';
+import { answerRecordChanges } from '../test/recordChanges';
 
 vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
@@ -50,9 +51,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     vi.mocked(goalApi.createGoal).mockResolvedValue(tools);
     vi.mocked(goalApi.updateGoal).mockResolvedValue(tools);
     vi.mocked(goalApi.updateGoalStatus).mockResolvedValue(tools);
-    vi.mocked(recordChangeApi.applyRecordChanges).mockImplementation(async (_token, changes) => changes.map((change) => (
-      { kind: change.kind, id: change.id, saved: true, undo: `undo-${change.id}` }
-    )));
+    answerRecordChanges();
     vi.mocked(goalApi.archiveGoal).mockResolvedValue(undefined);
     vi.mocked(goalApi.reorderGoals).mockResolvedValue(undefined as never);
     vi.mocked(goalApi.getGoalArchiveImpact).mockResolvedValue({ steps: 3, tasks: 7 } as never);

@@ -22,6 +22,7 @@ type Toast = {
   kind: FlagKind;
   untilPageChange?: boolean;
   followUp?: boolean;
+  key?: string;
 };
 
 type ToastOptions = {
@@ -40,6 +41,8 @@ type ToastOptions = {
   untilPageChange?: boolean;
   /** V100 (FR-100-23): a question that follows a change; it goes away when that change is undone. */
   followUp?: boolean;
+  /** V103 (FR-103-28): a message with the same key takes the place of the earlier one. */
+  key?: string;
 };
 
 type ToastContextValue = {
@@ -73,8 +76,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string, options?: ToastOptions) => {
     const id = ++nextToastId;
-    setToasts((current) => [...current, { id, message, action: options?.action, secondAction: options?.secondAction, kind: options?.kind ?? 'success',
-      untilPageChange: options?.untilPageChange, followUp: options?.followUp }]);
+    const key = options?.key;
+    setToasts((current) => [...current.filter((toast) => !key || toast.key !== key), {
+      id, key, message, action: options?.action, secondAction: options?.secondAction, kind: options?.kind ?? 'success',
+      untilPageChange: options?.untilPageChange, followUp: options?.followUp,
+    }]);
     const duration = options?.duration ?? (options?.action ? null : 6000);
     if (duration === null) {
       return;

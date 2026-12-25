@@ -7,7 +7,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { archiveIdealPartnerProfile, createIdealPartnerProfile, listIdealPartnerProfiles, updateIdealPartnerProfile } from '../api/idealPartnerProfileApi';
-import { archiveStep, permanentlyDeleteStep, createStep, listSteps, reorderSteps, updateStep, updateStepStatus } from '../api/stepApi';
+import { archiveStep, permanentlyDeleteStep, createStep, listSteps, reorderSteps, updateStep } from '../api/stepApi';
 import { getWorkStyleProfile } from '../api/workStyleProfileApi';
 import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -23,7 +23,8 @@ import { Modal } from '../components/common/Modal';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { StatusMenuButton } from '../components/common/StatusMenuButton';
-import { useStatusUndo } from '../hooks/useStatusUndo';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { DateCell, Phase, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
 import { NEW_STEP, StepFormFields, stepFormValues, type StepFormValues } from '../components/forms/StepFormFields';
@@ -86,7 +87,6 @@ export function StepsPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('step', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
-  const offerUndo = useStatusUndo(token);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
@@ -331,18 +331,7 @@ export function StepsPage() {
 
   // Board drag/dropdown move.
   async function handleMove(step: VisionStep, nextStatus: WorkStatus) {
-    if (!token || step.status === nextStatus) {
-      return;
-    }
-    try {
-      const after = { ...step, ...await updateStepStatus(token, step.id, nextStatus), status: nextStatus };
-      // V100 (FR-100-20, FR-100-24): the row shows its new status in its old place, and the message has Undo.
-      crud.replace(after);
-      offerUndo(tr('"{title}" is now {status}.', { title: step.title, status: workStatusLabels[nextStatus] }),
-        { kind: 'STEP', before: step, after, parents: { goal: goals.find((item) => item.id === step.goalId) } }, () => void crud.reload());
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update step status.'));
-    }
+    await inRow.change(step.id, 'STATUS', nextStatus);
   }
 
   // Drag-and-drop reorder (List view only, see DataTableReorder): siblings
@@ -401,7 +390,7 @@ export function StepsPage() {
     if (filterPriority && crud.asLoaded(step).priority !== filterPriority) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(step.targetDate, statusLoaded)) {
+    if (filterOverdueOnly && !isOverdue(crud.asLoaded(step).targetDate, statusLoaded)) {
       return false;
     }
     if (filterComplexOnly && !step.complex) {
@@ -413,7 +402,8 @@ export function StepsPage() {
     return true;
   });
 
-  const bulk = useBulkChange({
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
     token,
     kind: 'STEP',
     recordOf: (id) => {
@@ -425,11 +415,6 @@ export function StepsPage() {
     },
     statuses: optionsFromLabels(workStatusLabels),
     level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
-    date: { optional: true },
-    selectedIds,
-    onSelectionChange: setSelectedIds,
-    visibleIds: filteredSteps.map((step) => step.id),
-    ready: !crud.loading,
     onSaved: (result) => {
       if (result.record) crud.replace(result.record as VisionStep);
       for (const related of result.related ?? []) {
@@ -437,7 +422,28 @@ export function StepsPage() {
       }
     },
     openRecord: (id) => recordDrawer.open(id),
+  };
+  const bulk = useBulkChange({
+    ...changes, date: { optional: true }, selectedIds, onSelectionChange: setSelectedIds,
+    visibleIds: filteredSteps.map((step) => step.id), ready: !crud.loading,
   });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
+
+  function priorityCell(step: VisionStep) {
+    return (
+      <ValueCell row={inRow} id={step.id} field="PRIORITY" label={tr('Priority')} title={step.title} value={step.priority}
+        options={optionsFromLabels(priorityLabels)} locked={step.archived || step.status === 'COMPLETED'}
+        badge={(value) => <PriorityBadge priority={value} />} />
+    );
+  }
+  function targetCell(step: VisionStep) {
+    return (
+      <DateCell row={inRow} id={step.id} label={tr('Target date')} title={step.title} date={step.targetDate} optional
+        completed={step.status === 'COMPLETED'} archived={step.archived}
+        priority={{ value: step.priority, options: optionsFromLabels(priorityLabels) }} />
+    );
+  }
 
   function taskCountFor(step: VisionStep) {
     return tasks.filter((task) => task.stepId === step.id).length;
@@ -496,9 +502,9 @@ export function StepsPage() {
         progress={Number(step.progressPercent)}
         meta={(
           <>
-            {tr('Target')} <RelativeDate date={step.targetDate ?? undefined} completed={done} />
+            {tr('Target')} {targetCell(step)}
             {' · '}{tr('{count} tasks', { count: taskCountFor(step) })}
-            {(step.priority === 'HIGH' || step.priority === 'CRITICAL') && <> · <PriorityBadge priority={step.priority} /></>}
+            {(step.priority === 'HIGH' || step.priority === 'CRITICAL') && <> · {priorityCell(step)}</>}
           </>
         )}
       >
@@ -508,6 +514,7 @@ export function StepsPage() {
         {step.complex && taskCountFor(step) === 0 && (
           <Link className="phone-card-nudge" to={`/tasks?stepId=${step.id}`}>{tr('Break this into tasks →')}</Link>
         )}
+        {noteLine(step.id)}
       </PhoneCard>
     );
   }
@@ -570,20 +577,23 @@ export function StepsPage() {
       label: tr('Target'),
       className: 'date-col',
       sortValue: (step) => crud.asLoaded(step).targetDate ?? '',
-      render: (step) => <RelativeDate date={step.targetDate ?? undefined} completed={step.status === 'COMPLETED'} />,
+      render: targetCell,
     },
     {
       key: 'priority',
       label: tr('Priority'),
       sortValue: (step) => priorityRank(crud.asLoaded(step).priority),
-      render: (step) => <PriorityBadge priority={step.priority} />,
+      render: priorityCell,
     },
     {
       key: 'status',
       label: tr('Status'),
       sortValue: (step) => workStatusRank(crud.asLoaded(step).status),
       render: (step) => (step.archived ? <StatusBadge status={step.status} /> : (
-        <StatusMenuButton status={step.status} title={step.title} onStatus={(next) => void handleMove(step, next)} />
+        <span className="row-value">
+          <StatusMenuButton status={inRow.shown(step.id, 'STATUS', step.status)} title={step.title} onStatus={(next) => void handleMove(step, next)} />
+          <Phase phase={inRow.phase(step.id, 'STATUS')} />
+        </span>
       )),
     },
     {
@@ -649,7 +659,7 @@ export function StepsPage() {
           parentFirst.forget();
         }} />
       )}
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -704,9 +714,9 @@ export function StepsPage() {
             <>
               <strong>{step.title}</strong>
               <p><RecordCode code={step.code} /> · {tr('Seq')} {step.sequenceNumber} · {countOf('tasks', taskCountFor(step))}</p>
-              {step.targetDate && <p>{tr('Target')} <RelativeDate date={step.targetDate} completed={step.status === 'COMPLETED'} /></p>}
+              <p>{tr('Target')} {targetCell(step)}</p>
               <div className="inline-meta">
-                <PriorityBadge priority={step.priority} />
+                {priorityCell(step)}
                 {step.complex && <span>{tr('Complex')}</span>}
                 <span>{step.progressPercent}%</span>
               </div>
@@ -714,6 +724,7 @@ export function StepsPage() {
               {step.complex && taskCountFor(step) === 0 && (
                 <p><Link to={`/tasks?stepId=${step.id}`}>{tr('Break this into tasks →')}</Link></p>
               )}
+              {noteLine(step.id)}
             </>
           )}
           cardActions={(step) => renderStepActions(step)}
@@ -732,6 +743,7 @@ export function StepsPage() {
             defaultSortDirection="asc"
             reorder={{ columnKey: 'sequenceNumber', onReorder: (draggedId, targetId) => void handleReorderSteps(draggedId, targetId) }}
             address={list.table}
+            rowNote={(step) => noteLine(step.id)}
             rowClassName={(step) => (step.archived ? 'row-archived' : isOverdue(step.targetDate, step.status) ? 'row-overdue' : '')}
             selection={{
               selectedIds,
@@ -842,6 +854,7 @@ export function StepsPage() {
         </Modal>
       )}
       {bulk.dialogs}
+      {inRow.dialogs}
       {recordDrawer.drawer}
       {statusSheet.sheet}
     </PageSection>
