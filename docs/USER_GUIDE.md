@@ -94,7 +94,7 @@ Every status also has its word, so you never need to rely on colour alone.
      already chosen.
    - **Help me choose** (when AI is on) asks how much time you have and suggests the best next item; a suggestion
      opens that item.
-   - Nothing due? Today shows the next item due and **Start it early**, or a link to your first dream.
+   - Nothing due? Today shows the next item due and **Start it early**, or a link to your plan. No dream yet? See [The first minutes](#the-first-minutes-v99).
 4. **Also today.** Follow-ups due in the next three days and the reminders you asked Streamline for, each with
    **Done**.
 5. **Check-in.** How your attitude is today: 1 Low, 2 Flat, 3 Steady, 4 Good, 5 Great. A tap saves it. The note saves
@@ -2129,6 +2129,17 @@ are directly below it. If the table is wider than your screen, scroll it sideway
 - **Messages.** The helpers are in one line above the message; slide the line sideways to see the rest. With AI on, **More with AI** opens
   the AI helpers.
 
+## The first minutes (V99)
+
+1. A new account opens on **Today** with one button: **Start my first dream**.
+2. Choose a part of your life, press **Next**, and describe the dream. You can press **Use the form instead** for the plain form.
+3. **Build my plan** opens. Add goals, steps and first tasks, then add the plan.
+4. Until your first task exists, Today shows **Your first plan** with what is done, and a button to the next open line. **Hide** takes it
+   away.
+
+- Nothing is called due before you have a dream. Your first weekly review is due seven days after it.
+- The assessments and the 2-minute check are on **Build my plan**, once you have a dream.
+- **Create task** without a step (or a goal, or a dream) tells you what to make first and takes you there. Then the form you wanted opens.
 ## Lists, search and unsaved text (V98)
 
 **One toolbar on every list.** Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, Who can help and Requests have the same

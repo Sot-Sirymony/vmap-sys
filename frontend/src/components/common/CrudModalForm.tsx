@@ -42,6 +42,8 @@ type CrudModalFormProps = {
   onCancelEdit: () => void;
   /** V98 (FR-98-13, FR-98-14): from `useFormDraft`; offers the text of the last time and forgets it after a save. */
   draft?: FormDraft;
+  /** V99 (FR-99-22): the create form was closed without saving. */
+  onCancelCreate?: () => void;
   children: ReactNode;
 };
 
@@ -75,6 +77,7 @@ export function CrudModalForm({
   onCreated,
   onCancelEdit,
   draft,
+  onCancelCreate,
   children,
 }: CrudModalFormProps) {
   const [creatingInternal, setCreatingInternal] = useState(false);
@@ -149,6 +152,7 @@ export function CrudModalForm({
     form.close();
     onCancelEdit();
     setCreating(false);
+    onCancelCreate?.();
   }
 
   /** The form starts again, so its closed sections open when the restored text fills them. */

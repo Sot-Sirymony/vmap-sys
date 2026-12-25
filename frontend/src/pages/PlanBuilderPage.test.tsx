@@ -60,6 +60,26 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     vi.mocked(savePlanDraft).mockResolvedValue({} as never);
   });
 
+  it('sends one draft save at a time, the newest last (V99)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
+    vi.mocked(getPlanDraft).mockResolvedValue(null);
+    vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
+    let finish: () => void = () => undefined;
+    vi.mocked(savePlanDraft).mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve({} as never); }));
+    const calls = vi.mocked(savePlanDraft).mock.calls;
+    const sent = calls.length;
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /^3\. Goals/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a goal' }));
+    await vi.waitFor(() => expect(calls.length).toBe(sent + 1), { timeout: 2000 });
+    await userEvent.type(screen.getByRole('textbox', { name: 'Goal' }), 'Save a deposit');
+    // Longer than the pause before a save: the second one waits for the first.
+    await new Promise((resolve) => { setTimeout(resolve, 1200); });
+    expect(calls.length).toBe(sent + 1);
+    finish();
+    await vi.waitFor(() => expect(calls.at(-1)?.[3].goals[0]?.title).toBe('Save a deposit'), { timeout: 2000 });
+  });
+
   it('works as a guided form without AI, saves the draft, and adds the plan in one go with undo', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
     vi.mocked(getPlanDraft).mockResolvedValue(null);
@@ -71,13 +91,16 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
 
     // V56 (FR-56-01): the dream card's five parts, When among them.
     expect(await screen.findByRole('heading', { name: 'When' })).toBeInTheDocument();
-    expect(await screen.findByText(/AI suggestions are off/)).toBeInTheDocument();
+    // V99 (FR-99-18): once, small, and only where AI would help.
+    expect(await screen.findAllByText(/AI suggestions are off/)).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     // V57 (D-57-1): Inner blockers is its own step 2, with the check in place and no AI button.
     expect(await screen.findByRole('heading', { name: 'What might hold you back inside?' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'See my result' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: /Ask AI|Suggest/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/AI suggestions are off/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue to goals' }));
+    expect(await screen.findAllByText(/AI suggestions are off/)).toHaveLength(1);
     await vi.waitFor(() => expect(vi.mocked(savePlanDraft).mock.lastCall?.[3].innerBlockers).toBe('READY'), { timeout: 2000 });
 
     expect(screen.queryByRole('button', { name: 'Suggest goals' })).not.toBeInTheDocument();
@@ -434,17 +457,11 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    it('folds the breadcrumb to one line back, and the AI-off note to one line with Why?, once per visit', async () => {
-      const first = renderPage();
+    it('folds the breadcrumb to one line back, with the AI-off note in one small line (V99 FR-99-18)', async () => {
+      renderPage();
       expect(await screen.findByText('AI suggestions are off.')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'All dreams' })).toHaveAttribute('href', '/vision-map');
-      await userEvent.click(screen.getByRole('button', { name: 'Why?' }));
-      expect(screen.getByText(/You can still build your plan step by step/)).toBeInTheDocument();
-      first.unmount();
-
-      renderPage();
-      expect(await screen.findByRole('heading', { name: 'When' })).toBeInTheDocument();
-      expect(screen.queryByText(/AI suggestions are off/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Why?' })).not.toBeInTheDocument();
     });
   });
 });

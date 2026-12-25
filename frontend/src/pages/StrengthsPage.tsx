@@ -69,6 +69,7 @@ import type {
 import { gapCoverMethodLabels, relevanceLabels, strengthKindLabels } from '../utils/enumLabels';
 import { StrengthSuggestion, chainForGapText, checkSuggestsInnerBlocker, strengthSuggestions } from '../utils/strengthSuggestions';
 import { PageSection } from './PageSection';
+import { guidePath } from '../utils/planChain';
 
 /** What a cover created, named so the remove question is clear. */
 const LINKED_RECORD: Partial<Record<GapCoverMethod, string>> = {
@@ -484,7 +485,7 @@ export function StrengthsPage() {
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!dreams && !error && <Loading />}
       {dreams && dreams.length === 0 && (
-        <EmptyState action={<Button onClick={() => navigate('/dreams?create=dream')}>{t('Create your first dream')}</Button>}>
+        <EmptyState action={<Button onClick={() => navigate(guidePath())}>{t('Create your first dream')}</Button>}>
           {t('Strengths and gaps are judged against a dream.')}
         </EmptyState>
       )}

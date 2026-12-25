@@ -243,6 +243,13 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     expect(within(sidebar()).getByRole('link', { name: 'Dreams' })).not.toHaveClass('Mui-selected');
   });
 
+  it.each(['/plan/new', '/dreams/4/build'])('names %s Build my plan in the menu and the top bar (V99, S-2)', (route) => {
+    renderLayout(route);
+    expect(within(sidebar()).getByRole('link', { name: 'Build my plan' })).toHaveClass('Mui-selected');
+    expect(within(sidebar()).getByRole('link', { name: 'Plan checklist' })).not.toHaveClass('Mui-selected');
+    expect(within(screen.getByRole('banner')).getByText('Build my plan')).toBeInTheDocument();
+  });
+
   it('shows coach and admin pages only to those roles (V9)', () => {
     renderLayout('/goals', 'USER');
     expect(within(sidebar()).queryByRole('link', { name: 'Coaching' })).not.toBeInTheDocument();

@@ -28,6 +28,7 @@ import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { MARKER_TYPES, buildPlanTimeline, editLinkFor, expandedForDream, fromDay, toDay, type TimelineMarkerType } from '../utils/timeline';
 import { PageSection } from './PageSection';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
+import { guidePath } from '../utils/planChain';
 
 
 /**
@@ -189,7 +190,7 @@ export function VisionTimelinePage() {
         <EmptyState
           headline={tr('No dreams on the map yet')}
           icon={DreamsIcon}
-          action={<Button type="button" onClick={() => navigate('/dreams?create=dream')}>{tr('Create your first dream')}</Button>}
+          action={<Button type="button" onClick={() => navigate(guidePath())}>{tr('Create your first dream')}</Button>}
         >
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}
         </EmptyState>
