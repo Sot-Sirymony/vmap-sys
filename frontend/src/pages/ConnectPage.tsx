@@ -101,7 +101,7 @@ export function ConnectPage() {
         <CardContent>
           <Stack spacing={2}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <BrandMark size={LOGO_SIZE.connect} variant="color" />
+              <BrandMark size={LOGO_SIZE.connect} />
               <Typography variant="subtitle2" color="text.secondary">{tr('Vision Mapping')}</Typography>
             </Stack>
 

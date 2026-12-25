@@ -288,7 +288,7 @@ public class GoalService {
 
     // FR-51: overrun is informational only — true when TOP_DOWN_FIXED lets a
     // parent date stand even though a child's date now runs past it.
-    private GoalResponse toResponse(Goal entity) {
+    GoalResponse toResponse(Goal entity) {
         LocalDate latestStepDate = latestActiveStepDate(entity);
         boolean overrun = entity.getScheduleMode() == ScheduleMode.TOP_DOWN_FIXED
                 && entity.getTargetDate() != null && latestStepDate != null

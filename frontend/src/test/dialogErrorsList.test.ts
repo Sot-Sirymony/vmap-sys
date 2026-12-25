@@ -37,6 +37,7 @@ const TESTED: Record<string, string> = {
   'components/vision-map/timeline/MoveWholeDialog.tsx': 'components/vision-map/VisionMapTimeline.v49.test.tsx',
   'components/vision-map/tree/TreeSelectionBar.tsx': 'components/vision-map/VisionMapTree.flows.test.tsx',
   'context/ArchiveContext.tsx': 'context/ArchiveContext.test.tsx',
+  'hooks/useBulkChange.tsx': 'hooks/useBulkChange.test.tsx',
   'hooks/useTimelineActions.tsx': 'hooks/useTimelineActions.test.tsx',
   'pages/CommunicationBuilderPage.tsx': PAGES,
   'pages/DreamsPage.tsx': PAGES,
@@ -69,6 +70,7 @@ const SHARED_LOOK = [
 
 /** Shows its own error or save state inside the dialog, in a form that fits it, as before V94. */
 const OWN_LOOK: Record<string, string> = {
+  'components/common/BulkDialogs.tsx': 'asks before anything is sent; nothing can be refused yet',
   'components/admin/BehaviourAccessCard.tsx': 'the save dialog shows its own error',
   'components/admin/UserDetailPanel.tsx': 'the side panel shows its own error',
   'components/common/GoalSynergyDialog.tsx': 'each link shows its own error',

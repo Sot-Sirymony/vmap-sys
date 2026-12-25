@@ -3061,23 +3061,13 @@ button:focus-visible,
 }
 
 .auth-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: var(--shadow-4);
-  margin-bottom: 4px;
+  display: flex;
+  margin: 0;
 }
 
-.auth-title {
-  margin: 0;
-  font-size: var(--font-title-page);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.auth-logo svg {
+  max-width: 100%;
+  height: auto;
 }
 
 .auth-subtitle {
@@ -9176,4 +9166,19 @@ tr:has([data-out-of-view]) td,
 
 .plan-check-stale .MuiTypography-root {
   color: var(--muted-foreground);
+}
+
+/* The logo's own colours (public/brand/). They are not interface accents. */
+:root {
+  --logo-violet: #443BEB;
+  --logo-teal: #00B6A0;
+  --logo-ink: #122043;
+  --logo-caption: #455672;
+}
+
+:root[data-theme="dark"] {
+  --logo-violet: #A4A8FF;
+  --logo-teal: #44E4CA;
+  --logo-ink: #FFFFFF;
+  --logo-caption: #CCD6EF;
 }

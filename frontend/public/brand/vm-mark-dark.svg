@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="100"
+   height="100"
+   viewBox="0 0 100 100"
+   version="1.1"
+   id="svg2"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs2" />
+  <title
+     id="title1">Vision Mapping Management System</title>
+  <path
+     fill="#A4A8FF"
+     d="M4 50H29L47 76L31 99Z"
+     id="path1" />
+  <path
+     fill="#44E4CA"
+     d="M31 99L73 23H96L55 99Z"
+     id="path2" />
+  <circle
+     cx="86"
+     cy="9.5"
+     r="9.3"
+     fill="#44E4CA"
+     id="circle2" />
+</svg>

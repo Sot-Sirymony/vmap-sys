@@ -5,18 +5,18 @@ CI enforces the rules below in `frontend/src/design/no-hardcoded-style.test.ts`.
 
 ## Logo
 
-One mark everywhere: the brand VM mark (`frontend/public/brand/vm-mark.svg`, drawn by `BrandMark`). The V77 blue disc
-is retired (D-77.1-1).
+One logo everywhere (files in `frontend/public/brand/`), drawn inline by `BrandMark.tsx`. Its colours follow the
+light and dark themes through the `--logo-*` variables in `global.css`.
 
-| Place | Size (`LOGO_SIZE`) |
-|---|---|
-| Sidebar | 28 px (`sidebar`) |
-| Collapsed rail | 24 px (`rail`) |
-| Connect page | 22 px (`connect`) |
-| Shared plan and shared report pages | 36 px (`shared`) |
-| Sign-in | 52 px (`signIn`) |
-| Browser tab | `favicon.svg` |
-| Home screen | `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, named "Vision Map" in `manifest.webmanifest` |
+| Place | Art | Height (`LOGO_SIZE`) |
+|---|---|---|
+| Sign-in | Mark over "Vision Mapping Management System" (`SignInLogo`) | 144 px (`signIn`) |
+| Sidebar | Mark beside "VMap" (`SidebarLogo`) | 32 px (`sidebar`) |
+| Collapsed rail | Mark (`BrandMark`) | 24 px (`rail`) |
+| Connect page | Mark | 22 px (`connect`) |
+| Shared plan and shared report pages | Mark | 36 px (`shared`) |
+| Browser tab | `favicon.svg` (mark on a navy tile) | |
+| Home screen | `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, named "Vision Map" in `manifest.webmanifest` | |
 
 ## Icon sizes
 
