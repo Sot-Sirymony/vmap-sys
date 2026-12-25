@@ -409,8 +409,8 @@ Each phase is one pull request and ends with a stop for the product owner. Nothi
 ### Order with the open phases of V102
 
 On `main` at `656531a8`, V97 to V101 and V102 phase 2 are built. V102 phase 3 is built in an open pull request (#88).
-V102 phase 4 is not built. This table places V110 among the rest. It is a recommendation; the place among V102.1 to V109
-is for the product owner. D-108-2 should be answered before phase 2, because shared requirements begin there.
+V102 phase 4 is not built. V102.1 (show and hide) was merged after this check. This table places V110 among the rest. It is
+a recommendation; the place among V103 to V109 is for the product owner. D-108-2 should be answered before phase 2, because shared requirements begin there.
 
 | Order | Build | Why |
 |---|---|---|
