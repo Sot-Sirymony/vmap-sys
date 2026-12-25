@@ -11,11 +11,11 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import { archiveTask, permanentlyDeleteTask, createTask, listTasks, planTasksWeek, reorderTaskList, reorderTasks, updateTask, updateTaskStatus } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import FormControl from '@mui/material/FormControl';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { BulkMenu } from '../components/common/BulkMenu';
+import { BlockerReasonDialog } from '../components/record-detail/BlockerReasonDialog';
+import { useBulkChange } from '../hooks/useBulkChange';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -140,6 +140,7 @@ export function TasksBoardPage() {
   const [pendingMove, setPendingMove] = useState<{ task: TaskItem; nextStatus: WorkStatus } | null>(null);
   // V17 BL-FR-24, BL-FR-25: the task being broken into smaller tasks.
   const [breakTask, setBreakTask] = useState<TaskItem | null>(null);
+  const [blockAsk, setBlockAsk] = useState<TaskItem | null>(null);
   const [getHelpTask, setGetHelpTask] = useState<TaskItem | null>(null);
   // In the URL, not component state: the dashboard links straight into a
   // filtered board, and a filtered board stays shareable and bookmarkable.
@@ -190,51 +191,24 @@ export function TasksBoardPage() {
     setSearchParams(params, { replace: true });
   }
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [bulkStatus, setBulkStatus] = useState<WorkStatus>('IN_PROGRESS');
-  const [bulkPriority, setBulkPriority] = useState<Priority>('HIGH');
-  const [bulkApplying, setBulkApplying] = useState(false);
+  const [weekSaving, setWeekSaving] = useState(false);
 
-  // FR-29.4 bulk edits. Status uses the PATCH endpoint; priority has no
-  // PATCH, so each task is sent back whole with only priority changed.
   // V68 GM-FR-02: Plan for this week, Plan for next week, Clear planned week.
   async function applyPlannedWeek(week: string) {
     if (!token || selectedIds.size === 0) {
       return;
     }
-    setBulkApplying(true);
+    setWeekSaving(true);
     try {
       const count = selectedIds.size;
       await planTasksWeek(token, [...selectedIds], week);
       await crud.reload();
-      showToast(tr(count === 1 ? tr('Updated 1 task.') : 'Updated {count} tasks.', { count }));
+      showToast(count === 1 ? tr('Updated 1 task.') : tr('Updated {count} tasks.', { count }));
       setSelectedIds(new Set());
     } catch (bulkError) {
       crud.setError(bulkError instanceof Error ? bulkError.message : tr('Unable to update selected tasks.'));
     } finally {
-      setBulkApplying(false);
-    }
-  }
-
-  async function applyBulk(kind: 'status' | 'priority') {
-    if (!token || selectedIds.size === 0) {
-      return;
-    }
-    setBulkApplying(true);
-    try {
-      await Promise.all([...selectedIds].map((id) => {
-        if (kind === 'status') {
-          return updateTaskStatus(token, id, bulkStatus);
-        }
-        const task = crud.items.find((item) => item.id === id);
-        return task ? updateTask(token, task.id, { ...taskRequest(task), priority: bulkPriority }) : Promise.resolve();
-      }));
-      await crud.reload();
-      showToast(tr(selectedIds.size === 1 ? tr('Updated 1 task.') : 'Updated {count} tasks.', { count: selectedIds.size }));
-      setSelectedIds(new Set());
-    } catch (bulkError) {
-      crud.setError(bulkError instanceof Error ? bulkError.message : tr('Unable to update selected tasks.'));
-    } finally {
-      setBulkApplying(false);
+      setWeekSaving(false);
     }
   }
 
@@ -379,6 +353,11 @@ export function TasksBoardPage() {
   // BL-FR-27: a move out of Blocked asks one optional line first.
   function handleMove(id: number, nextStatus: WorkStatus) {
     const task = crud.items.find((item) => item.id === id);
+    // V103 (R-4): a card moved to Blocked asks what blocks it, as the list does.
+    if (task && nextStatus === 'BLOCKED' && task.status !== 'BLOCKED') {
+      setBlockAsk(task);
+      return;
+    }
     if (task && leavesBlocked(task.status, nextStatus)) {
       setPendingMove({ task, nextStatus });
       return;
@@ -531,6 +510,34 @@ export function TasksBoardPage() {
     }
     return true;
   }).sort(inOrder);
+
+  const bulk = useBulkChange({
+    token,
+    kind: 'TASK',
+    recordOf: (id) => {
+      const task = crud.items.find((item) => item.id === id);
+      return task && {
+        code: task.code, title: task.title, archived: task.archived, completed: task.status === 'COMPLETED',
+        values: { STATUS: task.status, PRIORITY: task.priority, DATE: task.dueDate ?? null }, blockerReason: task.blockerReason,
+      };
+    },
+    statuses: columns.map((column) => ({ value: column, label: workStatusLabels[column] })),
+    level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
+    date: { optional: false },
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: visibleTasks.map((task) => task.id),
+    ready: !crud.loading,
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as TaskItem);
+      for (const related of result.related ?? []) {
+        if (related.kind === 'STEP') setSteps((current) => current.map((step) => (step.id === related.id ? related.record as VisionStep : step)));
+        if (related.kind === 'GOAL') setGoals((current) => current.map((goal) => (goal.id === related.id ? related.record as Goal : goal)));
+        if (related.kind === 'TASK') crud.replace(related.record as TaskItem);
+      }
+    },
+    openRecord: (id) => recordDrawer.open(id),
+  });
 
   // "#1, #2…": each active task's place in the overall order, so numbers run
   // 1..N even before the first drag (unordered tasks follow, oldest first).
@@ -914,36 +921,12 @@ export function TasksBoardPage() {
                 rowLabel: (task) => task.title,
                 actions: (
                   <>
-                    <label>
-                      {tr('Set status')}
-                      <FormControl fullWidth size="small">
-                        <Select SelectDisplayProps={{ 'aria-label': 'Set status' }} value={bulkStatus} onChange={(event) => setBulkStatus(event.target.value as WorkStatus)}>
-                          {columns.map((column) => <MenuItem value={column} key={column}>{workStatusLabels[column]}</MenuItem>)}
-                        </Select>
-                      </FormControl>
-                    </label>
-                    <Button type="button" variant="secondary" onClick={() => void applyBulk('status')} disabled={bulkApplying}>{tr('Apply')}</Button>
-                    <label>
-                      {tr('Set priority')}
-                      <FormControl fullWidth size="small">
-                        <Select SelectDisplayProps={{ 'aria-label': 'Set priority' }} value={bulkPriority} onChange={(event) => setBulkPriority(event.target.value as Priority)}>
-                          <MenuItem value="LOW">{tr('Low')}</MenuItem>
-                          <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-                          <MenuItem value="HIGH">{tr('High')}</MenuItem>
-                          <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-                        </Select>
-                      </FormControl>
-                    </label>
-                    <Button type="button" variant="secondary" onClick={() => void applyBulk('priority')} disabled={bulkApplying}>{tr('Apply')}</Button>
-                    <Button type="button" variant="secondary" onClick={() => void applyPlannedWeek(thisMonday())} disabled={bulkApplying}>
-                      {tr('Plan for this week')}
-                    </Button>
-                    <Button type="button" variant="secondary" onClick={() => void applyPlannedWeek(addDays(thisMonday(), 7))} disabled={bulkApplying}>
-                      {tr('Plan for next week')}
-                    </Button>
-                    <Button type="button" variant="text" onClick={() => void applyPlannedWeek('')} disabled={bulkApplying}>
-                      {tr('Clear planned week')}
-                    </Button>
+                    {bulk.menus}
+                    <BulkMenu label={tr('Week')} disabled={weekSaving || bulk.busy} onChoose={(value) => void applyPlannedWeek(value)} options={[
+                      { value: thisMonday(), label: tr('Plan for this week') },
+                      { value: addDays(thisMonday(), 7), label: tr('Plan for next week') },
+                      { value: '', label: tr('Clear planned week') },
+                    ]} />
                     <BulkArchiveAction
                       selectedIds={selectedIds}
                       onSelectionChange={setSelectedIds}
@@ -1034,6 +1017,14 @@ export function TasksBoardPage() {
           onCancel={() => setPendingMove(null)}
           onSubmit={(note) => saveMove(pendingMove.task.id, pendingMove.nextStatus, note).then(() => setPendingMove(null))}
         />
+      )}
+      {bulk.dialogs}
+      {blockAsk && (
+        <BlockerReasonDialog initial={blockAsk.blockerReason ?? ''} onCancel={() => setBlockAsk(null)}
+          onSave={async (reason) => {
+            await saveBlocked(blockAsk, reason);
+            setBlockAsk(null);
+          }} />
       )}
       {recordDrawer.drawer}
       {statusSheet.sheet}

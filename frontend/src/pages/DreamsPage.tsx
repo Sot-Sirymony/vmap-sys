@@ -13,6 +13,7 @@ import { Rocket, TriangleAlert } from 'lucide-react';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useBulkChange } from '../hooks/useBulkChange';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -326,22 +327,50 @@ export function DreamsPage() {
     if (filterDreamType && dream.dreamType !== filterDreamType) {
       return false;
     }
-    if (filterPriority && dream.priority !== filterPriority) {
+    const loaded = crud.asLoaded(dream);
+    if (filterPriority && loaded.priority !== filterPriority) {
       return false;
     }
     if (filterLetterRank && dream.letterRank !== filterLetterRank) {
       return false;
     }
-    if (filterStatus && dream.status !== filterStatus) {
+    if (filterStatus && loaded.status !== filterStatus) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(dream.targetDate, dream.status)) {
+    if (filterOverdueOnly && !isOverdue(loaded.targetDate, loaded.status)) {
       return false;
     }
     if (filterMoonshotOnly && !dream.moonshot) {
       return false;
     }
     return matchesSearch(list.search, dream.code, dream.title, dream.description, dream.whyImportant, dream.successDefinition);
+  });
+
+  const bulk = useBulkChange({
+    token,
+    kind: 'DREAM',
+    recordOf: (id) => {
+      const dream = crud.items.find((item) => item.id === id);
+      return dream && {
+        code: dream.code, title: dream.title, archived: dream.archived, completed: dream.status === 'COMPLETED',
+        values: { STATUS: dream.status, PRIORITY: dream.priority, DATE: dream.targetDate ?? null },
+      };
+    },
+    // Only the Archive action archives.
+    statuses: optionsFromLabels(dreamStatusLabels).filter((option) => option.value !== 'ARCHIVED'),
+    level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
+    date: { optional: true },
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredDreams.map((dream) => dream.id),
+    ready: !crud.loading,
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Dream);
+    },
+    openRecord: (id) => {
+      const dream = crud.items.find((item) => item.id === id);
+      if (dream) startEdit(dream);
+    },
   });
 
   // FR-23.1-style ancestry: shows which vision area a dream belongs to,
@@ -441,7 +470,7 @@ export function DreamsPage() {
     {
       key: 'priority',
       label: tr('Priority'),
-      sortValue: (dream) => priorityRank(dream.priority),
+      sortValue: (dream) => priorityRank(crud.asLoaded(dream).priority),
       render: (dream) => <PriorityBadge priority={dream.priority} />,
     },
     {
@@ -453,7 +482,7 @@ export function DreamsPage() {
     {
       key: 'status',
       label: tr('Status'),
-      sortValue: (dream) => dream.status,
+      sortValue: (dream) => crud.asLoaded(dream).status,
       render: (dream) => <StatusBadge status={dream.status} />,
     },
     {
@@ -466,7 +495,7 @@ export function DreamsPage() {
       key: 'targetDate',
       label: tr('Target'),
       className: 'date-col',
-      sortValue: (dream) => dream.targetDate,
+      sortValue: (dream) => crud.asLoaded(dream).targetDate,
       render: (dream) => <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} />,
     },
     {
@@ -585,17 +614,20 @@ export function DreamsPage() {
               onChange: setSelectedIds,
               rowLabel: (dream) => dream.title,
               actions: (
-                <BulkArchiveAction
-                  selectedIds={selectedIds}
-                  onSelectionChange={setSelectedIds}
-                  items={crud.items}
-                  entityLabel={tr('dreams')} singularLabel={tr('dream')}
-                  onArchive={crud.archiveMany}
-                  onRestore={crud.restoreMany}
-                  restoreDirectly
-                  deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'DREAM', id })))}
-                  onDeletePermanently={crud.permanentlyDeleteMany}
-                />
+                <>
+                  {bulk.menus}
+                  <BulkArchiveAction
+                    selectedIds={selectedIds}
+                    onSelectionChange={setSelectedIds}
+                    items={crud.items}
+                    entityLabel={tr('dreams')} singularLabel={tr('dream')}
+                    onArchive={crud.archiveMany}
+                    onRestore={crud.restoreMany}
+                    restoreDirectly
+                    deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'DREAM', id })))}
+                    onDeletePermanently={crud.permanentlyDeleteMany}
+                  />
+                </>
               ),
             }}
           />
@@ -652,6 +684,7 @@ export function DreamsPage() {
           onDataChange={() => crud.reload()}
         />
       )}
+      {bulk.dialogs}
     </PageSection>
   );
 }

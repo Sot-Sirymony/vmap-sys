@@ -419,6 +419,8 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "preferencesApi.updateAppearancePreferences(token, changes) -> PUT /preferences/appearance [auth] "text"",
   "progressLogApi.createProgressLog(token, request) -> POST /progress-logs [auth] {"sample":"value"}",
   "progressLogApi.listProgressLogs(token) -> GET /progress-logs?page=0&size=200 [auth]",
+  "recordChangeApi.applyRecordChanges(token, changes, answers) -> POST /v1/record-changes [auth] {"0":"t","1":"e","2":"x","3":"t","changes":"text","confirmed":false}",
+  "recordChangeApi.undoRecordChanges(token, entries) -> POST /v1/record-changes/undo [auth] {"entries":"text"}",
   "reminderDeviceApi.addReminderDevice(token, device) -> POST /reminders/devices [auth] "text"",
   "reminderDeviceApi.getReminderDevices(token) -> GET /reminders/devices [auth]",
   "reminderDeviceApi.getReminderExample(token) -> GET /reminders/example [auth]",

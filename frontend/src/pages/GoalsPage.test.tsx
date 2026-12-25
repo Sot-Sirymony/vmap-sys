@@ -6,6 +6,7 @@ import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as obstacleApi from '../api/obstacleApi';
+import * as recordChangeApi from '../api/recordChangeApi';
 import * as taskApi from '../api/taskApi';
 import * as stepApi from '../api/stepApi';
 import * as visionAreaApi from '../api/visionAreaApi';
@@ -18,6 +19,7 @@ vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/obstacleApi');
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/visionAreaApi');
@@ -28,6 +30,12 @@ const tools = aGoal({ id: 11, code: 'G-011', dreamId: 1, title: 'Learn AI resear
 const training = aGoal({ id: 12, code: 'G-012', dreamId: 2, title: 'Train four days a week', priority: 'LOW', status: 'COMPLETED', progressPercent: 100, moonshot: true, moonshotVision: 'Sub-4 hours', sortOrder: 2 });
 
 const row = (title: string) => screen.getByText(title).closest('tr') as HTMLElement;
+
+async function chooseInBar(menu: string, choice: string) {
+  const bar = document.querySelector('.bulk-actions-bar') as HTMLElement;
+  await userEvent.click(within(bar).getByRole('button', { name: menu }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: choice }));
+}
 
 describe('GoalsPage (CLAUDE.md page 5)', () => {
   beforeEach(() => {
@@ -42,6 +50,9 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     vi.mocked(goalApi.createGoal).mockResolvedValue(tools);
     vi.mocked(goalApi.updateGoal).mockResolvedValue(tools);
     vi.mocked(goalApi.updateGoalStatus).mockResolvedValue(tools);
+    vi.mocked(recordChangeApi.applyRecordChanges).mockImplementation(async (_token, changes) => changes.map((change) => (
+      { kind: change.kind, id: change.id, saved: true, undo: `undo-${change.id}` }
+    )));
     vi.mocked(goalApi.archiveGoal).mockResolvedValue(undefined);
     vi.mocked(goalApi.reorderGoals).mockResolvedValue(undefined as never);
     vi.mocked(goalApi.getGoalArchiveImpact).mockResolvedValue({ steps: 3, tasks: 7 } as never);
@@ -151,29 +162,42 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await screen.findByText('Prepare one concept note');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Set status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Waiting' }));
-    const [applyStatus, applyPriority] = screen.getAllByRole('button', { name: 'Apply' });
-    await userEvent.click(applyStatus);
-    await waitFor(() => expect(goalApi.updateGoalStatus).toHaveBeenCalledTimes(2));
-    expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 10, 'WAITING');
-    expect(await screen.findByText('Updated 2 goals.')).toBeInTheDocument();
+    await chooseInBar('Status', 'Waiting');
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token', [
+      expect.objectContaining({ kind: 'GOAL', field: 'STATUS', to: 'WAITING' }),
+      expect.objectContaining({ kind: 'GOAL', field: 'STATUS', to: 'WAITING' }),
+    ], {}));
+    expect(await screen.findByText('2 goals set to Waiting.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Set priority' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Critical' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[1] ?? applyPriority);
-    await waitFor(() => expect(goalApi.updateGoal).toHaveBeenCalledWith('token', expect.any(Number), expect.objectContaining({ priority: 'CRITICAL' })));
+    await chooseInBar('Priority', 'Critical');
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenLastCalledWith('token', [
+      expect.objectContaining({ kind: 'GOAL', field: 'PRIORITY', to: 'CRITICAL' }),
+    ], {}));
   });
 
-  it('shows why a bulk update failed', async () => {
-    vi.mocked(goalApi.updateGoalStatus).mockRejectedValue(new Error('Steps are still open.'));
+  it('asks before completing goals with open steps, and can leave them out (AC-103, R-5)', async () => {
     renderPage(<GoalsPage />);
     await screen.findByText('Prepare one concept note');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[0]);
-    expect(await screen.findByText('Steps are still open.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
+    await chooseInBar('Status', 'Completed');
+    const question = await screen.findByRole('dialog', { name: 'Some goals still have open steps' });
+    expect(recordChangeApi.applyRecordChanges).not.toHaveBeenCalled();
+    await userEvent.click(within(question).getByRole('button', { name: 'Only the others' }));
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token', [
+      expect.objectContaining({ id: 11, to: 'COMPLETED' }),
+    ], {}));
+  });
+
+  it('shows why a bulk update failed', async () => {
+    vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Steps are still open.'));
+    renderPage(<GoalsPage />);
+    await screen.findByText('Prepare one concept note');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
+    await chooseInBar('Status', 'Waiting');
+    const report = await screen.findByRole('dialog', { name: 'Nothing was changed' });
+    expect(within(report).getByRole('alert')).toHaveTextContent('Steps are still open.');
   });
 
   it('reorders goals only within their dream, and moves a goal on the board', async () => {

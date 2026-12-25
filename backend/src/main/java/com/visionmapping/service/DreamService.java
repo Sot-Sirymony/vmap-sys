@@ -369,7 +369,7 @@ public class DreamService {
      * current state" shape. Once cleared, {@code decisionGateClearedAt}
      * makes the gate permanently one-time for this dream (FR-55.4).
      */
-    private void validateDecisionGate(Dream entity) {
+    public void validateDecisionGate(Dream entity) {
         boolean needsGate = entity.getStatus() == DreamStatus.ACTIVE
                 && entity.isMoonshot()
                 && (entity.getPriority() == Priority.HIGH || entity.getPriority() == Priority.CRITICAL)
@@ -408,7 +408,7 @@ public class DreamService {
 
     // FR-51: overrun is informational only — true when TOP_DOWN_FIXED lets a
     // parent date stand even though a child's date now runs past it.
-    private DreamResponse toResponse(Dream entity) {
+    DreamResponse toResponse(Dream entity) {
         LocalDate latestGoalDate = latestActiveGoalDate(entity);
         boolean overrun = entity.getScheduleMode() == ScheduleMode.TOP_DOWN_FIXED
                 && entity.getTargetDate() != null && latestGoalDate != null
