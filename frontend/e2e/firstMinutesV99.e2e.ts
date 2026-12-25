@@ -139,6 +139,8 @@ for (const size of SIZES) {
       await press(page, 'Create task');
       const dialog = page.getByRole('dialog', { name: 'One thing first' });
       await expect(dialog).toContainText('A task belongs to a step. Create a step first.');
+      // The window fades in; its colours are right once it stands.
+      await page.waitForTimeout(500);
       await expectNoAccessibilityViolations(page);
       await dialog.getByRole('button', { name: 'Create a step' }).click();
 
