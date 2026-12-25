@@ -19,6 +19,7 @@ import { StreamlineAiPicks } from '../components/streamline/StreamlineAiPicks';
 import { useAuth } from '../context/AuthContext';
 import { surface } from '../design/surface';
 import { tr } from '../i18n/translate';
+import { shortDate } from '../i18n/formatDate';
 import type { StreamlineCandidate, StreamlineListItem, StreamlineOrigin } from '../types/streamline';
 import { can } from '../utils/permissions';
 import { PageSection } from './PageSection';
@@ -195,7 +196,7 @@ export function StreamlineListPage() {
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="body1" sx={{ fontWeight: 600 }}>{review.anchorTitle}</Typography>
                     <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>
-                      {review.code} · {review.anchorType === 'GOAL' ? tr('Goal') : tr('Step')} · {new Date(review.startedAt).toLocaleDateString()}
+                      {review.code} · {review.anchorType === 'GOAL' ? tr('Goal') : tr('Step')} · {shortDate(review.startedAt)}
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>

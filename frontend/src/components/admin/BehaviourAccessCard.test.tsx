@@ -60,7 +60,7 @@ describe('BehaviourAccessCard', () => {
 
     await userEvent.click(await screen.findByRole('switch', { name: 'Behaviour check: Off' }));
     expect(screen.getByRole('switch', { name: 'Let other users use it: Off' })).toBeEnabled();
-    expect(screen.getByText('1 unsaved change(s)')).toBeInTheDocument();
+    expect(screen.getByText('1 unsaved change')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save behaviour check' }));
     const dialog = await screen.findByRole('dialog', { name: 'Save these changes?' });
     expect(within(dialog).getByText('Turn the behaviour check on.')).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('BehaviourAccessCard', () => {
     await waitFor(() => expect(behaviourCheckApi.updateBehaviourAccess).toHaveBeenLastCalledWith('t',
       { behaviourCheck: true, forUsers: false, action: 'RECORD', reason: 'Trying it with admins' }, 5));
     expect(await screen.findByText('Who can use it now: Admins only')).toBeInTheDocument();
-    expect(screen.queryByText('1 unsaved change(s)')).not.toBeInTheDocument();
+    expect(screen.queryByText('1 unsaved change')).not.toBeInTheDocument();
   });
 
   it('is read-only for "View security log" and shows counts, hiding small ones', async () => {

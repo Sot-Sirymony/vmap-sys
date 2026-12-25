@@ -78,7 +78,7 @@ export function ReminderDevicesList({ token, userId, devices, onChange }: Remind
             <Box component="li" key={device.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                 {t(device.id === thisDeviceId() ? '{device}, added {date} (this device)' : '{device}, added {date}',
-                  { device: device.label, date: formatDate(new Date(device.addedAt), { year: true }) })}
+                  { device: device.label, date: formatDate(new Date(device.addedAt)) })}
               </Typography>
               <Button variant="text" disabled={busy} aria-label={t('Remove {name}', { name: device.label })}
                 onClick={() => void run(() => removeDevice(token, device.id), t('Unable to remove the device.'))}>

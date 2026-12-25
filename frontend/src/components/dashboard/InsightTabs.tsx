@@ -71,7 +71,7 @@ function heatTooltip(day: HeatmapDay): string {
   if (day.isFuture) {
     return '';
   }
-  const label = formatDate(new Date(`${day.date}T00:00:00`), { year: true });
+  const label = formatDate(new Date(`${day.date}T00:00:00`));
   return tr(day.count === 1 ? '{date} — 1 review' : '{date} — {count} reviews', { date: label, count: day.count });
 }
 

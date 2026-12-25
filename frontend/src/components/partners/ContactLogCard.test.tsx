@@ -44,7 +44,7 @@ describe('ContactLogCard', () => {
       points: [{ text: 'Send the draft', dueDate: null, makeTask: true }, { text: 'Think about authorship', dueDate: null, makeTask: false }],
     })));
     // V48 (FR-48-14): the note says the partner moved too.
-    expect(await screen.findByText('Contact logged; 1 task(s) added. Dr Lina is now Contacted.')).toBeInTheDocument();
+    expect(await screen.findByText('Contact logged; 1 task added. Dr Lina is now Contacted.')).toBeInTheDocument();
   });
 
   it('opens itself from ?log=1 and shows the timeline newest first', async () => {

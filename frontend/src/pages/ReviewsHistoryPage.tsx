@@ -65,7 +65,7 @@ function nowForDateTimeInput(): string {
 
 /** Design review FINDING-001: "Nov 1, 2026", not the stored "2026-11-01T18:00:00". */
 export function reviewDay(review: Review) {
-  return formatDate(new Date(review.reviewDate), { year: true });
+  return formatDate(new Date(review.reviewDate));
 }
 
 function optionalNumber(value: string) {
@@ -453,7 +453,7 @@ export function ReviewsHistoryPage() {
                   selectedIds={selectedIds}
                   onSelectionChange={setSelectedIds}
                   items={crud.items}
-                  entityLabel={tr('review(s)')}
+                  entityLabel={tr('reviews')} singularLabel={tr('review')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
                   onDeletePermanently={crud.permanentlyDeleteMany}

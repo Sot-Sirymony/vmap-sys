@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { listStreamlineCandidates } from '../../api/streamlineApi';
 import { tr } from '../../i18n/translate';
+import { shortDate } from '../../i18n/formatDate';
 import { StreamlineCandidates } from '../../pages/StreamlineListPage';
 import type { StreamlineCandidate, StreamlineDashboard } from '../../types/streamline';
 import { days } from '../streamline/streamlineLabels';
@@ -45,7 +46,7 @@ export function StreamlineCard({ token, streamline }: { token: string | null; st
           <thead><tr><th scope="col">{tr('Week ending')}</th><th scope="col">{tr('Median')}</th><th scope="col">{tr('Tasks finished')}</th></tr></thead>
           <tbody>
             {trend.map((point) => (
-              <tr key={point.weekEnd}><td>{new Date(point.weekEnd).toLocaleDateString()}</td><td>{days(point.medianDays)}</td><td>{point.tasks}</td></tr>
+              <tr key={point.weekEnd}><td>{shortDate(point.weekEnd)}</td><td>{days(point.medianDays)}</td><td>{point.tasks}</td></tr>
             ))}
           </tbody>
         </Box>

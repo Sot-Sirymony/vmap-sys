@@ -42,7 +42,6 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
-import com.visionmapping.service.support.ProgressCalculator;
 import com.visionmapping.util.UserScope;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -89,8 +88,7 @@ class DashboardServiceTest {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
                 reviewRepository, obstacleRepository, progressLogRepository);
-        ProgressCalculator progress = new ProgressCalculator(visionStepRepository, taskItemRepository);
-        service = new DashboardService(lookup, progress, new VisionMappingMapper(), visionAreaRepository,
+        service = new DashboardService(lookup, new VisionMappingMapper(), visionAreaRepository,
                 dreamRepository, goalRepository, visionStepRepository, taskItemRepository, partnerRepository,
                 reviewRepository, obstacleRepository, progressLogRepository, gratitudeEntryRepository,
                 Clock.systemDefaultZone());
@@ -376,7 +374,8 @@ class DashboardServiceTest {
 
         when(visionAreaRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of());
         when(dreamRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of());
-        when(goalRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of());
+        when(goalRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of(step.getGoal()));
+        when(visionStepRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of(step));
         when(taskItemRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of(overdue, overdueButCompleted, dueThisWeek));
 
         DashboardSummaryResponse summary = service.buildDashboardSummary();
@@ -470,6 +469,7 @@ class DashboardServiceTest {
         TaskItem blocked = task(30L, step, WorkStatus.BLOCKED, BigDecimal.ZERO);
 
         when(goalRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of(moonshot, standard));
+        when(visionStepRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of(step));
         when(taskItemRepository.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of(blocked));
 
         DashboardSummaryResponse summary = service.buildDashboardSummary();

@@ -30,6 +30,7 @@ import { ArchivedBelowNotice } from '../components/common/ArchivedBelowNotice';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { MissingRecord } from '../components/common/MissingRecord';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
@@ -547,6 +548,7 @@ export function DreamDetailPage() {
       {loading && <Loading variant={overviewMode ? 'cards' : 'tree'} />}
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
 
+      {!overviewMode && !loading && !error && !selectedDream && <MissingRecord kind="dream" />}
       {overviewMode && !loading && !error && dreams.length === 0 && (
         <EmptyState
           headline={tr('No dreams on the map yet')}

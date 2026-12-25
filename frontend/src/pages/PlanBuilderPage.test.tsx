@@ -130,7 +130,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(before.at(-1)?.[3].goals[0]?.steps[0]?.targetDate).toBe('2027-01-15');
     // V53 (FR-53-19, AC-53-12): the Plan added screen, with Undo and the next steps.
     expect(await screen.findByRole('heading', { name: 'Plan added' })).toBeInTheDocument();
-    expect(screen.getByText('Added 1 goal(s), 1 step(s) and 0 task(s).')).toBeInTheDocument();
+    expect(screen.getByText('Added 1 goal, 1 step and 0 tasks.')).toBeInTheDocument();
     expect(screen.getByText('Save a deposit')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the plan checklist' })).toHaveAttribute('href', '/plan?dreamId=5');
     expect(screen.getByRole('link', { name: 'See it on the vision map' })).toHaveAttribute('href', '/dreams/5');
@@ -270,7 +270,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(within(panel).getByText('Steps')).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('button', { name: 'Show me' }));
     // Steps opens on the second goal, with focus on the owner field of that step.
-    expect(await screen.findByText('Goal 2 of 2 · 1 step(s)')).toBeInTheDocument();
+    expect(await screen.findByText('Goal 2 of 2 · 1 step')).toBeInTheDocument();
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Owner' })));
     // V76 (FR-76-47): the way back to the list.
     await userEvent.click(screen.getByRole('button', { name: 'Back to Check and add' }));
@@ -348,7 +348,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Discard draft' }));
-    expect(screen.getByText('1 goal(s), 2 step(s) and 0 task(s) you have not added will be deleted. Your saved plan is not changed.'))
+    expect(screen.getByText('1 goal, 2 steps and 0 tasks you have not added will be deleted. Your saved plan is not changed.'))
       .toBeInTheDocument();
 
     // V94: a refused discard is said in the question, and the draft stays.

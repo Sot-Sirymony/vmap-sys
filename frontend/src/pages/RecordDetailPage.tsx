@@ -1,8 +1,7 @@
 import { useParams } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { RecordDetail, type RecordKind } from '../components/record-detail/RecordDetail';
-import { ErrorMessage } from '../components/common/ErrorMessage';
-import { tr } from '../i18n/translate';
+import { MissingRecord } from '../components/common/MissingRecord';
 
 /**
  * BRD 41 §5.1 — the record detail as a full page, for a direct link
@@ -16,7 +15,7 @@ export function RecordDetailPage({ kind }: { kind: RecordKind }) {
     return null;
   }
   if (id === null) {
-    return <ErrorMessage message={tr('This record was not found. It may belong to someone else or have been deleted.')} />;
+    return <MissingRecord kind={kind} />;
   }
   return <RecordDetail key={`${kind}-${id}`} kind={kind} id={id} token={token} userName={user?.fullName} variant="page" />;
 }
