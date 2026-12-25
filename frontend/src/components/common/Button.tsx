@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import MuiButton from '@mui/material/Button';
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'text';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'dangerOutline' | 'text';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -13,13 +13,15 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 // Button design system (docs/Optimize Appearance/button.md):
 //   primary   → FILLED  (accent fill, white text)
 //   secondary → OUTLINE (white fill, thin grey border, dark text)
-//   danger    → FILLED in the error colour
+//   danger    → FILLED in the error colour: only the last step of deleting for good
+//   dangerOutline → OUTLINE in the error colour: the buttons that lead there (V105, FR-105-16)
 //   text      → TEXT    (no fill, accent text, tint on hover)
 // The theme (MuiButton in theme.ts) draws the hover, pressed and disabled states.
 const VARIANT_MAP: Record<ButtonVariant, { variant: 'contained' | 'outlined' | 'text'; color: 'primary' | 'secondary' | 'error' }> = {
   primary: { variant: 'contained', color: 'primary' },
   secondary: { variant: 'outlined', color: 'secondary' },
   danger: { variant: 'contained', color: 'error' },
+  dangerOutline: { variant: 'outlined', color: 'error' },
   text: { variant: 'text', color: 'primary' },
 };
 

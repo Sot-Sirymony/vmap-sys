@@ -43,7 +43,7 @@ export function PitchCard({ pitch, token, userId, onRated }: Readonly<{
       <CardContent>
         <Stack spacing={1.5}>
           {pitch.rows.map((row, index) => (
-            <Box key={index} sx={{ borderLeft: 3, borderColor: 'divider', pl: 1.5 }}>
+            <Box key={index} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{row.pitch}</Typography>
               {row.practice && <Typography variant="caption" color="text.secondary">{tr('Practised: {text}', { text: row.practice })}</Typography>}
               {row.rating && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{tr('Their own rating: {score} of 5', { score: row.rating })}</Typography>}

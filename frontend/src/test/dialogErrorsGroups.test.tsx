@@ -265,11 +265,11 @@ const CASES: Case[] = [
   { name: 'B-16 Issue report, archive', page: <IssueReportsPage />, records: { 'issue-reports': [issue] }, send: 'Confirm',
     open: () => menu('Report actions', 'Archive') },
   { name: 'B-17 Complete the goal anyway', page: <RecordDetail kind="goal" id={1} token="t" variant="page" onClose={() => undefined} />, records: PLAN, send: 'Complete anyway',
-    open: () => menu(/^Status: In Progress/, 'Completed') },
+    open: () => menu(/^Status: In progress/, 'Completed') },
   { name: 'C-1 What is blocking this task?', page: <RecordDetail kind="task" id={5} token="t" variant="page" onClose={() => undefined} />, records: PLAN, send: 'Mark blocked',
     kept: ['Blocker reason', 'No library access'],
     open: async () => {
-      await menu(/^Status: In Progress/, 'Blocked');
+      await menu(/^Status: In progress/, 'Blocked');
       await type('Blocker reason', 'No library access');
     } },
   { name: 'Behaviour check, delete my data', page: <BehaviourCheckCard token="t" />, send: 'Delete',

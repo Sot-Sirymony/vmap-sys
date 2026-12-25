@@ -59,7 +59,7 @@ export function PageProblemsPanel({ failures }: PageProblemsPanelProps) {
           {failures.map((failure) => {
             const cause = likelyCause(failure, t);
             return (
-              <Box key={failure.key} sx={{ borderLeft: 3, borderColor: failure.status >= 500 || failure.status === 0 ? 'error.main' : 'warning.main', pl: 1.5 }}>
+              <Box key={failure.key} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                   <Chip size="small" color={failure.status >= 500 || failure.status === 0 ? 'error' : 'warning'} label={failure.status === 0 ? t('No connection') : failure.status} />
                   <Typography variant="body2" sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>

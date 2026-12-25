@@ -390,7 +390,7 @@ describe('DashboardPage (BRD 25)', () => {
     openTopics('plan');
     renderPage(<DashboardPage />);
     await userEvent.click(await screen.findByRole('tab', { name: 'Partners' }));
-    expect(screen.getByRole('link', { name: 'To Contact (2)' })).toHaveAttribute('href', '/partners?status=TO_CONTACT');
+    expect(screen.getByRole('link', { name: 'To contact (2)' })).toHaveAttribute('href', '/partners?status=TO_CONTACT');
     expect(screen.getByRole('link', { name: 'Active (1)' })).toHaveAttribute('href', '/partners?status=ACTIVE');
     expect(within(screen.getByRole('list', { name: 'Partner pipeline' })).getAllByRole('listitem')).toHaveLength(4);
   });

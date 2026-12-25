@@ -87,7 +87,7 @@ describe('status in the lists', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await screen.findByText('Undone: Search PubMed')).toBeInTheDocument();
     expect(tasks[0]).toMatchObject({ status: 'IN_PROGRESS', progressPercent: 40 });
-    await waitFor(() => expect(within(row('Search PubMed')).getByRole('button', { name: /: In Progress\. Change it$/ })).toBeInTheDocument());
+    await waitFor(() => expect(within(row('Search PubMed')).getByRole('button', { name: /: In progress\. Change it$/ })).toBeInTheDocument());
   });
 
   it('asks what blocks a task, and undoes the reason too', async () => {
@@ -105,7 +105,7 @@ describe('status in the lists', () => {
   it('asks what changed when a task leaves Blocked, then offers Undo', async () => {
     renderPage(<TasksBoardPage />);
     await screen.findByText('Call the venue', { selector: 'td *, td' });
-    await choose('Call the venue', 'In Progress');
+    await choose('Call the venue', 'In progress');
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox'), 'Budget approved');
     await userEvent.click(within(dialog).getAllByRole('button').find((button) => button.getAttribute('type') === 'submit')!);

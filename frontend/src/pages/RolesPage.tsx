@@ -83,7 +83,7 @@ export function RolesPage() {
                       <Button variant="secondary" onClick={() => setEditing({ kind: 'edit', role })}>{tr('Edit')}</Button>
                     )}
                     {!role.builtIn && (
-                      <Button variant="danger" onClick={() => setEditing({ kind: 'delete', role })}>{tr('Delete')}</Button>
+                      <Button variant="dangerOutline" onClick={() => setEditing({ kind: 'delete', role })}>{tr('Delete')}</Button>
                     )}
                   </Stack>
                 )}

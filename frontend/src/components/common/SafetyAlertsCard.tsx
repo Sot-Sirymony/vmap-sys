@@ -4,6 +4,7 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
 import CardHeader from '@mui/material/CardHeader';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
@@ -69,7 +70,7 @@ export function SafetyAlertsCard({ token }: { token: string | null }) {
   return (
     <>
       {failure}
-      <Card component="section" aria-label={tr('Wellbeing alerts')} sx={{ borderLeft: 4, borderColor: open.length > 0 ? 'error.main' : 'divider' }}>
+      <Card component="section" aria-label={tr('Wellbeing alerts')}>
         <CardHeader
           title={tr('Wellbeing alerts')}
           subheader={open.length > 0
@@ -81,6 +82,7 @@ export function SafetyAlertsCard({ token }: { token: string | null }) {
             {error && <Alert severity="error">{error}</Alert>}
             {[...open, ...(showEarlier ? earlier : [])].map((alert) => (
               <Box key={alert.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                {!alert.acknowledgedAt && <Chip size="small" color="error" label={tr('New')} />}
                 <Link component={RouterLink} to={`/coach/participants/${alert.participantId}`} sx={{ fontWeight: 600 }}>
                   {alert.participantName}
                 </Link>

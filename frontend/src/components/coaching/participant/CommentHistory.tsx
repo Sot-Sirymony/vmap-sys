@@ -17,7 +17,7 @@ export function CommentHistory({ comments }: Readonly<{ comments: CoachComment[]
       <CardContent>
         <Stack spacing={1.5}>
           {comments.map((comment) => (
-            <Box key={comment.id} sx={{ borderLeft: 3, borderColor: 'divider', pl: 1.5 }}>
+            <Box key={comment.id} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
               <Typography variant="caption" color="text.secondary">
                 {[comment.coachName ?? tr('Earlier coach'), formatDate(new Date(comment.createdAt)), comment.targetTitle].filter(Boolean).join(' · ')}
               </Typography>

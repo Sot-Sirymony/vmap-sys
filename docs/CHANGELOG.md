@@ -46,6 +46,12 @@ new endpoint, no new library.
   text is under 12 px (13 px in Khmer) and text fields are never under 16 px, also with Text size Small: captions and
   fields of people who chose Small are now larger. Khmer has a line height of 1.7, and 1.5 for titles, set in one place.
   New checks: `design/modeColours.v105.test.ts` and `e2e/readingV105.e2e.ts`.
+- **Phase 3, one look (FR-105-07 to FR-105-17, FR-105-32).** Status and priority words are in sentence case. Coloured
+  side stripes are gone: a line above or a "New" chip says the same. Information boxes and the selected-rows bar are
+  neutral or blue, no longer turquoise, and the glow on the sign-in pages is removed. Each page has one solid button,
+  now checked on every page of a signed-in person, and buttons that start a delete are outlined. On a computer the
+  coach button is in the top bar; with a record panel open it stands in the other corner, and on a phone it waits until
+  the panel closes. `DESIGN.md` records the decisions. New check: `e2e/oneLookV105.e2e.ts`.
 
 ---
 

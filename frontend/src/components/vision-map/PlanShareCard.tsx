@@ -162,7 +162,7 @@ export function PlanShareCard({ dream, token }: { dream: Dream; token: string })
             </Box>
           )}
           {shares.map((share) => (
-            <Box key={share.id} sx={{ borderLeft: 3, borderColor: share.open ? 'primary.main' : 'divider', pl: 1.5 }}>
+            <Box key={share.id} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{share.partnerName ?? tr('No partner named')}</Typography>
                 <Chip size="small" label={share.open ? tr('Open') : share.revokedAt ? tr('Stopped') : tr('Ended')} />

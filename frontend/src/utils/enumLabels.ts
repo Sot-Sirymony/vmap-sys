@@ -63,8 +63,8 @@ export const severityLabels: Record<Severity, string> = {
 };
 
 export const workStatusLabels: Record<WorkStatus, string> = {
-  NOT_STARTED: tr('Not Started'),
-  IN_PROGRESS: tr('In Progress'),
+  NOT_STARTED: tr('Not started'),
+  IN_PROGRESS: tr('In progress'),
   WAITING: tr('Waiting'),
   BLOCKED: tr('Blocked'),
   PAUSED: tr('Paused'),
@@ -93,7 +93,7 @@ export const lifecycleStatusLabels: Record<LifecycleStatus, string> = {
 };
 
 export const partnerStatusLabels: Record<PartnerStatus, string> = {
-  TO_CONTACT: tr('To Contact'),
+  TO_CONTACT: tr('To contact'),
   CONTACTED: tr('Contacted'),
   IN_TALKS: tr('In talks'),
   AGREED: tr('Agreed'),
@@ -213,7 +213,7 @@ export const EMPTY_CONFLICT_CHECKLIST_ANSWERS: Record<ConflictChecklistKey, bool
 export const communicationStatusLabels: Record<CommunicationStatus, string> = {
   DRAFT: tr('Draft'),
   SENT: tr('Sent'),
-  FOLLOWED_UP: tr('Followed Up'),
+  FOLLOWED_UP: tr('Followed up'),
   REPLIED: tr('Replied'),
   CLOSED: tr('Closed'),
 };
@@ -247,7 +247,7 @@ export const obstacleTypeLabels: Record<ObstacleType, string> = {
 
 export const obstacleStatusLabels: Record<ObstacleStatus, string> = {
   OPEN: tr('Open'),
-  IN_PROGRESS: tr('In Progress'),
+  IN_PROGRESS: tr('In progress'),
   RESOLVED: tr('Resolved'),
   ACCEPTED: tr('Accepted'),
 };
@@ -262,12 +262,12 @@ export const reportTypeLabels: Record<ReportType, string> = {
 
 export const issueReportStatusLabels: Record<IssueReportStatus, string> = {
   OPEN: tr('Open'),
-  IN_REVIEW: tr('In Review'),
+  IN_REVIEW: tr('In review'),
   PLANNED: tr('Planned'),
-  IN_PROGRESS: tr('In Progress'),
+  IN_PROGRESS: tr('In progress'),
   RESOLVED: tr('Resolved'),
   CLOSED: tr('Closed'),
-  WONT_FIX: "Won't Fix",
+  WONT_FIX: "Won't fix",
 };
 
 // V8.1 NFR-11: a weakness is called a gap to cover, never a failing.

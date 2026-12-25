@@ -132,7 +132,7 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
   const active = account?.status === 'ACTIVE';
 
   return (
-    <Drawer anchor="right" open onClose={onClose} slotProps={{ paper: { sx: { width: { xs: '100%', sm: 480 } } } }}>
+    <Drawer anchor="right" open onClose={onClose} slotProps={{ paper: { className: 'side-drawer', sx: { width: { xs: '100%', sm: 480 } } } }}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.5 }}>
         <Typography variant="h6" component="h2">{account?.fullName ?? tr('Account')}</Typography>
         <IconButton aria-label={tr('Close')} onClick={onClose} size="small"><X size={ICON_SIZE.nav} /></IconButton>
@@ -203,7 +203,7 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
             {!self && mayAct && ((manage && active) || (can(viewer, 'DELETE_USERS') && !active)) && (
               <Box sx={{ display: 'flex', gap: 1, borderTop: 1, borderColor: 'divider', pt: 2 }}>
                 {manage && active && <Button variant="danger" onClick={() => setOpen('block')}>{tr('Block')}</Button>}
-                {can(viewer, 'DELETE_USERS') && !active && <Button variant="danger" onClick={() => setOpen('delete')}>{tr('Delete permanently')}</Button>}
+                {can(viewer, 'DELETE_USERS') && !active && <Button variant="dangerOutline" onClick={() => setOpen('delete')}>{tr('Delete permanently')}</Button>}
               </Box>
             )}
             {can(viewer, 'DELETE_USERS') && mayAct && !self && active && (
