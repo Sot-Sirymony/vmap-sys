@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "dreams")
-public class Dream extends ArchivableEntity {
+public class Dream extends HideableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -269,5 +269,21 @@ public class Dream extends ArchivableEntity {
     @Nullable
     public Long visionAreaId() {
         return getVisionArea() == null ? null : getVisionArea().getId();
+    }
+
+    @Override
+    public com.visionmapping.entity.enums.ArchivedKind hideableKind() {
+        return com.visionmapping.entity.enums.ArchivedKind.DREAM;
+    }
+
+    @Override
+    public String visibleName() {
+        return getTitle();
+    }
+
+    @Override
+    @org.jspecify.annotations.Nullable
+    public HideableEntity visibilityParent() {
+        return getVisionArea();
     }
 }

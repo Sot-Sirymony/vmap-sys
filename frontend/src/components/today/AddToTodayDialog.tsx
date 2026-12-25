@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { inViewOnly } from '../../utils/visibility';
 import { X } from 'lucide-react';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
@@ -59,7 +60,7 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
 
   useEffect(() => {
     listSteps(token)
-      .then((rows) => setSteps(rows.filter((row) => !row.archived && row.status !== 'COMPLETED')))
+      .then((rows) => setSteps(inViewOnly(rows).filter((row) => !row.archived && row.status !== 'COMPLETED')))
       .catch((loadError: unknown) => {
         setSteps([]);
         setError(toFailure(loadError, tr('Unable to load your steps.')));

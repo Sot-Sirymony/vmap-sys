@@ -22,11 +22,13 @@ public interface SearchRepository extends Repository<VisionArea, Long> {
             where a.user.id = :userId and a.archived = false
               and (lower(a.name) like :#{#text.anywhere} escape '!'
                 or lower(a.code) like :#{#text.anywhere} escape '!')
+              and (:includeHidden = true or (a.hidden = false))
             order by case when lower(a.code) = :#{#text.exact} then 0
                        when lower(a.name) like :#{#text.atStart} escape '!' then 1 else 2 end,
                      lower(a.name), a.id
             """)
-    List<SearchHit> findVisionAreas(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit);
+    List<SearchHit> findVisionAreas(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit,
+            @Param("includeHidden") boolean includeHidden);
 
     /** Dreams, with their vision area. */
     @Query("""
@@ -36,11 +38,13 @@ public interface SearchRepository extends Repository<VisionArea, Long> {
             where d.user.id = :userId and d.archived = false
               and (lower(d.title) like :#{#text.anywhere} escape '!'
                 or lower(d.code) like :#{#text.anywhere} escape '!')
+              and (:includeHidden = true or (d.hidden = false and d.visionArea.hidden = false))
             order by case when lower(d.code) = :#{#text.exact} then 0
                        when lower(d.title) like :#{#text.atStart} escape '!' then 1 else 2 end,
                      lower(d.title), d.id
             """)
-    List<SearchHit> findDreams(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit);
+    List<SearchHit> findDreams(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit,
+            @Param("includeHidden") boolean includeHidden);
 
     /** Goals, with their dream. */
     @Query("""
@@ -50,11 +54,13 @@ public interface SearchRepository extends Repository<VisionArea, Long> {
             where g.user.id = :userId and g.archived = false
               and (lower(g.title) like :#{#text.anywhere} escape '!'
                 or lower(g.code) like :#{#text.anywhere} escape '!')
+              and (:includeHidden = true or (g.hidden = false and g.dream.hidden = false and g.dream.visionArea.hidden = false))
             order by case when lower(g.code) = :#{#text.exact} then 0
                        when lower(g.title) like :#{#text.atStart} escape '!' then 1 else 2 end,
                      lower(g.title), g.id
             """)
-    List<SearchHit> findGoals(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit);
+    List<SearchHit> findGoals(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit,
+            @Param("includeHidden") boolean includeHidden);
 
     /** Steps, with their goal. */
     @Query("""
@@ -64,11 +70,13 @@ public interface SearchRepository extends Repository<VisionArea, Long> {
             where s.user.id = :userId and s.archived = false
               and (lower(s.title) like :#{#text.anywhere} escape '!'
                 or lower(s.code) like :#{#text.anywhere} escape '!')
+              and (:includeHidden = true or (s.hidden = false and s.goal.hidden = false and s.goal.dream.hidden = false and s.goal.dream.visionArea.hidden = false))
             order by case when lower(s.code) = :#{#text.exact} then 0
                        when lower(s.title) like :#{#text.atStart} escape '!' then 1 else 2 end,
                      lower(s.title), s.id
             """)
-    List<SearchHit> findSteps(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit);
+    List<SearchHit> findSteps(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit,
+            @Param("includeHidden") boolean includeHidden);
 
     /** Tasks, with their step. */
     @Query("""
@@ -78,11 +86,14 @@ public interface SearchRepository extends Repository<VisionArea, Long> {
             where t.user.id = :userId and t.archived = false
               and (lower(t.title) like :#{#text.anywhere} escape '!'
                 or lower(t.code) like :#{#text.anywhere} escape '!')
+              and (:includeHidden = true or (t.hidden = false and t.step.hidden = false and t.step.goal.hidden = false and t.step.goal.dream.hidden = false
+                  and t.step.goal.dream.visionArea.hidden = false))
             order by case when lower(t.code) = :#{#text.exact} then 0
                        when lower(t.title) like :#{#text.atStart} escape '!' then 1 else 2 end,
                      lower(t.title), t.id
             """)
-    List<SearchHit> findTasks(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit);
+    List<SearchHit> findTasks(@Param("userId") Long userId, @Param("text") SearchText text, Limit limit,
+            @Param("includeHidden") boolean includeHidden);
 
     /** Obstacles, with the nearest plan item they block. */
     @Query("""
