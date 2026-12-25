@@ -104,26 +104,6 @@ function ProgressTopic({ token, summary, visionAreas, growth, onRetryGrowth, sco
       </Box>
       <Box sx={span('1 / -1', 5)}>
         <ChartCard
-          title={tr('Vision Area progress')}
-          caption={tr('Average goal progress per area — lowest first is what needs attention')}
-          state={areaItems.length === 0 && state === 'ready' ? 'empty' : state}
-          emptyMessage={tr('No vision areas yet.')}
-          table={
-            <table className="data-table">
-              <thead><tr><th>{tr('Vision Area')}</th><th>{tr('Progress')}</th><th>{tr('Dreams')}</th></tr></thead>
-              <tbody>
-                {areaItems.map((item) => (
-                  <tr key={item.id}><td>{item.label}</td><td>{formatPercent(item.value)}</td><td>{formatNumber(dreamsByArea[item.label] ?? 0)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          }
-        >
-          <RankedProgressList items={areaItems} label={tr('Vision Area progress')} />
-        </ChartCard>
-      </Box>
-      <Box sx={span('1 / -1', 5)}>
-        <ChartCard
           title={tr('Goals and tasks by status')}
           caption={tr('Completed sits on the right, so the bar fills towards green')}
           state={statusTotal === 0 && state === 'ready' ? 'empty' : state}
@@ -168,7 +148,27 @@ function ProgressTopic({ token, summary, visionAreas, growth, onRetryGrowth, sco
           )}
         </ChartCard>
       </Box>
-      <Box sx={span('1 / -1', 7)}><Part><ProgressMetricsCard token={token} /></Part></Box>
+      <Box sx={span('1 / -1', 7)}>
+        <ChartCard
+          title={tr('Vision Area progress')}
+          caption={tr('Average goal progress per area — lowest first is what needs attention')}
+          state={areaItems.length === 0 && state === 'ready' ? 'empty' : state}
+          emptyMessage={tr('No vision areas yet.')}
+          table={
+            <table className="data-table">
+              <thead><tr><th>{tr('Vision Area')}</th><th>{tr('Progress')}</th><th>{tr('Dreams')}</th></tr></thead>
+              <tbody>
+                {areaItems.map((item) => (
+                  <tr key={item.id}><td>{item.label}</td><td>{formatPercent(item.value)}</td><td>{formatNumber(dreamsByArea[item.label] ?? 0)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          }
+        >
+          <RankedProgressList items={areaItems} label={tr('Vision Area progress')} />
+        </ChartCard>
+      </Box>
+      <Box sx={span('1 / -1', 5)}><Part><ProgressMetricsCard token={token} /></Part></Box>
     </Box>
   );
 }

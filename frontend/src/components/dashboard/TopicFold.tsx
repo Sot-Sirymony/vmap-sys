@@ -18,7 +18,7 @@ export function TopicFold({ label, answer, open, onToggle, children }: Readonly<
   return (
     <Box component="section" aria-labelledby={`${id}-label`} className="dash-topic">
       <h2>
-        <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle}>
           <ChevronRight size={ICON_SIZE.nav} aria-hidden="true" />
           <span className="dash-topic-label" id={`${id}-label`}>{label}</span>
           {answer && <span className="dash-topic-answer">{answer}</span>}
