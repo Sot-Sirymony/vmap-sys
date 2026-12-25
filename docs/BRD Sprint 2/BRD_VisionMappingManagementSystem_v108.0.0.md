@@ -15,20 +15,21 @@
 > the learning and growth pages are V107.
 >
 > **Overlap with V110:** another draft, V110 "Looking back and sharing" (pull request 85, open when this was written),
-> covers nearly the same area. V108 is kept to **what V110 leaves out**. What both need stands only in section 6.6 and
-> must be built **once** (D-108-2).
+> covers nearly the same area. It says that V108 should leave out what V110 holds, or replace it. V108 is kept to
+> **what V110 leaves out**. What both need stands only in section 6.6 and must be built **once** (D-108-2).
 >
 > **Checked against** `main` at `0d5a7d3b`, by reading the code and by **using the running app** in a browser, with an
 > example plan made for the purpose (1 dream, 3 goals, 9 steps, 18 tasks, 1 obstacle) at 1,280 × 800 and 390 × 844 px.
-> Points marked **(code)** come from the code alone. `main` then moved to `4f8e4c5f` (V100 phase 4 and V101); the review,
-> sharing and import files named here did not change in it, and the browser check was not repeated. No users were asked,
-> and Khmer was not checked on the screen.
+> Points marked **(code)** come from the code alone. `main` then moved to `656531a8`. Of the review, sharing and
+> import pages only Past reviews changed (its filters, when there is no review yet), so the findings stand by the
+> code; the browser check was not repeated. No users were asked, and Khmer was not checked on the screen.
 >
-> **State of V97 to V102 at `4f8e4c5f`:** V97, V98 phase 2, V99 phase 2, V100, V101 and V102 phase 2 are on `main`.
-> V98 phase 3, V99 phase 3 and V102 phase 3 were in open pull requests (90, 89, 88) when this was written.
+> **State of V97 to V102.1 at `656531a8`:** V97 to V101 are on `main`, and V102 phase 2. V102 phase 3 was in an open
+> pull request (88) when this was written. The decisions of V102.1 (Show and Hide) are answered; building waits for
+> the go-ahead.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v108.0.0 · **Status:** **Draft for product owner review**.
-> Decisions D-108-1 to D-108-7 are open; building is not approved · **Date:** 24 Dec 2026
+> Decisions D-108-1 to D-108-7 are open; building is not approved · **Date:** 24 Dec 2026, updated 25 Dec 2026
 
 ---
 
@@ -277,7 +278,7 @@ The requirements in section 6 are written for the recommended options. Another a
 | FR-108-17 | Open links stand first. Ended and stopped ones stand behind **Show ended**. |
 | FR-108-18 | Each row can be stopped there and leads to the dream or report. Making a new link stays where it is today. With no open link the page says "Nothing is shared by a link now." |
 | FR-108-19 | Before a link to a plan is made, **What they will see** opens the page as the reader will see it. |
-| FR-108-20 | The form says in one sentence what is visible: the description, what success looks like, goals and steps with their dates and progress. A second sentence says "They always see the plan as it is on that day, also after you change it." |
+| FR-108-20 | The form says in one sentence what is visible: the description, what success looks like, goals and steps with their dates and progress. A second sentence says "They always see the plan as it is on that day, also after you change it." Once V102.1 is built, it also says that hidden items are left out there (D-102.1-4). |
 | FR-108-21 | **Stop** on a link to a plan asks first, says that people lose access at once and that a new link has another address. |
 | FR-108-22 | The count reads "Opened 3 times, by you or others", because every opening counts, also one's own. |
 | FR-108-23 | Archiving a dream with open links says that its links stop working while it is archived. |
@@ -400,13 +401,12 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | V98 phase 3, V99 phase 3 and V102 phase 3 (pull requests 90, 89, 88 when written) | Finish what was begun |
+| 1 | V102 phase 3 (pull request 88), then V102 phase 4, and V102.1 after its go-ahead | Finish what was begun and decided |
 | 2 | A few weeks of use, with short talks with three to five people | The advice of V102. It also shows whether P-1 to P-6 are in the right order |
 | 3 | The small corrections of V110, and the look before an import | They stop wrong messages and doubled plans |
 | 4 | **V108 phase 2** | The Undo for status it uses is built (V100 phase 4) |
 | 5 | **V108 phase 3** | Needs nothing from other phases |
-| 6 | V98 phase 4, V102 phase 4 | As those documents say |
-| 7 | **V108 phases 4 and 5** | Build on the toolbar of V98 and the import of V110 |
+| 6 | **V108 phases 4 and 5** | Build on the toolbar of V98 and the import of V110 |
 
 ### Where the work goes
 
