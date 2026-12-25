@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectErrorInDialog } from '../../test/dialogErrors';
+import * as archiveApi from '../../api/archiveApi';
 import * as cohortApi from '../../api/cohortApi';
 import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
@@ -10,11 +11,13 @@ import * as progressLogApi from '../../api/progressLogApi';
 import * as stepApi from '../../api/stepApi';
 import * as taskApi from '../../api/taskApi';
 import * as visionAreaApi from '../../api/visionAreaApi';
+import { anImpact, counts, mockArchiveApi } from '../../test/archive';
 import { answerEmptyLists } from '../../test/apiMocks';
 import { aDream, aGoal, aStep, aTask, aVisionArea } from '../../test/builders';
 import { renderPage } from '../../test/render';
 import { RecordDetail } from './RecordDetail';
 
+vi.mock('../../api/archiveApi');
 vi.mock('../../api/cohortApi');
 vi.mock('../../api/dreamApi');
 vi.mock('../../api/goalApi');
@@ -36,6 +39,8 @@ vi.mock('../../api/apiClient', async (original) => ({
 describe('RecordDetail (BRD 41 §5.1)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    mockArchiveApi();
     answerEmptyLists([cohortApi, dreamApi, goalApi, obstacleApi, stepApi, taskApi, visionAreaApi]);
     vi.mocked(cohortApi.listMyCoachComments).mockResolvedValue([
       { id: 9, coachName: 'Coach Dara', targetType: 'STEP', targetId: 4, body: 'Try the library database first.', createdAt: '2026-12-01T09:00:00Z' },
@@ -96,6 +101,45 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Edit Title' })).toHaveTextContent('Search PubMed');
     expect(taskApi.updateTask).not.toHaveBeenCalled();
+  });
+
+  const choose = async (name: string) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name }));
+  };
+
+  it('archives a task with one press and undoes it (V102, FR-102-06, FR-102-09)', async () => {
+    vi.mocked(taskApi.archiveTask).mockRejectedValueOnce(new Error('It is still in use.')).mockResolvedValue(undefined);
+    openTask();
+    await choose('Archive');
+    expect(await screen.findByRole('alert')).toHaveTextContent('It is still in use.');
+    await choose('Archive');
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'TASK', id: 5 }] });
+  });
+
+  it('asks before archiving a step with tasks, and offers what an earlier restore left archived (V102)', async () => {
+    vi.mocked(stepApi.getStepArchiveImpact).mockResolvedValue({ tasks: 3 } as never);
+    vi.mocked(archiveApi.getRestoreImpact).mockResolvedValue(anImpact({ staysBelow: counts({ tasks: 6 }) }));
+    renderPage(<RecordDetail kind="step" id={4} token="token" variant="page" />);
+    expect(await screen.findByText('6 tasks under this step are still archived.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Look at them' })).toHaveAttribute('href', '/dreams/2?archived=1');
+    await choose('Archive');
+    const question = within(await screen.findByRole('dialog'));
+    expect(question.getByText(/also archives 3 tasks/)).toBeInTheDocument();
+    expect(stepApi.archiveStep).not.toHaveBeenCalled();
+    await userEvent.click(question.getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(stepApi.archiveStep).toHaveBeenCalledWith('token', 4));
+  });
+
+  it('restores an archived goal with what went with it (V102)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 3, code: 'G-003', dreamId: 2, title: 'Prepare one concept note', archived: true })]);
+    renderPage(<RecordDetail kind="goal" id={3} token="token" variant="page" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore' }));
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'GOAL', id: 3 }] });
+    vi.mocked(archiveApi.restoreRecords).mockRejectedValue(new Error('Server is down.'));
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down.');
   });
 
   it('asks for a blocker reason before marking a task Blocked (rule 6)', async () => {

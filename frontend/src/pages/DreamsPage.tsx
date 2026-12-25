@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { RecordCode } from '../components/common/RecordCode';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { archiveDream, permanentlyDeleteDream, createDream, getDreamArchiveImpact, listDreams, reorderDreams, restoreDream, updateDream } from '../api/dreamApi';
+import { archiveDream, permanentlyDeleteDream, createDream, listDreams, reorderDreams, updateDream } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
@@ -41,6 +41,7 @@ import { useStoredState } from '../hooks/useStoredState';
 import type { Dream, DreamRequest, DreamStatus, VisionArea } from '../types/vision';
 import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
+import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { nudgeContributionForDream } from '../utils/contributionNudge';
 import { dreamRequest } from '../utils/entityRequests';
 import { dreamStatusLabels, dreamTypeLabels, EMPTY_DECISION_ANSWERS, priorityLabels, type DecisionChecklistKey } from '../utils/enumLabels';
@@ -67,7 +68,7 @@ export function DreamsPage() {
     update: updateDream,
     archive: archiveDream,
     permanentlyDelete: permanentlyDeleteDream,
-    restore: restoreDream,
+    planKind: 'DREAM',
   });
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   // Count of live goals per dream, for the Goals column.
@@ -296,14 +297,6 @@ export function DreamsPage() {
     }
   }
 
-  async function archiveImpactMessage(dream: Dream) {
-    if (!token) {
-      return 'Archive this dream?';
-    }
-    const impact = await getDreamArchiveImpact(token, dream.id);
-    return tr('Archiving "{title}" also archives {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".', { title: dream.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
-  }
-
   // Only the Archive action archives, so no card can be moved into "Archived". The column shows with
   // "Show archived", or while a dream has only the word (set on the board before) and can be moved out.
   const showsArchivedColumn = crud.showArchived || crud.items.some((dream) => dream.status === 'ARCHIVED');
@@ -364,8 +357,9 @@ export function DreamsPage() {
         onArchive={() => crud.archive(dream.id)}
         onRestore={() => void crud.restore(dream.id)}
         onDeletePermanently={() => crud.permanentlyDelete(dream.id)}
+        confirmDelete={() => deleteQuestion(token ?? '', 'DREAM', dream)}
         archived={dream.archived}
-        confirmArchive={() => archiveImpactMessage(dream)}
+        confirmArchive={() => archiveQuestion(token ?? '', 'DREAM', dream)}
         extraActions={[
           { label: tr('View map'), onClick: () => navigate(`/dreams/${dream.id}`) },
           { label: tr('View goals'), onClick: () => navigate(`/goals?dreamId=${dream.id}`) },
@@ -592,6 +586,8 @@ export function DreamsPage() {
                   entityLabel={tr('dream(s)')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
+                  restoreDirectly
+                  deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'DREAM', id })))}
                   onDeletePermanently={crud.permanentlyDeleteMany}
                 />
               ),

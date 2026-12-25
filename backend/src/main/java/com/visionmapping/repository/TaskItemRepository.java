@@ -105,4 +105,10 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
             order by i.estimatedHours asc nulls last, i.dueDate asc, i.id asc
             """)
     List<TaskItem> findShortestOpen(@Param("userId") Long userId, @Param("excluded") List<WorkStatus> excluded, org.springframework.data.domain.Pageable page);
+
+    /** V102 (FR-102-02): the records of this user that one action archived together. */
+    java.util.List<com.visionmapping.entity.TaskItem> findByUser_IdAndArchiveGroup(Long userId, String archiveGroup);
+
+    /** V102: every task under these parents, archived ones included, in one query. */
+    java.util.List<com.visionmapping.entity.TaskItem> findByStep_IdInAndUser_Id(java.util.Collection<Long> parentIds, Long userId);
 }

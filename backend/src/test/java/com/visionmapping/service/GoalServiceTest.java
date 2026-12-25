@@ -34,8 +34,10 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionAreaRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.PermanentDeleteCascade;
+import com.visionmapping.service.support.ProgressCalculator;
 import com.visionmapping.service.support.ProgressOverride;
 import com.visionmapping.util.UserScope;
 import java.math.BigDecimal;
@@ -80,10 +82,13 @@ class GoalServiceTest {
                 reviewRepository, obstacleRepository, progressLogRepository);
         ArchiveCascade archiveCascade = new ArchiveCascade(lookup, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, idealPartnerProfileRepository);
+        ArchiveRestorer archiveRestorer = new ArchiveRestorer(lookup, visionAreaRepository, dreamRepository, goalRepository,
+                visionStepRepository, taskItemRepository, partnerRepository, archiveCascade,
+                new ProgressCalculator(visionStepRepository, taskItemRepository));
         PermanentDeleteCascade permanentDeleteCascade = new PermanentDeleteCascade(lookup, visionAreaRepository,
                 dreamRepository, goalRepository, visionStepRepository, taskItemRepository, partnerRepository,
                 communicationMessageRepository, reviewRepository, obstacleRepository, progressLogRepository, gratitudeEntryRepository, idealPartnerProfileRepository);
-        service = new GoalService(lookup, archiveCascade, permanentDeleteCascade,
+        service = new GoalService(lookup, archiveCascade, archiveRestorer, permanentDeleteCascade,
                 new VisionMappingMapper(), goalRepository, visionStepRepository, partnerRepository,
                 new com.visionmapping.service.support.ObstacleAnchorSync(org.mockito.Mockito.mock(com.visionmapping.repository.ObstacleRepository.class)),
                 new com.visionmapping.service.support.ProgressCalculator(visionStepRepository, taskItemRepository));

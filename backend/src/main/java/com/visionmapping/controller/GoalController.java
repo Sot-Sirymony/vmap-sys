@@ -3,6 +3,7 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.request.ReorderRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.entity.enums.WorkStatus;
@@ -110,8 +111,10 @@ public class GoalController {
 
     @Operation(summary = "Restore an archived goal")
     @PostMapping("/{id}/restore")
-    public ResponseEntity<Void> restore(@PathVariable @Positive Long id) {
-        service.restoreGoal(id);
+    public ResponseEntity<Void> restore(@PathVariable @Positive Long id,
+                                        @RequestParam(defaultValue = "false") boolean includeBelow) {
+        // V102: what was archived with it comes back too; includeBelow also brings back older archived records under it.
+        service.restoreGoal(id, includeBelow);
         return ResponseEntity.noContent().build();
     }
 
@@ -134,4 +137,9 @@ public class GoalController {
         return ResponseEntity.ok(new LinkedPartnerResponse(service.hasLinkedPartner(id)));
     }
 
+    @Operation(summary = "Count what restoring a goal would bring back, and what would stay archived")
+    @GetMapping("/{id}/restore-impact")
+    public ResponseEntity<RestoreImpactResponse> restoreImpact(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.goalRestoreImpact(id));
+    }
 }

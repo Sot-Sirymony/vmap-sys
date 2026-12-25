@@ -55,13 +55,6 @@ export function archiveStep(token: string, id: number, removePartner = false, re
   });
 }
 
-export function restoreStep(token: string, id: number) {
-  return apiClient<void>(`/steps/${id}/restore`, {
-    method: 'POST',
-    token,
-  });
-}
-
 export function getStepArchiveImpact(token: string, id: number) {
   return apiClient<ArchiveImpact>(`/steps/${id}/archive-impact`, { token });
 }

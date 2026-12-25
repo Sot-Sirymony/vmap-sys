@@ -39,7 +39,7 @@ export function topLevelSelection(
 
 /**
  * V38.15: every ticked row, parents first (dream, goals, steps, tasks). Used
- * to restore archived rows: restoring does not cascade down, so each ticked
+ * to restore archived rows: one archived on its own is under no group, so each ticked
  * row is restored, and a parent before its children.
  */
 export function everySelected(keys: Iterable<string>): SelectedItem[] {

@@ -11,6 +11,9 @@ import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
 import com.visionmapping.dto.response.ArchiveImpactResponse;
+import com.visionmapping.dto.response.RestoreImpactResponse;
+import com.visionmapping.dto.response.RestoreResultResponse;
+import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.ConnectorChange;
 import com.visionmapping.repository.ConnectorChangeRepository;
 import com.visionmapping.service.support.EntityLookup;
@@ -35,6 +38,7 @@ import tools.jackson.databind.JsonNode;
 @RequiredArgsConstructor
 public class McpArchiveTools implements McpToolProvider {
 
+    static final String INCLUDE_BELOW = "include_below";
     static final int MAX_ARCHIVES_PER_HOUR = 20;
     static final List<String> KINDS = List.of("vision_area", "dream", "goal", "step", "task", "obstacle", "helper",
             "partner", "message", "review");
@@ -61,16 +65,21 @@ public class McpArchiveTools implements McpToolProvider {
         Map<String, Object> archiveFields = new LinkedHashMap<>(target);
         archiveFields.put("confirmed", prop("boolean", "true after the user saw what goes with it and agreed."));
         archiveFields.put("reason", prop("string", "Optional: why it is archived."));
+        Map<String, Object> restoreFields = new LinkedHashMap<>(target);
+        restoreFields.put(INCLUDE_BELOW, prop("boolean", "Only after the user answered: true also restores what is still archived under "
+                + "the item, false restores without it."));
         return List.of(
                 archive("archive_item", "Archive an item",
                         "Archives a vision area, dream, goal, step, task, obstacle, helper, partner or message, as the app does. "
                                 + "Archiving a parent first answers how many goals, steps and tasks go with it: show that to the user and "
-                                + "call again with confirmed: true only if they agree. It can be restored later with restore_item.",
+                                + "call again with confirmed: true only if they agree. restore_item brings all of it back.",
                         schema(archiveFields, List.of()),
                         this::archiveItem),
                 archive("restore_item", "Restore an item",
-                        "Brings back an archived item. Ask the user before calling.",
-                        schema(target, List.of()),
+                        "Brings back an archived item and everything that was archived together with it. Ask the user before calling. "
+                                + "For an item where that is not known it first answers restored: false with the numbers: ask the user, "
+                                + "then call again with include_below.",
+                        schema(restoreFields, List.of()),
                         this::restoreItem),
                 write("undo_change", "Undo a change",
                         "Undoes one change made through Claude in the last 7 days, from list_my_changes. A saved timeline is undone "
@@ -123,14 +132,19 @@ public class McpArchiveTools implements McpToolProvider {
                     + "or archive in the app.");
         }
         support.records().archive(found.kind(), id, optionalText(args, "reason"));
+        ArchivedKind groupKind = McpRecords.groupKind(found.kind());
+        String group = groupKind == null ? null : support.records().archives().groupOf(groupKind, id);
+        McpRecordMerge.Diff mark = group == null ? null
+                : new McpRecordMerge.Diff(Map.of(ConnectorUndoService.ARCHIVE_GROUP, support.merge().tree(group)), Map.of());
         ConnectorChange change = support.recordChange("archive_item", found.kind().name(), id, support.records().code(found.record()),
-                "archived", null, null);
+                "archived", mark, null);
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("archived", support.summary(found.kind(), support.records().get(found.kind(), id)));
         if (impact != null) {
             answer.put("went_with_it", impact);
         }
-        answer.put("undo", "restore_item brings it back; undo_change " + change.getId() + " does too.");
+        answer.put("undo", "restore_item brings " + (children > 0 ? "all of it" : "it") + " back; undo_change " + change.getId()
+                + " does too.");
         return answer;
     }
 
@@ -143,9 +157,45 @@ public class McpArchiveTools implements McpToolProvider {
         if (!support.records().archived(found.record())) {
             throw new McpToolException("It is not archived.");
         }
+        ArchivedKind group = McpRecords.groupKind(found.kind());
+        if (group != null) {
+            return restoreGroup(args, found, group, id);
+        }
         support.records().restore(found.kind(), id);
         support.recordChange("restore_item", found.kind().name(), id, support.records().code(found.record()), "restored", null, null);
         return Map.of("restored", support.summary(found.kind(), support.records().get(found.kind(), id)));
+    }
+
+    /**
+     * V102 (FR-102-11): the app's own rule. For an item whose group is not
+     * known the person decides, not Claude: it answers with the numbers first.
+     */
+    private Object restoreGroup(JsonNode args, McpRecords.Found found, ArchivedKind group, Long id) {
+        Boolean includeBelow = optionalBoolean(args, INCLUDE_BELOW);
+        RestoreImpactResponse impact = support.records().archives().restoreImpact(group, id);
+        Map<String, Object> answer = new LinkedHashMap<>();
+        if (impact.ask() && includeBelow == null) {
+            answer.put("restored", false);
+            answer.put("comes_back", impact.comesBack());
+            answer.put("also_archived_under_it", impact.staysBelow());
+            answer.put("ask_the_user", List.of("Archived records under it stay archived (" + impact.staysBelow().total()
+                    + "). Restore them as well?"));
+            answer.put("next", "Tell the user these numbers and ask whether to restore what is archived under it as well. Call again "
+                    + "with include_below: true if they want that, or false for only this item.");
+            return answer;
+        }
+        RestoreResultResponse result = support.records().archives().restoreRecord(group, id, Boolean.TRUE.equals(includeBelow));
+        ConnectorChange change = support.recordChange("restore_item", found.kind().name(), id, support.records().code(found.record()),
+                "restored", new McpRecordMerge.Diff(Map.of(ConnectorUndoService.RESTORED_RECORDS,
+                        support.merge().tree(result.records())), Map.of()), null);
+        answer.put("restored", support.summary(found.kind(), support.records().get(found.kind(), id)));
+        answer.put("came_back", result.restored());
+        if (result.stillArchived().total() > 0) {
+            answer.put("still_archived", result.stillArchived());
+            answer.put("note", "These were archived together with it. Restoring the item they belong to brings them back.");
+        }
+        answer.put("undo", "undo_change " + change.getId());
+        return answer;
     }
 
     /** V73 (FR-73-10): archive or restore a catalogue record, for kinds the app can archive. */

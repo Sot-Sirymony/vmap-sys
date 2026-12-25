@@ -35,6 +35,7 @@ const TESTED: Record<string, string> = {
   'components/today/TodayRow.tsx': GROUPS,
   'components/vision-map/timeline/MoveWholeDialog.tsx': 'components/vision-map/VisionMapTimeline.v49.test.tsx',
   'components/vision-map/tree/TreeSelectionBar.tsx': 'components/vision-map/VisionMapTree.flows.test.tsx',
+  'context/ArchiveContext.tsx': 'context/ArchiveContext.test.tsx',
   'hooks/useTimelineActions.tsx': 'hooks/useTimelineActions.test.tsx',
   'pages/CommunicationBuilderPage.tsx': PAGES,
   'pages/DreamsPage.tsx': PAGES,
