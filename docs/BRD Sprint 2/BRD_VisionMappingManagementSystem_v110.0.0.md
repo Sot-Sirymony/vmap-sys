@@ -15,7 +15,7 @@
 > same time, covers partners, helpers, Who can help, the Communication builder and follow-ups; V110 leaves those out.
 > V103 to V108 are other draft documents of the same days; section 4 says where they meet V110. **V108 covers nearly the same
 > pages.** Its section 6.6 lists what both need. It recommends that V110 holds those requirements and V108 adds the
-> rest. That is its decision D-108-2, which is still open for the product owner.
+> rest. The product owner chose this on 25 Dec 2026 (D-108-2, option A).
 >
 > **Checked against** `main` at `656531a8` (V98 to V101 merged), by **reading the code** of the pages, their components and
 > the server parts behind them. The app was not run in a browser for this document, and nobody was interviewed. So there are no measured
@@ -23,7 +23,7 @@
 > each finding can be checked.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v110.0.0 · **Status:** Draft. Decisions D-110-1 to D-110-6 are
-> **waiting for the product owner's answer**; building is not approved · **Date:** 24 Dec 2026,
+> **answered: option A for each** (25 Dec 2026); building is not approved · **Date:** 24 Dec 2026,
 > updated 25 Dec 2026
 
 ---
@@ -191,7 +191,7 @@ checks Insights, but not Reports, a saved report or Import / Export.
 | V104, coach and admin | A shared report as the **coach** sees it | V104. V110 changes only the participant's side: sharing with the coach, and the public page |
 | V106, getting help | "Follow up with …" in the weekly review; the import accepts one more status | V106. V110 leaves that link and the statuses alone |
 | V107, learning and growth | Links from the summaries to the growth logs | Left out by both. V107 points to V108 for it |
-| V108, looking back and keeping | Import check and Undo, the end of a review, links from Insights, the shared report, stopping a link, Past reviews and Reports (its section 6.6) | Each is built **once**. V108 recommends: V110 holds them, V108 adds the rest (D-108-2, open). V110 is written that way |
+| V108, looking back and keeping | Import check and Undo, the end of a review, links from Insights, the shared report, stopping a link, Past reviews and Reports (its section 6.6) | Each is built **once**. V110 holds them, V108 adds the rest (D-108-2, option A, chosen on 25 Dec 2026). V110 is written that way |
 | V108, D-108-7 | FR-110-08: V110 only tells that vision areas with the same name exist. V108 finds every row that is already in the plan and offers to leave it out | If D-108-7 is answered with A, the V108 rule takes the place of FR-110-08. If with B, FR-110-08 stays (open) |
 
 ### Project Deliverables
@@ -223,17 +223,17 @@ checks Insights, but not Reports, a saved report or Import / Export.
 
 ### 5.3 Decisions for the product owner
 
-None of these has been answered. The requirements in section 6 are written for option A, so that they can be read as a
-whole; another answer changes them.
+**The product owner chose option A for every decision on 25 Dec 2026.** Building has not been approved yet. The
+requirements in section 6 are written for option A.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-110-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only the corrections (phase 2) and the import (phase 3). | **A**. With little time, **B**: it covers P-1 to P-4 | *Waiting* |
-| D-110-2 | What stands between choosing a file and the import? | **A.** VMS checks the file, shows what will be added and what will be skipped, and waits for the button. Undo after it. **B.** Only a question: "Import plan.xlsx?" | **A**: only the numbers show that it is the wrong file, or the same file again. **B** is less work | *Waiting* |
-| D-110-3 | In which language does a shared report open? | **A.** In the language of the report, with English and Khmer to choose on the page. **B.** As today, in the language of the reader's browser storage. | **A**: the sender knows the reader | *Waiting* |
-| D-110-4 | What happens when the review of a week or month is already finished? | **A.** The button opens it; **Write another** stands beside it as a small link. **B.** Always a new one, as today. | **A**: a second one is seldom meant. It stays possible, because a dream can have a review of its own | *Waiting* |
-| D-110-5 | Where are files and links of a report? | **A.** One tab, **Share and download**, in place of Export and Sharing. **B.** Both tabs stay; the download buttons in Sharing go. | **A**: one place and one choice of sections. It changes tabs that V50 and V51 set up, so it needs the product owner's word | *Waiting* |
-| D-110-6 | When does a series of reports get a card? | **A.** From two reports on. **B.** Always, as V51 has it. | **A**: a series of one shows the same report twice | *Waiting* |
+| D-110-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only the corrections (phase 2) and the import (phase 3). | **A**. With little time, **B**: it covers P-1 to P-4 | **A** (recommended; chosen by the product owner) |
+| D-110-2 | What stands between choosing a file and the import? | **A.** VMS checks the file, shows what will be added and what will be skipped, and waits for the button. Undo after it. **B.** Only a question: "Import plan.xlsx?" | **A**: only the numbers show that it is the wrong file, or the same file again. **B** is less work | **A** (recommended; chosen by the product owner) |
+| D-110-3 | In which language does a shared report open? | **A.** In the language of the report, with English and Khmer to choose on the page. **B.** As today, in the language of the reader's browser storage. | **A**: the sender knows the reader | **A** (recommended; chosen by the product owner) |
+| D-110-4 | What happens when the review of a week or month is already finished? | **A.** The button opens it; **Write another** stands beside it as a small link. **B.** Always a new one, as today. | **A**: a second one is seldom meant. It stays possible, because a dream can have a review of its own | **A** (recommended; chosen by the product owner) |
+| D-110-5 | Where are files and links of a report? | **A.** One tab, **Share and download**, in place of Export and Sharing. **B.** Both tabs stay; the download buttons in Sharing go. | **A**: one place and one choice of sections. It changes tabs that V50 and V51 set up, so it needs the product owner's word | **A** (recommended; chosen by the product owner) |
+| D-110-6 | When does a series of reports get a card? | **A.** From two reports on. **B.** Always, as V51 has it. | **A**: a series of one shows the same report twice | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -396,11 +396,11 @@ The numbers are an example.
 
 ### Project Timeline
 
-Each phase is one pull request and ends with a stop for the product owner. Nothing starts before D-110-1 is answered.
+Each phase is one pull request and ends with a stop for the product owner. Nothing starts before the product owner approves building.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Decide | D-110-1 to D-110-6 | – |
+| 1 Decide | D-110-1 to D-110-6: answered, option A | – |
 | 2 True and in the right place | WP1; FR-110-14, 15, 17; FR-110-21; FR-110-28; FR-110-30 to 32; WP7 | Small, browser only |
 | 3 Import | WP2 | Medium, with two calls on the server |
 | 4 Reviews and Insights | The rest of WP4; WP5 | Medium |
@@ -410,7 +410,7 @@ Each phase is one pull request and ends with a stop for the product owner. Nothi
 
 On `main` at `656531a8`, V97 to V101 and V102 phase 2 are built. V102 phase 3 is built in an open pull request (#88).
 V102 phase 4 is not built. V102.1 (show and hide) was merged after this check. This table places V110 among the rest. It is
-a recommendation; the place among V103 to V109 is for the product owner. D-108-2 should be answered before phase 2, because shared requirements begin there.
+a recommendation; the place among V103 to V109 is for the product owner. The shared requirements begin in phase 2; V110 holds them (D-108-2, option A).
 
 | Order | Build | Why |
 |---|---|---|
@@ -451,7 +451,7 @@ a recommendation; the place among V103 to V109 is for the product owner. D-108-2
 | A share link is left open in a window that does not close | Only the window with a new link waits, and **Done** is in view |
 | People look for the Export tab | Old addresses and the steps panel lead to the new tab; the User Guide shows it |
 | A clearer message on the shared page helps somebody guess links | "No longer shared" stays the same for every unknown link (NFR-110-05) |
-| V108 and V110 ask for the same thing in two ways | D-108-2 is answered first; section 4 says what is shared |
+| V108 and V110 ask for the same thing in two ways | D-108-2 is answered: V110 holds what is shared; section 4 says what is shared |
 | V102 to V108 change some of the same files | Order in section 9; `main` is merged before each phase (CLAUDE.md) |
 | Findings come from reading, not from using the app | Phase 2 begins by trying each finding in the browser; one that does not hold is struck out |
 
@@ -481,8 +481,8 @@ a recommendation; the place among V103 to V109 is for the product owner. D-108-2
 
 ### Signatories
 
-No decision has been taken yet.
+The decisions are taken. Building has not been approved.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | *D-110-1 to D-110-6: waiting; building not approved* | |
+| | Product owner | D-110-1 to D-110-6: option A; building not approved | 25 Dec 2026 |

@@ -20,7 +20,7 @@
 > deleted. The app was **not** opened in a browser. Nothing was measured on a screen, and no person was asked.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v109.0.0 · **Status:** Draft. Decisions D-109-1 to D-109-5 are
-> **waiting for the product owner's answer**; building is not approved · **Date:** 25 Dec 2026
+> **answered: option A for each** (25 Dec 2026); building is not approved · **Date:** 25 Dec 2026
 
 ---
 
@@ -232,16 +232,15 @@ DL-109-5 is made when the phases are built. This document changes no other file.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-109-1 | How much of this to build? | **A.** The patch (WP1) soon; WP2 to WP4 later, in the order of section 9. **B.** Only the patch. **C.** Nothing. | **A**: the patch corrects wrong information. The rest can wait, and can be dropped after the usability test | Waiting |
-| D-109-2 | How does the page of a person look? | **A.** **Now** first, then one history, then details. **B.** The cards of today in a better order. **C.** Three tabs. | **A**: it answers the question without a press. Tabs hide what was agreed | Waiting |
-| D-109-3 | What does a board with many records show? | **A.** All that match, up to 200; above that it says so. **B.** One page, with the page buttons of the list. | **A**: a board is for the overview; B gives columns that are different on each page | Waiting |
-| D-109-4 | Stage or status? | **A.** The five stages everywhere; the finer status (Waiting, Active, Completed) is an optional choice beside it. **B.** The eight statuses everywhere. **C.** As today. | **A**: it follows D-66-5 and D-70-2; no stored value is lost | Waiting |
-| D-109-5 | Which words? | **A.** **Person** and **Resource** on all pages in scope; "partner" and "helper" stay in the API, Excel and the connector. **B.** Partner and helper everywhere. **C.** As today. | **A**: the menu and the tabs say it since V80. All Khmer texts concerned need a reader | Waiting |
+| D-109-1 | How much of this to build? | **A.** The patch (WP1) soon; WP2 to WP4 later, in the order of section 9. **B.** Only the patch. **C.** Nothing. | **A**: the patch corrects wrong information. The rest can wait, and can be dropped after the usability test | **A** (recommended; chosen by the product owner) |
+| D-109-2 | How does the page of a person look? | **A.** **Now** first, then one history, then details. **B.** The cards of today in a better order. **C.** Three tabs. | **A**: it answers the question without a press. Tabs hide what was agreed | **A** (recommended; chosen by the product owner) |
+| D-109-3 | What does a board with many records show? | **A.** All that match, up to 200; above that it says so. **B.** One page, with the page buttons of the list. | **A**: a board is for the overview; B gives columns that are different on each page | **A** (recommended; chosen by the product owner) |
+| D-109-4 | Stage or status? | **A.** The five stages everywhere; the finer status (Waiting, Active, Completed) is an optional choice beside it. **B.** The eight statuses everywhere. **C.** As today. | **A**: it follows D-66-5 and D-70-2; no stored value is lost | **A** (recommended; chosen by the product owner) |
+| D-109-5 | Which words? | **A.** **Person** and **Resource** on all pages in scope; "partner" and "helper" stay in the API, Excel and the connector. **B.** Partner and helper everywhere. **C.** As today. | **A**: the menu and the tabs say it since V80. All Khmer texts concerned need a reader | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
-The requirements are written for option A of every decision. If another option is chosen, the rows named in brackets
-change.
+The requirements are written for option A of every decision, which the product owner chose on 25 Dec 2026.
 
 ### 6.1 WP1 Lists and boards that tell the truth (the patch)
 
@@ -399,13 +398,12 @@ Each phase is one pull request and ends with a stop for the product owner.
 | Phase | Work | Size |
 |---|---|---|
 | Patch | WP1: FR-109-01 to FR-109-06 | Small |
-| 1 Decide | D-109-1 to D-109-5 | – |
+| 1 Decide | D-109-1 to D-109-5: answered, option A | – |
 | 2 Page of a person | WP2 | Medium |
 | 3 Finding | WP3 | Medium |
 | 4 Words and stages | WP4 | Medium, mostly texts and tests |
 
-The patch follows D-109-3 A. If the product owner prefers B, the board gets page buttons instead; FR-109-03 to FR-109-06
-do not depend on any decision.
+The patch follows D-109-3 A. FR-109-03 to FR-109-06 do not depend on any decision.
 
 ### Order with V102 to V110
 
@@ -483,4 +481,4 @@ control for the stage. The order between V103 and V110 as a whole is for the pro
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-109-1 to D-109-5: waiting for an answer; building not approved | |
+| | Product owner | D-109-1 to D-109-5: option A; building not approved | 25 Dec 2026 |
