@@ -2167,6 +2167,19 @@ that was not saved." Press **Restore what you typed** to go on, or **Discard** t
   close the tab.
 - Your private notes about a conflict, passwords, codes and settings are never kept this way.
 
+**Search finds your records.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** in the menu, and type at least two letters of a
+title, a name or a code such as T-012.
+
+- You see pages and actions first, then your vision areas, dreams, goals, steps, tasks, obstacles, people, resources and requests,
+  at most five of each. The small text says where a record belongs, for example the goal of a step.
+- Use the arrow keys and **Enter**, or press a result, to open it. **Show all in Tasks** opens the list with the same search.
+- Archived records and your private reflections, such as the journal, are never found. Nobody else's records are either.
+
+**On a phone,** press **+** beside the title to add a person or a resource, or to write a message. On the Timeline, press **Filters**
+to choose what you see.
+
+**One name for a page.** Communication is now called **Requests**, as in the menu, and Modules is called **Session Path**.
+
 ## When a page cannot be opened, and new versions (V100)
 
 VMS no longer turns white when something goes wrong. The menu stays, and the place of the page says what happened.

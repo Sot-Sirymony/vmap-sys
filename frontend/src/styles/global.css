@@ -4509,16 +4509,58 @@ button:focus-visible,
   color: var(--accent-foreground);
 }
 
+@media (max-width: 599.95px) {
+  .palette-item {
+    min-height: 44px;
+  }
+}
+
+/* V98 (FR-98-20): one heading for each kind of result. */
+.palette-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .palette-group {
-  flex-shrink: 0;
-  width: 64px;
+  display: block;
+  padding: 8px 10px 4px;
   font-size: var(--font-caption);
   font-weight: 600;
   color: var(--text-soft);
 }
 
+.palette-status {
+  margin: 0;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.palette-code,
+.palette-hint {
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.palette-code {
+  flex-shrink: 0;
+}
+
+/* Where a record belongs: it gives way before the title does. */
+.palette-hint {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-item--all .palette-label {
+  color: var(--primary);
+}
+
 /* The soft grey fails contrast on the active row's accent wash. */
-.palette-item--active .palette-group {
+.palette-item--active :is(.palette-code, .palette-hint, .palette-label) {
   color: inherit;
 }
 
@@ -5117,6 +5159,8 @@ button:focus-visible,
 
 /* Timeline row actions (add, edit, archive, restore). */
 .vm-timeline__menu {
+  min-width: 24px;
+  min-height: 24px;
   opacity: 0.6;
 }
 
@@ -6535,6 +6579,31 @@ h4 {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+}
+
+/* V98 (FR-98-30, S-5): a link or a text button in a table takes a press of at least 24 px. The extra
+   space lies outside the line, so rows stay as high as they were. */
+td a[href]:not(.MuiButtonBase-root),
+td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
+  padding-block: 4px;
+}
+
+td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
+  margin-block: -4px;
+}
+
+/* V98 (FR-98-29): the Timeline on a phone, large enough to touch. */
+@media (max-width: 599.95px) {
+  .vision-map-tabs a {
+    min-height: 44px;
+  }
+
+  .vm-timeline__menu,
+  .filter-panel .MuiAutocomplete-popupIndicator,
+  .filter-panel .MuiAutocomplete-clearIndicator {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .row-title-link {

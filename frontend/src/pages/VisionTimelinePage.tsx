@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { useNavigate, useSearchParams } from 'react-router';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listSteps } from '../api/stepApi';
@@ -11,6 +9,7 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { FilterPanel, type FilterChip } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
@@ -23,7 +22,7 @@ import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
 import { useTimelineReschedule } from '../hooks/useTimelineReschedule';
 import { tr } from '../i18n/translate';
-import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
+import type { Dream, Goal, Priority, TaskItem, VisionArea, VisionStep, WorkStatus } from '../types/vision';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { MARKER_TYPES, buildPlanTimeline, editLinkFor, expandedForDream, fromDay, toDay, type TimelineMarkerType } from '../utils/timeline';
 import { PageSection } from './PageSection';
@@ -142,26 +141,35 @@ export function VisionTimelinePage() {
   const timelineActions = useTimelineActions({ token, steps, goals, dreams, onChanged: load });
   const hasDreams = dreams.length > 0;
 
+  const chip = (key: string, text: string, alsoCleared?: Record<string, null>): FilterChip =>
+    ({ key, label: text, onRemove: () => setParams({ [key]: null, ...alsoCleared }) });
+  const chips: FilterChip[] = [
+    ...(visionAreaId ? [chip('visionAreaId', `${tr('Vision Area')}: ${areas.find((area) => String(area.id) === visionAreaId)?.name ?? `#${visionAreaId}`}`, { dreamId: null })] : []),
+    ...(dreamId ? [chip('dreamId', `${tr('Dream')}: ${dreams.find((dream) => String(dream.id) === dreamId)?.title ?? `#${dreamId}`}`)] : []),
+    ...(priority ? [chip('priority', `${tr('Priority')}: ${priorityLabels[priority as Priority] ?? priority}`)] : []),
+    ...(status ? [chip('status', `${tr('Status')}: ${workStatusLabels[status as WorkStatus] ?? status}`)] : []),
+    ...(showArchived ? [chip('archived', tr('Show archived'))] : []),
+  ];
+
   return (
     <PageSection
       title={tr('Timeline')}
       subtitle={tr('Every dream on one calendar, grouped by vision area. Open a dream to see its goals, steps and tasks.')}
-      actions={(
-        <>
-          {/* FR-49-02: New dream is this page's own action, not a timeline control. */}
-          {hasDreams && (
-            <Button onClick={() => navigate(visionAreaId ? `/dreams?create=dream&parent=${visionAreaId}` : '/dreams?create=dream')}>{tr('New dream')}</Button>
-          )}
-          <Button variant="secondary" onClick={() => navigate('/vision-map/report')}>{tr('Management report')}</Button>
-          <Button variant="secondary" onClick={() => navigate('/vision-map')}>{tr('Back to the Vision Map')}</Button>
-        </>
-      )}
+      phoneCompact
+      // FR-49-02: New dream is this page's own action, not a timeline control. V98 (FR-98-28): the report and
+      // the map are the tabs below.
+      createAction={hasDreams ? {
+        label: tr('New dream'),
+        onClick: () => navigate(visionAreaId ? `/dreams?create=dream&parent=${visionAreaId}` : '/dreams?create=dream'),
+      } : undefined}
     >
       {/* V37 (D-37-3): the Vision Map pages share one tab bar. */}
       <VisionMapTabs />
       {hasDreams && (
-        <Card className="vm-timeline-filters" sx={{ mb: 2 }}>
-          <CardContent sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
+        // V98 (FR-98-28, BR-98-1): behind Filters on a phone, and what is in use always shows as a chip.
+        <div className="vm-timeline-filters">
+          <FilterPanel activeCount={chips.length} chips={chips}
+            onClearAll={() => setParams({ visionAreaId: null, dreamId: null, priority: null, status: null, archived: null })}>
             <FilterSelect
               label={tr('Vision Area')}
               value={visionAreaId}
@@ -179,8 +187,8 @@ export function VisionTimelinePage() {
             <FilterSelect label={tr('Priority')} value={priority} onChange={(value) => setParams({ priority: value })} options={optionsFromLabels(priorityLabels)} />
             <FilterSelect label={tr('Status')} value={status} onChange={(value) => setParams({ status: value })} options={optionsFromLabels(workStatusLabels)} />
             <ShowArchivedToggle checked={showArchived} onToggle={() => setParams({ archived: showArchived ? null : 'true' })} />
-          </CardContent>
-        </Card>
+          </FilterPanel>
+        </div>
       )}
 
       {loading && <Loading />}

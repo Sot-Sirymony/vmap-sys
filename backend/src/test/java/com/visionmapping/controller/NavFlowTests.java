@@ -88,6 +88,21 @@ class NavFlowTests {
                 .andExpect(jsonPath("$.signalsOff.length()").value(0));
     }
 
+    /** V98 (FR-98-30, AC-98-14): only an account made before V77 knew the old order. */
+    @Test
+    void theNoteAboutTheNewOrderIsOnlyForAccountsMadeBeforeV77() throws Exception {
+        String email = "v98-order-" + System.nanoTime() + "@example.com";
+        String token = registerAs(email);
+        jdbc.update("update app_users set created_at = ? where email = ?", java.sql.Timestamp.valueOf("2026-12-24 08:00:00"), email);
+        send(get("/api/v1/nav/preferences"), token, null).andExpect(jsonPath("$.knewOldOrder").value(false));
+
+        jdbc.update("update app_users set created_at = ? where email = ?", java.sql.Timestamp.valueOf("2026-11-01 08:00:00"), email);
+        send(get("/api/v1/nav/preferences"), token, null).andExpect(jsonPath("$.knewOldOrder").value(true));
+        send(put("/api/v1/nav/preferences"), token, Map.of("pinned", List.of("/goals"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.knewOldOrder").value(true));
+        send(get("/api/v1/nav/preferences"), token, null).andExpect(jsonPath("$.knewOldOrder").value(true));
+    }
+
     @Test
     void attentionCountsDueWorkBlockingObstaclesAndTheWeeklyReview() throws Exception {
         String token = register("attention");

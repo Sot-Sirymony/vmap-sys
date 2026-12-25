@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import { Button } from '../components/common/Button';
 import { JourneyActions } from '../components/support/JourneyHeader';
 import { AddWhoCanHelpDialog } from '../components/who-can-help/AddWhoCanHelpDialog';
 import { useAuth } from '../context/AuthContext';
@@ -31,13 +30,10 @@ export function WhoCanHelpPage({ section }: Readonly<{ section: WhoSection }>) {
     <PageSection
       title={tr('Who can help')}
       subtitle={tr('The people and resources that can help you get past your obstacles.')}
-      // V98: Get help and Follow-ups due sit in the heading, as on Obstacles and Requests.
-      actions={(
-        <>
-          <JourneyActions token={token} />
-          <Button type="button" onClick={() => setAdding(true)}>{tr('Add')}</Button>
-        </>
-      )}
+      // V98 (FR-98-26): on a phone Add is the + beside the title, and Get help and Follow-ups due share a line.
+      phoneCompact
+      createAction={{ label: tr('Add'), onClick: () => setAdding(true) }}
+      actions={<JourneyActions token={token} />}
     >
       <Tabs value={section} aria-label={tr('Who can help')} sx={{ mb: 2 }}>
         <Tab value="people" label={tr('People')} component={RouterLink} to="/partners" />

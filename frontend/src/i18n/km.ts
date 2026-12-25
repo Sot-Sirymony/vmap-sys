@@ -8031,6 +8031,10 @@ export const km: Record<string, string> = {
   'Place': 'ទីតាំង',
   'Score today': 'ដាក់ពិន្ទុថ្ងៃនេះ',
   'Hide the scores': 'លាក់ពិន្ទុ',
+  'Type a page, an action, or a title or code…': 'វាយឈ្មោះទំព័រ សកម្មភាព ចំណងជើង ឬលេខកូដ…',
+  'Searching…': 'កំពុងស្វែងរក…',
+  'Show all in {page}': 'បង្ហាញទាំងអស់ក្នុង {page}',
+  'Your records could not be searched. Pages and actions still work.': 'មិនអាចស្វែងរកកំណត់ត្រារបស់អ្នកបានទេ។ ទំព័រ និងសកម្មភាពនៅតែប្រើបាន។',
 
 
   // V99 (BRD V99.0.0): shorter forms and the first minutes (docs/km-review-v99.csv).
