@@ -561,6 +561,9 @@ function requestFrom(message: CommunicationMessage, status: CommunicationStatus)
     relatedDreamId: message.relatedDreamId,
     relatedGoalId: message.relatedGoalId,
     relatedTaskId: message.relatedTaskId,
+    // The server clears these two when they are left out.
+    relatedObstacleId: message.relatedObstacleId,
+    relatedHelperId: message.relatedHelperId,
     audience: message.audience,
     purpose: message.purpose,
     subject: message.subject,
