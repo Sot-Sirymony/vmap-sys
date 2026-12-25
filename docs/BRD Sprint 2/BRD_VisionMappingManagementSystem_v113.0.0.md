@@ -19,8 +19,8 @@
 > key. Where AI had to answer, be used up or fail, the test put a made-up answer in the place of the server's. Such
 > results are marked **(made-up answer)**. Points marked **(code)** come from reading alone. Nothing is built yet.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v113.0.0 · **Status:** Draft; decisions D-113-1 to D-113-5 are
-> waiting for the product owner; **not built** · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v113.0.0 · **Status:** Decisions D-113-1 to D-113-5 are
+> **answered: option A for each** (25 Dec 2026); building is not approved; **not built** · **Date:** 25 Dec 2026
 
 ---
 
@@ -215,15 +215,15 @@ the panel was closed. By the code, a review of five stages can so use 5 of the 2
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-113-1 | How much of this to build? | **A.** All, in three building phases, repairs first. **B.** Only phase 2 (nothing lost, nothing silent) | **A** | Waiting for the product owner |
-| D-113-2 | How long is an unfinished plan kept? | **A.** 90 days after the last change, with the day shown. **B.** 14 days as today, with the day shown | **A**: 90 days is the span Streamline already uses, and covers holidays and illness. If less stored text is wanted, B is enough, as long as the day is shown | Waiting for the product owner |
-| D-113-3 | What is the AI helper called? | **A.** "Assistant" everywhere. **B.** "Dream Coach" everywhere. **C.** Two names, as today | **A**: V83 and V84 already moved to it, and it cannot be taken for the human coach | Waiting for the product owner |
-| D-113-4 | May Streamline ask AI by itself? | **A.** Only on a press; saved suggestions still show at once. This changes D-30-5. **B.** As today, but the page says that it uses a request | **A**: the person decides what the day's requests are for | Waiting for the product owner |
-| D-113-5 | What happens to the AI cards that save straight into the plan? | **A.** They stay, say so, and offer the builder beside them. **B.** They go, and a link to the builder takes their place | **A**: quick help for one goal stays | Waiting for the product owner |
+| D-113-1 | How much of this to build? | **A.** All, in three building phases, repairs first. **B.** Only phase 2 (nothing lost, nothing silent) | **A** | **A** (recommended; chosen by the product owner) |
+| D-113-2 | How long is an unfinished plan kept? | **A.** 90 days after the last change, with the day shown. **B.** 14 days as today, with the day shown | **A**: 90 days is the span Streamline already uses, and covers holidays and illness. If less stored text is wanted, B is enough, as long as the day is shown | **A** (recommended; chosen by the product owner) |
+| D-113-3 | What is the AI helper called? | **A.** "Assistant" everywhere. **B.** "Dream Coach" everywhere. **C.** Two names, as today | **A**: V83 and V84 already moved to it, and it cannot be taken for the human coach | **A** (recommended; chosen by the product owner) |
+| D-113-4 | May Streamline ask AI by itself? | **A.** Only on a press; saved suggestions still show at once. This changes D-30-5. **B.** As today, but the page says that it uses a request | **A**: the person decides what the day's requests are for | **A** (recommended; chosen by the product owner) |
+| D-113-5 | What happens to the AI cards that save straight into the plan? | **A.** They stay, say so, and offer the builder beside them. **B.** They go, and a link to the builder takes their place | **A**: quick help for one goal stays | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
-The requirements are written for option A of every decision.
+The requirements are written for option A of every decision, which the product owner chose on 25 Dec 2026.
 
 ### 6.1 WP1 Nothing begun is lost
 
@@ -363,7 +363,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Decide | D-113-1 to D-113-5; count the deleted drafts in the server's log | – |
+| 1 Decide | D-113-1 to D-113-5: answered, option A. Still to do: count the deleted drafts in the server's log | – |
 | 2 Nothing lost, nothing silent | FR-113-01 to FR-113-04, FR-113-08 to FR-113-10, and FR-113-22 to FR-113-25 | Medium |
 | 3 Why there is no AI | WP2, and FR-113-19 to FR-113-21 | Medium |
 | 4 One name, calmer pages | FR-113-05 to FR-113-07, FR-113-16 to FR-113-18, FR-113-26 and FR-113-27 | Small |
@@ -419,7 +419,7 @@ others are open pull requests. They touch V113 here:
 
 | Risk | Mitigation |
 |---|---|
-| More private text is stored for longer | Only the owner can read a draft; the day is always shown; Discard stays one press away; D-113-2 has an option with 14 days |
+| More private text is stored for longer | Only the owner can read a draft; the day is always shown; Discard stays one press away |
 | An old draft no longer fits the plan | The builder already compares a draft with the plan when it opens; a test covers a draft of 80 days |
 | People miss the automatic suggestions in Streamline | The closed line offers them in words; saved suggestions still show at once |
 | A new name confuses people who know "Dream Coach" | The search still finds the old name, the address stays, and the CHANGELOG and User Guide say it |
@@ -433,7 +433,7 @@ others are open pull requests. They touch V113 here:
 
 | Role | Responsibility |
 |---|---|
-| Product owner | Answers D-113-1 to D-113-5; accepts each phase |
+| Product owner | Answered D-113-1 to D-113-5; approves building and accepts each phase |
 | Coach | Says whether people take "Ask the coach" for a message to them |
 | UAT testers | One person in the middle of a plan; one without AI consent; one who uses Streamline |
 | Khmer reviewer | Checks the new texts and the one name for the helper |
@@ -456,4 +456,4 @@ others are open pull requests. They touch V113 here:
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-113-1 to D-113-5: waiting | |
+| | Product owner | D-113-1 to D-113-5: option A; building not approved | 25 Dec 2026 |
