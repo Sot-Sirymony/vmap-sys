@@ -31,6 +31,7 @@ import { DataTable, type DataTableColumn } from '../components/common/DataTable'
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -51,8 +52,7 @@ import { currentLanguage, tr } from '../i18n/translate';
 import { draftOutreach } from '../api/aiDailyApi';
 import { PitchCoachCard } from '../components/ai/PitchCoachCard';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useFormDraft } from '../hooks/useFormDraft';
 
 /** The link parameters a new message may be filled from (AH-FR-36, V38.12). */
 const LINK_FILL: [string, MessageTextField][] = [
@@ -247,24 +247,14 @@ export function CommunicationBuilderPage() {
     }
   }
 
-  // V71 (FR-71-18): the message survives a reload in this tab, until saved or cancelled.
-  const messageDraft = useSessionDraft((createOpen || crud.editingId !== null) ? `message:${crud.editingId ?? 'new'}` : null,
-    form.values, (draft) => !draft.subject.trim() && !draft.request.trim() && !draft.messageBody.trim() && !draft.purpose.trim());
-
-  function restoreMessageDraft() {
-    const draft = messageDraft.restore();
-    if (!draft) return;
-    const fields = Object.keys(draft) as MessageTextField[];
-    // Subject and body last, so the restored text is kept as written.
-    [...fields.filter((field) => field !== 'subject' && field !== 'messageBody'), 'subject' as const, 'messageBody' as const]
-      .forEach((field) => form.set(field)(draft[field] ?? ''));
-  }
+  const draft = useFormDraft({
+    name: 'message', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const success = await crud.save(form.toRequest());
     if (success) {
-      messageDraft.clear();
       setDueReload((count) => count + 1);
     }
     if (success && returnToObstacle) {
@@ -288,7 +278,6 @@ export function CommunicationBuilderPage() {
   }
 
   function cancelEdit() {
-    messageDraft.clear();
     crud.cancelEdit();
     form.reset();
     setReturnToObstacle(null);
@@ -390,20 +379,20 @@ export function CommunicationBuilderPage() {
   const progressText = linkedTask ? progressLine(linkedTask.title, linkedTask.progressPercent)
     : progressLine(linkedGoal?.title, linkedGoal?.progressPercent);
 
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
+
   return (
     // V15 (AH-FR-01): the page assistant on the Communication page.
     <PageAssistantProvider page="COMMUNICATION" form={formSource} current={formTopic}>
     <PageSection
-      title={tr('Communication')}
+      title={tr('Requests')}
       subtitle={tr('Prepare support requests and follow-up messages.')}
-      // V98 (FR-98-05): Get help and Follow-ups due sit in the heading, as on Obstacles.
-      actions={(
-        <>
-          <JourneyActions token={token} reloadKey={dueReload} />
-          <PageHelpButton />
-          <Button type="button" onClick={openWriting}>{tr('Write a message')}</Button>
-        </>
-      )}
+      // V98 (FR-98-05, FR-98-26): Get help and Follow-ups due sit in the heading; on a phone the button is the +.
+      phoneCompact
+      createAction={{ label: tr('Write a message'), onClick: openWriting }}
+      titleActions={<PageHelpButton />}
+      actions={<JourneyActions token={token} reloadKey={dueReload} />}
     >
       <CrudModalForm
         creating={createOpen}
@@ -416,8 +405,8 @@ export function CommunicationBuilderPage() {
         form={crud.form}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
-        {messageDraft.offer && <DraftRestoreBar onRestore={restoreMessageDraft} onDiscard={messageDraft.discard} />}
         <MessageFormFields
           key={crud.editingId ?? 'new'}
           form={form} token={token} editingId={crud.editingId} partners={partners} dreams={dreams} goals={goals} tasks={tasks}
@@ -436,7 +425,7 @@ export function CommunicationBuilderPage() {
           )}
         />
       </CrudModalForm>
-      <Tabs value={tab} onChange={(_event, next: 'messages' | 'follow-ups') => setTab(next)} aria-label={tr('Communication views')} sx={{ mb: 2 }}>
+      <Tabs value={tab} onChange={(_event, next: 'messages' | 'follow-ups') => setTab(next)} aria-label={tr('Requests')} sx={{ mb: 2 }}>
         <Tab value="messages" label={tr('Messages')} />
         <Tab value="follow-ups" label={tr('Follow-ups due')} />
       </Tabs>
@@ -449,7 +438,7 @@ export function CommunicationBuilderPage() {
       <>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel="messages" results={crud.loading ? undefined : totalRows}
+      <ListToolbar list={list} entityLabel="messages" results={crud.loading ? undefined : totalRows} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'partnerId', label: tr('Partner'), kind: 'choice', options: optionsFromEntities(partners, (partner) => partner.name) },
@@ -462,7 +451,7 @@ export function CommunicationBuilderPage() {
           </>
         )}
       />
-      {viewMode === 'board' && (
+      {viewMode === 'board' && !nothingYet && (
         // Messages are server-paged, so the board shows the currently loaded page.
         <StatusBoard
           boardKey="messages"
@@ -484,7 +473,7 @@ export function CommunicationBuilderPage() {
           cardActions={renderMessageActions}
         />
       )}
-      {viewMode === 'list' && (
+      {(viewMode === 'list' || nothingYet) && (
       <Card>
         <CardContent>
         <DataTable
@@ -496,18 +485,13 @@ export function CommunicationBuilderPage() {
           rowClassName={(message) => (message.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per message on a phone.
           mobileCard={(message) => (
-            <div className="support-card">
-              <div className="support-card__head">
-                <button type="button" className="link-button support-card__title" onClick={() => openInDrawer(message)}>{subjectOf(message)}</button>
-                <StatusBadge status={message.status} />
-              </div>
-              <p className="support-card__story">
-                {tr('To {name}', { name: partnerName(message) })}
-                {message.followUpDate ? ` · ${tr('Follow up {date}', { date: showDay(message.followUpDate) })}` : ''}
-              </p>
+            // V98 (FR-98-27): the phone card of V86.
+            <PhoneCard title={subjectOf(message)} onOpen={() => openInDrawer(message)} menu={renderMessageActions(message)}
+              status={<StatusBadge status={message.status} />}
+              meta={message.followUpDate && tr('Follow up {date}', { date: showDay(message.followUpDate) })}
+              path={tr('To {name}', { name: partnerName(message) })}>
               {message.action && <div className="support-card__next"><HelperActionSummary action={message.action} /></div>}
-              <div className="support-card__actions">{renderMessageActions(message)}</div>
-            </div>
+            </PhoneCard>
           )}
           address={list.table}
           serverPaging={{

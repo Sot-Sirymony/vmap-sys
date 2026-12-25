@@ -4509,16 +4509,58 @@ button:focus-visible,
   color: var(--accent-foreground);
 }
 
+@media (max-width: 599.95px) {
+  .palette-item {
+    min-height: 44px;
+  }
+}
+
+/* V98 (FR-98-20): one heading for each kind of result. */
+.palette-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .palette-group {
-  flex-shrink: 0;
-  width: 64px;
+  display: block;
+  padding: 8px 10px 4px;
   font-size: var(--font-caption);
   font-weight: 600;
   color: var(--text-soft);
 }
 
+.palette-status {
+  margin: 0;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.palette-code,
+.palette-hint {
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.palette-code {
+  flex-shrink: 0;
+}
+
+/* Where a record belongs: it gives way before the title does. */
+.palette-hint {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-item--all .palette-label {
+  color: var(--primary);
+}
+
 /* The soft grey fails contrast on the active row's accent wash. */
-.palette-item--active .palette-group {
+.palette-item--active :is(.palette-code, .palette-hint, .palette-label) {
   color: inherit;
 }
 
@@ -4614,6 +4656,14 @@ button:focus-visible,
 
   .wide-title-table .data-table .date-col {
     white-space: nowrap;
+  }
+
+  /* V96 (BO-96): the V100 status button must not widen these tables, so its arrow sits in the
+     cell's own padding. */
+  .wide-title-table .data-table .status-menu-button {
+    gap: 0;
+    padding-inline: 0;
+    margin-inline: -4px;
   }
 
   /* V97 (D-97-3): Obstacles has more columns with sentences, so its title shares the free space. */
@@ -5117,6 +5167,8 @@ button:focus-visible,
 
 /* Timeline row actions (add, edit, archive, restore). */
 .vm-timeline__menu {
+  min-width: 24px;
+  min-height: 24px;
   opacity: 0.6;
 }
 
@@ -6537,6 +6589,31 @@ h4 {
   border-radius: var(--radius-sm);
 }
 
+/* V98 (FR-98-30, S-5): a link or a text button in a table takes a press of at least 24 px. The extra
+   space lies outside the line, so rows stay as high as they were. */
+td a[href]:not(.MuiButtonBase-root),
+td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
+  padding-block: 4px;
+}
+
+td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
+  margin-block: -4px;
+}
+
+/* V98 (FR-98-29): the Timeline on a phone, large enough to touch. */
+@media (max-width: 599.95px) {
+  .vision-map-tabs a {
+    min-height: 44px;
+  }
+
+  .vm-timeline__menu,
+  .filter-panel .MuiAutocomplete-popupIndicator,
+  .filter-panel .MuiAutocomplete-clearIndicator {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 .row-title-link {
   font-weight: 500;
   color: var(--foreground);
@@ -7078,6 +7155,33 @@ body:has(.dream-coach-fab) .page-shell {
   body:has(.dream-coach-fab) .page-shell {
     padding-bottom: 160px;
   }
+}
+
+/* V99 (FR-99-26, S-1): the assistant's round button has its own column beside
+   Build my plan, so it never lies on Next. On a phone it is in the top bar. */
+@media (min-width: 600px) {
+  body:has(.dream-coach-fab) .plan-builder-body {
+    padding-right: 72px;
+  }
+}
+
+/* V99 (FR-99-12, FR-99-14): the welcome and Your first plan on Today. */
+.first-plan-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 24px;
+  font-size: var(--font-body);
+  list-style: decimal;
+}
+
+.first-plan-steps--ticks {
+  padding-left: 0;
+  list-style: none;
+}
+
+.first-plan-done {
+  color: var(--hint);
 }
 
 /* V80 (FR-80-01): one line to add an obstacle, above the list. */
@@ -8928,4 +9032,14 @@ html[lang='km'] .next-row-title {
 
 .map-help {
   scroll-margin-top: 120px;
+}
+
+/* V76 (FR-76-48): the older answer is greyed while the plan is checked again. Colour is taken
+   away instead of fading, so the text keeps a readable contrast (WCAG 1.4.3). */
+.plan-check-stale {
+  filter: grayscale(1);
+}
+
+.plan-check-stale .MuiTypography-root {
+  color: var(--muted-foreground);
 }

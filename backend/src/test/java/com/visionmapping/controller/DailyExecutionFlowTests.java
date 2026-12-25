@@ -96,7 +96,8 @@ class DailyExecutionFlowTests {
                 .andExpect(jsonPath("$.items[1].overdue").value(true))
                 .andExpect(jsonPath("$.items[2].title").value("Due today"))
                 .andExpect(jsonPath("$.items[2].overdue").value(false))
-                .andExpect(jsonPath("$.weeklyReviewDue").value(true));
+                // V99 (D-99-5): the first dream was saved today, so there is nothing to look back at yet.
+                .andExpect(jsonPath("$.weeklyReviewDue").value(false));
 
         mockMvc.perform(get("/api/daily-plan").param("date", TODAY.toString()).header("Authorization", "Bearer " + stranger))
                 .andExpect(status().isOk())
@@ -106,6 +107,7 @@ class DailyExecutionFlowTests {
     @Test
     void weeklyReviewStopsBeingDueOnceOneIsRecentlySaved() throws Exception {
         String token = registerAndToken("weekly");
+        dream(token, "Why it matters");
         send(post("/api/reviews"), token, Map.of("reviewType", "WEEKLY", "reviewDate", TODAY.atTime(9, 0).toString(), "summary", "Good week"))
                 .andExpect(status().isCreated());
 
@@ -113,6 +115,34 @@ class DailyExecutionFlowTests {
                 .andExpect(jsonPath("$.weeklyReviewDue").value(false));
         mockMvc.perform(get("/api/daily-plan").param("date", TODAY.plusDays(7).toString()).header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.weeklyReviewDue").value(true));
+    }
+
+    /** V99 (D-99-5, AC-99-11, BR-99-3): Today and the sidebar follow one rule. */
+    @Test
+    void theFirstWeeklyReviewIsDueSevenDaysAfterTheFirstDream() throws Exception {
+        String token = registerAndToken("first-weekly");
+        weeklyReviewDue(token, TODAY, false);
+        weeklyReviewDue(token, TODAY.plusDays(30), false);
+
+        long first = dream(token, "Why it matters");
+        weeklyReviewDue(token, TODAY.plusDays(6), false);
+        weeklyReviewDue(token, TODAY.plusDays(7), true);
+
+        // A person who already has a plan and never reviewed it: due, as before. A newer dream changes nothing.
+        jdbcTemplate.update("update dreams set created_at = created_at - interval '40' day where id = ?", first);
+        dream(token, "A second one");
+        weeklyReviewDue(token, TODAY, true);
+        mockMvc.perform(get("/api/v1/nav/attention").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.weeklyReviewDue").value(true));
+        // The first dream still counts when it is archived.
+        jdbcTemplate.update("update dreams set archived = true where id = ?", first);
+        weeklyReviewDue(token, TODAY, true);
+    }
+
+    private void weeklyReviewDue(String token, LocalDate date, boolean due) throws Exception {
+        mockMvc.perform(get("/api/daily-plan").param("date", date.toString()).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeklyReviewDue").value(due));
     }
 
     @Test
