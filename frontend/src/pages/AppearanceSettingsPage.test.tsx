@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { backgroundTones } from '../theme';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../api/preferencesApi', () => ({
@@ -17,13 +18,20 @@ vi.mock('../context/AuthContext', () => ({
 const { ThemeModeProvider } = await import('../context/ThemeModeContext');
 const { AppearanceSettingsPage } = await import('./AppearanceSettingsPage');
 
-function renderPage() {
+/** V105: one topic is open at a time, named by the address. */
+function renderPage(topic = 'reading') {
   return render(
-    <ThemeModeProvider>
-      <AppearanceSettingsPage />
-    </ThemeModeProvider>,
+    <MemoryRouter initialEntries={[`/settings/appearance#${topic}`]}>
+      <ThemeModeProvider>
+        <AppearanceSettingsPage />
+      </ThemeModeProvider>
+    </MemoryRouter>,
   );
 }
+
+/** Opens another topic from the list, as a person does. */
+const openTopic = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+  user.click(screen.getByRole('link', { name: new RegExp(`^${name}`) }));
 
 describe('AppearanceSettingsPage (FR-39.5)', () => {
   beforeEach(() => {
@@ -41,14 +49,18 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     expect(headings[0]).toHaveTextContent('Appearance');
   });
 
-  it('offers every preset and all twenty-three accents', () => {
-    renderPage();
+  it('offers every preset and all twenty-three accents', async () => {
+    const user = userEvent.setup();
+    renderPage('theme');
 
     expect(screen.getByText('Fluent System')).toBeInTheDocument();
     expect(screen.getByText('Midnight')).toBeInTheDocument();
     expect(screen.getByText('Ocean')).toBeInTheDocument();
     expect(screen.getByText('Stitch')).toBeInTheDocument();
-    // The accents are swatches, so they're found by their accessible names.
+    await openTopic(user, 'Colours');
+    // The accents are swatches, so they're found by their accessible names. FR-105-24: a first row, then all.
+    expect(screen.getAllByRole('button', { name: /^\w+ accent$/ })).toHaveLength(8);
+    await user.click(screen.getAllByRole('button', { name: 'Show all' })[0]);
     expect(screen.getAllByRole('button', { name: /^\w+ accent$/ })).toHaveLength(23);
     expect(screen.getByRole('button', { name: 'Vermilion accent' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Violet accent' })).toBeInTheDocument();
@@ -60,7 +72,7 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
    */
   it('offers the four interface styles as a radio group and applies the one picked', async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage('style');
 
     const group = screen.getByRole('radiogroup', { name: 'Interface style' });
     expect(group).toBeInTheDocument();
@@ -90,17 +102,18 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: /^Tracker/ })).toHaveAttribute('aria-checked', 'true');
     expect(document.documentElement.dataset.style).toBe('tracker');
+    await openTopic(user, 'Font');
     expect(screen.getByTestId('tracker-font-hint')).toBeInTheDocument();
   });
 
   it('says why Liquid Glass is solid under High contrast (ISC-03)', async () => {
     localStorage.setItem('vms-theme-settings', JSON.stringify({ interfaceStyle: 'glass', highContrast: true }));
-    renderPage();
+    renderPage('style');
     expect(await screen.findByTestId('glass-fallback-note')).toHaveTextContent('High contrast is on, so panels stay solid.');
   });
 
   it('shows the live preview with real badge components', () => {
-    renderPage();
+    renderPage('reading');
 
     expect(screen.getByText('Preview')).toBeInTheDocument();
     // These are rendered by StatusBadge/PriorityBadge, so the preview cannot
@@ -112,7 +125,7 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
 
   it('applies a preset and reflects it back as selected', async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage('theme');
 
     await user.click(screen.getByText('Midnight'));
 
@@ -132,15 +145,19 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
   /** FR-39.1: adjusting one control must stop claiming to be the preset. */
   it('explains the Custom state when settings match no preset', async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage('colours');
 
+    await user.click(screen.getAllByRole('button', { name: 'Show all' })[0]);
     await user.click(screen.getByRole('button', { name: 'Pink accent' }));
+    await openTopic(user, 'Theme and mode');
 
     expect(await screen.findByText(/don't match a preset/i)).toBeInTheDocument();
   });
 
-  it('offers the sixteen background tones', () => {
-    renderPage();
+  it('offers the sixteen background tones', async () => {
+    const user = userEvent.setup();
+    renderPage('colours');
+    await user.click(screen.getAllByRole('button', { name: 'Show all' })[1]);
 
     expect(backgroundTones).toHaveLength(16);
     backgroundTones.forEach((tone) => {
@@ -152,7 +169,8 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
 
   it('applies a background tone', async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage('colours');
+    await user.click(screen.getAllByRole('button', { name: 'Show all' })[1]);
 
     await user.click(screen.getByRole('button', { name: /^Warm/ }));
 
@@ -169,6 +187,8 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     renderPage();
 
     await user.click(screen.getByRole('switch', { name: /high contrast/i }));
+    await openTopic(user, 'Colours');
+    await user.click(screen.getAllByRole('button', { name: 'Show all' })[1]);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /^Warm/ })).toBeDisabled();
@@ -176,15 +196,20 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     expect(screen.getByText(/unavailable while high contrast is on/i)).toBeInTheDocument();
   });
 
-  it('resets back to the defaults', async () => {
+  it('resets back to the defaults, and Undo brings every choice back (AC-105-15)', async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage('colours');
+    await user.click(screen.getAllByRole('button', { name: 'Show all' })[0]);
 
-    await user.click(screen.getByRole('button', { name: 'Brass accent' }));
+    await user.click(screen.getByRole('button', { name: 'Violet accent' }));
     await user.click(screen.getByRole('button', { name: /reset to defaults/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Blue accent' })).toHaveAttribute('aria-pressed', 'true');
+    });
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Violet accent' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
 });
