@@ -223,8 +223,8 @@
             },
             "priority" : {
               "description" : "Default Medium.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "start_date" : {
               "type" : "string",
@@ -269,8 +269,6 @@
               "description" : "Goal code such as G-003, or its id."
             },
             "steps" : {
-              "minItems" : 1,
-              "maxItems" : 20,
               "items" : {
                 "type" : "object",
                 "properties" : {
@@ -294,8 +292,10 @@
                 "required" : [ "title" ],
                 "additionalProperties" : false
               },
-              "description" : "The steps in order.",
-              "type" : "array"
+              "maxItems" : 20,
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "The steps in order."
             },
             "request_id" : {
               "type" : "string",
@@ -329,8 +329,8 @@
             },
             "energy" : {
               "description" : "Optional energy demand, counted in the dashboard's Energy budget.",
-              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
             },
             "next_action" : {
               "type" : "string",
@@ -342,8 +342,8 @@
             },
             "priority" : {
               "description" : "Default Medium.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "start_date" : {
               "type" : "string",
@@ -397,8 +397,8 @@
             },
             "energy" : {
               "description" : "Energy demand, counted in the dashboard's Energy budget.",
-              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
             },
             "estimated_hours" : {
               "type" : "number",
@@ -418,8 +418,8 @@
             },
             "priority" : {
               "description" : "New priority.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "progress" : {
               "type" : "number",
@@ -431,8 +431,8 @@
             },
             "status" : {
               "description" : "New status.",
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "task" : {
               "type" : "string",
@@ -466,8 +466,8 @@
           "properties" : {
             "status" : {
               "description" : "New status.",
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "step" : {
               "type" : "string",
@@ -501,8 +501,8 @@
             },
             "severity" : {
               "description" : "Default Medium.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "solution" : {
               "type" : "string",
@@ -522,8 +522,8 @@
             },
             "type" : {
               "description" : "What is missing.",
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "request_id" : {
               "type" : "string",
@@ -548,13 +548,13 @@
           "type" : "object",
           "properties" : {
             "items" : {
-              "minItems" : 1,
-              "maxItems" : 3,
               "items" : {
                 "type" : "string"
               },
-              "description" : "Step or task codes, such as T-004 or S-007.",
-              "type" : "array"
+              "maxItems" : 3,
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "Step or task codes, such as T-004 or S-007."
             },
             "request_id" : {
               "type" : "string",
@@ -588,8 +588,8 @@
             },
             "priority" : {
               "description" : "Default Medium.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "request_id" : {
               "type" : "string",
@@ -631,13 +631,13 @@
             },
             "priority" : {
               "description" : "New priority.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "status" : {
               "description" : "New status. To archive, use archive_item.",
-              "enum" : [ "ACTIVE", "PAUSED", "COMPLETED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "ACTIVE", "PAUSED", "COMPLETED" ]
             },
             "vision_statement" : {
               "type" : "string",
@@ -671,13 +671,13 @@
             },
             "dream_type" : {
               "description" : "Default LONG_TERM.",
-              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ]
             },
             "priority" : {
               "description" : "How important.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "start_date" : {
               "type" : "string",
@@ -685,8 +685,8 @@
             },
             "status" : {
               "description" : "Default ACTIVE.",
-              "enum" : [ "IDEA", "ACTIVE", "PAUSED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED" ]
             },
             "success_definition" : {
               "type" : "string",
@@ -744,8 +744,8 @@
             },
             "dream_type" : {
               "description" : "New type.",
-              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ]
             },
             "letter_rank" : {
               "type" : "string",
@@ -761,13 +761,13 @@
             },
             "priority" : {
               "description" : "New priority.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "schedule_mode" : {
               "description" : "How dates are planned.",
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ]
             },
             "start_date" : {
               "type" : "string",
@@ -775,8 +775,8 @@
             },
             "status" : {
               "description" : "New status. To archive, use archive_item.",
-              "enum" : [ "IDEA", "ACTIVE", "PAUSED", "COMPLETED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED", "COMPLETED" ]
             },
             "success_definition" : {
               "type" : "string",
@@ -834,13 +834,13 @@
             },
             "priority" : {
               "description" : "New priority.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "schedule_mode" : {
               "description" : "How dates are planned.",
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ]
             },
             "start_date" : {
               "type" : "string",
@@ -848,8 +848,8 @@
             },
             "status" : {
               "description" : "New status.",
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "success_criteria" : {
               "type" : "string",
@@ -887,8 +887,8 @@
           "properties" : {
             "active_path" : {
               "description" : "The path in use: MAIN or BACKUP.",
-              "enum" : [ "MAIN", "BACKUP" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "MAIN", "BACKUP" ]
             },
             "backup_path" : {
               "type" : "string",
@@ -912,8 +912,8 @@
             },
             "priority" : {
               "description" : "New priority.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "sequence_number" : {
               "type" : "integer",
@@ -925,8 +925,8 @@
             },
             "status" : {
               "description" : "New status.",
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "step" : {
               "type" : "string",
@@ -1001,13 +1001,13 @@
           "type" : "object",
           "properties" : {
             "items" : {
-              "minItems" : 1,
-              "maxItems" : 1000,
               "items" : {
                 "type" : "string"
               },
-              "description" : "Every child code, in the new order.",
-              "type" : "array"
+              "maxItems" : 1000,
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "Every child code, in the new order."
             },
             "parent" : {
               "type" : "string",
@@ -1066,8 +1066,6 @@
           "type" : "object",
           "properties" : {
             "changes" : {
-              "minItems" : 1,
-              "maxItems" : 200,
               "items" : {
                 "type" : "object",
                 "properties" : {
@@ -1097,8 +1095,8 @@
                   },
                   "energy" : {
                     "description" : "Energy demand of a task, counted in the dashboard's Energy budget.",
-                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
-                    "type" : "string"
+                    "type" : "string",
+                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
                   },
                   "item" : {
                     "type" : "string",
@@ -1110,8 +1108,8 @@
                   },
                   "priority" : {
                     "description" : "New priority.",
-                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-                    "type" : "string"
+                    "type" : "string",
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
                   },
                   "ref" : {
                     "type" : "string",
@@ -1136,8 +1134,10 @@
                 },
                 "additionalProperties" : false
               },
-              "description" : "The changes, in order.",
-              "type" : "array"
+              "maxItems" : 200,
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "The changes, in order."
             }
           },
           "required" : [ "changes" ],
@@ -1231,8 +1231,8 @@
             },
             "severity" : {
               "description" : "How serious.",
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "solution" : {
               "type" : "string",
@@ -1240,8 +1240,8 @@
             },
             "status" : {
               "description" : "New status.",
-              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ]
             },
             "title" : {
               "type" : "string",
@@ -1249,8 +1249,8 @@
             },
             "type" : {
               "description" : "What is missing.",
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "request_id" : {
               "type" : "string",
@@ -1276,8 +1276,8 @@
           "properties" : {
             "category" : {
               "description" : "The kind of obstacle it helps with.",
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "details" : {
               "type" : "string",
@@ -1285,8 +1285,8 @@
             },
             "kind" : {
               "description" : "What it is.",
-              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ]
             },
             "link_url" : {
               "type" : "string",
@@ -1328,8 +1328,8 @@
           "properties" : {
             "category" : {
               "description" : "The kind of obstacle it helps with.",
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "details" : {
               "type" : "string",
@@ -1341,8 +1341,8 @@
             },
             "kind" : {
               "description" : "What it is.",
-              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ]
             },
             "link_url" : {
               "type" : "string",
@@ -1380,8 +1380,8 @@
           "properties" : {
             "help_status" : {
               "description" : "Default TO_ASK.",
-              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
             },
             "helper" : {
               "type" : "string",
@@ -1459,8 +1459,8 @@
             },
             "status" : {
               "description" : "Default TO_CONTACT.",
-              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ]
             },
             "strength" : {
               "type" : "string",
@@ -1468,8 +1468,8 @@
             },
             "support_type" : {
               "description" : "How they can help.",
-              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ]
             },
             "request_id" : {
               "type" : "string",
@@ -1535,8 +1535,8 @@
             },
             "status" : {
               "description" : "New status.",
-              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ]
             },
             "strength" : {
               "type" : "string",
@@ -1544,8 +1544,8 @@
             },
             "support_type" : {
               "description" : "How they can help.",
-              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ]
             },
             "request_id" : {
               "type" : "string",
@@ -1631,8 +1631,8 @@
             },
             "template" : {
               "description" : "standard (default), pitch or request.",
-              "enum" : [ "standard", "pitch", "request" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "standard", "pitch", "request" ]
             },
             "their_benefit" : {
               "type" : "string",
@@ -1730,8 +1730,8 @@
             },
             "status" : {
               "description" : "New status.",
-              "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ]
             },
             "subject" : {
               "type" : "string",
@@ -1819,8 +1819,8 @@
             },
             "review_type" : {
               "description" : "Which review.",
-              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ]
             },
             "summary" : {
               "type" : "string",
@@ -1882,8 +1882,8 @@
             },
             "review_type" : {
               "description" : "Which review.",
-              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ]
             },
             "summary" : {
               "type" : "string",
@@ -1959,8 +1959,8 @@
             },
             "kind" : {
               "description" : "Instead of a code: the kind of item, with id.",
-              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ]
             },
             "reason" : {
               "type" : "string",
@@ -2005,8 +2005,8 @@
             },
             "kind" : {
               "description" : "Instead of a code: the kind of item, with id.",
-              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ]
             },
             "record_kind" : {
               "type" : "string",
@@ -2076,8 +2076,6 @@
           "type" : "object",
           "properties" : {
             "changes" : {
-              "minItems" : 1,
-              "maxItems" : 200,
               "items" : {
                 "type" : "object",
                 "properties" : {
@@ -2107,8 +2105,8 @@
                   },
                   "energy" : {
                     "description" : "Energy demand of a task, counted in the dashboard's Energy budget.",
-                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
-                    "type" : "string"
+                    "type" : "string",
+                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
                   },
                   "input" : {
                     "type" : "object",
@@ -2124,8 +2122,8 @@
                   },
                   "priority" : {
                     "description" : "New priority.",
-                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
-                    "type" : "string"
+                    "type" : "string",
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
                   },
                   "ref" : {
                     "type" : "string",
@@ -2154,8 +2152,10 @@
                 },
                 "additionalProperties" : false
               },
-              "description" : "Each row is one change. A row is either a row of preview_plan_changes (item, or add_dream_to, add_goal_to, add_step_to, add_task_to or add_record), or {tool, input} with any tool that adds, changes, moves, archives or restores, such as add_vision_area, add_obstacle, add_helper, add_partner, draft_message or add_review. Give a new item a ref; later rows name it with new:<ref> wherever a code or id goes, such as add_goal_to new:d1 or obstacle_id new:o1.",
-              "type" : "array"
+              "maxItems" : 200,
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "Each row is one change. A row is either a row of preview_plan_changes (item, or add_dream_to, add_goal_to, add_step_to, add_task_to or add_record), or {tool, input} with any tool that adds, changes, moves, archives or restores, such as add_vision_area, add_obstacle, add_helper, add_partner, draft_message or add_review. Give a new item a ref; later rows name it with new:<ref> wherever a code or id goes, such as add_goal_to new:d1 or obstacle_id new:o1."
             },
             "request_id" : {
               "type" : "string",
@@ -2253,13 +2253,13 @@
               "description" : "Optional day, YYYY-MM-DD. Default today."
             },
             "items" : {
-              "minItems" : 1,
-              "maxItems" : 3,
               "items" : {
                 "type" : "string"
               },
-              "description" : "Step or task codes in order, such as T-004 or S-007.",
-              "type" : "array"
+              "maxItems" : 3,
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "Step or task codes in order, such as T-004 or S-007."
             },
             "request_id" : {
               "type" : "string",
@@ -2285,8 +2285,8 @@
           "properties" : {
             "applied" : {
               "description" : "Private reflection: did the user put today's lesson into practice?",
-              "enum" : [ "YES", "PARTLY", "NO" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "YES", "PARTLY", "NO" ]
             },
             "blocked" : {
               "type" : "string",
@@ -2618,8 +2618,8 @@
             },
             "view" : {
               "description" : "Which view.",
-              "enum" : [ "catch_up", "dashboard", "progress", "insights", "streamline_results", "management_report", "work_style", "partner_balance", "weekly_summary", "monthly_summary", "growth_dashboard", "plan_status", "profile_assessment", "chain_full_check", "chain_plans", "learning_journey", "next_module", "check_item", "support_match", "priorities", "changes_since", "calendar", "daily_routine", "growth_settings", "time_check" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "catch_up", "dashboard", "progress", "insights", "streamline_results", "management_report", "work_style", "partner_balance", "weekly_summary", "monthly_summary", "growth_dashboard", "plan_status", "profile_assessment", "chain_full_check", "chain_plans", "learning_journey", "next_module", "check_item", "support_match", "priorities", "changes_since", "calendar", "daily_routine", "growth_settings", "time_check" ]
             }
           },
           "required" : [ "view" ],
@@ -2648,8 +2648,8 @@
             },
             "format" : {
               "description" : "For a report: pdf (default) or excel. For account: csv (default) or pdf.",
-              "enum" : [ "pdf", "excel", "csv" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "pdf", "excel", "csv" ]
             },
             "from" : {
               "type" : "string",
@@ -2665,8 +2665,8 @@
             },
             "what" : {
               "description" : "Which file.",
-              "enum" : [ "workbook", "report", "calendar", "account" ],
-              "type" : "string"
+              "type" : "string",
+              "enum" : [ "workbook", "report", "calendar", "account" ]
             }
           },
           "required" : [ "what" ],

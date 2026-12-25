@@ -2272,6 +2272,7 @@ Hiding is not privacy: reports, the PDF, the Excel file and your account export 
 - **Late, blocked, at risk and off track** mean the same on the Dashboard and in the Management report. **What is this?** next to
   the figures gives each rule in one sentence.
 - **Blocked** counts blocked tasks, and steps with an open critical obstacle. Press it to see both, each with what holds it up.
-- **"All clear"** shows only while no goal is off track and no critical obstacle is open.
+- **"All clear"** shows only while no goal is off track and no critical obstacle is open, also not on something you hid. Hidden
+  items count here without their names: "1 more in hidden items".
 - **A wrong address** shows "This page does not exist" with **Go to Today** and **Search**.
 - **Dates** in lists show the year only when it is not the present one.
