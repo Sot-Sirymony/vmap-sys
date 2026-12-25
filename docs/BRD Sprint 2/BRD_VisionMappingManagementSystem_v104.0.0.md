@@ -22,7 +22,8 @@
 > The code statements were **rechecked at `656531a8`** (V98, V99, V100 and V101 merged): nothing changed between the two in
 > the coach and admin pages or in their services. The phone pages of V98 phase 4 are pages of the plan, not these. The
 > browser check was not repeated. V102.1 (the eye icon) was merged after that; its change to the coach's service was read at
-> `8be2bda3`: hidden dreams, goals, steps and tasks no longer reach the page of a participant.
+> `8be2bda3`: hidden dreams, goals, steps and tasks no longer reach the page of a participant. V102 phase 3 was merged last; what it changed on these pages was read at `b7f0d92b`:
+> "1 item" instead of "1 item(s)", and one short date form on Users.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v104.0.0 · **Status:** Draft for product owner review; decisions
 > D-104-1 to D-104-6 are open · **Date:** 24 Dec 2026
@@ -58,7 +59,7 @@
 
 **About the order of work.** V102 advised to write no further BRD before phase 2 of V100, V101 and V102 is in use. The
 product owner asked for this document anyway, and that is their decision. The state on `main` at `656531a8`: V97 to
-V101 are built, and phase 2 of V102; its phase 3 waits in pull request 88. V102.1 was merged after that check. Their acceptance tests are still to do, so the advice of V102 is not met yet. V104 does not ask to go ahead of that work, with one exception: its phase 2
+V101 are built, and phase 2 of V102. V102.1 and V102 phase 3 were merged after that check. Their acceptance tests are still to do, so the advice of V102 is not met yet. V104 does not ask to go ahead of that work, with one exception: its phase 2
 (wellbeing alerts and the coach's list) is worth building early, and shares almost no page with the open phases.
 
 ## 2. Project Background
@@ -79,7 +80,7 @@ Much of what a coach and an admin need is there, and V104 does not ask for it ag
 - `CoachPage.tsx` sorts by `daysInactive` alone. "At risk" means 7 or more quiet days. The other reasons (overdue work, steps
   that slip again, fewer finished items, a falling attitude when journals are shared) give a second chip, **Needs
   attention**. It changes neither the order nor the warning at the top.
-- The warning says "10 participant(s) **have done nothing** for 7 days or more." The server counts only changes to steps
+- The warning says "10 participants **have done nothing** for 7 days or more." The server counts only changes to steps
   and tasks, and attitude check-ins (`ActivityService.java`). Somebody who wrote dreams and goals all week can stand there
   as having done nothing. Somebody who joined 8 days ago and never started looks the same as somebody who stopped.
 - There is no search, although V70 aims at up to 40 participants for one coach (BO-10). With 24 the page is 3,377 px long.
@@ -146,7 +147,7 @@ More about the security log and small mistakes:
 | S-2 | A person can be found only by "Account number", which neither Users nor the panel of a person shows |
 | S-3 | The server can filter by dates (`from`, `to`), but the page does not offer it |
 | S-4 | In Khmer the page text, the filters and most names of events are in English |
-| S-5 | Dates have several forms: as the browser likes on Users and in the log, always American on Issue Reports, `2026-11-24` on Cohorts |
+| S-5 | Dates have several forms: as the browser likes in the log, the short form of V102 on Users, always American on Issue Reports, `2026-11-24` on Cohorts |
 | S-6 | The reason for resetting two-step sign-in may have 300 characters by the dialog on Users, but only 200 by the server |
 | S-7 | Growth metrics shows internal codes, and the same code for different figures: "BO-1 Habit" and "BO-1 Quick start" |
 | S-8 | "Load more" in the log is a solid blue button, although it is not the main action of the page |
@@ -393,7 +394,7 @@ The order of V102, section 9, stays in force for V98 to V102. V104 fits into it 
 
 | V104 | When | Why |
 |---|---|---|
-| Phase 2 | Can start now (V101 is merged), beside the other open phases; best after pull request 88, which touches the same `CoachRiskSignals.java` | Other pages than V98 to V102; the alerts should not wait |
+| Phase 2 | Can start now (V101 and V102 phase 3 are merged), beside the other open phases | Other pages than V98 to V102; the alerts should not wait |
 | FR-104-18, keeping a typed comment | With phase 2; V98 phase 3 is merged | It uses the drafts built there (`useFormDraft`) |
 | Phase 3 | After phase 2 | Smaller group of users |
 | Phase 4 | After phase 3; V98 phase 4 is merged | The same phone cards and toolbar |
