@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
-import { Outlet } from 'react-router';
+import { Suspense, useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import Box from '@mui/material/Box';
 import { Loading } from '../common/Loading';
 import { PageErrorBoundary } from '../common/PageErrorBoundary';
@@ -15,6 +15,7 @@ import { Sidebar } from './Sidebar';
 import { SidebarStateProvider } from './sidebar-context';
 import { CommandPaletteProvider } from './command-palette-context';
 import { BannerProvider, SystemBanner } from '../../context/BannerContext';
+import { useToast } from '../../context/ToastContext';
 import { NextActionPromptProvider } from '../../context/NextActionPromptContext';
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
 import { useNavAttentionLoader } from '../../hooks/useNavAttention';
@@ -36,6 +37,10 @@ function NavAttentionLoader() {
 
 export function AppLayout() {
   const { restoring } = useAuth();
+  const { pageChanged } = useToast();
+  const { pathname } = useLocation();
+  // V100 (D-100-5): Undo belongs to the page it was pressed on.
+  useEffect(pageChanged, [pageChanged, pathname]);
   return (
     <BannerProvider>
     <NextActionPromptProvider>
