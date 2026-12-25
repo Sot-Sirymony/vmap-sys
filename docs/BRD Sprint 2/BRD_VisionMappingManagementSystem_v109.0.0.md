@@ -15,10 +15,9 @@
 > journey: asking, the answer and following up. V109 therefore asks **only for what V106 leaves open**. Section 2.1
 > shows the line between them.
 >
-> **Checked against** `main` at `4f8e4c5f`, by **reading the code** of the browser and the server. Findings B-1, R-1 and
-> R-2, and the choices named in R-3, were also seen in small tests with made-up data, run at `0d5a7d3b` and then deleted;
-> the files concerned have not changed since. The app was **not** opened in a browser. Nothing was measured on a screen,
-> and no person was asked.
+> **Checked against** `main` at `656531a8`, by **reading the code** of the browser and the server. Findings B-1, R-1 and
+> R-2 were also seen in small tests with made-up data, run on this version (the number in R-1 at `0d5a7d3b`) and then
+> deleted. The app was **not** opened in a browser. Nothing was measured on a screen, and no person was asked.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v109.0.0 · **Status:** Draft. Decisions D-109-1 to D-109-5 are
 > **waiting for the product owner's answer**; building is not approved · **Date:** 25 Dec 2026
@@ -30,7 +29,7 @@
 | # | Problem found | What V109 does |
 |---|---|---|
 | P-1 | **The boards of People and Requests show only one page of the list, and no way to the rest.** With 37 people the board shows 10 cards. Nothing says that 27 are missing | The board shows all, with a number on each column |
-| P-2 | **Resources gives wrong numbers and dead ends.** "Knowledge (3)" can open an empty list that says "No helpers yet", because the 3 are people. Three filter choices can never find anything | Numbers and filters that match the list |
+| P-2 | **Resources gives wrong numbers and dead ends.** "Knowledge (3)" can open an empty list that says "No helpers yet", because the 3 are people. The filter then disappears with the list. Three filter choices can never find anything | Numbers and filters that match the list |
 | P-3 | **The page of a person does not answer "where do we stand?"** It never says which obstacles the person helps with. Messages come last and cannot be opened. To change the stage, one leaves the page | **Now** at the top, one history, and changes on the page itself |
 | P-4 | **The list of People does not say what someone helps with.** V80 asked for it (FR-80-11); it is not in the list. One cannot ask "who helps me with money?" | What each person helps with, in the list and as a filter |
 | P-5 | **The same thing has several names.** A person is a partner, a helper or "one of your people". The list shows 5 stages, the board and filters 8 statuses | One set of words, and the 5 stages everywhere |
@@ -53,10 +52,10 @@
 ### About writing a V109 now
 
 V102 advised writing no further BRD before phase 2 of V100, V101 and V102 is in use. The product owner asked for this one,
-so it is written. On 25 Dec 2026 V97, V100 and V101 are on `main` in full, with phase 2 of V98, V99 and V102. Phase 3 of
-V98, V99 and V102 is in open pull requests (90, 89 and 88); phase 4 of V98 and V102 is still to be built. The acceptance
-tests by people are still to do. **V109 should not jump the queue.** Only the patch for P-1 and P-2 is worth doing soon. The rest comes after the open phases of V98 to V102 and after
-V106, if that is approved (section 9).
+so it is written. On 25 Dec 2026 V97 to V101 are on `main` in full, with phase 2 of V102. Phase 3 of V102 is in an open
+pull request (88). Its phase 4 and V102.1 (show and hide) are still to be built. The acceptance tests by people are still
+to do. **V109 should not jump the queue.** Only the patch for P-1 and P-2 is worth doing soon. The rest comes after the
+open phases of V102 and after V106, if that is approved (section 9).
 
 ## 2. Project Background
 
@@ -93,9 +92,9 @@ In the data, a person who can help is a **partner** with a **helper** that stand
 
 | ID | Found | Where |
 |---|---|---|
-| B-1 | The board of People gets the rows of the open page of the list: 10. Buttons for the next page belong to the table and are not on the board. **Tried:** with 10 of 37 people loaded the board has 10 cards, no page buttons and no number 37 | `PartnersPage.tsx:64, 405-409`; the comment at 406 says so |
-| B-2 | Requests does the same with messages | `CommunicationBuilderPage.tsx:76, 465-469` |
-| B-3 | The status in the filter still works on all people, so a status can look empty on the board and full in the list | `PartnersPage.tsx:81-85` |
+| B-1 | The board of People gets the rows of the open page of the list: 10. Buttons for the next page belong to the table and are not on the board. **Tried:** with 10 of 37 people loaded the board has 10 cards, no page buttons and no number 37 | `PartnersPage.tsx:67, 414-418`; the comment at 415 says so |
+| B-2 | Requests does the same with messages | `CommunicationBuilderPage.tsx:76, 454-458` |
+| B-3 | The status in the filter still works on all people, so a status can look empty on the board and full in the list | `PartnersPage.tsx:84-88` |
 
 A person who moved from the list to the board on page 1 has no reason to think that people are missing.
 
@@ -103,10 +102,10 @@ A person who moved from the list to the board on page 1 has no reason to think t
 
 | ID | Found | Where |
 |---|---|---|
-| R-1 | The numbers in the filter **Helps with** count all helpers, people too. The list of Resources leaves people and organizations out. **Tried:** with three people under Knowledge the filter says "Knowledge (3)" and the list "0 results" | `HelperService.java:95-104`, `HelperRepository.java:53-58`; `HelpersPage.tsx:77, 147, 531-532` |
-| R-2 | The page then says **"No helpers yet"**, "Add your first helper", although the person has helpers. A chosen category does not count as a filter there | `HelpersPage.tsx:238, 491, 548-555` |
-| R-3 | The filter **Kind** offers Person and Organization, and **Partner** offers "Linked to a partner". Resources shows neither people nor organizations, so these three choices have nothing to find | `HelpersPage.tsx:147, 533-535` |
-| R-4 | Adding a person who exists already ends in "{name} is already one of your people." There is no way from there to that person | `AddWhoCanHelpDialog.tsx:52-56` |
+| R-1 | The numbers in the filter **Helps with** count all helpers, people too. The list of Resources leaves people and organizations out. **Tried:** with three people under Knowledge the filter says "Knowledge (3)" and the list "0 results" | `HelperService.java:95-104`, `HelperRepository.java:53-58`; `HelpersPage.tsx:80, 152, 536-537` |
+| R-2 | The page then says **"No helpers yet"**, "Add your first helper", although the person has helpers. A chosen category does not count as a filter there. Since V99 phase 3 an empty list also hides its toolbar. **Tried:** search, filters and **Clear all** are gone, so the category cannot be taken back on the page | `HelpersPage.tsx:243, 496, 532, 553-560`; `FilterPanel.tsx:46` |
+| R-3 | The filter **Kind** offers Person and Organization, and **Partner** offers "Linked to a partner". Resources shows neither people nor organizations, so these three choices have nothing to find | `HelpersPage.tsx:152, 538-540` |
+| R-4 | Adding a person who exists already ends in "{name} is already one of your people." There is no way from there to that person | `AddWhoCanHelpDialog.tsx:57-60` |
 
 ### 2.5 The page of a person
 
@@ -127,13 +126,13 @@ reader. The date of a stage change is in a third list.
 
 ### 2.6 Finding the right person
 
-- The columns of People are Name, Support, Stage, Help, Next action and Action (`PartnersPage.tsx:290-350`). **Help** says
+- The columns of People are Name, Support, Stage, Help, Next action and Action (`PartnersPage.tsx:308-350`). **Help** says
   "Asked on 14 Dec 2026", but not about what. FR-80-11 asked for "the obstacles they help with and their last request".
-- On a phone the card does not show Help at all (`PartnersPage.tsx:440-452`).
+- On a phone the card does not show Help at all (`PartnersPage.tsx:449-456`).
 - The filters are Dream, Status and Support type. There is none for the kind of obstacle, though each person has it
   through their helper, and Resources can filter by it.
 - **Ideal partner profiles** list what a step still needs. They are text only: no link to the step, and no button to add or
-  choose someone (`PartnersPage.tsx:480-506`).
+  choose someone (`PartnersPage.tsx:490-513`).
 - In the panel of a task, step or goal each obstacle links to the whole page Obstacles, not to that obstacle. The line
   shows how many helpers there are, but not who (`RecordDetail.tsx:799, 902-904`).
 - "Which message should I send first?" names up to five drafts as plain text. To open one, it must be looked for in the
@@ -145,9 +144,9 @@ reader. The date of a stage change is in a third list.
 |---|---|
 | Menu, tab, Add window | Who can help, People, Person |
 | Number, empty text, form, filters of the list under that tab | partners, "No partners yet", Add partner |
-| Obstacles, Resources, Requests | helper; "Messages start from a helper or partner" (`CommunicationBuilderPage.tsx:494`) |
+| Obstacles, Resources, Requests | helper; "Messages start from a helper or partner" (`CommunicationBuilderPage.tsx:483`) |
 
-V66 (D-66-5) shows five **stages** over eight stored statuses (`growthContent.ts:84-97`). The list and the page of a person
+V66 (D-66-5) shows five **stages** over eight stored statuses (`growthContent.ts:81-95`). The list and the page of a person
 follow it. The board, the filter, the form, the drawer and record pages show the eight statuses (`enumLabels.ts:95-104`).
 Someone who is "In talks" in the list may be under "Waiting" on the board, and "To contact" is "Identified" elsewhere.
 
@@ -187,13 +186,14 @@ should be tried by a few people, with one more: "Find out where you stand with t
 | Not here | Where |
 |---|---|
 | Asking, the answer, follow-ups, windows for asking, drafts of messages, chips above People | V106 (draft) |
-| Toolbar, filters in the address, drafts of forms, look and size of phone cards, page titles, search over everything | V98 |
-| Fields of the message form | V99 |
+| Toolbar, filters in the address, drafts of forms, look and size of phone cards, page titles, search over everything | V98 (built) |
+| Fields of the message form | V99 (built) |
 | A page that fails to load; status of tasks, steps and goals in lists, with Undo | V100 (built) |
 | Browser names, keyboard focus after a change of page | V101 (built) |
 | Archive and restore of the plan and of partners; "(s)" in texts; date style | V102 |
 | Changing the stage inside the table, and for several people at once | V103 (draft) |
-| Reviews, Insights, reports, Import / Export | V110 |
+| Reviews, Insights, reports, sharing, Import / Export | V108, V110 (drafts) |
+| One look on every page, Appearance and Account | V105 (draft) |
 | Joining partner and helper into one record in the database | Not planned: much change, little to see |
 
 ### Project Deliverables
@@ -215,8 +215,8 @@ DL-109-5 is made when the phases are built. This document changes no other file.
 - **Assumption:** most people keep fewer than 200 people and 200 open messages. How many there are today is not known.
 - **Assumption:** the page of a person is opened to see where things stand, more often than to read the profile. V106
   thinks that the page is visited rarely. Neither is measured; the usability test should show it.
-- V103, V104, V106, V107 and V110 are drafts in open pull requests on 25 Dec 2026. No V105 or V108 was found. V109 needs
-  none of them, and nothing here counts on their being approved.
+- V103 to V108 and V110 are drafts in open pull requests on 25 Dec 2026. V109 needs none of them, and nothing here counts
+  on their being approved.
 
 ### Constraints
 
@@ -250,7 +250,7 @@ change.
 | FR-109-01 | The boards of People and Requests show **all** records that match search and filters, up to 200, whatever page of the list was open (D-109-3). |
 | FR-109-02 | Each column of these boards shows its number. With more than 200 records a line says "Showing 200 of 240. Filter to see the rest." |
 | FR-109-03 | The numbers in **Helps with** on Resources count what this list can show: resources, not people or organizations. |
-| FR-109-04 | A category without resources says so: "No resources for Money yet." If people help with it, it adds a link: "2 people help with this". **Add** starts with that category chosen. |
+| FR-109-04 | A category without resources says so: "No resources for Money yet." If people help with it, it adds a link: "2 people help with this". **Add** starts with that category chosen. Search and filters stay in view, with **Clear all**. |
 | FR-109-05 | "No resources yet" with "Add your first resource" shows only when there are none at all. |
 | FR-109-06 | Filter choices that can never match go from Resources: the kinds Person and Organization, and the filter Partner. On the list of the helpers of one obstacle, which holds people too, they stay. |
 
@@ -359,7 +359,7 @@ Names and texts are made up.
 | Agreed | Agreed, **Active**, **Completed** | Agreed |
 | Declined | Declined | Declined |
 
-This is the table of V66, as it stands in `growthContent.ts:84-97`. The right column is new.
+This is the table of V66, as it stands in `growthContent.ts:81-95`. The right column is new.
 
 ## 8. User Acceptance Criteria
 
@@ -367,7 +367,7 @@ This is the table of V66, as it stands in `growthContent.ts:84-97`. The right co
 |---|---|---|
 | AC-109-01 | With 37 people, the board of People shows 37 cards and a number on each column. The same holds for 37 messages. | FR-109-01, 02 |
 | AC-109-02 | With 240 people the board says that it shows 200 of 240. | FR-109-02 |
-| AC-109-03 | Three people and no resource help with Knowledge: Resources shows "Knowledge (0)", says that there are no resources for it, and leads to the three people. | FR-109-03, 04 |
+| AC-109-03 | Three people and no resource help with Knowledge: Resources shows "Knowledge (0)", says that there are no resources for it, and leads to the three people. **Clear all** brings the full list back. | FR-109-03, 04 |
 | AC-109-04 | "Add your first resource" shows only in an account without resources. | FR-109-05 |
 | AC-109-05 | Each choice in the filters of Resources can find a resource of that sort. The helpers of one obstacle can still be filtered by Person. | FR-109-06 |
 | AC-109-06 | I open the page of a person and see, before anything else, what they help me with and how far it is. | FR-109-07, 08 |
@@ -407,17 +407,16 @@ Each phase is one pull request and ends with a stop for the product owner.
 The patch follows D-109-3 A. If the product owner prefers B, the board gets page buttons instead; FR-109-03 to FR-109-06
 do not depend on any decision.
 
-### Order with V98 to V110
+### Order with V102 to V110
 
 | Order | Build | Why |
 |---|---|---|
 | 1 | The patch of V109, together with the patch of V106 for the board of Requests, if approved | Both correct wrong or lost information, partly in the same file |
-| 2 | V98 phase 3, V99 phase 3, V102 phase 3 | Already in review. V109 uses the drafts of V98; V102 changes texts and dates on the same pages |
-| 3 | V102 phase 4 and V98 phase 4, and a short round of acceptance tests | Approved; V98 phase 4 changes the phone cards and names of the same pages |
-| 4 | V106, if approved | It decides what "a request that waits" is; the page of a person shows it |
-| 5 | V109 phase 2, then 3, then 4 | On top of the rules of V106 and the phone cards of V98 |
+| 2 | V102 phases 3 and 4, V102.1, and a short round of acceptance tests | Approved. V102 phase 3 changes texts and dates on the same pages |
+| 3 | V106, if approved | It decides what "a request that waits" is; the page of a person shows it |
+| 4 | V109 phase 2, then 3, then 4 | On top of the rules of V106, and of the drafts and phone cards that V98 brought |
 
-If V106 is rejected, V109 phases 2 to 4 can follow step 3. Undo for a stage can follow the pattern that V100 phase 4
+If V106 is rejected, V109 phases 2 to 4 can follow step 2. Undo for a stage can follow the pattern that V100 phase 4
 brought (`utils/statusChange.ts`). If V103 is approved, FR-109-14 and FR-103-22 should use one
 control for the stage. The order between V103 and V110 as a whole is for the product owner to decide.
 
@@ -454,7 +453,7 @@ control for the stage. The order between V103 and V110 as a whole is for the pro
 | A number falls after the patch, and people think that resources are lost | The CHANGELOG explains it; the text names the people who help with the same thing |
 | Waiting, Active or Completed is lost behind the five stages | FR-109-27 with tests; the finer status shows beside the stage |
 | New words confuse people who learned "partner" | The menu says it since V80; the User Guide names both words once |
-| More draft documents than the team can build (five others are open) | V109 asks for a patch only, until the approved phases are done |
+| More draft documents than the team can build (seven others are open) | V109 asks for a patch only, until the approved phases are done |
 
 ## 11. Project Team
 
