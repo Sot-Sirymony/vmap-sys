@@ -12,3 +12,5 @@
 "V100 (BRD V100.0.0): an app people can rely on (docs/km-review-v100.csv).","A new version is ready","កំណែថ្មីរួចរាល់ហើយ","",""
 "V100 (BRD V100.0.0): an app people can rely on (docs/km-review-v100.csv).","Text you have not saved will be lost. Update now?","អត្ថបទដែលមិនទាន់រក្សាទុកនឹងបាត់បង់។ ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះឬ?","",""
 "V100 (BRD V100.0.0): an app people can rely on (docs/km-review-v100.csv).","The Khmer texts could not be loaded, so Vision Map opened in English.","មិនអាចផ្ទុកអត្ថបទខ្មែរបានទេ ដូច្នេះ Vision Map បានបើកជាភាសាអង់គ្លេស។","",""
+"V100 (BRD V100.0.0): an app people can rely on (docs/km-review-v100.csv).","""{title}"" is now {status}.","""{title}"" ឥឡូវជា {status}។","",""
+"V100 (BRD V100.0.0): an app people can rely on (docs/km-review-v100.csv).","""{title}"" was changed elsewhere, so nothing was undone.","""{title}"" ត្រូវបានផ្លាស់ប្តូរនៅកន្លែងផ្សេង ដូច្នេះមិនបានធ្វើអ្វីវិញទេ។","",""

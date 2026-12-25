@@ -2165,6 +2165,19 @@ then press **Update**.
 **In Khmer.** VMS loads the Khmer texts when you choose Khmer. If they cannot be loaded, VMS opens in English and tells you in Khmer.
 Press **ព្យាយាមម្តងទៀត** (Try again); your choice of language is kept.
 
+## Changing a status, and taking it back (V100)
+
+In the lists of tasks, steps and goals, press the status and choose the new one. This now works on a computer as on a phone. **Blocked**
+on a task asks what is blocking it.
+
+After each change of status a message says what changed and has **Undo**. It puts back the status, the progress and the reason for being
+blocked. It stays until you close it or go to another page. This works in the lists, on the boards, on the Dashboard, on Today, on the page
+of a task, step or goal, and in the Vision Map.
+
+- The row stays where it is until the list is loaded again, also when it no longer fits your filter.
+- If finishing a task also finished its step or goal, Undo opens those again.
+- If the item was changed somewhere else in the meantime, Undo changes nothing and tells you.
+
 ## Archive and restore (V102)
 
 **Archive** hides a record and everything under it. Nothing is deleted. **Undo** in the message, or **Restore** later, brings all

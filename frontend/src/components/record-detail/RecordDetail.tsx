@@ -39,21 +39,18 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
 import { Lozenge } from '../common/Lozenge';
-import { Field } from '../common/Field';
-import { FormError } from '../common/FormError';
-import { FormErrorScope } from '../common/formErrorScope';
-import { Modal } from '../common/Modal';
 import { OwnerInitials } from '../common/OwnerInitials';
 import { PriorityBadge } from '../common/PriorityBadge';
 import { ProgressBar } from '../common/ProgressBar';
 import { RecordCode } from '../common/RecordCode';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
-import { Textarea } from '../common/Textarea';
 import { InlineEditText } from './InlineEditText';
 import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
-import { useDialogAction } from '../../hooks/useDialogAction';
-import { askServer, fieldFailure } from '../../utils/formErrors';
+import { askServer } from '../../utils/formErrors';
+import { BlockerReasonDialog } from './BlockerReasonDialog';
+import { useStatusUndo } from '../../hooks/useStatusUndo';
+import type { StatusChange } from '../../utils/statusChange';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
 import { GetHelpDialog } from '../obstacles/GetHelpDialog';
@@ -149,6 +146,7 @@ export function RecordDetail({
   const archives = useArchive();
   const [archiveAsk, setArchiveAsk] = useState<string | null>(null);
   const { showToast } = useToast();
+  const offerUndo = useStatusUndo(token);
   const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
   const lozenges = styleTokens[settings.interfaceStyle][resolvedMode].statusShape === 'lozenge';
@@ -227,6 +225,12 @@ export function RecordDetail({
     }
   }
 
+  /** V100 (FR-100-20): after a change of status, the message has Undo. */
+  async function afterStatus(change: StatusChange) {
+    await afterSave();
+    offerUndo(tr('Status changed to {status}.', { status: workStatusLabels[change.after.status] }), change, () => void afterSave());
+  }
+
   async function saveTask(changes: Partial<TaskItem>) {
     if (!task) return;
     const next = { ...task, ...changes };
@@ -270,8 +274,8 @@ export function RecordDetail({
         }
         await saveTaskStatus(next);
       } else if (kind === 'step' && step) {
-        await updateStepStatus(token, step.id, next);
-        await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
+        const after = await updateStepStatus(token, step.id, next);
+        await afterStatus({ kind: 'STEP', before: step, after: { ...step, ...after, status: next }, parents: { goal } });
         if (next === 'COMPLETED') {
           nextActionPrompts.afterComplete(createdFrom);
           nudgeAfterStepComplete({
@@ -287,8 +291,8 @@ export function RecordDetail({
           setConfirmGoalComplete(true);
           return;
         }
-        await updateGoalStatus(token, goal.id, next);
-        await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
+        const after = await updateGoalStatus(token, goal.id, next);
+        await afterStatus({ kind: 'GOAL', before: goal, after: { ...goal, ...after, status: next } });
       }
     } catch (caught) {
       showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'), { kind: 'error' });
@@ -297,8 +301,8 @@ export function RecordDetail({
 
   async function saveTaskStatus(next: WorkStatus, changeNote?: string) {
     if (!task || !plan) return;
-    await (changeNote ? updateTaskStatus(token, task.id, next, changeNote) : updateTaskStatus(token, task.id, next));
-    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
+    const after = await (changeNote ? updateTaskStatus(token, task.id, next, changeNote) : updateTaskStatus(token, task.id, next));
+    await afterStatus({ kind: 'TASK', before: task, after: { ...task, ...after, status: next }, parents: { step, goal } });
     if (next === 'COMPLETED') {
       nextActionPrompts.afterComplete(createdFrom);
       nudgeAfterTaskComplete({
@@ -316,15 +320,16 @@ export function RecordDetail({
 
   async function saveBlocked(reason: string) {
     if (!task) return;
-    await updateTask(token, task.id, taskRequest({ ...task, status: 'BLOCKED', blockerReason: reason }));
+    const blocked = { ...task, status: 'BLOCKED' as const, blockerReason: reason };
+    const after = await updateTask(token, task.id, taskRequest(blocked));
     setBlockerFor(null);
-    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.BLOCKED }));
+    await afterStatus({ kind: 'TASK', before: task, after: { ...blocked, ...after } });
   }
 
   async function completeGoalAnyway() {
     if (!goal) return;
-    await askServer(() => updateGoalStatus(token, goal.id, 'COMPLETED'), tr('Could not change the status.'));
-    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.COMPLETED }));
+    const after = await askServer(() => updateGoalStatus(token, goal.id, 'COMPLETED'), tr('Could not change the status.'));
+    await afterStatus({ kind: 'GOAL', before: goal, after: { ...goal, ...after, status: 'COMPLETED' } });
   }
 
   async function archiveNow() {
@@ -969,37 +974,5 @@ export function RecordDetail({
         />
       )}
     </article>
-  );
-}
-
-/** Rule 6: a blocked task needs a blocker reason, asked before the status changes. */
-function BlockerReasonDialog({ initial, onCancel, onSave }: { initial: string; onCancel: () => void; onSave: (reason: string) => Promise<void> }) {
-  const [reason, setReason] = useState(initial);
-  const action = useDialogAction();
-  return (
-    <Modal title={tr('What is blocking this task?')} onClose={onCancel} locked={action.locked}>
-      <FormErrorScope failure={action.failure}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!reason.trim()) {
-            action.setFailure(fieldFailure({ blockerReason: tr('A blocked task needs a blocker reason.') }));
-            return;
-          }
-          void action.run(() => onSave(reason.trim()), tr('Could not change the status.'));
-        }}
-      >
-        <Field name="blockerReason">
-          {tr('Blocker reason')}
-          <Textarea value={reason} onChange={(event) => setReason(event.target.value)} autoFocus aria-label={tr('Blocker reason')} />
-        </Field>
-        <FormError failure={action.failure} slow={action.slow} />
-        <div className="inline-edit-actions dialog-actions">
-          <Button type="submit" disabled={action.running}>{action.running ? tr('Saving...') : tr('Mark blocked')}</Button>
-          <Button type="button" variant="secondary" disabled={action.locked} onClick={onCancel}>{tr('Cancel')}</Button>
-        </div>
-      </form>
-      </FormErrorScope>
-    </Modal>
   );
 }

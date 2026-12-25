@@ -28,6 +28,8 @@ import { ProgressBar } from '../components/common/ProgressBar';
 import { QuickAddRow } from '../components/common/QuickAddRow';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { PhoneCard } from '../components/common/PhoneCard';
+import { StatusMenuButton } from '../components/common/StatusMenuButton';
+import { useStatusUndo } from '../hooks/useStatusUndo';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { createProgressLog } from '../api/progressLogApi';
 import { RelativeDate } from '../components/common/RelativeDate';
@@ -118,6 +120,7 @@ export function TasksBoardPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('task', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
+  const offerUndo = useStatusUndo(token);
   const isPhone = useMediaQuery('(max-width:599.95px)');
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -378,11 +381,12 @@ export function TasksBoardPage() {
 
   /** Rejects with the reason: the "No longer blocked" dialog shows it, a drag on the board shows it on the page. */
   async function saveMove(id: number, nextStatus: WorkStatus, note?: string) {
-    if (!token) {
+    const task = crud.items.find((item) => item.id === id);
+    if (!token || !task || task.status === nextStatus) {
       return;
     }
-    await (note ? updateTaskStatus(token, id, nextStatus, note) : updateTaskStatus(token, id, nextStatus));
-    await crud.reload();
+    const after = await (note ? updateTaskStatus(token, id, nextStatus, note) : updateTaskStatus(token, id, nextStatus));
+    showChanged(task, { ...task, ...after, status: nextStatus });
     if (nextStatus === 'COMPLETED') {
       nextActionPrompts.afterComplete(followUps.byRecord.get(followUpKey('TASK', id)));
       nudgeAfterTaskComplete({
@@ -395,6 +399,14 @@ export function TasksBoardPage() {
         onApplied: () => void crud.reload(),
       });
     }
+  }
+
+  /** V100 (FR-100-20, FR-100-24): the row shows its new status in its old place, and the message has Undo. */
+  function showChanged(before: TaskItem, after: TaskItem) {
+    crud.replace(after);
+    const step = steps.find((item) => item.id === before.stepId);
+    offerUndo(tr('"{title}" is now {status}.', { title: before.title, status: workStatusLabels[after.status] }),
+      { kind: 'TASK', before, after, parents: { step, goal: goals.find((item) => item.id === step?.goalId) } }, () => void crud.reload());
   }
 
   async function moveTask(id: number, nextStatus: WorkStatus) {
@@ -471,10 +483,12 @@ export function TasksBoardPage() {
     if (filterLetterRank && task.letterRank !== filterLetterRank) {
       return false;
     }
-    if (filterStatus && task.status !== filterStatus) {
+    // V100 (FR-100-24): a row changed here stays until the list is loaded again.
+    const { status: statusLoaded } = crud.asLoaded(task);
+    if (filterStatus && statusLoaded !== filterStatus) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(task.dueDate, task.status)) {
+    if (filterOverdueOnly && !isOverdue(task.dueDate, statusLoaded)) {
       return false;
     }
     if (filterFollowUpsOnly && !followUps.byRecord.has(followUpKey('TASK', task.id))) {
@@ -605,13 +619,16 @@ export function TasksBoardPage() {
     {
       key: 'status',
       label: tr('Status'),
-      sortValue: (task) => workStatusRank(task.status),
-      render: (task) => <StatusBadge status={task.status} />,
+      sortValue: (task) => workStatusRank(crud.asLoaded(task).status),
+      render: (task) => (task.archived ? <StatusBadge status={task.status} /> : (
+        <StatusMenuButton status={task.status} title={task.title} blockerReason={task.blockerReason}
+          onStatus={(next) => handleMove(task.id, next)} onBlock={(reason) => saveBlocked(task, reason)} />
+      )),
     },
     {
       key: 'progress',
       label: tr('Progress'),
-      sortValue: (task) => Number(task.progressPercent),
+      sortValue: (task) => Number(crud.asLoaded(task).progressPercent),
       sx: { width: 160 },
       render: (task) => <ProgressBar value={Number(task.progressPercent)} />,
     },
@@ -696,12 +713,18 @@ export function TasksBoardPage() {
     );
   }
 
-  /** V86 (FR-86-03, business rule 6): Blocked from the phone sheet saves the reason with it. */
-  async function blockTask(task: TaskItem, reason: string) {
+  /** V86 (FR-86-03, business rule 6): Blocked saves the reason with it. Rejects with why it was refused. */
+  async function saveBlocked(task: TaskItem, reason: string) {
     if (!token) return;
+    const blocked = { ...task, status: 'BLOCKED' as const, blockerReason: reason };
+    const after = await updateTask(token, task.id, taskRequest(blocked));
+    showChanged(task, { ...blocked, ...after });
+  }
+
+  /** The same from the phone sheet, which is closed by then: a refusal shows on the page. */
+  async function blockTask(task: TaskItem, reason: string) {
     try {
-      await updateTask(token, task.id, { ...taskRequest(task), status: 'BLOCKED', blockerReason: reason });
-      await crud.reload();
+      await saveBlocked(task, reason);
     } catch (blockError) {
       crud.setError(blockError instanceof Error ? blockError.message : tr('Unable to update task status.'));
     }
