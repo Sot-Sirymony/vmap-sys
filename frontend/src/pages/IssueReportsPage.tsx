@@ -26,8 +26,8 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
+import { optionsFromLabels } from '../components/common/FilterSelect';
 import { FormError } from '../components/common/FormError';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
@@ -39,6 +39,10 @@ import { useToast } from '../context/ToastContext';
 import type { IssueReport, IssueReportStatus } from '../types/vision';
 import { issueReportStatusLabels, reportTypeLabels, severityLabels } from '../utils/enumLabels';
 import { PageSection } from './PageSection';
+import { useListAddress } from '../hooks/useListAddress';
+import { useStoredState } from '../hooks/useStoredState';
+import { adminDateTime } from '../utils/adminDate';
+import { oneOf } from '../utils/listFilters';
 import { tr } from '../i18n/translate';
 import { askServer } from '../utils/formErrors';
 import { can } from '../utils/permissions';
@@ -47,10 +51,6 @@ import { ICON_SIZE } from '../design/sizes';
 const statuses: IssueReportStatus[] = ['OPEN', 'IN_REVIEW', 'PLANNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'WONT_FIX'];
 
 type Scope = 'mine' | 'all';
-
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
 
 /**
  * FR-38.3 / FR-38.4: the reporter tracks their own reports; an admin can switch
@@ -63,15 +63,17 @@ export function IssueReportsPage() {
   const { showToast } = useToast();
   const isAdmin = can(user, 'HANDLE_SUPPORT');
 
-  const [scope, setScope] = useState<Scope>('mine');
+  // FR-104-40: people who handle support find their queue again; FR-104-35: the choices stand in the address.
+  const [kept, setKept] = useStoredState<Scope>('vms-issue-scope', 'mine');
+  const list = useListAddress({
+    scope: oneOf(['mine', 'all']), type: oneOf(reportTypeLabels), status: oneOf(issueReportStatusLabels), severity: oneOf(severityLabels),
+  });
+  const scope: Scope = isAdmin ? ((list.filters.scope || kept) as Scope) : 'mine';
+  const { type: filterType, status: filterStatus, severity: filterSeverity } = list.filters;
   const [reports, setReports] = useState<IssueReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
-
-  const [filterType, setFilterType] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
-  const [filterSeverity, setFilterSeverity] = useState('');
 
   const [detail, setDetail] = useState<IssueReport | null>(null);
   const [triageTarget, setTriageTarget] = useState<IssueReport | null>(null);
@@ -90,7 +92,7 @@ export function IssueReportsPage() {
         setReports(data);
         setError('');
       })
-      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : tr('Unable to load reports.')))
+      .catch((loadError) => setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load reports.')))
       .finally(() => setLoading(false));
   }, [token, scope, filterType, filterStatus, filterSeverity]);
 
@@ -159,7 +161,7 @@ export function IssueReportsPage() {
       key: 'createdAt',
       label: tr('Reported'),
       sortValue: (report) => report.createdAt,
-      render: (report) => <span title={report.createdAt}>{formatDateTime(report.createdAt)}</span>,
+      render: (report) => <span title={report.createdAt}>{adminDateTime(report.createdAt)}</span>,
     },
     {
       key: 'actions',
@@ -191,6 +193,10 @@ export function IssueReportsPage() {
     [reports],
   );
 
+  const words = list.search.trim().toLocaleLowerCase();
+  const shown = reports.filter((report) => !words || `${report.code} ${report.title}`.toLocaleLowerCase().includes(words));
+  const adminFilters = isAdmin && scope === 'all';
+
   return (
     <PageSection
       title={tr('Issue Reports')}
@@ -204,38 +210,41 @@ export function IssueReportsPage() {
           size="small"
           exclusive
           value={scope}
-          onChange={(_event, next: Scope | null) => next && setScope(next)}
-          sx={{ mb: 1 }}
+          onChange={(_event, next: Scope | null) => {
+            if (!next) return;
+            setKept(next);
+            list.setFilters({ scope: next });
+          }}
+          sx={{ mb: 1, '& .MuiToggleButton-root': { minHeight: { xs: 44, sm: 0 } } }}
         >
           <ToggleButton value="mine">{tr('My reports')}</ToggleButton>
           <ToggleButton value="all">{tr('All reports')}{openCount > 0 && scope === 'all' ? ` · ${tr('{count} open', { count: openCount })}` : ''}</ToggleButton>
         </ToggleButtonGroup>
       )}
 
-      {isAdmin && scope === 'all' && (
-        <FilterPanel activeCount={[filterType, filterStatus, filterSeverity].filter(Boolean).length}>
-          <FilterSelect label={tr('Type')} value={filterType} onChange={setFilterType} options={optionsFromLabels(reportTypeLabels)} />
-          <FilterSelect label={tr('Status')} value={filterStatus} onChange={setFilterStatus} options={optionsFromLabels(issueReportStatusLabels)} />
-          <FilterSelect label={tr('Severity')} value={filterSeverity} onChange={setFilterSeverity} options={optionsFromLabels(severityLabels)} />
-        </FilterPanel>
-      )}
+      <ListToolbar list={list} entityLabel="reports" results={shown.length} filters={adminFilters ? [
+        { key: 'type', kind: 'choice', label: tr('Type'), options: optionsFromLabels(reportTypeLabels) },
+        { key: 'status', kind: 'choice', label: tr('Status'), options: optionsFromLabels(issueReportStatusLabels) },
+        { key: 'severity', kind: 'choice', label: tr('Severity'), options: optionsFromLabels(severityLabels) },
+      ] : []} />
 
       {loading && <Loading variant="table" />}
       {error && <ErrorMessage message={error} onRetry={reload} />}
 
-      {!loading && !error && reports.length === 0 && (
+      {!loading && !error && shown.length === 0 && (
         <EmptyState>
-          {scope === 'all'
+          {scope === 'all' || words
             ? tr('No reports match these filters.')
             : tr('You haven’t raised any reports yet. Use "Report an issue" when something looks off.')}
         </EmptyState>
       )}
 
-      {!loading && !error && reports.length > 0 && (
+      {!loading && !error && shown.length > 0 && (
         <Card>
           <CardContent>
             <DataTable
-              rows={reports}
+              rows={shown}
+              address={list.table}
               columns={columns}
               emptyMessage={tr('No reports.')}
               defaultSortKey="createdAt"
@@ -318,7 +327,7 @@ function ReportDetailModal({ report, onClose }: { report: IssueReport; onClose: 
         <DetailRow label={tr('Reported by')} value={`${report.reporterName} (${report.reporterEmail})`} />
         <DetailRow label={tr('On page')} value={report.contextRoute || '—'} />
         <DetailRow label={tr('App version')} value={report.appVersion || '—'} />
-        <DetailRow label={tr('Reported')} value={formatDateTime(report.createdAt)} />
+        <DetailRow label={tr('Reported')} value={adminDateTime(report.createdAt)} />
         {report.resolutionNote && <DetailRow label={tr('Resolution')} value={report.resolutionNote} />}
       </Stack>
     </Modal>

@@ -50067,8 +50067,11 @@
           "in" : "query",
           "required" : false,
           "schema" : {
-            "type" : "string",
-            "enum" : [ "REGISTERED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGIN_LOCKED", "LOGGED_OUT", "PASSWORD_CHANGED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET_COMPLETED", "REFRESH_TOKEN_REUSED", "INVALID_TOKEN", "GOOGLE_SIGN_IN_SUCCEEDED", "GOOGLE_SIGN_IN_FAILED", "GOOGLE_LINKED", "BIOMETRIC_DEVICE_ADDED", "BIOMETRIC_DEVICE_REMOVED", "BIOMETRIC_DEVICE_REMOVED_BY_ADMIN", "BIOMETRIC_SIGN_IN_SUCCEEDED", "BIOMETRIC_SIGN_IN_FAILED", "BIOMETRIC_KEY_SUSPECT", "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED", "TWO_FACTOR_METHOD_CHANGED", "TWO_FACTOR_CHALLENGE_STARTED", "TWO_FACTOR_VERIFIED", "TWO_FACTOR_FAILED", "TWO_FACTOR_LOCKED", "RECOVERY_CODE_USED", "RECOVERY_CODES_REGENERATED", "TRUSTED_DEVICE_ADDED", "TRUSTED_DEVICE_REMOVED", "TWO_FACTOR_RESET_BY_ADMIN", "TWO_FACTOR_SETUP_SKIPPED", "STEP_UP_CODE_SENT", "STEP_UP_VERIFIED", "STEP_UP_FAILED", "STEP_UP_LOCKED", "STEP_UP_SKIPPED_NO_MAIL", "ACCESS_DENIED", "NOT_OWNER", "RATE_LIMITED", "ROLE_CHANGED", "COACH_VIEWED_PARTICIPANT", "SHARE_LINK_CREATED", "SHARE_LINK_OPENED", "SHARE_LINK_REVOKED", "EXCEL_IMPORTED", "EXCEL_EXPORTED", "ACCOUNT_EXPORTED", "ACCOUNT_DELETED", "AI_SETTINGS_CHANGED", "AI_KEY_CHANGED", "AI_KEY_REMOVED", "AI_BUDGET_WARNING", "ADMIN_BOOTSTRAPPED", "USER_BLOCKED", "USER_UNBLOCKED", "ROLE_CREATED", "ROLE_UPDATED", "ROLE_DELETED", "SECURITY_ACCESS_CHANGED", "USER_CREATED_BY_ADMIN", "USER_UPDATED", "USER_DELETED_BY_ADMIN", "INVITATION_SENT", "INVITATION_ACCEPTED", "APPROVED_RESOURCE_CHANGED", "MODULE_CONTENT_CHANGED", "INTERFACE_TEXT_CHANGED", "COHORT_CHANGED", "COHORT_MEMBER_CHANGED", "ISSUE_REPORT_TRIAGED", "CONNECTOR_CLIENT_REGISTERED", "CONNECTOR_CONNECTED", "CONNECTOR_DISCONNECTED", "CONNECTOR_TOKEN_REUSED", "CONNECTOR_SETTINGS_CHANGED", "CONNECTOR_TOOL_CALLED", "CONNECTOR_FILE_DOWNLOADED", "CONNECTOR_SCOPE_CHANGED", "EMAIL_SIGN_IN_REQUESTED", "EMAIL_SIGN_IN_SENT", "EMAIL_SIGN_IN_REFUSED", "EMAIL_SIGN_IN_SUCCEEDED", "EMAIL_SIGN_IN_FAILED", "EMAIL_SIGN_IN_MAIL_FAILED", "EMAIL_ADDRESS_PROVEN", "PASSWORD_REMOVED_BY_OWNER", "BEHAVIOUR_CONSENT_GIVEN", "BEHAVIOUR_CONSENT_WITHDRAWN", "BEHAVIOUR_VERIFY_ASKED", "BEHAVIOUR_SESSION_ENDED" ]
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REGISTERED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGIN_LOCKED", "LOGGED_OUT", "PASSWORD_CHANGED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET_COMPLETED", "REFRESH_TOKEN_REUSED", "INVALID_TOKEN", "GOOGLE_SIGN_IN_SUCCEEDED", "GOOGLE_SIGN_IN_FAILED", "GOOGLE_LINKED", "BIOMETRIC_DEVICE_ADDED", "BIOMETRIC_DEVICE_REMOVED", "BIOMETRIC_DEVICE_REMOVED_BY_ADMIN", "BIOMETRIC_SIGN_IN_SUCCEEDED", "BIOMETRIC_SIGN_IN_FAILED", "BIOMETRIC_KEY_SUSPECT", "TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED", "TWO_FACTOR_METHOD_CHANGED", "TWO_FACTOR_CHALLENGE_STARTED", "TWO_FACTOR_VERIFIED", "TWO_FACTOR_FAILED", "TWO_FACTOR_LOCKED", "RECOVERY_CODE_USED", "RECOVERY_CODES_REGENERATED", "TRUSTED_DEVICE_ADDED", "TRUSTED_DEVICE_REMOVED", "TWO_FACTOR_RESET_BY_ADMIN", "TWO_FACTOR_SETUP_SKIPPED", "STEP_UP_CODE_SENT", "STEP_UP_VERIFIED", "STEP_UP_FAILED", "STEP_UP_LOCKED", "STEP_UP_SKIPPED_NO_MAIL", "ACCESS_DENIED", "NOT_OWNER", "RATE_LIMITED", "ROLE_CHANGED", "COACH_VIEWED_PARTICIPANT", "SHARE_LINK_CREATED", "SHARE_LINK_OPENED", "SHARE_LINK_REVOKED", "EXCEL_IMPORTED", "EXCEL_EXPORTED", "ACCOUNT_EXPORTED", "ACCOUNT_DELETED", "AI_SETTINGS_CHANGED", "AI_KEY_CHANGED", "AI_KEY_REMOVED", "AI_BUDGET_WARNING", "ADMIN_BOOTSTRAPPED", "USER_BLOCKED", "USER_UNBLOCKED", "ROLE_CREATED", "ROLE_UPDATED", "ROLE_DELETED", "SECURITY_ACCESS_CHANGED", "USER_CREATED_BY_ADMIN", "USER_UPDATED", "USER_DELETED_BY_ADMIN", "INVITATION_SENT", "INVITATION_ACCEPTED", "APPROVED_RESOURCE_CHANGED", "MODULE_CONTENT_CHANGED", "INTERFACE_TEXT_CHANGED", "COHORT_CHANGED", "COHORT_MEMBER_CHANGED", "ISSUE_REPORT_TRIAGED", "CONNECTOR_CLIENT_REGISTERED", "CONNECTOR_CONNECTED", "CONNECTOR_DISCONNECTED", "CONNECTOR_TOKEN_REUSED", "CONNECTOR_SETTINGS_CHANGED", "CONNECTOR_TOOL_CALLED", "CONNECTOR_FILE_DOWNLOADED", "CONNECTOR_SCOPE_CHANGED", "EMAIL_SIGN_IN_REQUESTED", "EMAIL_SIGN_IN_SENT", "EMAIL_SIGN_IN_REFUSED", "EMAIL_SIGN_IN_SUCCEEDED", "EMAIL_SIGN_IN_FAILED", "EMAIL_SIGN_IN_MAIL_FAILED", "EMAIL_ADDRESS_PROVEN", "PASSWORD_REMOVED_BY_OWNER", "BEHAVIOUR_CONSENT_GIVEN", "BEHAVIOUR_CONSENT_WITHDRAWN", "BEHAVIOUR_VERIFY_ASKED", "BEHAVIOUR_SESSION_ENDED" ]
+            }
           }
         }, {
           "name" : "outcome",
@@ -50080,6 +50083,14 @@
           }
         }, {
           "name" : "actorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "accountId",
           "in" : "query",
           "required" : false,
           "schema" : {
@@ -68222,7 +68233,7 @@
         "properties" : {
           "reason" : {
             "type" : "string",
-            "maxLength" : 200,
+            "maxLength" : 300,
             "minLength" : 0
           }
         },
@@ -68233,7 +68244,7 @@
         "properties" : {
           "reason" : {
             "type" : "string",
-            "maxLength" : 200,
+            "maxLength" : 300,
             "minLength" : 0
           }
         },
@@ -71064,6 +71075,10 @@
           },
           "monthlyReviewDue" : {
             "type" : "boolean"
+          },
+          "openAlerts" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -72662,6 +72677,26 @@
           },
           "aiConsent" : {
             "type" : "boolean"
+          },
+          "riskCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lastCommentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "neverStarted" : {
+            "type" : "boolean"
+          },
+          "joinedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "journalsShared" : {
+            "type" : "boolean"
           }
         }
       },
@@ -73462,6 +73497,12 @@
           "recentAlerts" : {
             "type" : "array",
             "items" : {
+              "type" : "string"
+            }
+          },
+          "accountNames" : {
+            "type" : "object",
+            "additionalProperties" : {
               "type" : "string"
             }
           }

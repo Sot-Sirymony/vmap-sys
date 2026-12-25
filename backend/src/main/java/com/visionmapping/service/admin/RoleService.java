@@ -69,6 +69,7 @@ public class RoleService {
             Permission.DELETE_USERS, Permission.MANAGE_USERS,
             Permission.RESET_TWO_FACTOR, Permission.VIEW_USERS);
 
+    private final com.visionmapping.service.ai.AiSafetyAlertService safetyAlerts;
     private final RoleRepository roles;
     private final AppUserRepository users;
     private final CohortRepository cohorts;
@@ -138,6 +139,7 @@ public class RoleService {
         boolean wasPrivileged = permissions.isPrivilegedRole(role.getKey());
         handover.forEach((cohort, coach) -> {
             cohort.setCoach(coach);
+            safetyAlerts.handOver(cohort);
             securityEvents.record(SecurityEventType.COHORT_CHANGED, SecurityOutcome.SUCCESS, "cohort", cohort.getId(),
                     "coach " + (coach == null ? "removed" : "changed") + " (role " + role.getKey() + " can no longer coach)");
         });

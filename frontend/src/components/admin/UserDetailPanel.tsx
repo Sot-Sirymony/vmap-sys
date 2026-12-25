@@ -8,6 +8,8 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { X } from 'lucide-react';
+import { Link as RouterLink } from 'react-router';
+import Link from '@mui/material/Link';
 import {
   blockAdminUser,
   changeAdminUserRole,
@@ -24,6 +26,8 @@ import { tr } from '../../i18n/translate';
 import type { AdminUserDetail, AdminUserSummary, RoleInfo } from '../../types/admin';
 import type { AuthUser } from '../../types/auth';
 import { can, holdsAll } from '../../utils/permissions';
+import { adminDate, adminDateTime } from '../../utils/adminDate';
+import { securityLabel } from '../../utils/securityEvents';
 import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
@@ -42,7 +46,16 @@ import { ICON_SIZE } from '../../design/sizes';
 type Open = 'edit' | 'role' | 'block' | 'unblock' | 'delete' | 'twoFactor' | null;
 
 function when(iso?: string | null) {
-  return iso ? new Date(iso).toLocaleString() : tr('Never');
+  return iso ? adminDateTime(iso) : tr('Never');
+}
+
+/** FR-104-33: what the server did, and no more. */
+function roleChanged(detail: AdminUserDetail) {
+  const { account } = detail;
+  const values = { role: tr(account.roleName) };
+  return account.twoFactor === 'DUE' && account.twoFactorDueAt
+    ? tr('Role changed to {role}. Two-step sign-in is due by {date}.', { ...values, date: adminDate(account.twoFactorDueAt) })
+    : tr('Role changed to {role}.', values);
 }
 
 /** The roles this viewer may give (D-23-9): every permission held, and the Admin role only by an Admin. */
@@ -85,7 +98,7 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
     try {
       setDetail(await getAdminUser(token, userId));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : tr('Could not load this account.'));
+      setError(caught instanceof Error ? tr(caught.message) : tr('Could not load this account.'));
     }
   }, [token, userId]);
 
@@ -126,7 +139,7 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
       </Stack>
       <Divider />
       <Box sx={{ p: 2, overflowY: 'auto' }}>
-        {error && <ErrorMessage message={error} />}
+        {error && <ErrorMessage message={error} onRetry={() => void load()} />}
         {!detail || !account ? (!error && <Loading />) : (
           <Stack spacing={2}>
             <div>
@@ -184,12 +197,15 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
               {can(viewer, 'RESET_TWO_FACTOR') && !self && account.twoFactor === 'ON' && (
                 <Button variant="secondary" onClick={() => setOpen('twoFactor')}>{tr('Reset two-step sign-in')}</Button>
               )}
-              {manage && !self && active && <Button variant="danger" onClick={() => setOpen('block')}>{tr('Block')}</Button>}
               {manage && !self && !active && <Button onClick={() => setOpen('unblock')}>{tr('Unblock')}</Button>}
-              {can(viewer, 'DELETE_USERS') && mayAct && !self && !active && (
-                <Button variant="danger" onClick={() => setOpen('delete')}>{tr('Delete permanently')}</Button>
-              )}
             </Stack>
+            {/* FR-104-34: what ends somebody's access stands apart. */}
+            {!self && mayAct && ((manage && active) || (can(viewer, 'DELETE_USERS') && !active)) && (
+              <Box sx={{ display: 'flex', gap: 1, borderTop: 1, borderColor: 'divider', pt: 2 }}>
+                {manage && active && <Button variant="danger" onClick={() => setOpen('block')}>{tr('Block')}</Button>}
+                {can(viewer, 'DELETE_USERS') && !active && <Button variant="danger" onClick={() => setOpen('delete')}>{tr('Delete permanently')}</Button>}
+              </Box>
+            )}
             {can(viewer, 'DELETE_USERS') && mayAct && !self && active && (
               <Typography variant="caption" color="text.secondary">{tr('To delete this account, block it first.')}</Typography>
             )}
@@ -200,10 +216,16 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
                 <Typography variant="body2" color="text.secondary">{tr('No events yet.')}</Typography>
               ) : detail.recentEvents.map((event) => (
                 <Typography key={event.id} variant="body2" sx={{ py: 0.25 }}>
-                  {new Date(event.occurredAt).toLocaleString()} · {event.eventType.toLowerCase().replaceAll('_', ' ')}
-                  {event.outcome !== 'SUCCESS' ? ` (${event.outcome.toLowerCase()})` : ''}
+                  {adminDateTime(event.occurredAt)} · {securityLabel(event.eventType)}
+                  {event.outcome !== 'SUCCESS' ? ` (${securityLabel(event.outcome)})` : ''}
                 </Typography>
               ))}
+              {can(viewer, 'VIEW_SECURITY_LOG') && (
+                <Link component={RouterLink} to={`/settings/security-log?account=${account.id}`} variant="body2"
+                  sx={{ display: 'inline-block', mt: 1, py: { xs: 1, sm: 0 } }}>
+                  {tr('See in the security log')}
+                </Link>
+              )}
             </div>
           </Stack>
         )}
@@ -215,13 +237,13 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
       )}
       {detail && account && open === 'role' && (
         <ChangeRoleDialog detail={detail} roles={giveableRoles(viewer, roles)} coaches={coaches} onClose={() => setOpen(null)}
-          onSave={async (input) => changed(
-            await stepUp.protect('ADMIN_ROLE_CHANGE', (code) => changeAdminUserRole(token, account.id, input, code)),
-            tr('The role was changed.'),
-          )} />
+          onSave={async (input) => {
+            const next = await stepUp.protect('ADMIN_ROLE_CHANGE', (code) => changeAdminUserRole(token, account.id, input, code));
+            changed(next, roleChanged(next));
+          }} />
       )}
       {detail && account && (open === 'block' || open === 'unblock') && (
-        <BlockDialog account={account} unblock={open === 'unblock'} onClose={() => setOpen(null)}
+        <BlockDialog account={account} cohorts={detail.coachedCohorts} unblock={open === 'unblock'} onClose={() => setOpen(null)}
           onSave={async (reason) => changed(
             await stepUp.protect('ADMIN_USER_BLOCK', (code) => (open === 'unblock'
               ? unblockAdminUser(token, account.id, reason, code) : blockAdminUser(token, account.id, reason, code))),

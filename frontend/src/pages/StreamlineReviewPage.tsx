@@ -12,8 +12,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { ApiError } from '../api/apiClient';
 import { listPartners } from '../api/partnerApi';
 import {
@@ -92,6 +92,7 @@ type SaveState = 'idle' | 'saving' | 'saved';
 export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const params = useParams();
   const navigate = useNavigate();
+  const from = useLocation().state as { fromParticipant?: boolean; participantName?: string } | null;
   const { token } = useAuth();
   const { showToast } = useToast();
   const phone = useMediaQuery('(max-width:599.95px)');
@@ -443,7 +444,12 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       })}
       actions={
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <MuiButton size="small" variant="outlined" component={Link} to={coach ? `/coach/participants/${participantId}` : '/streamline'}>{tr('All reviews')}</MuiButton>
+          {/* V104 (FR-104-23): a coach goes back to the person, by name and at the same place. */}
+          <MuiButton size="small" variant="outlined" component={Link} to={coach ? `/coach/participants/${participantId}` : '/streamline'}
+            state={coach ? from : undefined}
+            onClick={coach && from?.fromParticipant ? (event: MouseEvent) => { event.preventDefault(); void navigate(-1); } : undefined}>
+            {coach && from?.participantName ? tr('Back to {name}', { name: from.participantName }) : tr('All reviews')}
+          </MuiButton>
           {/* FR-46-04: Cancel while nothing changed; Stop this review once something has. */}
           {!coach && review.status === 'OPEN' && (review.cancellable
             ? <Button variant="secondary" onClick={() => setCancelOpen(true)}>{tr('Cancel this review')}</Button>

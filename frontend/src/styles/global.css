@@ -9110,3 +9110,10 @@ tr:has([data-out-of-view]) td,
 .plan-check-stale .MuiTypography-root {
   color: var(--muted-foreground);
 }
+
+/* V104 (NFR-104-04): the Filters button of the shared list line is a full 44px target on a phone. */
+@media (max-width: 599.98px) {
+  .filter-panel.filter-panel--compact .filter-panel-toggle {
+    min-height: 44px;
+  }
+}

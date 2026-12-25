@@ -1,5 +1,7 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
+
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.AttitudeCheckIn;
 import com.visionmapping.entity.TaskItem;
@@ -36,19 +38,34 @@ public class CoachRiskSignals {
     private final AttitudeCheckInRepository attitudeCheckInRepository;
     private final Clock clock;
 
+    /**
+     * V104 (FR-104-06): one reason with the code the coach's list filters by.
+     * The text is what every page shows.
+     */
+    public record Signal(String code, String text) {
+    }
+
     public List<String> reasons(AppUser participant) {
+        return signals(participant).stream().map(Signal::text).toList();
+    }
+
+    /**
+     * What the person hid (V102.1) is left out, as on the participant's page, so
+     * the list never counts more items than the coach can see there.
+     */
+    public List<Signal> signals(AppUser participant) {
         LocalDate today = LocalDate.now(clock);
         Instant now = Instant.now(clock);
         Instant weekAgo = now.minus(7, ChronoUnit.DAYS);
         Instant twoWeeksAgo = now.minus(14, ChronoUnit.DAYS);
-        List<TaskItem> tasks = taskItemRepository.findByUser_IdAndArchivedFalse(participant.getId());
-        List<VisionStep> steps = visionStepRepository.findByUser_IdAndArchivedFalse(participant.getId());
-        List<String> reasons = new ArrayList<>();
+        List<TaskItem> tasks = inView(taskItemRepository.findByUser_IdAndArchivedFalse(participant.getId()));
+        List<VisionStep> steps = inView(visionStepRepository.findByUser_IdAndArchivedFalse(participant.getId()));
+        List<Signal> reasons = new ArrayList<>();
 
         long thisWeek = finished(tasks, steps, weekAgo, now);
         long lastWeek = finished(tasks, steps, twoWeeksAgo, weekAgo);
         if (lastWeek >= 2 && thisWeek * 2 <= lastWeek) {
-            reasons.add("Finished %d item(s) this week, down from %d the week before.".formatted(thisWeek, lastWeek));
+            reasons.add(new Signal("FEWER_FINISHED", "Finished %d item(s) this week, down from %d the week before.".formatted(thisWeek, lastWeek)));
         }
 
         long slipping = steps.stream()
@@ -56,7 +73,7 @@ public class CoachRiskSignals {
                         && step.getTargetDate() != null && step.getTargetDate().isBefore(today))
                 .count();
         if (slipping > 0) {
-            reasons.add("%d step(s) overdue again after being given a new date.".formatted(slipping));
+            reasons.add(new Signal("SLIPPING", "%d step(s) overdue again after being given a new date.".formatted(slipping)));
         }
 
         long overdue = tasks.stream().filter(task -> task.getStatus() != WorkStatus.COMPLETED
@@ -64,7 +81,7 @@ public class CoachRiskSignals {
                 + steps.stream().filter(step -> step.getStatus() != WorkStatus.COMPLETED
                 && step.getTargetDate() != null && step.getTargetDate().isBefore(today)).count();
         if (overdue >= OVERDUE_PILE) {
-            reasons.add("%d items overdue.".formatted(overdue));
+            reasons.add(new Signal("OVERDUE", "%d items overdue.".formatted(overdue)));
         }
 
         if (participant.isShareJournalsWithCoach()) {
@@ -72,9 +89,9 @@ public class CoachRiskSignals {
             OptionalDouble recent = average(checkIns, today.minusDays(7), today);
             OptionalDouble before = average(checkIns, today.minusDays(14), today.minusDays(8));
             if (recent.isPresent() && before.isPresent() && before.getAsDouble() - recent.getAsDouble() >= 1.0) {
-                reasons.add("Attitude averaged %.1f this week, down from %.1f.".formatted(recent.getAsDouble(), before.getAsDouble()));
+                reasons.add(new Signal("ATTITUDE", "Attitude averaged %.1f this week, down from %.1f.".formatted(recent.getAsDouble(), before.getAsDouble())));
             } else if (recent.isPresent() && recent.getAsDouble() <= 2.0) {
-                reasons.add("Attitude averaged %.1f of 5 this week.".formatted(recent.getAsDouble()));
+                reasons.add(new Signal("ATTITUDE", "Attitude averaged %.1f of 5 this week.".formatted(recent.getAsDouble())));
             }
         }
         return reasons;

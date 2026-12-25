@@ -68,7 +68,9 @@ export function useNavAttentionLoader(token: string | null | undefined) {
  */
 export function signalFor(signal: NavSignal | undefined, counts: NavAttention | null, off: string[]):
   { text: string; spoken: string } | null {
-  if (!signal || !counts || off.includes(signal) || off.includes('all')) return null;
+  if (!signal || !counts) return null;
+  // V104 (BO-104-2): a wellbeing alert is announced whatever the person switched off.
+  if (signal !== 'coaching' && (off.includes(signal) || off.includes('all'))) return null;
   const number = (value: number, spoken: string) => (value > 0 ? { text: value > 9 ? '9+' : String(value), spoken } : null);
   switch (signal) {
     case 'today': return number(counts.today, tr('{count} due', { count: counts.today }));
@@ -76,6 +78,7 @@ export function signalFor(signal: NavSignal | undefined, counts: NavAttention | 
     case 'requests': return number(counts.followUpsDue, tr('{count} follow-ups due', { count: counts.followUpsDue }));
     case 'weeklyReview': return counts.weeklyReviewDue ? { text: tr('Due'), spoken: tr('due') } : null;
     case 'monthlyReview': return counts.monthlyReviewDue ? { text: tr('Due'), spoken: tr('due') } : null;
+    case 'coaching': return number(counts.openAlerts ?? 0, tr('{count} open wellbeing alerts', { count: counts.openAlerts ?? 0 }));
     default: return null;
   }
 }
