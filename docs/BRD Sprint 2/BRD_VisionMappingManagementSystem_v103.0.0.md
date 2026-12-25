@@ -19,7 +19,8 @@
 >
 > **Built since V102 was written:** V97 to V101 (all phases) and V102 phase 2. V100 phase 4 put the status in the lists of
 > tasks, steps and goals, with Undo; **V103 leaves out what it built.** Not merged on 25 Dec 2026: V102 phase 3 (pull request
-> #88). **V102.1** (an eye icon that hides items) is answered by the product owner and not built.
+> #88). **V102.1** (an eye icon that hides items) was merged after this check. Its changes to the list pages were then read
+> at `8be2bda3`: it adds an eye and **Show hidden**, and changes nothing V103 asks for.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v103.0.0 · **Status:** Draft for product owner review; decisions
 > D-103-1 to D-103-8 are open · **Date:** 25 Dec 2026
@@ -255,7 +256,7 @@ The requirements are written for the recommended option of every decision.
 | FR-103-14 | Leaving Blocked asks "What changed?" once, and may be left empty, as for one task. |
 | FR-103-15 | For Completed, goals with open steps are listed first with their number: **Complete anyway**, **Only the others**, **Cancel**. One goal in the list, on the board or in the phone sheet asks as the drawer does (R-5). |
 | FR-103-16 | After completing several tasks, at most one message follows: "All tasks done in 2 steps", with a button to see them. Undo stays in view beside it (FR-100-23). |
-| FR-103-17 | Changing the search or a filter removes the rows that are no longer in the list from the selection. The same holds for items hidden with the eye of V102.1, once it is built. The bar says "3 left the list and are no longer selected". Turning the page keeps the selection, and the bar says how many are on other pages. A change skips archived records in the selection, and priority and date skip completed ones too (D-103-4). The answer says how many. |
+| FR-103-17 | Changing the search or a filter removes the rows that are no longer in the list from the selection. The same holds for items hidden with the eye of V102.1. The bar says "3 left the list and are no longer selected". Turning the page keeps the selection, and the bar says how many are on other pages. A change skips archived records in the selection, and priority and date skip completed ones too (D-103-4). The answer says how many. |
 | FR-103-18 | When all rows of a page are ticked, the bar offers **Select all 48 results**, up to the limit of FR-103-05. |
 | FR-103-19 | From 20 records on, one question names the change and the number (D-103-6). |
 
@@ -404,10 +405,10 @@ The table in V102 stays in force. What is left of it on 25 Dec 2026, with V103 a
 | 5 | V102 phase 4 | As in V102 |
 | 6 | **V103 phase 4** (keys, phone, Columns) | The phone pages of V98 phase 4 are built |
 
-V102.1 is approved and has its own plan. It changes the same list pages, so it should not be built at the same time as
-a phase of V103. Which goes first is for the product owner; V103 works with and without it.
+V102.1 is built. It changed the same list pages, so V103 starts from its version of them and keeps the eye and **Show
+hidden** as they are.
 
-Other drafts are open: V104 to V110 (#83 to #86 and #91 to #93). V106 changes Requests and V110 changes import and
+Other drafts were written at the same time: V104 to V110 (#83 to #86 and #91 to #93). V106 changes Requests and V110 changes import and
 reports, so neither asks for what V103 asks for. Their place in the order is for the product owner. Where V105 changes the
 badges or the tables' look, V103 uses the result.
 
