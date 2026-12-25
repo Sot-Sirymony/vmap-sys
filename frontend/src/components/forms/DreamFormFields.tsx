@@ -11,7 +11,7 @@ import {
 import { ClarityQuestion } from '../coaching/ClarityQuestion';
 import { OutcomeOnlyHint } from '../coaching/OutcomeOnlyHint';
 import { Field } from '../common/Field';
-import { optionsFromEntities, optionsFromLabels } from '../common/FilterSelect';
+import { optionsOffered, optionsFromLabels } from '../common/FilterSelect';
 import { Input } from '../common/Input';
 import { MoreDetails } from '../common/MoreDetails';
 import { RankField } from '../common/RankField';
@@ -97,7 +97,7 @@ export function DreamFormFields({ values, change, visionAreas, editingId, asksDe
       <ClarityQuestion className="field-full" question={tr('Which area of life or work does this belong to?')} answered={Boolean(values.visionAreaId)}>
         <SelectField name="visionAreaId" label={tr('Vision Area')} required value={values.visionAreaId}
           onChange={(visionAreaId) => change({ visionAreaId })} placeholder={tr('Select a vision area')}
-          options={optionsFromEntities(visionAreas, (area) => area.name)} />
+          options={optionsOffered(visionAreas, (area) => area.name, values.visionAreaId)} />
       </ClarityQuestion>
       <ClarityQuestion className="field-full" question={tr('Why does this matter to you?')} answered={whyImportant.trim().length >= 15}>
         <Field name="whyImportant">

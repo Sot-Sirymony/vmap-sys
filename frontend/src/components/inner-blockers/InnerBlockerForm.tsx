@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { offered } from '../../utils/visibility';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
@@ -126,7 +127,7 @@ export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved
             <Select SelectDisplayProps={{ 'aria-label': tr('Dream') }} displayEmpty value={dreamId === null ? '' : String(dreamId)}
               onChange={(event) => setDreamId(event.target.value === '' ? null : Number(event.target.value))}>
               <MenuItem value="">{tr('For all my dreams')}</MenuItem>
-              {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
+              {offered(dreams, dreamId).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
             </Select>
           </FormControl>
         </label>

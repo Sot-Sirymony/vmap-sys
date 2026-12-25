@@ -5,7 +5,7 @@ import type { Dream, Goal, Priority, ScheduleMode, VisionArea, WorkStatus } from
 import { priorityLabels, scheduleModeLabels, workStatusLabels } from '../../utils/enumLabels';
 import { OutcomeOnlyHint } from '../coaching/OutcomeOnlyHint';
 import { Field } from '../common/Field';
-import { optionsFromEntities, optionsFromLabels } from '../common/FilterSelect';
+import { optionsOffered, optionsFromLabels } from '../common/FilterSelect';
 import { Input } from '../common/Input';
 import { MoreDetails } from '../common/MoreDetails';
 import { RankField } from '../common/RankField';
@@ -72,7 +72,7 @@ export function GoalFormFields({ values, change, dreams, visionAreas, editingId 
         <Input value={values.title} onChange={(event) => change({ title: event.target.value })} required autoFocus />
       </Field>
       <SelectField name="dreamId" className="field-full" label={tr('Dream')} required value={values.dreamId}
-        onChange={(dreamId) => change({ dreamId })} options={optionsFromEntities(dreams, (dream) => dream.title)} />
+        onChange={(dreamId) => change({ dreamId })} options={optionsOffered(dreams, (dream) => dream.title, values.dreamId)} />
       <Field name="successCriteria" className="field-full">
         {tr("How you'll know it's done")}
         <Textarea rows={2} value={values.successCriteria} onChange={(event) => change({ successCriteria: event.target.value })} />
@@ -93,7 +93,7 @@ export function GoalFormFields({ values, change, dreams, visionAreas, editingId 
           <Textarea rows={2} value={values.description} onChange={(event) => change({ description: event.target.value })} />
         </Field>
         <SelectField name="visionAreaId" label={tr('Life area')} value={values.visionAreaId} onChange={(visionAreaId) => change({ visionAreaId })}
-          options={[{ value: '', label: tr('Same as the dream') }, ...optionsFromEntities(visionAreas, (area) => area.name)]} />
+          options={[{ value: '', label: tr('Same as the dream') }, ...optionsOffered(visionAreas, (area) => area.name, values.visionAreaId)]} />
         <Field name="startDate">
           {tr('Start Date')}
           <Input type="date" value={values.startDate} max={values.targetDate || undefined}

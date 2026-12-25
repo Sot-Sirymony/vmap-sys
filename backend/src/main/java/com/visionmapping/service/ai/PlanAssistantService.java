@@ -1,5 +1,6 @@
 package com.visionmapping.service.ai;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import static com.visionmapping.service.ai.AiContextBuilder.clip;
 
 import com.visionmapping.dto.request.GoalRequest;
@@ -430,7 +431,7 @@ public class PlanAssistantService {
         boolean goals = !"STATEMENT".equals(section) && !"MILESTONES".equals(section);
         boolean steps = Set.of("STEPS", "DATES", "RESOURCES", "WHOLE").contains(section);
         if (goals) {
-            List<Goal> list = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId());
+            List<Goal> list = inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()));
             if (list.isEmpty()) {
                 out.append("No goals yet.\n");
             }

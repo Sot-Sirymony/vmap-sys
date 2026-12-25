@@ -5,7 +5,7 @@ import type { EnergyDemand, ObstacleType, Priority, TaskItem, VisionStep, WorkSt
 import { energyDemandLabels, obstacleTypeLabels, priorityLabels, workStatusLabels } from '../../utils/enumLabels';
 import { suggestPartnerFor } from '../../utils/partnerSuggestion';
 import { Field } from '../common/Field';
-import { optionsFromEntities, optionsFromLabels } from '../common/FilterSelect';
+import { optionsOffered, optionsFromLabels } from '../common/FilterSelect';
 import { Input } from '../common/Input';
 import { MoreDetails } from '../common/MoreDetails';
 import { RankField } from '../common/RankField';
@@ -96,7 +96,7 @@ export function TaskFormFields({ values, change, steps, editing, leavesBlocked, 
         <Input value={values.title} onChange={(event) => change({ title: event.target.value })} required autoFocus />
       </Field>
       <SelectField name="stepId" className="field-full" label={tr('Step')} required value={values.stepId}
-        onChange={(stepId) => change({ stepId })} options={optionsFromEntities(steps, (step) => step.title)} />
+        onChange={(stepId) => change({ stepId })} options={optionsOffered(steps, (step) => step.title, values.stepId)} />
       <Field name="dueDate">
         {tr('Due Date')}
         <Input type="date" value={values.dueDate} onChange={(event) => change({ dueDate: event.target.value })} required />
