@@ -155,9 +155,7 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.getTopThree).mockResolvedValue({ ...top, items: [] });
     vi.mocked(growthApi.saveDailyLog).mockResolvedValue(aLog());
     renderPage(<DailyLogPage />);
-    // From 5 p.m. Reflect opens by itself (V67), so press it only while it is closed.
-    const reflect = await screen.findByRole('button', { name: /^5\. Reflect/ });
-    if (reflect.getAttribute('aria-expanded') !== 'true') await userEvent.click(reflect);
+    await userEvent.click(await screen.findByRole('button', { name: /^5\. Reflect/ }));
     const box = await screen.findByRole('textbox', { name: 'What happened? (optional)' });
     fireEvent.change(box, { target: { value: 'x'.repeat(2001) } });
     expect(screen.getByText('Keep it to 2,000 characters.')).toBeInTheDocument();
