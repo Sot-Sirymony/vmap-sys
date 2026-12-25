@@ -13,15 +13,18 @@
 > **How the request was read:** the request names no part of the system. **The coordinator of the work chose this scope,
 > not the product owner:** the pages for looking back and sharing, which V94 to V102 hardly touch. V109, written at the
 > same time, covers partners, helpers, Who can help, the Communication builder and follow-ups; V110 leaves those out.
-> The numbers V103 to V108 are not in use on `main`, and nothing is assumed about them.
+> V103, V104, V106 and V107 are drafts in open pull requests; section 4 says where they meet V110. V105 and V108 are
+> planned in those drafts, but were not published when this was written. **V107 expects these same pages (summaries,
+> Insights, reports, export and sharing) in V108.** Only one of the two should own them; see section 4.
 >
-> **Checked against** `main` at `0d5a7d3b`, by **reading the code** of the pages, their components and the server parts
-> behind them. The app was not run in a browser for this document, and nobody was interviewed. So there are no measured
+> **Checked against** `main` at `4f8e4c5f` (V101 merged), by **reading the code** of the pages, their components and
+> the server parts behind them. The app was not run in a browser for this document, and nobody was interviewed. So there are no measured
 > pixels, times or user figures here; what a person sees is worked out from the code. Files and lines are given, so that
 > each finding can be checked.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v110.0.0 · **Status:** Draft. Decisions D-110-1 to D-110-6 are
-> **waiting for the product owner's answer**; building is not approved · **Date:** 24 Dec 2026
+> **waiting for the product owner's answer**; building is not approved · **Date:** 24 Dec 2026,
+> updated 25 Dec 2026
 
 ---
 
@@ -64,7 +67,7 @@ Paths below start at `frontend/src/`, unless they start with `backend/`. Numbers
 | Found | Where |
 |---|---|
 | The button says **Choose workbook**. As soon as a file is chosen, it is sent and imported | `pages/ImportExportPage.tsx:44-52`, `:70-72` |
-| The page says that import will "recreate" the plan in the file. It does not say that everything is added as **new**. The User Guide does | `pages/ImportExportPage.tsx:68`; `docs/USER_GUIDE.md:944-945` |
+| The page says that import will "recreate" the plan in the file. It does not say that everything is added as **new**. The User Guide does | `pages/ImportExportPage.tsx:68`; `docs/USER_GUIDE.md:949-950` |
 | The server creates every row as a new record and does not compare with what is there | `backend/src/main/java/com/visionmapping/excel/HierarchyImport.java:110-145` |
 | A copy of the data is made before the import. To go back to it, the person must "ask an admin" | `pages/ImportExportPage.tsx:115-118` |
 | Each skipped row is a red box of its own, with no limit. One sheet can hold 5,000 rows | `pages/ImportExportPage.tsx:129-134`; `backend/src/main/java/com/visionmapping/excel/ExcelService.java:99` |
@@ -78,7 +81,7 @@ after the plan has changed.
 
 | Link | Leads to | Where |
 |---|---|---|
-| Today: "Your weekly review is due" → **Start review** | `/reviews`, which opens Past reviews (as V81 decided for that address) | `pages/TodayPage.tsx:226-229`; `pages/ReviewsPage.tsx:40-41` |
+| Today: "Your weekly review is due" → **Start review** | `/reviews`, which opens Past reviews (as V81 decided for that address) | `pages/TodayPage.tsx:245-248`; `pages/ReviewsPage.tsx:40-41` |
 | Dashboard, Reviews tab: "Your first one takes five minutes." | The same: an empty list | `components/dashboard/InsightTabs.tsx:84` |
 | Insights: "Weekly review" on a lesson | `/reviews`, the list of all reviews | `pages/InsightsPage.tsx:38-40` |
 | Insights: "Obstacle: …" on a lesson | `/obstacles`, the list of all obstacles | `pages/InsightsPage.tsx:38-40` |
@@ -180,6 +183,16 @@ checks Insights, but not Reports, a saved report or Import / Export.
 - The shared page of a plan (`/shared/…`) and the coaching area.
 - Names of browser tabs, the skip link and the focus (V101), Undo for a change of status (V100), Restore (V102).
 
+**Where the other drafts meet V110**
+
+| Draft | Meets V110 at | Who does what |
+|---|---|---|
+| V103, lists and boards | Nothing | – |
+| V104, coach and admin | A shared report as the **coach** sees it | V104. V110 changes only the participant's side: sharing with the coach, and the public page |
+| V106, getting help | "Follow up with …" in the weekly review; the import accepts one more status | V106. V110 leaves that link and the statuses alone |
+| V107, learning and growth | Links from the summaries to the growth logs | Left out by both. V107 points to V108 for it |
+| V108, not published | By V107's plan: weekly and monthly summaries, Insights, reports, export and sharing | **The same pages as V110.** If V108 is written, it should leave out what V110 holds, or replace it. That is for the product owner |
+
 ### Project Deliverables
 
 | ID | Deliverable |
@@ -263,7 +276,7 @@ whole; another answer changes them.
 | FR-110-19 | After **Save and finish later** a message says that it is saved, and where to continue. |
 | FR-110-20 | The button names the week or month shown, and what it does, such as **Write the review of 21 to 27 Dec**: **Write** when there is none, **Continue** for an unfinished one, **Open** for a finished one. It waits until VMS knows which reviews exist. For a finished one, **Write another** stands beside it (D-110-4). |
 | FR-110-21 | **Next week** and **Next month** are off at the present week and month. |
-| FR-110-22 | Unsaved answers in a guided review, and in the form for daily and quarterly reviews, survive a reload and Back, with the bar and the rules of V98 (FR-98-14 to FR-98-18). |
+| FR-110-22 | Unsaved answers in a guided review, and in the form for daily and quarterly reviews, survive a reload and Back, with the bar and the rules of V98 (FR-98-14 to FR-98-18, in pull request #90). |
 | FR-110-23 | Past reviews uses the toolbar and the list memory of V98 (FR-98-01 to FR-98-11). Status says Finished, Unfinished or Archived. |
 | FR-110-24 | On a phone a past review is one card: kind and day, state, and the first line of its summary. |
 
@@ -394,20 +407,18 @@ Each phase is one pull request and ends with a stop for the product owner. Nothi
 
 ### Order with the open phases of V98 to V102
 
-By the history of `main` at `0d5a7d3b`, V97, V98 phase 2, V99 phase 2, V100 phases 2 and 3, and V102 phase 2 are built.
-This table places V110 among the rest. It is a recommendation; it does not change the order that V102 gives for the older
-phases among themselves.
+On `main` at `4f8e4c5f`, V97, V98 phase 2, V99 phase 2, V100, V101 and V102 phase 2 are built. V98 phase 3, V99 phase 3
+and V102 phase 3 are built in open pull requests (#90, #89, #88). V98 phase 4 and V102 phase 4 are not. This table places
+V110 among the rest. It is a recommendation; the place among V103 to V109 is for the product owner.
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | V101, in an open pull request (#77) when this was written | Finish what was begun |
+| 1 | V102 phase 3, V99 phase 3 and V98 phase 3 | Finish what was begun. They change some of the same files, and V110 uses their drafts, dates and rules |
 | 2 | **V110 phase 2** | Small, and it stops wrong messages and lost links |
-| 3 | V98 phase 3 (typed text) | V110 phase 4 uses its drafts |
-| 4 | V100 phase 4 with V102 phase 3 (Undo for status, one truth) | The report and the Dashboard get one set of rules |
-| 5 | **V110 phase 3** (import) | Can move up at any time: it needs only V102 phase 2, which is built. Move it to order 2 if many people import |
-| 6 | V99 phase 3, V102 phase 4 | As in V102 |
-| 7 | **V110 phases 4 and 5** | They reuse the toolbar, drafts and rules above |
-| 8 | V98 phase 4 (search, phone pages) | A larger server change |
+| 3 | **V110 phase 3** (import) | It needs only V102 phase 2, which is built |
+| 4 | V102 phase 4 (Dashboard) | As V102 has it |
+| 5 | **V110 phases 4 and 5** | They reuse the toolbar and the drafts |
+| 6 | V98 phase 4 (search, phone pages) | A larger server change |
 
 ### Where the work goes
 
@@ -440,7 +451,7 @@ phases among themselves.
 | A share link is left open in a window that does not close | Only the window with a new link waits, and **Done** is in view |
 | People look for the Export tab | Old addresses and the steps panel lead to the new tab; the User Guide shows it |
 | A clearer message on the shared page helps somebody guess links | "No longer shared" stays the same for every unknown link (NFR-110-05) |
-| V98 to V102 change the same files | Order in section 9; `main` is merged before each phase (CLAUDE.md) |
+| V98 to V107 change some of the same files | Order in section 9; `main` is merged before each phase (CLAUDE.md) |
 | Findings come from reading, not from using the app | Phase 2 begins by trying each finding in the browser; one that does not hold is struck out |
 
 ## 11. Project Team
