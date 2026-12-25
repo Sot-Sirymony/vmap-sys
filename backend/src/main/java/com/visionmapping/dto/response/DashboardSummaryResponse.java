@@ -141,7 +141,9 @@ public record DashboardSummaryResponse(
             int partnersWithoutNextAction,
             // V44 (UX Insights): up to five of each, so the dashboard can offer Convert, Create follow-up and Log contact.
             List<NextActionItem> obstaclesNeedingNextAction,
-            List<NextActionItem> partnersNeedingNextAction
+            List<NextActionItem> partnersNeedingNextAction,
+            // V102.1: blocked tasks and critical obstacles on hidden records; counted, never named.
+            int hiddenNeedingAttention
     ) {
         public Attention {
             blockedTasksWithoutPartner = Copies.list(blockedTasksWithoutPartner);

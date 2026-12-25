@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { isInView, offered } from '../utils/visibility';
 import { GripVertical } from 'lucide-react';
 import { TasksIcon } from '../components/common/concept-icons';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -288,8 +289,8 @@ export function TasksBoardPage() {
     void crud.reload();
     const stepsRead = listSteps(token).then((stepData) => {
       setSteps(stepData);
-      setForm((current) => ({ ...current, stepId: current.stepId || filterStepId || String(stepData[0]?.id ?? '') }));
-      setQuickParentId((current) => current || filterStepId || String(stepData[0]?.id ?? ''));
+      setForm((current) => ({ ...current, stepId: current.stepId || filterStepId || String(stepData.find(isInView)?.id ?? '') }));
+      setQuickParentId((current) => current || filterStepId || String(stepData.find(isInView)?.id ?? ''));
     });
     void Promise.all([stepsRead, listGoals(token).then(setGoals), listDreams(token).then(setDreams)]).then(() => setParents('known'), () => setParents('failed'));
     void listVisionAreas(token).then(setVisionAreas);
@@ -477,6 +478,7 @@ export function TasksBoardPage() {
   const inOrder = filterStepId ? byStepOrder<TaskItem> : byListOrder;
   const inView = (task: TaskItem) => !task.archived && (!filterStepId || String(task.stepId) === filterStepId);
   const visibleTasks = crud.items.filter((task) => {
+    if (!crud.isShown(task)) return false;
     if (filterStepId && String(task.stepId) !== filterStepId) {
       return false;
     }
@@ -650,6 +652,7 @@ export function TasksBoardPage() {
       className: 'row-actions',
       render: (task) => (
         <RowActionsMenu
+          visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
           onEdit={() => startEdit(task)}
           onArchive={() => crud.archive(task.id)}
           onRestore={() => void crud.restore(task.id)}
@@ -682,6 +685,7 @@ export function TasksBoardPage() {
         path={`${orderNumber.has(task.id) ? `#${orderNumber.get(task.id)} · ` : ''}${place}`}
         menu={(
           <RowActionsMenu
+            visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
             onEdit={() => startEdit(task)}
             onArchive={() => crud.archive(task.id)}
             onRestore={() => void crud.restore(task.id)}
@@ -823,6 +827,7 @@ export function TasksBoardPage() {
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        hidden={crud.hiddenFilter}
         filters={[
           { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name), clears: ['dreamId', 'goalId'] },
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreamsForFilter, (dream) => dream.title), clears: ['goalId'] },
@@ -843,7 +848,7 @@ export function TasksBoardPage() {
       {crud.items.length > 0 && steps.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Step')}
-          parents={steps.map((step) => ({ value: String(step.id), label: step.title }))}
+          parents={offered(steps, quickParentId).map((step) => ({ value: String(step.id), label: step.title }))}
           parentValue={quickParentId}
           onParentChange={setQuickParentId}
           placeholder={tr('New task title')}
@@ -890,7 +895,7 @@ export function TasksBoardPage() {
               storageKey="tasks"
               rows={visibleTasks}
               columns={taskColumns}
-              emptyMessage={tr('No tasks match these filters.')}
+              emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No tasks match these filters.')}
               defaultSortKey="position"
               defaultSortDirection="asc"
               reorder={{
@@ -993,6 +998,7 @@ export function TasksBoardPage() {
           )}
           cardActions={(task) => (
             <RowActionsMenu
+              visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
               onEdit={() => startEdit(task)}
               onArchive={() => crud.archive(task.id)}
               onRestore={() => void crud.restore(task.id)}

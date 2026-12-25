@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { offered } from '../../utils/visibility';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
@@ -169,7 +170,7 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
                     onChange={(event) => setGoalId(Number(event.target.value))}
                   >
                     <MenuItem value="" disabled>{t('Choose one')}</MenuItem>
-                    {goals.map((goal) => <MenuItem value={String(goal.id)} key={goal.id}>{goal.title}</MenuItem>)}
+                    {offered(goals, goalId).map((goal) => <MenuItem value={String(goal.id)} key={goal.id}>{goal.title}</MenuItem>)}
                   </Select>
                 </FormControl>
               </label>

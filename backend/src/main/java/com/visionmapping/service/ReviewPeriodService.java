@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.ReviewPeriodResponse;
 import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewMissingItem;
 import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewPeriodItem;
@@ -86,8 +87,8 @@ public class ReviewPeriodService {
         Instant from = start.atStartOfDay(zone).toInstant();
         Instant to = end.plusDays(1).atStartOfDay(zone).toInstant();
         List<Done> done = new ArrayList<>();
-        steps.findCompletedBetween(userId, from, to).forEach(step -> done.add(new Done(step.getCompletedAt(), item(step, null, null))));
-        tasks.findCompletedBetween(userId, from, to).forEach(task -> done.add(new Done(task.getCompletedAt(), item(task, null, null))));
+        inView(steps.findCompletedBetween(userId, from, to)).forEach(step -> done.add(new Done(step.getCompletedAt(), item(step, null, null))));
+        inView(tasks.findCompletedBetween(userId, from, to)).forEach(task -> done.add(new Done(task.getCompletedAt(), item(task, null, null))));
         done.sort(Comparator.comparing(Done::at));
         return done.stream().map(Done::item).toList();
     }
@@ -97,32 +98,33 @@ public class ReviewPeriodService {
         for (Obstacle obstacle : obstacles.findOpenWithAnchor(userId)) {
             TaskItem task = obstacle.getRelatedTask();
             VisionStep step = obstacle.getRelatedStep();
-            if (task != null && isOpen(task.isArchived(), task.getStatus())) {
+            if (task != null && task.isInView() && isOpen(task.isArchived(), task.getStatus())) {
                 stuck.putIfAbsent(key(ReviewItemKind.TASK, task.getId()), withNextStep(item(task, obstacle.getTitle(), obstacle.getId()), obstacle, today));
-            } else if (task == null && step != null && isOpen(step.isArchived(), step.getStatus())) {
+            } else if (task == null && step != null && step.isInView() && isOpen(step.isArchived(), step.getStatus())) {
                 stuck.putIfAbsent(key(ReviewItemKind.STEP, step.getId()), withNextStep(item(step, obstacle.getTitle(), obstacle.getId()), obstacle, today));
             }
         }
-        for (TaskItem task : tasks.findByUser_IdAndArchivedFalseAndStatus(userId, WorkStatus.BLOCKED)) {
+        for (TaskItem task : inView(tasks.findByUser_IdAndArchivedFalseAndStatus(userId, WorkStatus.BLOCKED))) {
             stuck.putIfAbsent(key(ReviewItemKind.TASK, task.getId()), item(task, task.getBlockerReason(), null));
         }
-        for (VisionStep step : steps.findByUser_IdAndArchivedFalseAndStatus(userId, WorkStatus.BLOCKED)) {
+        for (VisionStep step : inView(steps.findByUser_IdAndArchivedFalseAndStatus(userId, WorkStatus.BLOCKED))) {
             stuck.putIfAbsent(key(ReviewItemKind.STEP, step.getId()), item(step, null, null));
         }
         return List.copyOf(stuck.values());
     }
 
     private List<ReviewPeriodItem> overdue(Long userId, LocalDate today) {
-        return tasks.findByUser_IdAndArchivedFalseAndDueDateBeforeAndStatusNotOrderByDueDateAscIdAsc(userId, today, WorkStatus.COMPLETED)
+        return inView(tasks.findByUser_IdAndArchivedFalseAndDueDateBeforeAndStatusNotOrderByDueDateAscIdAsc(userId, today, WorkStatus.COMPLETED))
                 .stream().map(task -> item(task, null, null)).toList();
     }
 
     /** FR-81-19: important gaps with no way to cover them, then open obstacles with no helper. */
     private List<ReviewMissingItem> missing(Long userId) {
         List<ReviewMissingItem> missing = new ArrayList<>();
-        selfAssessment.findUncoveredGaps(userId).forEach(gap -> missing.add(
+        selfAssessment.findUncoveredGaps(userId).stream().filter(gap -> gap.getDream().isInView()).forEach(gap -> missing.add(
                 new ReviewMissingItem("GAP", gap.getId(), gap.getDescription(), gap.getDream().getId(), gap.getDream().getTitle())));
-        obstacles.findOpenWithoutHelper(userId).forEach(obstacle -> {
+        obstacles.findOpenWithoutHelper(userId).stream()
+                .filter(obstacle -> !com.visionmapping.service.support.HiddenAnchors.isOnHidden(obstacle)).forEach(obstacle -> {
             Dream dream = obstacle.getRelatedDream();
             missing.add(new ReviewMissingItem("OBSTACLE", obstacle.getId(), obstacle.getTitle(),
                     dream == null ? null : dream.getId(), dream == null ? null : dream.getTitle()));

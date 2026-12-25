@@ -1,5 +1,6 @@
 package com.visionmapping.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import java.time.LocalDate;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.entity.VisionStep;
@@ -12,6 +13,8 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     List<VisionStep> findByGoal_IdAndUser_Id(Long goalId, Long userId);
 
+    // V102.1: the parents come with them, so that what is hidden can be told outside a transaction.
+    @EntityGraph(attributePaths = "goal.dream.visionArea")
     List<VisionStep> findByGoal_IdAndUser_IdAndArchivedFalse(Long goalId, Long userId);
 
     /** V38.6: whether a goal's progress comes from its steps. */
@@ -60,7 +63,9 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     @Query("""
             select i from VisionStep i join fetch i.goal g join fetch g.dream
             where i.user.id = :userId and i.archived = false
-              and i.targetDate > :date and i.status not in :excluded
+              and i.targetDate > :date and i.status not in :excluded and
+            """ + InView.OWN_STEP_I + """
+
             order by i.targetDate, i.id
             """)
     List<VisionStep> findDueAfter(@Param("userId") Long userId, @Param("date") LocalDate date,
@@ -104,4 +109,15 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     /** V102: every step under these parents, archived ones included, in one query. */
     java.util.List<com.visionmapping.entity.VisionStep> findByGoal_IdInAndUser_Id(java.util.Collection<Long> parentIds, Long userId);
+
+    /** V102.1: a bulk update, so that hiding is not an edit of the record (BR-102.1-2). */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("update VisionStep r set r.hidden = :hidden where r.id = :id and r.user.id = :userId")
+    int setHidden(@org.springframework.data.repository.query.Param("id") Long id,
+                  @org.springframework.data.repository.query.Param("userId") Long userId,
+                  @org.springframework.data.repository.query.Param("hidden") boolean hidden);
+    @Override
+    @EntityGraph(attributePaths = "goal.dream.visionArea")
+    List<VisionStep> findByUser_IdAndArchivedFalse(Long userId);
+
 }

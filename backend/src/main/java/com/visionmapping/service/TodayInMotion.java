@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.DailyPlanResponse.Details;
 import com.visionmapping.dto.response.DailyPlanResponse.Groups;
 import com.visionmapping.dto.response.DailyPlanResponse.Item;
@@ -12,6 +13,7 @@ import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.DailyFocus;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.FollowUpAction;
+import com.visionmapping.entity.HideableEntity;
 import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.ObstacleHelper;
 import com.visionmapping.entity.Review;
@@ -107,8 +109,8 @@ class TodayInMotion {
         Long userId = user.getId();
         LocalDate ahead = date.plusDays(DAYS_AHEAD);
         Map<String, Entry> open = new LinkedHashMap<>();
-        visionStepRepository.findInMotion(userId, ahead, NOT_ACTIONABLE).forEach(step -> put(open, entry(step, date, zone)));
-        taskItemRepository.findInMotion(userId, ahead, NOT_ACTIONABLE).forEach(task -> put(open, entry(task, date, zone)));
+        inView(visionStepRepository.findInMotion(userId, ahead, NOT_ACTIONABLE)).forEach(step -> put(open, entry(step, date, zone)));
+        inView(taskItemRepository.findInMotion(userId, ahead, NOT_ACTIONABLE)).forEach(task -> put(open, entry(task, date, zone)));
 
         // FR-55-07: the Focus, in the user's order. A focus item may be due later than a week ahead.
         List<DailyFocus> focusRows = dailyFocusRepository.findByUser_IdAndFocusDateOrderByPosition(userId, date);
@@ -176,6 +178,11 @@ class TodayInMotion {
         Map<String, DailyFocus> before = new java.util.HashMap<>();
         dailyFocusRepository.findByUser_IdAndFocusDateOrderByPosition(user.getId(), date)
                 .forEach(row -> before.put(row.getItemKind() + "-" + row.getItemId(), row));
+        List<DailyFocus> hiddenRows = before.values().stream()
+                .filter(row -> items.stream().noneMatch(item -> item.kind().name().equals(row.getItemKind()) && item.id().equals(row.getItemId())))
+                .filter(row -> isOutOfView(user.getId(), row))
+                .sorted(Comparator.comparingInt(DailyFocus::getPosition))
+                .toList();
         dailyFocusRepository.deleteForDay(user.getId(), date);
         for (int position = 0; position < items.size(); position++) {
             ItemRef item = items.get(position);
@@ -187,6 +194,20 @@ class TodayInMotion {
                     .finished(kept == null ? null : kept.getFinished())
                     .build());
         }
+        int next = items.size();
+        for (DailyFocus row : hiddenRows) {
+            dailyFocusRepository.save(DailyFocus.builder().user(user).focusDate(date)
+                    .itemKind(row.getItemKind()).itemId(row.getItemId()).position(next++)
+                    .rightThing(row.getRightThing()).quality(row.getQuality()).finished(row.getFinished())
+                    .build());
+        }
+    }
+
+    private boolean isOutOfView(Long userId, DailyFocus row) {
+        List<Long> id = List.of(row.getItemId());
+        return "STEP".equals(row.getItemKind())
+                ? visionStepRepository.findOwnWithDream(userId, id).stream().anyMatch(HideableEntity::isOutOfView)
+                : taskItemRepository.findOwnWithDream(userId, id).stream().anyMatch(HideableEntity::isOutOfView);
     }
 
     /** NFR-55-05: how many of these items are the user's own and not archived. */
@@ -203,10 +224,10 @@ class TodayInMotion {
         List<Long> stepIds = rows.stream().filter(row -> "STEP".equals(row.getItemKind())).map(DailyFocus::getItemId).toList();
         List<Long> taskIds = rows.stream().filter(row -> "TASK".equals(row.getItemKind())).map(DailyFocus::getItemId).toList();
         if (!stepIds.isEmpty()) {
-            visionStepRepository.findOwnWithDream(userId, stepIds).forEach(step -> put(found, entry(step, date, zone)));
+            inView(visionStepRepository.findOwnWithDream(userId, stepIds)).forEach(step -> put(found, entry(step, date, zone)));
         }
         if (!taskIds.isEmpty()) {
-            taskItemRepository.findOwnWithDream(userId, taskIds).forEach(task -> put(found, entry(task, date, zone)));
+            inView(taskItemRepository.findOwnWithDream(userId, taskIds)).forEach(task -> put(found, entry(task, date, zone)));
         }
         return found;
     }
@@ -250,10 +271,10 @@ class TodayInMotion {
         Instant from = monday.atStartOfDay(zone).toInstant();
         Instant to = monday.plusDays(7).atStartOfDay(zone).toInstant();
         Map<LocalDate, List<ItemRef>> done = new HashMap<>();
-        visionStepRepository.findCompletedBetween(userId, from, to).forEach(step -> done
+        inView(visionStepRepository.findCompletedBetween(userId, from, to)).forEach(step -> done
                 .computeIfAbsent(LocalDate.ofInstant(step.getCompletedAt(), zone), day -> new ArrayList<>())
                 .add(new ItemRef(Kind.STEP, step.getId(), step.getTitle())));
-        taskItemRepository.findCompletedBetween(userId, from, to).forEach(task -> done
+        inView(taskItemRepository.findCompletedBetween(userId, from, to)).forEach(task -> done
                 .computeIfAbsent(LocalDate.ofInstant(task.getCompletedAt(), zone), day -> new ArrayList<>())
                 .add(new ItemRef(Kind.TASK, task.getId(), task.getTitle())));
         Set<LocalDate> closed = new HashSet<>();
