@@ -42,7 +42,7 @@ something needs them. V94 made the windows of VMS honest about errors, and V87 m
 | P-5 | **Some reminders ask or lead wrongly.** The evening message still asks after the day was closed (C). The report reminder leads to an address that does not exist, and Today opened instead of the reports (M) | The evening message knows that the day is closed; every link opens the page it names |
 | P-6 | **The only way to have fewer reminders from a message is to have none.** The link in every message turns off all of them, also the report somebody asked for (C) | **Only this kind**, **Pause for a week**, or **All** |
 
-**P-1 and P-2 matter most.** They touch every person on a phone network, on every page, and doubled tasks make the
+**P-1 and P-2 matter most.** They can meet anyone on a phone network, on most pages, and doubled tasks make the
 numbers of the plan wrong.
 
 ### Before and after
@@ -52,7 +52,7 @@ numbers of the plan wrong.
 | Tasks after one lost answer and a second press | **2** (M) | 1 |
 | Places in the code that show the error text as it comes | 357 in 208 files (C) | 0 for a lost connection |
 | Text when the connection fails, VMS in Khmer | "Failed to fetch" (M) | A Khmer sentence |
-| Text when the server answers with a web page (502) | 132 characters of HTML code (M) | One sentence |
+| Text when the server answers with a web page (502) | 135 characters of HTML code (M) | One sentence |
 | Words shown after 40 seconds without an answer | None (M) | "Still saving…" after 5 seconds, a choice after 30 |
 | Where a person sees that a reminder failed | Nowhere; only by sending a test (C) | On the Reminders card, and one line on Today |
 | Press on **Open your reports** in the report reminder | The start page (M) | The reports |
@@ -95,7 +95,7 @@ look.
 | F-14 | The same message leads to the Daily Log only, although **Close the day** holds both the daily questions and the reflection (V71) | C |
 | F-15 | The report reminder leads to `/reports`. There is no such page: the reports are at `/vision-map/reports`. The browser opened Today | C and M; `ReminderSite.java:29`, `App.tsx:200` |
 | F-16 | **Turn off these reminders** opens "Turn off all your reminders?". It is honest, but there is no smaller choice. It also turns off the report reminder and the weekly review. There is no pause anywhere | C; `ReminderLinkPage.tsx:19`, `ReminderLinkActions.java`, `turnOff` |
-| F-17 | The first switch, for the main morning message, is the only one that says nothing after it is saved. The five others say "Reminder setting saved." | M; `ReminderSettingsCard.tsx:181` |
+| F-17 | The first switch, for the main morning message, is the only one that says nothing after it is saved. The five others say that the setting was saved. | M; `ReminderSettingsCard.tsx:181` |
 | F-18 | Two switches begin with "Morning:" and a third belongs to the morning message as well, but its name begins with "A weekly". Which messages come, and when, has to be put together from six switches, a list and two times | M |
 | F-19 | The card is 1,149 px high on a computer and 1,204 px on a phone, and starts at 1,380 and 1,588 px. V105 already moves it to its own place; V118 leaves that to V105 | M |
 | F-20 | On a phone, three of the six switch rows are 38 px high; DESIGN.md asks for 44 | M |
