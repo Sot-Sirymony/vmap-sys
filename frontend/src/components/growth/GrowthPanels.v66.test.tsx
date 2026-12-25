@@ -75,9 +75,9 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
     expect(screen.getByText('3 of 5')).toBeInTheDocument();
     expect(screen.getByText('✓ Productivity')).toBeInTheDocument();
     expect(screen.getByText('○ Time')).toBeInTheDocument();
-    expect(screen.getByText(/1 open step\(s\) of your current dream have no backup path/)).toBeInTheDocument();
+    expect(screen.getByText(/1 open step of your current dream has no backup path/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Partners and gaps · 5' }));
-    expect(screen.getByText(/2 gap\(s\) still need a source/)).toBeInTheDocument();
+    expect(screen.getByText(/2 gaps still need a source/)).toBeInTheDocument();
     expect(screen.getByText("The top verse and next week's focus open on Sunday.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Previous week' }));
     expect(onWeekChange).toHaveBeenCalledWith('2026-12-07');

@@ -96,12 +96,12 @@ describe('Timeline UX (BRD 49.0.0)', () => {
   it('explains each bar in plain sentences, its accessible description too (FR-49-05)', async () => {
     const { region } = renderTimeline();
     const step = region().getByRole('button', { name: /^Step S-001 Search literature/ });
-    expect(step).toHaveAccessibleDescription(/Runs 15 day\(s\) past its goal/);
+    expect(step).toHaveAccessibleDescription(/Runs 15 days past its goal/);
     expect(step).toHaveAccessibleDescription(/Start date worked out from its first task/);
 
     await userEvent.click(region().getByRole('button', { name: 'Expand Search literature' }));
     const late = region().getByRole('button', { name: /^Task T-001 Search PubMed/ });
-    expect(late).toHaveAccessibleDescription(/5 day\(s\) late/);
+    expect(late).toHaveAccessibleDescription(/5 days late/);
     expect(region().getByRole('button', { name: /^Task T-002 Summarise findings/ })).toHaveAccessibleDescription(/No start date, so shown on its due date/);
 
     await userEvent.hover(late);

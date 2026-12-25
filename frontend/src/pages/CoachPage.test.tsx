@@ -53,7 +53,7 @@ describe('CoachPage', () => {
     const links = await screen.findAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual(['Quiet', 'Active']);
     expect(screen.getByText('1 participant has done nothing for 7 days or more.')).toBeInTheDocument();
-    expect(screen.getByText(/Last active 9 day\(s\) ago/)).toBeInTheDocument();
+    expect(screen.getByText(/Last active 9 days ago/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('switch', { name: 'At risk only' }));
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Quiet']);

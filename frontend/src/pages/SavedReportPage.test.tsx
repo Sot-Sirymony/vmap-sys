@@ -278,7 +278,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     await userEvent.click(within(ready).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    expect(await within(card).findByText(/3 view\(s\) · last viewed Nov 19, 2026/)).toBeInTheDocument();
+    expect(await within(card).findByText(/3 views · last viewed Nov 19/)).toBeInTheDocument();
     expect(within(who).getByText('Anyone with one of your 1 open link.')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Stop link made Nov 18, 2026' }));
     expect(savedReportApi.revokeReportShare).toHaveBeenCalledWith('token', 3, 21);

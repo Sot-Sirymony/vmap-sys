@@ -179,7 +179,7 @@ describe('Build my plan, V58 step 3 Goals', () => {
     render(<Harness initial={initial} extra={{ planGoals, planSteps, onAddSteps }} />);
     await userEvent.click(screen.getByRole('button', { name: 'Already in your plan (1)' }));
     const row = screen.getByTestId('goals-existing');
-    expect(within(row).getByText(/Shoes bought · By .* · 1 steps/)).toBeInTheDocument();
+    expect(within(row).getByText(/Shoes bought · By .* · 1 step$/)).toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: 'Add steps to Buy shoes' }));
     expect(onAddSteps).toHaveBeenCalledWith(initial.goals[0].key);
   });

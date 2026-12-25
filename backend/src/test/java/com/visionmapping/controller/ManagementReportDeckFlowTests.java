@@ -85,7 +85,7 @@ class ManagementReportDeckFlowTests {
             for (XSLFSlide slide : slides) {
                 assertThat(notes(deck, slide)).isNotBlank();
             }
-            assertThat(allText(slides.get(1))).contains("Off track: 1", "1 task overdue.", "need a decision or support");
+            assertThat(allText(slides.get(1))).contains("Off track: 1", "1 task overdue.", "needs a decision or support");
             assertThat(allText(slides.get(2))).contains("Fixture goal");
             XSLFTable priorities = slides.get(3).getShapes().stream().filter(XSLFTable.class::isInstance)
                     .map(XSLFTable.class::cast).findFirst().orElseThrow();

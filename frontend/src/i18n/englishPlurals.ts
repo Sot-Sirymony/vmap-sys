@@ -24,26 +24,28 @@ const VERB = /^([^.{]*?)(?<!\b(?:you|they|I)) (are|have|need|were|do)\b/;
 export function englishFor(template: string, values: Values): string {
   const parts = template.split(/(\{\w+\})/);
   let one = false;
+  let afterNumber = false;
   let text = '';
   for (const part of parts) {
     const name = /^\{(\w+)\}$/.exec(part)?.[1];
     if (name === undefined) {
-      text += withWord(part, one);
+      text += withWord(part, one, afterNumber);
     } else {
-      const value = values[name];
-      one = value !== undefined && Number(value) === 1 && value !== '';
-      text = (one ? text.replace(/\bthese $/, 'this ') : text) + part;
+      // A word keeps the number before it: "1 {kind} obstacle(s)".
+      afterNumber = /^[\d.,]+$/.test(String(values[name]));
+      one = afterNumber ? String(values[name]) === '1' : one;
+      text = (one && afterNumber ? text.replace(/\bthese $/, 'this ') : text) + part;
     }
   }
   return text;
 }
 
 /** The words after one number, up to the next one. */
-function withWord(words: string, one: boolean): string {
+function withWord(words: string, one: boolean, afterNumber: boolean): string {
   if (!one) {
     return words.replaceAll('(s)', 's');
   }
-  const noun = countedNoun(words);
+  const noun = afterNumber ? countedNoun(words) : undefined;
   if (!noun && !words.includes('(s)')) {
     return words;
   }

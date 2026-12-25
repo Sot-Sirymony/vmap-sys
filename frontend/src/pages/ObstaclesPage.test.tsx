@@ -189,7 +189,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     const dialog = await openCreate();
     await chooseOption(dialog, 'What kind of blocker is it?', 'Time');
     await openSection(dialog, 'More details');
-    expect(within(dialog).getByText(/You have resolved 1 time obstacle\(s\) before/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/You have resolved 1 time obstacle before/)).toBeInTheDocument();
     expect(within(dialog).getByText('Said yes to every meeting')).toBeInTheDocument();
   });
 

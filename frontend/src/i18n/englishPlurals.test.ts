@@ -25,6 +25,11 @@ describe('numbers with the right word (V102, FR-102-24, AC-102-13)', () => {
     expect(tr('{count} open step(s) of your current dream have no backup path.', { count: 1 })).toBe('1 open step of your current dream has no backup path.');
   });
 
+  it('keeps the number over a word that stands between', () => {
+    expect(tr('You have resolved {count} {kind} obstacle(s) before', { count: 1, kind: 'time' })).toBe('You have resolved 1 time obstacle before');
+    expect(tr('You have resolved {count} {kind} obstacle(s) before', { count: 2, kind: 'time' })).toBe('You have resolved 2 time obstacles before');
+  });
+
   it('also mends a text written as a plain plural', () => {
     expect(tr('{n} tasks due this week', { n: 1 })).toBe('1 task due this week');
     expect(tr('{n} tasks due this week', { n: '1,200' })).toBe('1,200 tasks due this week');

@@ -86,8 +86,8 @@ describe('bar sentences (FR-49-05)', () => {
   });
 
   it('says when a task was completed against its date', () => {
-    expect(barSentences(row({ kind: 'task', completedOn: 18 }))[0]).toMatch(/^Completed on .+, 2 day\(s\) early$/);
-    expect(barSentences(row({ kind: 'task', completedOn: 22 }))[0]).toMatch(/^Completed on .+, 2 day\(s\) late$/);
+    expect(barSentences(row({ kind: 'task', completedOn: 18 }))[0]).toMatch(/^Completed on .+, 2 days early$/);
+    expect(barSentences(row({ kind: 'task', completedOn: 22 }))[0]).toMatch(/^Completed on .+, 2 days late$/);
     expect(barSentences(row({ kind: 'task', completedOn: 20, overrunDetail: 'Past the dream' }))).toEqual([expect.stringMatching(/^Completed on [^,]+, [A-Z]/), 'Past the dream']);
   });
 
