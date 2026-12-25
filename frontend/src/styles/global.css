@@ -9233,7 +9233,10 @@ tr:has([data-out-of-view]) td,
     min-height: 44px;
   }
 
-  .MuiTablePagination-root .MuiTablePagination-input {
+  .MuiTablePagination-root .MuiTablePagination-input .MuiTablePagination-select.MuiSelect-select {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
     min-height: 44px;
   }
 }
