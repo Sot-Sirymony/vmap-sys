@@ -13,10 +13,10 @@
 > coordinator gave each its own topic. V103 covers working directly in lists and boards, V104 the coach and admin pages,
 > and V105 the look and the settings. Section 11 lists what was considered and left out.
 >
-> **Checked against** `main` at `4f8e4c5f` by reading the code. The measurements marked **(measured)** were made in a
-> real browser (Chromium) at `0d5a7d3b`, two merges earlier, with a small example plan at 1,280 × 800 px and
-> 390 × 844 px. The files of the settings pages and the theme did not change between the two commits. The Khmer
-> pages were measured, but no Khmer reader judged them. Nothing is built yet.
+> **Checked against** `main` at `656531a8` by reading the code. The measurements marked **(measured)** were made in a
+> real browser (Chromium) at `0d5a7d3b`, seven merges earlier, with a small example plan at 1,280 × 800 px and
+> 390 × 844 px. The settings pages did not change between the two commits. What V98 to V101 solved in
+> between is taken out or marked. The Khmer pages were measured, but no Khmer reader judged them. Nothing is built yet.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v105.0.0 · **Status:** Draft for product owner review; decisions
 > D-105-1 to D-105-7 are open · **Date:** 25 Dec 2026
@@ -32,7 +32,7 @@ goes through every item. What is left is small in each place, but it shows on ma
 |---|---|---|
 | P-1 | **Some text is too hard to read.** In dark mode the result of the Energy budget on the Dashboard has a contrast of 2.14 : 1; archived rows in light mode have 3.29 : 1. The rule is 4.5 : 1. Text size **Small** makes captions 10.9 px, below the smallest size of 12 px. **(measured)** | Every text meets the rule, in both modes and at every text size |
 | P-2 | **Khmer lines are too tight.** Body text has a line height of 1.5 and captions 1.4 **(measured)**. DESIGN.md asks for 1.7, because Khmer vowels stand above and below the line | 1.7 everywhere, also inside controls |
-| P-3 | **Capitals are still there.** Switches and tabs read "BOARD", "LIST", "PEOPLE"; status and priority read "IN PROGRESS", "HIGH" | Sentence case |
+| P-3 | **Status words are in capitals.** Chips in lists read "IN PROGRESS" and "HIGH"; the Dashboard writes "Blocked" and "High". Switches and tabs were corrected by V98 | Sentence case |
 | P-4 | **Colours outside the design.** Information boxes are pale turquoise; ten components and two style rules still draw a coloured stripe at the side | Blue or grey boxes, no stripes |
 | P-5 | **The settings pages are long.** Appearance is 3,462 px high with 73 buttons and 12 topics; Account is 3,094 px with 9 to 12 topics. Nothing at the top says what is there | A list of topics at the top, one topic open at a time |
 | P-6 | **Things are hard to place.** Text size and High contrast stand near the end of Appearance, after 23 accents, 16 backgrounds and 101 fonts. Language is on Account. The Font text names the wrong default | The settings that help people read come first |
@@ -46,7 +46,7 @@ goes through every item. What is left is small in each place, but it shows on ma
 | Texts below the contrast rule on the 7 pages checked in both modes | 2 kinds | **0** |
 | Smallest text, English, at any Text size | 10.9 px | **12 px** |
 | Line height of Khmer body text | 1.5 | **1.7** |
-| Pages where switches or tabs are in capitals | 9 of the 39 addresses opened | **0** |
+| Status and priority chips in capitals, English | In every list and board | **None** |
 | Height of Appearance on opening, computer | 3,462 px | **at most 1,200 px** |
 | Height of Account on opening, computer | 3,094 px | **at most 1,200 px** |
 | Way to Text size on Appearance, computer | Scroll about 2,900 px | **1 press** |
@@ -59,8 +59,8 @@ V102 advised not to write another BRD before phase 2 of V100, V101 and V102 is *
 this one anyway. The honest position is:
 
 - Those three phases are now built and on `main`. Whether people already use them is not known here `[TBC]`.
-- Still to build are V98 phases 3 and 4, V99 phase 3, and V102 phases 3 and 4. Three of them have an open pull request
-  (90, 89 and 88).
+- V98, V100 and V101 are now built in full, and V99 except for its test with people. Still to build are V102 phases 3
+  (pull request 88) and 4, and V102.1 (show and hide), which has its answers since 25 Dec 2026.
 - V103, V104 and several others are being written at the same moment. That is far more approved or proposed work than
   can be tested soon.
 
@@ -78,10 +78,10 @@ phases above are finished and people have used them.
 | FINDING-002 Dashboard: two greetings, counters above the work | **Done** | V78 and V89: one greeting, "Next up" first | Nothing. Order and height belong to V102 |
 | FINDING-007 Obstacles: five notices before the list | **Done** | V78 removed the strip and moved the counts into the heading; a browser test keeps the list within 300 px | Nothing |
 | FINDING-009 Targets that read as fractions | **Done** | V78: "0, target 5" | Nothing |
-| FINDING-010 Coach button covers content | **Partly** | V78 keeps room at the end of the page, and V86 docks the button in the phone header. On a computer it still covers content while the page is not at its end | FR-105-17 |
+| FINDING-010 Coach button covers content | **Partly** | V78 keeps room at the end of the page, V86 docks the button in the phone header, and V99 gave it its own column on Build my plan. On Tasks and Obstacles on a computer it still covers content while the page is not at its end | FR-105-17 |
 | R2-002 Body size | **Done** | V77.1: body 16 px, Tracker 14 px (D-78-4) | Text size Small goes below the smallest size: FR-105-03 |
 | R2-005 Eight status colours | **Done** | V78: chips use three states, grey and blue. Charts keep one colour for each status on purpose (D-78-3) | Colours that are not states: D-105-5 |
-| R2-004 Capitals | **Partly** | V77.1 removed the style rules. The capitals of switches and tabs come from the library's own default, and those of status words from the text itself | FR-105-07 to FR-105-09 |
+| R2-004 Capitals | **Partly** | V77.1 removed the style rules, and V98 the capitals of switches and tabs. Status words are still in capitals, because the text itself is; `TODOS.md` says the same | FR-105-08, FR-105-09 |
 | R2-001 One primary button | **Partly** | V78 tests 18 main pages. Other pages are not tested | FR-105-14, FR-105-15 |
 | R2-006 Dashboard as sections | **Partly** | V78 removed nested cards; the lower half still uses cards | Belongs to V102 phase 4 |
 | R2-003 Overdue wash on Steps | **Done** | V78: Target column in words, no coloured row | A blocked **card** on the Tasks board still has an orange stripe: FR-105-12 |
@@ -101,15 +101,12 @@ V101 reported that contrast was right on every page checked, in both modes. L-1 
 value, and L-2 only with **Show archived** on. This explains why both were missed; it also shows that the checks need
 such data.
 
-### 2.3 Capitals and colours
+### 2.3 Status words and colours
 
-- **Switches and tabs.** `ToggleButton` and `Tab` keep the library's capital letters, because `theme.ts` never turns
-  them off. Appearance, Work Style and parts of Build my plan turn them off by themselves. V98 names this as S-4 and
-  plans to correct it on its pages in phase 4 (FR-98-30).
 - **Status and priority words.** `StatusBadge` and `PriorityBadge` show the stored value in English: "NOT STARTED",
   "CRITICAL". On the Dashboard the same values read "Blocked" and "High". Khmer is not affected.
 - **Information boxes.** Boxes of the kind "info" are pale turquoise, `#EFFDFD`, with a bright turquoise icon
-  **(measured)**. The code uses them in 104 places. The bar for selected rows has a stronger turquoise. DESIGN.md says
+  **(measured)**. The code uses them in about 100 places. The bar for selected rows has a stronger turquoise. DESIGN.md says
   no cyan banners, and V99 already made the helper boxes calm.
 - **Stripes at the side** remain in ten components (such as `NextStepCard`, `SlippingStepsCard`, `ReportSummary`,
   `CoachCommentsCard`, `BuilderNav`), in `AttentionPanel`, on blocked cards and on short messages (`.toast`).
@@ -143,9 +140,9 @@ The Daily Log had four; V101 phase 3 has solved that since.
 
 ### 2.6 The coach button
 
-With the answer "AI is on" simulated, the button was checked at the **top** of 8 pages at 1,280 × 800 px. It covered the
-status and the row menu of a task on Tasks, a button on Obstacles, and two buttons on Build my plan (V99 reported the
-last one as S-1; its phase 3 is in pull request 89). The V78 test looks only at the **end** of a page.
+With the answer "AI is on" simulated, the button was checked at the **top** of 8 pages at 1,280 × 800 px **(measured)**.
+It covered the status and the row menu of a task on Tasks, and a button on Obstacles. On Build my plan it covered two
+buttons; V99 phase 3 has since given it a column of its own there. The V78 test looks only at the **end** of a page.
 
 ### 2.7 The settings pages
 
@@ -229,7 +226,7 @@ How long people need today (BO-105-4) was not measured. The first round of the t
 | ID | Deliverable |
 |---|---|
 | DL-105-1 | Corrected contrast, smallest text and Khmer line height |
-| DL-105-2 | Shared switches, tabs, chips, boxes and cards in one look |
+| DL-105-2 | Shared chips, boxes and cards in one look |
 | DL-105-3 | Appearance and Account with a list of topics |
 | DL-105-4 | A short Appearance menu; settings in Search |
 | DL-105-5 | Wider automatic checks: contrast with real data, capitals, stripes, solid buttons |
@@ -250,7 +247,7 @@ How long people need today (BO-105-4) was not measured. The first round of the t
 - DESIGN.md is the source of truth; a departure needs the product owner's word (D-105-2 to D-105-5).
 - Every accent, background and interface style must go on working with High contrast.
 - Addresses and links with `#reminders` and `#assistant` keep working.
-- `global.css` has about 8,900 lines and is changed by many branches. V105 changes tokens and shared rules, not single
+- `global.css` has about 9,000 lines and is changed by many branches. V105 changes tokens and shared rules, not single
   pages, where it can.
 - New-code coverage at least 80%.
 
@@ -260,7 +257,7 @@ All are open. The requirements in section 6 are written for the recommended opti
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-105-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only reading (phase 2). **C.** Reading and settings (phases 2 and 4). | **A**, with phase 2 first and the rest after the open phases of V98, V99 and V102 | Open |
+| D-105-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only reading (phase 2). **C.** Reading and settings (phases 2 and 4). | **A**, with phase 2 first and the rest after V102 is finished | Open |
 | D-105-2 | Buttons: which shape and height? | **A.** Keep round buttons, 32 px on a computer and 44 px on phones, and write that into DESIGN.md. **B.** Change the code to 8 px corners and 44 px everywhere, as DESIGN.md says. | **A**: people know this look, and tables such as Obstacles (V97) are built around the lower buttons. **B** makes every table row and toolbar taller | Open |
 | D-105-3 | Dark mode: which values? | **A.** Keep those in the code and correct DESIGN.md. **B.** Change the code. | **A**: they differ very little, and tests already check the ones in the code | Open |
 | D-105-4 | How are status and priority written in English? | **A.** Sentence case: "In progress", "High". **B.** Capitals, as today. | **A**: DESIGN.md asks for it, and the Dashboard already does it | Open |
@@ -285,7 +282,7 @@ All are open. The requirements in section 6 are written for the recommended opti
 
 | ID | Requirement |
 |---|---|
-| FR-105-07 | Switches and tabs use sentence case without letter-spacing. The theme sets it once; the exceptions in single pages go. If V98 phase 4 is built first, this covers only the pages it left out. |
+| FR-105-07 | Switches and tabs stay in sentence case (V98). The copies of that rule in single pages go, because the theme now sets it once. |
 | FR-105-08 | Status and priority chips and lozenges show "In progress", "Not started", "High" in English (D-105-4). The words are the same as in filters, forms and on the Dashboard. |
 | FR-105-09 | A test opens the pages and finds no visible text in capitals by style, except codes, names and abbreviations. |
 | FR-105-10 | Information boxes use the surface colour, a thin line, normal text and a blue icon, in both modes and all styles. Warning, error and success keep their colour. |
@@ -374,7 +371,7 @@ All are open. The requirements in section 6 are written for the recommended opti
 | AC-105-02 | With **Show archived** on, I can read archived rows in light and dark mode, and they say that they are archived. |
 | AC-105-03 | With Text size Small, captions are 12 px and text fields 16 px. |
 | AC-105-04 | In Khmer, no sign above or below a line touches the next line or is cut, in tables, chips, menus and dialogs. |
-| AC-105-05 | I read "Board", "List" and "People", never "BOARD", on every page. |
+| AC-105-05 | I read no word in capitals on any page, except codes, names and abbreviations. |
 | AC-105-06 | A status reads "In progress" in the list, on the board, in the filter and on the page of the record. |
 | AC-105-07 | I see no turquoise box and no coloured stripe on any page, in the four styles. |
 | AC-105-08 | On Chain Plans, Import / Export, Security, Account and Build my plan I see at most one solid blue button. |
@@ -406,12 +403,11 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | The open pull requests: V102 phase 3 (88), V99 phase 3 (89), V98 phase 3 (90) | Already built; they change many of the same pages |
-| 2 | **V105 phase 2** (reading) | Defects, small, and needs no decision |
-| 3 | V98 phase 4 and V102 phase 4 | Approved earlier. V98 phase 4 also changes Search and capitals |
-| 4 | A short round of UAT | People have not yet tried most of what was built since V78 |
-| 5 | **V105 phase 3** (one look) | Best when no other large branch changes the same styles. Ideally before new screens of V103 and V104 are drawn |
-| 6 | **V105 phase 4** (settings) | Useful, but these pages are visited rarely |
+| 1 | **V105 phase 2** (reading) | Defects, small, and needs no decision |
+| 2 | V102 phases 3 (pull request 88) and 4, and V102.1 | Approved earlier, and they change many of the same pages |
+| 3 | A short round of UAT | People have not yet tried most of what was built since V78 |
+| 4 | **V105 phase 3** (one look) | Best when no other large branch changes the same styles. Ideally before new screens of V103 and V104 are drawn |
+| 5 | **V105 phase 4** (settings) | Useful, but these pages are visited rarely |
 
 Where V103, V104 and the later BRDs fit is for the product owner to say once they are read together.
 
@@ -420,7 +416,7 @@ Where V103, V104 and the later BRDs fit is for the product owner to say once the
 | Phase | Files |
 |---|---|
 | 2 | `theme.ts` (`semanticTints`, `typography`), `styles/global.css` (Khmer rules, Text size, `.row-archived`), `design/tokens.ts`, `components/dashboard/EnergyBudgetCard.tsx`, `AttentionPanel.tsx`, `GettingStarted.tsx` |
-| 3 | `theme.ts` (`MuiToggleButton`, `MuiTab`, `MuiAlert`); `StatusBadge.tsx`, `PriorityBadge.tsx`, `Lozenge.tsx`; the components with stripes named in 2.3; `AuthLayout.tsx`; `ChainPlansPage`, `ImportExportPage`, `SecuritySettingsPage`, the frame of Build my plan; `DreamCoachLauncher.tsx`, `PlanAssistant.tsx`, `PageAssistant.tsx`, `Header.tsx`; `DESIGN.md`, `TODOS.md` |
+| 3 | `theme.ts` (`MuiAlert`); `StatusBadge.tsx`, `PriorityBadge.tsx`, `Lozenge.tsx`; the components with stripes named in 2.3; `AuthLayout.tsx`; `ChainPlansPage`, `ImportExportPage`, `SecuritySettingsPage`, the frame of Build my plan; `DreamCoachLauncher.tsx`, `PlanAssistant.tsx`, `PageAssistant.tsx`, `Header.tsx`; `DESIGN.md`, `TODOS.md` |
 | 4 | `AppearanceSettingsPage.tsx` and `AccountSettingsPage.tsx`, with their topics moved to files of their own; a shared list of topics; `AppearanceMenu.tsx`; `ThemeModeContext.tsx` (Undo of Reset); `CommandPalette.tsx`; `hooks/useScrollToSection.ts`; `i18n/km.ts` |
 
 ### Tests to add
@@ -444,7 +440,6 @@ Where V103, V104 and the later BRDs fit is for the product owner to say once the
 | Small text gets larger for those who chose it | Only captions and fields change; the CHANGELOG says so |
 | People do not find a setting in its new place | Names stay the same, Search finds them, the User Guide shows the new places |
 | Without a stripe something important is missed | What it said is written in words (FR-105-12) |
-| Two versions correct the same capitals | FR-105-07 names V98 phase 4; whoever is second takes only what is left |
 
 ## 11. Project Team
 
