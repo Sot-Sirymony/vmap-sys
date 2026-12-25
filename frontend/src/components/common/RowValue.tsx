@@ -20,6 +20,20 @@ import { RelativeDate } from './RelativeDate';
 
 const PHONE = '(max-width:599.95px)';
 
+/**
+ * The button's name is its field and record, then exactly what it shows, so that
+ * what is heard holds what is seen (WCAG 2.5.3).
+ */
+function Named({ field, title, children }: Readonly<{ field: string; title: string; children: ReactNode }>) {
+  return (
+    <>
+      <span className="sr-only">{`${tr('{field} of {title}:', { field, title })} `}</span>
+      {children}
+      <span className="sr-only">{`. ${tr('Change it')}`}</span>
+    </>
+  );
+}
+
 /** FR-103-25: a quiet word beside the value. */
 export function Phase({ phase }: Readonly<{ phase?: RowPhase }>) {
   return phase ? <span className="row-value-phase" role="status">{phase === 'saving' ? tr('Saving…') : tr('Saved')}</span> : null;
@@ -55,7 +69,6 @@ export function ValueButton({ field, title, value, options, onChoose, phase, chi
 }>) {
   const phone = useMediaQuery(PHONE);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const now = options.find((option) => option.value === value)?.label ?? value;
   const choose = (next: string) => {
     setAnchor(null);
     if (next !== value) onChoose(next);
@@ -63,9 +76,8 @@ export function ValueButton({ field, title, value, options, onChoose, phase, chi
   return (
     <span className="row-value">
       <button type="button" className="record-status-button status-menu-button row-value-button" aria-haspopup={phone ? 'dialog' : 'menu'}
-        aria-expanded={anchor !== null} aria-label={tr('{field} of {title}: {value}. Change it', { field, title, value: now })}
-        onClick={(event) => setAnchor(event.currentTarget)}>
-        {children}
+        aria-expanded={anchor !== null} onClick={(event) => setAnchor(event.currentTarget)}>
+        <Named field={field} title={title}>{children}</Named>
         <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
       </button>
       <Phase phase={phase} />
@@ -148,9 +160,10 @@ export function DateButton({ field, title, date, completed, optional, onChoose, 
   return (
     <span className="row-value">
       <button type="button" className="record-status-button status-menu-button row-value-button" aria-haspopup="dialog" aria-expanded={anchor !== null}
-        aria-label={tr('{field} of {title}: {value}. Change it', { field, title, value: value ? formatDay(value) : tr('No date') })}
         onClick={(event) => setAnchor(event.currentTarget)}>
-        {value ? <RelativeDate date={value} completed={completed} /> : <span className="muted">{tr('No date')}</span>}
+        <Named field={field} title={title}>
+          {value ? <RelativeDate date={value} completed={completed} /> : <span className="muted">{tr('No date')}</span>}
+        </Named>
         <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
       </button>
       <Phase phase={phase} />

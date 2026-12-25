@@ -8261,7 +8261,7 @@ export const km: Record<string, string> = {
   'Select all {count} results': 'ជ្រើសរើសលទ្ធផលទាំង {count}',
   'Complete "{title}"?': 'បញ្ចប់ «{title}»?',
   'Nothing was changed': 'គ្មានអ្វីត្រូវបានប្ដូរទេ',
-  '{field} of {title}: {value}. Change it': '{field} របស់ {title}៖ {value}។ ប្ដូរវា',
+  '{field} of {title}:': '{field} របស់ {title}៖',
   '"{title}" now has {priority} priority.': '«{title}» ឥឡូវមានអាទិភាព {priority}។',
   '"{title}" now has {severity} severity.': '«{title}» ឥឡូវមានកម្រិតធ្ងន់ធ្ងរ {severity}។',
   '"{title}" is now due {date}.': '«{title}» ឥឡូវត្រូវផុតកំណត់ {date}។',
@@ -8271,4 +8271,5 @@ export const km: Record<string, string> = {
   'Mark resolved': 'សម្គាល់ថាបានដោះស្រាយ',
   'Open it': 'បើកវា',
   "This is after the step's date, {date}.": 'នេះក្រោយកាលបរិច្ឆេទរបស់ជំហាន {date}។',
+  'Change it': 'ប្ដូរវា',
 };

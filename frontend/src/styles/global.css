@@ -9122,6 +9122,13 @@ tr:has([data-out-of-view]) td,
   gap: 4px;
 }
 
+/* The Tasks table does not grow: the arrow of a date or priority sits in the cell's own padding. */
+.tasks-list-card .data-table .row-value-button {
+  gap: 0;
+  padding-inline: 0;
+  margin-inline: -4px -14px;
+}
+
 /* The row keeps its height: the button reaches into the cell's own padding. */
 .data-table .row-value-button {
   min-height: 24px;

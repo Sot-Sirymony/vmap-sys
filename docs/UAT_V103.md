@@ -31,3 +31,5 @@ Built on the recommended option of D-103-1 to D-103-8.
 | AC-103-10 | Set a step's date before the date of one of its tasks | The old date returns, with the earliest date offered | ☐ |
 | AC-103-16 | On a phone, press the date on a task card | A sheet with date choices and the priority | ☐ |
 | AC-103-17 | Set a task's date after its step's date | It saves, with a note and a link to the step | ☐ |
+
+The browser checks for AC-103-02, -09 and -10 and the phone sheet are in `frontend/e2e/listEditingV103.e2e.ts`.
