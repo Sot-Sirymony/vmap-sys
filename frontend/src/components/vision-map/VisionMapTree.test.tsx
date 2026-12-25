@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -76,12 +76,9 @@ describe('VisionMapTree', () => {
 
   it('colours progress by how far along it is, with a legend for the colours under ? (FR-47-15)', async () => {
     renderTree();
-    // Help is open on a first visit only; after that it waits under ?.
-    expect(screen.getByRole('region', { name: 'Tree help' })).toBeInTheDocument();
-    cleanup();
-    renderTree();
     expect(screen.queryByRole('list', { name: 'Progress colours' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Tree help' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Tree help' }));
     const legend = screen.getByRole('list', { name: 'Progress colours' });
     expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Just started 0–24%', 'In progress 25–74%', 'Nearly done 75–99%', 'Done 100%',

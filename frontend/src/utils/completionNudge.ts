@@ -3,7 +3,7 @@ import { updateStepStatus } from '../api/stepApi';
 import type { Goal, TaskItem, VisionStep } from '../types/vision';
 import { tr } from '../i18n/translate';
 
-type ShowToast = (message: string, options?: { action?: { label: string; onClick: () => void }; duration?: number }) => void;
+type ShowToast = (message: string, options?: { action?: { label: string; onClick: () => void }; duration?: number; followUp?: boolean }) => void;
 
 type NudgeContext = {
   token: string;
@@ -41,6 +41,7 @@ export function nudgeAfterTaskComplete({ token, completedTaskId, tasks, steps, g
 
   showToast(tr('All tasks done — mark step "{title}" completed?', { title: step.title }), {
     duration: 8000,
+    followUp: true,
     action: {
       label: tr('Complete step'),
       onClick: () => {
@@ -81,6 +82,7 @@ export function nudgeAfterStepComplete({ token, completedStepId, steps, goals, s
 
   showToast(tr('Every step is done — mark goal "{title}" completed?', { title: goal.title }), {
     duration: 8000,
+    followUp: true,
     action: {
       label: tr('Complete goal'),
       onClick: () => {

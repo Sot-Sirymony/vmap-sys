@@ -8,7 +8,7 @@ import { getAiStatus } from '../api/aiApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
 import { markBlocked } from '../api/blockApi';
-import { getObstacle } from '../api/obstacleApi';
+import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveHabit, restoreHabit } from '../api/habitApi';
 import { createReview } from '../api/reviewApi';
 import { getStep, updateStep, updateStepStatus } from '../api/stepApi';
@@ -36,7 +36,7 @@ vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn() }));
 vi.mock('../api/cohortApi', () => ({ listMyCoachComments: vi.fn() }));
 vi.mock('../api/blockApi', () => ({ markBlocked: vi.fn() }));
-vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn() }));
+vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn(), archiveObstacle: vi.fn() }));
 vi.mock('../api/reviewApi', () => ({ createReview: vi.fn(), getReview: vi.fn(), updateReview: vi.fn() }));
 vi.mock('../components/obstacles/GetHelpDialog', () => ({
   GetHelpDialog: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
@@ -157,7 +157,10 @@ describe('TodayPage (V52)', () => {
   it('ticks at once, moves the row to Done today and offers Undo (FR-52-06)', async () => {
     let finish: (value: unknown) => void = () => undefined;
     vi.mocked(updateTaskStatus).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
-    vi.mocked(getTask).mockResolvedValue({ id: 7, stepId: 2, title: 'Call the bank', status: 'COMPLETED', progressPercent: 100 } as TaskItem);
+    // V100: Undo compares the task with what the tick made of it, so the server answers with the whole task.
+    const open = { id: 7, stepId: 2, title: 'Call the bank', status: 'NOT_STARTED', progressPercent: 40 } as TaskItem;
+    const done = { ...open, status: 'COMPLETED', progressPercent: 100 } as TaskItem;
+    vi.mocked(getTask).mockResolvedValueOnce(open).mockResolvedValue(done);
     vi.mocked(updateTask).mockResolvedValue({} as TaskItem);
     renderPage();
 
@@ -169,7 +172,7 @@ describe('TodayPage (V52)', () => {
     expect(updateTaskStatus).toHaveBeenCalledWith('token', 7, 'COMPLETED');
     expect(getDailyPlan).toHaveBeenCalledTimes(1);
 
-    await act(async () => finish({}));
+    await act(async () => finish(done));
     expect(await screen.findByText('Done: Call the bank')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
@@ -291,6 +294,25 @@ describe('TodayPage (V52)', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Not now:/ }));
     expect(await screen.findByText('Lots of late items? Move the ones that can wait.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Catch up' })).not.toBeInTheDocument();
+  });
+
+  it("Undo of I'm blocked puts the task back and archives the obstacle it made (V100, FR-100-20)", async () => {
+    vi.mocked(markBlocked).mockResolvedValue({ itemType: 'TASK', itemId: 7, obstacleId: 55, obstacleCreated: true });
+    vi.mocked(getObstacle).mockRejectedValue(new Error('not needed here'));
+    vi.mocked(archiveObstacle).mockResolvedValue(undefined);
+    const open = { id: 7, stepId: 2, title: 'Call the bank', status: 'NOT_STARTED', progressPercent: 40 } as TaskItem;
+    vi.mocked(getTask).mockResolvedValueOnce(open).mockResolvedValue({ ...open, status: 'BLOCKED', blockerReason: 'No guarantor' });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Call the bank' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: "I'm blocked" }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /What is missing/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Partner' }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Why is it blocked/ }), 'No guarantor');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mark as blocked' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith('token', 7, expect.objectContaining({ status: 'NOT_STARTED', progressPercent: 40 })));
+    await waitFor(() => expect(archiveObstacle).toHaveBeenCalledWith('token', 55));
   });
 
   it('offers Catch up after three days away, and sorts one item at a time (FR-71-11, FR-71-12)', async () => {
