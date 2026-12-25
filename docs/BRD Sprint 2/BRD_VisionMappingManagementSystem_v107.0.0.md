@@ -14,7 +14,7 @@
 > another topic. "Implement" was read as "write down what to build"; nothing is built with this document. Section 11
 > lists what was considered and left out.
 >
-> **Checked against** `main` at `0d5a7d3b`, by **reading the code** only. No browser was used and nothing was measured.
+> **Checked against** `main` at `4f8e4c5f`, by **reading the code** only. No browser was used and nothing was measured.
 > Sizes, times and what people think about these pages are therefore not known.
 >
 > **Order of building:** V102 advised not to write a further BRD before phase 2 of V100, V101 and V102 is in use. The
@@ -49,7 +49,7 @@ texts in VMS. P-3 is why these pages feel like homework (**Assumption**): the wr
 | Written next actions that can become a task (setback, criticism, chain plan, fear) | 0 of 4 | **4 of 4** |
 | Directions of the scale for the same six barriers | 2 | **1 in words** |
 | Presses from a finished module to the next one | 2 (Back to modules, then the module) | **1** |
-| Growth pages missing from the Khmer and phone tests | 9 | **0** |
+| Growth pages of section 2.1 missing from the Khmer and phone tests | 8 | **0** |
 
 "Today" was counted in the code. "After" is what the requirements ask for. It is a target, not a result.
 
@@ -315,7 +315,7 @@ or "session", whichever V98 keeps.
 | NFR-107-02 | WCAG 2.2 AA. Scales, ticks and folded parts work with the keyboard and are read with their state. |
 | NFR-107-03 | At 360 px and 390 px nothing scrolls sideways. The ten buttons of the full check keep a press area of at least 24 × 24 px, 44 px high on a phone. Edit and Archive of a log entry stand below its text on a phone. |
 | NFR-107-04 | **Where I am** comes from one request, and the list of lessons does not wait for it. If it fails, the lessons still work. |
-| NFR-107-05 | All new texts exist in English and as Khmer drafts for review. Nine pages that the Khmer and phone tests leave out today are added: Daily Log, Verses, Profile Assessment, Chain Plans, Passion Check and the four logs. |
+| NFR-107-05 | All new texts exist in English and as Khmer drafts for review. Eight pages that the Khmer and phone tests leave out today are added: Verses, Profile Assessment, Chain Plans, Passion Check and the four logs. |
 | NFR-107-06 | Light and dark mode and all three interface styles follow DESIGN.md, with one solid button on each page. |
 
 ### Business rules
@@ -387,13 +387,13 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ### Where V107 stands in the order
 
-V102 asked to build before writing more. Since then phase 2 of V98, V99, V100 and V102, and phase 3 of V100, are on
-`main` but still need UAT. V101 is built in a pull request that is open (PR 77). So the condition of V102, "in use", is
-not met yet.
+V102 asked to build before writing more. Much of that is done: V100 and V101 are built completely, and so is phase 2 of
+V98, V99 and V102. All of it is on `main`, but by the CHANGELOG the UAT and the Khmer review are still to do. So the
+condition of V102, "in use", is not shown to be met yet.
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | What is open of V98 to V102, with its UAT | Approved, and used every day |
+| 1 | What is open of V98, V99 and V102, and the UAT of V98 to V102 | Approved, and used every day |
 | 2 | **V107 phase 2** | The smallest phase, and the only part of V107 that protects people's texts. Best after V98 phase 3, which brings the kept text to the other forms |
 | 3 | V107 phases 3 to 5 | Only after phase 2 was tried by a few people who use these pages |
 
@@ -417,7 +417,7 @@ those documents are complete. Nothing in V107 depends on them.
 - Unit: Undo and errors in each log; kept text and its end at sign-out; each case of the privacy line; words for every
   score of both checks; a new week on Chain Plans; the lines of **Where I am** with nothing, one and all.
 - Browser: one path from a setback to a task and back; a check broken off and finished; a lesson to the Journal and back;
-  the nine missing pages in Khmer at 390 px with the accessibility check.
+  the eight missing pages in Khmer at 390 px with the accessibility check.
 
 ## 10. Risks and Mitigation Strategies
 
