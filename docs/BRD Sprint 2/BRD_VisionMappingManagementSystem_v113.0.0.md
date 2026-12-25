@@ -178,10 +178,9 @@ the panel was closed. By the code, a review of five stages can so use 5 of the 2
 - The seven stages of the builder and the five of Streamline, and what they ask.
 - The first minutes of a new person and the forms (V99, built).
 - The look and the solid buttons of Build my plan, and the Account and AI settings pages (V105).
-- Today and the week (V111); dates, timeline and reminders (V112); sign-in, language, sharing a plan and connecting
-  Claude (V114).
+- Today and the week (V111); dates, timeline and reminders (V112); sign-in, language and connecting Claude (V114).
 - The pages of coaches (V104), learning and growth (V107), reviews and sharing (V108 and V110).
-- All versions named here from V104 on are drafts whose decisions are open.
+- All versions named here from V104 on are documents whose decisions are open.
 
 ### Project Deliverables
 
@@ -231,7 +230,7 @@ The requirements are written for option A of every decision.
 | ID | Requirement |
 |---|---|
 | FR-113-01 | An unfinished plan is kept for 90 days after its last change (D-113-2). Drafts that exist at the release get the longer time too. |
-| FR-113-02 | Build my plan shows **Plans in progress** first: the dream, the stage, the day of the last change, "Kept until {date}" and **Continue**. The current dream comes first, then the newest. With none, nothing is shown. Archived dreams are left out, and hidden ones follow V102.1 once that is built. |
+| FR-113-02 | Build my plan shows **Plans in progress** first: the dream, the stage, the day of the last change, "Kept until {date}" and **Continue**. The current dream comes first, then the newest. With none, nothing is shown. Archived dreams are left out, and hidden ones follow V102.1. |
 | FR-113-03 | In the last 14 days before a draft goes, its line says "Will be deleted on {date}" and offers **Keep it**, which starts the 90 days again. |
 | FR-113-04 | The builder's notice and the Plan checklist name the same day: "Picked up where you left off on {date}. Kept until {date}." |
 | FR-113-05 | Build my plan offers a choice of dream, with the current dream chosen first. The choice opens the builder and does not change the current dream. Without a current dream the choice still works. |
@@ -371,8 +370,8 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ### Order with the open phases of earlier BRDs
 
-On `main` at `656531a8`, V97, V98, V99, V100 and V101 and phase 2 of V102 are built. Open are V102 phases 3 and 4, and
-V102.1 (its decisions are answered, its build is not approved). This is a recommendation; the place among V103 to V116 is
+On `main` at `656531a8`, V97, V98, V99, V100 and V101 and phase 2 of V102 are built. V102.1 (show and hide) was merged
+after that check. Open are V102 phases 3 and 4. This is a recommendation; the place among V103 to V116 is
 for the product owner.
 
 | Order | Build | Why |
@@ -380,14 +379,14 @@ for the product owner.
 | 1 | V102 phase 3 (one truth) | Finish what was begun |
 | 2 | A short round of UAT on V98 to V102 | V102's own advice: the next findings should come from people |
 | 3 | **V113 phase 2** | People lose work without knowing it, and the change is small |
-| 4 | V102 phase 4 (Dashboard) and V102.1, if approved | As those documents have it. FR-113-02 needs V102.1 only for hidden dreams |
+| 4 | V102 phase 4 (Dashboard) | As that document has it |
 | 5 | **V113 phase 3** | Best before AI is switched on for many people |
 | 6 | **V113 phase 4** | Many texts change. Together with V105, once its decisions are answered, so that the Khmer review happens once |
 
 If only one part of V113 is built, it should be phase 2. If even that is too much, FR-113-01 to FR-113-04 stop the worst.
 
-**Other drafts.** V103 to V112 and V114 to V116 are drafts for the product owner; V105 is on `main`, the others are open
-pull requests. They touch V113 here:
+**Other drafts.** V103 to V112 and V114 to V116 are drafts for the product owner; V105 and V108 are on `main`, the
+others are open pull requests. They touch V113 here:
 
 | Draft | Point of contact | How V113 deals with it |
 |---|---|---|
