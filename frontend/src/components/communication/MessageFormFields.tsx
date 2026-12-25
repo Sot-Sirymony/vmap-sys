@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { offered } from '../../utils/visibility';
 import Alert from '@mui/material/Alert';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
@@ -146,9 +147,9 @@ export function MessageFormFields(props: Readonly<Props>) {
       <Disclosure label={tr('Plan links and follow-up')} open={linksOpen} onToggle={setLinksOpen}
         hint={tr('Dream, goal, task, status and follow-up date')}
         fieldNames={['relatedDreamId', 'relatedGoalId', 'relatedTaskId', 'status', 'result', 'followUpDate']}>
-        {select('relatedDreamId', 'Dream', dreams.map((dream) => ({ id: dream.id, name: dream.title })))}
-        {select('relatedGoalId', 'Goal', goals.map((goal) => ({ id: goal.id, name: goal.title })))}
-        {select('relatedTaskId', 'Task', tasks.map((task) => ({ id: task.id, name: task.title })))}
+        {select('relatedDreamId', 'Dream', offered(dreams, values.relatedDreamId).map((dream) => ({ id: dream.id, name: dream.title })))}
+        {select('relatedGoalId', 'Goal', offered(goals, values.relatedGoalId).map((goal) => ({ id: goal.id, name: goal.title })))}
+        {select('relatedTaskId', 'Task', offered(tasks, values.relatedTaskId).map((task) => ({ id: task.id, name: task.title })))}
         <Field name="status">
           {tr('Status')}
           <FormControl fullWidth size="small">

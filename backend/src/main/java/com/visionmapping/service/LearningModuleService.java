@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.ModuleCompletionRequest;
 import com.visionmapping.dto.response.LearningModuleDetailResponse.Field;
 import com.visionmapping.dto.response.LearningModuleDetailResponse;
@@ -276,7 +277,7 @@ public class LearningModuleService {
 
     @Nullable
     private String missingPassion(Long userId) {
-        List<Dream> active = dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
+        List<Dream> active = inView(dreamRepository.findByUser_IdAndArchivedFalse(userId)).stream()
                 .filter(dream -> dream.getStatus() == DreamStatus.ACTIVE)
                 .toList();
         if (active.isEmpty()) {

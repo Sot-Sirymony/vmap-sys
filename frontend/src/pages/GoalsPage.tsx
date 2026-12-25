@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { isInView, offered } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { listObstacles } from '../api/obstacleApi';
 import { listTasks } from '../api/taskApi';
@@ -164,8 +165,8 @@ export function GoalsPage() {
     void Promise.all([listDreams(token), listVisionAreas(token)]).then(([dreamData, areaData]) => {
       setDreams(dreamData.filter((dream) => dream.status !== 'ARCHIVED'));
       setVisionAreas(areaData);
-      setForm((current) => ({ ...current, dreamId: current.dreamId || String(dreamData[0]?.id ?? '') }));
-      setQuickParentId((current) => current || String(dreamData[0]?.id ?? ''));
+      setForm((current) => ({ ...current, dreamId: current.dreamId || String(dreamData.find(isInView)?.id ?? '') }));
+      setQuickParentId((current) => current || String(dreamData.find(isInView)?.id ?? ''));
     }).then(() => setParents('known'), () => setParents('failed'));
     void listSteps(token).then((steps) => {
       const counts = new Map<number, number>();
@@ -266,6 +267,7 @@ export function GoalsPage() {
   }
 
   const filteredGoals = crud.items.filter((goal) => {
+    if (!crud.isShown(goal)) return false;
     if (filterDreamId && String(goal.dreamId) !== filterDreamId) {
       return false;
     }
@@ -420,6 +422,7 @@ export function GoalsPage() {
   function renderGoalActions(goal: Goal, more: { label: string; onClick: () => void }[] = []) {
     return (
       <RowActionsMenu
+        visibility={{ kind: 'GOAL', record: goal, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(goal)}
         onArchive={() => crud.archive(goal.id)}
         onRestore={() => void crud.restore(goal.id)}
@@ -625,6 +628,7 @@ export function GoalsPage() {
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        hidden={crud.hiddenFilter}
         filters={[
           { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
@@ -641,7 +645,7 @@ export function GoalsPage() {
       {crud.items.length > 0 && dreams.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Dream')}
-          parents={dreams.map((dream) => ({ value: String(dream.id), label: dream.title }))}
+          parents={offered(dreams, quickAddParentId).map((dream) => ({ value: String(dream.id), label: dream.title }))}
           parentValue={quickAddParentId}
           onParentChange={handleQuickParentChange}
           placeholder={tr('New goal title — Enter to add')}
@@ -711,7 +715,7 @@ export function GoalsPage() {
             storageKey="goals"
             rows={filteredGoals}
             columns={columns}
-            emptyMessage={tr('No goals match these filters.')}
+            emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
             reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderGoals(draggedId, targetId) }}

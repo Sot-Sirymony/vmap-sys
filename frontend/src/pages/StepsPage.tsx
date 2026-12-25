@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { isInView, offered } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StepsIcon } from '../components/common/concept-icons';
@@ -161,8 +162,8 @@ export function StepsPage() {
         setTasks(taskData);
         setDreams(dreamData);
         setVisionAreas(areaData);
-        setForm((current) => ({ ...current, goalId: current.goalId || String(goalData[0]?.id ?? '') }));
-        setQuickParentId((current) => current || String(goalData[0]?.id ?? ''));
+        setForm((current) => ({ ...current, goalId: current.goalId || String(goalData.find(isInView)?.id ?? '') }));
+        setQuickParentId((current) => current || String(goalData.find(isInView)?.id ?? ''));
       },
     ).then(() => setParents('known'), () => setParents('failed'));
     void listIdealPartnerProfiles(token).then(setProfiles);
@@ -379,6 +380,7 @@ export function StepsPage() {
     : goals;
 
   const filteredSteps = crud.items.filter((step) => {
+    if (!crud.isShown(step)) return false;
     if (filterGoalId && String(step.goalId) !== filterGoalId) {
       return false;
     }
@@ -418,6 +420,7 @@ export function StepsPage() {
   function renderStepActions(step: VisionStep, more: { label: string; onClick: () => void }[] = []) {
     return (
       <RowActionsMenu
+        visibility={{ kind: 'STEP', record: step, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(step)}
         onArchive={() => (step.createdPartnerId ? Promise.resolve(setArchiveAsk(step)) : crud.archive(step.id))}
         onRestore={() => void crud.restore(step.id)}
@@ -622,6 +625,7 @@ export function StepsPage() {
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        hidden={crud.hiddenFilter}
         filters={[
           { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name), clears: ['goalId'] },
           { key: 'goalId', label: tr('Goal'), kind: 'choice', options: optionsFromEntities(goalsForFilter, (goal) => goal.title) },
@@ -635,7 +639,7 @@ export function StepsPage() {
       {crud.items.length > 0 && goals.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Goal')}
-          parents={goals.map((goal) => ({ value: String(goal.id), label: goal.title }))}
+          parents={offered(goals, quickAddParentId).map((goal) => ({ value: String(goal.id), label: goal.title }))}
           parentValue={quickAddParentId}
           onParentChange={handleQuickParentChange}
           placeholder={tr('New step title — Enter to add')}
@@ -695,7 +699,7 @@ export function StepsPage() {
             storageKey="steps"
             rows={filteredSteps}
             columns={columns}
-            emptyMessage={tr('No steps match these filters.')}
+            emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No steps match these filters.')}
             defaultSortKey="sequenceNumber"
             defaultSortDirection="asc"
             reorder={{ columnKey: 'sequenceNumber', onReorder: (draggedId, targetId) => void handleReorderSteps(draggedId, targetId) }}

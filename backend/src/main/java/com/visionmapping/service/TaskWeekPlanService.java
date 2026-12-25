@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.GrowthRequests.PlannedWeekRequest;
 import com.visionmapping.dto.response.WeekPlanResponses.PlannedStep;
 import com.visionmapping.dto.response.WeekPlanResponses.TasksDone;
@@ -49,14 +50,14 @@ public class TaskWeekPlanService {
         LocalDate thisWeek = GrowthClock.weekStart(growthClock.today(user));
         LocalDate week = weekStart == null ? thisWeek : GrowthClock.weekStart(weekStart);
         List<TaskItem> planned = plannedFor(taskItemRepository.findByUser_IdAndArchivedFalse(user.getId()), week);
-        List<WeekPlanTask> tasks = planned.stream()
+        List<WeekPlanTask> tasks = inView(planned).stream()
                 .map(task -> row(task, week))
                 .sorted(Comparator.comparing((WeekPlanTask row) -> text(row.dreamTitle()))
                         .thenComparing(row -> text(row.goalTitle()))
                         .thenComparing(WeekPlanTask::dueDate, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(WeekPlanTask::id))
                 .toList();
-        List<PlannedStep> steps = visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeek(user.getId(), week).stream()
+        List<PlannedStep> steps = inView(visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeek(user.getId(), week)).stream()
                 .sorted(Comparator.comparing(VisionStep::getId))
                 .map(step -> new PlannedStep(step.getId(), step.getCode(), step.getTitle(),
                         step.getGoal() == null ? null : step.getGoal().getTitle(), step.getStatus().name()))

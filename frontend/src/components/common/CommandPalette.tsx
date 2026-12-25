@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ShowHiddenToggle } from './ShowHiddenToggle';
 import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -56,11 +57,13 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
   const [activeIndex, setActiveIndex] = useState(0);
   const { choices } = useSidebarChoices(token);
   const { hidden: hideWisdom } = useHideWisdom(token);
-  const records = useRecordSearch(token, open ? query : '');
+  const [showHidden, setShowHidden] = useState(false);
+  const records = useRecordSearch(token, open ? query : '', showHidden);
 
   useEffect(() => {
     if (open) {
       setQuery('');
+      setShowHidden(false);
       setActiveIndex(0);
     }
   }, [open]);
@@ -199,6 +202,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
             },
           }}
         />
+        {typed && <ShowHiddenToggle shown={showHidden} toggle={() => setShowHidden(!showHidden)} />}
         {typed && <p className="palette-status" role="status">{statusText(records.searching, found)}</p>}
         {records.failed && (
           <Alert severity="error" action={<Button color="inherit" size="small" onClick={records.retry}>{tr('Try again')}</Button>}>

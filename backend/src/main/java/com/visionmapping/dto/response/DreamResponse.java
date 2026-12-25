@@ -61,6 +61,9 @@ public record DreamResponse(
         // V66 (D-66-3): the current dream.
         boolean current,
         // V72.1 (FR-72.1-34): optional start date.
-        LocalDate startDate
+        LocalDate startDate,
+        // V102.1 (FR-102.1-06, -07): its own setting, and what keeps it out of view (null when in view).
+        boolean hidden,
+        HiddenByResponse hiddenBy
 ) {
 }
