@@ -106,7 +106,7 @@ export function SummaryCard({ loading, progress, delta, counts, moonshots, figur
         {figures.map((figure) => (
           <Box component="li" key={figure.key} sx={{ minWidth: 0, display: 'grid' }}>
             <Box component={Link} to={figure.to} className="summary-figure"
-              sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 0.25, minHeight: 56, px: 0.5, borderRadius: 'var(--radius-md)', color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'var(--surface-sunken)' } }}>
+              sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: 0.25, minHeight: 56, px: 0.5, pt: 0.5, borderRadius: 'var(--radius-md)', color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'var(--surface-sunken)' } }}>
               <Box component="span" sx={srOnly}>{spokenName(figure)}</Box>
               <Box component="span" aria-hidden="true" data-testid={`summary-label-${figure.key}`}
                 sx={{ fontSize: 'var(--font-meta)', lineHeight: 1.4, color: 'var(--text-secondary)', whiteSpace: fullLabels ? 'normal' : 'nowrap' }}>
