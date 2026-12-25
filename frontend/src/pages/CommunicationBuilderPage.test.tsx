@@ -272,6 +272,19 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     })));
   });
 
+  it('keeps the obstacle and the helper of a message moved on the board', async () => {
+    vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([{ ...request, relatedObstacleId: 44, relatedHelperId: 61 }]));
+    renderPage(<CommunicationBuilderPage />);
+    await screen.findByText('Request for guidance', { selector: 'td, td *' });
+    await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+    const card = screen.getByText('Request for guidance').closest('article') as HTMLElement;
+    await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Replied' }));
+    await waitFor(() => expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
+      status: 'REPLIED', relatedObstacleId: 44, relatedHelperId: 61,
+    })));
+  });
+
   it('shows why a board move failed', async () => {
     vi.mocked(communicationApi.updateCommunicationMessage).mockRejectedValue(new Error('Message was archived'));
     renderPage(<CommunicationBuilderPage />);
