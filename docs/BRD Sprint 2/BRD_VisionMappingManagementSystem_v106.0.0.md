@@ -19,7 +19,7 @@
 >
 > **V97 to V102** are approved. V97 to V101 and V102.1 are built, and phase 2 of V102; UAT is to do
 > for all. V103, V104, V105, V107 and V108 are separate documents, written at the same time. V106 needs none of them;
-> see section 9. **[V109](BRD_VisionMappingManagementSystem_v109.0.0.md)**, also a draft, is about the same people and
+> see section 9. **[V109](BRD_VisionMappingManagementSystem_v109.0.0.md)** (decided, not approved for building) is about the same people and
 > pages; section 4 says how the two divide the work.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v106.0.0 · **Status:** Draft for product owner review; decisions
@@ -187,7 +187,7 @@ That test was written for V48; its results table is still empty. There is no ear
 | A page that cannot be loaded; Undo after a change of status of tasks, steps and goals | V100 |
 | Browser names, keyboard focus after a change of page | V101 |
 | Archive and restore, the Dashboard | V102 |
-| The page of a person as a whole, what each person helps with, the boards of People and Requests beyond one page, one set of words and stages | V109 (draft); see below |
+| The page of a person as a whole, what each person helps with, the boards of People and Requests beyond one page, one set of words and stages | V109; see below |
 | Status in lists and actions on several rows (V103), coach pages (V104), colours and sizes (V105) | Named here only |
 | Sending email or chat messages from VMS, reading replies from a mailbox | Not planned |
 | New tools for the connector for Claude | Later; what exists keeps working |
@@ -196,7 +196,8 @@ That test was written for V48; its results table is still empty. There is no ear
 only for what V106 leaves open. V106 keeps asking, the answer, follow-ups, the two windows and the numbers above People.
 They meet in three places: the board of Requests (both patches change it), the page of a person (V106 adds **They
 answered** there, V109 gives the page a new order), and the words for people and stages (FR-106-35, and more in V109).
-Both can be built without the other. If both are approved, V106 comes first: it decides which request still waits, and
+Both can be built without the other. The product
+owner chose option A for all of V109 on 25 Dec 2026. If both are approved for building, V106 comes first: it decides which request still waits, and
 V109 shows it.
 
 ### Project Deliverables
