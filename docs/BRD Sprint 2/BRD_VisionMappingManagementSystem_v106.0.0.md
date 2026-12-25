@@ -13,13 +13,13 @@
 > coordinator gave each its own topic, so that they do not overlap. The topic of V106 was **chosen by the
 > coordinator, not by the product owner**. As V98 to V102, it advises what to improve next.
 >
-> **Checked against** `main` at `4f8e4c5f` (first written at `0d5a7d3b`, checked again on 25 Dec 2026), by **reading the
+> **Checked against** `main` at `656531a8` (first written at `0d5a7d3b`, checked again on 25 Dec 2026), by **reading the
 > code** of the browser and the server. The app was **not** opened in a browser for this document. Numbers
 > of presses are counted from the code. Nothing was measured, and no person was asked. Nothing is built yet.
 >
-> **V97 to V102** are approved. V97, V100 and V101 are built, and phase 2 of V98, V99 and V102; UAT is
-> to do for all. V103, V104, V105, V107 and V108 are separate documents, written at the same time. V106 needs none of
-> them; see section 9.
+> **V97 to V102** are approved. V97 to V101 are built, and phase 2 of V102; UAT is to do for all. V103, V104, V105, V107
+> and V108 are separate documents, written at the same time. V106 needs none of them; see section 9. **V109**, a draft in
+> pull request 92, is about the same people and pages; section 4 says how the two divide the work.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v106.0.0 · **Status:** Draft for product owner review; decisions
 > D-106-1 to D-106-6 are open · **Date:** 24 Dec 2026
@@ -56,9 +56,9 @@ patch, without waiting for the decisions (FR-106-15).
 Section 2.2 shows how the presses were counted. "After" is what the requirements ask for. It is a target, not a result.
 
 **The advice of V102, and this document.** V102 advised to write no further BRD before phase 2 of V100, V101 and V102 is
-in use. The product owner asked for this one anyway. V100, V101 and phase 2 of V102 are now merged, but merged is not
-yet in use: UAT is still to do for all of them, and later phases of V98, V99 and V102 are open. The advice on the
-**order of building** therefore stays: finish and try out V98 to V102 first. Only the small patch for P-4 should not wait.
+in use. The product owner asked for this one anyway. V98 to V101 and phase 2 of V102 are now merged, but merged is
+not yet in use: UAT is still to do for all of them, and so are phases 3 and 4 of V102. The advice on the **order of
+building** therefore stays: finish and try out V98 to V102 first. Only the small patch for P-4 should not wait.
 
 ## 2. Project Background
 
@@ -129,8 +129,8 @@ There is no help status for "cannot help". The four are To ask, Asked, Helping a
 
 ### 2.5 Typed text, honest pages, language, phone
 
-- **Typed text:** Ask for help and Get help close on Esc, on Cancel or X, and on a click outside. V98 (FR-98-13) keeps the
-  text of the create and edit **forms**; these two windows are not in its list.
+- **Typed text:** Ask for help and Get help close on Esc, on Cancel or X, and on a click outside. V98 (FR-98-13) now
+  keeps the text of the create and edit **forms** (`useFormDraft.ts`); these two windows do not use it.
 - **"Nothing" that is not true:** when Follow-ups due cannot be loaded, the page shows the error **and** "Nothing to
   follow up today." When contacts cannot be loaded, the partner page says "Log a call, message…" as if there were none.
   Step 2 of Get help says "No helpers yet" while it is still loading and when loading failed. If one of seven questions to
@@ -186,9 +186,17 @@ That test was written for V48; its results table is still empty. There is no ear
 | A page that cannot be loaded; Undo after a change of status of tasks, steps and goals | V100 |
 | Browser names, keyboard focus after a change of page | V101 |
 | Archive and restore, the Dashboard | V102 |
+| The page of a person as a whole, what each person helps with, the boards of People and Requests beyond one page, one set of words and stages | V109 (draft); see below |
 | Status in lists and actions on several rows (V103), coach pages (V104), colours and sizes (V105) | Named here only |
 | Sending email or chat messages from VMS, reading replies from a mailbox | Not planned |
 | New tools for the connector for Claude | Later; what exists keeps working |
+
+**The overlap with V109.** V109 ("people and resources who can help") was written after V106, in another session, and asks
+only for what V106 leaves open. V106 keeps asking, the answer, follow-ups, the two windows and the numbers above People.
+They meet in three places: the board of Requests (both patches change it), the page of a person (V106 adds **They
+answered** there, V109 gives the page a new order), and the words for people and stages (FR-106-35, and more in V109).
+Both can be built without the other. If both are approved, V106 comes first: it decides which request still waits, and
+V109 shows it.
 
 ### Project Deliverables
 
@@ -388,14 +396,14 @@ Each phase is one pull request and ends with a stop for the product owner.
 | Order | Build | Why |
 |---|---|---|
 | 1 | The patch (FR-106-15) | It stops a loss of information |
-| 2 | The open phases of V98, V99 and V102, in the order of section 9 of [V102](BRD_VisionMappingManagementSystem_v102.0.0.md), and a short round of UAT | Approved and begun; some touch the same pages |
+| 2 | Phases 3 and 4 of [V102](BRD_VisionMappingManagementSystem_v102.0.0.md), and a short round of UAT of V98 to V102 | Approved and begun; V98 to V100 changed the same pages |
 | 3 | The five tasks of `UX_TEST_GETTING_UNSTUCK.md` with real people | Shows whether P-1 to P-6 matter as much as the code suggests |
 | 4 | V106 phase 2, then 3, then 4 | Phase 2 corrects what VMS says; phase 3 brings more requests into it |
 
-Phase 4 uses the drafts of V98 phase 3; if those are not built yet, FR-106-29 waits for them. Undo uses the pattern of
-"I sent it"; its message stays until it is closed or the page changes, as V100 built it. Where V103,
-V105, V107 or V108 stand in this order is for the product owner to decide; V106 does not need them. If V103 changes the
-board or the list of Requests, FR-106-15 still holds.
+Phase 4 uses the drafts of V98 phase 3, which are built. Undo uses the pattern of "I sent it"; its message stays until
+it is closed or the page changes, as V100 built it. Where V103, V105, V107 or V108 stand in this order is for the
+product owner to decide; V106 does not need them. V109 follows V106. If V103 changes the board or the list of
+Requests, FR-106-15 still holds.
 
 ### Where the work goes
 
@@ -405,7 +413,7 @@ board or the list of Requests, FR-106-15 still holds.
 | 2, server | A migration; `HelpStatus`; a new rule class beside `ObstacleNextStep`; `FollowUpsDueService`, `MessageSendService`, `CommunicationSupportService`, `ReviewPeriodService`, `ObstacleAskService`, `ContactLogService`; `ReportText`, `HierarchyImport`, `ExportDropdowns`, `McpRecordTools` |
 | 2, browser | `FollowUpsDueTab.tsx`, `MessageSendActions.tsx`, `SupportRecordView.tsx`, `ObstacleNextStepAction.tsx`, `ContactLogCard.tsx`, `storyLine.ts`, `personHelpStatus.ts`; one line in `TodayPage.tsx` |
 | 3 | `AskForHelpDialog.tsx`, `GetHelpDialog.tsx`; the places that open it: `TodayPage.tsx`, `TasksBoardPage.tsx`, `VisionMapTree.tsx`, `RecordDetail.tsx`; `HelpersPage.tsx`, `PartnerDetailPage.tsx`, `WeeklyReviewSections.tsx` |
-| 4 | The same windows with `useSessionDraft.ts`; `communicationMessageGenerator.ts`, `messageTemplates.ts`; `PartnersPage.tsx`, `PartnerDetailPage.tsx` |
+| 4 | The same windows with `useFormDraft.ts`; `communicationMessageGenerator.ts`, `messageTemplates.ts`; `PartnersPage.tsx`, `PartnerDetailPage.tsx` |
 
 ### Tests to add
 
@@ -427,7 +435,7 @@ board or the list of Requests, FR-106-15 still holds.
 | The number of follow-ups falls suddenly, and people think some are lost | The CHANGELOG and User Guide explain it; all messages stay in Requests |
 | Scripts do not know the new status | Named in `docs/API.md` and the CHANGELOG; the baseline shows it |
 | 7 days instead of 3 is too late for urgent work | The date stands in the window and can be changed with one press |
-| The window for asking changes while V98 to V105 touch the same pages | Small pull requests; merge `main` first (CLAUDE.md) |
+| The window for asking changes while V102 to V109 touch the same pages | Small pull requests; merge `main` first (CLAUDE.md) |
 
 ## 11. Project Team
 
