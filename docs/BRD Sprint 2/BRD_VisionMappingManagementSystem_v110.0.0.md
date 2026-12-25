@@ -13,7 +13,7 @@
 > **How the request was read:** the request names no part of the system. **The coordinator of the work chose this scope,
 > not the product owner:** the pages for looking back and sharing, which V94 to V102 hardly touch. V109, written at the
 > same time, covers partners, helpers, Who can help, the Communication builder and follow-ups; V110 leaves those out.
-> V103 to V108 are drafts in open pull requests; section 4 says where they meet V110. **V108 covers nearly the same
+> V103 to V108 are other draft documents of the same days; section 4 says where they meet V110. **V108 covers nearly the same
 > pages.** Its section 6.6 lists what both need. It recommends that V110 holds those requirements and V108 adds the
 > rest. That is its decision D-108-2, which is still open for the product owner.
 >
