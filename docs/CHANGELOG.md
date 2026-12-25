@@ -97,6 +97,7 @@ D-103-1 to D-103-8. No migration.
   Back leaves it.
 - **Columns** on Tasks, Goals, Steps and Dreams hides and shows columns; the title and the actions always show. The
   choice stays on the device.
+- The message "All tasks done in 2 steps" after completing several tasks now has **See them** (FR-103-16).
 - **Fixed from phase 3:** the words for a screen reader beside a value made narrow list pages scroll sideways; a board
   card's due date had grown taller; two wide tables had grown by a few pixels.
 - **Smaller first screen:** the styles of the lists and the "Start on Today" redirect load on demand, which keeps the
