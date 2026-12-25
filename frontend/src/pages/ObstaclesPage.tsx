@@ -27,6 +27,7 @@ import { listTasks } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useBulkChange } from '../hooks/useBulkChange';
 import { Button } from '../components/common/Button';
 import { ColumnsChooser } from '../components/common/ColumnsChooser';
 import { CrudModalForm } from '../components/common/CrudModalForm';
@@ -405,9 +406,9 @@ export function ObstaclesPage() {
     const checks: [string, boolean][] = [
       [filterObstacleType, obstacle.obstacleType === filterObstacleType],
       [filterNextAction, hasNoNextAction(obstacle)],
-      [filterSeverity, obstacle.severity === filterSeverity],
+      [filterSeverity, crud.asLoaded(obstacle).severity === filterSeverity],
       [filterLetterRank, obstacle.letterRank === filterLetterRank],
-      [filterStatus, obstacle.status === filterStatus],
+      [filterStatus, crud.asLoaded(obstacle).status === filterStatus],
       [filterDreamId, String(obstacle.relatedDreamId ?? '') === filterDreamId],
       [filterGoalId, String(obstacle.relatedGoalId ?? '') === filterGoalId],
       [filterPlacement, needsPlacing(obstacle)],
@@ -416,7 +417,32 @@ export function ObstaclesPage() {
       && matchesSearch(list.search, obstacle.title, obstacle.description, obstacle.solution, obstacleTypeLabels[obstacle.obstacleType]);
   })
     // The most severe first, whether or not the Severity column is shown.
-    .sort((left, right) => severityRank(right.severity) - severityRank(left.severity));
+    .sort((left, right) => severityRank(crud.asLoaded(right).severity) - severityRank(crud.asLoaded(left).severity));
+
+  const bulk = useBulkChange({
+    token,
+    kind: 'OBSTACLE',
+    recordOf: (id) => {
+      const obstacle = crud.items.find((item) => item.id === id);
+      return obstacle && {
+        title: obstacle.title, archived: obstacle.archived, completed: false,
+        values: { STATUS: obstacle.status, SEVERITY: obstacle.severity }, rootCause: obstacle.rootCause,
+      };
+    },
+    statuses: OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] })),
+    level: { field: 'SEVERITY', options: optionsFromLabels(severityLabels) },
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredObstacles.map((obstacle) => obstacle.id),
+    ready: !crud.loading,
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Obstacle);
+      for (const related of result.related ?? []) {
+        if (related.kind === 'TASK') setTasks((current) => current.map((task) => (task.id === related.id ? related.record as TaskItem : task)));
+      }
+    },
+    openRecord: (id) => drawer.open('obstacle', id),
+  });
 
   const unplacedCount = crud.items.filter(needsPlacing).length;
   const openInDrawer = (obstacle: Obstacle) => drawer.open('obstacle', obstacle.id);
@@ -589,15 +615,18 @@ export function ObstaclesPage() {
             onChange: setSelectedIds,
             rowLabel: (obstacle) => obstacle.title,
             actions: (
-              <BulkArchiveAction
-                selectedIds={selectedIds}
-                onSelectionChange={setSelectedIds}
-                items={crud.items}
-                entityLabel={tr('obstacles')} singularLabel={tr('obstacle')}
-                onArchive={crud.archiveMany}
-                onRestore={crud.restoreMany}
-                onDeletePermanently={crud.permanentlyDeleteMany}
-              />
+              <>
+                {bulk.menus}
+                <BulkArchiveAction
+                  selectedIds={selectedIds}
+                  onSelectionChange={setSelectedIds}
+                  items={crud.items}
+                  entityLabel={tr('obstacles')} singularLabel={tr('obstacle')}
+                  onArchive={crud.archiveMany}
+                  onRestore={crud.restoreMany}
+                  onDeletePermanently={crud.permanentlyDeleteMany}
+                />
+              </>
             ),
           }}
         />
@@ -675,6 +704,7 @@ export function ObstaclesPage() {
             void listHelpers(token, { size: 500 }).then((page) => setHelpers(page.content));
           }} />
       )}
+      {bulk.dialogs}
     </PageSection>
     </PageAssistantProvider>
   );

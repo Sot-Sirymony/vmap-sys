@@ -18,6 +18,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useBulkChange } from '../hooks/useBulkChange';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -305,6 +306,27 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   }
 
   // Column keys double as the server's sort fields, so they match Partner's JPA property names.
+  const bulk = useBulkChange({
+    token,
+    kind: 'PARTNER',
+    recordOf: (id) => {
+      const partner = crud.items.find((item) => item.id === id);
+      return partner && {
+        code: partner.code, title: partner.name, archived: partner.archived, completed: false, values: { STATUS: partner.status },
+      };
+    },
+    statuses: optionsFromLabels(partnerStatusLabels),
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    // The list is paged by the server, so only the people on this page can be selected.
+    visibleIds: crud.items.map((partner) => partner.id),
+    ready: !crud.loading,
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Partner);
+    },
+    openRecord: (id) => drawer.open('partner', id),
+  });
+
   const columns: DataTableColumn<Partner>[] = [
     {
       // FR-70-12: the name first; the code sits under it in small text.
@@ -472,15 +494,18 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
             onChange: setSelectedIds,
             rowLabel: (partner) => partner.name,
             actions: (
-              <BulkArchiveAction
-                selectedIds={selectedIds}
-                onSelectionChange={setSelectedIds}
-                items={crud.items}
-                entityLabel={tr('partners')} singularLabel={tr('partner')}
-                onArchive={crud.archiveMany}
-                onRestore={crud.restoreMany}
-                onDeletePermanently={crud.permanentlyDeleteMany}
-              />
+              <>
+                {bulk.menus}
+                <BulkArchiveAction
+                  selectedIds={selectedIds}
+                  onSelectionChange={setSelectedIds}
+                  items={crud.items}
+                  entityLabel={tr('partners')} singularLabel={tr('partner')}
+                  onArchive={crud.archiveMany}
+                  onRestore={crud.restoreMany}
+                  onDeletePermanently={crud.permanentlyDeleteMany}
+                />
+              </>
             ),
           }}
         />
@@ -535,6 +560,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           }}
         />
       )}
+      {bulk.dialogs}
     </SectionShell>
   );
 }

@@ -186,6 +186,12 @@ public class VisionStep extends HideableEntity {
         stampCompletion(clock);
     }
 
+    /** V103 (FR-103-06): puts back the status and completion time a change replaced. */
+    public void putBackStatus(WorkStatus oldStatus, Instant oldCompletedAt) {
+        status = Objects.requireNonNull(oldStatus, "status");
+        completedAt = oldCompletedAt;
+    }
+
     /** V52: keeps the first completion time while Completed; any other status has none. */
     private void stampCompletion(Clock clock) {
         if (status != WorkStatus.COMPLETED) {
