@@ -15,7 +15,9 @@ import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { BulkMenu } from '../components/common/BulkMenu';
 import { BlockerReasonDialog } from '../components/record-detail/BlockerReasonDialog';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -180,6 +182,7 @@ export function TasksBoardPage() {
   // V68 GM-FR-03: This week's plan lives in the address (?view=week), so the Monday email can link to it.
   const weekView = searchParams.get('view') === 'week';
   const viewMode: TaskViewMode = weekView ? 'week' : storedViewMode;
+  const phoneSelect = usePhoneSelect();
   function changeView(next: TaskViewMode) {
     const params = new URLSearchParams(searchParams);
     if (next === 'week') {
@@ -667,6 +670,7 @@ export function TasksBoardPage() {
       ),
     },
   ];
+  const hiddenColumns = useHiddenColumns('tasks', taskColumns);
 
   // The list view's card on a phone: just what you act on. Title and menu,
   // where it sits (goal › step, one line), who and when, badges, progress,
@@ -824,7 +828,7 @@ export function TasksBoardPage() {
       {energyNudge.dialog}
       {crud.loading && crud.items.length === 0 && <Loading variant="cards" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         hidden={crud.hiddenFilter}
         filters={[
@@ -842,7 +846,12 @@ export function TasksBoardPage() {
           { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
           { key: 'followups', label: tr('Follow-ups only'), kind: 'flag' },
         ]}
-        view={<ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />}
+        view={(
+          <>
+            <ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
+        )}
       />
       {crud.items.length > 0 && steps.length > 0 && (
         <QuickAddRow
@@ -892,6 +901,7 @@ export function TasksBoardPage() {
           <CardContent>
             <DataTable
               storageKey="tasks"
+              hiddenColumns={hiddenColumns.hidden}
               rows={visibleTasks}
               columns={taskColumns}
               emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No tasks match these filters.')}
@@ -910,6 +920,7 @@ export function TasksBoardPage() {
               mobileCard={taskMobileCard}
               selection={{
                 selectedIds,
+                phone: phoneSelect.on,
                 onChange: setSelectedIds,
                 rowLabel: (task) => task.title,
                 actions: (

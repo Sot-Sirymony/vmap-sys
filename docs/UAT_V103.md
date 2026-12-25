@@ -33,3 +33,11 @@ Built on the recommended option of D-103-1 to D-103-8.
 | AC-103-17 | Set a task's date after its step's date | It saves, with a note and a link to the step | ☐ |
 
 The browser checks for AC-103-02, -09 and -10 and the phone sheet are in `frontend/e2e/listEditingV103.e2e.ts`.
+
+## Phase 4: keys, phone selection and Columns
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-103-12 | With the keyboard only: go to a row with `j`, press `p`, choose High, press `u` | The priority changes, then is as before | ☐ |
+| AC-103-13 | On a phone, change the date of one task, then the priority of three selected tasks | Both work; the bar stands above the menu bar | ☐ |
+| AC-103-14 | Hide the Rank column on Goals; open the page the next day | It is still hidden; the titles are not narrower | ☐ |

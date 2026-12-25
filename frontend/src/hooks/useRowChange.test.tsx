@@ -112,7 +112,7 @@ describe('useRowChange (V103 WP3)', () => {
     renderPage(<Harness />);
     await userEvent.click(screen.getByRole('button', { name: /^Due date of/ }));
     const window = screen.getByRole('dialog');
-    const field = within(window).getByLabelText('Due date');
+    const field = within(window).getByLabelText('Due date', { selector: 'input' });
     await userEvent.clear(field);
     await userEvent.type(field, '2027-03-15');
     await userEvent.click(within(window).getByRole('button', { name: 'Set' }));

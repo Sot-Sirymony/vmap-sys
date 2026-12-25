@@ -2287,6 +2287,13 @@ Hiding is not privacy: reports, the PDF, the Excel file and your account export 
   **Try again** or a link to what is needed.
 - Completed records show priority and date as text; change them in the record's details.
 
+## Keys, selecting on a phone and Columns (V103)
+
+- With a computer keyboard, press `j` or `k` to go to a row or card. Then `s` changes its status, `p` its priority, `d`
+  its date, `x` selects it and `u` undoes the last change. Press `?` for the whole list.
+- On a phone, press **Select** in the toolbar, tick the cards and use the bar at the bottom. Press **Done** to leave.
+- On Tasks, Goals, Steps and Dreams, press **Columns** to hide what you do not need. It is remembered on this device.
+
 ## Changing several records at once (V103)
 
 1. Tick the records on Tasks, Goals, Steps, Dreams, Obstacles or People. Tick the box in the heading for a whole page;

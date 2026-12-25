@@ -43,3 +43,21 @@ export function toggleFocusedNavItem(): boolean {
   box?.click();
   return Boolean(box);
 }
+
+/** V103 (FR-103-29): s, p and d press the status, priority or date of the focused row or card. */
+export function pressRowAction(action: 's' | 'p' | 'd'): boolean {
+  const button = focusedNavItem()?.querySelector<HTMLButtonElement>(`[data-row-action="${action}"]`);
+  button?.click();
+  return Boolean(button);
+}
+
+/** V103 (FR-103-30): u presses the Undo of the newest message, from a row, a card or the page itself. */
+export function pressUndo(): boolean {
+  const active = document.activeElement;
+  if (active && active !== document.body && active.tagName !== 'MAIN' && !focusedNavItem()) {
+    return false;
+  }
+  const newest = Array.from(document.querySelectorAll<HTMLButtonElement>('.toast-action[data-undo]')).at(-1);
+  newest?.click();
+  return Boolean(newest);
+}

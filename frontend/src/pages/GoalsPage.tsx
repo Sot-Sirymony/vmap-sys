@@ -20,7 +20,9 @@ import Tooltip from '@mui/material/Tooltip';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -128,6 +130,7 @@ export function GoalsPage() {
   // FR-35: the goal whose synergy links are open in the dialog, if any.
   const [synergyGoal, setSynergyGoal] = useState<Goal | null>(null);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-goals', 'list');
+  const phoneSelect = usePhoneSelect();
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
 
@@ -548,6 +551,7 @@ export function GoalsPage() {
       render: (goal) => renderGoalActions(goal),
     },
   ];
+  const hiddenColumns = useHiddenColumns('goals', columns);
 
   // V103: the bar and the values in the row save through the same calls.
   const changes: RowChangeConfig = {
@@ -637,7 +641,7 @@ export function GoalsPage() {
       )}
       {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         hidden={crud.hiddenFilter}
         filters={[
@@ -651,7 +655,12 @@ export function GoalsPage() {
           { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
           { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
         ]}
-        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
+        )}
       />
       {crud.items.length > 0 && dreams.length > 0 && (
         <QuickAddRow
@@ -725,6 +734,7 @@ export function GoalsPage() {
           <DataTable
             mobileCard={goalMobileCard}
             storageKey="goals"
+              hiddenColumns={hiddenColumns.hidden}
             rows={filteredGoals}
             columns={columns}
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
@@ -736,6 +746,7 @@ export function GoalsPage() {
             rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}
             selection={{
               selectedIds,
+              phone: phoneSelect.on,
               onChange: setSelectedIds,
               rowLabel: (goal) => goal.title,
               actions: (

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import Checkbox from '@mui/material/Checkbox';
 import type { ListAddress } from '../../hooks/useListAddress';
+import type { PhoneSelect } from '../../hooks/usePhoneSelect';
 import { tr } from '../../i18n/translate';
 import { formatDay } from '../../utils/formatDay';
+import { Button } from './Button';
 import { FilterPanel, type FilterChip } from './FilterPanel';
 import { FilterSelect, type FilterOption } from './FilterSelect';
 import { Input } from './Input';
@@ -34,6 +36,8 @@ type ListToolbarProps<K extends string> = {
   filters: ListFilter<K>[];
   /** Left out where archived records are not offered. */
   archived?: { shown: boolean; toggle: () => void };
+  /** V103 (FR-103-32): Select on a phone, on lists where several records can be changed. */
+  select?: PhoneSelect;
   /** V102.1: left out where nothing can be hidden. */
   hidden?: HiddenFilter;
   /** The Board/List switch and other tools of the view, at the end of the line. */
@@ -48,7 +52,7 @@ type ListToolbarProps<K extends string> = {
  * V98 (FR-98-01 to FR-98-03, BR-98-1, BR-98-2): the one toolbar of every list page. Search, then
  * Filters with the number in use, then the view, on one line; the filters in use as chips below.
  */
-export function ListToolbar<K extends string>({ list, entityLabel, filters, archived, hidden, view, results, emptyList }: Readonly<ListToolbarProps<K>>) {
+export function ListToolbar<K extends string>({ list, entityLabel, filters, archived, hidden, view, results, emptyList, select }: Readonly<ListToolbarProps<K>>) {
   const chips: FilterChip[] = filters.filter((filter) => list.filters[filter.key] !== '').map((filter) => ({
     key: filter.key,
     label: chipText(filter, list.filters[filter.key]),
@@ -108,7 +112,16 @@ export function ListToolbar<K extends string>({ list, entityLabel, filters, arch
     <>
       <FilterPanel activeCount={chips.length} chips={chips} onClearAll={clearAll} emptyList={emptyList}
         lead={<SearchBar value={list.search} onChange={list.setSearch} onBlur={list.settle} entityLabel={entityLabel} />}
-        tail={view && <div className="view-toggle-row">{view}</div>}>
+        tail={(view || select?.available) && (
+          <div className="view-toggle-row">
+            {select?.available && (
+              <Button type="button" variant="secondary" aria-pressed={select.on} onClick={select.on ? select.done : select.start}>
+                {select.on ? tr('Done') : tr('Select')}
+              </Button>
+            )}
+            {view}
+          </div>
+        )}>
         {filters.map(field)}
         {archived && <ShowArchivedToggle checked={archived.shown} onToggle={archived.toggle} />}
         {hidden && <ShowHiddenToggle shown={hidden.shown} toggle={hidden.toggle} />}

@@ -19,6 +19,7 @@ import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
 import { RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
@@ -80,6 +81,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   const { page } = list.table;
   const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const phoneSelect = usePhoneSelect();
   const crud = useCrudEntity<Partner, PartnerRequest>({
     token,
     entityLabel: 'partners',
@@ -425,7 +427,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="partners" results={crud.loading ? undefined : totalRows} emptyList={showFirstRun}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="partners" results={crud.loading ? undefined : totalRows} emptyList={showFirstRun}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
@@ -505,6 +507,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           }}
           selection={{
             selectedIds,
+            phone: phoneSelect.on,
             onChange: setSelectedIds,
             rowLabel: (partner) => partner.name,
             actions: (

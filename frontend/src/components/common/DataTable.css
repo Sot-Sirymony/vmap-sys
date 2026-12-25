@@ -1,0 +1,50 @@
+/* Loaded with the list pages only (NFR-100-01). */
+
+/* V103 (WP4): selecting on a phone. The bar stands at the bottom, above the menu bar. */
+.table-card--selecting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.table-card--selecting .table-card-tick {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -8px;
+}
+
+.table-card--selecting .table-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.table-card--selecting .row-note {
+  flex-basis: 100%;
+}
+
+@media (max-width: 599.95px) {
+  .bulk-actions-bar--phone {
+    position: fixed;
+    inset-inline: 8px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    z-index: 1100;
+    margin: 0 !important;
+    max-height: 40vh;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    box-shadow: var(--style-shadow-overlay);
+  }
+
+  .bulk-actions-space {
+    height: 140px;
+  }
+
+  .bulk-actions-bar--phone button {
+    min-height: 44px;
+  }
+
+  body:has(.bulk-actions-bar--phone) .toast-stack {
+    bottom: calc(200px + env(safe-area-inset-bottom));
+  }
+}

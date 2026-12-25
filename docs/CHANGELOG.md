@@ -66,7 +66,7 @@ new endpoint, no new library.
 
 ---
 
-## 103.0.0 — Working directly in the lists and boards (phases 2 and 3 built; phase 4 to come)
+## 103.0.0 — Working directly in the lists and boards (all phases built; Khmer review and UAT to do)
 
 Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
 D-103-1 to D-103-8. No migration.
@@ -90,6 +90,17 @@ D-103-1 to D-103-8. No migration.
 - A refused change stands under its row with **Try again** or the way out; a saved one says **Saved** and offers Undo.
   The row stays where it is, and the list no longer jumps down while it loads again.
 - The status buttons, boards, phone sheet and the priority and date in the drawer save through the same calls.
+- **Keys** (phase 4). On a focused row or card, `s`, `p` and `d` open the status, priority and date, and `u` presses the
+  newest Undo. `j`, `k` and `x` keep working after a tick box was pressed; Shift and a second tick box select the rows
+  between. The `?` list names them.
+- **Selecting on a phone:** **Select** in the toolbar, a tick box on each card, the bar above the menu bar. **Done** or
+  Back leaves it.
+- **Columns** on Tasks, Goals, Steps and Dreams hides and shows columns; the title and the actions always show. The
+  choice stays on the device.
+- **Fixed from phase 3:** the words for a screen reader beside a value made narrow list pages scroll sideways; a board
+  card's due date had grown taller; two wide tables had grown by a few pixels.
+- **Smaller first screen:** the styles of the lists and the "Start on Today" redirect load on demand, which keeps the
+  sign-in page under 350 KB.
 
 ---
 

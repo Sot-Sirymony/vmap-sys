@@ -12,10 +12,12 @@ import { ICON_SIZE } from '../../design/sizes';
  * V48 (FR-48-15): the extra columns a table can show beyond its default six,
  * chosen here and remembered in this browser by the page.
  */
-export function ColumnsChooser({ options, shown, onChange }: Readonly<{
+export function ColumnsChooser({ options, shown, onChange, count = true }: Readonly<{
   options: { key: string; label: string }[];
   shown: string[];
   onChange: (shown: string[]) => void;
+  /** V103: left out where every column shows at first. */
+  count?: boolean;
 }>) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const toggle = (key: string) => onChange(shown.includes(key) ? shown.filter((item) => item !== key) : [...shown, key]);
@@ -23,7 +25,7 @@ export function ColumnsChooser({ options, shown, onChange }: Readonly<{
     <>
       <Button className="columns-chooser" variant="secondary" startIcon={<Columns3 size={ICON_SIZE.control} aria-hidden />} aria-haspopup="menu"
         aria-expanded={anchor ? true : undefined} onClick={(event) => setAnchor(event.currentTarget)}>
-        {shown.length > 0 ? tr('Columns ({count})', { count: shown.length }) : tr('Columns')}
+        {count && shown.length > 0 ? tr('Columns ({count})', { count: shown.length }) : tr('Columns')}
       </Button>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
         {options.map((option) => (

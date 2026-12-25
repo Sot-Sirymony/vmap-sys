@@ -116,6 +116,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 key={action.label}
                 type="button"
                 className="toast-action"
+                data-undo={action.label === tr('Undo') ? '' : undefined}
                 onClick={() => {
                   action.onClick();
                   dismiss(toast.id);

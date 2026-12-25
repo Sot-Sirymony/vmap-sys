@@ -63,3 +63,5 @@
 "V103 (BRD V103.0.0): working directly in the lists and boards (docs/km-review-v103.csv).","Mark resolved","សម្គាល់ថាបានដោះស្រាយ","",""
 "V103 (BRD V103.0.0): working directly in the lists and boards (docs/km-review-v103.csv).","Open it","បើកវា","",""
 "V103 (BRD V103.0.0): working directly in the lists and boards (docs/km-review-v103.csv).","This is after the step's date, {date}.","នេះក្រោយកាលបរិច្ឆេទរបស់ជំហាន {date}។","",""
+"V103 (BRD V103.0.0): working directly in the lists and boards (docs/km-review-v103.csv).","Change the status, priority or date of the focused row or card","ប្ដូរស្ថានភាព អាទិភាព ឬកាលបរិច្ឆេទរបស់ជួរ ឬកាតដែលកំពុងផ្ដោត","",""
+"V103 (BRD V103.0.0): working directly in the lists and boards (docs/km-review-v103.csv).","Undo the newest change","មិនធ្វើការផ្លាស់ប្ដូរចុងក្រោយវិញ","",""

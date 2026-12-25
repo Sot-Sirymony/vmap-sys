@@ -13,7 +13,9 @@ import { Rocket, TriangleAlert } from 'lucide-react';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
 import { DateCell, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
@@ -106,6 +108,7 @@ export function DreamsPage() {
   // reachable via the wizard's own "skip" too — is faster.
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-dreams', 'list');
+  const phoneSelect = usePhoneSelect();
 
   function openCreateFlow() {
     // A vision area filter is a strong hint of which one the next dream
@@ -530,6 +533,7 @@ export function DreamsPage() {
       render: (dream) => renderDreamActions(dream),
     },
   ];
+  const hiddenColumns = useHiddenColumns('dreams', columns);
 
   const formFields = (
     <>
@@ -590,7 +594,7 @@ export function DreamsPage() {
       )}
       {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel="dreams" results={filteredDreams.length} emptyList={nothingYet}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="dreams" results={filteredDreams.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         hidden={crud.hiddenFilter}
         filters={[
@@ -605,7 +609,12 @@ export function DreamsPage() {
           { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
           { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
         ]}
-        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Dream view')} />}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Dream view')} />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
+        )}
       />
       {nothingYet ? (
         <EmptyState
@@ -626,6 +635,7 @@ export function DreamsPage() {
           <CardContent>
           <DataTable
             storageKey="dreams"
+              hiddenColumns={hiddenColumns.hidden}
             rows={filteredDreams}
             columns={columns}
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No dreams match these filters.') : tr('No dreams yet.')}
@@ -637,6 +647,7 @@ export function DreamsPage() {
             rowClassName={(dream) => (dream.archived ? 'row-archived' : '')}
             selection={{
               selectedIds,
+              phone: phoneSelect.on,
               onChange: setSelectedIds,
               rowLabel: (dream) => dream.title,
               actions: (

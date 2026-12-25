@@ -15,7 +15,9 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -118,6 +120,7 @@ export function StepsPage() {
   const [parents, setParents] = useState<ParentsState>('loading');
   const [createOpen, setCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-steps', 'list');
+  const phoneSelect = usePhoneSelect();
   // Ideal partner profiles (FR-15.1): one per step, edited in a small modal.
   const [profiles, setProfiles] = useState<IdealPartnerProfile[]>([]);
   const [profileStep, setProfileStep] = useState<VisionStep | null>(null);
@@ -615,6 +618,7 @@ export function StepsPage() {
       render: (step) => renderStepActions(step),
     },
   ];
+  const hiddenColumns = useHiddenColumns('steps', columns);
 
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
@@ -661,7 +665,7 @@ export function StepsPage() {
       )}
       {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         hidden={crud.hiddenFilter}
         filters={[
@@ -672,7 +676,12 @@ export function StepsPage() {
           { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
           { key: 'complex', label: tr('Complex only'), kind: 'flag' },
         ]}
-        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} />}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
+        )}
       />
       {crud.items.length > 0 && goals.length > 0 && (
         <QuickAddRow
@@ -736,6 +745,7 @@ export function StepsPage() {
           <DataTable
             mobileCard={stepMobileCard}
             storageKey="steps"
+              hiddenColumns={hiddenColumns.hidden}
             rows={filteredSteps}
             columns={columns}
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No steps match these filters.')}
@@ -747,6 +757,7 @@ export function StepsPage() {
             rowClassName={(step) => (step.archived ? 'row-archived' : isOverdue(step.targetDate, step.status) ? 'row-overdue' : '')}
             selection={{
               selectedIds,
+              phone: phoneSelect.on,
               onChange: setSelectedIds,
               rowLabel: (step) => step.title,
               actions: (
